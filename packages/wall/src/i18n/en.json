@@ -324,6 +324,8 @@
   "setup.finding.room-longer-than-house": "{floor}: {room} is {rooms} m long, but the house is only {house} m across. Please scan this room again.",
   "setup.finding.fewer-windows": "{floor}: the rooms have {rooms} windows, the outside of the house has {house}. A room or a window may be missing.",
   "setup.finding.more-windows": "{floor}: the rooms have {rooms} windows, but only {house} were counted outside. Please check the sides of the house.",
+  "setup.finding.room-outside": "{floor}: {room} reaches {rooms} m beyond the outline of the house. Fit the rooms into the outline again, or scan this room again.",
+  "setup.finding.side-not-filled": "{floor}: on the side facing {facing}, the rooms cover {rooms} m, but this side is {house} m long. A room may be missing there.",
   "house3d.title": "3D preview",
   "house3d.early": "early",
   "house3d.intro": "An early look at the house in 3D: rooms with furniture from the scan, the roof in its shape, lights that are on in yellow. Lights and shutters can be switched right in the picture.",

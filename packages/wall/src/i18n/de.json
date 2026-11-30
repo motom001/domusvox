@@ -324,6 +324,8 @@
   "setup.finding.room-longer-than-house": "{floor}: {room} ist {rooms} m lang, das Haus misst aber nur {house} m. Bitte scanne diesen Raum noch einmal.",
   "setup.finding.fewer-windows": "{floor}: Die Räume haben {rooms} Fenster, außen am Haus sind es {house}. Vielleicht fehlt ein Raum oder ein Fenster.",
   "setup.finding.more-windows": "{floor}: Die Räume haben {rooms} Fenster, außen wurden aber nur {house} gezählt. Bitte prüfe die Seiten des Hauses.",
+  "setup.finding.room-outside": "{floor}: {room} ragt {rooms} m über den Umriss des Hauses hinaus. Passe die Räume noch einmal in den Umriss ein oder scanne diesen Raum neu.",
+  "setup.finding.side-not-filled": "{floor}: An der Seite nach {facing} reichen die Räume {rooms} m weit, diese Seite ist aber {house} m lang. Vielleicht fehlt dort ein Raum.",
   "house3d.title": "3D-Vorschau",
   "house3d.early": "früh",
   "house3d.intro": "Ein erster Blick auf das Haus in 3D: Räume mit Möbeln aus dem Scan, das Dach in seiner Form, eingeschaltetes Licht in Gelb. Lichter und Rollläden lassen sich direkt im Bild schalten.",
