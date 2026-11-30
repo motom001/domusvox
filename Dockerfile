@@ -18,6 +18,11 @@ RUN npm run build && node scripts/build-packages.mjs
 
 # --- Runtime stage: Node.js only, no npm dependencies, runs as an unprivileged user ---
 FROM node:24-alpine
+# The app needs only the node binary: remove npm, npx, Yarn and Corepack, which
+# the base image bundles together with their own dependencies (smaller attack surface).
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8080
