@@ -8,9 +8,11 @@ import {
   type House,
   type LocalizedName,
   type Point,
+  type Rect,
 } from "@domusvox/core";
 import type { RoomPlanImport, ScanRoom, Side } from "@domusvox/roomplan";
 import { useState } from "preact/hooks";
+import { DrawRooms } from "./DrawRooms.tsx";
 import { formatList, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 
 const SIDES: readonly Side[] = ["left", "right", "above", "below"];
@@ -43,6 +45,38 @@ function freeId(house: House, base: string): string {
   return id;
 }
 
+/** An id from a room name, e.g. "Living room" becomes "living-room". */
+function slug(name: string): string {
+  const id = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return id || "room";
+}
+
+/** Removes a room; walls and openings it shared stay for the other room. */
+function withoutRoom(house: House, roomId: string): House {
+  const others = <T extends { roomIds: readonly string[] }>(parts: readonly T[] = []) =>
+    parts
+      .map((p) => ({ ...p, roomIds: p.roomIds.filter((id) => id !== roomId) }))
+      .filter((p) => p.roomIds.length > 0);
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      rooms: house.apartment.rooms.filter((r) => r.id !== roomId),
+      walls: others(house.apartment.walls),
+      openings: others(house.apartment.openings),
+    },
+    household: {
+      ...house.household,
+      devices: house.household.devices.filter((d) => d.roomId !== roomId),
+    },
+  };
+}
+
 /**
  * The rooms step: room scans from an iPhone app (RoomPlan, USDZ) become rooms
  * of the house. A whole flat comes in at once; a single room is placed by
@@ -72,6 +106,7 @@ export function RoomsStep({
   const [side, setSide] = useState<Side>("right");
   const [quarterTurns, setQuarterTurns] = useState(0);
   const [name, setName] = useState("");
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | undefined>();
 
   const rooms = roomsOnFloor(house, floorId);
   const roomName = (id: string) => {
@@ -171,6 +206,15 @@ export function RoomsStep({
       quarterTurns,
     });
     apply(next, t("setup.rooms.added", { names: localize(roomName, language) }));
+  }
+
+  function addDrawn(typed: string, rect: Rect) {
+    const roomName = typed || t("setup.rooms.newRoom");
+    const room = { id: freeId(house, slug(roomName)), floorId, name: roomName, area: rect };
+    apply(
+      { ...house, apartment: { ...house.apartment, rooms: [...house.apartment.rooms, room] } },
+      t("setup.rooms.added", { names: roomName }),
+    );
   }
 
   const single = pending && !pending.rescan && pending.scan.rooms.length === 1;
@@ -367,6 +411,8 @@ export function RoomsStep({
         </div>
       )}
 
+      <DrawRooms t={t} language={language} rooms={rooms} onAdd={addDrawn} />
+
       {box && (
         <svg
           class="setup__plan"
@@ -407,27 +453,85 @@ export function RoomsStep({
           {outlines.map(({ room, outline }) => {
             const own = openings.filter((o) => o.roomIds.includes(room.id));
             const count = (kind: string) => own.filter((o) => o.kind === kind).length;
+            const label = localize(room.name, language);
             return (
               <li key={room.id}>
                 <span>
-                  {localize(room.name, language)}:{" "}
+                  {label}:{" "}
                   {t("setup.rooms.summary", {
                     area: area(outline),
                     doors: t("setup.rooms.doors", { count: count("door") }),
                     windows: t("setup.rooms.windows", { count: count("window") }),
                   })}
                 </span>
-                <button
-                  type="button"
-                  class="toggle"
-                  onClick={() => {
-                    setRescanId(room.id);
-                    setPending(undefined);
-                    setNote(undefined);
-                  }}
-                >
-                  {t("setup.rooms.rescan", { room: localize(room.name, language) })}
-                </button>
+                <span class="setup__actions">
+                  <button
+                    type="button"
+                    class="toggle"
+                    onClick={() => {
+                      setRescanId(room.id);
+                      setPending(undefined);
+                      setNote(undefined);
+                    }}
+                  >
+                    {t("setup.rooms.rescan", { room: label })}
+                  </button>
+                  <button
+                    type="button"
+                    class="toggle"
+                    onClick={() => {
+                      setRenaming({ id: room.id, name: label });
+                    }}
+                  >
+                    {t("setup.rooms.rename", { room: label })}
+                  </button>
+                  <button
+                    type="button"
+                    class="toggle"
+                    onClick={() => {
+                      apply(withoutRoom(house, room.id), t("setup.rooms.removed", { room: label }));
+                    }}
+                  >
+                    {t("setup.rooms.remove", { room: label })}
+                  </button>
+                </span>
+                {renaming?.id === room.id && (
+                  <span class="setup__actions">
+                    <label class="setup__field setup__field--wide">
+                      <span>{t("setup.rooms.newName", { room: label })}</span>
+                      <input
+                        type="text"
+                        value={renaming.name}
+                        onInput={(event) => {
+                          setRenaming({ id: room.id, name: event.currentTarget.value });
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="setup__primary"
+                      disabled={!renaming.name.trim()}
+                      onClick={() => {
+                        const newName = renaming.name.trim();
+                        setRenaming(undefined);
+                        apply(
+                          {
+                            ...house,
+                            apartment: {
+                              ...house.apartment,
+                              rooms: house.apartment.rooms.map((r) =>
+                                r.id === room.id ? { ...r, name: newName } : r,
+                              ),
+                            },
+                          },
+                          t("setup.rooms.renamed", { room: newName }),
+                        );
+                      }}
+                    >
+                      {t("setup.rooms.save")}
+                    </button>
+                  </span>
+                )}
               </li>
             );
           })}

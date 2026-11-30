@@ -312,5 +312,29 @@
   "house3d.rooms": {
     "one": "{count} room",
     "other": "{count} rooms"
-  }
+  },
+  "setup.draw.heading": "Draw rooms on a floor plan image",
+  "setup.draw.intro": "A drawing from the estate agent or architect, or a photo of one. The image is only shown here; it is not saved and never leaves this device.",
+  "setup.draw.file": "Choose a floor plan image (PNG or JPG)",
+  "setup.draw.imageAlt": "Your floor plan image",
+  "setup.draw.scaleHeading": "Scale",
+  "setup.draw.imageWidth": "Width of the whole image in metres",
+  "setup.draw.measure": "Mark a known length on the image",
+  "setup.draw.measureHint": "Tap both ends of a length you know, e.g. a wall with its measurement.",
+  "setup.draw.knownLength": "Length of the marked line in metres",
+  "setup.draw.scaleSet": "Scale set: the image is {width} m wide.",
+  "setup.draw.dragHint": "Drag over the image to draw a room.",
+  "setup.draw.drawn": "Drawn: {width} m × {depth} m",
+  "setup.draw.name": "Name of the drawn room",
+  "setup.draw.bySize": "Or add a room by name and size",
+  "setup.draw.sizeName": "Name of the new room",
+  "setup.draw.width": "Width in metres",
+  "setup.draw.depth": "Depth in metres",
+  "setup.draw.addBySize": "Add the room by size",
+  "setup.rooms.rename": "Rename {room}",
+  "setup.rooms.newName": "New name for {room}",
+  "setup.rooms.save": "Save",
+  "setup.rooms.renamed": "Renamed to {room}.",
+  "setup.rooms.remove": "Remove {room}",
+  "setup.rooms.removed": "{room} removed."
 }
