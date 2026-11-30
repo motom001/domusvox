@@ -1,0 +1,20 @@
+{
+  "name": "@domusvox/open-meteo",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox weather from Open-Meteo: clouds, rain and temperature for the 3D view and notices. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-open-meteo"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}
