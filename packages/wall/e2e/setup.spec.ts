@@ -39,9 +39,22 @@ test.describe("Setup assistant", () => {
 
     await page.getByRole("button", { name: "Try with an example address" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeFocused();
+    // The choice is a list that folds away and shows what is chosen.
+    const houseList = page.locator("summary", { hasText: "Is this your house?" });
+    await expect(houseList).toContainText("1. House number 1 · at the address");
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await houseList.click();
     const mine = page.getByRole("radio", { name: /House number 1 · at the address/ });
     await expect(mine).toBeChecked();
     await expect(page.getByRole("radio")).toHaveCount(3);
+    // Choosing folds the list away again, like a drop-down list.
+    await page.getByRole("radio").nth(1).check();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(houseList).toContainText(/^.*2\. /);
+    await houseList.click();
+    await mine.check();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(houseList).toContainText("1. House number 1 · at the address");
     await expect(page.getByRole("img", { name: /Map of the buildings/ })).toBeVisible();
     await expect(page.getByLabel("Floors above ground")).toHaveValue("4");
     await expect(
@@ -60,11 +73,17 @@ test.describe("Setup assistant", () => {
     await expectNoA11yViolations(page);
 
     // A second building on the same plot (#77), named by the person.
+    const plotList = page.locator("summary", {
+      hasText: "Do other buildings belong to your plot?",
+    });
+    await expect(plotList).toContainText("No other buildings");
+    await plotList.click();
     await page
       .getByRole("group", { name: "Do other buildings belong to your plot?" })
       .getByRole("checkbox")
       .first()
       .check();
+    await expect(plotList).toContainText(/Building \d/);
     const plotName = page.getByRole("textbox", { name: /^Name of building \d$/ });
     await plotName.fill(" ");
     await expect(page.getByText("Please give every ticked building a name.")).toBeVisible();
@@ -252,7 +271,9 @@ test.describe("Setup assistant", () => {
       page.getByText("GeoSN war nicht erreichbar; die übrigen Daten werden verwendet."),
     ).toBeVisible();
     await expect(page.getByText("(Details: unavailable, sachsen: HTTP 503)")).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Hausnummer 1 · an der Adresse/ })).toBeChecked();
+    await expect(page.locator("summary", { hasText: "Ist das dein Haus?" })).toContainText(
+      "1. Hausnummer 1 · an der Adresse",
+    );
     expect(asked.sort()).toEqual(["geosn", "nominatim", "overpass"]);
 
     // Continue later: the step survives a reload.
@@ -263,6 +284,63 @@ test.describe("Setup assistant", () => {
 
     await page.getByRole("button", { name: "Back" }).click();
     await expect(page.getByText("Step 1 of 5")).toBeVisible();
+  });
+
+  test("uses my position, shows the state's buildings first and OpenStreetMap later", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 51.0466, longitude: 13.7424 }); // pii-check: ignore (synthetic)
+    const asked: string[] = [];
+    let answerOverpass: () => void = () => undefined;
+    const overpassAnswered = new Promise<void>((resolve) => {
+      answerOverpass = resolve;
+    });
+    await page.route("https://nominatim.openstreetmap.org/**", (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      const [place] = JSON.parse(fixture("nominatim-town-hall.json")) as unknown[];
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(place) });
+    });
+    await page.route("https://geodienste.sachsen.de/**", (route) =>
+      route.fulfill({
+        contentType: "application/xml",
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture path in the repo
+        body: readFileSync(
+          new URL("../../domusvox-sachsen/src/fixtures/alkis-town-hall.xml", import.meta.url),
+          "utf8",
+        ),
+      }),
+    );
+    await page.route(/overpass/, async (route) => {
+      await overpassAnswered;
+      return route.fulfill({
+        contentType: "application/json",
+        body: fixture("overpass-town-hall.json"),
+      });
+    });
+
+    await page.goto("./setup.html");
+    await page.getByRole("button", { name: "Use my current position" }).click();
+    // The state's data comes first; OpenStreetMap is still on its way.
+    await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeVisible();
+    await expect(page.getByText(/further map data is still on its way/)).toBeVisible();
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
+    answerOverpass();
+    await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
+    await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);
+    expect(asked).toEqual(["/reverse"]);
+    await expectNoA11yViolations(page);
+  });
+
+  test("shows what it is doing right at the button", async ({ page }) => {
+    await page.route("https://nominatim.openstreetmap.org/**", () => new Promise(() => undefined));
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    const form = page.locator("form.setup__form");
+    await expect(form.getByRole("status")).toHaveText("Looking for the address …");
+    await expect(form.getByRole("button", { name: "Working …" })).toBeDisabled();
   });
 
   test("says plainly when the map service is busy", async ({ page }) => {

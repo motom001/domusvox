@@ -9,6 +9,7 @@ import {
   lookupBuildings,
   siteFromScratch,
   type AddressMatch,
+  type BuildingLookup,
   type FetchLike,
   type RankedBuilding,
   type Site,
@@ -28,6 +29,7 @@ import {
   type MessageKey,
   type Translate,
 } from "../i18n/index.ts";
+import { ChoiceList } from "../components/ChoiceList.tsx";
 import { BuildingMap } from "./BuildingMap.tsx";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import { RoomsStep } from "./RoomsStep.tsx";
@@ -111,17 +113,21 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const fetchFor = (example: boolean): FetchLike | undefined =>
     example ? exampleFetch : undefined;
 
-  async function findBuildings(match: AddressMatch, example: boolean) {
-    setBusy("setup.loadingBuildings");
-    try {
-      const lookup = await lookupBuildings(match, SOURCES, {
-        language,
-        ...(example ? { fetch: exampleFetch } : {}),
-      });
+  /** Shows what the sources found so far; the first answer opens the house step. */
+  function showLookup(lookup: BuildingLookup, example: boolean) {
+    setMatches([]);
+    setSavedNote(false);
+    setProblem(undefined);
+    setState((current) => {
+      // The person has moved on: a late answer changes nothing any more.
+      if (current.step !== "address" && current.step !== "house") return current;
+      const keep =
+        current.step === "house" &&
+        lookup.buildings.some((b) => b.candidate.id === current.chosenId);
       const best = lookup.buildings[0];
       const levels = best ? candidateToSite(best.candidate).levels : undefined;
-      setMatches([]);
-      update({
+      return {
+        ...current,
         step: "house",
         example,
         scratch: undefined,
@@ -136,15 +142,68 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               : String(f.error),
           ]),
         ),
-        chosenId: best?.candidate.id,
         roads: lookup.roads,
-        levels: levels ?? 1,
-      });
+        ...(keep ? {} : { chosenId: best?.candidate.id, levels: levels ?? 1 }),
+      };
+    });
+  }
+
+  async function findBuildings(match: AddressMatch, example: boolean) {
+    setBusy("setup.loadingBuildings");
+    try {
+      const lookup = await lookupBuildings(
+        match,
+        SOURCES,
+        { language, ...(example ? { fetch: exampleFetch } : {}) },
+        (partial) => {
+          if (partial.used.length === 0) return;
+          showLookup(partial, example);
+          setBusy("setup.loadingMore");
+        },
+      );
+      showLookup(lookup, example);
     } catch (error) {
       setProblem(errorMessage(error));
     } finally {
       setBusy(undefined);
     }
+  }
+
+  /** Uses the device's position instead of a typed address (only when the person asks). */
+  function locate() {
+    const geolocation = (navigator as Partial<Navigator>).geolocation;
+    const osm = SOURCES.find((source) => source.reverse !== undefined);
+    if (!geolocation || !osm?.reverse) {
+      setProblem("setup.locateUnsupported");
+      return;
+    }
+    setProblem(undefined);
+    setMatches([]);
+    setBusy("setup.locating");
+    geolocation.getCurrentPosition(
+      (position) => {
+        const location = { lat: position.coords.latitude, lon: position.coords.longitude };
+        osm
+          .reverse?.(location, { language })
+          .then(async (match) => {
+            if (match) {
+              await findBuildings(match, false);
+            } else {
+              setProblem("setup.noMatch");
+              setBusy(undefined);
+            }
+          })
+          .catch((error: unknown) => {
+            setProblem(errorMessage(error));
+            setBusy(undefined);
+          });
+      },
+      (error) => {
+        setBusy(undefined);
+        setProblem(error.code === 1 ? "setup.locateDenied" : "setup.locateFailed");
+      },
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 60_000 },
+    );
   }
 
   async function search(text: string, example: boolean) {
@@ -215,6 +274,9 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             query={query}
             setQuery={setQuery}
             busy={busy !== undefined}
+            status={busy ? t(busy) : undefined}
+            problem={problem ? t(problem) : undefined}
+            onLocate={locate}
             matches={matches}
             onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
             onChoose={(match) => void findBuildings(match, state.example)}
@@ -250,6 +312,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
 
         {state.step === "house" && !state.scratch && (
           <HouseStep
+            status={busy ? t(busy) : undefined}
             t={t}
             language={language}
             state={state}
@@ -342,9 +405,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
           </>
         )}
 
+        {/* On the first step, status and problems appear at the button that started them. */}
         <div role="status" class="setup__status">
-          {busy && <p>{t(busy)}</p>}
-          {problem && <p class="setup__error">{t(problem)}</p>}
+          {busy && state.step !== "address" && state.step !== "house" && <p>{t(busy)}</p>}
+          {problem && state.step !== "address" && <p class="setup__error">{t(problem)}</p>}
           {savedNote && <p class="setup__saved">{t("setup.laterSaved")}</p>}
         </div>
       </section>
@@ -395,6 +459,9 @@ function AddressStep({
   query,
   setQuery,
   busy,
+  status,
+  problem,
+  onLocate,
   matches,
   onSearch,
   onChoose,
@@ -405,6 +472,10 @@ function AddressStep({
   query: string;
   setQuery: (q: string) => void;
   busy: boolean;
+  /** What is happening right now, shown at the buttons that started it. */
+  status: string | undefined;
+  problem: string | undefined;
+  onLocate: () => void;
   matches: readonly AddressMatch[];
   onSearch: (example: boolean) => void;
   onChoose: (match: AddressMatch) => void;
@@ -435,9 +506,18 @@ function AddressStep({
             setQuery(event.currentTarget.value);
           }}
         />
-        <button type="submit" class="setup__primary" disabled={busy}>
-          {t("setup.find")}
+        <button type="submit" class="setup__primary" disabled={busy} aria-busy={busy}>
+          {busy ? t("setup.working") : t("setup.find")}
         </button>
+        <p class="setup__or">{t("setup.or")}</p>
+        <button type="button" class="toggle" disabled={busy} onClick={onLocate}>
+          {t("setup.locate")}
+        </button>
+        <p class="setup__hint">{t("setup.locateHint")}</p>
+        <div role="status" class="setup__status setup__status--here">
+          {status && <p class="setup__busy">{status}</p>}
+          {problem && <p class="setup__error">{problem}</p>}
+        </div>
       </form>
 
       {matches.length > 1 && (
@@ -519,12 +599,15 @@ function describe(t: Translate, building: RankedBuilding): string {
 }
 
 function HouseStep({
+  status,
   t,
   language,
   state,
   onChange,
   onConfirm,
 }: {
+  /** What is still loading, shown above the buildings. */
+  status: string | undefined;
   t: Translate;
   language: Language;
   state: SetupState;
@@ -556,6 +639,9 @@ function HouseStep({
 
   return (
     <>
+      <div role="status" class="setup__status">
+        {status && <p class="setup__busy">{status}</p>}
+      </div>
       <div class="setup__house">
         <BuildingMap
           buildings={buildings}
@@ -564,33 +650,37 @@ function HouseStep({
           label={t("setup.mapLabel")}
           north={t("setup.northShort")}
         />
-        <fieldset class="setup__choices">
-          <legend>{t("setup.isThisYours")}</legend>
-          {buildings.map((building, i) => (
-            <label key={building.candidate.id} class="setup__choice">
-              <input
-                type="radio"
-                name="setup-building"
-                checked={building.candidate.id === state.chosenId}
-                onChange={() => {
-                  const levels = candidateToSite(building.candidate).levels;
-                  const plot = without(state.plot ?? {}, building.candidate.id);
-                  onChange({ chosenId: building.candidate.id, levels: levels ?? 1, plot });
-                }}
-              />
-              <span>
-                <span class="setup__number" aria-hidden="true">
-                  {i + 1}
-                </span>{" "}
-                {describe(t, building)}
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <ChoiceList
+          label={t("setup.isThisYours")}
+          name="setup-building"
+          summary={
+            chosen
+              ? `${String(buildings.indexOf(chosen) + 1)}. ${describe(t, chosen)}`
+              : t("setup.noneChosen")
+          }
+          choices={buildings.map((building, i) => ({
+            value: building.candidate.id,
+            label: <Numbered n={i + 1} text={describe(t, building)} />,
+          }))}
+          selected={state.chosenId ? [state.chosenId] : []}
+          onChange={([id]) => {
+            const building = buildings.find((b) => b.candidate.id === id);
+            if (!building) return;
+            const levels = candidateToSite(building.candidate).levels;
+            const plot = without(state.plot ?? {}, building.candidate.id);
+            onChange({ chosenId: building.candidate.id, levels: levels ?? 1, plot });
+          }}
+        />
       </div>
 
       {buildings.length > 1 && (
-        <PlotChoices t={t} buildings={buildings} state={state} onChange={onChange} />
+        <PlotChoices
+          t={t}
+          language={language}
+          buildings={buildings}
+          state={state}
+          onChange={onChange}
+        />
       )}
 
       {site && rect && (
@@ -672,64 +762,86 @@ function without(record: Readonly<Record<string, string>>, key: string): Record<
  */
 function PlotChoices({
   t,
+  language,
   buildings,
   state,
   onChange,
 }: {
   t: Translate;
+  language: Language;
   buildings: readonly RankedBuilding[];
   state: SetupState;
   onChange: (change: Partial<SetupState>) => void;
 }) {
   const plot = state.plot ?? {};
+  const others = buildings
+    .map((building, i) => ({ building, n: i + 1 }))
+    .filter(({ building }) => building.candidate.id !== state.chosenId);
+  const ticked = others.filter(({ building }) => building.candidate.id in plot);
   return (
-    <fieldset class="setup__choices">
-      <legend>{t("setup.plotQuestion")}</legend>
-      <p class="setup__hint">{t("setup.plotHint")}</p>
-      {buildings.map((building, i) => {
+    <section class="setup__plot" aria-describedby="setup-plot-hint">
+      <ChoiceList
+        label={t("setup.plotQuestion")}
+        name="setup-plot"
+        multiple
+        summary={
+          ticked.length === 0
+            ? t("setup.plotNone")
+            : formatList(
+                language,
+                ticked.map(({ building }) => plot[building.candidate.id] ?? ""),
+              )
+        }
+        choices={others.map(({ building, n }) => ({
+          value: building.candidate.id,
+          label: <Numbered n={n} text={describe(t, building)} />,
+        }))}
+        selected={ticked.map(({ building }) => building.candidate.id)}
+        onChange={(ids) => {
+          onChange({
+            plot: Object.fromEntries(
+              ids.map((id) => {
+                const n = buildings.findIndex((b) => b.candidate.id === id) + 1;
+                return [id, plot[id] ?? t("setup.plotDefaultName", { n })];
+              }),
+            ),
+          });
+        }}
+      />
+      <p id="setup-plot-hint" class="setup__hint">
+        {t("setup.plotHint")}
+      </p>
+      {ticked.map(({ building, n }) => {
         const id = building.candidate.id;
-        if (id === state.chosenId) return null;
-        const ticked = id in plot;
-        const nameId = `setup-plot-${String(i)}`;
+        const nameId = `setup-plot-${String(n)}`;
         return (
-          <div key={id}>
-            <label class="setup__choice">
-              <input
-                type="checkbox"
-                checked={ticked}
-                onChange={(event) => {
-                  onChange({
-                    plot: event.currentTarget.checked
-                      ? { ...plot, [id]: t("setup.plotDefaultName", { n: i + 1 }) }
-                      : without(plot, id),
-                  });
-                }}
-              />
-              <span>
-                <span class="setup__number" aria-hidden="true">
-                  {i + 1}
-                </span>{" "}
-                {describe(t, building)}
-              </span>
-            </label>
-            {ticked && (
-              <label class="setup__field setup__plot-name" for={nameId}>
-                <span>{t("setup.plotName", { n: i + 1 })}</span>
-                <input
-                  id={nameId}
-                  type="text"
-                  maxLength={60}
-                  value={plot[id]}
-                  onInput={(event) => {
-                    onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
-                  }}
-                />
-              </label>
-            )}
-          </div>
+          <label key={id} class="setup__field" for={nameId}>
+            <span>{t("setup.plotName", { n })}</span>
+            <input
+              id={nameId}
+              type="text"
+              maxLength={60}
+              value={plot[id]}
+              onInput={(event) => {
+                onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
+              }}
+            />
+          </label>
         );
       })}
-    </fieldset>
+    </section>
+  );
+}
+
+/** A building's text with its number from the drawing. */
+function Numbered({ n, text }: { n: number; text: string }) {
+  return (
+    <>
+      <span class="setup__number" aria-hidden="true">
+        {n}
+      </span>{" "}
+      {text}
+    </>
   );
 }
 

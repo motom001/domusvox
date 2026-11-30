@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture in the shape of an ALKIS WFS 2.0 answer for land use (ave:Nutzung), north of a fictional town hall. -->
+<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ave="http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0" numberMatched="2" numberReturned="2">
+  <wfs:member>
+    <ave:Nutzung gml:id="DESNALK0000ROAD1">
+      <ave:nutzart>Straßenverkehr</ave:nutzart>
+      <ave:geometrie>
+        <gml:Polygon gml:id="r1" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:exterior>
+            <gml:LinearRing>
+              <gml:posList srsDimension="2">51.04715 13.74100 51.04715 13.74400 51.04700 13.74400 51.04700 13.74100 51.04715 13.74100</gml:posList>
+            </gml:LinearRing>
+          </gml:exterior>
+        </gml:Polygon>
+      </ave:geometrie>
+    </ave:Nutzung>
+  </wfs:member>
+  <wfs:member>
+    <ave:Nutzung gml:id="DESNALK0000LIVE1">
+      <ave:nutzart>Wohnbaufläche</ave:nutzart>
+      <ave:geometrie>
+        <gml:Polygon gml:id="r2" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:exterior>
+            <gml:LinearRing>
+              <gml:posList srsDimension="2">51.04600 13.74100 51.04600 13.74400 51.04580 13.74400 51.04580 13.74100 51.04600 13.74100</gml:posList>
+            </gml:LinearRing>
+          </gml:exterior>
+        </gml:Polygon>
+      </ave:geometrie>
+    </ave:Nutzung>
+  </wfs:member>
+</wfs:FeatureCollection>

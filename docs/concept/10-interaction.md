@@ -1,0 +1,32 @@
+# Interaction elements
+
+DomusVox uses a small, fixed set of controls, and each one always looks and behaves the same, in the setup assistant, the Hallway View and every package. When a new screen needs a choice, pick the element from this table instead of inventing a new one. If none fits, add it here first (decision D46).
+
+Every element works with touch, mouse, keyboard and screen reader, has a visible label, a touch target of at least 48 px and does not rely on colour alone.
+
+| Element | Use it for | How it looks and behaves | Built from |
+| --- | --- | --- | --- |
+| Main button | The one step forward on a screen ("Continue", "Yes, this is my house") | Filled, one per screen, at the end; disabled with a visible reason while something is missing | `button.setup__primary` |
+| Secondary button | Everything else that does something ("Back", "Continue later", "Undo") | Outlined; a pressed state only for toggles (`aria-pressed`) | `button.toggle` |
+| Choice in view | One choice from up to four short options that matter on this screen ("The whole house" or "An apartment") | Radio buttons in a framed group with the question as its title | `fieldset.setup__choices` with radios |
+| Choice list | One choice from a longer list, or when the usual answer is already chosen ("Is this your house?") | Closed, it shows the question and what is chosen, with an arrow; opened, the options as radio buttons; choosing closes it again | `ChoiceList` |
+| Multiple choice list | Any number of options from a list ("Do other buildings belong to your plot?") | Like the choice list, with checkboxes; closed, it lists what is ticked, or "none"; stays open while ticking | `ChoiceList multiple` |
+| Checkbox | A single yes or no ("The house has a basement") | Box with the statement next to it | `label.setup__check` |
+| Segmented switch | A mode that changes what another control does ("What a tap adds: window, door, balcony") | A row of buttons, the active one pressed | `.segmented` with `aria-pressed` |
+| Number field | A count or a size ("Floors above ground", metres) | Label in words with the unit, a hint below for estimates; only valid values are taken over | `input type=number` in `label.setup__field` |
+| Text field | Free words ("Name of building 2", the address) | Label above or beside; never a placeholder instead of a label | `input type=text` |
+| Fold-out section | Optional help or detail ("What is sent where?", "Suggest from a photo") | Closed by default, one line saying what is inside | `details`/`summary` |
+| Drawing | Seeing where things are (map of buildings, front view of a side, floor plan) | Always next to a list or fields that do the same, so nothing needs the drawing | `svg role=img` plus the list |
+| Status message | What just happened or is happening ("Finding your house…", "Suggested: windows 4") | Text in a status region right at the control that started it, read out by screen readers; no pop-ups. While it works, the control says so ("Working …") and cannot be pressed twice | `role=status` next to the control |
+| Problem | Something that needs the person ("Please give every ticked building a name") | Text next to the step it concerns, in words, with what to do | `p.setup__error` |
+| Step | One task per screen in a guided flow | Heading gets the focus, progress "Step 2 of 5", Back and Continue later always there | setup assistant |
+
+## Rules
+
+- Feedback appears where the person looked last: at the button they pressed, not at the bottom of the page.
+- Show what is there as soon as it is there; slower sources fill in later, with a short note that more is coming.
+- Undo instead of "Are you sure?" dialogs. No pop-up dialogs at all where a step can be undone.
+- Never ask what DomusVox can find out itself; show the assumption and let the person correct it.
+- A drawing is never the only way: every tap target has an equivalent field, list or button.
+- Words before symbols: icons only next to text, never instead of it.
+- New elements need an entry here, an accessibility check in the end-to-end tests and both languages.

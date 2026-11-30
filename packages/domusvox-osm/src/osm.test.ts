@@ -153,6 +153,7 @@ describe("OpenStreetMap source", () => {
     const osm = createOsmSource({
       gapMs: 0,
       timeoutMs: 20,
+      retries: 0,
       overpassUrl: [
         "https://first.example/api/interpreter",
         "https://second.example/api/interpreter",
@@ -172,6 +173,70 @@ describe("OpenStreetMap source", () => {
     );
   });
 
+  it("asks the next server while the first one is still silent", async () => {
+    const urls: string[] = [];
+    const fetch: FetchLike = (url) => {
+      urls.push(url);
+      if (url.includes("first")) return new Promise(() => undefined);
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(overpass),
+        text: () => Promise.resolve(""),
+      });
+    };
+    const osm = createOsmSource({
+      gapMs: 0,
+      hedgeMs: 10,
+      timeoutMs: 10_000,
+      overpassUrl: [
+        "https://first.example/api/interpreter",
+        "https://second.example/api/interpreter",
+        "https://third.example/api/interpreter",
+      ],
+    });
+    const at = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
+    expect(await osm.buildings?.(at, { fetch })).toHaveLength(3);
+    expect(urls).toEqual([
+      "https://first.example/api/interpreter",
+      "https://second.example/api/interpreter",
+    ]);
+  });
+
+  it("tells the region of a position, and keeps the position", async () => {
+    const { fetch, calls } = fakeFetch({ "/reverse?": nominatim[0] });
+    const at = { lat: 51.04655, lon: 13.74251 }; // pii-check: ignore (synthetic)
+    const match = await createOsmSource({ gapMs: 0 }).reverse?.(at, { fetch, language: "de" });
+    expect(calls[0]?.url).toContain("/reverse?lat=51.046550&lon=13.742510"); // pii-check: ignore (synthetic)
+    expect(match).toMatchObject({ region: "DE-SN", country: "DE", location: at });
+    const none = fakeFetch({ "/reverse?": { error: "Unable to geocode" } });
+    expect(
+      await createOsmSource({ gapMs: 0 }).reverse?.(at, { fetch: none.fetch }),
+    ).toBeUndefined();
+  });
+
+  it("waits and asks again while all servers are at capacity", async () => {
+    let calls = 0;
+    const fetch: FetchLike = () => {
+      calls++;
+      const full = calls < 3;
+      return Promise.resolve({
+        ok: !full,
+        status: full ? 502 : 200,
+        json: () => Promise.resolve(overpass),
+        text: () => Promise.resolve(""),
+      });
+    };
+    const osm = createOsmSource({
+      gapMs: 0,
+      backoffMs: 5,
+      overpassUrl: "https://only.example/api/interpreter",
+    });
+    const at = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
+    expect(await osm.buildings?.(at, { fetch })).toHaveLength(3);
+    expect(calls).toBe(3);
+  });
+
   it("asks again after a failure", async () => {
     let fail = true;
     const fetch: FetchLike = () => {
@@ -183,7 +248,11 @@ describe("OpenStreetMap source", () => {
         text: () => Promise.resolve(""),
       });
     };
-    const osm = createOsmSource({ gapMs: 0, overpassUrl: "https://only.example/api/interpreter" });
+    const osm = createOsmSource({
+      gapMs: 0,
+      retries: 0,
+      overpassUrl: "https://only.example/api/interpreter",
+    });
     const at = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
     await expect(osm.buildings?.(at, { fetch })).rejects.toMatchObject({ code: "network" });
     fail = false;

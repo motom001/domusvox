@@ -1,0 +1,32 @@
+# Bedienelemente
+
+DomusVox nutzt eine kleine, feste Menge an Bedienelementen, und jedes sieht immer gleich aus und verhält sich gleich, im Einrichtungsassistenten, im Flurblick und in jedem Paket. Braucht eine neue Oberfläche eine Auswahl, kommt das Element aus dieser Tabelle, statt ein neues zu erfinden. Passt keines, wird es zuerst hier ergänzt (Entscheidung D46).
+
+Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine sichtbare Beschriftung, eine Tippfläche von mindestens 48 px und verlässt sich nicht allein auf Farbe.
+
+| Element | Wofür | Wie es aussieht und sich verhält | Gebaut aus |
+| --- | --- | --- | --- |
+| Hauptknopf | Der eine Schritt nach vorn auf einer Seite („Weiter“, „Ja, das ist mein Haus“) | Gefüllt, einer pro Seite, am Ende; gesperrt mit sichtbarem Grund, solange etwas fehlt | `button.setup__primary` |
+| Nebenknopf | Alles andere, das etwas tut („Zurück“, „Später weitermachen“, „Rückgängig“) | Umrandet; gedrückter Zustand nur bei Schaltern (`aria-pressed`) | `button.toggle` |
+| Sichtbare Auswahl | Eine Wahl aus bis zu vier kurzen Möglichkeiten, die auf dieser Seite zählen („Das ganze Haus“ oder „Eine Wohnung“) | Optionsfelder in einem Rahmen mit der Frage als Titel | `fieldset.setup__choices` mit Optionsfeldern |
+| Auswahlliste | Eine Wahl aus einer längeren Liste oder wenn die übliche Antwort schon gewählt ist („Ist das dein Haus?“) | Zu zeigt sie die Frage und das Gewählte mit einem Pfeil; aufgeklappt die Möglichkeiten als Optionsfelder; eine Wahl klappt sie wieder zu | `ChoiceList` |
+| Mehrfachauswahl | Beliebig viele Möglichkeiten aus einer Liste („Gehören weitere Gebäude zu deinem Grundstück?“) | Wie die Auswahlliste, mit Kästchen; zu nennt sie das Angehakte oder „keine“; bleibt beim Anhaken offen | `ChoiceList multiple` |
+| Kästchen | Ein einzelnes Ja oder Nein („Das Haus hat einen Keller“) | Kästchen mit der Aussage daneben | `label.setup__check` |
+| Umschalter | Ein Modus, der ändert, was ein anderes Element tut („Was ein Tippen hinzufügt: Fenster, Tür, Balkon“) | Eine Reihe Knöpfe, der aktive gedrückt | `.segmented` mit `aria-pressed` |
+| Zahlenfeld | Eine Anzahl oder Größe („Geschosse über der Erde“, Meter) | Beschriftung in Worten mit Einheit, darunter ein Hinweis bei Schätzungen; nur gültige Werte werden übernommen | `input type=number` in `label.setup__field` |
+| Textfeld | Freie Worte („Name von Gebäude 2“, die Adresse) | Beschriftung darüber oder daneben; nie ein Platzhalter statt einer Beschriftung | `input type=text` |
+| Aufklappbereich | Freiwillige Hilfe oder Details („Was wird wohin geschickt?“, „Aus einem Foto vorschlagen“) | Anfangs zu, eine Zeile sagt, was drin ist | `details`/`summary` |
+| Zeichnung | Sehen, wo etwas ist (Karte der Gebäude, Ansicht einer Hausseite, Grundriss) | Immer neben einer Liste oder Feldern, die dasselbe können, damit nichts die Zeichnung braucht | `svg role=img` plus Liste |
+| Statusmeldung | Was gerade passiert ist oder passiert („Dein Haus wird gesucht …“, „Vorschlag: Fenster 4“) | Text in einem Statusbereich direkt am auslösenden Element, den Screenreader vorlesen; keine Pop-ups. Solange es arbeitet, sagt das Element das („Einen Moment …“) und lässt sich nicht doppelt drücken | `role=status` neben dem Element |
+| Problem | Etwas, das die Person braucht („Bitte gib jedem angehakten Gebäude einen Namen“) | Text neben dem betroffenen Schritt, in Worten, mit dem, was zu tun ist | `p.setup__error` |
+| Schritt | Eine Aufgabe pro Seite in einem geführten Ablauf | Die Überschrift bekommt den Fokus, Fortschritt „Schritt 2 von 5“, Zurück und Später weitermachen immer da | Einrichtungsassistent |
+
+## Regeln
+
+- Rückmeldung erscheint dort, wo die Person zuletzt hingeschaut hat: am gedrückten Knopf, nicht unten auf der Seite.
+- Zeigen, was da ist, sobald es da ist; langsamere Quellen ergänzen später, mit einem kurzen Hinweis, dass noch etwas kommt.
+- Rückgängig statt „Bist du sicher?“-Dialogen. Keine Pop-up-Dialoge, wo sich ein Schritt rückgängig machen lässt.
+- Nie fragen, was DomusVox selbst herausfinden kann; die Annahme zeigen und korrigieren lassen.
+- Eine Zeichnung ist nie der einzige Weg: Zu jedem Tippziel gibt es ein Feld, eine Liste oder einen Knopf, die dasselbe tun.
+- Worte vor Symbolen: Symbole nur neben Text, nie statt Text.
+- Neue Elemente brauchen einen Eintrag hier, eine Barrierefreiheitsprüfung in den End-to-End-Tests und beide Sprachen.

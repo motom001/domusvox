@@ -176,8 +176,10 @@
   stroke-dasharray: 1.2 0.8;
 }
 
-.setup__plot-name {
-  margin: 0.25rem 0 0.5rem 2.25rem;
+.setup__plot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .setup__north path {
@@ -744,4 +746,25 @@
 /* A row opened under a room, e.g. for its new scan. */
 .setup__row-panel td {
   background: var(--surface);
+}
+
+.setup__or {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Status right at the buttons that started it (docs/concept/10-interaction). */
+.setup__form > .setup__hint,
+.setup__form > .setup__status--here {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.setup__or {
+  align-self: center;
+}
+
+.setup__busy {
+  margin: 0;
+  font-weight: 600;
 }

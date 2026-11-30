@@ -210,6 +210,48 @@ describe("combining sources", () => {
   });
 });
 
+describe("showing the first answers early", () => {
+  const osm = { source: "OSM", licence: "ODbL-1.0", text: "© OpenStreetMap contributors" };
+  const box = [
+    { lat: 51.0001, lon: 13.0 },
+    { lat: 51.0001, lon: 13.0002 },
+    { lat: 51.0, lon: 13.0002 },
+    { lat: 51.0, lon: 13.0 },
+  ]; // pii-check: ignore (synthetic)
+  const at = { id: "a", label: "x", location: { lat: 51.00005, lon: 13.0001 } }; // pii-check: ignore (synthetic)
+
+  it("reports each source as it answers, the slow one last", async () => {
+    let answerSlow: (value: never[]) => void = () => undefined;
+    const fast: SiteSource = {
+      id: "fast",
+      name: "Fast",
+      regions: ["*"],
+      attribution: osm,
+      sends: "",
+      buildings: () => Promise.resolve([{ id: "f:1", outline: box, attribution: osm }]),
+    };
+    const slow: SiteSource = {
+      ...fast,
+      id: "slow",
+      buildings: () =>
+        new Promise((resolve) => {
+          answerSlow = resolve;
+        }),
+      roads: () => Promise.reject(new Error("no roads")),
+    };
+    const updates: string[][] = [];
+    const done = lookupBuildings(at, [slow, fast], {}, (partial) => {
+      updates.push(partial.used.slice());
+    });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(updates).toEqual([["fast"]]);
+    answerSlow([]);
+    const lookup = await done;
+    expect(lookup.used).toEqual(["slow", "fast"]);
+    expect(updates.at(-1)).toEqual(["slow", "fast"]);
+  });
+});
+
 describe("several buildings on one plot (#77)", () => {
   const osm = { source: "OSM", licence: "ODbL-1.0", text: "© OpenStreetMap contributors" };
   // About 14 x 11 m, and a 7 x 4 m garage 20 m east of it.

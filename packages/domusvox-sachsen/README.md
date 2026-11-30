@@ -31,6 +31,7 @@ data is not part of the simplified ALKIS schema.
 | --- | --- |
 | `ave:GebaeudeBauwerk` | building outline (outer ring), floors above ground (`ave:anzahlgs`, if present) |
 | `ave:Flurstueck` | parcel outline |
+| `ave:Nutzung` | road areas (land use "Straßenverkehr", "Weg" or "Platz"), to tell the street side without OpenStreetMap |
 
 The service answers in GML 3.2; positions are requested in ETRS89
 (`urn:ogc:def:crs:EPSG::4258`, latitude first), which equals GPS at house scale.
