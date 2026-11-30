@@ -7,9 +7,11 @@ import {
   houseFromSetup,
   localize,
   lookupBuildings,
+  siteFromScratch,
   type AddressMatch,
   type FetchLike,
   type RankedBuilding,
+  type Site,
   type SiteFacade,
   type SiteSource,
   type Surroundings,
@@ -29,6 +31,7 @@ import {
 import { BuildingMap } from "./BuildingMap.tsx";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import { RoomsStep } from "./RoomsStep.tsx";
+import { ScratchStep } from "./ScratchStep.tsx";
 import { Findings } from "./Findings.tsx";
 import { SidesStep, withOpenings } from "./SidesStep.tsx";
 import {
@@ -121,6 +124,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
       update({
         step: "house",
         example,
+        scratch: undefined,
         buildings: lookup.buildings,
         used: lookup.used,
         failed: lookup.failed.map((f) => f.source),
@@ -198,7 +202,11 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
 
       <section class="setup__step" aria-labelledby="setup-step">
         <h2 id="setup-step" ref={heading} tabIndex={-1}>
-          {t(STEP_TITLE[state.step])}
+          {t(
+            state.step === "house" && state.scratch
+              ? "setup.step.describe"
+              : STEP_TITLE[state.step],
+          )}
         </h2>
 
         {state.step === "address" && (
@@ -210,11 +218,37 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             matches={matches}
             onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
             onChoose={(match) => void findBuildings(match, state.example)}
+            onScratch={() => {
+              setMatches([]);
+              update({
+                step: "house",
+                example: false,
+                scratch: state.scratch ?? { front: 10, depth: 12 },
+                buildings: [],
+                roads: [],
+                used: [],
+                failed: [],
+                chosenId: undefined,
+                levels: state.levels ?? 2,
+              });
+            }}
             sends={SOURCES.map((s) => localize(s.sends, language))}
           />
         )}
 
-        {state.step === "house" && (
+        {state.step === "house" && state.scratch && (
+          <ScratchStep
+            t={t}
+            language={language}
+            state={state}
+            onChange={update}
+            onConfirm={() => {
+              update({ step: "area", area: state.area ?? "house", garden: state.garden ?? "none" });
+            }}
+          />
+        )}
+
+        {state.step === "house" && !state.scratch && (
           <HouseStep
             t={t}
             language={language}
@@ -233,9 +267,8 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             state={state}
             onChange={update}
             onConfirm={() => {
-              const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
-              if (!chosen) return;
-              const site = candidateToSite(chosen.candidate, surroundings(state));
+              const site = chosenSite(state);
+              if (!site) return;
               const extent = chosenExtent(state, site.outline);
               const house = houseFromSetup({
                 site,
@@ -365,6 +398,7 @@ function AddressStep({
   matches,
   onSearch,
   onChoose,
+  onScratch,
   sends,
 }: {
   t: Translate;
@@ -374,6 +408,7 @@ function AddressStep({
   matches: readonly AddressMatch[];
   onSearch: (example: boolean) => void;
   onChoose: (match: AddressMatch) => void;
+  onScratch: () => void;
   sends: readonly string[];
 }) {
   const [picked, setPicked] = useState(0);
@@ -458,6 +493,14 @@ function AddressStep({
         </button>
         <span>{t("setup.exampleNote")}</span>
       </p>
+
+      <section class="setup__scratch" aria-labelledby="setup-scratch">
+        <h3 id="setup-scratch">{t("setup.scratchHeading")}</h3>
+        <p>{t("setup.scratchIntro")}</p>
+        <button type="button" class="toggle" disabled={busy} onClick={onScratch}>
+          {t("setup.scratchStart")}
+        </button>
+      </section>
     </>
   );
 }
@@ -605,6 +648,13 @@ function HouseStep({
   );
 }
 
+/** The house as chosen on the map, or as described from scratch (#78). */
+function chosenSite(state: SetupState): Site | undefined {
+  if (state.scratch) return siteFromScratch({ ...state.scratch, levels: state.levels ?? 1 });
+  const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
+  return chosen ? candidateToSite(chosen.candidate, surroundings(state)) : undefined;
+}
+
 /** What is around the chosen building: the other buildings and the roads (#61). */
 function surroundings(state: SetupState): Surroundings {
   return {
@@ -688,8 +738,7 @@ function AreaStep({
   const area: AreaChoice = state.area ?? "house";
   const garden: GardenChoice = state.garden ?? "none";
   const missingFloor = area === "apartment" && !own.some((l) => levels.includes(l));
-  const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
-  const outline = chosen ? candidateToSite(chosen.candidate).outline : [];
+  const outline = chosenSite(state)?.outline ?? [];
   const badExtent =
     area === "apartment" &&
     state.extentChoice === "custom" &&

@@ -5,6 +5,7 @@ import type {
   House,
   OutdoorUse,
   RankedBuilding,
+  ScratchHouse,
 } from "@domusvox/core";
 
 export const STEPS = ["address", "house", "area", "sides", "done"] as const;
@@ -21,6 +22,8 @@ export interface SetupState {
   readonly step: Step;
   /** Using the built-in example instead of real map services. */
   readonly example: boolean;
+  /** The person's own answers instead of an address (#78); nothing is looked up then. */
+  readonly scratch?: ScratchHouse | undefined;
   /** Buildings around the address (step 2); dropped once the house is confirmed. */
   readonly buildings?: readonly RankedBuilding[];
   /** Roads around the address, to find the street side; dropped with the buildings. */
