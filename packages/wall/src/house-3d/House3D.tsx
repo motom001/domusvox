@@ -427,6 +427,10 @@ export function House3D({
         <div class="house3d__controls">
           {choices.length > 1 && (
             <div class="segmented" role="group" aria-label={t("house3d.houseLabel")}>
+              {/* The title is shown as well, so the rows can be told apart at a glance. */}
+              <span class="segmented__title" aria-hidden="true">
+                {t("house3d.houseLabel")}
+              </span>
               {choices.map((c) => (
                 <button
                   key={c.id}
@@ -443,6 +447,10 @@ export function House3D({
           )}
           {floorsBottomUp.length > 1 && (
             <div class="segmented" role="group" aria-label={t("house3d.floorLabel")}>
+              {/* The title is shown as well, so the rows can be told apart at a glance. */}
+              <span class="segmented__title" aria-hidden="true">
+                {t("house3d.floorLabel")}
+              </span>
               <button
                 type="button"
                 aria-pressed={level === null}
@@ -467,6 +475,10 @@ export function House3D({
             </div>
           )}
           <div class="segmented" role="group" aria-label={t("house3d.lookLabel")}>
+            {/* The title is shown as well, so the rows can be told apart at a glance. */}
+            <span class="segmented__title" aria-hidden="true">
+              {t("house3d.lookLabel")}
+            </span>
             {LOOKS.map((id) => (
               <button
                 key={id}
