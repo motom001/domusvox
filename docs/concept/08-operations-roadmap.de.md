@@ -135,7 +135,7 @@ Wir planen nach Zielen, nicht nach Versionsnummern (D39). Ein Meilenstein beschr
 | Meilenstein | Ziel | Personas im Fokus |
 | --- | --- | --- |
 | First look (Erster Blick) | Das Demo-Haus läuft im Browser und lässt sich am Flur-Tablet anfassen: Flur-Ansicht, barrierefreie Listenansicht, Englisch und Deutsch, Start mit einem Befehl, Prüfungen in der CI | Mara, Jonas, Pia |
-| My home (Mein Haus) | Der Zwilling zeigt das echte Haus: Einrichtungsassistent, einfacher Grundriss, Home-Assistant-Paket, Geräte in ihren Räumen, Kopplung und Rollen | Ben, Renate, Mara |
+| My home (Mein Haus) | Der Zwilling zeigt das echte Haus: Einrichtungsassistent, einfacher Grundriss, Homey- und Home-Assistant-Paket, Geräte in ihren Räumen, Kopplung und Rollen | Ben, Renate, Mara |
 | Start from the address (Einstieg über die Adresse) | Das Onboarding beginnt mit der Adresse: Gebäude aus öffentlichen Daten, eigene Wohnung markieren, Import aus Scan-Apps | Renate, Jonas, Ben |
 | später | Hinweise und Signale, Energie, Ablago, Sprachassistenten, 3D-Ansicht, weitere Systeme und Sprachen | alle |
 

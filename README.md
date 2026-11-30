@@ -4,7 +4,7 @@
 
 DomusVox is an open-source digital twin of the home, shown on a tablet in the hallway: anyone walking past knows within three seconds whether everything is fine. It runs locally, connects to the smart home platform you already have (Home Assistant, Homey and others) and sets itself up from the address, public building data and a phone scan.
 
-> Status: early development. The first Hallway View runs in the browser with a fictional demo house; real homes follow with the Home Assistant package.
+> Status: early development. The first Hallway View runs in the browser with a fictional demo house; real homes follow with the Homey and Home Assistant packages.
 
 ## Try it
 

@@ -135,7 +135,7 @@ We plan by goals, not by version numbers (D39). A milestone describes what a per
 | Milestone | Goal | Personas in focus |
 | --- | --- | --- |
 | First look | The demo house runs in the browser and can be touched on the hallway tablet: Hallway View, accessible list view, English and German, start with one command, checks in CI | Mara, Jonas, Pia |
-| My home | The twin shows the real house: setup assistant, simple floor plan, Home Assistant package, devices in their rooms, pairing and roles | Ben, Renate, Mara |
+| My home | The twin shows the real house: setup assistant, simple floor plan, Homey and Home Assistant packages, devices in their rooms, pairing and roles | Ben, Renate, Mara |
 | Start from the address | Onboarding begins with the address: building from public data, mark your own apartment, import from scan apps | Renate, Jonas, Ben |
 | later | notices and signals, energy, Ablago, voice assistants, 3D view, more systems and languages | all |
 

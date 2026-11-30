@@ -23,7 +23,7 @@ Welche Funktionen braucht es, damit die Anwendungsfälle aus [Personas und Anwen
 
 | ID | Funktion | Anwendungsfälle | Kern oder Paket | Release |
 | --- | --- | --- | --- | --- |
-| F9 | Anbindung an Smart-Home-Systeme: Zustände lesen, schalten, Szenen auslösen | B1, A1, A2, A3 | Schnittstelle im Kern, je System ein Paket | 0.1 (Home Assistant), 0.2 (Homey) |
+| F9 | Anbindung an Smart-Home-Systeme: Zustände lesen, schalten, Szenen auslösen | B1, A1, A2, A3 | Schnittstelle im Kern, je System ein Paket | My home: Homey, dann Home Assistant; MQTT nach Prüfung, Matter später (D42) |
 | F10 | Geräte im Raum: Zuordnung mit Vorschlägen, neue Geräte erkennen, verschwundene melden | B3, U1, U2 | Kern | 0.1 (U2 in 0.2) |
 | F11 | Hinweise, die zum Handeln auffordern: Regen und Fenster offen, Wäsche fertig, Lüften, fällige Frist | A4, A7, E2 | Kern; Wetter und Raumklima als Pakete | 0.2 |
 | F12 | Signale auf mehreren Kanälen: Bildschirm, Ton, Lichtsignal im Haus, Vibration am Handy | Z4, A4 | Kern; Licht und Handy über das Plattform-Paket | 0.2 |
