@@ -28,15 +28,15 @@ Three channels (D42), all run by [publish.yml](../.github/workflows/publish.yml)
 
 | Channel | When | Version | Install |
 | --- | --- | --- | --- |
-| `next` | every merge to `main` | `0.4.0-next.17` | `npx domusvox@next`, `ghcr.io/motom001/domusvox:next` |
+| `next` | nightly, if `main` changed | `0.4.0-next.17` | `npx domusvox@next`, `ghcr.io/motom001/domusvox:next` |
 | `beta` | every Monday, or when the release pull request is merged by hand | `0.4.0` | `npx domusvox@beta`, `ghcr.io/motom001/domusvox:beta` |
 | `latest` | daily check: newest beta after 7 days, no open `severity:critical` issue | `0.4.0` | `npx domusvox`, `ghcr.io/motom001/domusvox` |
 
-1. Every merge to `main` publishes a `next` pre-release and updates the release pull request "chore: release x.y.0" (release-please).
+1. Every night a `next` pre-release bundles the changes of the day. Every merge to `main` updates the release pull request "chore: release x.y.0" (release-please).
 2. On Monday the workflow starts all required checks on the release pull request and merges it when they pass. That creates the tag `vx.y.0` and the GitHub release (marked as pre-release), publishes npm (`beta`), the container image (`x.y.0`, `beta`) and PyPI, and attaches packages, SBOMs and checksums to the release.
 3. The daily promotion moves npm `latest`, the container tags `latest` and `x.y` and the "latest release" mark on GitHub to that version.
 
-Manual runs: *Actions → Release → Run workflow* with `beta` (cut now), `promote` (check the promotion now), `release` (publish the current version again) or `pypi`.
+Manual runs: *Actions → Release → Run workflow* with `next` (pre-release now), `beta` (cut now), `promote` (check the promotion now), `release` (publish the current version again) or `pypi`.
 
 ## One-time setup (maintainer)
 

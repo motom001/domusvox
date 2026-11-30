@@ -2,9 +2,9 @@ name: Release
 
 # Releases DomusVox in three channels (D42, docs/concept/08-operations-roadmap.md#releases-and-versioning).
 #
-#   next    Every push to main publishes a pre-release such as 0.4.0-next.17:
-#           npm dist-tag "next", container tag "next". For developers and early
-#           adopters.
+#   next    Every night, if main changed in the last 24 hours, a pre-release
+#           such as 0.4.0-next.17 is published: npm dist-tag "next", container
+#           tag "next". For developers and early adopters. Manual run: target next.
 #   beta    Every Monday the release pull request of release-please is checked
 #           (all required checks run on it) and merged automatically. That
 #           creates a real version such as 0.4.0 with tag, GitHub release
@@ -32,6 +32,8 @@ on:
       - ".syft.yaml"
       - ".github/workflows/publish.yml"
   schedule:
+    # Nightly 03:00 Berlin (winter time): bundle the day's changes as next.
+    - cron: "0 2 * * *"
     # Monday 06:00 Berlin (winter time): cut the weekly beta.
     - cron: "0 5 * * 1"
     # Daily 06:30 Berlin (winter time): promote a beta to latest.
@@ -39,9 +41,9 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "beta: cut the weekly beta now; promote: run the promotion to latest now; release: publish the version in version.txt again; pypi: only PyPI"
+        description: "next: publish a next pre-release now; beta: cut the weekly beta now; promote: run the promotion to latest now; release: publish the version in version.txt again; pypi: only PyPI"
         type: choice
-        options: [beta, promote, release, pypi]
+        options: [next, beta, promote, release, pypi]
         default: beta
 
 permissions:
@@ -135,7 +137,8 @@ jobs:
     if: >-
       always() && github.ref == 'refs/heads/main' &&
       (needs.release-please.result == 'success' ||
-       (github.event_name == 'workflow_dispatch' && inputs.target == 'release'))
+       (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') ||
+       (github.event_name == 'workflow_dispatch' && (inputs.target == 'release' || inputs.target == 'next')))
     runs-on: ubuntu-latest
     outputs:
       channel: ${{ steps.info.outputs.channel }}
@@ -144,9 +147,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 50
           persist-credentials: false
       - id: info
         env:
+          SCHEDULE: ${{ github.event.schedule }}
           CREATED: ${{ needs.release-please.outputs.created }}
           CREATED_VERSION: ${{ needs.release-please.outputs.version }}
           EVENT: ${{ github.event_name }}
@@ -156,7 +161,11 @@ jobs:
             channel=beta; version="$CREATED_VERSION"
           elif [ "$EVENT" = "workflow_dispatch" ] && [ "$TARGET" = "release" ]; then
             channel=beta; version=$(cat version.txt)
-          elif [ "$EVENT" = "push" ]; then
+          elif { [ "$EVENT" = "schedule" ] && [ "$SCHEDULE" = "0 2 * * *" ]; } ||
+               { [ "$EVENT" = "workflow_dispatch" ] && [ "$TARGET" = "next" ]; }; then
+            if [ "$EVENT" = "schedule" ] && [ -z "$(git log --since='24 hours ago' --format=%H -1)" ]; then
+              echo "No changes on main in the last 24 hours, no next today."; exit 0
+            fi
             # Pre-release of the coming minor version, numbered by this workflow's runs.
             IFS=. read -r major minor _ < version.txt
             channel=next; version="$major.$((minor + 1)).0-next.$GITHUB_RUN_NUMBER"
