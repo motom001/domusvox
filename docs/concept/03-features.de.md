@@ -4,7 +4,7 @@ Welche Funktionen braucht es, damit die Anwendungsfälle aus [Personas und Anwen
 
 **Regel:** Jeder Anwendungsfall hat mindestens eine Funktion, und wir bauen keine Funktion ohne Anwendungsfall. Ein neues Feature beginnt deshalb mit einer Zeile in dieser Tabelle.
 
-**Release:** 0.1 bringt alle Anwendungsfälle mit Priorität P1, 0.2 die mit P2, „später“ die mit P3. Die Spalte ist eine Reihenfolge, keine Versions-Roadmap: Versionen zählen automatisch hoch, geplant wird in zielbasierten Meilensteinen (siehe [Betriebsmodell und Roadmap](08-operations-roadmap.md#meilensteine), D35).
+**Release:** 0.1 bringt alle Anwendungsfälle mit Priorität P1, 0.2 die mit P2, „später“ die mit P3. Die Spalte ist eine Reihenfolge, keine Versions-Roadmap: Versionen zählen automatisch hoch, geplant wird in zielbasierten Meilensteinen (siehe [Betriebsmodell und Roadmap](08-operations-roadmap.md#meilensteine), D39).
 
 ## Datengrundlage
 
@@ -58,4 +58,4 @@ Welche Funktionen braucht es, damit die Anwendungsfälle aus [Personas und Anwen
 
 Alle 46 Anwendungsfälle sind mindestens einer Funktion zugeordnet. **Release 0.1** umfasst elf Funktionen: F1, F2, F4, F9, F10, F16, F17, F18, F24, F25 und F26. Damit sind alle P1-Anwendungsfälle erfüllt: A1, A2, R1, R3, B1, B2, B3, B9, C1, C2, U1, Z1 und Z2.
 
-Jede Funktion hat ein GitHub-Label (`feature:F17` usw.), damit Issues und Pull Requests auf sie verweisen (D34).
+Jede Funktion hat ein GitHub-Label (`feature:F17` usw.), damit Issues und Pull Requests auf sie verweisen (D38).

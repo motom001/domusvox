@@ -32,13 +32,13 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 - **Project board** with the columns Idea, Ready, In progress, Review, Done.
 - **Pull requests** against a protected `main`, at least one review, CODEOWNERS per layer.
 - **Required CI checks:** tests, lint, accessibility check, completeness of the German translation, secret and PII scan.
-- **Releases** automatically with version number and changelog from the commit messages (release-please). Versions count up as minor versions with every release; there is no fixed version roadmap (D35).
+- **Releases** automatically with version number and changelog from the commit messages (release-please). Versions count up as minor versions with every release; there is no fixed version roadmap (D39).
 - **GitHub Pages** for the demo house and the manual, screenshots automatically via Playwright.
 - **Discussions** for ideas and questions from the community.
 
 ## Tagging rule
 
-Every issue carries the following labels and a milestone (D34). The labels are defined as code in `.github/labels.yml` and synced by a workflow; change them there, not in the GitHub UI.
+Every issue carries the following labels and a milestone (D38). The labels are defined as code in `.github/labels.yml` and synced by a workflow; change them there, not in the GitHub UI.
 
 | Group | Labels | Rule |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ New issues arrive with `status:triage`. A workflow reads the answers of the issu
 
 ## Milestones
 
-We plan by goals, not by version numbers (D35). A milestone describes what a persona can do once it is reached. Versions count up automatically with every release, so a milestone can span several releases.
+We plan by goals, not by version numbers (D39). A milestone describes what a persona can do once it is reached. Versions count up automatically with every release, so a milestone can span several releases.
 
 | Milestone | Goal | Personas in focus |
 | --- | --- | --- |

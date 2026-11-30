@@ -32,13 +32,13 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 - **Projekt-Board** mit den Spalten Idee, Bereit, In Arbeit, Review, Erledigt.
 - **Pull Requests** gegen einen geschützten `main`, mindestens ein Review, CODEOWNERS je Schicht.
 - **Pflicht-Checks in der CI:** Tests, Lint, Accessibility-Check, Vollständigkeit der deutschen Übersetzung, Secret- und PII-Scan.
-- **Releases** automatisch mit Versionsnummer und Changelog aus den Commit-Nachrichten (release-please). Versionen zählen mit jedem Release als Minor-Versionen hoch; es gibt keine feste Versions-Roadmap (D35).
+- **Releases** automatisch mit Versionsnummer und Changelog aus den Commit-Nachrichten (release-please). Versionen zählen mit jedem Release als Minor-Versionen hoch; es gibt keine feste Versions-Roadmap (D39).
 - **GitHub Pages** für Demo-Haus und Handbuch, Screenshots automatisch per Playwright.
 - **Discussions** für Ideen und Fragen der Community.
 
 ## Tagging-Regel
 
-Jedes Issue trägt die folgenden Labels und einen Meilenstein (D34). Die Labels sind als Code in `.github/labels.yml` festgelegt und werden per Workflow abgeglichen; geändert werden sie dort, nicht in der GitHub-Oberfläche.
+Jedes Issue trägt die folgenden Labels und einen Meilenstein (D38). Die Labels sind als Code in `.github/labels.yml` festgelegt und werden per Workflow abgeglichen; geändert werden sie dort, nicht in der GitHub-Oberfläche.
 
 | Gruppe | Labels | Regel |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Neue Issues kommen mit `status:triage` an. Ein Workflow liest die Antworten des 
 
 ## Meilensteine
 
-Wir planen nach Zielen, nicht nach Versionsnummern (D35). Ein Meilenstein beschreibt, was eine Persona kann, sobald er erreicht ist. Versionen zählen mit jedem Release automatisch hoch, ein Meilenstein kann also mehrere Releases umfassen.
+Wir planen nach Zielen, nicht nach Versionsnummern (D39). Ein Meilenstein beschreibt, was eine Persona kann, sobald er erreicht ist. Versionen zählen mit jedem Release automatisch hoch, ein Meilenstein kann also mehrere Releases umfassen.
 
 | Meilenstein | Ziel | Personas im Fokus |
 | --- | --- | --- |
