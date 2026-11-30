@@ -39,7 +39,7 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 ## Ways of working
 
 - **Issues in persona format** (D33): "As Mara, I want to see at a glance whether all windows are closed, so that I can leave without worry." The form asks for persona, use case (e.g. A1), feature (e.g. F17), acceptance criteria and the perspectives concerned. The bug form warns against real house data and screenshots from one's own home.
-- **Labels:** `persona:*`, `uc:*`, `feature:F*`, `layer:data`, `layer:integrations`, `layer:presentation`, `review:*`, `good first issue`.
+- **Labels and milestones:** every issue is tagged by the [tagging rule](#tagging-rule) (persona, type, size, severity for bugs, milestone; layer, perspective and feature recommended) and belongs to a goal-based [milestone](#milestones).
 - **Project board** with the columns Idea, Ready, In progress, Review, Done; cards move automatically with issue and PR status.
 - **Ready** means persona, use case, acceptance criteria and perspectives are known.
 - **Done** means tests are green, German is complete, manual and screenshots are updated and the accessibility check is green.
@@ -58,6 +58,7 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 
 - **Semantic Versioning.** Until 1.0 breaking changes are allowed but marked in the changelog. 1.0 comes when Mara and Renate manage without help, as defined in the missions.
 - **Release automation:** release-please collects commits in a release PR. Merging it creates tag, GitHub release, changelog and release notes in English and German.
+- **No version roadmap (D39):** versions count up as minor versions with every release; planning happens in goal-based [milestones](#milestones).
 - **Rhythm:** a release as soon as a use case is done; a fixed cadence will emerge over time. Pre-releases as `-beta.N` for early testers.
 - **Per release:** container image for amd64 and arm64, Home Assistant add-on, npm packages, frozen docs version, software bill of materials (SBOM) and signed artefacts *(assumption)*.
 
@@ -74,6 +75,8 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 | `docs` | merge to `main` | build the website, check links, generate screenshots from the demo house, publish to GitHub Pages |
 | `release` | merge to `main` | release-please, build images, create SBOM, sign |
 | `triage` | new issue or PR | labels, board, welcome message for first contributions |
+| `issue-labels` | new or edited issue | persona, layer, perspective and feature labels from the form answers |
+| `labels` | change to `.github/labels.yml` | sync the labels to GitHub (dry run on pull requests) |
 
 Dependabot updates dependencies, actions and container images weekly and in groups. Actions run with minimal permissions and are pinned to fixed versions.
 
@@ -106,15 +109,35 @@ Dependabot updates dependencies, actions and container images weekly and in grou
 - **Help:** a diagnostics export removes personal data automatically and can be attached to an issue.
 - **Minimum hardware:** Raspberry Pi 4 or similar, tablet with a current browser *(assumption)*.
 
-## Roadmap
+## Tagging rule
 
-| Release | Content | Personas in focus |
+Every issue carries the following labels and a milestone (D38). The labels are defined as code in `.github/labels.yml` and synced by a workflow; change them there, not in the GitHub UI.
+
+| Group | Labels | Rule |
 | --- | --- | --- |
-| 0.0 | repo, licence, CI with safeguards, demo house, templates | Pia |
-| 0.1 | minimal core in all three layers, packages Home Assistant and demo house | Mara, Ben |
-| 0.2 | onboarding with address and building from OSM, Homey package | Renate, Ben |
-| 0.3 | LoD2 and parcel for the first federal states, scan import | Renate |
-| later | 3D view, furnishing, more systems and languages | all |
+| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:jonas`, `persona:selin` | at least one: who is it for |
+| Type | `type:feature`, `type:bug`, `type:docs`, `type:security`, `type:chore` | exactly one: what kind of work |
+| Size | `size:S` (up to a day), `size:M` (a few days), `size:L` (a week or more, consider splitting) | exactly one, set during triage |
+| Severity | `severity:critical`, `severity:high`, `severity:medium`, `severity:low` | bugs and security issues only |
+| Milestone | see [Milestones](#milestones) | exactly one, set during triage |
+| Layer | `layer:data`, `layer:integrations`, `layer:presentation`, `layer:operations` | recommended |
+| Perspective | `perspective:quality`, `perspective:security`, `perspective:development`, `perspective:accessibility` | recommended: who should look at it |
+| Feature | `feature:F1` to `feature:F28` | recommended: link to [Features](03-features.md) |
+
+New issues arrive with `status:triage`. A workflow reads the answers of the issue form and adds persona, layer, perspective and feature labels automatically. During triage the maintainer adds type, size, severity and milestone and removes `status:triage`.
+
+## Milestones
+
+We plan by goals, not by version numbers (D39). A milestone describes what a persona can do once it is reached. Versions count up automatically with every release, so a milestone can span several releases.
+
+| Milestone | Goal | Personas in focus |
+| --- | --- | --- |
+| First look | The demo house runs in the browser and can be touched on the hallway tablet: Hallway View, accessible list view, English and German, start with one command, checks in CI | Mara, Jonas, Pia |
+| My home | The twin shows the real house: setup assistant, simple floor plan, Home Assistant package, devices in their rooms, pairing and roles | Ben, Renate, Mara |
+| Start from the address | Onboarding begins with the address: building from public data, mark your own apartment, import from scan apps | Renate, Jonas, Ben |
+| later | notices and signals, energy, Ablago, voice assistants, 3D view, more systems and languages | all |
+
+New milestones are added when the previous goal is in sight.
 
 ## Open
 

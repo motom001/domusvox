@@ -1,0 +1,67 @@
+name: Issue labels
+
+# Reads the answers of the issue forms and adds the matching labels:
+# persona:*, layer:*, perspective:* and feature:F*. Size, severity, type and
+# milestone are set during triage. Only labels that already exist are added.
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    name: Label from form answers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.issue.body || '';
+            // Split the form output into "### Heading" sections.
+            const sections = {};
+            let current = null;
+            for (const line of body.split(/\r?\n/)) {
+              const h = line.match(/^###\s+(.*)$/);
+              if (h) { current = h[1].trim().toLowerCase(); sections[current] = []; continue; }
+              if (current) sections[current].push(line);
+            }
+            const text = (key) => (sections[key] || []).join('\n');
+
+            const wanted = new Set();
+            const personas = ['mara', 'renate', 'ben', 'lio', 'greta', 'pia', 'viktor', 'jonas', 'selin'];
+            const who = text('as ...').toLowerCase();
+            for (const p of personas) {
+              if (new RegExp(`\\b${p}\\b`).test(who)) wanted.add(`persona:${p}`);
+            }
+
+            const layers = { 'data foundation': 'data', 'integrations': 'integrations',
+                             'presentation': 'presentation', 'operations': 'operations' };
+            const layer = text('layer').toLowerCase();
+            for (const [k, v] of Object.entries(layers)) {
+              if (layer.includes(k)) wanted.add(`layer:${v}`);
+            }
+
+            for (const line of text('perspectives that should look at this').split('\n')) {
+              const m = line.match(/^- \[[xX]\]\s+(\w+)/);
+              if (m) wanted.add(`perspective:${m[1].toLowerCase()}`);
+            }
+
+            for (const m of text('related use case or feature').matchAll(/\bF(\d{1,2})\b/g)) {
+              wanted.add(`feature:F${Number(m[1])}`);
+            }
+
+            const existing = new Set();
+            for await (const page of github.paginate.iterator(github.rest.issues.listLabelsForRepo,
+                { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 })) {
+              for (const l of page.data) existing.add(l.name);
+            }
+            const labels = [...wanted].filter((l) => existing.has(l));
+            core.info(`Labels: ${labels.join(', ') || '(none)'}`);
+            if (labels.length) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: context.payload.issue.number, labels,
+              });
+            }

@@ -39,7 +39,7 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 ## Arbeitsweise
 
 - **Issues im Persona-Format** (D33): „Als Mara wünsche ich mir, auf einen Blick zu sehen, ob alle Fenster zu sind, damit ich beruhigt gehen kann.“ Die Vorlage fragt Persona, Anwendungsfall (z. B. A1), Funktion (z. B. F17), Abnahmekriterien und die betroffenen Blickwinkel ab. Die Fehler-Vorlage warnt vor echten Hausdaten und Screenshots aus dem eigenen Zuhause.
-- **Labels:** `persona:*`, `uc:*`, `feature:F*`, `layer:data`, `layer:integrations`, `layer:presentation`, `review:*`, `good first issue`.
+- **Labels und Meilensteine:** jedes Issue wird nach der [Tagging-Regel](#tagging-regel) getaggt (Persona, Art, Umfang, bei Bugs Schwere, Meilenstein; Schicht, Blickwinkel und Funktion empfohlen) und gehört zu einem zielbasierten [Meilenstein](#meilensteine).
 - **Projekt-Board** mit den Spalten Idee, Bereit, In Arbeit, Review, Erledigt; Karten bewegen sich automatisch mit Issue- und PR-Status.
 - **Bereit** ist ein Issue, wenn Persona, Anwendungsfall, Abnahmekriterien und Blickwinkel feststehen.
 - **Erledigt** ist es, wenn Tests grün sind, Deutsch vollständig ist, Handbuch und Screenshots aktualisiert sind und der Accessibility-Check grün ist.
@@ -58,6 +58,7 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 
 - **Semantic Versioning.** Bis 1.0 sind Brüche erlaubt, werden aber im Changelog markiert. 1.0 kommt, wenn Mara und Renate laut den Missionen ohne Hilfe zurechtkommen.
 - **Release-Automatik:** release-please sammelt Commits in einem Release-PR. Sein Merge erzeugt Tag, GitHub Release, Changelog und Release-Notizen auf Englisch und Deutsch.
+- **Keine Versions-Roadmap (D39):** Versionen zählen mit jedem Release als Minor-Versionen hoch; geplant wird in zielbasierten [Meilensteinen](#meilensteine).
 - **Rhythmus:** ein Release, sobald ein Anwendungsfall fertig ist; der feste Takt ergibt sich mit der Zeit. Vorabversionen als `-beta.N` für alle, die früh testen wollen.
 - **Je Release:** Container-Image für amd64 und arm64, Home-Assistant-Add-on, npm-Pakete, eingefrorene Doku-Fassung, Software-Stückliste (SBOM) und signierte Artefakte *(Annahme)*.
 
@@ -74,6 +75,8 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 | `docs` | Merge auf `main` | Website bauen, Links prüfen, Screenshots aus dem Demo-Haus erzeugen, auf GitHub Pages veröffentlichen |
 | `release` | Merge auf `main` | release-please, Images bauen, SBOM erzeugen, signieren |
 | `triage` | neues Issue oder PR | Labels, Board, Begrüßung für Erstbeiträge |
+| `issue-labels` | neues oder geändertes Issue | Persona-, Schicht-, Blickwinkel- und Funktions-Labels aus den Formular-Antworten |
+| `labels` | Änderung an `.github/labels.yml` | Labels mit GitHub abgleichen (Probelauf bei Pull Requests) |
 
 Dependabot aktualisiert wöchentlich und gruppiert Abhängigkeiten, Actions und Container-Images. Actions laufen mit minimalen Rechten und sind auf feste Versionen gepinnt.
 
@@ -106,15 +109,35 @@ Dependabot aktualisiert wöchentlich und gruppiert Abhängigkeiten, Actions und 
 - **Hilfe:** Ein Diagnose-Export entfernt persönliche Daten automatisch und kann an ein Issue gehängt werden.
 - **Mindestausstattung:** Raspberry Pi 4 oder vergleichbar, Tablet mit aktuellem Browser *(Annahme)*.
 
-## Roadmap
+## Tagging-Regel
 
-| Release | Inhalt | Personas im Fokus |
+Jedes Issue trägt die folgenden Labels und einen Meilenstein (D38). Die Labels sind als Code in `.github/labels.yml` festgelegt und werden per Workflow abgeglichen; geändert werden sie dort, nicht in der GitHub-Oberfläche.
+
+| Gruppe | Labels | Regel |
 | --- | --- | --- |
-| 0.0 | Repo, Lizenz, CI mit Schutzmaßnahmen, Demo-Haus, Vorlagen | Pia |
-| 0.1 | Kern minimal in allen drei Schichten, Pakete Home Assistant und Demo-Haus | Mara, Ben |
-| 0.2 | Onboarding mit Adresse und Gebäude aus OSM, Paket Homey | Renate, Ben |
-| 0.3 | LoD2 und Flurstück für erste Bundesländer, Scan-Import | Renate |
-| später | 3D-Ansicht, Ausstattung, weitere Systeme und Sprachen | alle |
+| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:jonas`, `persona:selin` | mindestens eins: für wen |
+| Art | `type:feature`, `type:bug`, `type:docs`, `type:security`, `type:chore` | genau eins: welche Art von Arbeit |
+| Umfang | `size:S` (bis etwa ein Tag), `size:M` (einige Tage), `size:L` (eine Woche oder mehr, besser aufteilen) | genau eins, bei der Sichtung |
+| Schwere | `severity:critical`, `severity:high`, `severity:medium`, `severity:low` | nur bei Bugs und Sicherheitsthemen |
+| Meilenstein | siehe [Meilensteine](#meilensteine) | genau einer, bei der Sichtung |
+| Schicht | `layer:data`, `layer:integrations`, `layer:presentation`, `layer:operations` | empfohlen |
+| Blickwinkel | `perspective:quality`, `perspective:security`, `perspective:development`, `perspective:accessibility` | empfohlen: wer draufschauen soll |
+| Funktion | `feature:F1` bis `feature:F28` | empfohlen: Verweis auf [Funktionen](03-features.md) |
+
+Neue Issues kommen mit `status:triage` an. Ein Workflow liest die Antworten des Issue-Formulars und setzt Persona-, Schicht-, Blickwinkel- und Funktions-Labels automatisch. Bei der Sichtung ergänzt der Maintainer Art, Umfang, Schwere und Meilenstein und entfernt `status:triage`.
+
+## Meilensteine
+
+Wir planen nach Zielen, nicht nach Versionsnummern (D39). Ein Meilenstein beschreibt, was eine Persona kann, sobald er erreicht ist. Versionen zählen mit jedem Release automatisch hoch, ein Meilenstein kann also mehrere Releases umfassen.
+
+| Meilenstein | Ziel | Personas im Fokus |
+| --- | --- | --- |
+| First look (Erster Blick) | Das Demo-Haus läuft im Browser und lässt sich am Flur-Tablet anfassen: Flur-Ansicht, barrierefreie Listenansicht, Englisch und Deutsch, Start mit einem Befehl, Prüfungen in der CI | Mara, Jonas, Pia |
+| My home (Mein Haus) | Der Zwilling zeigt das echte Haus: Einrichtungsassistent, einfacher Grundriss, Home-Assistant-Paket, Geräte in ihren Räumen, Kopplung und Rollen | Ben, Renate, Mara |
+| Start from the address (Einstieg über die Adresse) | Das Onboarding beginnt mit der Adresse: Gebäude aus öffentlichen Daten, eigene Wohnung markieren, Import aus Scan-Apps | Renate, Jonas, Ben |
+| später | Hinweise und Signale, Energie, Ablago, Sprachassistenten, 3D-Ansicht, weitere Systeme und Sprachen | alle |
+
+Neue Meilensteine kommen dazu, wenn das vorige Ziel in Sicht ist.
 
 ## Offen
 

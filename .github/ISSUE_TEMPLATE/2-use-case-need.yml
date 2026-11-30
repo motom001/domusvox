@@ -1,7 +1,7 @@
 name: "Use case: I have a need or problem ..."
 description: "As a persona, I have a need or problem, so that ..., and something matters to me. (Als ... habe ich ..., damit ich ..., und dabei ist mir ... wichtig)"
 title: "As <persona>, I have <...>"
-labels: ["use case", "needs triage"]
+labels: ["status:triage"]
 body:
   - type: markdown
     attributes:
