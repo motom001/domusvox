@@ -84,4 +84,20 @@ test.describe("3D preview (F23)", () => {
     await expect(roof).toHaveAttribute("aria-pressed", "false");
     await expectNoA11yViolations(page);
   });
+
+  test("offers five looks and remembers the chosen one (#112)", async ({ page }) => {
+    await page.goto("./house-3d.html?demo=still");
+    const looks = page.getByRole("group", { name: "Look" });
+    await expect(looks.getByRole("button")).toHaveCount(5);
+    await expect(looks.getByRole("button", { name: "Natural" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await looks.getByRole("button", { name: "Blueprint" }).click();
+    await page.reload();
+    await expect(
+      page.getByRole("group", { name: "Look" }).getByRole("button", { name: "Blueprint" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expectNoA11yViolations(page);
+  });
 });

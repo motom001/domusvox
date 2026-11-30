@@ -13,12 +13,17 @@ import {
   Color,
   DirectionalLight,
   DoubleSide,
+  EdgesGeometry,
   Group,
   HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
   Material,
   Path,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
+  MeshToonMaterial,
   PerspectiveCamera,
   Scene,
   Shape,
@@ -28,19 +33,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { visibleUpTo, type HouseScene, type MarkerState, type WallKind } from "./scene.ts";
-
-export interface Palette {
-  readonly background: string;
-  readonly room: string;
-  readonly roomLit: string;
-  readonly slab: string;
-  readonly wall: string;
-  readonly shell: string;
-  readonly window: string;
-  readonly door: string;
-  readonly markers: Readonly<Record<MarkerState, string>>;
-}
+import type { Look } from "./looks.ts";
+import { visibleUpTo, type HouseScene, type WallKind } from "./scene.ts";
 
 export interface View {
   /** Rotation around the house in degrees; 0 looks from the bottom edge of the plan. */
@@ -53,9 +47,6 @@ export interface View {
 
 export const DEFAULT_VIEW: View = { azimuth: -30, elevation: 50, zoom: 1 };
 const LIMITS = { elevation: [15, 89], zoom: [0.4, 2.5] } as const;
-
-/** Earth around the house: brown, like soil, the same in light and dark mode. */
-const GROUND = "#7a6448";
 
 export function clampView(view: View): View {
   const clamp = (n: number, [min, max]: readonly [number, number]) =>
@@ -92,7 +83,7 @@ export class HouseRenderer {
   readonly #onRender: () => void;
   #house: HouseScene | undefined;
   #roofShown = true;
-  #palette: Palette | undefined;
+  #look: Look | undefined;
   #level: number | null = null;
   #view: View = DEFAULT_VIEW;
   #frame = 0;
@@ -136,10 +127,10 @@ export class HouseRenderer {
     this.#rebuild();
   }
 
-  setScene(house: HouseScene, palette: Palette): void {
+  setScene(house: HouseScene, look: Look): void {
     this.#house = house;
-    this.#palette = palette;
-    this.#scene.background = new Color(palette.background);
+    this.#look = look;
+    this.#scene.background = new Color(look.palette.background);
     this.#rebuild();
   }
 
@@ -163,7 +154,7 @@ export class HouseRenderer {
   #clear(): void {
     for (const child of [...this.#content.children]) {
       this.#content.remove(child);
-      if (child instanceof Mesh) {
+      if (child instanceof Mesh || child instanceof LineSegments) {
         (child.geometry as BufferGeometry).dispose();
         (child.material as Material).dispose();
       }
@@ -172,8 +163,9 @@ export class HouseRenderer {
 
   #rebuild(): void {
     const house = this.#house;
-    const palette = this.#palette;
-    if (!house || !palette) return;
+    const look = this.#look;
+    if (!house || !look) return;
+    const palette = look.palette;
     this.#clear();
     const level = this.#level;
 
@@ -184,7 +176,8 @@ export class HouseRenderer {
       geometry.rotateX(Math.PI / 2);
       geometry.translate(0, area.top, 0);
       const colour = area.roomId ? (area.lit ? palette.roomLit : palette.room) : palette.slab;
-      const material = new MeshLambertMaterial({ color: colour, side: DoubleSide });
+      const material = this.#material(colour);
+      material.side = DoubleSide;
       if (area.faint) {
         material.transparent = true;
         material.opacity = 0.35;
@@ -192,6 +185,7 @@ export class HouseRenderer {
       }
       const mesh = new Mesh(geometry, material);
       this.#content.add(mesh);
+      if (!area.faint) this.#outline(mesh);
     }
 
     const colours: Record<WallKind, string> = {
@@ -207,10 +201,12 @@ export class HouseRenderer {
       const length = Math.hypot(dx, dz);
       if (length < 0.01) continue;
       const geometry = new BoxGeometry(length, wall.height, wall.thickness);
-      const material = new MeshLambertMaterial({ color: colours[wall.kind] });
-      if (wall.kind === "shell" || wall.kind === "window") {
+      const material = this.#material(colours[wall.kind]);
+      const opacity =
+        wall.kind === "shell" ? 0.25 : wall.kind === "window" ? 0.6 : look.wallOpacity;
+      if (opacity < 1) {
         material.transparent = true;
-        material.opacity = wall.kind === "shell" ? 0.25 : 0.6;
+        material.opacity = opacity;
         material.depthWrite = false;
       }
       const mesh = new Mesh(geometry, material);
@@ -221,6 +217,7 @@ export class HouseRenderer {
       );
       mesh.rotation.y = -Math.atan2(dz, dx);
       this.#content.add(mesh);
+      if (wall.kind !== "shell") this.#outline(mesh);
     }
 
     // The ground around the house, so a basement clearly lies below it.
@@ -231,7 +228,7 @@ export class HouseRenderer {
       geometry.rotateX(Math.PI / 2);
       geometry.translate(0, -0.03, 0);
       const material = new MeshLambertMaterial({
-        color: GROUND,
+        color: palette.ground,
         side: DoubleSide,
         transparent: true,
         opacity: 0.45,
@@ -261,16 +258,43 @@ export class HouseRenderer {
         marker.kind === "light" ? new SphereGeometry(0.22, 12, 8) : new BoxGeometry(0.3, 0.3, 0.3);
       const mesh = new Mesh(
         geometry,
-        new MeshLambertMaterial({
-          color: palette.markers[marker.state],
-          emissive:
-            marker.state === "on" && marker.kind === "light" ? palette.markers.on : "#000000",
-        }),
+        look.shading === "flat"
+          ? new MeshBasicMaterial({ color: palette.markers[marker.state] })
+          : new MeshLambertMaterial({
+              color: palette.markers[marker.state],
+              emissive:
+                marker.state === "on" && marker.kind === "light" ? palette.markers.on : "#000000",
+            }),
       );
       mesh.position.set(marker.position.x, marker.height, marker.position.y);
       this.#content.add(mesh);
     }
     this.#requestRender();
+  }
+
+  /** A surface material in the shading of the current look. */
+  #material(color: string): MeshLambertMaterial | MeshToonMaterial | MeshBasicMaterial {
+    switch (this.#look?.shading) {
+      case "toon":
+        return new MeshToonMaterial({ color });
+      case "flat":
+        return new MeshBasicMaterial({ color });
+      default:
+        return new MeshLambertMaterial({ color });
+    }
+  }
+
+  /** Dark or light lines along the edges of a block, for the comic, blueprint and contrast looks. */
+  #outline(mesh: Mesh): void {
+    const colour = this.#look?.outline;
+    if (!colour) return;
+    const lines = new LineSegments(
+      new EdgesGeometry(mesh.geometry, 30),
+      new LineBasicMaterial({ color: colour }),
+    );
+    lines.position.copy(mesh.position);
+    lines.rotation.copy(mesh.rotation);
+    this.#content.add(lines);
   }
 
   #placeCamera(): void {

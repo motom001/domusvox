@@ -427,5 +427,11 @@
   "setup.stepsLabel": "Steps",
   "setup.checkAgain": "please check",
   "setup.stepLater": "not reached yet",
-  "setup.titleDone": "Your home"
+  "setup.titleDone": "Your home",
+  "house3d.lookLabel": "Look",
+  "house3d.look.natural": "Natural",
+  "house3d.look.comic": "Comic",
+  "house3d.look.blueprint": "Blueprint",
+  "house3d.look.pastel": "Pastel",
+  "house3d.look.contrast": "High contrast"
 }
