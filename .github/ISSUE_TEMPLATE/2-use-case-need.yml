@@ -1,12 +1,13 @@
 name: "Use case: I have a need or problem ..."
 description: "As a persona, I have a need or problem, so that ..., and something matters to me. (Als ... habe ich ..., damit ich ..., und dabei ist mir ... wichtig)"
-title: "As <persona>, I have <...>"
+title: "<short title, e.g. Shutter does not stop>"
 labels: ["status:triage"]
 body:
   - type: markdown
     attributes:
       value: |
         Use this for a need, a problem or a bug, always from the point of view of a **persona** (see [Personas and use cases](https://github.com/motom001/domusvox/blob/main/docs/concept/02-personas-use-cases.md)).
+        **Title:** the core in a few words, e.g. "Shutter does not stop". The persona sentence goes into the fields below.
         The fields below form one sentence:
         **As** <persona>, **I have** <need or problem>, **so that I** <goal>, **and what matters to me is** <...>.
         *Deutsch:* **Als** <Persona> **habe ich** <Bedarf oder Problem>, **damit ich** <Ziel>, **und dabei ist mir** <...> **wichtig**.

@@ -1,12 +1,13 @@
 name: "Use case: I want ..."
 description: "As a persona, I want something so that I can reach a goal. (Als ... wünsche ich mir ..., damit ich ...)"
-title: "As <persona>, I want <...>"
+title: "<short title, e.g. Connect to Home Assistant>"
 labels: ["type:feature", "status:triage"]
 body:
   - type: markdown
     attributes:
       value: |
         Describe the wish from the point of view of a **persona** (see [Personas and use cases](https://github.com/motom001/domusvox/blob/main/docs/concept/02-personas-use-cases.md)).
+        **Title:** the core in a few words, e.g. "Connect to Home Assistant". The persona sentence goes into the fields below.
         The fields below form one sentence:
         **As** <persona>, **I want** <...>, **so that I** <...>.
         *Deutsch:* **Als** <Persona> **wünsche ich mir** <...>, **damit ich** <...>. Issues are written in English; German is fine if English is hard for you.
