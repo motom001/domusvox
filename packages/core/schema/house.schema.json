@@ -148,6 +148,24 @@
             "$ref": "#/$defs/id"
           }
         },
+        "extent": {
+          "description": "Where on its floors the apartment lies, as a band along the long side of the building, in metres from one end.",
+          "type": "object",
+          "required": ["start", "from", "to"],
+          "properties": {
+            "start": {
+              "enum": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+            },
+            "from": {
+              "type": "number",
+              "minimum": 0
+            },
+            "to": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
         "rooms": {
           "type": "array",
           "items": {
