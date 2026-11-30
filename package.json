@@ -29,11 +29,11 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@preact/preset-vite": "^2.10.6",
-    "@types/node": "^24.19.4",
-    "eslint": "^9.39.5",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-security": "^4.2.1",
@@ -44,5 +44,10 @@
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }

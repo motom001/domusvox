@@ -1,27 +1,17 @@
 name: Docs
 
 on:
+  # On every pull request, so "Build website" can be a required check.
   pull_request:
-    paths:
-      [
-        "docs/**",
-        "mkdocs.yml",
-        "requirements-docs.txt",
-        ".github/workflows/docs.yml",
-        "packages/**",
-        "package-lock.json",
-      ]
   push:
     branches: [main]
     paths:
-      [
-        "docs/**",
-        "mkdocs.yml",
-        "requirements-docs.txt",
-        ".github/workflows/docs.yml",
-        "packages/**",
-        "package-lock.json",
-      ]
+      - "docs/**"
+      - "mkdocs.yml"
+      - "requirements-docs.txt"
+      - ".github/workflows/docs.yml"
+      - "packages/**"
+      - "package-lock.json"
   workflow_dispatch:
 
 permissions:
@@ -36,8 +26,8 @@ jobs:
     name: Build website
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -46,9 +36,9 @@ jobs:
       - name: Build (strict, fails on broken links and warnings)
         run: mkdocs build --strict
       # The Hallway View with the demo house, served at /demo/ next to the docs.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - run: npm run build
@@ -56,14 +46,14 @@ jobs:
         run: cp -r packages/wall/dist site/demo
       # Always available for download from the run page, also without GitHub Pages.
       - name: Upload website as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: domusvox-website
           path: site/
           retention-days: 14
       - name: Prepare GitHub Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site/
 
@@ -81,4 +71,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
