@@ -41,6 +41,8 @@ export interface SetupState {
   readonly streetSides?: readonly number[] | undefined;
   readonly levels?: number;
   readonly basement?: boolean;
+  /** How much of the house has a basement (0 to 1); not known if missing. */
+  readonly basementShare?: number | undefined;
   /** What each floor above ground is, from the ground floor up (#101); suggested until changed. */
   readonly floorKinds?: readonly FloorKind[] | undefined;
   /** The roof shape and its gable ends by facade index, as the person confirmed them. */

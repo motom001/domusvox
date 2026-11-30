@@ -31,6 +31,8 @@ export interface SetupAnswers {
   readonly levels: number;
   /** Whether the house has a basement. */
   readonly basement?: boolean;
+  /** How much of the house has a basement below it (0 to 1); unknown if missing. */
+  readonly basementShare?: number;
   /** What each floor above ground is, from the ground floor up; full floors if missing. */
   readonly floorKinds?: readonly FloorKind[];
   /** The roof as the person confirmed it, and its gable ends by facade index. */
@@ -85,6 +87,9 @@ export function houseFromSetup(
     ...answers.site,
     levels: count,
     ...(answers.roof ? { roof: answers.roof } : {}),
+    ...(answers.basement && answers.basementShare !== undefined
+      ? { basementShare: answers.basementShare }
+      : {}),
     ...(answers.gables && answers.gables.length > 0 ? { gables: answers.gables } : {}),
     outdoor: garden && garden !== "none" ? [{ id: "garden", kind: "garden", use: garden }] : [],
   };

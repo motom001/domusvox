@@ -53,6 +53,8 @@ export interface Vertex {
 /** The roof as triangles, drawn only when the whole house is shown. */
 export interface RoofMesh {
   readonly shape: RoofShape;
+  /** Drawn faintly, because rooms under the roof may reach out of it. */
+  readonly subtle?: boolean;
   readonly triangles: readonly (readonly [Vertex, Vertex, Vertex])[];
 }
 
@@ -80,6 +82,8 @@ export interface FloorArea {
   /** Height of its top above the ground floor. */
   readonly top: number;
   readonly lit: boolean;
+  /** Drawn faintly: only a guess, such as a basement of unknown size. */
+  readonly faint?: boolean;
 }
 
 export type MarkerState = "on" | "off" | "open" | "closed" | "down" | "up" | "unknown";
@@ -130,6 +134,8 @@ export interface HouseScene {
   /** Whether the building outline comes from public data (otherwise from the rooms). */
   readonly hasShell: boolean;
   readonly roof?: RoofMesh;
+  /** The ground around the house at the height of the ground floor, with the house cut out. */
+  readonly ground?: { readonly outline: readonly Point[]; readonly hole: readonly Point[] };
   readonly bounds: Bounds;
 }
 
@@ -224,19 +230,33 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
       (d) => d.roomId === roomId && d.kind === "light" && markerState(states, d.id) === "on",
     );
 
+  const site = house.building.site;
+  const frame = hasShell && site ? roofFrame(site, floors) : undefined;
+
   for (const floor of floors) {
     const rooms = roomsOnFloor(house, floor.id);
     const base = floor.elevation;
 
     if (hasShell) {
-      areas.push({
-        id: `${floor.id}:slab`,
-        floorId: floor.id,
-        outline: shell,
-        top: base,
-        lit: false,
-      });
-      wallsAlong(shell, SHELL_WALL).forEach(([start, end], i) => {
+      // A floor high up in the roof (the top loft) is only as wide as the roof there,
+      // and the roof is its wall.
+      const inRoof = !!frame && floor.underRoof && base >= frame.base;
+      // A basement under part of the house; of unknown size it is drawn faintly.
+      const share = floor.level < 0 ? site?.basementShare : undefined;
+      const faint = floor.level < 0 && share === undefined;
+      const outline = share !== undefined && share < 1 ? partOf(shell, share) : shell;
+      const slab = inRoof ? underRoof(shell, frame, base) : outline;
+      if (slab.length >= 3) {
+        areas.push({
+          id: `${floor.id}:slab`,
+          floorId: floor.id,
+          outline: slab,
+          top: base,
+          lit: false,
+          ...(faint ? { faint } : {}),
+        });
+      }
+      (inRoof ? [] : wallsAlong(outline, SHELL_WALL)).forEach(([start, end], i) => {
         walls.push({
           id: `${floor.id}:shell-${String(i)}`,
           floorId: floor.id,
@@ -332,8 +352,12 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
     }
   }
 
-  const site = house.building.site;
-  const roof = hasShell && site ? roofMesh(site, floors) : undefined;
+  const roofFloors = new Set(floors.filter((f) => f.underRoof).map((f) => f.id));
+  const roomsInRoof = house.apartment.rooms.some((r) => roofFloors.has(r.floorId));
+  const mesh = hasShell && site ? roofMesh(site, floors) : undefined;
+  // Scanned rooms under the roof may reach out of it (dormers are not modelled, D47):
+  // then the roof is only a faint outline.
+  const roof = mesh ? { ...mesh, subtle: roomsInRoof } : undefined;
   const bounds = boundsOf(floors, areas);
   return {
     floors,
@@ -343,6 +367,7 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
     labels,
     hasShell,
     ...(roof ? { roof } : {}),
+    ...(hasShell ? { ground: groundAround(shell) } : {}),
     bounds: roof
       ? { ...bounds, maxY: Math.max(bounds.maxY, ...roof.triangles.flat().map((v) => v.y)) }
       : bounds,
@@ -381,7 +406,21 @@ export function visibleUpTo<T extends { floorId: string }>(
  * along the house's axes: the ridge runs between the gable ends. Floors under
  * the roof sit inside it; without them the roof gets a usual pitch.
  */
-export function roofMesh(site: Site, floors: readonly SceneFloor[]): RoofMesh | undefined {
+interface RoofFrame {
+  readonly shape: RoofShape;
+  /** Along the ridge, and across it. */
+  readonly u: Point;
+  readonly v: Point;
+  readonly u0: number;
+  readonly u1: number;
+  readonly v0: number;
+  readonly v1: number;
+  /** Height of the eaves above the ground floor, and of the ridge above the eaves. */
+  readonly base: number;
+  readonly rise: number;
+}
+
+function roofFrame(site: Site, floors: readonly SceneFloor[]): RoofFrame | undefined {
   const shape = roofShapeOf(site.roof) ?? "gabled";
   const outline = site.outline;
   if (outline.length < 3) return undefined;
@@ -411,6 +450,60 @@ export function roofMesh(site: Site, floors: readonly SceneFloor[]): RoofMesh | 
       : inRoof.length > 0
         ? inRoof.length * STOREY_HEIGHT - KNEE_WALL + 0.6
         : Math.max(1.5, half * PITCH);
+  return { shape, u, v, u0, u1, v0, v1, base, rise };
+}
+
+/**
+ * The part of an outline that fits under the roof at a height above the
+ * ground floor: floors high up in a pitched roof are narrower than the house.
+ */
+export function underRoof(outline: readonly Point[], frame: RoofFrame, height: number): Point[] {
+  const { shape, u, v, u0, u1, v0, v1, base, rise } = frame;
+  const f = Math.min(1, Math.max(0, (height - base) / rise));
+  if (shape === "flat" || f === 0) return [...outline];
+  const vm = (v0 + v1) / 2;
+  const half = (v1 - v0) / 2;
+  const inset = Math.min(half, (u1 - u0) / 2);
+  // Limits along u and v at this height, by roof shape.
+  let [ua, ub] = [u0, u1];
+  const va = shape === "skillion" ? v0 : vm - half * (1 - f);
+  const vb = shape === "skillion" ? v1 - (v1 - v0) * f : vm + half * (1 - f);
+  if (shape === "hipped") {
+    ua = u0 + inset * f;
+    ub = u1 - inset * f;
+  } else if (shape === "pyramidal") {
+    const um = (u0 + u1) / 2;
+    ua = u0 + (um - u0) * f;
+    ub = u1 - (u1 - um) * f;
+  }
+  let clipped: Point[] = [...outline];
+  const keep = (axis: Point, limit: number, below: boolean) => {
+    const side = (p: Point) => (p.x * axis.x + p.y * axis.y - limit) * (below ? -1 : 1);
+    const result: Point[] = [];
+    clipped.forEach((p, i) => {
+      const q = clipped[(i + 1) % clipped.length] ?? p;
+      const sp = side(p);
+      const sq = side(q);
+      if (sp >= 0) result.push(p);
+      if (sp * sq < 0) {
+        const t = sp / (sp - sq);
+        result.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+      }
+    });
+    clipped = result;
+  };
+  keep(v, va, false);
+  keep(v, vb, true);
+  keep(u, ua, false);
+  keep(u, ub, true);
+  return clipped;
+}
+
+export function roofMesh(site: Site, floors: readonly SceneFloor[]): RoofMesh | undefined {
+  const frame = roofFrame(site, floors);
+  if (!frame) return undefined;
+  const { shape, u, v, u0, u1, v0, v1, base, rise } = frame;
+  const half = (v1 - v0) / 2;
   const at = (a: number, b: number, height: number): Vertex => ({
     x: a * u.x + b * v.x,
     y: base + height,
@@ -479,4 +572,41 @@ function longestEdge(outline: readonly Point[]): Point {
     }
   });
   return best;
+}
+
+/** The part of an outline along its long axis, from one end: a basement under part of the house. */
+export function partOf(outline: readonly Point[], share: number): Point[] {
+  const axis = longestEdge(outline);
+  const along = outline.map((p) => p.x * axis.x + p.y * axis.y);
+  const start = Math.min(...along);
+  const limit = start + (Math.max(...along) - start) * share;
+  const result: Point[] = [];
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % outline.length] ?? p;
+    const sp = limit - (p.x * axis.x + p.y * axis.y);
+    const sq = limit - (q.x * axis.x + q.y * axis.y);
+    if (sp >= 0) result.push(p);
+    if (sp * sq < 0) {
+      const t = sp / (sp - sq);
+      result.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+    }
+  });
+  return result;
+}
+
+/** A square of ground around the house, a few metres wider on every side. */
+function groundAround(shell: readonly Point[]): { outline: Point[]; hole: Point[] } {
+  const box = boundingRect(shell);
+  const margin = Math.max(6, Math.max(box.width, box.depth) * 0.6);
+  const [x0, y0] = [box.x - margin, box.y - margin];
+  const [x1, y1] = [box.x + box.width + margin, box.y + box.depth + margin];
+  return {
+    outline: [
+      { x: x0, y: y0 },
+      { x: x1, y: y0 },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ],
+    hole: [...shell],
+  };
 }

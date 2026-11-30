@@ -401,6 +401,9 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 levels: state.levels ?? 1,
                 basement: state.basement ?? false,
                 floorKinds: floorKindsOf(state, roof),
+                ...(state.basementShare !== undefined
+                  ? { basementShare: state.basementShare }
+                  : {}),
                 roof,
                 gables: gablesOf(state, site, roof),
                 area:
