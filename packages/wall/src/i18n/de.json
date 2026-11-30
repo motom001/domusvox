@@ -441,5 +441,21 @@
   "house3d.sunDown": "Um {time} steht die Sonne unter dem Horizont.",
   "house3d.sunnyRooms": "Sonne scheint in: {rooms}.",
   "house3d.noSunnyRooms": "Gerade zeigt kein Fenster zur Sonne.",
-  "house3d.demoPlace": "Das Musterhaus steht an einem erfundenen Ort in der Mitte Deutschlands."
+  "house3d.demoPlace": "Das Musterhaus steht an einem erfundenen Ort in der Mitte Deutschlands.",
+  "house3d.weather": "Wetter",
+  "house3d.weatherNote": "Ist das Wetter eingeschaltet, fragt DomusVox Open-Meteo nach dem Wetter von heute, mit der auf etwa 1 km gerundeten Position, nie mit der Adresse.",
+  "house3d.weatherLoading": "Wetter wird abgefragt …",
+  "house3d.weatherFailed": "Der Wetterdienst ist gerade nicht erreichbar. Die Sonne wird wie bei klarem Himmel gezeigt.",
+  "house3d.weatherAt": "Wetter: {sky}, {clouds} % Wolken, {temperature} °C, {rain}.",
+  "house3d.noRain": "kein Niederschlag",
+  "house3d.rainAmount": "{mm} mm Regen oder Schnee",
+  "house3d.weatherSource": "Wetterdaten von Open-Meteo.com (CC BY 4.0)",
+  "house3d.sunHidden": "Wolken verdecken die Sonne.",
+  "house3d.sky.clear": "klar",
+  "house3d.sky.partly": "teils bewölkt",
+  "house3d.sky.cloudy": "bedeckt",
+  "house3d.sky.fog": "Nebel",
+  "house3d.sky.rain": "Regen",
+  "house3d.sky.snow": "Schnee",
+  "house3d.sky.storm": "Gewitter"
 }

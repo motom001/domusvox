@@ -116,4 +116,54 @@ test.describe("3D preview (F23)", () => {
     await expect(text).toContainText("below the horizon");
     await expectNoA11yViolations(page);
   });
+
+  test("asks for the weather only when switched on, and dims the sun under clouds (#114)", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-06-21T13:00:00+02:00"));
+    const asked: string[] = [];
+    // A made-up overcast day; the real service is never asked in tests.
+    await page.route("https://api.open-meteo.com/**", (route) => {
+      asked.push(route.request().url());
+      const hours = Array.from({ length: 24 }, (_, h) => h);
+      return route.fulfill({
+        json: {
+          hourly: {
+            time: hours.map((h) => `2026-06-21T${String(h).padStart(2, "0")}:00`),
+            cloud_cover: hours.map(() => 95),
+            precipitation: hours.map(() => 0),
+            temperature_2m: hours.map(() => 17.5),
+            weather_code: hours.map(() => 3),
+          },
+        },
+      });
+    });
+    await page.goto("./house-3d.html?demo=still");
+    await page.getByRole("button", { name: "Sun", exact: true }).click();
+    await page.getByRole("slider", { name: /Time of day/ }).fill("780");
+    await expect(page.getByText(/rounded to about 1 km/)).toBeVisible();
+    expect(asked).toEqual([]);
+
+    await page.getByRole("button", { name: "Weather", exact: true }).click();
+    await expect(page.locator(".house3d__weather")).toContainText(
+      "Weather: overcast, 95 % clouds, 17.5 °C, no rain.",
+    );
+    await expect(page.locator(".house3d__sunText")).toContainText("Clouds hide the sun.");
+    expect(asked).toHaveLength(1);
+    const url = new URL(asked[0]!);
+    expect(url.searchParams.get("latitude")).toBe("51.00");
+    await expect(page.getByRole("link", { name: /Open-Meteo/ })).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
+  test("shows the clear-sky sun when the weather service is down (#114)", async ({ page }) => {
+    await page.route("https://api.open-meteo.com/**", (route) => route.abort());
+    await page.goto("./house-3d.html?demo=still");
+    await page.evaluate(() => {
+      localStorage.setItem("domusvox.house3d.weather", "on");
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Sun", exact: true }).click();
+    await expect(page.locator(".house3d__weather")).toContainText("cannot be reached");
+  });
 });

@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { createTranslator, formatList, languageName, type Language } from "../i18n/index.ts";
 import { buildHouseScene, sunnyRooms, type HouseScene } from "./scene.ts";
 import { LOOKS, lookOf, saveLook, type LookId } from "./looks.ts";
+import type { Weather, WeatherHour } from "@domusvox/open-meteo";
 import {
   clampView,
   DEFAULT_VIEW,
@@ -51,6 +52,32 @@ const nowMinutes = () => {
   return now.getHours() * 60 + now.getMinutes();
 };
 
+const WEATHER_KEY = "domusvox.house3d.weather";
+/** Ask Open-Meteo again after half an hour at the earliest. */
+const WEATHER_FRESH_MS = 30 * 60 * 1000;
+
+function loadWeatherWanted(): boolean {
+  try {
+    return localStorage.getItem(WEATHER_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function saveWeatherWanted(on: boolean): void {
+  try {
+    localStorage.setItem(WEATHER_KEY, on ? "on" : "off");
+  } catch {
+    // Storage blocked: the choice lasts for this visit only.
+  }
+}
+
+type WeatherTools = typeof import("@domusvox/open-meteo");
+
+type WeatherState =
+  | { readonly status: "off" | "loading" | "failed" }
+  | { readonly status: "ok"; readonly weather: Weather; readonly tools: WeatherTools };
+
 const STEP = { azimuth: 15, elevation: 10, zoom: 1.2 } as const;
 
 /**
@@ -82,6 +109,8 @@ export function House3D({
   const [roofShown, setRoofShown] = useState(true);
   const [sunShown, setSunShown] = useState(false);
   const [minutes, setMinutes] = useState(nowMinutes);
+  const [weatherWanted, setWeatherWanted] = useState(loadWeatherWanted);
+  const [weather, setWeather] = useState<WeatherState>({ status: "off" });
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [labels, setLabels] = useState<readonly (ScreenPoint & { id: string; name: string })[]>([]);
   const [supported] = useState(webglAvailable);
@@ -165,11 +194,49 @@ export function House3D({
 
   const place = house?.building.site?.location ?? DEMO_PLACE;
   const sun = useMemo(() => sunPosition(place, todayAt(minutes)), [place, minutes]);
+
+  // Weather only after the person switched it on; the package loads on demand.
+  const placeKey = `${String(place.lat)},${String(place.lon)}`;
+  const weatherRef = useRef(weather);
+  weatherRef.current = weather;
+  useEffect(() => {
+    if (!sunShown || !weatherWanted) return;
+    const known = weatherRef.current;
+    if (known.status === "ok" && Date.now() - known.weather.fetchedAt < WEATHER_FRESH_MS) return;
+    let cancelled = false;
+    setWeather({ status: "loading" });
+    import("@domusvox/open-meteo")
+      .then(async (tools) => {
+        const fetched = await tools.fetchWeather(place);
+        if (cancelled) return;
+        setWeather(
+          fetched.hours.length > 0
+            ? { status: "ok", weather: fetched, tools }
+            : { status: "failed" },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setWeather({ status: "failed" });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Asked again when switched on, for another house, or when the data is old.
+  }, [sunShown, weatherWanted, placeKey]);
+
+  const hour: WeatherHour | undefined =
+    weatherWanted && weather.status === "ok"
+      ? weather.tools.weatherAt(weather.weather, minutes)
+      : undefined;
+  const share = hour && weather.status === "ok" ? weather.tools.sunShare(hour) : 1;
+
   useEffect(() => {
     const strength =
-      sun.altitude > 0 ? Math.min(1, 0.25 + Math.sin((sun.altitude * Math.PI) / 180) * 1.2) : 0;
+      sun.altitude > 0
+        ? Math.min(1, 0.25 + Math.sin((sun.altitude * Math.PI) / 180) * 1.2) * share
+        : 0;
     rendererRef.current?.setSun(sunShown ? { direction: sunDirection(sun), strength } : null);
-  }, [sunShown, sun, scene]);
+  }, [sunShown, sun, scene, share]);
 
   useEffect(() => {
     rendererRef.current?.setRoof(roofShown);
@@ -266,10 +333,26 @@ export function House3D({
           direction: t(`compass.${compassOf(sun.azimuth)}`),
           height: Math.round(sun.altitude),
         })} ${
-          sunny.length > 0
-            ? t("house3d.sunnyRooms", { rooms: formatList(language, sunny) })
-            : t("house3d.noSunnyRooms")
+          share < 0.3
+            ? t("house3d.sunHidden")
+            : sunny.length > 0
+              ? t("house3d.sunnyRooms", { rooms: formatList(language, sunny) })
+              : t("house3d.noSunnyRooms")
         }${house.building.site?.location ? "" : ` ${t("house3d.demoPlace")}`}`;
+  const weatherText =
+    hour && weather.status === "ok"
+      ? t("house3d.weatherAt", {
+          sky: t(`house3d.sky.${weather.tools.skyOf(hour)}`),
+          clouds: Math.round(hour.cloudCover),
+          temperature: hour.temperature.toLocaleString(language, { maximumFractionDigits: 1 }),
+          rain:
+            hour.precipitation > 0
+              ? t("house3d.rainAmount", {
+                  mm: hour.precipitation.toLocaleString(language, { maximumFractionDigits: 1 }),
+                })
+              : t("house3d.noRain"),
+        })
+      : undefined;
   const roomCount = house.apartment.rooms.length;
 
   return (
@@ -397,7 +480,31 @@ export function House3D({
           >
             {t("house3d.now")}
           </button>
+          <button
+            type="button"
+            class="toggle"
+            aria-pressed={weatherWanted}
+            onClick={() => {
+              setWeatherWanted(!weatherWanted);
+              saveWeatherWanted(!weatherWanted);
+            }}
+          >
+            {t("house3d.weather")}
+          </button>
           <p class="house3d__sunText">{sunText}</p>
+          <div class="house3d__weather" role="status">
+            {!weatherWanted && <p>{t("house3d.weatherNote")}</p>}
+            {weatherWanted && weather.status === "loading" && <p>{t("house3d.weatherLoading")}</p>}
+            {weatherWanted && weather.status === "failed" && <p>{t("house3d.weatherFailed")}</p>}
+            {weatherText && (
+              <p>
+                {weatherText}{" "}
+                <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">
+                  {t("house3d.weatherSource")}
+                </a>
+              </p>
+            )}
+          </div>
         </div>
       )}
 
@@ -547,6 +654,7 @@ export function House3D({
           );
         })}
         {sunShown && <p>{sunText}</p>}
+        {sunShown && weatherText && <p>{weatherText}</p>}
         <p>{t("house3d.limits")}</p>
       </section>
 
