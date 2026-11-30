@@ -1,4 +1,5 @@
 {
+  "language.name": "Deutsch",
   "app.title": "Flurblick",
   "app.settings": "Anzeige-Einstellungen",
   "app.demoNotice": "Musterhaus mit simulierten Geräten, die sich von selbst ändern. Kein echtes Zuhause, keine echten Daten.",
@@ -42,10 +43,9 @@
   "device.shutterLower": "Zum Runterfahren tippen",
   "device.inRoom": "{device}, {room}",
   "device.switchFailed": "{device} ließ sich nicht schalten. Bitte noch einmal versuchen.",
-  "settings.otherLanguage": "English",
-  "settings.otherLanguageCode": "en",
   "settings.largeText": "Größere Schrift",
   "settings.highContrast": "Hoher Kontrast",
+  "settings.language": "Sprache",
   "scan.title": "Raumscan prüfen",
   "scan.intro": "Wähle einen Raumscan, den eine iPhone-App mit Apple RoomPlan als USDZ exportiert hat, zum Beispiel Polycam im Raum-Modus. Die Prüfung zeigt, welche Wände, Türen und Fenster DomusVox erkennt.",
   "scan.privacy": "Die Datei wird nur in diesem Browser gelesen. Nichts wird hochgeladen.",

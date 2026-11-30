@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
 import { RoomList } from "./components/RoomList.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
-import { createTranslator, isLanguage } from "./i18n/index.ts";
+import { createTranslator, languageName, LANGUAGES } from "./i18n/index.ts";
 import { saveSettings, type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
 import { useStates } from "./use-states.ts";
@@ -63,8 +63,6 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
     });
   };
 
-  const otherLanguage = t("settings.otherLanguageCode");
-
   return (
     <>
       <header class="header">
@@ -73,16 +71,23 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
           <p class="header__house">{localize(house.building.name, language)}</p>
         </div>
         <div class="toolbar" role="group" aria-label={t("app.settings")}>
-          <button
-            type="button"
-            class="toggle"
-            lang={otherLanguage}
-            onClick={() => {
-              if (isLanguage(otherLanguage)) setSettings({ ...settings, language: otherLanguage });
-            }}
-          >
-            {t("settings.otherLanguage")}
-          </button>
+          {LANGUAGES.length > 1 && (
+            <div class="segmented" role="group" aria-label={t("settings.language")}>
+              {LANGUAGES.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  lang={code}
+                  aria-pressed={code === language}
+                  onClick={() => {
+                    setSettings({ ...settings, language: code });
+                  }}
+                >
+                  {languageName(code)}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             class="toggle"

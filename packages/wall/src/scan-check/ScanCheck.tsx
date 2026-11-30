@@ -1,6 +1,12 @@
 import type { RoomPlanImport, ScanStructure } from "@domusvox/roomplan";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { createTranslator, formatList, type Language, type MessageKey } from "../i18n/index.ts";
+import {
+  createTranslator,
+  formatList,
+  languageName,
+  type Language,
+  type MessageKey,
+} from "../i18n/index.ts";
 import { ScanPlan } from "./ScanPlan.tsx";
 
 interface Result {
@@ -95,7 +101,7 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
             setLanguage(otherLanguage);
           }}
         >
-          {t("settings.otherLanguage")}
+          {languageName(otherLanguage)}
         </button>
       </header>
       <p>{t("scan.intro")}</p>

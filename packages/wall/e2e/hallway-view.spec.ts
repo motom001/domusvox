@@ -140,3 +140,60 @@ test.describe("Wall tablet", () => {
     expect(manifest).toMatchObject({ display: "fullscreen", orientation: "landscape" });
   });
 });
+
+test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("reaches every control with Tab, in reading order, with visible focus", async ({ page }) => {
+    await page.goto(STILL);
+    const controls = await page.locator("button:visible, a:visible").count();
+    const reached = new Set<string>();
+    let previousTop = -1;
+    let backwards = 0;
+    for (let i = 0; i < controls + 5; i += 1) {
+      await page.keyboard.press("Tab");
+      const focused = await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!(el instanceof HTMLElement) || el === document.body) return null;
+        const style = getComputedStyle(el);
+        return {
+          key: `${el.tagName}:${el.textContent}:${el.getAttribute("lang") ?? ""}:${el.closest("[aria-label]")?.getAttribute("aria-label") ?? ""}`,
+          top: el.getBoundingClientRect().top,
+          outline: style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2,
+        };
+      });
+      if (!focused) continue;
+      expect(focused.outline, `focus visible on ${focused.key}`).toBe(true);
+      reached.add(focused.key);
+      if (focused.top < previousTop - 200) backwards += 1;
+      previousTop = focused.top;
+    }
+    expect(reached.size).toBe(controls);
+    // Header, then the left column, then the plan: focus jumps back up at most twice.
+    expect(backwards).toBeLessThanOrEqual(2);
+  });
+
+  test("operates a shutter with the keyboard alone", async ({ page }) => {
+    await page.goto(STILL);
+    await page.getByRole("button", { name: "List" }).click();
+    const shutter = page
+      .getByRole("region", { name: "Children's room" })
+      .getByRole("button", { name: /Shutter/ });
+    await shutter.focus();
+    await page.keyboard.press("Enter");
+    await expect(shutter).toContainText("Going down");
+  });
+
+  test("reflows on a narrow screen with large text, without sideways scrolling (WCAG 1.4.10)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(STILL);
+    await page.getByRole("button", { name: "Larger text" }).click();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoA11yViolations(page);
+  });
+});
