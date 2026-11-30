@@ -1,4 +1,4 @@
-# DomusVox
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/domusvox-wordmark-light.svg"><img src="docs/assets/logo/domusvox-wordmark.svg" alt="DomusVox" height="56"></picture>
 
 **Homes speak human.** Everyone, everywhere, can read, understand and shape the place they live in.
 
