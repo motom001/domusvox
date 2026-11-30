@@ -190,6 +190,8 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(STILL);
     await page.getByRole("button", { name: "Larger text" }).click();
+    // Measure only after the larger text is applied.
+    await expect(page.locator("html")).toHaveClass(/large-text/);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
