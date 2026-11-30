@@ -38,4 +38,5 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 - Facts DomusVox guesses (the street side, the floors) are shown as a choice list with the guess already chosen, so correcting them is one tap away.
 - Things that look different are shown, not only named: roof shapes with a small picture, the gable direction with a small map; always next to the words.
 - Floors are a list from the bottom up, one choice list per level (full floor, attic lived in or not, top loft), suggested from the data.
+- A new version announces itself at the top of the page with a "Reload" button, so nobody needs a forced reload. The Hallway View on the wall reloads by itself once nobody has used it for a minute.
 - New elements need an entry here, an accessibility check in the end-to-end tests and both languages.

@@ -219,3 +219,22 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
     await expectNoA11yViolations(page);
   });
 });
+
+test.describe("New versions", () => {
+  test.use({ locale: "en-GB" });
+
+  test("notices a new version without a forced reload (#105)", async ({ page }) => {
+    // Same build as the page: nothing to say.
+    await page.goto("./setup.html");
+    await expect(page.getByRole("button", { name: "Reload" })).toHaveCount(0);
+    // The server now has another build.
+    await page.route("**/version.json*", (route) =>
+      route.fulfill({ contentType: "application/json", body: '{"build":"newer"}' }),
+    );
+    await page.goto("./setup.html");
+    await expect(page.getByText("A new version of DomusVox is available.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
+    await page.goto(STILL);
+    await expect(page.getByText(/reloads by itself once nobody has used it/)).toBeVisible();
+  });
+});

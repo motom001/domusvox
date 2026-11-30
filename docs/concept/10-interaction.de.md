@@ -38,4 +38,5 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 - Was DomusVox schätzt (die Straßenseite, die Geschosse), steht als Auswahlliste mit der Schätzung schon gewählt, damit eine Korrektur nur einen Tipp entfernt ist.
 - Was unterschiedlich aussieht, wird gezeigt und nicht nur benannt: Dachformen mit kleinem Bild, die Giebelrichtung mit kleiner Karte; immer neben den Wörtern.
 - Geschosse stehen als Liste von unten nach oben, eine Auswahlliste pro Ebene (Vollgeschoss, Dachgeschoss ausgebaut oder nicht, Spitzboden), vorgeschlagen aus den Daten.
+- Eine neue Version meldet sich oben auf der Seite mit einem Knopf „Neu laden“, damit niemand hart neu laden muss. Der Flurblick an der Wand lädt von selbst neu, sobald eine Minute lang niemand ihn bedient.
 - Neue Elemente brauchen einen Eintrag hier, eine Barrierefreiheitsprüfung in den End-to-End-Tests und beide Sprachen.

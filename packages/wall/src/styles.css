@@ -595,3 +595,11 @@ button.device--list {
   flex: none;
   accent-color: var(--accent);
 }
+
+/* A new version: said at the top of the page, with the way to get it right there. */
+.update-notice__box {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--text);
+  border-radius: var(--radius);
+}

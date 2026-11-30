@@ -1,3 +1,4 @@
+import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { pickLanguage } from "../settings.ts";
 import { localize, roomsOnFloor, type DeviceStates, type House } from "@domusvox/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -232,6 +233,7 @@ export function House3D({
 
   return (
     <main class="house3d">
+      <UpdateNotice t={t} />
       <header class="house3d__header">
         <h1>
           {t("house3d.title")} <span class="house3d__badge">{t("house3d.early")}</span>
