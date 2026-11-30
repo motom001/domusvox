@@ -426,7 +426,10 @@ export async function lookupBuildings(
     for (const source of ordered) {
       if (!source.roads) continue;
       try {
-        roads = await source.roads(match.location, options);
+        const found = await source.roads(match.location, options);
+        // An empty answer may just mean the source has no roads here: ask the next one.
+        if (found.length === 0) continue;
+        roads = found;
         if (lists.size > 0) onUpdate?.(snapshot());
         return;
       } catch {
