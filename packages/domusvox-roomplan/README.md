@@ -105,6 +105,24 @@ moves into the outside wall it lies along, corners are closed, inside walls reac
 the moved outside wall, and a wall seen twice is kept once.
 `describeOuterWalls(changes, "de")` lists the changes for the person to confirm.
 
+## The scan app's report
+
+Polycam's "Floor Plan" export (a zip) has a CSV with one block per room and
+one for the whole scan. `readScanReport(bytes)` takes the CSV or the whole zip
+and keeps only the floor area per room, the living area and the compass
+direction with its uncertainty. The address, latitude, longitude and altitude
+in the file are skipped while reading and never kept.
+`compareWithReport(house, floorId, report, language)` lists rooms whose area
+differs by more than 7 % (the plan measures to the middle of the walls, the
+app to the wall faces), rooms the plan lacks, and checks the compass against
+the house outline; `describeReport` says it in words.
+
+A scanned room keeps `scanTurn`, how far the plan is turned from the scan's
+own frame (degrees clockwise). The compass is read as the direction of the
+scan's forward axis (up on the scan's own plan), so the scan's north lies
+`scanTurn - compass` degrees clockwise from the plan's north. A compass less
+sure than ±20° is not used.
+
 ## Rooms scanned one by one
 
 Rooms scanned separately are put together by naming a neighbour and a side, so

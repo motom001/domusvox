@@ -17,6 +17,7 @@ import {
   type Point,
 } from "@domusvox/core";
 import { mm, rotate, toSegment } from "./geometry.ts";
+import { turnAfter } from "./house.ts";
 
 /** Turn about the origin (radians, as `rotate` turns), then move. */
 export interface Transform {
@@ -203,7 +204,12 @@ export function transformFloor(house: House, floorId: string, transform: Transfo
       rooms: house.apartment.rooms.map((r) => {
         if (!ids.has(r.id)) return r;
         const outline = roomOutline(r).map(move);
-        return { ...r, outline, area: boundingRect(outline) };
+        return {
+          ...r,
+          outline,
+          area: boundingRect(outline),
+          ...turnAfter(r.scanTurn, (transform.angle * 180) / Math.PI),
+        };
       }),
       ...(house.apartment.walls && {
         walls: house.apartment.walls.map((w) =>

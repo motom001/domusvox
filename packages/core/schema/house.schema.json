@@ -360,6 +360,10 @@
                 "items": {
                   "$ref": "#/$defs/point"
                 }
+              },
+              "scanTurn": {
+                "description": "For a scanned room: how far the plan is turned from the scan app's own frame, in degrees clockwise.",
+                "type": "number"
               }
             }
           }

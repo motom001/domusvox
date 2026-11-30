@@ -88,6 +88,12 @@ export interface Room {
   readonly area: Rect;
   /** The real floor outline, one point per corner (e.g. from a room scan). */
   readonly outline?: readonly Point[];
+  /**
+   * For a scanned room: how far the plan is turned from the scan app's own frame,
+   * in degrees clockwise. Lets a compass direction from the scan app be checked
+   * against the house outline later.
+   */
+  readonly scanTurn?: number;
 }
 
 /** A wall on the floor plan as its centre line. */
