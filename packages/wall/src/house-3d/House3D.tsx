@@ -4,12 +4,12 @@ import { localize, roomsOnFloor, type DeviceStates, type House } from "@domusvox
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { createTranslator, languageName, type Language } from "../i18n/index.ts";
 import { buildHouseScene, type HouseScene } from "./scene.ts";
+import { LOOKS, lookOf, saveLook, type LookId } from "./looks.ts";
 import {
   clampView,
   DEFAULT_VIEW,
   HouseRenderer,
   webglAvailable,
-  type Palette,
   type ScreenPoint,
   type View,
 } from "./renderer.ts";
@@ -19,32 +19,6 @@ export interface HouseChoice {
   readonly house: House;
   readonly states: () => DeviceStates;
   readonly subscribe: (listener: (states: DeviceStates) => void) => () => void;
-}
-
-/** Colours from the Hallway View's theme, so light, dark and high contrast carry over. */
-function paletteFromTheme(): Palette {
-  const style = getComputedStyle(document.documentElement);
-  const v = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
-  const open = v("--open-bg", "#b3261e");
-  return {
-    background: v("--bg", "#f6f5f2"),
-    room: v("--room", "#ffffff"),
-    roomLit: v("--active-bg", "#ffd75e"),
-    slab: v("--surface", "#ffffff"),
-    wall: v("--border", "#8a8a92"),
-    shell: v("--muted", "#4a4a50"),
-    window: v("--focus", "#1a5fd6"),
-    door: v("--wall", "#3a3a40"),
-    markers: {
-      on: v("--active-bg", "#ffd75e"),
-      off: v("--border", "#8a8a92"),
-      open,
-      closed: v("--ok-text", "#0d4a22"),
-      down: v("--accent", "#2f3fb8"),
-      up: v("--border", "#8a8a92"),
-      unknown: v("--border", "#8a8a92"),
-    },
-  };
 }
 
 const STEP = { azimuth: 15, elevation: 10, zoom: 1.2 } as const;
@@ -57,10 +31,17 @@ const STEP = { azimuth: 15, elevation: 10, zoom: 1.2 } as const;
 export function House3D({
   choices,
   initialLanguage,
+  initialLook = "natural",
 }: {
   choices: readonly HouseChoice[];
   initialLanguage: Language;
+  initialLook?: LookId;
 }) {
+  const [lookId, setLookId] = useState<LookId>(initialLook);
+  const lookRef = useRef(lookId);
+  lookRef.current = lookId;
+  const currentLook = () =>
+    lookOf(lookRef.current, window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
   const otherLanguage: Language = language === "de" ? "en" : "de";
@@ -132,7 +113,7 @@ export function House3D({
     rendererRef.current = renderer;
     const dark = window.matchMedia("(prefers-color-scheme: dark)");
     const recolour = () => {
-      if (sceneRef.current) renderer.setScene(sceneRef.current, paletteFromTheme());
+      if (sceneRef.current) renderer.setScene(sceneRef.current, currentLook());
     };
     dark.addEventListener("change", recolour);
     return () => {
@@ -143,8 +124,8 @@ export function House3D({
   }, [supported]);
 
   useEffect(() => {
-    if (scene) rendererRef.current?.setScene(scene, paletteFromTheme());
-  }, [scene]);
+    if (scene) rendererRef.current?.setScene(scene, currentLook());
+  }, [scene, lookId]);
 
   useEffect(() => {
     rendererRef.current?.setLevel(level);
@@ -298,6 +279,21 @@ export function House3D({
             ))}
           </div>
         )}
+        <div class="segmented" role="group" aria-label={t("house3d.lookLabel")}>
+          {LOOKS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === lookId}
+              onClick={() => {
+                setLookId(id);
+                saveLook(id);
+              }}
+            >
+              {t(`house3d.look.${id}`)}
+            </button>
+          ))}
+        </div>
         {scene.roof && (
           <button
             type="button"

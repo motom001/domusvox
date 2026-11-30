@@ -419,5 +419,11 @@
   "setup.basementShare.0.75": "Der größte Teil (etwa drei Viertel)",
   "setup.basementShare.0.5": "Etwa die Hälfte",
   "setup.basementShare.0.25": "Ein kleiner Teil (etwa ein Viertel)",
-  "setup.basementShare.unknown": "Weiß ich nicht"
+  "setup.basementShare.unknown": "Weiß ich nicht",
+  "house3d.lookLabel": "Stil",
+  "house3d.look.natural": "Natürlich",
+  "house3d.look.comic": "Comic",
+  "house3d.look.blueprint": "Blaupause",
+  "house3d.look.pastel": "Pastell",
+  "house3d.look.contrast": "Hoher Kontrast"
 }

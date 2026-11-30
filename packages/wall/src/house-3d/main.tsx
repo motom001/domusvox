@@ -4,6 +4,7 @@ import { render } from "preact";
 import { loadSettings } from "../settings.ts";
 import { loadSetup } from "../setup/state.ts";
 import { House3D, type HouseChoice } from "./House3D.tsx";
+import { loadLook } from "./looks.ts";
 import "../styles.css";
 import "./house-3d.css";
 
@@ -39,4 +40,12 @@ choices.push({
 });
 
 const root = document.getElementById("app");
-if (root) render(<House3D choices={choices} initialLanguage={settings.language} />, root);
+if (root)
+  render(
+    <House3D
+      choices={choices}
+      initialLanguage={settings.language}
+      initialLook={loadLook(settings.highContrast)}
+    />,
+    root,
+  );
