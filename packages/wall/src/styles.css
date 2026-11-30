@@ -603,3 +603,36 @@ button.device--list {
   border: 2px solid var(--text);
   border-radius: var(--radius);
 }
+
+/*
+ * Fold-out sections (details/summary): an arrow before the line shows that it opens,
+ * pointing right while closed and down while open. Choice lists have their own arrow.
+ */
+details:not(.choice-list__box) > summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: var(--target);
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+details:not(.choice-list__box) > summary::-webkit-details-marker {
+  display: none;
+}
+
+details:not(.choice-list__box) > summary::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-start: 0.15rem;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(-45deg);
+}
+
+details[open]:not(.choice-list__box) > summary::before {
+  transform: rotate(45deg);
+}
