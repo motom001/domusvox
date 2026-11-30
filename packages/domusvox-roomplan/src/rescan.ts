@@ -5,6 +5,7 @@
 import {
   boundingRect,
   roomOutline,
+  type Furniture,
   type House,
   type Opening,
   type Point,
@@ -54,6 +55,32 @@ export interface RescanChanges {
   readonly openings: number;
   /** How far the new outline is from the old one on average, in metres. */
   readonly fit: number;
+  /** Furniture in the room before and after, and what moved (categories, e.g. "sofa"). */
+  readonly furniture?: {
+    readonly before: number;
+    readonly after: number;
+    readonly moved: readonly string[];
+  };
+}
+
+/** A piece of furniture counts as moved when its middle is this far from where it was (metres). */
+const MOVED = 0.5;
+
+/** Pieces of the same kind found again in the new scan, and the ones that moved. */
+function movedFurniture(before: readonly Furniture[], after: readonly Furniture[]): string[] {
+  const middle = (f: Furniture) => centre(f.footprint);
+  const left = [...after];
+  const moved: string[] = [];
+  for (const old of before) {
+    const same = left
+      .filter((f) => f.category === old.category)
+      .map((f) => ({ f, gap: distance(middle(f), middle(old)) }))
+      .sort((a, b) => a.gap - b.gap)[0];
+    if (!same) continue;
+    left.splice(left.indexOf(same.f), 1);
+    if (same.gap > MOVED && !moved.includes(old.category)) moved.push(old.category);
+  }
+  return moved;
 }
 
 const withoutTurn = (room: Room): Room => {
@@ -97,9 +124,11 @@ export function rescanRoom(
   const shift = (p: Point): Point => ({ x: mm(p.x + to.x - from.x), y: mm(p.y + to.y - from.y) });
   const { walls, openings } = scanParts(placed, roomId, old.floorId);
   // The new scan's furniture replaces the room's old furniture.
+  const oldFurniture = (house.apartment.furniture ?? []).filter((f) => f.roomId === roomId);
+  const newFurniture = scanFurniture(placed, roomId);
   const furniture = [
     ...(house.apartment.furniture ?? []).filter((f) => f.roomId !== roomId),
-    ...scanFurniture(placed, roomId),
+    ...newFurniture,
   ];
   // The old parts no longer belong to this room; parts left with no room go.
   const others = <T extends { roomIds: readonly string[] }>(parts: readonly T[] = []) =>
@@ -139,6 +168,19 @@ export function rescanRoom(
       windows: count(after, "window") - count(before, "window"),
       openings: count(after, "opening") - count(before, "opening"),
       fit: round(outlineGap(placed.outline, oldOutline) / 2),
+      ...(oldFurniture.length > 0 || newFurniture.length > 0
+        ? {
+            furniture: {
+              before: oldFurniture.length,
+              after: newFurniture.length,
+              // Compared where the new scan sits, so only real moves count.
+              moved: movedFurniture(
+                oldFurniture.map((f) => ({ ...f, footprint: f.footprint.map(shift) })),
+                newFurniture,
+              ),
+            },
+          }
+        : {}),
     },
   };
 }
@@ -159,6 +201,27 @@ const WORDS = {
       n === 1 ? `One ${one} fewer` : `${n} ${many} fewer`,
     poorFit: (cm: number) =>
       `The new scan differs from the old room by ${cm} cm on average. Please check where it sits.`,
+    furniture: (before: number, after: number) =>
+      `${after} pieces of furniture instead of ${before}`,
+    moved: (names: string) => `Moved: ${names}`,
+    names: {
+      bathtub: "bathtub",
+      bed: "bed",
+      chair: "chair",
+      dishwasher: "dishwasher",
+      fireplace: "fireplace",
+      oven: "oven",
+      refrigerator: "fridge",
+      sink: "sink",
+      sofa: "sofa",
+      stairs: "stairs",
+      storage: "cupboard",
+      stove: "stove",
+      table: "table",
+      television: "TV",
+      toilet: "toilet",
+      washerDryer: "washing machine",
+    } as Readonly<Record<string, string>>,
   },
   de: {
     area: (before: string, after: string) => `Grundfläche ${after} m² statt ${before} m²`,
@@ -172,6 +235,26 @@ const WORDS = {
       n === 1 ? `Ein${one === "Tür" ? "e" : ""} ${one} weniger` : `${n} ${many} weniger`,
     poorFit: (cm: number) =>
       `Der neue Scan weicht im Mittel ${cm} cm vom alten Raum ab. Bitte die Lage prüfen.`,
+    furniture: (before: number, after: number) => `${after} Möbelstücke statt ${before}`,
+    moved: (names: string) => `Verschoben: ${names}`,
+    names: {
+      bathtub: "Badewanne",
+      bed: "Bett",
+      chair: "Stuhl",
+      dishwasher: "Spülmaschine",
+      fireplace: "Kamin",
+      oven: "Backofen",
+      refrigerator: "Kühlschrank",
+      sink: "Spüle",
+      sofa: "Sofa",
+      stairs: "Treppe",
+      storage: "Schrank",
+      stove: "Herd",
+      table: "Tisch",
+      television: "Fernseher",
+      toilet: "Toilette",
+      washerDryer: "Waschmaschine",
+    } as Readonly<Record<string, string>>,
   },
 } as const;
 
@@ -194,6 +277,14 @@ export function describeRescan(changes: RescanChanges, language: string): string
     const n = changes[`${kind}s`];
     if (n > 0) lines.push(words.more(n, words[kind]));
     if (n < 0) lines.push(words.fewer(-n, words[kind]));
+  }
+  const furniture = changes.furniture;
+  if (furniture && furniture.before !== furniture.after) {
+    lines.push(words.furniture(furniture.before, furniture.after));
+  }
+  if (furniture && furniture.moved.length > 0) {
+    const names = furniture.moved.map((c) => words.names[c] ?? c);
+    lines.push(words.moved(new Intl.ListFormat(lang, { type: "conjunction" }).format(names)));
   }
   if (changes.fit > POOR_FIT) lines.push(words.poorFit(Math.round(changes.fit * 100)));
   return lines;

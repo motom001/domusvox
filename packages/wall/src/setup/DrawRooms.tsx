@@ -46,6 +46,8 @@ export function DrawRooms({
   const [width, setWidth] = useState("");
   const [depth, setDepth] = useState("");
   const svg = useRef<SVGSVGElement>(null);
+  /** Reading a PDF, or a file that could not be shown. */
+  const [loading, setLoading] = useState<"reading" | "error" | undefined>();
 
   // The image lives only as an object URL in this page.
   useEffect(
@@ -58,14 +60,32 @@ export function DrawRooms({
   const number = (value: number) =>
     new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(value);
 
-  function choose(file: File) {
-    const url = URL.createObjectURL(file);
+  async function choose(file: File) {
+    setLoading(undefined);
+    let source: Blob = file;
+    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+      setLoading("reading");
+      try {
+        // The first page becomes the image; the PDF is read here and not kept.
+        const { pdfFirstPage } = await import("./pdfPage.ts");
+        source = await pdfFirstPage(file);
+      } catch {
+        setLoading("error");
+        return;
+      }
+    }
+    const url = URL.createObjectURL(source);
     const probe = new Image();
     probe.onload = () => {
+      setLoading(undefined);
       setImage({ url, width: probe.naturalWidth, height: probe.naturalHeight });
       setScale(undefined);
       setMarks([]);
       setDrawn(undefined);
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(url);
+      setLoading("error");
     };
     probe.src = url;
   }
@@ -119,14 +139,18 @@ export function DrawRooms({
         <span>{t("setup.draw.file")}</span>
         <input
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
-            if (file) choose(file);
+            if (file) void choose(file);
           }}
         />
       </label>
+      <div role="status" class="setup__status">
+        {loading === "reading" && <p>{t("setup.draw.readingPdf")}</p>}
+        {loading === "error" && <p class="setup__error">{t("setup.draw.fileError")}</p>}
+      </div>
 
       {image && (
         <>

@@ -221,6 +221,11 @@ export function transformFloor(house: House, floorId: string, transform: Transfo
           own(o) ? { ...o, start: move(o.start), end: move(o.end) } : o,
         ),
       }),
+      ...(house.apartment.furniture && {
+        furniture: house.apartment.furniture.map((f) =>
+          ids.has(f.roomId) ? { ...f, footprint: f.footprint.map(move) } : f,
+        ),
+      }),
     },
     household: {
       ...house.household,

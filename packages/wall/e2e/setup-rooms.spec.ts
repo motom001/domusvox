@@ -230,6 +230,30 @@ test.describe("Setup assistant, rooms", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await expect(roomRow(page, "Entrance")).toContainText("Renamed to Entrance.");
 
+    // A window by side and width, without drawing; too wide a door is refused in words.
+    if (
+      !(await page.getByRole("group", { name: "Add a window or door to Entrance" }).isVisible())
+    ) {
+      await page.getByRole("button", { name: "Change Entrance" }).click();
+    }
+    const openings = page.getByRole("group", { name: "Add a window or door to Entrance" });
+    await openings.getByLabel("Side of the room").selectOption("south");
+    await openings.getByRole("button", { name: "Add" }).click();
+    await expect(page.getByText("Window added to Entrance.")).toBeVisible();
+    await expect(roomRow(page, "Entrance").getByRole("cell")).toHaveText([
+      "10 m²",
+      "0",
+      "1",
+      /Change/,
+    ]);
+    await openings.getByLabel("What").selectOption("door");
+    await openings.getByLabel("Side of the room").selectOption("east");
+    await openings.getByLabel("Width of the window or door in metres").fill("3");
+    await openings.getByRole("button", { name: "Add" }).click();
+    await expect(page.getByText("That is wider than this side of the room.")).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Close" }).click();
+
     // A fictional floor plan image, 800 x 400 pixels, made in the page.
     const png = await page.evaluate(() => {
       const canvas = document.createElement("canvas");
@@ -243,7 +267,7 @@ test.describe("Setup assistant, rooms", () => {
       }
       return canvas.toDataURL("image/png").split(",")[1] ?? "";
     });
-    await page.getByLabel("Choose a floor plan image (PNG or JPG)").setInputFiles({
+    await page.getByLabel("Choose a floor plan image (PNG, JPG or PDF)").setInputFiles({
       name: "plan.png",
       mimeType: "image/png",
       buffer: Buffer.from(png, "base64"),
@@ -281,4 +305,56 @@ test.describe("Setup assistant, rooms", () => {
     await expect(rows).toHaveCount(1);
     expect(sent).toEqual([]);
   });
+
+  test("shows the first page of a PDF floor plan to draw on (#11)", async ({ page }) => {
+    await page.addInitScript((state) => {
+      if (!sessionStorage.getItem("seeded")) {
+        localStorage.setItem("domusvox.setup", state);
+        sessionStorage.setItem("seeded", "1");
+      }
+    }, JSON.stringify(finished));
+    await page.goto("./setup.html");
+    await page.getByLabel("Choose a floor plan image (PNG, JPG or PDF)").setInputFiles({
+      name: "plan.pdf",
+      mimeType: "application/pdf",
+      buffer: fictionalPdf(),
+    });
+    const image = page.getByRole("img", { name: "Your floor plan image" });
+    await expect(image).toBeVisible();
+    // A4 landscape at the image size: wider than high.
+    const size = await image.evaluate((img: HTMLImageElement) => [
+      img.naturalWidth,
+      img.naturalHeight,
+    ]);
+    expect(size[0]).toBeGreaterThan(size[1] ?? 0);
+
+    await page.getByLabel("Choose a floor plan image (PNG, JPG or PDF)").setInputFiles({
+      name: "broken.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4 nothing here"),
+    });
+    await expect(page.getByText("This file cannot be shown as a floor plan.")).toBeVisible();
+  });
 });
+
+/** A one-page PDF (A4 landscape) with a fictional floor plan: two rectangles. */
+function fictionalPdf(): Buffer {
+  const content = "2 w 60 60 500 300 re S 60 60 300 300 re S";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 4 0 R >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+}
