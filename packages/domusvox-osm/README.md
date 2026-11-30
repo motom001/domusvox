@@ -22,10 +22,12 @@ const site = candidateToSite(buildings[0].candidate); // outline in metres, floo
   does not allow autocomplete on the public server.
 - **Overpass** receives only the position of the address, rounded to about a metre,
   and the search radius (60 m by default, at most 200 m). The same request also returns
-  the roads around it, to tell the street side of the house. If overpass-api.de does
-  not answer within 25 seconds or refuses, the public servers of private.coffee and
-  kumi.systems are asked in turn. When all fail, the error names each server and why,
-  so it can be reported.
+  the roads around it, to tell the street side of the house. If overpass-api.de refuses
+  or has not answered after 5 seconds, the public servers of private.coffee and
+  kumi.systems are asked in turn, and the first answer wins; each server gets at most
+  15 seconds. When all fail, the error names each server and why, so it can be reported.
+- **Your position**, if you choose to use it instead of typing the address, goes to
+  Nominatim once (`reverse`), to tell the country and state for the regional packages.
 - At most one request per second goes to each server. Servers should set
   `userAgent`; browsers send their own and a Referer.
 - You can point `nominatimUrl` and `overpassUrl` to your own servers.

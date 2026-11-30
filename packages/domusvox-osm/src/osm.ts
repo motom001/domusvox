@@ -33,8 +33,13 @@ export interface OsmOptions {
   readonly radius?: number;
   /** Minimum gap between requests to the same server in ms (default 1000). */
   readonly gapMs?: number;
-  /** How long to wait for one Overpass server before asking the next, in ms (default 25000). */
+  /** How long to wait for one Overpass server at most, in ms (default 15000). */
   readonly timeoutMs?: number;
+  /**
+   * After this many ms without an answer, the next Overpass server is asked as
+   * well, and the first answer wins (default 5000).
+   */
+  readonly hedgeMs?: number;
 }
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
@@ -225,8 +230,8 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
     regions: ["*"],
     attribution: OSM_ATTRIBUTION,
     sends: {
-      en: "The address you type goes to OpenStreetMap (Nominatim), then the rough position to Overpass to fetch the buildings around it.",
-      de: "Die eingegebene Adresse geht an OpenStreetMap (Nominatim), danach die ungefähre Position an Overpass, um die Gebäude ringsum zu holen.",
+      en: "The address you type goes to OpenStreetMap (Nominatim), then the rough position to Overpass to fetch the buildings around it. If you use your position, it goes to Nominatim to tell the country and state.",
+      de: "Die eingegebene Adresse geht an OpenStreetMap (Nominatim), danach die ungefähre Position an Overpass, um die Gebäude ringsum zu holen. Nutzt du deine Position, geht sie an Nominatim, um Land und Bundesland zu erkennen.",
     },
 
     async searchAddress(query: string, options: SourceOptions = {}) {
@@ -246,6 +251,27 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
         polite(options),
       );
       return parseNominatim(data);
+    },
+
+    async reverse(location: GeoPoint, options: SourceOptions = {}) {
+      const params = new URLSearchParams({
+        lat: location.lat.toFixed(6),
+        lon: location.lon.toFixed(6),
+        format: "jsonv2",
+        addressdetails: "1",
+        zoom: "18",
+        ...(options.language ? { "accept-language": options.language } : {}),
+      });
+      const data = await requestJson(
+        "osm",
+        `${nominatim}/reverse?${params.toString()}`,
+        { headers: headers() },
+        polite(options),
+      );
+      if (isObject(data) && "error" in data) return undefined;
+      const [match] = parseNominatim([data]);
+      // Buildings are looked for around the device's position, not the address point.
+      return match ? { ...match, location } : undefined;
     },
 
     async buildings(location: GeoPoint, options: SourceOptions = {}) {
@@ -271,18 +297,41 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
     return last.data;
   }
 
-  async function ask(location: GeoPoint, options: SourceOptions): Promise<unknown> {
+  /**
+   * Asks the Overpass servers in turn: the next one is asked when one fails or
+   * has not answered within a few seconds, and the first good answer wins.
+   * Every server's error is kept for support.
+   */
+  function ask(location: GeoPoint, options: SourceOptions): Promise<unknown> {
     const body = new URLSearchParams({
       data: overpassQuery(location, config.radius ?? 60),
     }).toString();
-    // Public Overpass servers are often busy or refuse some networks; the next one
-    // is asked if one does not answer. Every server's error is kept for support.
     const errors: string[] = [];
     let code: SiteSourceError["code"] = "unavailable";
-    for (const url of overpass) {
-      const host = hostOf(url);
-      try {
-        const data = await within(
+    return new Promise((resolve, reject) => {
+      let done = false;
+      let next = 0;
+      let running = 0;
+      const finish = () => {
+        if (!done && running === 0 && next >= overpass.length) {
+          done = true;
+          reject(
+            new SiteSourceError(
+              code,
+              "osm",
+              errors.filter(Boolean).join("; ") || "no Overpass server",
+            ),
+          );
+        }
+      };
+      const start = () => {
+        if (done || next >= overpass.length) return;
+        const i = next++;
+        const url = overpass[i] ?? "";
+        const host = hostOf(url);
+        running++;
+        const hedge = setTimeout(start, config.hedgeMs ?? 5_000);
+        within(
           requestJson(
             "osm",
             url,
@@ -293,20 +342,38 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
             },
             polite(options),
           ),
-          config.timeoutMs ?? 25_000,
-        );
-        parseOverpass(data); // checks the shape before it is kept
-        return data;
-      } catch (error) {
-        if (!(error instanceof SiteSourceError)) throw error;
-        const prefix = "osm: ";
-        const message = error.message.startsWith(prefix)
-          ? error.message.slice(prefix.length)
-          : error.message;
-        errors.push(`${host}: ${message}`);
-        code = error.code;
-      }
-    }
-    throw new SiteSourceError(code, "osm", errors.join("; ") || "no Overpass server");
+          config.timeoutMs ?? 15_000,
+        )
+          .then((data) => {
+            parseOverpass(data); // checks the shape before it is kept
+            if (!done) {
+              done = true;
+              resolve(data);
+            }
+          })
+          .catch((error: unknown) => {
+            if (!(error instanceof SiteSourceError)) {
+              if (!done) {
+                done = true;
+                reject(error instanceof Error ? error : new Error(String(error)));
+              }
+              return;
+            }
+            const prefix = "osm: ";
+            const message = error.message.startsWith(prefix)
+              ? error.message.slice(prefix.length)
+              : error.message;
+            errors[i] = `${host}: ${message}`;
+            code = error.code;
+            start();
+          })
+          .finally(() => {
+            clearTimeout(hedge);
+            running--;
+            finish();
+          });
+      };
+      start();
+    });
   }
 }

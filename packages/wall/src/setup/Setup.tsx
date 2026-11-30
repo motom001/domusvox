@@ -9,6 +9,7 @@ import {
   lookupBuildings,
   siteFromScratch,
   type AddressMatch,
+  type BuildingLookup,
   type FetchLike,
   type RankedBuilding,
   type Site,
@@ -112,17 +113,21 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const fetchFor = (example: boolean): FetchLike | undefined =>
     example ? exampleFetch : undefined;
 
-  async function findBuildings(match: AddressMatch, example: boolean) {
-    setBusy("setup.loadingBuildings");
-    try {
-      const lookup = await lookupBuildings(match, SOURCES, {
-        language,
-        ...(example ? { fetch: exampleFetch } : {}),
-      });
+  /** Shows what the sources found so far; the first answer opens the house step. */
+  function showLookup(lookup: BuildingLookup, example: boolean) {
+    setMatches([]);
+    setSavedNote(false);
+    setProblem(undefined);
+    setState((current) => {
+      // The person has moved on: a late answer changes nothing any more.
+      if (current.step !== "address" && current.step !== "house") return current;
+      const keep =
+        current.step === "house" &&
+        lookup.buildings.some((b) => b.candidate.id === current.chosenId);
       const best = lookup.buildings[0];
       const levels = best ? candidateToSite(best.candidate).levels : undefined;
-      setMatches([]);
-      update({
+      return {
+        ...current,
         step: "house",
         example,
         scratch: undefined,
@@ -137,15 +142,68 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               : String(f.error),
           ]),
         ),
-        chosenId: best?.candidate.id,
         roads: lookup.roads,
-        levels: levels ?? 1,
-      });
+        ...(keep ? {} : { chosenId: best?.candidate.id, levels: levels ?? 1 }),
+      };
+    });
+  }
+
+  async function findBuildings(match: AddressMatch, example: boolean) {
+    setBusy("setup.loadingBuildings");
+    try {
+      const lookup = await lookupBuildings(
+        match,
+        SOURCES,
+        { language, ...(example ? { fetch: exampleFetch } : {}) },
+        (partial) => {
+          if (partial.used.length === 0) return;
+          showLookup(partial, example);
+          setBusy("setup.loadingMore");
+        },
+      );
+      showLookup(lookup, example);
     } catch (error) {
       setProblem(errorMessage(error));
     } finally {
       setBusy(undefined);
     }
+  }
+
+  /** Uses the device's position instead of a typed address (only when the person asks). */
+  function locate() {
+    const geolocation = (navigator as Partial<Navigator>).geolocation;
+    const osm = SOURCES.find((source) => source.reverse !== undefined);
+    if (!geolocation || !osm?.reverse) {
+      setProblem("setup.locateUnsupported");
+      return;
+    }
+    setProblem(undefined);
+    setMatches([]);
+    setBusy("setup.locating");
+    geolocation.getCurrentPosition(
+      (position) => {
+        const location = { lat: position.coords.latitude, lon: position.coords.longitude };
+        osm
+          .reverse?.(location, { language })
+          .then(async (match) => {
+            if (match) {
+              await findBuildings(match, false);
+            } else {
+              setProblem("setup.noMatch");
+              setBusy(undefined);
+            }
+          })
+          .catch((error: unknown) => {
+            setProblem(errorMessage(error));
+            setBusy(undefined);
+          });
+      },
+      (error) => {
+        setBusy(undefined);
+        setProblem(error.code === 1 ? "setup.locateDenied" : "setup.locateFailed");
+      },
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 60_000 },
+    );
   }
 
   async function search(text: string, example: boolean) {
@@ -216,6 +274,9 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             query={query}
             setQuery={setQuery}
             busy={busy !== undefined}
+            status={busy ? t(busy) : undefined}
+            problem={problem ? t(problem) : undefined}
+            onLocate={locate}
             matches={matches}
             onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
             onChoose={(match) => void findBuildings(match, state.example)}
@@ -251,6 +312,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
 
         {state.step === "house" && !state.scratch && (
           <HouseStep
+            status={busy ? t(busy) : undefined}
             t={t}
             language={language}
             state={state}
@@ -343,9 +405,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
           </>
         )}
 
+        {/* On the first step, status and problems appear at the button that started them. */}
         <div role="status" class="setup__status">
-          {busy && <p>{t(busy)}</p>}
-          {problem && <p class="setup__error">{t(problem)}</p>}
+          {busy && state.step !== "address" && state.step !== "house" && <p>{t(busy)}</p>}
+          {problem && state.step !== "address" && <p class="setup__error">{t(problem)}</p>}
           {savedNote && <p class="setup__saved">{t("setup.laterSaved")}</p>}
         </div>
       </section>
@@ -396,6 +459,9 @@ function AddressStep({
   query,
   setQuery,
   busy,
+  status,
+  problem,
+  onLocate,
   matches,
   onSearch,
   onChoose,
@@ -406,6 +472,10 @@ function AddressStep({
   query: string;
   setQuery: (q: string) => void;
   busy: boolean;
+  /** What is happening right now, shown at the buttons that started it. */
+  status: string | undefined;
+  problem: string | undefined;
+  onLocate: () => void;
   matches: readonly AddressMatch[];
   onSearch: (example: boolean) => void;
   onChoose: (match: AddressMatch) => void;
@@ -436,9 +506,18 @@ function AddressStep({
             setQuery(event.currentTarget.value);
           }}
         />
-        <button type="submit" class="setup__primary" disabled={busy}>
-          {t("setup.find")}
+        <button type="submit" class="setup__primary" disabled={busy} aria-busy={busy}>
+          {busy ? t("setup.working") : t("setup.find")}
         </button>
+        <p class="setup__or">{t("setup.or")}</p>
+        <button type="button" class="toggle" disabled={busy} onClick={onLocate}>
+          {t("setup.locate")}
+        </button>
+        <p class="setup__hint">{t("setup.locateHint")}</p>
+        <div role="status" class="setup__status setup__status--here">
+          {status && <p class="setup__busy">{status}</p>}
+          {problem && <p class="setup__error">{problem}</p>}
+        </div>
       </form>
 
       {matches.length > 1 && (
@@ -520,12 +599,15 @@ function describe(t: Translate, building: RankedBuilding): string {
 }
 
 function HouseStep({
+  status,
   t,
   language,
   state,
   onChange,
   onConfirm,
 }: {
+  /** What is still loading, shown above the buildings. */
+  status: string | undefined;
   t: Translate;
   language: Language;
   state: SetupState;
@@ -557,6 +639,9 @@ function HouseStep({
 
   return (
     <>
+      <div role="status" class="setup__status">
+        {status && <p class="setup__busy">{status}</p>}
+      </div>
       <div class="setup__house">
         <BuildingMap
           buildings={buildings}

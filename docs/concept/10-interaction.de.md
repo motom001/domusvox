@@ -17,12 +17,14 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 | Textfeld | Freie Worte („Name von Gebäude 2“, die Adresse) | Beschriftung darüber oder daneben; nie ein Platzhalter statt einer Beschriftung | `input type=text` |
 | Aufklappbereich | Freiwillige Hilfe oder Details („Was wird wohin geschickt?“, „Aus einem Foto vorschlagen“) | Anfangs zu, eine Zeile sagt, was drin ist | `details`/`summary` |
 | Zeichnung | Sehen, wo etwas ist (Karte der Gebäude, Ansicht einer Hausseite, Grundriss) | Immer neben einer Liste oder Feldern, die dasselbe können, damit nichts die Zeichnung braucht | `svg role=img` plus Liste |
-| Statusmeldung | Was gerade passiert ist oder passiert („Dein Haus wird gesucht …“, „Vorschlag: Fenster 4“) | Text in einem Statusbereich, den Screenreader vorlesen; keine Pop-ups | `role=status` |
+| Statusmeldung | Was gerade passiert ist oder passiert („Dein Haus wird gesucht …“, „Vorschlag: Fenster 4“) | Text in einem Statusbereich direkt am auslösenden Element, den Screenreader vorlesen; keine Pop-ups. Solange es arbeitet, sagt das Element das („Einen Moment …“) und lässt sich nicht doppelt drücken | `role=status` neben dem Element |
 | Problem | Etwas, das die Person braucht („Bitte gib jedem angehakten Gebäude einen Namen“) | Text neben dem betroffenen Schritt, in Worten, mit dem, was zu tun ist | `p.setup__error` |
 | Schritt | Eine Aufgabe pro Seite in einem geführten Ablauf | Die Überschrift bekommt den Fokus, Fortschritt „Schritt 2 von 5“, Zurück und Später weitermachen immer da | Einrichtungsassistent |
 
 ## Regeln
 
+- Rückmeldung erscheint dort, wo die Person zuletzt hingeschaut hat: am gedrückten Knopf, nicht unten auf der Seite.
+- Zeigen, was da ist, sobald es da ist; langsamere Quellen ergänzen später, mit einem kurzen Hinweis, dass noch etwas kommt.
 - Rückgängig statt „Bist du sicher?“-Dialogen. Keine Pop-up-Dialoge, wo sich ein Schritt rückgängig machen lässt.
 - Nie fragen, was DomusVox selbst herausfinden kann; die Annahme zeigen und korrigieren lassen.
 - Eine Zeichnung ist nie der einzige Weg: Zu jedem Tippziel gibt es ein Feld, eine Liste oder einen Knopf, die dasselbe tun.
