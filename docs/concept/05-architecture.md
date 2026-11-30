@@ -151,3 +151,53 @@ Voice assistants are therefore another **client** of the presentation layer and 
 | 0.2 | address and building from OSM, Homey package |
 | 0.3 | LoD2 and parcel for the first federal states, RoomPlan and scan import |
 | later | 3D view, furnishing, more systems and languages |
+
+## Technology, delivery and data storage
+
+*(Proposal, D35 and D36; added after the first export of the concept)*
+
+**Language: TypeScript on Node.js**, in the active LTS version (end of 2026: Node.js 24 and 26). One language for DomusVox Core, SDK, packages and the Wall and Setup interfaces, which run in the browser. The only exception is DomusVox Scan: Apple's RoomPlan exists only in Swift for iPhone and iPad.
+
+| Perspective | Assessment |
+| --- | --- |
+| Development | one language from server to tablet; types and schemas are shared; Homey apps also run on Node.js; Playwright for tests and screenshots fits directly |
+| Security | the npm supply chain is the main risk: few dependencies, lockfile, Dependabot, publishing with npm provenance, checks in CI |
+| Quality | type checking finds errors early; the same tests for server and interface |
+| Accessibility | the interface is a web app: the tablet's screen reader, zoom and speech output work without an app of our own |
+
+**Delivery:** four ways, all built from the same code.
+
+| Way | For whom | What the user needs | Command line needed? |
+| --- | --- | --- | --- |
+| Home Assistant add-on | Mara and Renate with Home Assistant, Ben | a running Home Assistant (e.g. HA Green); installed with one click from the add-on store | no |
+| Docker container `ghcr.io/motom001/domusvox` (amd64, arm64) | Ben, households with Homey or other systems | Docker on a Raspberry Pi, NAS or PC; ready-made template for Docker Compose and NAS interfaces | once, or not at all via the NAS interface |
+| npm package `domusvox` (`npx domusvox`) | developers, Ben | Node.js LTS | yes |
+| Browser demo | anyone curious | only a browser; shows the demo house | no |
+
+Libraries for package developers are published under the npm scope `@domusvox` (e.g. `@domusvox/core`, `@domusvox/sdk`); the repo folders keep the names `domusvox-<name>` from D32.
+
+**Minimum at the user's home:** a device that is always on in the home network (often already there when Home Assistant runs), about 1 GB of free memory *(assumption)*, a tablet with a current browser. No cloud, no account. Homey Pro cannot run containers itself; households with only Homey need an additional small device such as a Raspberry Pi *(a Homey app is an option to check later)*.
+
+**Data storage: files for the model, SQLite for operation, no database server.**
+
+| What | Where and how | Why |
+| --- | --- | --- |
+| House model: building, apartment, household, rooms, assignments, settings | files, one folder per level; JSON with a schema version, geometry as glTF | readable, versionable, easy to back up; handover = export the folders; every import is validated against the schema |
+| Operational data: events, own history, house chronicle index, roles, device pairings | one SQLite file | fast, transactions, no extra service |
+| Secrets: API keys, platform tokens | a separate encrypted file | never belong in the model, the export or the repo |
+
+```
+data/
+  building/        building: envelope, components (JSON, glTF)
+  apartment/       apartment: rooms, fixtures, meters
+  household/       household: furniture, own devices, settings
+  domusvox.db      events, history, roles, pairings (SQLite)
+  secrets.enc      keys and tokens, encrypted
+  backups/         daily backups, seven versions
+```
+
+- **Backup:** the model folders plus a snapshot of the SQLite file become one encrypted archive. Secrets are only included on explicit request.
+- **Handover to the next tenant:** export only `building/` and `apartment/`; household, database and secrets stay with the household or are deleted.
+- **Data minimisation:** history is mainly kept by the smart-home platform. DomusVox keeps only what it needs itself, with a retention period of about 30 days *(assumption)*.
+- **No database server** such as PostgreSQL: it would not be maintainable for Mara and Renate and is not needed for one household.
+- **Security:** the data folder is readable only by the DomusVox process, SQL uses parameters only, imports are validated before loading.

@@ -1,18 +1,28 @@
 # Betriebsmodell und Roadmap
 
-Gerüst, das wir mit dem Repo schrittweise ausarbeiten. Leitprinzip: Release early, release often, und alles, was GitHub automatisieren kann, wird automatisiert.
+Zielbild: wie DomusVox entwickelt, geprüft, veröffentlicht und beim Nutzer betrieben wird. Leitprinzipien: **Release early, release often**; alles, was GitHub automatisieren kann, wird automatisiert; keine personenbezogenen Daten im Repo; das Handbuch entsteht nebenbei und ist immer aktuell. Werte mit *(Annahme)* sind Startwerte; offene Punkte stehen am Ende. Die folgenden Details kamen nach dem ersten Export des Konzepts dazu *(D34–D37)*.
+
+```
+Issue → Branch → Pull Request → Checks (automatisch) → Review → Merge (automatisch: Doku) → Release (automatisch) → Update beim Nutzer (vorher Sicherung)
+```
 
 ## Rollen und Blickwinkel
 
-| Rolle | Aufgabe | Wann sie wirkt |
-| --- | --- | --- |
-| Maintainer | Richtung, Prioritäten, Merge-Freigabe | laufend |
-| Collaborator (zum Start ein Kollege) | Umsetzung, Reviews | laufend |
-| Blickwinkel Qualität | Usability, Benutzerführung, Handbuch, Abgleich mit den Personas | vor und nach jedem Feature |
-| Blickwinkel Sicherheit | kritischer Review, Sparringspartner bei Lösungssuche | primär rückblickend, damit Entwicklung schnell bleibt |
-| Blickwinkel Barrierefreiheit | Screenreader, Sprachausgabe, Zwei-Kanal-Signale, Motorik, Einfache Sprache; Abgleich mit Jonas und Selin | vor jedem Feature (Anforderung) und vor jedem Release (Test) |
-| Blickwinkel Entwicklung | Umsetzung im Code, Performance, Betriebsmodell | laufend |
-| Community | Issues, Pakete, Übersetzungen | ab dem ersten öffentlichen Release |
+| Rolle | Wer | Aufgabe | Rechte im Repo |
+| --- | --- | --- | --- |
+| Maintainer | Projektgründer, Konto `motom001` | Richtung, Prioritäten, Releases, letzte Merge-Freigabe | Admin |
+| Mitwirkender | zum Start ein Kollege | Umsetzung, Reviews, eigene Pakete | Schreiben; Merge nach Review |
+| KI-Assistent | Claude | Konzept, Code, Erst-Reviews je Blickwinkel | nur über Branches und Pull Requests; Autor eines Commits ist immer ein Mensch, Claude steht als Co-Autor darin; darf als Blickwinkel Entwicklung eigene Pull Requests nach grüner CI mergen (D37) |
+| Community | alle | Issues, Diskussionen, Übersetzungen, Pakete | Fork und Pull Request |
+
+**Die vier Blickwinkel als Review-Rollen.** Zum Start tragen Maintainer und Mitwirkender sie gemeinsam. Claude kann jeden Blickwinkel als Erst-Review übernehmen; die Freigabe bleibt beim Menschen.
+
+| Blickwinkel | Prüft | Wann | Label |
+| --- | --- | --- | --- |
+| Qualität | Usability, Benutzerführung, Handbuch; Abgleich mit Mara und Renate | Akzeptanzkriterien vor dem Feature, Review im Pull Request | `review:quality` |
+| Sicherheit | Datenschutz, Zugänge, Angriffsflächen, Abhängigkeiten | primär rückblickend vor jedem Release; bei Zugängen, Schlüsseln und Netzwerk vorher als Sparringspartner | `review:security` |
+| Barrierefreiheit | Screenreader, Zwei-Kanal-Signale, Motorik, Einfache Sprache; Abgleich mit Jonas und Selin | Anforderung vor dem Feature, Test vor dem Release | `review:accessibility` |
+| Entwicklung | Architektur, Code, Tests, Performance-Budget | in jedem Pull Request | `review:dev` |
 
 ## Dokumentation
 
@@ -26,15 +36,75 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 
 **Umsetzung:** MkDocs mit dem Theme Material und einem Sprach-Plugin (Englisch führend, Deutsch als Datei `*.de.md` daneben). Ein Workflow baut die Seite bei jedem Merge auf `main`, prüft Links und fehlende Übersetzungen und erzeugt die Screenshots aus dem Demo-Haus. Mit jedem Release wird eine Fassung der Doku eingefroren *(Annahme)*. Die Website ist von Anfang an selbst barrierefrei (WCAG 2.2 AA).
 
-## GitHub-Abläufe
+## Arbeitsweise
 
-- **Issues** mit Vorlagen, die Persona und Anwendungsfall abfragen; Labels je Schicht (data, integrations, presentation) und je Blickwinkel.
-- **Projekt-Board** mit den Spalten Idee, Bereit, In Arbeit, Review, Erledigt.
-- **Pull Requests** gegen einen geschützten `main`, mindestens ein Review, CODEOWNERS je Schicht.
-- **Pflicht-Checks in der CI:** Tests, Lint, Accessibility-Check, Vollständigkeit der deutschen Übersetzung, Secret- und PII-Scan.
-- **Releases** automatisch mit Versionsnummer und Changelog aus den Commit-Nachrichten *(Annahme: z. B. release-please)*.
-- **GitHub Pages** für Demo-Haus und Handbuch, Screenshots automatisch per Playwright.
-- **Discussions** für Ideen und Fragen der Community.
+- **Issues im Persona-Format** (D33): „Als Mara wünsche ich mir, auf einen Blick zu sehen, ob alle Fenster zu sind, damit ich beruhigt gehen kann.“ Die Vorlage fragt Persona, Anwendungsfall (z. B. A1), Funktion (z. B. F17), Abnahmekriterien und die betroffenen Blickwinkel ab. Die Fehler-Vorlage warnt vor echten Hausdaten und Screenshots aus dem eigenen Zuhause.
+- **Labels:** `persona:*`, `uc:*`, `feature:F*`, `layer:data`, `layer:integrations`, `layer:presentation`, `review:*`, `good first issue`.
+- **Projekt-Board** mit den Spalten Idee, Bereit, In Arbeit, Review, Erledigt; Karten bewegen sich automatisch mit Issue- und PR-Status.
+- **Bereit** ist ein Issue, wenn Persona, Anwendungsfall, Abnahmekriterien und Blickwinkel feststehen.
+- **Erledigt** ist es, wenn Tests grün sind, Deutsch vollständig ist, Handbuch und Screenshots aktualisiert sind und der Accessibility-Check grün ist.
+- **Discussions** für Ideen, Fragen und Ankündigungen.
+
+## Branches, Commits und Pull Requests
+
+- `main` ist immer releasefähig und geschützt: kein direkter Push, keine Force-Pushes, nur über Pull Requests mit grüner CI.
+- Kurze Branches je Issue: `feat/F17-status-line`, `fix/...`, `docs/...`; Merge per Squash.
+- Commit-Nachrichten auf Englisch nach Conventional Commits (`feat:`, `fix:`, `docs:`); daraus entstehen Versionsnummer und Changelog.
+- Autor jedes Commits ist ein Mensch. Arbeit von Claude trägt eine `Co-Authored-By`-Zeile. DCO-Sign-off für jeden Commit *(Annahme, offen)*.
+- Pull-Request-Vorlage: Issue-Link, Persona, Screenshots aus dem Demo-Haus, Checkliste der vier Blickwinkel.
+- Mindestens ein Review durch einen Menschen; CODEOWNERS je Schicht. **Ausnahme (D37):** Pull Requests des Blickwinkels Entwicklung (Claude) darf Claude nach grüner CI selbst mergen, wenn Commits, PR-Text und Code keine Session-Links und keine Verweise auf Claude-Sitzungen oder -Artefakte enthalten; die Co-Autor-Zeile bleibt. Ein CI-Check für solche Links ist geplant.
+
+## Releases und Versionierung
+
+- **Semantic Versioning.** Bis 1.0 sind Brüche erlaubt, werden aber im Changelog markiert. 1.0 kommt, wenn Mara und Renate laut den Missionen ohne Hilfe zurechtkommen.
+- **Release-Automatik:** release-please sammelt Commits in einem Release-PR. Sein Merge erzeugt Tag, GitHub Release, Changelog und Release-Notizen auf Englisch und Deutsch.
+- **Rhythmus:** ein Release, sobald ein Anwendungsfall fertig ist; der feste Takt ergibt sich mit der Zeit. Vorabversionen als `-beta.N` für alle, die früh testen wollen.
+- **Je Release:** Container-Image für amd64 und arm64, Home-Assistant-Add-on, npm-Pakete, eingefrorene Doku-Fassung, Software-Stückliste (SBOM) und signierte Artefakte *(Annahme)*.
+
+## GitHub Actions
+
+| Workflow | Auslöser | Was er tut |
+| --- | --- | --- |
+| `ci` | Pull Request, Push | Lint, Typprüfung, Unit- und Komponententests, Build |
+| `e2e` | Pull Request | Playwright gegen das Demo-Haus in Tablet-Größen, Performance-Budget |
+| `accessibility` | Pull Request | axe-core, Kontrast, Bedienung per Tastatur |
+| `i18n` | Pull Request | fehlende oder ungenutzte Übersetzungen; Deutsch muss vollständig sein |
+| `privacy` | Pull Request, Push | Secret-Scan (gitleaks), Scan auf personenbezogene Daten, Bild-Metadaten (EXIF, GPS), Session- und Claude-Links |
+| `security` | Pull Request, wöchentlich | CodeQL, Dependency Review, OpenSSF Scorecard |
+| `docs` | Merge auf `main` | Website bauen, Links prüfen, Screenshots aus dem Demo-Haus erzeugen, auf GitHub Pages veröffentlichen |
+| `release` | Merge auf `main` | release-please, Images bauen, SBOM erzeugen, signieren |
+| `triage` | neues Issue oder PR | Labels, Board, Begrüßung für Erstbeiträge |
+
+Dependabot aktualisiert wöchentlich und gruppiert Abhängigkeiten, Actions und Container-Images. Actions laufen mit minimalen Rechten und sind auf feste Versionen gepinnt.
+
+## Sicherheitsprozess
+
+- **`SECURITY.md`:** Lücken werden vertraulich über GitHub Private Vulnerability Reporting gemeldet. Antwort binnen 7 Tagen, Fix kritischer Lücken binnen 30 Tagen *(Annahme)*. Unterstützt wird jeweils das neueste Release.
+- **Automatisch:** Secret Scanning mit Push Protection, Dependabot Alerts und Security Updates, CodeQL.
+- **Menschlich:** rückblickendes Sicherheits-Review vor jedem Minor-Release; ein Bedrohungsmodell liegt unter `docs/` und wird bei neuen Zugängen oder Schnittstellen aktualisiert.
+- **Veröffentlichung:** GitHub Security Advisory, bei Bedarf mit CVE.
+- **Konten:** Zwei-Faktor-Anmeldung Pflicht für alle mit Schreibrechten.
+
+## Lizenz und Beiträge
+
+- **Apache-2.0** (D18), wie beim Schwesterprojekt Ablago: freie Nutzung mit Patentklausel. Dateien `LICENSE` und `NOTICE`.
+- Beiträge stehen unter derselben Lizenz, ohne zusätzliche Vereinbarung (kein CLA).
+- `CONTRIBUTING.md` (auch auf Deutsch) und `CODE_OF_CONDUCT.md` (Contributor Covenant).
+- Fremddaten wie OpenStreetMap (ODbL) und amtliche Geodaten werden erst beim Nutzer geladen, nicht im Repo verteilt; die Quellen werden in der Oberfläche genannt.
+
+## Kommunikation
+
+- **GitHub Issues** für Fehler und konkrete Wünsche, **GitHub Discussions** für Ideen, Fragen und Ankündigungen. Englisch ist Standard; eine deutschsprachige Kategorie ist willkommen.
+- **Release-Notizen** auf Englisch und Deutsch, so geschrieben, dass Mara versteht, was sich für sie ändert.
+- **Interne Abstimmung** zwischen Maintainer und Mitwirkendem auf Deutsch; jede Festlegung landet im Entscheidungslog.
+
+## Betrieb beim Nutzer
+
+- **Installation**, drei Wege für Bewohner: als Home-Assistant-Add-on mit einem Klick; als Docker-Container für Homey und andere Systeme auf eigenem Rechner, NAS oder Raspberry Pi; als Demo im Browser ohne Installation (nur Demo-Haus). Für Entwickler zusätzlich als npm-Paket (`npx domusvox`). Mara und Renate brauchen nie eine Kommandozeile. Technik und Datenhaltung: siehe [Architektur](05-architecture.md#technik-auslieferung-und-datenhaltung) (D35, D36). Das Tablet öffnet DomusVox Wall im Kiosk-Browser und wird per QR-Code gekoppelt.
+- **Updates:** Das Setup zeigt an, wenn ein neues Release da ist; dabei wird nur die öffentliche Release-Liste abgefragt, und das lässt sich abschalten. Vor jedem Update entsteht automatisch eine Sicherung; Konfigurationen werden migriert, ein Rücksprung ist möglich. Keine Updates ohne Zustimmung *(Annahme)*.
+- **Backups:** tägliche lokale Sicherung der Hausdaten (Modell, Zuordnungen, Rollen) mit sieben Fassungen; Export als eine verschlüsselte Datei, die auch für die Übergabe beim Auszug dient. API-Schlüssel und Tokens gehören nicht in den normalen Export.
+- **Hilfe:** Ein Diagnose-Export entfernt persönliche Daten automatisch und kann an ein Issue gehängt werden.
+- **Mindestausstattung:** Raspberry Pi 4 oder vergleichbar, Tablet mit aktuellem Browser *(Annahme)*.
 
 ## Roadmap
 
@@ -49,6 +119,11 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 ## Offen
 
 - [x] Lizenz: Apache-2.0 (D18).
-- [ ] Domain für DomusVox registrieren, sobald das Repo öffentlich wird; Markenanmeldung erst bei Bedarf.
-- [ ] Hosting des Demo-Hauses und Ort für lange Testläufe.
+- [x] Merge-Regel: Der Blickwinkel Entwicklung darf eigene Pull Requests ohne Session- oder Claude-Links mergen (D37).
+- [x] Release-Rhythmus: ergibt sich mit der Zeit.
+- [ ] Datenhaltung als Dateien plus SQLite (D36): bestätigen.
+- [ ] DCO-Sign-off für jeden Commit, oder zum Start weglassen?
+- [ ] Chat-Kanal neben GitHub Discussions (z. B. Matrix), jetzt oder später?
+- [ ] Domain für DomusVox registrieren; Markenanmeldung erst bei Bedarf.
+- [ ] Hosting der Demo und Ort für lange Testläufe.
 - [ ] Ziel-Tablet und Bildschirmgröße.
