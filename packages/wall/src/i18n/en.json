@@ -651,5 +651,25 @@
   "workspace.width": "{width} of 28",
   "welcome.text": "There is no home set up on this device yet. Set up your own home step by step, or look around the demo house first.",
   "welcome.setUp": "Set up your home",
-  "welcome.tryDemo": "Try the demo house"
+  "welcome.tryDemo": "Try the demo house",
+  "edit.findRooms": "Find rooms from walls",
+  "edit.newRoom": "Room {n}",
+  "edit.notClosed": "The walls do not close in: {rooms}. Close the gap with a wall, then find rooms again.",
+  "edit.saidRooms": {
+    "one": "1 room found, {added} of them new, {notClosed} not closed in.",
+    "other": "{count} rooms found, {added} of them new, {notClosed} not closed in."
+  },
+  "edit.saidNoRooms": "The walls close in no room yet. Every room needs walls all around that meet at their corners.",
+  "edit.rooms": {
+    "one": "1 room",
+    "other": "{count} rooms"
+  },
+  "edit.roomName": "Name of room {n}",
+  "edit.saidRenamed": "Room named {name}.",
+  "edit.byNumbers": "Add a wall by numbers",
+  "edit.fromCorner": "From",
+  "edit.cornerOrigin": "The top left of the plan",
+  "edit.cornerName": "Corner {n}: {east} m east, {south} m south of the top left",
+  "edit.direction": "Direction",
+  "edit.addWall": "Add wall"
 }

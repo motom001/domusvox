@@ -48,8 +48,9 @@
   }
 }
 
+/* Below the plan, so the plan does not move when the text changes while drawing. */
 .editor__hint {
-  margin: 0 0 0.5rem;
+  margin: 0.5rem 0 0;
   color: var(--muted);
 }
 
@@ -290,5 +291,45 @@
 .editor__opening-form input {
   min-height: var(--target);
   width: 7rem;
+  font: inherit;
+}
+
+.editor__rooms {
+  margin-top: 1.5rem;
+}
+
+.editor__room-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor__room-list input {
+  width: 100%;
+  min-height: var(--target);
+  margin: 0.15rem 0;
+  font: inherit;
+}
+
+.editor__numbers {
+  margin: 0.5rem 0 1rem;
+}
+
+.editor__numbers form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.editor__numbers label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.editor__numbers select,
+.editor__numbers input {
+  min-height: var(--target);
   font: inherit;
 }

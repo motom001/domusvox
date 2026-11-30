@@ -5,6 +5,8 @@ import {
   localize,
   moveCorner,
   moveWall,
+  closedAreas,
+  roomsFromWalls,
   openingPlace,
   placeOpeningInWall,
   openingsOnFloor,
@@ -35,7 +37,16 @@ import { Workspace } from "../components/Workspace.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { DIRECTION_KEY, direction, distance, endNames } from "./words.ts";
 import { OpeningsPanel, wallDirection } from "./OpeningsPanel.tsx";
-import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
+import {
+  createTranslator,
+  formatList,
+  LANGUAGES,
+  type Language,
+  type MessageKey,
+  type Translate,
+} from "../i18n/index.ts";
+import { RoomNames, renameRoom } from "./RoomNames.tsx";
+import { WallByNumbers } from "./WallByNumbers.tsx";
 
 /** How far one arrow press moves a wall, in metres; with Shift a tenth of it. */
 const STEP = 0.1;
@@ -69,6 +80,8 @@ export interface PlanEditorProps {
   readonly source: "mine" | "demo";
   readonly onSave: (house: House) => void;
 }
+
+const closedAreasCount = (house: House, floorId: string) => closedAreas(house, floorId).length;
 
 const SNAP_KEY: Record<Snap["kind"], MessageKey | undefined> = {
   corner: "edit.snapCorner",
@@ -109,6 +122,10 @@ export function PlanEditor({
   const [drag, setDrag] = useState<Drag | undefined>();
   const [preview, setPreview] = useState<House | undefined>();
   const [said, setSaid] = useState("");
+  /** Where the next wall typed in by numbers starts, by corner index (#144). */
+  const [startCorner, setStartCorner] = useState(0);
+  /** Rooms the walls did not close in, after the last "Find rooms". */
+  const [notClosed, setNotClosed] = useState<readonly string[]>([]);
 
   useEffect(() => {
     document.title = `${t("edit.title")} · DomusVox`;
@@ -238,6 +255,26 @@ export function PlanEditor({
     }
   };
 
+  const findRooms = () => {
+    const newName = (n: number) =>
+      Object.fromEntries(LANGUAGES.map((l) => [l, createTranslator(l)("edit.newRoom", { n })]));
+    const result = roomsFromWalls(house, floor.id, newName);
+    const found = closedAreasCount(result.house, floor.id);
+    setNotClosed(result.notClosed);
+    if (found === 0) {
+      setSaid(t("edit.saidNoRooms"));
+      return;
+    }
+    commit(
+      result.house,
+      t("edit.saidRooms", {
+        count: found,
+        added: result.added.length,
+        notClosed: result.notClosed.length,
+      }),
+    );
+  };
+
   function remove() {
     if (!selectedWall) return;
     const name = wallName(selectedWall);
@@ -346,6 +383,7 @@ export function PlanEditor({
       : t("edit.hintSelect");
   const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
   const corners = wallCorners(shown, floor.id);
+  const cornerPoints = corners.map((c) => c.point);
   const label = (n: number) => Math.max(frame.width, frame.depth) / n;
 
   return (
@@ -430,7 +468,29 @@ export function PlanEditor({
             >
               {t("edit.snap")}
             </button>
+            {walls.length > 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  findRooms();
+                }}
+              >
+                {t("edit.findRooms")}
+              </button>
+            )}
           </div>
+          {notClosed.length > 0 && (
+            <p class="editor__note editor__note--demo">
+              {t("edit.notClosed", {
+                rooms: formatList(
+                  language,
+                  notClosed.map((id) =>
+                    localize(house.apartment.rooms.find((r) => r.id === id)?.name ?? id, language),
+                  ),
+                ),
+              })}
+            </p>
+          )}
 
           {walls.length === 0 && (rooms.length > 0 || outline.length > 2) && (
             <div class="editor__start">
@@ -460,10 +520,6 @@ export function PlanEditor({
 
           <div class="editor__work">
             <div class="editor__canvas">
-              <p class="editor__hint" id="editor-hint">
-                {hint}
-                {snapWords && ` ${t(snapWords)}`}
-              </p>
               <svg
                 ref={svg}
                 class={`editor__plan editor__plan--${tool}`}
@@ -591,10 +647,38 @@ export function PlanEditor({
                   </>
                 )}
               </svg>
+              <p class="editor__hint" id="editor-hint">
+                {hint}
+                {snapWords && ` ${t(snapWords)}`}
+              </p>
             </div>
 
             <aside class="editor__side" aria-label={t("edit.side")}>
               <h2>{t("edit.walls", { count: walls.length })}</h2>
+              <WallByNumbers
+                corners={cornerPoints}
+                start={startCorner}
+                t={t}
+                number={number}
+                onStart={setStartCorner}
+                onAdd={(from, to) => {
+                  const { house: next, wallId } = addWall(house, {
+                    floorId: floor.id,
+                    start: from,
+                    end: to,
+                  });
+                  if (!wallId) {
+                    setSaid(t("edit.saidTooShort"));
+                    return;
+                  }
+                  commit(next, t("edit.saidAdded", { length: metres(distance(from, to)) }));
+                  setSelected(wallId);
+                  const after = wallCorners(next, floor.id).findIndex(
+                    (c) => distance(c.point, to) < 0.01,
+                  );
+                  setStartCorner(Math.max(0, after));
+                }}
+              />
               {walls.length > 0 && <p class="editor__keys">{t("edit.keys")}</p>}
               <ul class="editor__list">
                 {walls.map((wall) => (
@@ -643,6 +727,16 @@ export function PlanEditor({
                   onSelect={setSelectedOpening}
                   onChange={commit}
                   onSay={setSaid}
+                />
+              )}
+              {rooms.length > 0 && (
+                <RoomNames
+                  rooms={rooms}
+                  language={language}
+                  t={t}
+                  onRename={(roomId, name) => {
+                    commit(renameRoom(house, roomId, name), t("edit.saidRenamed", { name }));
+                  }}
                 />
               )}
             </aside>

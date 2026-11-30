@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { HOUSE_SCHEMA, type House, type Opening, type Wall } from "./model.ts";
+import { HOUSE_SCHEMA, type House, type Opening, type Room, type Wall } from "./model.ts";
 import {
   addOpeningToWall,
+  closedAreas,
+  roomsFromWalls,
+  signedArea,
   addWall,
   deleteOpening,
   openingPlace,
@@ -119,6 +122,13 @@ describe("walls", () => {
       start: { x: 1, y: 0 },
       end: { x: 2, y: 0 },
     });
+  });
+
+  it("refuses a second wall on the same corners", () => {
+    const before = box();
+    expect(
+      addWall(before, { floorId: "eg", start: { x: 5, y: 0 }, end: { x: 0, y: 0 } }).house,
+    ).toBe(before);
   });
 
   it("refuses a wall that is too short", () => {
@@ -291,5 +301,66 @@ describe("doors and windows", () => {
 
   it("deletes an opening", () => {
     expect(deleteOpening(box(), "win").apartment.openings).toEqual([]);
+  });
+});
+
+describe("rooms from walls", () => {
+  const name = (n: number) => ({ en: `Room ${n}`, de: `Raum ${n}` });
+
+  it("finds the area a box of walls closes in", () => {
+    const areas = closedAreas(box(), "eg");
+    expect(areas).toHaveLength(1);
+    expect(signedArea(areas[0]?.outline ?? [])).toBe(20);
+    expect(areas[0]?.wallIds.sort()).toEqual(["e", "n", "s", "w"]);
+  });
+
+  it("makes two rooms when a wall divides the box, and keeps a dangling wall out", () => {
+    let house = addWall(box(), { floorId: "eg", start: { x: 3, y: 0 }, end: { x: 3, y: 4 } }).house;
+    house = addWall(house, { floorId: "eg", start: { x: 0, y: 2 }, end: { x: 1.5, y: 2 } }).house;
+    const areas = closedAreas(house, "eg")
+      .map((a) => signedArea(a.outline))
+      .sort((a, b) => b - a);
+    expect(areas).toEqual([12, 8]);
+  });
+
+  it("keeps an existing room, adds a new one and names the walls' rooms", () => {
+    const base = addWall(box(), {
+      floorId: "eg",
+      start: { x: 3, y: 0 },
+      end: { x: 3, y: 4 },
+    }).house;
+    const living: Room = {
+      id: "living",
+      floorId: "eg",
+      name: "Living",
+      use: "living",
+      area: { x: 0, y: 0, width: 3, depth: 4 },
+    };
+    const gone: Room = {
+      id: "gone",
+      floorId: "eg",
+      name: "Gone",
+      area: { x: 10, y: 10, width: 2, depth: 2 },
+    };
+    const house: House = { ...base, apartment: { ...base.apartment, rooms: [living, gone] } };
+    const { house: next, added, notClosed } = roomsFromWalls(house, "eg", name);
+    expect(added).toHaveLength(1);
+    expect(notClosed).toEqual(["gone"]);
+    const kept = next.apartment.rooms.find((r) => r.id === "living");
+    expect(kept).toMatchObject({
+      name: "Living",
+      use: "living",
+      area: { x: 0, y: 0, width: 3, depth: 4 },
+    });
+    expect(kept?.outline).toHaveLength(4);
+    const fresh = next.apartment.rooms.find((r) => r.id === added[0]);
+    expect(fresh).toMatchObject({
+      name: { en: "Room 3" },
+      area: { x: 3, y: 0, width: 2, depth: 4 },
+    });
+    const middle = next.apartment.walls?.find((w) => w.start.x === 3 && w.end.x === 3);
+    expect([...(middle?.roomIds ?? [])].sort()).toEqual([added[0], "living"].sort());
+    // The window in the north wall belongs to the living room now.
+    expect(next.apartment.openings?.[0]?.roomIds).toEqual(["living"]);
   });
 });

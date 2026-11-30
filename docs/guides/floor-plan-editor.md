@@ -28,8 +28,12 @@ Choose **Select and move**:
 
 Choose a wall, then **Add a door** or **Add a window**: it goes into the middle of the wall. Drag it along the wall, or choose it in the list and type its width and its distance from one end of the wall. **Towards …** slides it by 10 cm; the arrow keys do the same on the chosen door or window. It always stays inside its wall and belongs to the rooms on both sides.
 
+## Rooms from walls
+
+**Find rooms from walls** turns every area the walls close in into a room. A room that was already there keeps its name, devices and furniture and takes the shape of its walls; a new area becomes "Room 6" and so on, which you rename in the list of rooms. A room the walls do not close in all around is named above the plan, so you can close the gap. Every wall and door then knows the rooms on its sides.
+
 ## Keyboard and screen reader
 
 Every wall is in the list next to the plan, with its length and direction. Choose one, then the arrow keys move it by 10 cm (with Shift 1 cm) and Delete removes it. Each change is announced in words.
 
-Coming next: rooms from closed walls (#142) and drawing walls by keyboard (#144).
+**Add a wall by numbers** draws a wall without pointing: choose the corner to start from, a compass direction and the length. The end of the new wall is offered as the next start, so you can walk round a room wall by wall.
