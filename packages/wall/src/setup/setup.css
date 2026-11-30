@@ -778,3 +778,85 @@
 .setup__advanced > * + * {
   margin-top: 0.75rem;
 }
+
+/* "Start over" says so where it was pressed, with a way back (undo instead of a dialog). */
+.setup__undo {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.setup__undo:empty {
+  display: none;
+}
+
+/* Which side is meant: a small map next to the words that say the same. */
+.setup__where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.setup__where p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.setup__sidemap {
+  width: 9rem;
+  aspect-ratio: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.setup__sidemap-house {
+  fill: var(--room);
+  stroke: var(--wall);
+  stroke-width: 0.3;
+}
+
+.setup__sidemap-plot {
+  fill: none;
+  stroke: var(--wall);
+  stroke-width: 0.3;
+  stroke-dasharray: 1 0.7;
+}
+
+/* The side: thick and in the text colour, so it does not rely on colour alone. */
+.setup__sidemap-side {
+  stroke: var(--text);
+  stroke-linecap: round;
+}
+
+.setup__sidemap-view {
+  fill: var(--active-bg);
+  opacity: 0.35;
+}
+
+.setup__sidemap-arrow {
+  stroke: var(--text);
+}
+
+.setup__sidemap-you {
+  fill: var(--active-bg);
+  stroke: var(--text);
+  stroke-width: 0.3;
+}
+
+/* The chosen opening: a thick dashed outline, not colour alone. */
+.setup__front rect.is-chosen {
+  stroke: var(--text);
+  stroke-width: 0.12;
+  stroke-dasharray: 0.25 0.15;
+}
+
+.setup__front {
+  touch-action: none;
+}
+
+.setup__edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

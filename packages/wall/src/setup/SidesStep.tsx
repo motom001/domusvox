@@ -4,15 +4,22 @@ import {
   spreadOpenings,
   type FacadeOpening,
   type FacadeOpeningKind,
+  type Point,
   type SiteFacade,
 } from "@domusvox/core";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { PhotoSuggest } from "./PhotoSuggest.tsx";
+import { SideMap } from "./SideMap.tsx";
 import type { SetupState } from "./state.ts";
 
 /** Height of one floor in the front view, in metres. */
 const FLOOR = 3;
+/** One press of a move button, in metres. */
+const NUDGE = 0.25;
+/** One press of "Wider" or "Narrower", in metres. */
+const RESIZE = 0.1;
+const MIN_WIDTH = 0.4;
 const KINDS: readonly FacadeOpeningKind[] = ["window", "door", "balcony"];
 const KIND_LABEL: Record<FacadeOpeningKind, MessageKey> = {
   window: "setup.kindWindow",
@@ -62,6 +69,8 @@ export function SidesStep({
   t,
   language,
   facades,
+  outline,
+  plot = [],
   levels,
   state,
   onChange,
@@ -69,13 +78,22 @@ export function SidesStep({
   t: Translate;
   language: Language;
   facades: readonly SiteFacade[];
+  /** The house outline in metres, for the small map that shows which side is meant. */
+  outline: readonly Point[];
+  plot?: readonly (readonly Point[])[];
   levels: number;
   state: SetupState;
   onChange: (change: Partial<SetupState>) => void;
 }) {
   const sides = askedSides(facades);
-  // What a photo suggestion replaced, so it can be undone.
-  const [before, setBefore] = useState<{ key: string; openings: readonly FacadeOpening[] }>();
+  // Earlier versions of each side, so every change can be undone instead of asked about.
+  const [history, setHistory] = useState<{ key: string; openings: readonly FacadeOpening[] }[]>([]);
+  /** The opening chosen for moving, resizing or deleting, by side and position in the list. */
+  const [selected, setSelected] = useState<{ key: string; index: number }>();
+  /** A finger or mouse moving the chosen opening; the version before it goes to the history once. */
+  const drag = useRef<
+    { index: number; offset: number; before: readonly FacadeOpening[] } | undefined
+  >(undefined);
   const position = Math.min(state.sideIndex ?? 0, Math.max(sides.length - 1, 0));
   const side = sides[position];
   if (!side) return <p>{t("setup.noSides")}</p>;
@@ -87,8 +105,43 @@ export function SidesStep({
   const direction = t(`compass.${side.facing}` as MessageKey);
   const metres = (n: number) => n.toLocaleString(language, { maximumFractionDigits: 1 });
 
-  const setOpenings = (next: readonly FacadeOpening[]) => {
+  /** Changes the openings of this side; `remember` keeps the old ones for "Undo". */
+  const setOpenings = (
+    next: readonly FacadeOpening[],
+    { remember = true, keepChoice = false } = {},
+  ) => {
+    // Other changes reorder the list, so the chosen opening would be another one.
+    if (!keepChoice) setSelected(undefined);
+    if (remember) setHistory((list) => [...list.slice(-49), { key, openings }]);
     onChange({ openings: { ...(state.openings ?? {}), [key]: next } });
+  };
+  const undo = () => {
+    const last = [...history].reverse().find((h) => h.key === key);
+    if (!last) return;
+    setHistory((list) => list.filter((h) => h !== last));
+    setSelected(undefined);
+    onChange({ openings: { ...(state.openings ?? {}), [key]: last.openings } });
+  };
+  const canUndo = history.some((h) => h.key === key);
+  const chosenIndex = selected?.key === key ? selected.index : undefined;
+  const chosen = chosenIndex === undefined ? undefined : openings[chosenIndex];
+  /** Keeps an opening inside the side. */
+  const fit = (o: FacadeOpening): FacadeOpening => {
+    const width = Math.min(Math.max(MIN_WIDTH, Math.round(o.width * 100) / 100), side.length);
+    const middle = Math.round(o.position * 100) / 100;
+    return {
+      ...o,
+      width,
+      level: Math.min(levels - 1, Math.max(0, o.level)),
+      position: Math.min(side.length - width / 2, Math.max(width / 2, middle)),
+    };
+  };
+  const changeChosen = (change: (o: FacadeOpening) => FacadeOpening) => {
+    if (chosenIndex === undefined || !chosen) return;
+    setOpenings(
+      openings.map((o, i) => (i === chosenIndex ? fit(change(o)) : o)),
+      { keepChoice: true },
+    );
   };
   const count = (k: FacadeOpeningKind, level: number) =>
     openings.filter((o) => o.kind === k && o.level === level).length;
@@ -99,28 +152,62 @@ export function SidesStep({
     ]);
   };
 
-  /** A tap on the front view adds an opening there, or removes the one that was tapped. */
-  const tap = (event: MouseEvent) => {
+  /** Where a pointer event is on the front view, in metres. */
+  const at = (event: PointerEvent) => {
     const svg = event.currentTarget as SVGSVGElement;
     const matrix = svg.getScreenCTM();
-    if (!matrix) return;
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    if (point.x < 0 || point.x > side.length || point.y < 0 || point.y > height) return;
-    const hit = openings.find((o) => {
+    if (!matrix) return undefined;
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  };
+  const levelAt = (y: number) =>
+    Math.min(levels - 1, Math.max(0, levels - 1 - Math.floor(y / FLOOR)));
+
+  /**
+   * A tap on an opening chooses it (to move, resize or delete it); dragging
+   * moves it. A tap on the empty wall adds an opening there and chooses it.
+   */
+  const pointerDown = (event: PointerEvent) => {
+    const point = at(event);
+    if (!point || point.x < 0 || point.x > side.length || point.y < 0 || point.y > height) return;
+    const hit = openings.findIndex((o) => {
       const b = box(o, levels);
       return (
         point.x >= b.x && point.x <= b.x + b.width && point.y >= b.y && point.y <= b.y + b.height
       );
     });
-    if (hit) {
-      setOpenings(openings.filter((o) => o !== hit));
+    const target = event.currentTarget as SVGSVGElement;
+    target.setPointerCapture(event.pointerId);
+    const found = openings[hit];
+    if (found) {
+      setSelected({ key, index: hit });
+      drag.current = { index: hit, offset: point.x - found.position, before: openings };
       return;
     }
-    const level = Math.min(levels - 1, Math.max(0, levels - 1 - Math.floor(point.y / FLOOR)));
+    const level = levelAt(point.y);
     const width = Math.min(spreadOpenings(side.length, 1, kind, level)[0]?.width ?? 1, side.length);
-    const middle = Math.round(point.x * 2) / 2;
-    const clamped = Math.min(side.length - width / 2, Math.max(width / 2, middle));
-    setOpenings([...openings, { kind, level, position: clamped, width }]);
+    const added = fit({ kind, level, position: Math.round(point.x * 2) / 2, width });
+    setOpenings([...openings, added]);
+    setSelected({ key, index: openings.length });
+  };
+  const pointerMove = (event: PointerEvent) => {
+    const moving = drag.current;
+    if (!moving) return;
+    const point = at(event);
+    const o = openings[moving.index];
+    if (!point || !o) return;
+    const next = fit({ ...o, position: point.x - moving.offset, level: levelAt(point.y) });
+    if (next.position === o.position && next.level === o.level) return;
+    setOpenings(
+      openings.map((x, i) => (i === moving.index ? next : x)),
+      { remember: false, keepChoice: true },
+    );
+  };
+  const pointerUp = () => {
+    const moving = drag.current;
+    drag.current = undefined;
+    if (moving && moving.before !== openings) {
+      setHistory((list) => [...list.slice(-49), { key, openings: moving.before }]);
+    }
   };
 
   const floors = Array.from({ length: levels }, (_, i) => levels - 1 - i);
@@ -135,6 +222,16 @@ export function SidesStep({
         {t("setup.side", { direction, length: metres(side.length) })}
         {side.kind === "street" && ` · ${t("setup.sideStreet")}`}
       </h3>
+      <div class="setup__where">
+        <SideMap
+          outline={outline}
+          plot={plot}
+          side={side}
+          label={t("setup.sideMapLabel", { direction })}
+          north={t("setup.northShort")}
+        />
+        <p>{t("setup.sideStand", { direction })}</p>
+      </div>
       <p class="setup__hint">{t("setup.sidesHint")}</p>
 
       <div class="segmented" role="group" aria-label={t("setup.drawKind")}>
@@ -158,7 +255,10 @@ export function SidesStep({
         viewBox={`-0.5 -1.5 ${String(side.length + 1)} ${String(height + 2)}`}
         role="img"
         aria-label={t("setup.frontLabel", { direction })}
-        onClick={tap}
+        onPointerDown={pointerDown}
+        onPointerMove={pointerMove}
+        onPointerUp={pointerUp}
+        onPointerCancel={pointerUp}
       >
         <polygon
           class="setup__front-roof"
@@ -180,7 +280,7 @@ export function SidesStep({
           return (
             <rect
               key={i}
-              class={`setup__front-${o.kind}`}
+              class={`setup__front-${o.kind}${i === chosenIndex ? " is-chosen" : ""}`}
               x={b.x}
               y={b.y}
               width={b.width}
@@ -189,7 +289,109 @@ export function SidesStep({
           );
         })}
       </svg>
-      <p role="status">{t("setup.sideCounts", { windows, doors, balconies })}</p>
+      <p role="status">
+        {t("setup.sideCounts", { windows, doors, balconies })}
+        {chosen &&
+          ` ${t("setup.openingChosen", {
+            kind: t(KIND_LABEL[chosen.kind]),
+            floor: localize(floorName(chosen.level), language),
+            from: metres(chosen.position - chosen.width / 2),
+            width: metres(chosen.width),
+          })}`}
+      </p>
+
+      {/* Everything a finger does on the drawing, also as buttons for keyboard and screen reader. */}
+      <div class="setup__edit" role="group" aria-label={t("setup.openingEdit")}>
+        <button
+          type="button"
+          class="toggle"
+          disabled={!chosen}
+          onClick={() => {
+            changeChosen((o) => ({ ...o, position: o.position - NUDGE }));
+          }}
+        >
+          {t("setup.moveLeft")}
+        </button>
+        <button
+          type="button"
+          class="toggle"
+          disabled={!chosen}
+          onClick={() => {
+            changeChosen((o) => ({ ...o, position: o.position + NUDGE }));
+          }}
+        >
+          {t("setup.moveRight")}
+        </button>
+        {levels > 1 && (
+          <>
+            <button
+              type="button"
+              class="toggle"
+              disabled={!chosen || chosen.level >= levels - 1}
+              onClick={() => {
+                changeChosen((o) => ({ ...o, level: o.level + 1 }));
+              }}
+            >
+              {t("setup.moveUp")}
+            </button>
+            <button
+              type="button"
+              class="toggle"
+              disabled={!chosen || chosen.level <= 0}
+              onClick={() => {
+                changeChosen((o) => ({ ...o, level: o.level - 1 }));
+              }}
+            >
+              {t("setup.moveDown")}
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          class="toggle"
+          disabled={!chosen || chosen.width <= MIN_WIDTH}
+          onClick={() => {
+            changeChosen((o) => ({ ...o, width: o.width - RESIZE }));
+          }}
+        >
+          {t("setup.narrower")}
+        </button>
+        <button
+          type="button"
+          class="toggle"
+          disabled={!chosen || chosen.width >= side.length}
+          onClick={() => {
+            changeChosen((o) => ({ ...o, width: o.width + RESIZE }));
+          }}
+        >
+          {t("setup.wider")}
+        </button>
+        <button
+          type="button"
+          class="toggle"
+          disabled={!chosen}
+          onClick={() => {
+            if (chosenIndex === undefined) return;
+            setOpenings(openings.filter((_, i) => i !== chosenIndex));
+          }}
+        >
+          {t("setup.openingDelete")}
+        </button>
+        <button
+          type="button"
+          class="toggle"
+          disabled={openings.length === 0}
+          onClick={() => {
+            const next = chosenIndex === undefined ? 0 : (chosenIndex + 1) % openings.length;
+            setSelected({ key, index: next });
+          }}
+        >
+          {t("setup.openingNext")}
+        </button>
+        <button type="button" class="toggle" disabled={!canUndo} onClick={undo}>
+          {t("setup.undoChange")}
+        </button>
+      </div>
 
       <PhotoSuggest
         key={key}
@@ -197,22 +399,9 @@ export function SidesStep({
         length={side.length}
         levels={levels}
         onSuggest={(found) => {
-          setBefore({ key, openings });
           setOpenings([...openings.filter((o) => o.kind === "balcony"), ...found]);
         }}
       />
-      {before?.key === key && (
-        <button
-          type="button"
-          class="toggle"
-          onClick={() => {
-            setOpenings(before.openings);
-            setBefore(undefined);
-          }}
-        >
-          {t("setup.photoUndo")}
-        </button>
-      )}
 
       <table class="setup__counts">
         <caption class="visually-hidden">{t("setup.countsCaption", { direction })}</caption>

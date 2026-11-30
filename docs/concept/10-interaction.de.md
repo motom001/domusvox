@@ -18,6 +18,8 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 | Aufklappbereich | Freiwillige Hilfe oder Details („Was wird wohin geschickt?“, „Aus einem Foto vorschlagen“) | Anfangs zu, eine Zeile sagt, was drin ist | `details`/`summary` |
 | Erweitert-Bereich | Einstellungen, die kaum jemand braucht, für Bastler („Erweitert: Datenquellen“) | Ein Aufklappbereich am Ende der Seite, anfangs zu, beginnt mit „Erweitert:“; die Voreinstellungen funktionieren, ohne ihn je zu öffnen, und ein Knopf stellt sie wieder her | `details.setup__advanced` |
 | Zeichnung | Sehen, wo etwas ist (Karte der Gebäude, Ansicht einer Hausseite, Grundriss) | Immer neben einer Liste oder Feldern, die dasselbe können, damit nichts die Zeichnung braucht | `svg role=img` plus Liste |
+| Bearbeitbare Zeichnung | Dinge mit dem Finger setzen (Fenster und Türen einer Seite) | Tippen auf eine freie Stelle fügt hinzu, Tippen auf etwas wählt es aus (dicker gestrichelter Rand, und die Statuszeile sagt, was ausgewählt ist), Ziehen verschiebt es; Knöpfe darunter können dasselbe (verschieben, ein Geschoss höher oder tiefer, breiter, schmaler, löschen, nächstes auswählen), und jede Änderung lässt sich rückgängig machen | `svg role=img` mit Pointer-Events plus Knöpfe `.setup__edit` |
+| Orientierungskarte | Zeigen, welcher Teil gemeint ist (welche Hausseite man anschauen soll) | Kleine Karte, Norden oben, der Teil dick gezeichnet, der Standpunkt als Punkt mit Blick dorthin; ein Satz daneben sagt dasselbe | `SideMap`, `svg role=img` |
 | Tabelle | Mehrere gleichartige Dinge mit je ein paar Angaben (die Räume eines Stockwerks mit Fläche, Türen, Fenstern) | Eine Zeile pro Ding, sein Name als Zeilenkopf, Zahlen rechtsbündig; ein Knopf „Ändern“ pro Zeile öffnet die Aktionen direkt unter dieser Zeile (umbenennen, neu scannen, entfernen); auf dem Handy wird jede Zeile zweizeilig | `table.setup__table` |
 | Statusmeldung | Was gerade passiert ist oder passiert („Dein Haus wird gesucht …“, „Vorschlag: Fenster 4“) | Text in einem Statusbereich direkt am auslösenden Element, den Screenreader vorlesen; keine Pop-ups. Solange es arbeitet, sagt das Element das („Einen Moment …“) und lässt sich nicht doppelt drücken | `role=status` neben dem Element |
 | Problem | Etwas, das die Person braucht („Bitte gib jedem angehakten Gebäude einen Namen“) | Text neben dem betroffenen Schritt, in Worten, mit dem, was zu tun ist | `p.setup__error` |
@@ -28,6 +30,7 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 - Rückmeldung erscheint dort, wo die Person zuletzt hingeschaut hat: am gedrückten Knopf, nicht unten auf der Seite.
 - Zeigen, was da ist, sobald es da ist; langsamere Quellen ergänzen später, mit einem kurzen Hinweis, dass noch etwas kommt.
 - Rückgängig statt „Bist du sicher?“-Dialogen. Keine Pop-up-Dialoge, wo sich ein Schritt rückgängig machen lässt.
+- „Neu beginnen“ löscht alle Angaben, nicht nur den Schritt, sagt das dort, wo man es gedrückt hat, und bietet Rückgängig an.
 - Nie fragen, was DomusVox selbst herausfinden kann; die Annahme zeigen und korrigieren lassen.
 - Eine Zeichnung ist nie der einzige Weg: Zu jedem Tippziel gibt es ein Feld, eine Liste oder einen Knopf, die dasselbe tun.
 - Worte vor Symbolen: Symbole nur neben Text, nie statt Text.

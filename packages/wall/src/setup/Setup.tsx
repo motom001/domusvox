@@ -92,6 +92,8 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const [problem, setProblem] = useState<MessageKey | undefined>();
   const [matches, setMatches] = useState<readonly AddressMatch[]>([]);
   const [savedNote, setSavedNote] = useState(false);
+  /** What was there before "Start over", so it can be undone instead of asking first. */
+  const [beforeStart, setBeforeStart] = useState<SetupState>();
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
   const otherLanguage: Language = language === "de" ? "en" : "de";
@@ -117,6 +119,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
 
   const update = (change: Partial<SetupState>) => {
     setSavedNote(false);
+    setBeforeStart(undefined);
     setProblem(undefined);
     setState((current) => ({ ...current, ...change }));
   };
@@ -382,6 +385,8 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               t={t}
               language={language}
               facades={state.house.building.site?.facades ?? []}
+              outline={state.house.building.site?.outline ?? []}
+              plot={state.house.building.site?.plot?.map((b) => b.outline) ?? []}
               levels={state.house.building.floors.filter((f) => f.level >= 0).length}
               state={state}
               onChange={update}
@@ -459,15 +464,38 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             type="button"
             class="toggle"
             onClick={() => {
+              // Everything goes, not just the step: the state is replaced, not merged.
+              const before = state;
               clearSetup();
               setMatches([]);
               setQuery("");
-              update(INITIAL);
+              setBusy(undefined);
+              setProblem(undefined);
+              setSavedNote(false);
+              setState(INITIAL);
+              setBeforeStart(before);
             }}
           >
             {t("setup.startOver")}
           </button>
         )}
+        <p role="status" class="setup__undo">
+          {beforeStart && (
+            <>
+              {t("setup.startedOver")}{" "}
+              <button
+                type="button"
+                class="toggle"
+                onClick={() => {
+                  setState(beforeStart);
+                  setBeforeStart(undefined);
+                }}
+              >
+                {t("setup.startOverUndo")}
+              </button>
+            </>
+          )}
+        </p>
       </nav>
 
       <p class="setup__back">
