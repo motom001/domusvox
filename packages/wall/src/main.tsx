@@ -3,6 +3,7 @@ import { render } from "preact";
 import { App } from "./App.tsx";
 import { initialView, loadSettings } from "./settings.ts";
 import "./styles.css";
+import { isInstalledApp, keepScreenOn } from "./wall-tablet.ts";
 
 // Release 0.1 starts with the demo house. Real homes connect through an
 // integration package (Home Assistant first) in a later step.
@@ -14,6 +15,8 @@ const integration = new DemoIntegration(house);
 if (new URLSearchParams(window.location.search).get("demo") !== "still") {
   playDemoDay(integration);
 }
+
+if (isInstalledApp()) keepScreenOn();
 
 const root = document.getElementById("app");
 if (root) {

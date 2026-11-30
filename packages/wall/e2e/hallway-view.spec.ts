@@ -120,3 +120,23 @@ test.describe("Demo house", () => {
     await expect(status).toContainText(/windows open: .*Bathroom/);
   });
 });
+
+test.describe("Wall tablet", () => {
+  // A current 11-inch Android tablet in landscape, e.g. Galaxy Tab A11+.
+  test.use({ locale: "de-DE", viewport: { width: 1280, height: 800 } });
+
+  test("shows status and the whole floor plan without scrolling (A1)", async ({ page }) => {
+    await page.goto(STILL);
+    for (const part of [page.getByRole("status"), page.locator(".plan__canvas")]) {
+      const box = await part.boundingBox();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
+    }
+  });
+
+  test("can be installed as a full screen app", async ({ page, request }) => {
+    await page.goto(STILL);
+    const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+    const manifest = (await (await request.get(href ?? "")).json()) as Record<string, unknown>;
+    expect(manifest).toMatchObject({ display: "fullscreen", orientation: "landscape" });
+  });
+});
