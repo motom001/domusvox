@@ -24,6 +24,7 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 | Statusmeldung | Was gerade passiert ist oder passiert („Dein Haus wird gesucht …“, „Vorschlag: Fenster 4“) | Text in einem Statusbereich direkt am auslösenden Element, den Screenreader vorlesen; keine Pop-ups. Solange es arbeitet, sagt das Element das („Einen Moment …“) und lässt sich nicht doppelt drücken | `role=status` neben dem Element |
 | Problem | Etwas, das die Person braucht („Bitte gib jedem angehakten Gebäude einen Namen“) | Text neben dem betroffenen Schritt, in Worten, mit dem, was zu tun ist | `p.setup__error` |
 | Schritt | Eine Aufgabe pro Seite in einem geführten Ablauf | Die Überschrift bekommt den Fokus, Fortschritt „Schritt 2 von 5“, Zurück und Später weitermachen immer da | Einrichtungsassistent |
+| Schrittliste | Sehen, wo man im geführten Ablauf ist, und zu jedem erreichten Schritt zurückkehren | Die Schritte der Reihe nach; der aktuelle fett, erreichte als Links, spätere als Text, bis die Angaben davor da sind; ein Schritt, den man nach einer Änderung weiter vorn erneut ansehen sollte, sagt „bitte prüfen“ | `nav.setup__steps` |
 
 ## Regeln
 
@@ -39,4 +40,5 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 - Was unterschiedlich aussieht, wird gezeigt und nicht nur benannt: Dachformen mit kleinem Bild, die Giebelrichtung mit kleiner Karte; immer neben den Wörtern.
 - Geschosse stehen als Liste von unten nach oben, eine Auswahlliste pro Ebene (Vollgeschoss, Dachgeschoss ausgebaut oder nicht, Spitzboden), vorgeschlagen aus den Daten.
 - Eine neue Version meldet sich oben auf der Seite mit einem Knopf „Neu laden“, damit niemand hart neu laden muss. Der Flurblick an der Wand lädt von selbst neu, sobald eine Minute lang niemand ihn bedient.
+- Assistent und Einstellungen sind eins: Der geführte Ablauf ist der erste Durchgang; sind alle Schritte erledigt, heißt dieselbe Seite „Dein Haus“, und jeder Schritt lässt sich über die Schrittliste wieder öffnen. Wer einen früheren Schritt ändert, behält, was spätere Schritte ergänzt haben (Räume, Geräte), soweit es noch passt.
 - Neue Elemente brauchen einen Eintrag hier, eine Barrierefreiheitsprüfung in den End-to-End-Tests und beide Sprachen.

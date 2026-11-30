@@ -134,6 +134,11 @@ export function RoomsStep({
   const [fitting, setFitting] = useState<
     { readonly base: House; readonly fits: readonly Fit[]; readonly index: number } | undefined
   >();
+  /** Outside walls aligned with the house outline, waiting for the person's yes. */
+  const [proposal, setProposal] = useState<
+    | { readonly house: House; readonly lines: readonly string[]; readonly changed: boolean }
+    | undefined
+  >();
   const [editing, setEditing] = useState<{ id: string; name: string } | undefined>();
 
   const rooms = roomsOnFloor(house, floorId);
@@ -148,6 +153,7 @@ export function RoomsStep({
     );
 
   function apply(next: House, text: string, where: Place) {
+    setProposal(undefined);
     setHistory((h) => [...h, house]);
     onChange(next);
     setPending(undefined);
@@ -242,6 +248,17 @@ export function RoomsStep({
     if (fitted) apply(fitted, t("setup.rooms.fitted"), "fit");
   }
 
+  /** Proposes outside walls that follow the house outline; shown before it is applied. */
+  async function proposeOuterWalls() {
+    const { alignOuterWalls, describeOuterWalls } = await import("@domusvox/roomplan");
+    const { house: next, changes } = alignOuterWalls(house, floorId);
+    setProposal({
+      house: next,
+      lines: describeOuterWalls(changes, language),
+      changed: next !== house,
+    });
+  }
+
   async function moveFloor(offset: Point) {
     const { transformFloor } = await import("@domusvox/roomplan");
     apply(transformFloor(house, floorId, { angle: 0, offset }), t("setup.rooms.moved"), "fit");
@@ -280,9 +297,16 @@ export function RoomsStep({
   const neighbour =
     neighbourId && rooms.some((r) => r.id === neighbourId) ? neighbourId : undefined;
 
-  const walls = wallsOnFloor(house, floorId);
+  // The plan shows a proposal while it waits for the person's yes.
+  const shown = proposal?.house ?? house;
+  const walls = wallsOnFloor(shown, floorId);
   const openings = openingsOnFloor(house, floorId);
   const outlines = rooms.map((r) => ({ room: r, outline: roomOutline(r) }));
+  const planOutlines = roomsOnFloor(shown, floorId).map((r) => ({
+    room: r,
+    outline: roomOutline(r),
+  }));
+  const planOpenings = openingsOnFloor(shown, floorId);
   const shell = house.building.site?.outline;
   const box =
     outlines.length > 0
@@ -311,6 +335,7 @@ export function RoomsStep({
             onChange={(event) => {
               setFloorId(event.currentTarget.value);
               setFitting(undefined);
+              setProposal(undefined);
               setPending(undefined);
               setEditing(undefined);
             }}
@@ -436,7 +461,7 @@ export function RoomsStep({
           aria-hidden="true"
         >
           {shell && <polygon points={pts(shell)} class="setup__plan-house" />}
-          {outlines.map(({ room, outline }) => (
+          {planOutlines.map(({ room, outline }) => (
             <polygon key={room.id} points={pts(outline)} class="setup__plan-room" />
           ))}
           {walls.map((w) => (
@@ -449,7 +474,7 @@ export function RoomsStep({
               class="setup__plan-wall"
             />
           ))}
-          {openings.map((o) => (
+          {planOpenings.map((o) => (
             <line
               key={o.id}
               x1={o.start.x}
@@ -488,6 +513,50 @@ export function RoomsStep({
               </button>
             )}
           </p>
+          {proposal ? (
+            <div class="setup__choices" aria-live="polite">
+              <p>{t("setup.rooms.outerProposal")}</p>
+              <ul>
+                {proposal.lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <p class="setup__actions">
+                {proposal.changed && (
+                  <button
+                    type="button"
+                    class="setup__primary"
+                    onClick={() => {
+                      apply(proposal.house, t("setup.rooms.outerApplied"), "fit");
+                    }}
+                  >
+                    {t("setup.rooms.confirm")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  class="toggle"
+                  onClick={() => {
+                    setProposal(undefined);
+                  }}
+                >
+                  {proposal.changed ? t("setup.rooms.discard") : t("setup.rooms.close")}
+                </button>
+              </p>
+            </div>
+          ) : (
+            <p class="setup__actions">
+              <button
+                type="button"
+                class="toggle"
+                onClick={() => {
+                  void proposeOuterWalls();
+                }}
+              >
+                {t("setup.rooms.outer")}
+              </button>
+            </p>
+          )}
           <p class="setup__actions">
             {MOVES.map((m) => (
               <button
