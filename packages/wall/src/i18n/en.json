@@ -199,5 +199,11 @@
   "setup.copyBelow": "Copy from the floor below",
   "setup.copyBelowShort": "{floor}: same as below",
   "setup.previousSide": "Previous side",
-  "setup.nextSide": "Next side"
+  "setup.nextSide": "Next side",
+  "setup.findingsHeading": "Does everything fit?",
+  "setup.finding.rooms-larger-than-floor": "{floor}: the rooms add up to {rooms} m², more than the {house} m² of the floor. A room may have been added twice.",
+  "setup.finding.rooms-much-smaller": "{floor}: the rooms add up to {rooms} m², but about {house} m² fit inside. A room may be missing.",
+  "setup.finding.room-longer-than-house": "{floor}: {room} is {rooms} m long, but the house is only {house} m across. Please scan this room again.",
+  "setup.finding.fewer-windows": "{floor}: the rooms have {rooms} windows, the outside of the house has {house}. A room or a window may be missing.",
+  "setup.finding.more-windows": "{floor}: the rooms have {rooms} windows, but only {house} were counted outside. Please check the sides of the house."
 }
