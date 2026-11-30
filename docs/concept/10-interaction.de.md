@@ -36,4 +36,6 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 - Worte vor Symbolen: Symbole nur neben Text, nie statt Text.
 - Sprache: die erste der Browsersprachen, die DomusVox spricht, sonst Englisch. Die Sprachknöpfe auf jeder Seite gehen vor, und die Wahl gilt dann auf allen Seiten.
 - Was DomusVox schätzt (die Straßenseite, die Geschosse), steht als Auswahlliste mit der Schätzung schon gewählt, damit eine Korrektur nur einen Tipp entfernt ist.
+- Was unterschiedlich aussieht, wird gezeigt und nicht nur benannt: Dachformen mit kleinem Bild, die Giebelrichtung mit kleiner Karte; immer neben den Wörtern.
+- Geschosse stehen als Liste von unten nach oben, eine Auswahlliste pro Ebene (Vollgeschoss, Dachgeschoss ausgebaut oder nicht, Spitzboden), vorgeschlagen aus den Daten.
 - Neue Elemente brauchen einen Eintrag hier, eine Barrierefreiheitsprüfung in den End-to-End-Tests und beide Sprachen.

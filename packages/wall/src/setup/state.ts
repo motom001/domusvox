@@ -1,10 +1,12 @@
 import type {
   FacadeOpening,
   FacadeOpeningKind,
+  FloorKind,
   GeoPoint,
   House,
   OutdoorUse,
   RankedBuilding,
+  RoofShape,
   ScratchHouse,
 } from "@domusvox/core";
 
@@ -39,6 +41,11 @@ export interface SetupState {
   readonly streetSides?: readonly number[] | undefined;
   readonly levels?: number;
   readonly basement?: boolean;
+  /** What each floor above ground is, from the ground floor up (#101); suggested until changed. */
+  readonly floorKinds?: readonly FloorKind[] | undefined;
+  /** The roof shape and its gable ends by facade index, as the person confirmed them. */
+  readonly roof?: RoofShape | undefined;
+  readonly gables?: readonly number[] | undefined;
   readonly area?: AreaChoice;
   readonly apartmentLevels?: readonly number[];
   /** Where on the floor the apartment lies (#54). */

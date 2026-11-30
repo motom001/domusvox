@@ -4,7 +4,14 @@
  * the person's own home, and no rooms yet.
  */
 
-import { HOUSE_SCHEMA, type Floor, type House, type LocalizedName } from "./model.ts";
+import {
+  HOUSE_SCHEMA,
+  type Floor,
+  type FloorKind,
+  type House,
+  type LocalizedName,
+} from "./model.ts";
+import type { RoofShape } from "./roof.ts";
 import type { ApartmentExtent } from "./extent.ts";
 import type { OutdoorUse, Site } from "./site.ts";
 
@@ -24,6 +31,11 @@ export interface SetupAnswers {
   readonly levels: number;
   /** Whether the house has a basement. */
   readonly basement?: boolean;
+  /** What each floor above ground is, from the ground floor up; full floors if missing. */
+  readonly floorKinds?: readonly FloorKind[];
+  /** The roof as the person confirmed it, and its gable ends by facade index. */
+  readonly roof?: RoofShape;
+  readonly gables?: readonly number[];
   readonly area: OwnArea;
   /** The garden: the person's own, shared with others, or none. */
   readonly garden?: OutdoorUse | "none";
@@ -32,8 +44,11 @@ export interface SetupAnswers {
 const ORDINAL_EN = (n: number) =>
   `${String(n)}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
 
-/** The usual name of a floor by level, in English and German. */
-export function floorName(level: number): LocalizedName {
+/** The usual name of a floor by level and kind, in English and German. */
+export function floorName(level: number, kind?: FloorKind): LocalizedName {
+  if (kind === "attic") return { en: "Attic", de: "Dachgeschoss" };
+  if (kind === "attic-unused") return { en: "Attic (not converted)", de: "Dachboden" };
+  if (kind === "top-loft") return { en: "Top loft", de: "Spitzboden" };
   if (level === 0) return { en: "Ground floor", de: "Erdgeschoss" };
   if (level === -1) return { en: "Basement", de: "Keller" };
   if (level < 0)
@@ -56,9 +71,12 @@ export function houseFromSetup(
 ): House {
   const count = Math.max(1, Math.round(answers.levels));
   const floors: Floor[] = [];
-  if (answers.basement) floors.push({ id: floorId(-1), name: floorName(-1), level: -1 });
+  if (answers.basement) {
+    floors.push({ id: floorId(-1), name: floorName(-1), level: -1, kind: "basement" });
+  }
   for (let level = 0; level < count; level++) {
-    floors.push({ id: floorId(level), name: floorName(level), level });
+    const kind = answers.floorKinds?.[level] ?? "full";
+    floors.push({ id: floorId(level), name: floorName(level, kind), level, kind });
   }
   const area = answers.area;
   const own = area.kind === "apartment" ? floors.filter((f) => area.levels.includes(f.level)) : [];
@@ -66,6 +84,8 @@ export function houseFromSetup(
   const site: Site = {
     ...answers.site,
     levels: count,
+    ...(answers.roof ? { roof: answers.roof } : {}),
+    ...(answers.gables && answers.gables.length > 0 ? { gables: answers.gables } : {}),
     outdoor: garden && garden !== "none" ? [{ id: "garden", kind: "garden", use: garden }] : [],
   };
   return {

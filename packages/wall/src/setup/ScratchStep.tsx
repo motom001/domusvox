@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { MAIN_DIRECTIONS, SCRATCH_LIMITS, type MainDirection } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import type { SetupState } from "./state.ts";
@@ -13,12 +14,15 @@ export function ScratchStep({
   state,
   onChange,
   onConfirm,
+  children,
 }: {
   t: Translate;
   language: Language;
   state: SetupState;
   onChange: (change: Partial<SetupState>) => void;
   onConfirm: () => void;
+  /** Further questions about the house, such as the roof and the floors. */
+  children?: ComponentChildren;
 }) {
   const scratch = state.scratch ?? { front: 10, depth: 12 };
   const setSize = (key: "front" | "depth", value: string) => {
@@ -117,6 +121,8 @@ export function ScratchStep({
         />
         <span>{t("setup.basement")}</span>
       </label>
+
+      {children}
 
       <p class="setup__hint">{t("setup.scratchLater")}</p>
       <button type="button" class="setup__primary" onClick={onConfirm}>
