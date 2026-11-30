@@ -65,7 +65,7 @@ test.describe("Setup assistant, rooms", () => {
     await page.getByRole("button", { name: "Turn a quarter" }).click();
     await expect(page.getByText("Turned by 90°")).toBeVisible();
     await expectNoA11yViolations(page);
-    await page.getByRole("button", { name: "Add the room" }).click();
+    await page.getByRole("button", { name: "Add the room", exact: true }).click();
     await expect(page.getByText("Added to the floor plan: Studio")).toBeVisible();
     await expect(list.getByRole("listitem")).toHaveCount(6);
     await expect(list.getByText(/^Studio: 19\.5 m², 1 door, \d windows?$/)).toBeVisible();
@@ -97,5 +97,87 @@ test.describe("Setup assistant, rooms", () => {
     await page.goto("./setup.html");
     await page.getByLabel("Choose a room scan (USDZ)").setInputFiles(fixture("not-a-room.usdz"));
     await expect(page.getByText(/contains no walls/)).toBeVisible();
+  });
+
+  test("draws rooms on a floor plan image or adds them by size, without the image leaving the device (#11)", async ({
+    page,
+  }) => {
+    const sent: string[] = [];
+    page.on("request", (request) => {
+      if (!request.url().startsWith("http://localhost") && !request.url().startsWith("blob:")) {
+        sent.push(request.url());
+      }
+    });
+    await page.addInitScript((state) => {
+      if (!sessionStorage.getItem("seeded")) {
+        localStorage.setItem("domusvox.setup", state);
+        sessionStorage.setItem("seeded", "1");
+      }
+    }, JSON.stringify(finished));
+    await page.goto("./setup.html");
+    const list = page.getByRole("list").filter({ hasText: "m²" });
+
+    // By name and size, without drawing.
+    await page.getByLabel("Name of the new room").fill("Hall");
+    await page.getByLabel("Width in metres").fill("4");
+    await page.getByLabel("Depth in metres").fill("2,5");
+    await page.getByRole("button", { name: "Add the room by size" }).click();
+    await expect(page.getByText("Added to the floor plan: Hall")).toBeVisible();
+    await expect(list.getByText("Hall: 10 m², 0 doors, 0 windows")).toBeVisible();
+
+    await page.getByRole("button", { name: "Rename Hall" }).click();
+    await page.getByLabel("New name for Hall").fill("Entrance");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Renamed to Entrance.")).toBeVisible();
+
+    // A fictional floor plan image, 800 x 400 pixels, made in the page.
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 400;
+      const context = canvas.getContext("2d");
+      if (context) {
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, 800, 400);
+        context.strokeRect(50, 50, 700, 300);
+      }
+      return canvas.toDataURL("image/png").split(",")[1] ?? "";
+    });
+    await page.getByLabel("Choose a floor plan image (PNG or JPG)").setInputFiles({
+      name: "plan.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
+    await expect(page.getByRole("img", { name: "Your floor plan image" })).toBeVisible();
+
+    // Scale from a known length: 400 pixels are 5 metres, so the image is 10 m wide.
+    await page.getByRole("button", { name: "Mark a known length on the image" }).click();
+    const drawing = page.locator(".setup__image svg");
+    await drawing.scrollIntoViewIfNeeded();
+    const box = (await drawing.boundingBox())!;
+    const at = (fx: number, fy: number) =>
+      [box.x + box.width * fx, box.y + box.height * fy] as const;
+    await page.mouse.click(...at(0.25, 0.5));
+    await page.mouse.click(...at(0.75, 0.5));
+    await page.getByLabel("Length of the marked line in metres").fill("5");
+    await expect(page.getByText("Scale set: the image is 10 m wide.")).toBeVisible();
+
+    // Draw a room 4 m x 2.5 m (40 % of the width, half the height).
+    await page.mouse.move(...at(0.1, 0.25));
+    await page.mouse.down();
+    await page.mouse.move(...at(0.3, 0.5), { steps: 4 });
+    await page.mouse.move(...at(0.5, 0.75), { steps: 4 });
+    await page.mouse.up();
+    await expect(page.getByText(/^Drawn: 4(\.0\d)? m × 2\.5\d? m$/)).toBeVisible();
+    await page.getByLabel("Name of the drawn room").fill("Study");
+    await page.getByRole("button", { name: "Add the room", exact: true }).click();
+    await expect(page.getByText("Added to the floor plan: Study")).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expectNoA11yViolations(page);
+
+    await page.getByRole("button", { name: "Remove Study" }).click();
+    await expect(page.getByText("Study removed.")).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    expect(sent).toEqual([]);
   });
 });

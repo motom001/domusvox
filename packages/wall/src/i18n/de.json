@@ -283,5 +283,29 @@
   "house3d.rooms": {
     "one": "{count} Raum",
     "other": "{count} Räume"
-  }
+  },
+  "setup.draw.heading": "Räume auf einem Grundrissbild zeichnen",
+  "setup.draw.intro": "Eine Zeichnung vom Makler oder Architekten oder ein Foto davon. Das Bild wird nur hier angezeigt, nicht gespeichert und verlässt dieses Gerät nie.",
+  "setup.draw.file": "Grundrissbild wählen (PNG oder JPG)",
+  "setup.draw.imageAlt": "Dein Grundrissbild",
+  "setup.draw.scaleHeading": "Maßstab",
+  "setup.draw.imageWidth": "Breite des ganzen Bildes in Metern",
+  "setup.draw.measure": "Bekannte Länge im Bild markieren",
+  "setup.draw.measureHint": "Tippe auf beide Enden einer Länge, die du kennst, z. B. eine Wand mit Maßangabe.",
+  "setup.draw.knownLength": "Länge der markierten Linie in Metern",
+  "setup.draw.scaleSet": "Maßstab gesetzt: Das Bild ist {width} m breit.",
+  "setup.draw.dragHint": "Ziehe über das Bild, um einen Raum aufzuziehen.",
+  "setup.draw.drawn": "Aufgezogen: {width} m × {depth} m",
+  "setup.draw.name": "Name des aufgezogenen Raums",
+  "setup.draw.bySize": "Oder einen Raum mit Name und Größe anlegen",
+  "setup.draw.sizeName": "Name des neuen Raums",
+  "setup.draw.width": "Breite in Metern",
+  "setup.draw.depth": "Tiefe in Metern",
+  "setup.draw.addBySize": "Raum mit dieser Größe anlegen",
+  "setup.rooms.rename": "{room} umbenennen",
+  "setup.rooms.newName": "Neuer Name für {room}",
+  "setup.rooms.save": "Speichern",
+  "setup.rooms.renamed": "Umbenannt in {room}.",
+  "setup.rooms.remove": "{room} entfernen",
+  "setup.rooms.removed": "{room} entfernt."
 }
