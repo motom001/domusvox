@@ -647,5 +647,19 @@
   "edit.saidOpeningAtEnd": "Es ist schon am Ende der Wand.",
   "edit.saidOpeningPlaced": "Größe und Platz gesetzt.",
   "edit.saidOpeningTooWide": "Das passt nicht in die Wand.",
-  "edit.saidOpeningDeleted": "Gelöscht."
+  "edit.saidOpeningDeleted": "Gelöscht.",
+  "edit.findRooms": "Räume aus Wänden finden",
+  "edit.newRoom": "Raum {n}",
+  "edit.notClosed": "Diese Räume sind nicht ringsum von Wänden umschlossen: {rooms}. Schließ die Lücke mit einer Wand und finde die Räume dann noch einmal.",
+  "edit.saidRooms": {
+    "one": "1 Raum gefunden, davon {added} neu, {notClosed} nicht umschlossen.",
+    "other": "{count} Räume gefunden, davon {added} neu, {notClosed} nicht umschlossen."
+  },
+  "edit.saidNoRooms": "Die Wände umschließen noch keinen Raum. Jeder Raum braucht Wände ringsum, die sich an den Ecken treffen.",
+  "edit.rooms": {
+    "one": "1 Raum",
+    "other": "{count} Räume"
+  },
+  "edit.roomName": "Name von Raum {n}",
+  "edit.saidRenamed": "Raum heißt jetzt {name}."
 }

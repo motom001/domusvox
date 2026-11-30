@@ -18,7 +18,7 @@ test.describe("Floor plan editor (#139)", () => {
     ).toBeVisible();
     await expect(page.getByText("This is the example house.")).toBeVisible();
     await page.getByRole("button", { name: "Walls around the rooms" }).click();
-    const heading = page.getByRole("heading", { level: 2 });
+    const heading = page.getByRole("heading", { level: 2, name: /walls?$/ });
     await expect(heading).toHaveText(/\d+ walls/);
     const before = Number((await heading.textContent())?.split(" ")[0]);
     await expectNoA11yViolations(page);
@@ -90,6 +90,39 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(
       page.getByRole("heading", { name: "0 doors and windows in this wall" }),
     ).toBeVisible();
+  });
+
+  test("finds the rooms the walls close in and names a new one (#142)", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    await page.getByRole("button", { name: "Find rooms from walls" }).click();
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("5 rooms found, 0 of them new, 0 not closed in.");
+
+    // A wall across the living room (0–6 m × 0–5 m) makes a sixth room.
+    const toScreen = (x: number, y: number) =>
+      page.locator("svg.editor__plan").evaluate(
+        (svg: SVGSVGElement, [px, py]) => {
+          const m = svg.getScreenCTM();
+          if (!m) return { x: 0, y: 0 };
+          const p = new DOMPoint(px, py).matrixTransform(m);
+          return { x: p.x, y: p.y };
+        },
+        [x, y] as const,
+      );
+    const from = await toScreen(0, 2.5);
+    const to = await toScreen(6, 2.5);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await page.mouse.up();
+    await page.getByRole("button", { name: "Find rooms from walls" }).click();
+    await expect(status).toHaveText("6 rooms found, 1 of them new, 0 not closed in.");
+    await expect(page.getByRole("heading", { name: "6 rooms" })).toBeVisible();
+    await page.getByLabel("Name of room 6").fill("Reading corner");
+    await page.getByLabel("Name of room 6").press("Tab");
+    await expect(status).toHaveText("Room named Reading corner.");
+    await expectNoA11yViolations(page);
   });
 
   test("speaks German", async ({ page }) => {

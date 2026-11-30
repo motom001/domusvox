@@ -1,11 +1,15 @@
 import {
+  boundingRect,
   roomOutline,
   type House,
+  type LocalizedName,
   type Opening,
   type OpeningKind,
   type Point,
+  type Room,
   type Wall,
 } from "./model.ts";
+import { pointInPolygon } from "./site.ts";
 
 /**
  * Editing walls on a floor plan (#139, #140). Every function takes a house and
@@ -552,4 +556,162 @@ export function deleteOpening(house: House, openingId: string): House {
     house.apartment.walls ?? [],
     (house.apartment.openings ?? []).filter((o) => o.id !== openingId),
   );
+}
+
+/** Smallest area walls must close in to become a room, in square metres. */
+export const MIN_ROOM_AREA = 0.5;
+
+/** The area of a polygon, positive when it runs clockwise on the plan (y down). */
+export function signedArea(points: readonly Point[]): number {
+  let sum = 0;
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length] ?? a;
+    sum += a.x * b.y - b.x * a.y;
+  });
+  return sum / 2;
+}
+
+/**
+ * The areas the walls on a floor close in, as outlines running clockwise,
+ * each with the walls around it. Walls must meet at their ends (drawing a
+ * wall onto another splits it, so they do).
+ */
+export function closedAreas(
+  house: House,
+  floorId: string,
+): { outline: Point[]; wallIds: string[] }[] {
+  const nodes: Point[] = [];
+  const node = (p: Point): number => {
+    const i = nodes.findIndex((n) => samePoint(n, p));
+    if (i >= 0) return i;
+    nodes.push(p);
+    return nodes.length - 1;
+  };
+  /** Outgoing half-edges per node: target node and wall. */
+  const out = new Map<number, { to: number; wallId: string; angle: number }[]>();
+  for (const w of floorWalls(house, floorId)) {
+    const a = node(w.start);
+    const b = node(w.end);
+    if (a === b) continue;
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const p = nodes[from] ?? w.start;
+      const q = nodes[to] ?? w.end;
+      const list = out.get(from) ?? [];
+      list.push({ to, wallId: w.id, angle: Math.atan2(q.y - p.y, q.x - p.x) });
+      out.set(from, list);
+    }
+  }
+  for (const list of out.values()) list.sort((x, y) => x.angle - y.angle);
+
+  const used = new Set<string>();
+  const areas: { outline: Point[]; wallIds: string[] }[] = [];
+  for (const [start, list] of out) {
+    for (const first of list) {
+      const key = (from: number, edge: { to: number; wallId: string }) =>
+        `${from}>${edge.to}>${edge.wallId}`;
+      if (used.has(key(start, first))) continue;
+      const ring: number[] = [];
+      const wallIds: string[] = [];
+      let from = start;
+      let edge = first;
+      for (let guard = 0; guard < 10_000 && !used.has(key(from, edge)); guard++) {
+        used.add(key(from, edge));
+        ring.push(from);
+        wallIds.push(edge.wallId);
+        // At the far end, take the next edge clockwise from the way back.
+        const here = out.get(edge.to) ?? [];
+        const back = here.findIndex((e) => e.to === from && e.wallId === edge.wallId);
+        const next = here[(back - 1 + here.length) % here.length];
+        if (!next) break;
+        from = edge.to;
+        edge = next;
+      }
+      // Drop spikes (a wall that ends inside the area is walked there and back).
+      const outline = ring.map((i) => nodes[i] ?? { x: 0, y: 0 });
+      for (let i = 0; outline.length > 2 && i < outline.length;) {
+        const prev = outline[(i - 1 + outline.length) % outline.length];
+        const next = outline[(i + 1) % outline.length];
+        if (prev && next && samePoint(prev, next)) {
+          outline.splice(i, 1);
+          outline.splice(i % outline.length, 1);
+          i = 0;
+        } else i++;
+      }
+      if (outline.length >= 3 && signedArea(outline) >= MIN_ROOM_AREA) {
+        areas.push({ outline, wallIds: [...new Set(wallIds)] });
+      }
+    }
+  }
+  return areas;
+}
+
+/**
+ * Rooms from the walls on a floor (#142). Each closed area becomes a room:
+ * an existing room whose middle lies inside keeps its id, name, use, devices
+ * and furniture and takes the new outline; other areas become new rooms
+ * named by `newName`. Rooms no area holds stay as they are and are listed in
+ * `notClosed`. Every wall gets the rooms on its sides.
+ */
+export function roomsFromWalls(
+  house: House,
+  floorId: string,
+  newName: (n: number) => LocalizedName,
+): { house: House; added: string[]; notClosed: string[] } {
+  const areas = closedAreas(house, floorId).sort(
+    (a, b) => signedArea(b.outline) - signedArea(a.outline),
+  );
+  const onFloor = house.apartment.rooms.filter((r) => r.floorId === floorId);
+  const taken = new Set<string>();
+  const ids = new Set(house.apartment.rooms.map((r) => r.id));
+  const added: string[] = [];
+  const result = new Map<string, Room>();
+  const wallRooms = new Map<string, string[]>();
+  let count = onFloor.length;
+  for (const area of areas) {
+    const existing = onFloor.find((r) => {
+      if (taken.has(r.id)) return false;
+      const { x, y, width, depth } = r.area;
+      return pointInPolygon({ x: x + width / 2, y: y + depth / 2 }, area.outline);
+    });
+    const outline = area.outline.map(roundPoint);
+    let room: Room;
+    if (existing) {
+      taken.add(existing.id);
+      room = { ...existing, outline, area: boundingRect(outline) };
+    } else {
+      count++;
+      let n = count;
+      while (ids.has(`room-${n}`)) n++;
+      const id = `room-${n}`;
+      ids.add(id);
+      added.push(id);
+      room = { id, floorId, name: newName(count), outline, area: boundingRect(outline) };
+    }
+    result.set(room.id, room);
+    for (const wallId of area.wallIds)
+      wallRooms.set(wallId, [...(wallRooms.get(wallId) ?? []), room.id]);
+  }
+  const rooms = [
+    ...house.apartment.rooms.map((r) => result.get(r.id) ?? r),
+    ...added.map((id) => result.get(id)).filter((r): r is Room => r !== undefined),
+  ];
+  const walls = (house.apartment.walls ?? []).map((w) =>
+    w.floorId === floorId ? { ...w, roomIds: wallRooms.get(w.id) ?? [] } : w,
+  );
+  const openings = house.apartment.openings?.map((o) =>
+    o.floorId === floorId && o.wallId && wallRooms.has(o.wallId)
+      ? { ...o, roomIds: wallRooms.get(o.wallId) ?? [] }
+      : o,
+  );
+  return {
+    house: {
+      ...house,
+      apartment: { ...house.apartment, rooms, walls, ...(openings ? { openings } : {}) },
+    },
+    added,
+    notClosed: onFloor.filter((r) => !taken.has(r.id)).map((r) => r.id),
+  };
 }
