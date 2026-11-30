@@ -1,0 +1,60 @@
+name: CI
+
+# Required checks for code: lint, types, translations, tests, build and an
+# accessibility check of the Hallway View in a real browser (feature F26).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types, translations, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run check:i18n
+      - run: npm test
+
+  browser:
+    name: Build and accessibility check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Accessibility (axe-core, WCAG 2.2 AA) and use case tests
+        run: npm run test:a11y
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: packages/wall/playwright-report/
+          retention-days: 7
+      - name: Upload Hallway View build
+        uses: actions/upload-artifact@v4
+        with:
+          name: hallway-view
+          path: packages/wall/dist/
+          retention-days: 14

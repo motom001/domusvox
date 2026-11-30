@@ -1,0 +1,21 @@
+{
+  "name": "@domusvox/demo-house",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox demo house: a fictional two-storey house with simulated devices, for trying DomusVox, tests and screenshots.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./demo-house.json": "./src/demo-house.json"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-demo-house"
+  }
+}

@@ -1,0 +1,461 @@
+/*
+ * Hallway View styles. Rules from docs/concept/07-guidelines.md:
+ * touch targets at least 48 px, contrast WCAG 2.2 AA, never colour only,
+ * reduced motion respected, no zoom lock.
+ */
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --text: #1c1c1e;
+  --muted: #4a4a50;
+  --wall: #3a3a40;
+  --room: #ffffff;
+  --room-lit: #fff3c4;
+  --accent: #2f3fb8;
+  --accent-text: #ffffff;
+  --ok-bg: #dcf2e3;
+  --ok-text: #0d4a22;
+  --attention-bg: #fde7c8;
+  --attention-text: #5c3200;
+  --active-bg: #ffd75e;
+  --active-text: #1c1c1e;
+  --open-bg: #b3261e;
+  --open-text: #ffffff;
+  --border: #8a8a92;
+  --focus: #1a5fd6;
+  --radius: 0.6rem;
+  --target: 48px;
+
+  color-scheme: light dark;
+  font-size: 125%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416;
+    --surface: #1f1f23;
+    --text: #f2f2f4;
+    --muted: #c2c2ca;
+    --wall: #b9b9c2;
+    --room: #26262b;
+    --room-lit: #4a3f12;
+    --accent: #9fb0ff;
+    --accent-text: #10122a;
+    --ok-bg: #123d22;
+    --ok-text: #d5f5df;
+    --attention-bg: #4a2c05;
+    --attention-text: #ffe3bd;
+    --active-bg: #ffd75e;
+    --active-text: #1c1c1e;
+    --open-bg: #ff8a80;
+    --open-text: #1c0000;
+    --border: #8a8a92;
+    --focus: #8ab4ff;
+  }
+}
+
+:root.high-contrast {
+  --bg: #000000;
+  --surface: #000000;
+  --text: #ffffff;
+  --muted: #ffffff;
+  --wall: #ffffff;
+  --room: #000000;
+  --room-lit: #3d3300;
+  --accent: #ffff00;
+  --accent-text: #000000;
+  --ok-bg: #000000;
+  --ok-text: #7dff9b;
+  --attention-bg: #000000;
+  --attention-text: #ffff00;
+  --active-bg: #ffff00;
+  --active-text: #000000;
+  --open-bg: #ffffff;
+  --open-text: #000000;
+  --border: #ffffff;
+  --focus: #00ffff;
+}
+
+:root.large-text {
+  font-size: 156.25%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
+}
+
+#app {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1rem 1rem;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  min-height: var(--target);
+  min-width: var(--target);
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+/* Header */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 0;
+}
+
+.header h1 {
+  font-size: 1.5rem;
+}
+
+.header__house {
+  color: var(--muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.toggle,
+.segmented button {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.9rem;
+}
+
+.toggle[aria-pressed="true"],
+.segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* Status line */
+.status {
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  border: 2px solid currentColor;
+}
+
+.status--ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.status--attention {
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.status__body {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.status__body > .icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.status__headline {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.status__lines {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 1.1rem;
+}
+
+.alert {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--open-bg);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+/* View and floor controls */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+/* Floor plan */
+.plan__canvas {
+  position: relative;
+  /* Fit the whole floor on a landscape tablet without scrolling. */
+  width: min(calc(100% - 2rem), max(20rem, (100dvh - 17rem) * var(--aspect, 1)));
+  max-width: 100%;
+  margin: 1.25rem auto 2rem;
+}
+
+.room {
+  position: absolute;
+  background: var(--room);
+  box-shadow: inset 0 0 0 3px var(--wall);
+}
+
+.room--lit {
+  background: var(--room-lit);
+}
+
+.room__name {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.55rem;
+  right: 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan__device {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+
+.device {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  line-height: 1.1;
+}
+
+.device--plan {
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 0.25rem 0.7rem;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  white-space: nowrap;
+}
+
+.device--plan.device--window:not(.is-active),
+.device--plan.device--door:not(.is-active) {
+  /* Closed windows and doors stay quiet on the plan; the state is still written. */
+  min-height: 0;
+  min-width: 0;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.7rem;
+  border-width: 1px;
+}
+
+button.device.is-active {
+  background: var(--active-bg);
+  color: var(--active-text);
+  border-color: var(--active-text);
+  font-weight: 700;
+}
+
+.device--window.is-active,
+.device--door.is-active {
+  background: var(--open-bg);
+  color: var(--open-text);
+  border-color: var(--open-text);
+  font-weight: 700;
+}
+
+.device.is-unavailable {
+  border-style: dashed;
+}
+
+/* List */
+.list__floor {
+  margin-bottom: 1.5rem;
+}
+
+.list__floor > h2 {
+  font-size: 1.3rem;
+  margin-bottom: 0.5rem;
+}
+
+.list__room {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.list__room h3 {
+  font-size: 1.1rem;
+  margin-bottom: 0.35rem;
+}
+
+.list__room ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.device--list {
+  width: 100%;
+  min-height: var(--target);
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: 1rem;
+  border: 2px solid transparent;
+  background: transparent;
+  text-align: left;
+}
+
+button.device--list {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.device--list .device__name {
+  flex: 1;
+}
+
+.device--list .device__state {
+  font-weight: 600;
+}
+
+/* Landscape tablet in the hallway: status on the left, house on the right. */
+@media (min-width: 900px) and (orientation: landscape) {
+  #app {
+    max-width: none;
+  }
+
+  .main {
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) 1fr;
+    grid-template-areas:
+      "status view"
+      "controls view"
+      "alert view"
+      ". view";
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+
+  .status {
+    grid-area: status;
+  }
+
+  .main > [role="alert"] {
+    grid-area: alert;
+  }
+
+  .controls {
+    grid-area: controls;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .segmented {
+    flex-wrap: wrap;
+  }
+
+  .plan,
+  .list {
+    grid-area: view;
+  }
+
+  .plan__canvas {
+    width: min(calc(100% - 2rem), max(20rem, (100dvh - 9rem) * var(--aspect, 1)));
+    margin-top: 0.75rem;
+  }
+
+  .list__floor {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    column-gap: 0.75rem;
+    align-items: start;
+  }
+
+  .list__floor > h2 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Footer */
+.footer {
+  margin-top: 2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .device,
+  .room {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+}

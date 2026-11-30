@@ -1,0 +1,127 @@
+import { DEVICE_KINDS, HOUSE_SCHEMA, type House } from "./model.ts";
+
+export class HouseValidationError extends Error {
+  constructor(readonly problems: readonly string[]) {
+    super(`Invalid house model:\n- ${problems.join("\n- ")}`);
+    this.name = "HouseValidationError";
+  }
+}
+
+type Json = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Json =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isName = (value: unknown): boolean =>
+  (typeof value === "string" && value.trim() !== "") ||
+  (isObject(value) &&
+    Object.keys(value).length > 0 &&
+    Object.values(value).every((v) => typeof v === "string" && v.trim() !== ""));
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+/**
+ * Checks untrusted input (e.g. a JSON file) and returns it as a House.
+ * Collects all problems instead of stopping at the first one, so a person
+ * fixing a file sees everything at once.
+ */
+export function parseHouse(input: unknown): House {
+  const problems: string[] = [];
+  const problem = (message: string) => problems.push(message);
+
+  if (!isObject(input)) throw new HouseValidationError(["the house must be an object"]);
+  if (input["schema"] !== HOUSE_SCHEMA) problem(`schema must be "${HOUSE_SCHEMA}"`);
+
+  const building = isObject(input["building"]) ? input["building"] : undefined;
+  const apartment = isObject(input["apartment"]) ? input["apartment"] : undefined;
+  const household = isObject(input["household"]) ? input["household"] : undefined;
+  if (!building) problem("building is missing");
+  if (!apartment) problem("apartment is missing");
+  if (!household) problem("household is missing");
+  if (!building || !apartment || !household) throw new HouseValidationError(problems);
+
+  if (!isName(building["name"])) problem("building.name is missing");
+
+  const list = (owner: Json, key: string, path: string): Json[] => {
+    const value = owner[key];
+    if (!Array.isArray(value)) {
+      problem(`${path} must be a list`);
+      return [];
+    }
+    return value.filter((item, index) => {
+      if (isObject(item)) return true;
+      problem(`${path}[${index}] must be an object`);
+      return false;
+    });
+  };
+
+  const ids = new Set<string>();
+  const checkId = (item: Json, path: string): string | undefined => {
+    const id = item["id"];
+    if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(id)) {
+      problem(`${path}.id must be lowercase letters, digits and dashes`);
+      return undefined;
+    }
+    if (ids.has(id)) problem(`${path}.id "${id}" is used more than once`);
+    ids.add(id);
+    return id;
+  };
+
+  const floorIds = new Set<string>();
+  list(building, "floors", "building.floors").forEach((floor, i) => {
+    const path = `building.floors[${i}]`;
+    const id = checkId(floor, path);
+    if (id) floorIds.add(id);
+    if (!isName(floor["name"])) problem(`${path}.name is missing`);
+    if (!Number.isInteger(floor["level"])) problem(`${path}.level must be a whole number`);
+  });
+  if (floorIds.size === 0) problem("building.floors needs at least one floor");
+
+  const roomIds = new Set<string>();
+  list(apartment, "rooms", "apartment.rooms").forEach((room, i) => {
+    const path = `apartment.rooms[${i}]`;
+    const id = checkId(room, path);
+    if (id) roomIds.add(id);
+    if (!isName(room["name"])) problem(`${path}.name is missing`);
+    if (typeof room["floorId"] !== "string" || !floorIds.has(room["floorId"])) {
+      problem(`${path}.floorId must name an existing floor`);
+    }
+    const area = room["area"];
+    if (
+      !isObject(area) ||
+      !isFiniteNumber(area["x"]) ||
+      !isFiniteNumber(area["y"]) ||
+      !isFiniteNumber(area["width"]) ||
+      !isFiniteNumber(area["depth"]) ||
+      area["x"] < 0 ||
+      area["y"] < 0 ||
+      area["width"] <= 0 ||
+      area["depth"] <= 0
+    ) {
+      problem(`${path}.area needs x, y >= 0 and width, depth > 0 in metres`);
+    }
+  });
+
+  list(household, "devices", "household.devices").forEach((device, i) => {
+    const path = `household.devices[${i}]`;
+    checkId(device, path);
+    if (!isName(device["name"])) problem(`${path}.name is missing`);
+    if (!(DEVICE_KINDS as readonly unknown[]).includes(device["kind"])) {
+      problem(`${path}.kind must be one of ${DEVICE_KINDS.join(", ")}`);
+    }
+    if (typeof device["roomId"] !== "string" || !roomIds.has(device["roomId"])) {
+      problem(`${path}.roomId must name an existing room`);
+    }
+    const position = device["position"];
+    if (
+      position !== undefined &&
+      (!isObject(position) || !isFiniteNumber(position["x"]) || !isFiniteNumber(position["y"]))
+    ) {
+      problem(`${path}.position needs x and y in metres`);
+    }
+  });
+
+  if (problems.length > 0) throw new HouseValidationError(problems);
+  return input as unknown as House;
+}

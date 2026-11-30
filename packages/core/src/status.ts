@@ -1,0 +1,43 @@
+import type { DeviceStates } from "./integration.ts";
+import type { Device, House } from "./model.ts";
+
+/**
+ * What the status line says (use case A1: "When leaving, see whether windows
+ * and doors are open and lights are on"). The texts are produced by the
+ * presentation layer from this structure, so every language can phrase it.
+ */
+export interface StatusSummary {
+  /** "ok" when nothing needs attention before leaving. */
+  readonly level: "ok" | "attention";
+  readonly openWindows: readonly Device[];
+  readonly openDoors: readonly Device[];
+  readonly lightsOn: readonly Device[];
+  /** Devices that do not answer; never shown as a guessed state. */
+  readonly unavailable: readonly Device[];
+}
+
+export function summarize(house: House, states: DeviceStates): StatusSummary {
+  const openWindows: Device[] = [];
+  const openDoors: Device[] = [];
+  const lightsOn: Device[] = [];
+  const unavailable: Device[] = [];
+
+  for (const device of house.household.devices) {
+    const state = states.get(device.id);
+    if (!state || state.kind === "unavailable") {
+      unavailable.push(device);
+      continue;
+    }
+    if (state.kind === "contact" && state.open) {
+      if (device.kind === "window") openWindows.push(device);
+      if (device.kind === "door") openDoors.push(device);
+    }
+    if (state.kind === "light" && state.on) lightsOn.push(device);
+  }
+
+  const level =
+    openWindows.length + openDoors.length + lightsOn.length + unavailable.length === 0
+      ? "ok"
+      : "attention";
+  return { level, openWindows, openDoors, lightsOn, unavailable };
+}

@@ -1,0 +1,21 @@
+export type IconName = "light" | "window" | "door" | "temperature" | "warning" | "check";
+
+const paths: Record<IconName, string> = {
+  light:
+    "M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z",
+  window: "M4 3h16v18H4zm2 2v6h5V5zm7 0v6h5V5zm-7 8v6h5v-6zm7 0v6h5v-6z",
+  door: "M6 2h12v20H6zm2 2v16h8V4zm5 7h2v2h-2z",
+  temperature:
+    "M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.7V11h2v5.3A2 2 0 0 1 12 20z",
+  warning: "M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z",
+  check: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
+};
+
+/** Decorative icon; the meaning is always also given as text. */
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={paths[name]} fill="currentColor" />
+    </svg>
+  );
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@domusvox/wall",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox Wall: the Hallway View for a wall tablet. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev",
+    "@domusvox/demo-house": "0.1.0-dev",
+    "preact": "^11.2.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/wall"
+  }
+}

@@ -1,0 +1,426 @@
+{
+  "$comment": "Fictional demo house. No real address, people or devices. Safe to publish.",
+  "schema": "domusvox.house/0.1",
+  "building": {
+    "name": {
+      "en": "Demo house",
+      "de": "Musterhaus"
+    },
+    "floors": [
+      {
+        "id": "ground-floor",
+        "name": {
+          "en": "Ground floor",
+          "de": "Erdgeschoss"
+        },
+        "level": 0
+      },
+      {
+        "id": "upper-floor",
+        "name": {
+          "en": "Upper floor",
+          "de": "Obergeschoss"
+        },
+        "level": 1
+      }
+    ]
+  },
+  "apartment": {
+    "rooms": [
+      {
+        "id": "living-room",
+        "floorId": "ground-floor",
+        "name": {
+          "en": "Living room",
+          "de": "Wohnzimmer"
+        },
+        "area": {
+          "x": 0,
+          "y": 0,
+          "width": 6,
+          "depth": 5
+        }
+      },
+      {
+        "id": "kitchen",
+        "floorId": "ground-floor",
+        "name": {
+          "en": "Kitchen",
+          "de": "Küche"
+        },
+        "area": {
+          "x": 6,
+          "y": 0,
+          "width": 4,
+          "depth": 5
+        }
+      },
+      {
+        "id": "hallway",
+        "floorId": "ground-floor",
+        "name": {
+          "en": "Hallway",
+          "de": "Flur"
+        },
+        "area": {
+          "x": 0,
+          "y": 5,
+          "width": 5,
+          "depth": 3
+        }
+      },
+      {
+        "id": "guest-wc",
+        "floorId": "ground-floor",
+        "name": {
+          "en": "Guest toilet",
+          "de": "Gäste-WC"
+        },
+        "area": {
+          "x": 5,
+          "y": 5,
+          "width": 2,
+          "depth": 3
+        }
+      },
+      {
+        "id": "laundry",
+        "floorId": "ground-floor",
+        "name": {
+          "en": "Laundry",
+          "de": "Waschküche"
+        },
+        "area": {
+          "x": 7,
+          "y": 5,
+          "width": 3,
+          "depth": 3
+        }
+      },
+      {
+        "id": "bedroom",
+        "floorId": "upper-floor",
+        "name": {
+          "en": "Bedroom",
+          "de": "Schlafzimmer"
+        },
+        "area": {
+          "x": 0,
+          "y": 0,
+          "width": 5,
+          "depth": 5
+        }
+      },
+      {
+        "id": "childrens-room",
+        "floorId": "upper-floor",
+        "name": {
+          "en": "Children's room",
+          "de": "Kinderzimmer"
+        },
+        "area": {
+          "x": 5,
+          "y": 0,
+          "width": 5,
+          "depth": 5
+        }
+      },
+      {
+        "id": "landing",
+        "floorId": "upper-floor",
+        "name": {
+          "en": "Landing",
+          "de": "Flur oben"
+        },
+        "area": {
+          "x": 0,
+          "y": 5,
+          "width": 4,
+          "depth": 3
+        }
+      },
+      {
+        "id": "bathroom",
+        "floorId": "upper-floor",
+        "name": {
+          "en": "Bathroom",
+          "de": "Badezimmer"
+        },
+        "area": {
+          "x": 4,
+          "y": 5,
+          "width": 3,
+          "depth": 3
+        }
+      },
+      {
+        "id": "study",
+        "floorId": "upper-floor",
+        "name": {
+          "en": "Study",
+          "de": "Arbeitszimmer"
+        },
+        "area": {
+          "x": 7,
+          "y": 5,
+          "width": 3,
+          "depth": 3
+        }
+      }
+    ]
+  },
+  "household": {
+    "devices": [
+      {
+        "id": "living-room-light",
+        "roomId": "living-room",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "kitchen-light",
+        "roomId": "kitchen",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "hallway-light",
+        "roomId": "hallway",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "guest-wc-light",
+        "roomId": "guest-wc",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "laundry-light",
+        "roomId": "laundry",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "bedroom-light",
+        "roomId": "bedroom",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "childrens-room-light",
+        "roomId": "childrens-room",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "landing-light",
+        "roomId": "landing",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "bathroom-light",
+        "roomId": "bathroom",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        },
+        "position": {
+          "x": 5.5,
+          "y": 6.2
+        }
+      },
+      {
+        "id": "study-light",
+        "roomId": "study",
+        "kind": "light",
+        "name": {
+          "en": "Ceiling light",
+          "de": "Deckenlicht"
+        }
+      },
+      {
+        "id": "living-room-window",
+        "roomId": "living-room",
+        "kind": "window",
+        "name": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "position": {
+          "x": 3,
+          "y": 0
+        }
+      },
+      {
+        "id": "kitchen-window",
+        "roomId": "kitchen",
+        "kind": "window",
+        "name": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "position": {
+          "x": 8,
+          "y": 0
+        }
+      },
+      {
+        "id": "guest-wc-window",
+        "roomId": "guest-wc",
+        "kind": "window",
+        "name": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "position": {
+          "x": 6,
+          "y": 8
+        }
+      },
+      {
+        "id": "laundry-window",
+        "roomId": "laundry",
+        "kind": "window",
+        "name": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "position": {
+          "x": 8.5,
+          "y": 8
+        }
+      },
+      {
+        "id": "bedroom-window",
+        "roomId": "bedroom",
+        "kind": "window",
+        "name": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "position": {
+          "x": 2.5,
+          "y": 0
+        }
+      },
+      {
+        "id": "childrens-room-window",
+        "roomId": "childrens-room",
+        "kind": "window",
+        "name": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "position": {
+          "x": 7.5,
+          "y": 0
+        }
+      },
+      {
+        "id": "bathroom-window",
+        "roomId": "bathroom",
+        "kind": "window",
+        "name": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "position": {
+          "x": 5.5,
+          "y": 8
+        }
+      },
+      {
+        "id": "study-window",
+        "roomId": "study",
+        "kind": "window",
+        "name": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "position": {
+          "x": 8.5,
+          "y": 8
+        }
+      },
+      {
+        "id": "front-door",
+        "roomId": "hallway",
+        "kind": "door",
+        "name": {
+          "en": "Front door",
+          "de": "Haustür"
+        },
+        "position": {
+          "x": 0,
+          "y": 6.5
+        }
+      },
+      {
+        "id": "terrace-door",
+        "roomId": "living-room",
+        "kind": "door",
+        "name": {
+          "en": "Terrace door",
+          "de": "Terrassentür"
+        },
+        "position": {
+          "x": 0,
+          "y": 2.5
+        }
+      },
+      {
+        "id": "living-room-temperature",
+        "roomId": "living-room",
+        "kind": "temperature",
+        "name": {
+          "en": "Temperature",
+          "de": "Temperatur"
+        },
+        "position": {
+          "x": 1.4,
+          "y": 4.2
+        }
+      },
+      {
+        "id": "bathroom-temperature",
+        "roomId": "bathroom",
+        "kind": "temperature",
+        "name": {
+          "en": "Temperature",
+          "de": "Temperatur"
+        },
+        "position": {
+          "x": 5.5,
+          "y": 7.3
+        }
+      }
+    ]
+  }
+}
