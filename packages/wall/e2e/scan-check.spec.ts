@@ -55,7 +55,7 @@ test.describe("Scan check", () => {
     await page
       .getByLabel("Raumscan (USDZ- oder glTF-Datei)")
       .setInputFiles(fixture("not-a-room.usdz"));
-    await expect(page.getByRole("status")).toContainText("Die Datei enthält keine Wände.");
+    await expect(page.getByRole("status")).toContainText("In der Datei findet DomusVox keine Wände.");
     await expectNoA11yViolations(page);
   });
 });
