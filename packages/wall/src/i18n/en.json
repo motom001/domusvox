@@ -419,5 +419,10 @@
   "setup.basementShare.0.75": "Most of it (about three quarters)",
   "setup.basementShare.0.5": "About half",
   "setup.basementShare.0.25": "A small part (about a quarter)",
-  "setup.basementShare.unknown": "I don't know"
+  "setup.basementShare.unknown": "I don't know",
+  "setup.progressDone": "All steps done. You can open and change any step at any time.",
+  "setup.stepsLabel": "Steps",
+  "setup.checkAgain": "please check",
+  "setup.stepLater": "not reached yet",
+  "setup.titleDone": "Your home"
 }
