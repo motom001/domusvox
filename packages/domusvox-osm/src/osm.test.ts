@@ -68,7 +68,7 @@ describe("OpenStreetMap source", () => {
   });
 
   it("limits the search radius", () => {
-    expect(overpassQuery({ lat: 51, lon: 13 }, 10_000)).toContain("around:200,51.000000,13.000000");
+    expect(overpassQuery({ lat: 51, lon: 13 }, 10_000)).toContain("around:200,51.000000,13.000000"); // pii-check: ignore (synthetic)
   });
 
   it("sends only the address to Nominatim and only the position to Overpass", async () => {

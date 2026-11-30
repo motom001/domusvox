@@ -45,7 +45,8 @@ const text = (v: unknown): string | undefined =>
 export function osmNumber(value: unknown): number | undefined {
   const raw = text(value);
   if (!raw) return undefined;
-  const cleaned = raw.replace(/\s*m$/i, "").replace(",", ".");
+  const unit = raw.toLowerCase().endsWith("m") ? raw.slice(0, -1).trimEnd() : raw;
+  const cleaned = unit.replace(",", ".");
   // Number("") is 0 and Number("1e3") is 1000; only plain decimals count.
   if (cleaned === "" || /[^\d.]/.test(cleaned)) return undefined;
   const n = Number(cleaned);
@@ -149,7 +150,8 @@ export function overpassQuery(location: GeoPoint, radius: number): string {
  * Overpass for the building outlines around it.
  */
 export function createOsmSource(config: OsmOptions = {}): SiteSource {
-  const nominatim = (config.nominatimUrl ?? NOMINATIM).replace(/\/+$/, "");
+  let nominatim = config.nominatimUrl ?? NOMINATIM;
+  while (nominatim.endsWith("/")) nominatim = nominatim.slice(0, -1);
   const overpass = config.overpassUrl ?? OVERPASS;
   const headers = (extra: Record<string, string> = {}) => ({
     Accept: "application/json",

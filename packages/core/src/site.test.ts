@@ -186,7 +186,7 @@ describe("combining sources", () => {
       sends: "",
       buildings: () =>
         Promise.resolve([
-          { id: "o:1", outline: box(51.00021, 13.00001), label: "1", levels: 2, attribution: osm },
+          { id: "o:1", outline: box(51.00021, 13.00001), label: "1", levels: 2, attribution: osm }, // pii-check: ignore (synthetic)
           { id: "o:2", outline: box(51.001, 13.001), label: "3", attribution: osm },
         ]),
     };
