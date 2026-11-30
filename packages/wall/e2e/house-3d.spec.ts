@@ -166,4 +166,18 @@ test.describe("3D preview (F23)", () => {
     await page.getByRole("button", { name: "Sun", exact: true }).click();
     await expect(page.locator(".house3d__weather")).toContainText("cannot be reached");
   });
+
+  test("switches a light by tapping it in the picture (#115)", async ({ page }) => {
+    await page.goto("./house-3d.html?demo=still");
+    await page.getByRole("button", { name: "Ground floor" }).click();
+    const devices = page.getByRole("group", { name: "Devices in the picture" });
+    const light = devices.getByRole("button", { name: /Ceiling light, Kitchen/ });
+    await expect(light).toHaveAttribute("aria-pressed", "false");
+    await light.click();
+    await expect(light).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("listitem").filter({ hasText: /Kitchen, .*light on/ }),
+    ).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
 });

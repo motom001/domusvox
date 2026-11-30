@@ -311,7 +311,7 @@
   "setup.finding.more-windows": "{floor}: the rooms have {rooms} windows, but only {house} were counted outside. Please check the sides of the house.",
   "house3d.title": "3D preview",
   "house3d.early": "early",
-  "house3d.intro": "An early look at the house in 3D: floors and rooms as simple blocks, the roof in its shape, lights that are on in yellow. Furniture and real wall heights follow later.",
+  "house3d.intro": "An early look at the house in 3D: rooms with furniture from the scan, the roof in its shape, lights that are on in yellow. Lights and shutters can be switched right in the picture.",
   "house3d.houseLabel": "House",
   "house3d.demoHouse": "Demo house",
   "house3d.myHome": "My home",
@@ -459,5 +459,6 @@
   "house3d.sky.fog": "fog",
   "house3d.sky.rain": "rain",
   "house3d.sky.snow": "snow",
-  "house3d.sky.storm": "thunderstorm"
+  "house3d.sky.storm": "thunderstorm",
+  "house3d.devicesLabel": "Devices in the picture"
 }

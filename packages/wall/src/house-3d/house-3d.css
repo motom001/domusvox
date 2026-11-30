@@ -144,3 +144,27 @@
   margin: 0;
   color: var(--muted);
 }
+
+.house3d__stage {
+  position: relative;
+}
+
+/* Device buttons float over the picture; only the buttons take taps, so dragging still turns the house. */
+.house3d__devices {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* One row of buttons per room, centred just above the room's name. */
+.house3d__room-devices {
+  position: absolute;
+  display: flex;
+  gap: 0.25rem;
+  transform: translate(-50%, calc(-100% - 0.9rem));
+  z-index: 1;
+}
+
+.house3d__device {
+  pointer-events: auto;
+}
