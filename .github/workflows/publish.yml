@@ -29,10 +29,10 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "Publish the current version again (skips versions that exist)"
+        description: "release: build and publish the version in version.txt again (npm, image, SBOMs, release files); npm or pypi: only that registry. Existing npm versions are skipped."
         type: choice
-        options: [npm, pypi]
-        default: npm
+        options: [release, npm, pypi]
+        default: release
 
 permissions:
   contents: read
@@ -64,15 +64,43 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  release-info:
+    name: Release version
+    needs: release-please
+    # A new release from release-please, or a manual run that publishes the current version again.
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      (needs.release-please.outputs.created == 'true' ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'release'))
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.info.outputs.tag }}
+      version: ${{ steps.info.outputs.version }}
+      minor: ${{ steps.info.outputs.minor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: info
+        env:
+          CREATED_VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          version="${CREATED_VERSION:-$(cat version.txt)}"
+          {
+            echo "version=$version"
+            echo "tag=v$version"
+            echo "minor=${version%.*}"
+          } >> "$GITHUB_OUTPUT"
+
   npm-build:
     name: Build npm packages
-    needs: release-please
+    needs: release-info
     # Always on pull requests (dry run), on main only when a release was created.
     if: >-
       always() &&
       (github.event_name == 'pull_request' ||
        (github.event_name == 'workflow_dispatch' && inputs.target == 'npm') ||
-       needs.release-please.outputs.created == 'true')
+       needs.release-info.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -81,6 +109,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The release tag; empty on pull requests and npm-only runs (current commit).
+          ref: ${{ needs.release-info.outputs.tag }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -140,10 +170,10 @@ jobs:
 
   npm-publish:
     name: Publish npm
-    needs: [release-please, npm-build]
+    needs: [npm-build]
     if: >-
       always() && needs.npm-build.result == 'success' && github.ref == 'refs/heads/main' &&
-      (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
+      github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -169,7 +199,8 @@ jobs:
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already on npm, skipping."
             else
-              npm publish "$tgz" --access public --provenance
+              # "./" keeps npm from reading "out/x.tgz" as a GitHub repository.
+              npm publish "./$tgz" --access public --provenance
             fi
           done
         env:
@@ -180,8 +211,8 @@ jobs:
 
   container:
     name: Container image
-    needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    needs: release-info
+    if: always() && needs.release-info.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -193,6 +224,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-info.outputs.tag }}
           persist-credentials: false
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -206,14 +238,14 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=raw,value=${{ needs.release-please.outputs.version }}
-            type=raw,value=${{ needs.release-please.outputs.minor }}
+            type=raw,value=${{ needs.release-info.outputs.version }}
+            type=raw,value=${{ needs.release-info.outputs.minor }}
             type=raw,value=latest
           labels: |
             org.opencontainers.image.title=DomusVox Wall
             org.opencontainers.image.description=DomusVox Wall with the demo house. Homes speak human.
             org.opencontainers.image.licenses=Apache-2.0
-            org.opencontainers.image.version=${{ needs.release-please.outputs.version }}
+            org.opencontainers.image.version=${{ needs.release-info.outputs.version }}
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -231,6 +263,7 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+      - run: mkdir -p out
       - name: SBOM of the image (CycloneDX)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -269,8 +302,8 @@ jobs:
 
   release-assets:
     name: Attach files and notes to the release
-    needs: [release-please, npm-build, container]
-    if: needs.release-please.outputs.created == 'true'
+    needs: [release-info, npm-build, container]
+    if: always() && needs.release-info.result == 'success' && needs.npm-build.result == 'success' && needs.container.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -282,7 +315,7 @@ jobs:
       - name: Upload packages and SBOMs
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release-please.outputs.tag }}
+          TAG: ${{ needs.release-info.outputs.tag }}
         run: |
           cd out
           sha256sum -- *.tgz *.json > SHA256SUMS.txt
@@ -290,8 +323,8 @@ jobs:
       - name: Add install and verification notes (English and German)
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release-please.outputs.tag }}
-          VERSION: ${{ needs.release-please.outputs.version }}
+          TAG: ${{ needs.release-info.outputs.tag }}
+          VERSION: ${{ needs.release-info.outputs.version }}
         run: |
           digest=$(cat out/digest.txt)
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
