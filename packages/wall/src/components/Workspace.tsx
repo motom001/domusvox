@@ -1,21 +1,124 @@
 import type { ComponentChildren } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { Translate } from "../i18n/index.ts";
+import { ViewsNav, type Area, type ViewId } from "./AppHeader.tsx";
+
+const WIDTH_KEY = "domusvox.viewsWidth";
+/** Width of the views column in rem: the default, the narrowest and the widest. */
+const DEFAULT = 14;
+const MIN = 10;
+const MAX = 28;
+const STEP = 1;
+
+/**
+ * The kept width and the width to open to. A folded column is kept as the
+ * negative open width (e.g. "-16"), so it opens again as wide as before.
+ */
+function saved(): { width: number; open: number } {
+  try {
+    const raw = localStorage.getItem(WIDTH_KEY);
+    const n = Number(raw);
+    if (raw === null || !Number.isFinite(n)) return { width: DEFAULT, open: DEFAULT };
+    if (n <= 0) return { width: 0, open: n < 0 ? clamp(-n) : DEFAULT };
+    return { width: clamp(n), open: clamp(n) };
+  } catch {
+    return { width: DEFAULT, open: DEFAULT };
+  }
+}
+
+function clamp(rem: number): number {
+  return Math.min(MAX, Math.max(MIN, Math.round(rem)));
+}
+
+function remInPx(): number {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+}
 
 export interface WorkspaceProps {
-  /** The left column: the page title, the views of the area, and what belongs next to them. */
-  readonly side: ComponentChildren;
+  readonly area: Area;
+  readonly current: ViewId;
+  readonly t: Translate;
   readonly children: ComponentChildren;
 }
 
 /**
- * The same frame on every page (D49): on a landscape tablet the title and the
- * views stand in a column on the left and the work area fills the right, so
- * the views never jump when someone switches between them. On narrow screens
- * the column comes first, above the work area.
+ * The same frame on every page (D49): on a wide screen the views of the area
+ * stand alone in a column on the left, everything else is in the work area on
+ * the right. A divider with a grip between them moves by dragging or with the
+ * arrow keys; Enter folds the column away and back. The width is remembered on
+ * this device. On narrow screens the views are a row above the work area.
  */
-export function Workspace({ side, children }: WorkspaceProps) {
+export function Workspace({ area, current, t, children }: WorkspaceProps) {
+  const [width, setWidth] = useState(() => saved().width);
+  const [lastOpen, setLastOpen] = useState(() => saved().open);
+  const drag = useRef<{ startX: number; startWidth: number } | null>(null);
+  const folded = width === 0;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WIDTH_KEY, String(width > 0 ? width : -lastOpen));
+    } catch {
+      // Not kept; the width holds for this visit.
+    }
+    if (width > 0) setLastOpen(width);
+  }, [width, lastOpen]);
+
+  const toggle = () => {
+    setWidth(folded ? lastOpen : 0);
+  };
+
   return (
-    <main class="workspace">
-      <div class="workspace__side">{side}</div>
+    <main
+      class={folded ? "workspace workspace--folded" : "workspace"}
+      style={{ "--views-width": `${String(width)}rem` }}
+    >
+      <div class="workspace__side">
+        <ViewsNav area={area} current={current} t={t} />
+      </div>
+      {/* A focusable separator is the WAI-ARIA window splitter, an interactive widget. */}
+      {/* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
+      <div
+        class="workspace__divider"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("workspace.divider")}
+        aria-valuenow={width}
+        aria-valuemin={0}
+        aria-valuemax={MAX}
+        aria-valuetext={folded ? t("workspace.folded") : t("workspace.width", { width })}
+        tabIndex={0}
+        title={t("workspace.dividerHint")}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft")
+            setWidth(folded ? 0 : width - STEP < MIN ? 0 : width - STEP);
+          else if (event.key === "ArrowRight") setWidth(folded ? MIN : clamp(width + STEP));
+          else if (event.key === "Enter" || event.key === " ") toggle();
+          else if (event.key === "Home") setWidth(0);
+          else if (event.key === "End") setWidth(MAX);
+          else return;
+          event.preventDefault();
+        }}
+        onPointerDown={(event) => {
+          drag.current = { startX: event.clientX, startWidth: width };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const start = drag.current;
+          if (!start) return;
+          const rem = start.startWidth + (event.clientX - start.startX) / remInPx();
+          // Dragged far to the left folds the column away.
+          setWidth(rem < MIN / 2 ? 0 : clamp(rem));
+        }}
+        onPointerUp={(event) => {
+          const start = drag.current;
+          drag.current = null;
+          // A tap without moving folds the column away or back.
+          if (start && Math.abs(event.clientX - start.startX) < 4) toggle();
+        }}
+      >
+        <span class="workspace__grip" aria-hidden="true" />
+      </div>
+      {/* eslint-enable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
       <div class="workspace__main">{children}</div>
     </main>
   );

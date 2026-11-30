@@ -32,7 +32,8 @@ import {
   type Wall,
 } from "@domusvox/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { AppHeader, ViewsNav } from "../components/AppHeader.tsx";
+import { AppHeader } from "../components/AppHeader.tsx";
+import { Workspace } from "../components/Workspace.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { DIRECTION_KEY, direction, distance, endNames } from "./words.ts";
 import { OpeningsPanel, wallDirection } from "./OpeningsPanel.tsx";
@@ -388,362 +389,363 @@ export function PlanEditor({
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <main class="editor">
-        <UpdateNotice t={t} />
-        <h1>{t("edit.title")}</h1>
-        <ViewsNav area="workbench" current="plan-edit" t={t} />
-        <p class={source === "demo" ? "editor__note editor__note--demo" : "editor__note"}>
-          {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
-        </p>
+      <Workspace area="workbench" current="plan-edit" t={t}>
+        <div class="editor">
+          <UpdateNotice t={t} />
+          <h1>{t("edit.title")}</h1>
+          <p class={source === "demo" ? "editor__note editor__note--demo" : "editor__note"}>
+            {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
+          </p>
 
-        {floors.length > 1 && (
-          <div class="segmented" role="group" aria-label={t("edit.floor")}>
-            {floors.map((f) => (
+          {floors.length > 1 && (
+            <div class="segmented" role="group" aria-label={t("edit.floor")}>
+              {floors.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={f.id === floor.id}
+                  onClick={() => {
+                    setFloorId(f.id);
+                    setSelected(undefined);
+                    setDraft(undefined);
+                  }}
+                >
+                  {localize(f.name, language)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div class="toolbar editor__tools">
+            <div class="segmented" role="group" aria-label={t("edit.tool")}>
               <button
-                key={f.id}
                 type="button"
-                aria-pressed={f.id === floor.id}
+                aria-pressed={tool === "wall"}
                 onClick={() => {
-                  setFloorId(f.id);
-                  setSelected(undefined);
+                  setTool("wall");
+                }}
+              >
+                {t("edit.toolWall")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={tool === "select"}
+                onClick={() => {
+                  setTool("select");
                   setDraft(undefined);
                 }}
               >
-                {localize(f.name, language)}
+                {t("edit.toolSelect")}
               </button>
-            ))}
+            </div>
+            <button
+              type="button"
+              disabled={history.past.length === 0}
+              onClick={() => {
+                setHistory(undo);
+                setSaid(t("edit.saidUndone"));
+              }}
+            >
+              {t("edit.undo")}
+            </button>
+            <button
+              type="button"
+              disabled={history.future.length === 0}
+              onClick={() => {
+                setHistory(redo);
+                setSaid(t("edit.saidRedone"));
+              }}
+            >
+              {t("edit.redo")}
+            </button>
+            <button
+              type="button"
+              class="toggle"
+              aria-pressed={snapOn}
+              onClick={() => {
+                setSnapOn(!snapOn);
+              }}
+            >
+              {t("edit.snap")}
+            </button>
+            {walls.length > 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  findRooms();
+                }}
+              >
+                {t("edit.findRooms")}
+              </button>
+            )}
           </div>
-        )}
-
-        <div class="toolbar editor__tools">
-          <div class="segmented" role="group" aria-label={t("edit.tool")}>
-            <button
-              type="button"
-              aria-pressed={tool === "wall"}
-              onClick={() => {
-                setTool("wall");
-              }}
-            >
-              {t("edit.toolWall")}
-            </button>
-            <button
-              type="button"
-              aria-pressed={tool === "select"}
-              onClick={() => {
-                setTool("select");
-                setDraft(undefined);
-              }}
-            >
-              {t("edit.toolSelect")}
-            </button>
-          </div>
-          <button
-            type="button"
-            disabled={history.past.length === 0}
-            onClick={() => {
-              setHistory(undo);
-              setSaid(t("edit.saidUndone"));
-            }}
-          >
-            {t("edit.undo")}
-          </button>
-          <button
-            type="button"
-            disabled={history.future.length === 0}
-            onClick={() => {
-              setHistory(redo);
-              setSaid(t("edit.saidRedone"));
-            }}
-          >
-            {t("edit.redo")}
-          </button>
-          <button
-            type="button"
-            class="toggle"
-            aria-pressed={snapOn}
-            onClick={() => {
-              setSnapOn(!snapOn);
-            }}
-          >
-            {t("edit.snap")}
-          </button>
-          {walls.length > 2 && (
-            <button
-              type="button"
-              onClick={() => {
-                findRooms();
-              }}
-            >
-              {t("edit.findRooms")}
-            </button>
-          )}
-        </div>
-        {notClosed.length > 0 && (
-          <p class="editor__note editor__note--demo">
-            {t("edit.notClosed", {
-              rooms: formatList(
-                language,
-                notClosed.map((id) =>
-                  localize(house.apartment.rooms.find((r) => r.id === id)?.name ?? id, language),
+          {notClosed.length > 0 && (
+            <p class="editor__note editor__note--demo">
+              {t("edit.notClosed", {
+                rooms: formatList(
+                  language,
+                  notClosed.map((id) =>
+                    localize(house.apartment.rooms.find((r) => r.id === id)?.name ?? id, language),
+                  ),
                 ),
-              ),
-            })}
-          </p>
-        )}
+              })}
+            </p>
+          )}
 
-        {walls.length === 0 && (rooms.length > 0 || outline.length > 2) && (
-          <div class="editor__start">
-            <p>{t("edit.empty")}</p>
-            {rooms.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  commit(wallsFromRooms(house, floor.id), t("edit.saidFromRooms"));
-                }}
-              >
-                {t("edit.fromRooms")}
-              </button>
-            )}
-            {outline.length > 2 && (
-              <button
-                type="button"
-                onClick={() => {
-                  commit(wallsFromOutline(house, floor.id, outline), t("edit.saidFromOutline"));
-                }}
-              >
-                {t("edit.fromOutline")}
-              </button>
-            )}
-          </div>
-        )}
-
-        <div class="editor__work">
-          <div class="editor__canvas">
-            <svg
-              ref={svg}
-              class={`editor__plan editor__plan--${tool}`}
-              viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.depth}`}
-              role="img"
-              aria-label={t("edit.planLabel", { floor: floorName, count: walls.length })}
-              aria-describedby="editor-hint"
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={() => {
-                setDrag(undefined);
-                setPreview(undefined);
-              }}
-            >
-              {outline.length > 2 && (
-                <polygon
-                  class="editor__outline"
-                  points={outline.map((p) => `${p.x},${p.y}`).join(" ")}
-                />
+          {walls.length === 0 && (rooms.length > 0 || outline.length > 2) && (
+            <div class="editor__start">
+              <p>{t("edit.empty")}</p>
+              {rooms.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    commit(wallsFromRooms(house, floor.id), t("edit.saidFromRooms"));
+                  }}
+                >
+                  {t("edit.fromRooms")}
+                </button>
               )}
-              {rooms.map((room) => (
-                <g key={room.id}>
+              {outline.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    commit(wallsFromOutline(house, floor.id, outline), t("edit.saidFromOutline"));
+                  }}
+                >
+                  {t("edit.fromOutline")}
+                </button>
+              )}
+            </div>
+          )}
+
+          <div class="editor__work">
+            <div class="editor__canvas">
+              <svg
+                ref={svg}
+                class={`editor__plan editor__plan--${tool}`}
+                viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.depth}`}
+                role="img"
+                aria-label={t("edit.planLabel", { floor: floorName, count: walls.length })}
+                aria-describedby="editor-hint"
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={() => {
+                  setDrag(undefined);
+                  setPreview(undefined);
+                }}
+              >
+                {outline.length > 2 && (
                   <polygon
-                    class="editor__room"
-                    points={roomOutline(room)
-                      .map((p) => `${p.x},${p.y}`)
-                      .join(" ")}
+                    class="editor__outline"
+                    points={outline.map((p) => `${p.x},${p.y}`).join(" ")}
                   />
-                  <text
-                    class="editor__room-name"
-                    x={room.area.x + room.area.width / 2}
-                    y={room.area.y + room.area.depth / 2}
-                    font-size={label(40)}
-                  >
-                    {localize(room.name, language)}
-                  </text>
-                </g>
-              ))}
-              {walls.map((wall) => (
-                <g key={wall.id}>
-                  <line
-                    class={`editor__wall${wall.id === selected ? " editor__wall--selected" : ""}`}
-                    x1={wall.start.x}
-                    y1={wall.start.y}
-                    x2={wall.end.x}
-                    y2={wall.end.y}
-                    stroke-width={Math.max(wall.thickness ?? 0, 0.08)}
-                  />
-                  {/* A wide, invisible line so a finger finds the wall. */}
-                  <line
-                    class="editor__hit"
-                    data-wall={wall.id}
-                    x1={wall.start.x}
-                    y1={wall.start.y}
-                    x2={wall.end.x}
-                    y2={wall.end.y}
-                  />
-                </g>
-              ))}
-              {openingsOnFloor(shown, floor.id).map((o) => (
-                <g key={o.id}>
-                  <line
-                    class={`editor__opening editor__opening--${o.kind}${
-                      o.id === selectedOpening ? " editor__opening--selected" : ""
-                    }`}
-                    x1={o.start.x}
-                    y1={o.start.y}
-                    x2={o.end.x}
-                    y2={o.end.y}
-                  />
-                  {tool === "select" && (
+                )}
+                {rooms.map((room) => (
+                  <g key={room.id}>
+                    <polygon
+                      class="editor__room"
+                      points={roomOutline(room)
+                        .map((p) => `${p.x},${p.y}`)
+                        .join(" ")}
+                    />
+                    <text
+                      class="editor__room-name"
+                      x={room.area.x + room.area.width / 2}
+                      y={room.area.y + room.area.depth / 2}
+                      font-size={label(40)}
+                    >
+                      {localize(room.name, language)}
+                    </text>
+                  </g>
+                ))}
+                {walls.map((wall) => (
+                  <g key={wall.id}>
                     <line
-                      class="editor__hit editor__hit--opening"
-                      data-opening={o.id}
+                      class={`editor__wall${wall.id === selected ? " editor__wall--selected" : ""}`}
+                      x1={wall.start.x}
+                      y1={wall.start.y}
+                      x2={wall.end.x}
+                      y2={wall.end.y}
+                      stroke-width={Math.max(wall.thickness ?? 0, 0.08)}
+                    />
+                    {/* A wide, invisible line so a finger finds the wall. */}
+                    <line
+                      class="editor__hit"
+                      data-wall={wall.id}
+                      x1={wall.start.x}
+                      y1={wall.start.y}
+                      x2={wall.end.x}
+                      y2={wall.end.y}
+                    />
+                  </g>
+                ))}
+                {openingsOnFloor(shown, floor.id).map((o) => (
+                  <g key={o.id}>
+                    <line
+                      class={`editor__opening editor__opening--${o.kind}${
+                        o.id === selectedOpening ? " editor__opening--selected" : ""
+                      }`}
                       x1={o.start.x}
                       y1={o.start.y}
                       x2={o.end.x}
                       y2={o.end.y}
                     />
-                  )}
-                </g>
-              ))}
-              {tool === "select" &&
-                corners.map((c) => (
-                  <line
-                    key={`${c.point.x},${c.point.y}`}
-                    class={`editor__corner${
-                      selectedWall && c.wallIds.includes(selectedWall.id)
-                        ? " editor__corner--selected"
-                        : ""
-                    }`}
-                    data-corner={`${c.point.x},${c.point.y}`}
-                    x1={c.point.x}
-                    y1={c.point.y}
-                    x2={c.point.x}
-                    y2={c.point.y}
-                  />
+                    {tool === "select" && (
+                      <line
+                        class="editor__hit editor__hit--opening"
+                        data-opening={o.id}
+                        x1={o.start.x}
+                        y1={o.start.y}
+                        x2={o.end.x}
+                        y2={o.end.y}
+                      />
+                    )}
+                  </g>
                 ))}
-              {draft && (
-                <>
-                  <line
-                    class="editor__draft"
-                    x1={draft.start.x}
-                    y1={draft.start.y}
-                    x2={draft.current.point.x}
-                    y2={draft.current.point.y}
-                  />
-                  <text
-                    class="editor__measure"
-                    x={(draft.start.x + draft.current.point.x) / 2}
-                    y={(draft.start.y + draft.current.point.y) / 2}
-                    font-size={label(30)}
-                  >
-                    {metres(distance(draft.start, draft.current.point))}
-                  </text>
-                  {draft.current.kind !== "none" && (
-                    <circle
-                      class="editor__snap"
-                      cx={draft.current.point.x}
-                      cy={draft.current.point.y}
-                      r={label(60)}
+                {tool === "select" &&
+                  corners.map((c) => (
+                    <line
+                      key={`${c.point.x},${c.point.y}`}
+                      class={`editor__corner${
+                        selectedWall && c.wallIds.includes(selectedWall.id)
+                          ? " editor__corner--selected"
+                          : ""
+                      }`}
+                      data-corner={`${c.point.x},${c.point.y}`}
+                      x1={c.point.x}
+                      y1={c.point.y}
+                      x2={c.point.x}
+                      y2={c.point.y}
                     />
-                  )}
-                </>
-              )}
-            </svg>
-            <p class="editor__hint" id="editor-hint">
-              {hint}
-              {snapWords && ` ${t(snapWords)}`}
-            </p>
-          </div>
+                  ))}
+                {draft && (
+                  <>
+                    <line
+                      class="editor__draft"
+                      x1={draft.start.x}
+                      y1={draft.start.y}
+                      x2={draft.current.point.x}
+                      y2={draft.current.point.y}
+                    />
+                    <text
+                      class="editor__measure"
+                      x={(draft.start.x + draft.current.point.x) / 2}
+                      y={(draft.start.y + draft.current.point.y) / 2}
+                      font-size={label(30)}
+                    >
+                      {metres(distance(draft.start, draft.current.point))}
+                    </text>
+                    {draft.current.kind !== "none" && (
+                      <circle
+                        class="editor__snap"
+                        cx={draft.current.point.x}
+                        cy={draft.current.point.y}
+                        r={label(60)}
+                      />
+                    )}
+                  </>
+                )}
+              </svg>
+              <p class="editor__hint" id="editor-hint">
+                {hint}
+                {snapWords && ` ${t(snapWords)}`}
+              </p>
+            </div>
 
-          <aside class="editor__side" aria-label={t("edit.side")}>
-            <h2>{t("edit.walls", { count: walls.length })}</h2>
-            <WallByNumbers
-              corners={cornerPoints}
-              start={startCorner}
-              t={t}
-              number={number}
-              onStart={setStartCorner}
-              onAdd={(from, to) => {
-                const { house: next, wallId } = addWall(house, {
-                  floorId: floor.id,
-                  start: from,
-                  end: to,
-                });
-                if (!wallId) {
-                  setSaid(t("edit.saidTooShort"));
-                  return;
-                }
-                commit(next, t("edit.saidAdded", { length: metres(distance(from, to)) }));
-                setSelected(wallId);
-                const after = wallCorners(next, floor.id).findIndex(
-                  (c) => distance(c.point, to) < 0.01,
-                );
-                setStartCorner(Math.max(0, after));
-              }}
-            />
-            {walls.length > 0 && <p class="editor__keys">{t("edit.keys")}</p>}
-            <ul class="editor__list">
-              {walls.map((wall) => (
-                <li key={wall.id}>
-                  <button
-                    type="button"
-                    aria-pressed={wall.id === selected}
-                    onClick={() => {
-                      setSelected(wall.id === selected ? undefined : wall.id);
-                    }}
-                    onKeyDown={(event) => {
-                      if (wall.id === selected) onWallKey(event);
-                    }}
-                  >
-                    {wallName(wall)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {selectedWall && (
-              <WallPanel
-                key={`${selectedWall.id}-${wallLength(selectedWall)}`}
-                wall={selectedWall}
-                name={wallName(selectedWall)}
+            <aside class="editor__side" aria-label={t("edit.side")}>
+              <h2>{t("edit.walls", { count: walls.length })}</h2>
+              <WallByNumbers
+                corners={cornerPoints}
+                start={startCorner}
                 t={t}
                 number={number}
-                onLength={(length, keep) => {
-                  const next = setWallLength(house, selectedWall.id, length, keep);
-                  if (next === house) setSaid(t("edit.saidCannotLength"));
-                  else commit(next, t("edit.saidLength", { length: metres(length) }));
-                }}
-                onMove={(by, words) => {
-                  moveSelected(by, words);
-                }}
-                onSplit={split}
-                onDelete={remove}
-              />
-            )}
-            {selectedWall && (
-              <OpeningsPanel
-                house={house}
-                wall={selectedWall}
-                selected={selectedOpening}
-                t={t}
-                number={number}
-                onSelect={setSelectedOpening}
-                onChange={commit}
-                onSay={setSaid}
-              />
-            )}
-            {rooms.length > 0 && (
-              <RoomNames
-                rooms={rooms}
-                language={language}
-                t={t}
-                onRename={(roomId, name) => {
-                  commit(renameRoom(house, roomId, name), t("edit.saidRenamed", { name }));
+                onStart={setStartCorner}
+                onAdd={(from, to) => {
+                  const { house: next, wallId } = addWall(house, {
+                    floorId: floor.id,
+                    start: from,
+                    end: to,
+                  });
+                  if (!wallId) {
+                    setSaid(t("edit.saidTooShort"));
+                    return;
+                  }
+                  commit(next, t("edit.saidAdded", { length: metres(distance(from, to)) }));
+                  setSelected(wallId);
+                  const after = wallCorners(next, floor.id).findIndex(
+                    (c) => distance(c.point, to) < 0.01,
+                  );
+                  setStartCorner(Math.max(0, after));
                 }}
               />
-            )}
-          </aside>
+              {walls.length > 0 && <p class="editor__keys">{t("edit.keys")}</p>}
+              <ul class="editor__list">
+                {walls.map((wall) => (
+                  <li key={wall.id}>
+                    <button
+                      type="button"
+                      aria-pressed={wall.id === selected}
+                      onClick={() => {
+                        setSelected(wall.id === selected ? undefined : wall.id);
+                      }}
+                      onKeyDown={(event) => {
+                        if (wall.id === selected) onWallKey(event);
+                      }}
+                    >
+                      {wallName(wall)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {selectedWall && (
+                <WallPanel
+                  key={`${selectedWall.id}-${wallLength(selectedWall)}`}
+                  wall={selectedWall}
+                  name={wallName(selectedWall)}
+                  t={t}
+                  number={number}
+                  onLength={(length, keep) => {
+                    const next = setWallLength(house, selectedWall.id, length, keep);
+                    if (next === house) setSaid(t("edit.saidCannotLength"));
+                    else commit(next, t("edit.saidLength", { length: metres(length) }));
+                  }}
+                  onMove={(by, words) => {
+                    moveSelected(by, words);
+                  }}
+                  onSplit={split}
+                  onDelete={remove}
+                />
+              )}
+              {selectedWall && (
+                <OpeningsPanel
+                  house={house}
+                  wall={selectedWall}
+                  selected={selectedOpening}
+                  t={t}
+                  number={number}
+                  onSelect={setSelectedOpening}
+                  onChange={commit}
+                  onSay={setSaid}
+                />
+              )}
+              {rooms.length > 0 && (
+                <RoomNames
+                  rooms={rooms}
+                  language={language}
+                  t={t}
+                  onRename={(roomId, name) => {
+                    commit(renameRoom(house, roomId, name), t("edit.saidRenamed", { name }));
+                  }}
+                />
+              )}
+            </aside>
+          </div>
+          <p role="status" class="visually-hidden">
+            {said}
+          </p>
         </div>
-        <p role="status" class="visually-hidden">
-          {said}
-        </p>
-      </main>
+      </Workspace>
     </>
   );
 }

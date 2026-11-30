@@ -17,12 +17,17 @@ Every DomusVox page shares one frame: a header bar on top, the views on the left
 The everyday area, for the Hallway View on the wall and the phone on the sofa.
 
 - **Views on the left:** "Before you leave", floor plan, list, 3D, and "More information". A view changes what the work area shows; it is a link, so the browser's Back works.
-- **Work area on the right:** the home itself, as a floor plan or in 3D; the same rooms, states and buttons in every view.
+- **Work area on the right:** the home itself, as a floor plan or in 3D; the same rooms, states and buttons in every view. The title, the status ("Before you leave") and the choice of floor belong to the work area too; the left column holds only the views.
+- **Always the own home:** Home shows the home set up in the Workbench; there is no switch to the demo house. Without an own home, Home offers "Set up your home" (a link into the Workbench) and "Try the demo house".
 - **More information** lays a panel over the floor plan to choose layers: power (where power flows right now), water, weather, sun, and whatever packages add later. The panel names each layer in words; the house stays visible underneath.
 
 ## Workbench
 
-Setting up and changing the home: the setup assistant (address, house, windows and doors, rooms), devices and integrations, data sources, and checking a room scan. On the left the steps or parts, on the right the work on them. The first run is a guided flow; afterwards every part opens again (rule "assistant and settings are one" in [Interaction elements](10-interaction.md)).
+Setting up and changing the home: the setup assistant (address, house, windows and doors, rooms), devices and integrations, data sources, and checking a room scan. On the left the views of the Workbench (set up the home, edit the floor plan, check a room scan, later settings and loading or removing demo data), on the right the work on them, in the same place and look as in Home. The first run is a guided flow; afterwards every part opens again (rule "assistant and settings are one" in [Interaction elements](10-interaction.md)).
+
+## Divider
+
+Between the views and the work area stands a divider with a grip, as in Ablago. It is a window splitter (WAI-ARIA `separator`): dragged, or with the arrow keys, it makes the views column wider or narrower; Enter or a tap folds the column away and back; Home folds it, End makes it widest. The width is kept on the device and is the same on every page. Narrow screens have no divider, the views are a row there.
 
 ## Search by finger
 

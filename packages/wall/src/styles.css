@@ -301,17 +301,58 @@ button {
   }
 }
 
-/* The frame of every page (D49): title and views on the left, the work area on the right. */
+/*
+ * The frame of every page (D49): only the views on the left, the work area on
+ * the right, a divider with a grip between them. Narrow screens show the views
+ * as a row above the work area and no divider.
+ */
 .workspace__side {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
-.workspace .workspace__side h1 {
+.workspace__divider {
+  display: none;
+}
+
+.workspace__main h1 {
   margin: 0;
   font-size: 1.5rem;
+}
+
+.welcome {
+  max-width: 40rem;
+}
+
+.welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* The one main action of a view, and a quieter one beside it (D48). */
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  padding: 0.35rem 1.2rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.primary {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.secondary {
+  color: var(--accent);
+  background: var(--surface);
 }
 
 .main__house {
@@ -626,27 +667,52 @@ button.device--list {
 
   .workspace {
     display: grid;
-    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
-    column-gap: 1.5rem;
-    align-items: start;
+    grid-template-columns: var(--views-width, 14rem) auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: stretch;
+  }
+
+  .workspace__side {
+    margin-bottom: 0;
+    overflow: hidden;
+  }
+
+  .workspace--folded .workspace__side {
+    visibility: hidden;
   }
 
   .workspace__side .views ul {
     flex-direction: column;
   }
 
-  .controls {
-    flex-direction: column;
-    align-items: flex-start;
+  /* The divider: a thin line with a grip in the middle, wide enough to grab. */
+  .workspace__divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--target);
+    min-height: 60dvh;
+    cursor: col-resize;
+    touch-action: none;
+    background: linear-gradient(var(--border), var(--border)) center / 2px 100% no-repeat;
+    border-radius: var(--radius);
+  }
+
+  .workspace__grip {
+    width: 0.6rem;
+    height: 3rem;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 0.3rem;
+  }
+
+  .workspace__divider:hover .workspace__grip,
+  .workspace__divider:focus-visible .workspace__grip {
+    border-color: var(--accent);
   }
 
   .segmented {
     flex-wrap: wrap;
-  }
-
-  .plan__canvas {
-    width: min(calc(100% - 2rem), max(20rem, (100dvh - 9rem) * var(--aspect, 1)));
-    margin-top: 0.75rem;
   }
 
   .list__floor {
@@ -824,5 +890,44 @@ input[type="file"]:disabled::file-selector-button {
 @media (min-width: 900px) {
   .appbar__quick + .appbar__display .menu__panel > .toggle {
     display: none;
+  }
+}
+
+/*
+ * The house takes the large part of the work area; title, status and floors
+ * stand beside it once the work area is wide enough, so the whole floor fits
+ * the screen without scrolling (A1). With larger text they stay above it.
+ */
+.workspace__main {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+@container (min-width: 40rem) {
+  .hallway {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+    grid-auto-rows: min-content;
+    column-gap: 1.5rem;
+    row-gap: 0.75rem;
+    align-items: start;
+  }
+
+  .hallway > * {
+    grid-column: 2;
+  }
+
+  .hallway > :is(.plan, .list) {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+  }
+
+  .hallway .controls {
+    margin: 0;
+  }
+
+  .plan__canvas {
+    width: min(calc(100% - 2rem), max(20rem, (100dvh - 9rem) * var(--aspect, 1)));
+    margin-top: 0.75rem;
   }
 }

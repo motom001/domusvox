@@ -30,25 +30,26 @@ try {
   mine = undefined;
 }
 const none: DeviceStates = new Map();
-const homes: Home[] = [
-  ...(mine
-    ? [
-        {
-          id: "mine" as const,
-          house: mine,
-          integration: {
-            id: "none",
-            states: () => none,
-            subscribe: () => () => undefined,
-            execute: () => Promise.reject(new Error("No smart home connected yet.")),
-          },
-        },
-      ]
-    : []),
-  { id: "demo", house, integration },
-];
+const own: Home | undefined = mine && {
+  id: "mine",
+  house: mine,
+  integration: {
+    id: "none",
+    states: () => none,
+    subscribe: () => () => undefined,
+    execute: () => Promise.reject(new Error("No smart home connected yet.")),
+  },
+};
 
 const root = document.getElementById("app");
 if (root) {
-  render(<App homes={homes} initialSettings={loadSettings()} initialView={initialView()} />, root);
+  render(
+    <App
+      mine={own}
+      demo={{ id: "demo", house, integration }}
+      initialSettings={loadSettings()}
+      initialView={initialView()}
+    />,
+    root,
+  );
 }

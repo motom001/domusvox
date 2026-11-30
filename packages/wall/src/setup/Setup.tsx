@@ -1,4 +1,4 @@
-import { AppHeader, ViewsNav } from "../components/AppHeader.tsx";
+import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
@@ -399,18 +399,12 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace
-        side={
-          <>
-            <header class="setup__header">
-              {/* Once every step is done, the assistant is where the house is changed later. */}
-              <h1>{t(reachedIndex === STEPS.length - 1 ? "setup.titleDone" : "setup.title")}</h1>
-            </header>
-            <ViewsNav area="workbench" current="setup" t={t} />
-          </>
-        }
-      >
+      <Workspace area="workbench" current="setup" t={t}>
         <div class="setup">
+          <header class="setup__header">
+            {/* Once every step is done, the assistant is where the house is changed later. */}
+            <h1>{t(reachedIndex === STEPS.length - 1 ? "setup.titleDone" : "setup.title")}</h1>
+          </header>
           <UpdateNotice t={t} />
 
           <p class="setup__progress">

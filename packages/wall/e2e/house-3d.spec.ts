@@ -73,10 +73,8 @@ test.describe("3D preview (F23)", () => {
     await page.reload();
     await page.locator("summary", { hasText: "Display" }).click();
     await page.getByRole("button", { name: "Deutsch" }).click();
-    await expect(page.getByRole("button", { name: "Mein Zuhause" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    // Home always shows the own house: no switch to the demo house.
+    await expect(page.getByRole("group", { name: "Haus" })).toHaveCount(0);
     await expect(
       page.getByText("Mein Zuhause: 1 Geschoss, 0 Räume.", { exact: false }),
     ).toBeVisible();
