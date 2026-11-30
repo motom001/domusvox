@@ -169,6 +169,17 @@
   fill: var(--active-text);
 }
 
+/* Further buildings on the plot: hatched by a dashed thick outline, not by colour alone. */
+.setup__building.is-plot polygon {
+  stroke: var(--text);
+  stroke-width: 0.9;
+  stroke-dasharray: 1.2 0.8;
+}
+
+.setup__plot-name {
+  margin: 0.25rem 0 0.5rem 2.25rem;
+}
+
 .setup__north path {
   fill: var(--text);
 }

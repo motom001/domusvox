@@ -550,6 +550,7 @@ function HouseStep({
   }
 
   const rect = site ? boundingRect(site.outline) : undefined;
+  const unnamed = Object.values(state.plot ?? {}).some((name) => name.trim() === "");
   const sides = site ? facades(site.outline) : [];
   const [a, b] = sides;
 
@@ -559,6 +560,7 @@ function HouseStep({
         <BuildingMap
           buildings={buildings}
           chosenId={state.chosenId}
+          plotIds={Object.keys(state.plot ?? {})}
           label={t("setup.mapLabel")}
           north={t("setup.northShort")}
         />
@@ -572,7 +574,8 @@ function HouseStep({
                 checked={building.candidate.id === state.chosenId}
                 onChange={() => {
                   const levels = candidateToSite(building.candidate).levels;
-                  onChange({ chosenId: building.candidate.id, levels: levels ?? 1 });
+                  const plot = without(state.plot ?? {}, building.candidate.id);
+                  onChange({ chosenId: building.candidate.id, levels: levels ?? 1, plot });
                 }}
               />
               <span>
@@ -585,6 +588,10 @@ function HouseStep({
           ))}
         </fieldset>
       </div>
+
+      {buildings.length > 1 && (
+        <PlotChoices t={t} buildings={buildings} state={state} onChange={onChange} />
+      )}
 
       {site && rect && (
         <section class="setup__facts" aria-labelledby="setup-facts">
@@ -641,10 +648,88 @@ function HouseStep({
 
       <SourceNotes t={t} state={state} />
 
-      <button type="button" class="setup__primary" disabled={!chosen} onClick={onConfirm}>
+      {unnamed && <p class="setup__error">{t("setup.plotNameMissing")}</p>}
+      <button
+        type="button"
+        class="setup__primary"
+        disabled={!chosen || unnamed}
+        onClick={onConfirm}
+      >
         {t("setup.confirmHouse")}
       </button>
     </>
+  );
+}
+
+/** A copy of a record without one key. */
+function without(record: Readonly<Record<string, string>>, key: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
+}
+
+/**
+ * Further buildings on the same plot (#77): a checkbox for each other
+ * building, and a name for each ticked one. Works without the drawing.
+ */
+function PlotChoices({
+  t,
+  buildings,
+  state,
+  onChange,
+}: {
+  t: Translate;
+  buildings: readonly RankedBuilding[];
+  state: SetupState;
+  onChange: (change: Partial<SetupState>) => void;
+}) {
+  const plot = state.plot ?? {};
+  return (
+    <fieldset class="setup__choices">
+      <legend>{t("setup.plotQuestion")}</legend>
+      <p class="setup__hint">{t("setup.plotHint")}</p>
+      {buildings.map((building, i) => {
+        const id = building.candidate.id;
+        if (id === state.chosenId) return null;
+        const ticked = id in plot;
+        const nameId = `setup-plot-${String(i)}`;
+        return (
+          <div key={id}>
+            <label class="setup__choice">
+              <input
+                type="checkbox"
+                checked={ticked}
+                onChange={(event) => {
+                  onChange({
+                    plot: event.currentTarget.checked
+                      ? { ...plot, [id]: t("setup.plotDefaultName", { n: i + 1 }) }
+                      : without(plot, id),
+                  });
+                }}
+              />
+              <span>
+                <span class="setup__number" aria-hidden="true">
+                  {i + 1}
+                </span>{" "}
+                {describe(t, building)}
+              </span>
+            </label>
+            {ticked && (
+              <label class="setup__field setup__plot-name" for={nameId}>
+                <span>{t("setup.plotName", { n: i + 1 })}</span>
+                <input
+                  id={nameId}
+                  type="text"
+                  maxLength={60}
+                  value={plot[id]}
+                  onInput={(event) => {
+                    onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
+                  }}
+                />
+              </label>
+            )}
+          </div>
+        );
+      })}
+    </fieldset>
   );
 }
 
@@ -657,9 +742,14 @@ function chosenSite(state: SetupState): Site | undefined {
 
 /** What is around the chosen building: the other buildings and the roads (#61). */
 function surroundings(state: SetupState): Surroundings {
+  const buildings = state.buildings ?? [];
   return {
-    neighbours: (state.buildings ?? []).map((b) => b.candidate),
+    neighbours: buildings.map((b) => b.candidate),
     roads: state.roads ?? [],
+    plot: Object.entries(state.plot ?? {}).flatMap(([id, name]) => {
+      const building = buildings.find((b) => b.candidate.id === id);
+      return building && id !== state.chosenId ? [{ candidate: building.candidate, name }] : [];
+    }),
   };
 }
 

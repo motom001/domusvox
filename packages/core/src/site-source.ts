@@ -289,15 +289,34 @@ export function rankBuildings(
     .sort((a, b) => a.distance - b.distance || b.area - a.area);
 }
 
-/** The site of the chosen building, ready for the house model. Keeps no address. */
 /** What is around a building, to tell its street side and shared walls. */
 export interface Surroundings {
   /** Other buildings nearby. */
   readonly neighbours?: readonly BuildingCandidate[];
   /** Roads nearby as lines of positions. */
   readonly roads?: readonly (readonly GeoPoint[])[];
+  /** Further buildings on the same plot, with the names the person gave them (#77). */
+  readonly plot?: readonly { readonly candidate: BuildingCandidate; readonly name: string }[];
 }
 
+/** A short id from a name, for a building on the plot. */
+function plotId(name: string, index: number, taken: Set<string>): string {
+  let slug = name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 40);
+  while (slug.startsWith("-")) slug = slug.slice(1);
+  while (slug.endsWith("-")) slug = slug.slice(0, -1);
+  const base = slug || "building";
+  let id = base;
+  for (let n = index + 2; taken.has(id); n++) id = `${base}-${String(n)}`;
+  taken.add(id);
+  return id;
+}
+
+/** The site of the chosen building, ready for the house model. Keeps no address. */
 export function candidateToSite(candidate: BuildingCandidate, around: Surroundings = {}): Site {
   const origin = centre(candidate.outline);
   const local = toLocalMetres(candidate.outline, origin);
@@ -314,6 +333,26 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
   const sources = [candidate.attribution, ...(candidate.also ?? [])].filter(
     (a, i, all) => all.findIndex((b) => b.source === a.source) === i,
   );
+  // Further buildings in the same metres as the house outline (shifted like it).
+  const minX = Math.min(...local.map((p) => p.x));
+  const minY = Math.min(...local.map((p) => p.y));
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const taken = new Set<string>();
+  const plot = (around.plot ?? [])
+    .filter((p) => p.candidate.id !== candidate.id)
+    .map((p, i) => {
+      const plotLevels = estimateLevels(p.candidate.levels, p.candidate.height);
+      return {
+        id: plotId(p.name, i, taken),
+        name: p.name.trim(),
+        outline: toLocalMetres(p.candidate.outline, origin).map((q) => ({
+          x: round(q.x - minX),
+          y: round(q.y - minY),
+        })),
+        ...(plotLevels !== undefined ? { levels: plotLevels } : {}),
+        sources: [p.candidate.attribution],
+      };
+    });
   return {
     location: roundLocation(origin),
     outline: normalizeOutline(local),
@@ -322,6 +361,7 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
     ...(candidate.roof !== undefined ? { roof: candidate.roof } : {}),
     sources,
     ...(facades ? { facades } : {}),
+    ...(plot.length > 0 ? { plot } : {}),
   };
 }
 
