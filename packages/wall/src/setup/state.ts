@@ -1,6 +1,13 @@
-import type { GeoPoint, House, OutdoorUse, RankedBuilding } from "@domusvox/core";
+import type {
+  FacadeOpening,
+  FacadeOpeningKind,
+  GeoPoint,
+  House,
+  OutdoorUse,
+  RankedBuilding,
+} from "@domusvox/core";
 
-export const STEPS = ["address", "house", "area", "done"] as const;
+export const STEPS = ["address", "house", "area", "sides", "done"] as const;
 export type Step = (typeof STEPS)[number];
 
 export type AreaChoice = "house" | "apartment";
@@ -32,6 +39,11 @@ export interface SetupState {
   readonly extentFrom?: number;
   readonly extentTo?: number;
   readonly garden?: GardenChoice;
+  /** Windows, doors and balconies per side, by outline corner index (#67). */
+  readonly openings?: Readonly<Record<string, readonly FacadeOpening[]>>;
+  /** Which side is shown, and what a tap adds. */
+  readonly sideIndex?: number;
+  readonly drawKind?: FacadeOpeningKind;
   /** The first house model, once the house is confirmed. */
   readonly house?: House;
 }

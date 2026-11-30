@@ -13,6 +13,49 @@ export const FACADE_KINDS = ["street", "shared", "other"] as const;
 /** What a side of the house borders: a street, a neighbouring building, or anything else. */
 export type FacadeKind = (typeof FACADE_KINDS)[number];
 
+export const FACADE_OPENING_KINDS = ["window", "door", "balcony"] as const;
+export type FacadeOpeningKind = (typeof FACADE_OPENING_KINDS)[number];
+
+/** A window, door or balcony on a side of the house, as seen from outside (#67). */
+export interface FacadeOpening {
+  readonly kind: FacadeOpeningKind;
+  /** The floor it is on (0 = ground floor). */
+  readonly level: number;
+  /** Middle of the opening in metres from the left end of the side, seen from outside. */
+  readonly position: number;
+  /** Width in metres. */
+  readonly width: number;
+}
+
+/** Usual widths, used when openings are counted rather than drawn. */
+export const OPENING_WIDTH: Readonly<Record<FacadeOpeningKind, number>> = {
+  window: 1.2,
+  door: 1.1,
+  balcony: 3,
+};
+
+/**
+ * Spreads a number of openings evenly along a side, for people who count
+ * instead of draw. Narrows them if they would not fit.
+ */
+export function spreadOpenings(
+  length: number,
+  count: number,
+  kind: FacadeOpeningKind,
+  level: number,
+): FacadeOpening[] {
+  const n = Math.max(0, Math.floor(count));
+  if (n === 0 || length <= 0) return [];
+  const step = length / n;
+  const width = Math.min(OPENING_WIDTH[kind], step * 0.8);
+  return Array.from({ length: n }, (_, i) => ({
+    kind,
+    level,
+    position: Math.round(step * (i + 0.5) * 100) / 100,
+    width: Math.round(width * 100) / 100,
+  }));
+}
+
 export interface SiteFacade {
   /** The wall from outline corner `index` to the next corner. */
   readonly index: number;
@@ -22,6 +65,8 @@ export interface SiteFacade {
   readonly kind: FacadeKind;
   /** Distance from the middle of the wall to the nearest road in front of it, in metres. */
   readonly streetDistance?: number;
+  /** Windows, doors and balconies on this side, as far as known. */
+  readonly openings?: readonly FacadeOpening[];
 }
 
 export interface FacadeContext {
@@ -182,6 +227,27 @@ export function facadeProblems(facades: unknown, corners: number, path: string):
     }
     if (typeof facade.length !== "number" || !(facade.length >= 0)) {
       problems.push(`${at}.length must be a number >= 0 in metres`);
+    }
+    if (facade.openings !== undefined) {
+      if (!Array.isArray(facade.openings)) {
+        problems.push(`${at}.openings must be a list`);
+      } else {
+        facade.openings.forEach((o: unknown, j) => {
+          const op = (typeof o === "object" && o !== null ? o : {}) as Record<string, unknown>;
+          const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+          if (
+            !(FACADE_OPENING_KINDS as readonly unknown[]).includes(op.kind) ||
+            !Number.isInteger(op.level) ||
+            !num(op.position) ||
+            !num(op.width) ||
+            (op.width as number) <= 0
+          ) {
+            problems.push(
+              `${at}.openings[${String(j)}] needs kind (${FACADE_OPENING_KINDS.join(", ")}), level, position and width`,
+            );
+          }
+        });
+      }
     }
   });
   return problems;
