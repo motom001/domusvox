@@ -180,6 +180,38 @@ test.describe("Setup assistant", () => {
     expect(sent).toEqual([]);
   });
 
+  test("starts from scratch without an address and sends nothing (#78)", async ({ page }) => {
+    const sent = external(page);
+    await page.goto("./setup.html");
+    await page.getByRole("button", { name: "Start from scratch" }).click();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Describe your house" }),
+    ).toBeFocused();
+    await page.getByLabel("Length of the street side in metres").fill("9");
+    await page.getByLabel("Depth from the street side to the back in metres").fill("12");
+    await expect(page.getByText(/That is about 108 m² of ground\./)).toBeVisible();
+    await page.getByRole("radio", { name: "Facing east" }).check();
+    await page.getByLabel("Floors above ground").fill("2");
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Continue with this house" }).click();
+
+    await expect(page.getByRole("heading", { level: 2, name: "Your own area" })).toBeFocused();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Windows and doors" })).toBeFocused();
+    // The east side is 9 m long and is the street side.
+    for (let i = 0; i < 4; i++) {
+      const heading = page.getByRole("heading", { level: 3 });
+      if (((await heading.textContent()) ?? "").includes("facing east")) break;
+      await page.getByRole("button", { name: "Next side" }).click();
+    }
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText(
+      /Side facing east, 9 m · street side$/,
+    );
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
   test("asks the map services, works when the state service is down, and continues later", async ({
     page,
   }) => {
