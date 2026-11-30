@@ -144,7 +144,15 @@ test.describe("Setup assistant, rooms", () => {
     await expect(position.getByRole("status")).toHaveText("Fitted into the house outline.");
     await position.getByRole("button", { name: "25 cm north" }).click();
     await expect(position.getByRole("status")).toHaveText("Moved.");
+
+    // The outline counts for the outside: a proposal first, applied on yes.
+    await position.getByRole("button", { name: "Align outside walls with the outline" }).click();
+    await expect(position.getByRole("listitem").first()).toContainText("onto the house outline");
     await expectNoA11yViolations(page);
+    await position.getByRole("button", { name: "Apply" }).click();
+    await expect(position.getByRole("status")).toHaveText(
+      "Outside walls aligned with the house outline.",
+    );
 
     // Undo goes back step by step.
     await page.getByRole("button", { name: "Undo" }).click();

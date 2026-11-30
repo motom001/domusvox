@@ -95,6 +95,13 @@ const [best, ...others] = fitToOutline(floorInput(house, "first-floor"), target)
 house = transformFloor(house, "first-floor", best.transform); // rooms, walls, openings, devices
 ```
 
+Then the outline can count for the outside and the scan for the inside:
+`alignOuterWalls(house, floorId)` moves outside walls (up to 60 cm away, parallel)
+onto the outline, half an outside wall inside it. A bay or recess the scan missed
+becomes a step in the wall, windows and doors move with their wall, rooms grow or
+shrink with it, and missing pieces of outside wall next to a room are added.
+`describeOuterWalls(changes, "de")` lists the changes for the person to confirm.
+
 ## Rooms scanned one by one
 
 Rooms scanned separately are put together by naming a neighbour and a side, so

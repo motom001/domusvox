@@ -409,5 +409,8 @@
   "floorKind.top-loft": "Spitzboden (niedrig, nicht zum Wohnen)",
   "home.label": "Welches Haus",
   "home.mine": "Mein Zuhause",
-  "home.demo": "Musterhaus"
+  "home.demo": "Musterhaus",
+  "setup.rooms.outer": "Außenwände an den Umriss angleichen",
+  "setup.rooms.outerProposal": "Vorschlag, oben in der Zeichnung zu sehen: Für außen gilt der Hausumriss, für innen der Scan.",
+  "setup.rooms.outerApplied": "Außenwände an den Hausumriss angeglichen."
 }
