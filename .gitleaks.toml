@@ -1,0 +1,18 @@
+# gitleaks configuration: default rules plus project specific ones.
+title = "DomusVox gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "home-assistant-long-lived-token"
+description = "Home Assistant long-lived access token (JWT)"
+regex = '''eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'''
+keywords = ["eyj"]
+
+[allowlist]
+description = "Generated or third-party files"
+paths = [
+  '''^site/''',
+  '''^docs/assets/.*\.svg$''',
+]
