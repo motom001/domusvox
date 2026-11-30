@@ -102,6 +102,11 @@ describe("scan report", () => {
     expect(roomsOnFloor(house, floorId).map((r) => r.scanTurn)).toEqual([scan.turn, scan.turn]);
     const turned = transformFloor(house, floorId, { angle: Math.PI / 2, offset: { x: 0, y: 0 } });
     expect(roomsOnFloor(turned, floorId)[0]?.scanTurn).toBeCloseTo((scan.turn + 90) % 360, 3);
+    // Furniture turns with its room.
+    const before = house.apartment.furniture?.[0]?.footprint[0];
+    const after = turned.apartment.furniture?.[0]?.footprint[0];
+    expect(before).toBeDefined();
+    expect(after).toEqual({ x: -(before?.y ?? 0), y: before?.x ?? 0 });
   });
 
   it("lists rooms whose area differs and checks the compass against the outline", () => {

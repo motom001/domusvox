@@ -105,6 +105,14 @@ moves into the outside wall it lies along, corners are closed, inside walls reac
 the moved outside wall, and a wall seen twice is kept once.
 `describeOuterWalls(changes, "de")` lists the changes for the person to confirm.
 
+## Windows and doors without drawing
+
+`addOpening(house, roomId, { kind, side, width, offset? })` puts a window,
+door or opening on the north, east, south or west side of a room (the plan's
+north is up), centred or `offset` metres from the west or north end. It works
+for drawn rectangles and scanned outlines alike. A door on a wall another room
+shares belongs to both rooms.
+
 ## The scan app's report
 
 Polycam's "Floor Plan" export (a zip) has a CSV with one block per room and
