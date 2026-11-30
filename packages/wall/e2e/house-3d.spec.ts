@@ -1,0 +1,82 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectNoA11yViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+}
+
+test.describe("3D preview (F23)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("shows the demo house with its floors and describes it in text", async ({ page }) => {
+    await page.goto("./house-3d.html?demo=still");
+    await expect(page.getByRole("heading", { level: 1, name: /3D preview/ })).toBeVisible();
+    await expect(page.getByText("Demo house: 2 floors, 10 rooms.")).toBeVisible();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Living room, 30 m² (light on)" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Ground floor" }).click();
+    await expect(page.getByRole("button", { name: "Ground floor" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expectNoA11yViolations(page);
+  });
+
+  test("turns the house with the keyboard and with buttons", async ({ page }) => {
+    await page.goto("./house-3d.html?demo=still");
+    const view = page.getByRole("application", { name: "Demo house in 3D" });
+    // Headless browsers without WebGL show the text only; then there is nothing to turn.
+    test.skip((await view.count()) === 0, "no WebGL in this browser");
+    await view.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(view).toHaveAttribute("data-azimuth", "-15");
+    await page.getByRole("button", { name: "More from above" }).click();
+    await expect(view).toHaveAttribute("data-elevation", "60");
+    await page.keyboard.press("Home");
+    await page.getByRole("button", { name: "Reset view" }).click();
+    await expect(view).toHaveAttribute("data-azimuth", "-30");
+  });
+
+  test("shows the own house from the setup assistant, in German", async ({ page }) => {
+    await page.goto("./house-3d.html?demo=still");
+    await page.evaluate(() => {
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: {
+          name: { en: "My home", de: "Mein Zuhause" },
+          floors: [{ id: "ground", name: { en: "Ground floor", de: "Erdgeschoss" }, level: 0 }],
+          site: {
+            outline: [
+              { x: 0, y: 0 },
+              { x: 10, y: 0 },
+              { x: 10, y: 8 },
+              { x: 0, y: 8 },
+            ],
+            sources: [{ source: "Example", licence: "CC0-1.0", text: "Example" }],
+          },
+        },
+        apartment: { rooms: [] },
+        household: { devices: [] },
+      };
+      localStorage.setItem(
+        "domusvox.setup",
+        JSON.stringify({ step: "done", example: true, house }),
+      );
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Deutsch" }).click();
+    await expect(page.getByRole("button", { name: "Mein Zuhause" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(
+      page.getByText("Mein Zuhause: 1 Geschoss, 0 Räume.", { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByText("Noch keine Räume.", { exact: false })).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+});

@@ -1,0 +1,131 @@
+import { createDemoHouse, initialDemoStates } from "@domusvox/demo-house";
+import { HOUSE_SCHEMA, type House } from "@domusvox/core";
+import { describe, expect, it } from "vitest";
+import { buildHouseScene, STOREY_HEIGHT, visibleUpTo, wallsAlong } from "./scene.ts";
+
+describe("3D preview scene (F23)", () => {
+  const house = createDemoHouse();
+  const scene = buildHouseScene(house, initialDemoStates(house));
+
+  it("stacks the floors of the demo house from the bottom up", () => {
+    expect(scene.floors.map((f) => [f.id, f.elevation])).toEqual([
+      ["ground-floor", 0],
+      ["upper-floor", STOREY_HEIGHT],
+    ]);
+    expect(scene.bounds).toMatchObject({ minX: 0, maxX: 10, minZ: 0, maxZ: 8, minY: 0 });
+    expect(scene.hasShell).toBe(false);
+  });
+
+  it("gives every room a floor, a label with its area and four walls", () => {
+    expect(scene.labels).toHaveLength(house.apartment.rooms.length);
+    expect(scene.labels.find((l) => l.roomId === "living-room")?.area).toBe(30);
+    const livingWalls = scene.walls.filter((w) => w.id.startsWith("living-room:"));
+    expect(livingWalls).toHaveLength(4);
+    expect(scene.areas.find((a) => a.roomId === "bedroom")?.top).toBeCloseTo(STOREY_HEIGHT + 0.02);
+  });
+
+  it("shows lights that are on and windows that are open", () => {
+    expect(scene.areas.find((a) => a.roomId === "living-room")?.lit).toBe(true);
+    expect(scene.areas.find((a) => a.roomId === "bedroom")?.lit).toBe(false);
+    expect(scene.markers.find((m) => m.deviceId === "kitchen-window")?.state).toBe("open");
+    expect(scene.markers.find((m) => m.deviceId === "bedroom-shutter")?.state).toBe("down");
+  });
+
+  it("hides the floors above the chosen one", () => {
+    const ground = visibleUpTo(scene, scene.walls, 0);
+    expect(ground.length).toBeGreaterThan(0);
+    expect(ground.every((w) => w.floorId === "ground-floor")).toBe(true);
+    expect(visibleUpTo(scene, scene.walls, null)).toHaveLength(scene.walls.length);
+  });
+
+  it("moves walls inwards by half their thickness, whatever way the outline runs", () => {
+    const square = [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 4, y: 4 },
+      { x: 0, y: 4 },
+    ];
+    const clockwise = wallsAlong(square, 0.2);
+    const counter = wallsAlong([...square].reverse(), 0.2);
+    for (const walls of [clockwise, counter]) {
+      for (const [a, b] of walls) {
+        for (const p of [a, b]) {
+          expect(p.x).toBeGreaterThanOrEqual(-0.0001);
+          expect(p.y).toBeGreaterThanOrEqual(-0.0001);
+          expect(p.x).toBeLessThanOrEqual(4.0001);
+          expect(p.y).toBeLessThanOrEqual(4.0001);
+        }
+      }
+    }
+    expect(clockwise[0]).toEqual([
+      { x: 0, y: 0.1 },
+      { x: 4, y: 0.1 },
+    ]);
+  });
+
+  it("draws a house from the setup assistant as its outline on every floor", () => {
+    const fromSetup: House = {
+      schema: HOUSE_SCHEMA,
+      building: {
+        name: "Example",
+        floors: [
+          { id: "basement-1", name: "Basement", level: -1 },
+          { id: "ground", name: "Ground floor", level: 0 },
+          { id: "floor-1", name: "1st floor", level: 1 },
+        ],
+        site: {
+          outline: [
+            { x: 0, y: 0 },
+            { x: 12, y: 0 },
+            { x: 12, y: 9 },
+            { x: 0, y: 9 },
+          ],
+          sources: [],
+        },
+      },
+      apartment: { rooms: [] },
+      household: { devices: [] },
+    };
+    const setupScene = buildHouseScene(fromSetup, new Map());
+    expect(setupScene.hasShell).toBe(true);
+    expect(setupScene.areas).toHaveLength(3);
+    expect(setupScene.walls.filter((w) => w.kind === "shell")).toHaveLength(12);
+    expect(setupScene.bounds.minY).toBe(-STOREY_HEIGHT);
+    expect(setupScene.labels).toEqual([]);
+  });
+
+  it("uses measured walls and places doors and windows in them", () => {
+    const scanned: House = {
+      ...house,
+      apartment: {
+        rooms: house.apartment.rooms,
+        walls: [
+          {
+            id: "w1",
+            floorId: "ground-floor",
+            roomIds: ["kitchen"],
+            start: { x: 6, y: 0 },
+            end: { x: 10, y: 0 },
+            thickness: 0,
+          },
+        ],
+        openings: [
+          {
+            id: "o1",
+            floorId: "ground-floor",
+            kind: "window",
+            wallId: "w1",
+            roomIds: ["kitchen"],
+            start: { x: 7, y: 0 },
+            end: { x: 8, y: 0 },
+          },
+        ],
+      },
+    };
+    const withScan = buildHouseScene(scanned, new Map());
+    const ground = withScan.walls.filter((w) => w.floorId === "ground-floor");
+    expect(ground.map((w) => w.id)).toEqual(["w1", "o1"]);
+    expect(ground[0]?.thickness).toBeCloseTo(0.2);
+    expect(ground[1]).toMatchObject({ kind: "window", bottom: 0.9, height: 1.3 });
+  });
+});

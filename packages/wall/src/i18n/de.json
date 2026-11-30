@@ -205,5 +205,41 @@
   "setup.finding.rooms-much-smaller": "{floor}: Die Räume ergeben zusammen {rooms} m², innen passen aber etwa {house} m². Vielleicht fehlt ein Raum.",
   "setup.finding.room-longer-than-house": "{floor}: {room} ist {rooms} m lang, das Haus misst aber nur {house} m. Bitte scanne diesen Raum noch einmal.",
   "setup.finding.fewer-windows": "{floor}: Die Räume haben {rooms} Fenster, außen am Haus sind es {house}. Vielleicht fehlt ein Raum oder ein Fenster.",
-  "setup.finding.more-windows": "{floor}: Die Räume haben {rooms} Fenster, außen wurden aber nur {house} gezählt. Bitte prüfe die Seiten des Hauses."
+  "setup.finding.more-windows": "{floor}: Die Räume haben {rooms} Fenster, außen wurden aber nur {house} gezählt. Bitte prüfe die Seiten des Hauses.",
+  "house3d.title": "3D-Vorschau",
+  "house3d.early": "früh",
+  "house3d.intro": "Ein erster Blick auf das Haus in 3D: Geschosse und Räume als einfache Blöcke, eingeschaltetes Licht in Gelb. Dach, Möbel und echte Wandhöhen folgen später.",
+  "house3d.houseLabel": "Haus",
+  "house3d.demoHouse": "Musterhaus",
+  "house3d.myHome": "Mein Zuhause",
+  "house3d.floorLabel": "Geschosse",
+  "house3d.allFloors": "Alle Geschosse",
+  "house3d.viewRole": "3D-Ansicht",
+  "house3d.viewLabel": "{house} in 3D",
+  "house3d.keys": "Ziehen dreht, zwei Finger zoomen. Mit der Tastatur: Pfeiltasten drehen und neigen, Plus und Minus zoomen, Pos1 setzt die Ansicht zurück. Alles im Bild steht auch unten als Text.",
+  "house3d.moveLabel": "Ansicht bewegen",
+  "house3d.turnLeft": "Nach links drehen",
+  "house3d.turnRight": "Nach rechts drehen",
+  "house3d.fromAbove": "Mehr von oben",
+  "house3d.fromSide": "Mehr von der Seite",
+  "house3d.closer": "Näher",
+  "house3d.further": "Weiter weg",
+  "house3d.reset": "Ansicht zurücksetzen",
+  "house3d.noWebgl": "Dieser Browser kann keine 3D-Grafik (WebGL) zeigen. Die Beschreibung unten enthält dieselben Angaben.",
+  "house3d.textHeading": "Was die Ansicht zeigt",
+  "house3d.summary": "{house}: {floors}, {rooms}.",
+  "house3d.shell": "Die Außenwände stammen aus dem Gebäudeumriss öffentlicher Kartendaten.",
+  "house3d.noRooms": "Noch keine Räume. Räume kommen aus einem Raumscan.",
+  "house3d.room": "{room}, {area} m²",
+  "house3d.lightOn": "(Licht an)",
+  "house3d.limits": "Noch nicht dabei: Dachform, Treppen, Möbel, Türen und Fenster ohne Scan. Räume und Gebäudeumriss sind noch nicht aufeinander ausgerichtet.",
+  "app.preview3d": "3D-Vorschau (früh)",
+  "house3d.floors": {
+    "one": "{count} Geschoss",
+    "other": "{count} Geschosse"
+  },
+  "house3d.rooms": {
+    "one": "{count} Raum",
+    "other": "{count} Räume"
+  }
 }
