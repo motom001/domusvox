@@ -209,3 +209,67 @@ describe("combining sources", () => {
     await expect(lookupBuildings(at, [broken])).rejects.toThrow("down");
   });
 });
+
+describe("several buildings on one plot (#77)", () => {
+  const osm = { source: "OSM", licence: "ODbL-1.0", text: "© OpenStreetMap contributors" };
+  // About 14 x 11 m, and a 7 x 4 m garage 20 m east of it.
+  const house = {
+    id: "o:1",
+    outline: [
+      { lat: 51.0001, lon: 13.0 },
+      { lat: 51.0001, lon: 13.0002 },
+      { lat: 51.0, lon: 13.0002 },
+      { lat: 51.0, lon: 13.0 },
+    ], // pii-check: ignore (synthetic)
+    levels: 2,
+    attribution: osm,
+  };
+  const garage = {
+    id: "o:2",
+    outline: [
+      { lat: 51.0001, lon: 13.0005 },
+      { lat: 51.0001, lon: 13.0006 },
+      { lat: 51.00006, lon: 13.0006 },
+      { lat: 51.00006, lon: 13.0005 },
+    ], // pii-check: ignore (synthetic)
+    attribution: osm,
+  };
+
+  it("keeps the other buildings in the same metres, with their names", () => {
+    const site = candidateToSite(house, {
+      plot: [
+        { candidate: garage, name: " Garage " },
+        { candidate: house, name: "Ignored, it is the house" },
+        { candidate: { ...garage, id: "o:3" }, name: "Gartenhäuschen" },
+      ],
+    });
+    expect(siteProblems(site)).toEqual([]);
+    expect(site.plot?.map((b) => [b.id, b.name])).toEqual([
+      ["garage", "Garage"],
+      ["gartenhauschen", "Gartenhäuschen"],
+    ]);
+    const xs = site.plot?.[0]?.outline.map((p) => p.x) ?? [];
+    expect(Math.min(...xs)).toBeCloseTo(35, 0);
+    expect(Math.min(...(site.plot?.[0]?.outline.map((p) => p.y) ?? []))).toBeCloseTo(0, 0);
+  });
+
+  it("gives every building its own id", () => {
+    const site = candidateToSite(house, {
+      plot: [
+        { candidate: garage, name: "Garage" },
+        { candidate: { ...garage, id: "o:3" }, name: "Garage" },
+        { candidate: { ...garage, id: "o:4" }, name: "!!" },
+      ],
+    });
+    expect(site.plot?.map((b) => b.id)).toEqual(["garage", "garage-3", "building"]);
+  });
+
+  it("refuses a building on the plot without a name", () => {
+    const problems = siteProblems({
+      outline: rect,
+      sources: [],
+      plot: [{ id: "garage", name: " ", outline: rect }],
+    });
+    expect(problems.join("\n")).toMatch(/plot\[0\] needs an id, a name/);
+  });
+});

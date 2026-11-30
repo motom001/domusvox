@@ -8,11 +8,14 @@ import { toLocalMetres, type GeoPoint, type RankedBuilding } from "@domusvox/cor
 export function BuildingMap({
   buildings,
   chosenId,
+  plotIds = [],
   label,
   north,
 }: {
   buildings: readonly RankedBuilding[];
   chosenId: string | undefined;
+  /** Further buildings ticked as part of the same plot (#77). */
+  plotIds?: readonly string[];
   label: string;
   /** The letter for north in the current language. */
   north: string;
@@ -39,10 +42,14 @@ export function BuildingMap({
       {shapes.map((outline, i) => {
         const id = buildings[i]?.candidate.id;
         const chosen = id === chosenId;
+        const onPlot = id !== undefined && !chosen && plotIds.includes(id);
         const cx = outline.reduce((s, p) => s + p.x, 0) / Math.max(outline.length, 1);
         const cy = outline.reduce((s, p) => s + p.y, 0) / Math.max(outline.length, 1);
         return (
-          <g key={id} class={chosen ? "setup__building is-chosen" : "setup__building"}>
+          <g
+            key={id}
+            class={`setup__building${chosen ? " is-chosen" : ""}${onPlot ? " is-plot" : ""}`}
+          >
             <polygon points={outline.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")} />
             <text
               x={cx}

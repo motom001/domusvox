@@ -131,6 +131,46 @@
                 }
               }
             },
+            "plot": {
+              "description": "Further buildings on the same plot, such as a garage or a second house, in the same metres as the outline.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "name", "outline"],
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "outline": {
+                    "type": "array",
+                    "minItems": 3,
+                    "items": {
+                      "type": "object",
+                      "required": ["x", "y"],
+                      "properties": {
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  },
+                  "levels": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "sources": {
+                    "type": "array"
+                  }
+                }
+              }
+            },
             "facades": {
               "description": "The sides of the house: the wall from outline corner `index` to the next one, the direction it faces, its length and whether it is the street side or a wall shared with a neighbouring building.",
               "type": "array",

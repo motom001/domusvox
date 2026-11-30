@@ -59,6 +59,18 @@ test.describe("Setup assistant", () => {
     );
     await expectNoA11yViolations(page);
 
+    // A second building on the same plot (#77), named by the person.
+    await page
+      .getByRole("group", { name: "Do other buildings belong to your plot?" })
+      .getByRole("checkbox")
+      .first()
+      .check();
+    const plotName = page.getByRole("textbox", { name: /^Name of building \d$/ });
+    await plotName.fill(" ");
+    await expect(page.getByText("Please give every ticked building a name.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Yes, this is my house" })).toBeDisabled();
+    await plotName.fill("Garage");
+
     // Every assumption can be corrected.
     await page.getByLabel("Floors above ground").fill("3");
     await page.getByRole("button", { name: "Yes, this is my house" }).click();
@@ -158,6 +170,7 @@ test.describe("Setup assistant", () => {
     const stored = await page.evaluate(() => localStorage.getItem("domusvox.setup") ?? "");
     expect(stored).not.toContain("Example Square");
     expect(stored).toContain('"kind":"street"');
+    expect(stored).toMatch(/"plot":\[\{"id":"garage","name":"Garage","outline":/);
     expect(stored).toContain('"roads":[]');
     const facades = (
       JSON.parse(stored) as {

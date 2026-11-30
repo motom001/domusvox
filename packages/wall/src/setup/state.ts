@@ -33,6 +33,8 @@ export interface SetupState {
   /** What went wrong per failed source, for support (no address in it). */
   readonly failedDetail?: Readonly<Record<string, string>>;
   readonly chosenId?: string | undefined;
+  /** Further buildings on the same plot, by id, with the names the person gave them (#77). */
+  readonly plot?: Readonly<Record<string, string>>;
   readonly levels?: number;
   readonly basement?: boolean;
   readonly area?: AreaChoice;

@@ -64,6 +64,19 @@ export interface Site {
   readonly outdoor?: readonly OutdoorArea[];
   /** The sides of the house: direction, length, street or neighbour (#61). */
   readonly facades?: readonly SiteFacade[];
+  /** Further buildings on the same plot, such as a garage or a second house (#77). */
+  readonly plot?: readonly PlotBuilding[];
+}
+
+/** Another building on the same plot, in the same metres as the house outline. */
+export interface PlotBuilding {
+  readonly id: string;
+  /** What the person calls it, e.g. "Garage" or "Garden house". */
+  readonly name: string;
+  readonly outline: readonly Point[];
+  readonly levels?: number;
+  /** Where the data comes from, e.g. the same map data as the house. */
+  readonly sources?: readonly Attribution[];
 }
 
 const EARTH_RADIUS = 6_371_008.8;
@@ -271,6 +284,29 @@ export function siteProblems(site: unknown, path = "building.site"): string[] {
         `${path}.facades`,
       ),
     );
+  }
+  const plot = site.plot;
+  if (plot !== undefined) {
+    if (!Array.isArray(plot)) {
+      problems.push(`${path}.plot must be a list`);
+    } else {
+      plot.forEach((b: unknown, i) => {
+        const at = `${path}.plot[${String(i)}]`;
+        if (
+          !isObject(b) ||
+          typeof b.id !== "string" ||
+          !/^[a-z0-9][a-z0-9-]*$/.test(b.id) ||
+          typeof b.name !== "string" ||
+          b.name.trim() === "" ||
+          !Array.isArray(b.outline) ||
+          b.outline.length < 3 ||
+          !b.outline.every((p: unknown) => isObject(p) && isNumber(p.x) && isNumber(p.y)) ||
+          (b.levels !== undefined && (!isNumber(b.levels) || b.levels <= 0))
+        ) {
+          problems.push(`${at} needs an id, a name and an outline of at least three points`);
+        }
+      });
+    }
   }
   const outdoor = site.outdoor;
   if (outdoor !== undefined) {
