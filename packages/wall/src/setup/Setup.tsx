@@ -10,7 +10,9 @@ import {
   type AddressMatch,
   type FetchLike,
   type RankedBuilding,
+  type SiteFacade,
   type SiteSource,
+  type Surroundings,
 } from "@domusvox/core";
 import { EXAMPLE_ADDRESS, exampleFetch } from "@domusvox/osm/example";
 import { createOsmSource } from "@domusvox/osm";
@@ -127,6 +129,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
           ]),
         ),
         chosenId: best?.candidate.id,
+        roads: lookup.roads,
         levels: levels ?? 1,
       });
     } catch (error) {
@@ -228,7 +231,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             onConfirm={() => {
               const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
               if (!chosen) return;
-              const site = candidateToSite(chosen.candidate);
+              const site = candidateToSite(chosen.candidate, surroundings(state));
               const extent = chosenExtent(state, site.outline);
               const house = houseFromSetup({
                 site,
@@ -245,7 +248,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 garden: state.garden ?? "none",
               });
               // The buildings around the address are no longer needed: keep only the house.
-              update({ step: "done", house, buildings: [chosen] });
+              update({ step: "done", house, buildings: [chosen], roads: [] });
             }}
           />
         )}
@@ -435,7 +438,7 @@ function HouseStep({
 }) {
   const buildings = state.buildings ?? [];
   const chosen = buildings.find((b) => b.candidate.id === state.chosenId);
-  const site = chosen ? candidateToSite(chosen.candidate) : undefined;
+  const site = chosen ? candidateToSite(chosen.candidate, surroundings(state)) : undefined;
   const sources = chosen
     ? [chosen.candidate.attribution, ...(chosen.candidate.also ?? [])]
         .map((a) => a.text)
@@ -534,6 +537,7 @@ function HouseStep({
             />
             <span>{t("setup.basement")}</span>
           </label>
+          <Sides t={t} language={language} facades={site.facades ?? []} />
           <p class="setup__sources">
             {t("setup.sources", { sources: formatList(language, sources) })}
           </p>
@@ -545,6 +549,49 @@ function HouseStep({
       <button type="button" class="setup__primary" disabled={!chosen} onClick={onConfirm}>
         {t("setup.confirmHouse")}
       </button>
+    </>
+  );
+}
+
+/** What is around the chosen building: the other buildings and the roads (#61). */
+function surroundings(state: SetupState): Surroundings {
+  return {
+    neighbours: (state.buildings ?? []).map((b) => b.candidate),
+    roads: state.roads ?? [],
+  };
+}
+
+/** The sides of the house as a list: direction, length, street side or shared wall. */
+function Sides({
+  t,
+  language,
+  facades,
+}: {
+  t: Translate;
+  language: Language;
+  facades: readonly SiteFacade[];
+}) {
+  const shown = facades.filter((f) => f.length >= 2);
+  if (shown.length === 0) return null;
+  return (
+    <>
+      <h4 class="setup__subheading">{t("setup.sidesHeading")}</h4>
+      <ul class="setup__sides">
+        {shown.map((f) => (
+          <li key={f.index}>
+            {t("setup.side", {
+              direction: t(`compass.${f.facing}` as MessageKey),
+              length: f.length.toLocaleString(language, { maximumFractionDigits: 1 }),
+            })}
+            {f.kind !== "other" && (
+              <strong>
+                {" · "}
+                {t(f.kind === "street" ? "setup.sideStreet" : "setup.sideShared")}
+              </strong>
+            )}
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

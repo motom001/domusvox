@@ -130,6 +130,34 @@
                   }
                 }
               }
+            },
+            "facades": {
+              "description": "The sides of the house: the wall from outline corner `index` to the next one, the direction it faces, its length and whether it is the street side or a wall shared with a neighbouring building.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["index", "facing", "length", "kind"],
+                "properties": {
+                  "index": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "facing": {
+                    "enum": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+                  },
+                  "length": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "kind": {
+                    "enum": ["street", "shared", "other"]
+                  },
+                  "streetDistance": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              }
             }
           }
         }

@@ -1,4 +1,4 @@
-import type { House, OutdoorUse, RankedBuilding } from "@domusvox/core";
+import type { GeoPoint, House, OutdoorUse, RankedBuilding } from "@domusvox/core";
 
 export const STEPS = ["address", "house", "area", "done"] as const;
 export type Step = (typeof STEPS)[number];
@@ -16,6 +16,8 @@ export interface SetupState {
   readonly example: boolean;
   /** Buildings around the address (step 2); dropped once the house is confirmed. */
   readonly buildings?: readonly RankedBuilding[];
+  /** Roads around the address, to find the street side; dropped with the buildings. */
+  readonly roads?: readonly (readonly GeoPoint[])[];
   readonly used?: readonly string[];
   readonly failed?: readonly string[];
   /** What went wrong per failed source, for support (no address in it). */
