@@ -1,0 +1,30 @@
+# DomusVox Wall with the demo house as a container image (ghcr.io/motom001/domusvox).
+# Build: docker build -t domusvox .   Run: docker run -p 8080:8080 domusvox
+# The image only serves static files; it holds no house data and no secrets.
+
+# --- Build stage: runs on the build machine's own platform, output is platform-neutral ---
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+WORKDIR /src
+COPY package.json package-lock.json ./
+COPY packages/core/package.json packages/core/
+COPY packages/domusvox-demo-house/package.json packages/domusvox-demo-house/
+COPY packages/wall/package.json packages/wall/
+RUN npm ci --no-audit --no-fund --ignore-scripts
+COPY tsconfig.base.json ./
+COPY packages/ packages/
+COPY registry/npm/ registry/npm/
+COPY scripts/build-packages.mjs scripts/
+RUN npm run build && node scripts/build-packages.mjs
+
+# --- Runtime stage: Node.js only, no npm dependencies, runs as an unprivileged user ---
+FROM node:24-alpine
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=8080
+WORKDIR /app
+COPY --from=build --chown=root:root /src/registry/npm/domusvox/ ./
+USER node
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
+CMD ["node", "bin/domusvox.js"]

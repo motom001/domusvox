@@ -186,7 +186,7 @@ Libraries for package developers are published under the npm scope `@domusvox` (
 | Operational data: events, own history, house chronicle index, roles, device pairings | one SQLite file | fast, transactions, no extra service |
 | Secrets: API keys, platform tokens | a separate encrypted file | never belong in the model, the export or the repo |
 
-```
+```text
 data/
   building/        building: envelope, components (JSON, glTF)
   apartment/       apartment: rooms, fixtures, meters

@@ -6,17 +6,10 @@ import { Icon } from "./Icon.tsx";
  * The status line: the state of the home in one glance (use case A1).
  * It is a live region, so screen readers announce changes (use case Z1).
  */
-export function StatusLine(props: {
-  summary: StatusSummary;
-  text: StatusText;
-  heading: string;
-}) {
+export function StatusLine(props: { summary: StatusSummary; text: StatusText; heading: string }) {
   const { summary, text, heading } = props;
   return (
-    <section
-      class={`status status--${summary.level}`}
-      aria-labelledby="status-heading"
-    >
+    <section class={`status status--${summary.level}`} aria-labelledby="status-heading">
       <h2 id="status-heading" class="visually-hidden">
         {heading}
       </h2>

@@ -1,0 +1,12 @@
+{
+  // Builds the published npm package @domusvox/core (registry/npm/core/dist).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "../../registry/npm/core/dist"
+  },
+  "exclude": ["src/**/*.test.ts"]
+}

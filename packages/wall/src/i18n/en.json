@@ -6,10 +6,22 @@
   "status.heading": "State of the home",
   "status.allGood": "All windows and doors are closed and all lights are off.",
   "status.beforeLeaving": "Before you leave:",
-  "status.windowsOpen": { "one": "{count} window open: {places}", "other": "{count} windows open: {places}" },
-  "status.doorsOpen": { "one": "{count} door open: {places}", "other": "{count} doors open: {places}" },
-  "status.lightsOn": { "one": "{count} light on: {places}", "other": "{count} lights on: {places}" },
-  "status.unavailable": { "one": "{count} device not responding: {places}", "other": "{count} devices not responding: {places}" },
+  "status.windowsOpen": {
+    "one": "{count} window open: {places}",
+    "other": "{count} windows open: {places}"
+  },
+  "status.doorsOpen": {
+    "one": "{count} door open: {places}",
+    "other": "{count} doors open: {places}"
+  },
+  "status.lightsOn": {
+    "one": "{count} light on: {places}",
+    "other": "{count} lights on: {places}"
+  },
+  "status.unavailable": {
+    "one": "{count} device not responding: {places}",
+    "other": "{count} devices not responding: {places}"
+  },
   "view.label": "Show as",
   "view.plan": "Floor plan",
   "view.list": "List",

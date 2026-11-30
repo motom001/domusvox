@@ -1,9 +1,5 @@
-// Placeholder: DomusVox has no published code yet.
-// See https://github.com/motom001/domusvox
-'use strict';
+// Path of the built DomusVox Wall with the demo house, for tools that want to
+// serve it themselves. The command `domusvox` serves it directly.
+import { fileURLToPath } from "node:url";
 
-module.exports = {
-  name: 'domusvox',
-  placeholder: true,
-  homepage: 'https://github.com/motom001/domusvox',
-};
+export const demoDir = fileURLToPath(new URL("./demo/", import.meta.url));

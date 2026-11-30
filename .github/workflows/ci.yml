@@ -1,7 +1,8 @@
 name: CI
 
 # Required checks for code: lint, types, translations, tests, build and an
-# accessibility check of the Hallway View in a real browser (feature F26).
+# accessibility check of the Hallway View in a real browser (feature F26),
+# plus static analysis of formatting, docs, workflows, Dockerfile and Python.
 on:
   pull_request:
   push:
@@ -26,7 +27,10 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      - name: ESLint (strict TypeScript, security, accessibility)
+        run: npm run lint
+      - name: Prettier
+        run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:i18n
       - run: npm test
@@ -58,3 +62,34 @@ jobs:
           name: hallway-view
           path: packages/wall/dist/
           retention-days: 14
+
+  static:
+    name: Static analysis (docs, workflows, Dockerfile, Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: markdownlint
+        run: npm run lint:md
+      - name: actionlint (with shellcheck)
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+        run: |
+          bash <(curl -sSfL "https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash") "$ACTIONLINT_VERSION"
+          ./actionlint -color
+      - name: Hadolint (Dockerfile)
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile
+      - name: Ruff lint (Python)
+        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
+      - name: Ruff format (Python)
+        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
+        with:
+          args: format --check

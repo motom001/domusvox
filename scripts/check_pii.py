@@ -72,9 +72,7 @@ def tracked_files() -> list[Path]:
 def is_allowed(kind: str, match: str, allowlist: set[str]) -> bool:
     if match in allowlist:
         return True
-    if kind == "e-mail address" and match.lower().endswith(EXAMPLE_DOMAINS):
-        return True
-    return False
+    return kind == "e-mail address" and match.lower().endswith(EXAMPLE_DOMAINS)
 
 
 def scan(path: Path, allowlist: set[str], denylist: list[str]) -> list[str]:

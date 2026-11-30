@@ -21,9 +21,17 @@ No real addresses, names, photos, floor plans, scans, device IDs or tokens, not 
 - Code, commits, issues and docs are in English. Concept pages have a German version as `*.de.md` next to the English file.
 - Preview the website locally:
 
-  ```
+  ```text
   pip install -r requirements-docs.txt
   mkdocs serve
   ```
 
-  Then open http://127.0.0.1:8000.
+  Then open <http://127.0.0.1:8000>.
+
+## Checks before you push
+
+`npm run check` runs what the CI runs for code: ESLint (strict TypeScript, security and accessibility rules), Prettier, markdownlint, type check, translations and tests. `npm run format` fixes the formatting. Python scripts are checked with [Ruff](https://docs.astral.sh/ruff/) (`ruff check . && ruff format --check .`).
+
+## Commits and releases
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` ...). They decide what appears in the release notes: `feat` under "New", `fix` under "Fixed", `perf`, `docs` and `deps` in their own sections; `chore`, `ci`, `refactor` and `test` stay out. Releases are created by release-please; see [registry/README.md](registry/README.md).

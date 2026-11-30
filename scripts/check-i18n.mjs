@@ -4,10 +4,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+// The paths below are fixed inside the repository, not user input.
+/* eslint-disable security/detect-non-literal-fs-filename */
 const dir = new URL("../packages/wall/src/i18n/", import.meta.url).pathname;
 const load = (file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
 const source = load("en.json");
-const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+const placeholders = (text) =>
+  [...text.matchAll(/\{(\w+)\}/g)]
+    .map((m) => m[1])
+    .sort()
+    .join(",");
 
 let problems = 0;
 const report = (message) => {
@@ -33,7 +39,8 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "
         : Object.keys(value).map((form) => [value[form], translated[form] ?? value.other]);
     if (typeof value === "object") {
       for (const form of ["one", "other"]) {
-        if (typeof translated[form] !== "string") report(`${file}: "${key}" needs the plural form "${form}"`);
+        if (typeof translated[form] !== "string")
+          report(`${file}: "${key}" needs the plural form "${form}"`);
       }
     }
     for (const [en, other] of pairs) {

@@ -32,6 +32,8 @@ __pycache__/
 venv/
 node_modules/
 dist/
+# Built into the npm package by scripts/build-packages.mjs
+/registry/npm/domusvox/demo/
 build/
 coverage/
 

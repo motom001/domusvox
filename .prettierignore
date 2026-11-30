@@ -1,0 +1,12 @@
+# Markdown is checked by markdownlint; generated files are not formatted.
+*.md
+package-lock.json
+CHANGELOG.md
+.release-please-manifest.json
+**/dist/
+site/
+**/test-results/
+**/playwright-report/
+registry/**/demo/
+# Compact one-line entries on purpose.
+.github/labels.yml

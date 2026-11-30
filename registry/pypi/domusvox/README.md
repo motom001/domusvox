@@ -4,5 +4,5 @@
 
 This package is a placeholder that reserves the name. It contains no functionality yet.
 
-- Project and concept: https://github.com/motom001/domusvox
+- Project and concept: <https://github.com/motom001/domusvox>
 - Licence: Apache-2.0

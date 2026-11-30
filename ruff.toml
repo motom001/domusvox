@@ -1,0 +1,12 @@
+# Ruff: lint and format checks for the Python scripts and the PyPI package.
+target-version = "py39"
+line-length = 100
+
+[lint]
+# pycodestyle, pyflakes, bugbear, import order, pyupgrade, simplify and
+# security (bandit) rules.
+select = ["E", "W", "F", "B", "I", "UP", "SIM", "S"]
+ignore = [
+  # subprocess with fixed arguments (git ls-files) is intended in the scripts.
+  "S603", "S607",
+]

@@ -57,9 +57,9 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
 
   const onSwitch = (device: Device, on: boolean) => {
     setError(null);
-    integration
-      .execute({ deviceId: device.id, action: on ? "turn_on" : "turn_off" })
-      .catch(() => setError(t("device.switchFailed", { device: localize(device.name, language) })));
+    integration.execute({ deviceId: device.id, action: on ? "turn_on" : "turn_off" }).catch(() => {
+      setError(t("device.switchFailed", { device: localize(device.name, language) }));
+    });
   };
 
   const otherLanguage = t("settings.otherLanguageCode");
@@ -76,9 +76,9 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
             type="button"
             class="toggle"
             lang={otherLanguage}
-            onClick={() =>
-              isLanguage(otherLanguage) && setSettings({ ...settings, language: otherLanguage })
-            }
+            onClick={() => {
+              if (isLanguage(otherLanguage)) setSettings({ ...settings, language: otherLanguage });
+            }}
           >
             {t("settings.otherLanguage")}
           </button>
@@ -86,7 +86,9 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
             type="button"
             class="toggle"
             aria-pressed={settings.largeText}
-            onClick={() => setSettings({ ...settings, largeText: !settings.largeText })}
+            onClick={() => {
+              setSettings({ ...settings, largeText: !settings.largeText });
+            }}
           >
             {t("settings.largeText")}
           </button>
@@ -94,7 +96,9 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
             type="button"
             class="toggle"
             aria-pressed={settings.highContrast}
-            onClick={() => setSettings({ ...settings, highContrast: !settings.highContrast })}
+            onClick={() => {
+              setSettings({ ...settings, highContrast: !settings.highContrast });
+            }}
           >
             {t("settings.highContrast")}
           </button>
@@ -110,10 +114,22 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
 
         <div class="controls">
           <div class="segmented" role="group" aria-label={t("view.label")}>
-            <button type="button" aria-pressed={view === "plan"} onClick={() => setView("plan")}>
+            <button
+              type="button"
+              aria-pressed={view === "plan"}
+              onClick={() => {
+                setView("plan");
+              }}
+            >
               {t("view.plan")}
             </button>
-            <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>
+            <button
+              type="button"
+              aria-pressed={view === "list"}
+              onClick={() => {
+                setView("list");
+              }}
+            >
               {t("view.list")}
             </button>
           </div>
@@ -124,7 +140,9 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
                   key={f.id}
                   type="button"
                   aria-pressed={f.id === floor?.id}
-                  onClick={() => setFloorId(f.id)}
+                  onClick={() => {
+                    setFloorId(f.id);
+                  }}
                 >
                   {localize(f.name, language)}
                 </button>
@@ -157,8 +175,8 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
       <footer class="footer">
         {demo && <p>{t("app.demoNotice")}</p>}
         <p>
-          DomusVox ·{" "}
-          <a href="https://github.com/motom001/domusvox">{t("app.source")}</a> · Apache-2.0
+          DomusVox · <a href="https://github.com/motom001/domusvox">{t("app.source")}</a> ·
+          Apache-2.0
         </p>
       </footer>
     </>

@@ -1,0 +1,10 @@
+# Syft settings for the software bill of materials (SBOM) of the npm packages.
+# Only what ships to users: runtime dependencies from package-lock.json.
+javascript:
+  include-dev-dependencies: false
+exclude:
+  - "./**/node_modules/**"
+  - "./.github/**"
+  - "./docs/**"
+  - "./requirements-docs.txt"
+  - "./registry/pypi/**"

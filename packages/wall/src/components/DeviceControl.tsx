@@ -36,8 +36,7 @@ export function DeviceControl(props: DeviceControlProps) {
   const { device, state, roomName, language, t, variant, onSwitch } = props;
   const name = localize(device.name, language);
   const label = stateLabel(state, language, t);
-  const active =
-    (state?.kind === "light" && state.on) || (state?.kind === "contact" && state.open);
+  const active = (state?.kind === "light" && state.on) || (state?.kind === "contact" && state.open);
   const unavailable = !state || state.kind === "unavailable";
   const classes = [
     "device",
@@ -62,7 +61,9 @@ export function DeviceControl(props: DeviceControlProps) {
         type="button"
         class={classes}
         aria-pressed={state.on}
-        onClick={() => onSwitch(device, !state.on)}
+        onClick={() => {
+          onSwitch(device, !state.on);
+        }}
       >
         <Icon name={unavailable ? "warning" : icons[device.kind]} />
         {context}

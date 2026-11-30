@@ -6,6 +6,7 @@ listed under "aliases". Labels that are not in the file are left alone.
 
 Usage: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo python3 scripts/sync_labels.py [--dry-run]
 """
+
 import json
 import os
 import sys
@@ -20,13 +21,14 @@ API = "https://api.github.com"
 
 def request(method, path, token, body=None):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(API + path, data=data, method=method)
+    # API is a fixed https:// address, never user input.
+    req = urllib.request.Request(API + path, data=data, method=method)  # noqa: S310
     req.add_header("Authorization", f"Bearer {token}")
     req.add_header("Accept", "application/vnd.github+json")
     req.add_header("User-Agent", "domusvox-label-sync")
     if data:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req) as resp:
+    with urllib.request.urlopen(req) as resp:  # noqa: S310
         raw = resp.read()
         return json.loads(raw) if raw else None
 
@@ -68,10 +70,18 @@ def main():
         if source is None:
             print(f"create  {name}")
             if not dry_run:
-                request("POST", f"/repos/{repo}/labels", token,
-                        {"name": name, "color": color, "description": desc})
+                request(
+                    "POST",
+                    f"/repos/{repo}/labels",
+                    token,
+                    {"name": name, "color": color, "description": desc},
+                )
             continue
-        if (source["name"], source["color"].lower(), source.get("description") or "") == (name, color, desc):
+        if (source["name"], source["color"].lower(), source.get("description") or "") == (
+            name,
+            color,
+            desc,
+        ):
             continue
         print(f"update  {source['name']} -> {name}")
         if not dry_run:

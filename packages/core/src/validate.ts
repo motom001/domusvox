@@ -31,17 +31,17 @@ export function parseHouse(input: unknown): House {
   const problem = (message: string) => problems.push(message);
 
   if (!isObject(input)) throw new HouseValidationError(["the house must be an object"]);
-  if (input["schema"] !== HOUSE_SCHEMA) problem(`schema must be "${HOUSE_SCHEMA}"`);
+  if (input.schema !== HOUSE_SCHEMA) problem(`schema must be "${HOUSE_SCHEMA}"`);
 
-  const building = isObject(input["building"]) ? input["building"] : undefined;
-  const apartment = isObject(input["apartment"]) ? input["apartment"] : undefined;
-  const household = isObject(input["household"]) ? input["household"] : undefined;
+  const building = isObject(input.building) ? input.building : undefined;
+  const apartment = isObject(input.apartment) ? input.apartment : undefined;
+  const household = isObject(input.household) ? input.household : undefined;
   if (!building) problem("building is missing");
   if (!apartment) problem("apartment is missing");
   if (!household) problem("household is missing");
   if (!building || !apartment || !household) throw new HouseValidationError(problems);
 
-  if (!isName(building["name"])) problem("building.name is missing");
+  if (!isName(building.name)) problem("building.name is missing");
 
   const list = (owner: Json, key: string, path: string): Json[] => {
     const value = owner[key];
@@ -49,7 +49,7 @@ export function parseHouse(input: unknown): House {
       problem(`${path} must be a list`);
       return [];
     }
-    return value.filter((item, index) => {
+    return value.filter((item: unknown, index): item is Json => {
       if (isObject(item)) return true;
       problem(`${path}[${index}] must be an object`);
       return false;
@@ -58,7 +58,7 @@ export function parseHouse(input: unknown): House {
 
   const ids = new Set<string>();
   const checkId = (item: Json, path: string): string | undefined => {
-    const id = item["id"];
+    const id = item.id;
     if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(id)) {
       problem(`${path}.id must be lowercase letters, digits and dashes`);
       return undefined;
@@ -73,8 +73,8 @@ export function parseHouse(input: unknown): House {
     const path = `building.floors[${i}]`;
     const id = checkId(floor, path);
     if (id) floorIds.add(id);
-    if (!isName(floor["name"])) problem(`${path}.name is missing`);
-    if (!Number.isInteger(floor["level"])) problem(`${path}.level must be a whole number`);
+    if (!isName(floor.name)) problem(`${path}.name is missing`);
+    if (!Number.isInteger(floor.level)) problem(`${path}.level must be a whole number`);
   });
   if (floorIds.size === 0) problem("building.floors needs at least one floor");
 
@@ -83,21 +83,21 @@ export function parseHouse(input: unknown): House {
     const path = `apartment.rooms[${i}]`;
     const id = checkId(room, path);
     if (id) roomIds.add(id);
-    if (!isName(room["name"])) problem(`${path}.name is missing`);
-    if (typeof room["floorId"] !== "string" || !floorIds.has(room["floorId"])) {
+    if (!isName(room.name)) problem(`${path}.name is missing`);
+    if (typeof room.floorId !== "string" || !floorIds.has(room.floorId)) {
       problem(`${path}.floorId must name an existing floor`);
     }
-    const area = room["area"];
+    const area = room.area;
     if (
       !isObject(area) ||
-      !isFiniteNumber(area["x"]) ||
-      !isFiniteNumber(area["y"]) ||
-      !isFiniteNumber(area["width"]) ||
-      !isFiniteNumber(area["depth"]) ||
-      area["x"] < 0 ||
-      area["y"] < 0 ||
-      area["width"] <= 0 ||
-      area["depth"] <= 0
+      !isFiniteNumber(area.x) ||
+      !isFiniteNumber(area.y) ||
+      !isFiniteNumber(area.width) ||
+      !isFiniteNumber(area.depth) ||
+      area.x < 0 ||
+      area.y < 0 ||
+      area.width <= 0 ||
+      area.depth <= 0
     ) {
       problem(`${path}.area needs x, y >= 0 and width, depth > 0 in metres`);
     }
@@ -106,17 +106,17 @@ export function parseHouse(input: unknown): House {
   list(household, "devices", "household.devices").forEach((device, i) => {
     const path = `household.devices[${i}]`;
     checkId(device, path);
-    if (!isName(device["name"])) problem(`${path}.name is missing`);
-    if (!(DEVICE_KINDS as readonly unknown[]).includes(device["kind"])) {
+    if (!isName(device.name)) problem(`${path}.name is missing`);
+    if (!(DEVICE_KINDS as readonly unknown[]).includes(device.kind)) {
       problem(`${path}.kind must be one of ${DEVICE_KINDS.join(", ")}`);
     }
-    if (typeof device["roomId"] !== "string" || !roomIds.has(device["roomId"])) {
+    if (typeof device.roomId !== "string" || !roomIds.has(device.roomId)) {
       problem(`${path}.roomId must name an existing room`);
     }
-    const position = device["position"];
+    const position = device.position;
     if (
       position !== undefined &&
-      (!isObject(position) || !isFiniteNumber(position["x"]) || !isFiniteNumber(position["y"]))
+      (!isObject(position) || !isFiniteNumber(position.x) || !isFiniteNumber(position.y))
     ) {
       problem(`${path}.position needs x and y in metres`);
     }

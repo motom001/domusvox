@@ -70,7 +70,7 @@ export class DemoIntegration implements Integration {
 
   execute(command: Command): Promise<void> {
     const current = this.#states.get(command.deviceId);
-    if (!current || current.kind !== "light") {
+    if (current?.kind !== "light") {
       return Promise.reject(new Error(`Device ${command.deviceId} cannot be switched`));
     }
     this.set(command.deviceId, { kind: "light", on: command.action === "turn_on" });

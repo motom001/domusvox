@@ -70,7 +70,7 @@ export interface House {
 /** Returns the name in the requested language, falling back to English, then to any name. */
 export function localize(name: LocalizedName, language: string): string {
   if (typeof name === "string") return name;
-  return name[language] ?? name["en"] ?? Object.values(name)[0] ?? "";
+  return name[language] ?? name.en ?? Object.values(name)[0] ?? "";
 }
 
 export function roomsOnFloor(house: House, floorId: string): Room[] {

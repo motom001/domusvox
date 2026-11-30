@@ -16,14 +16,25 @@ const house = (): House => ({
   building: { name: "Test", floors: [{ id: "ground", name: "Ground", level: 0 }] },
   apartment: {
     rooms: [
-      { id: "kitchen", floorId: "ground", name: { en: "Kitchen", de: "Küche" }, area: { x: 0, y: 0, width: 4, depth: 3 } },
+      {
+        id: "kitchen",
+        floorId: "ground",
+        name: { en: "Kitchen", de: "Küche" },
+        area: { x: 0, y: 0, width: 4, depth: 3 },
+      },
       { id: "hall", floorId: "ground", name: "Hall", area: { x: 4, y: 0, width: 2, depth: 5 } },
     ],
   },
   household: {
     devices: [
       { id: "kitchen-light", roomId: "kitchen", kind: "light", name: "Light" },
-      { id: "kitchen-window", roomId: "kitchen", kind: "window", name: "Window", position: { x: 2, y: 0 } },
+      {
+        id: "kitchen-window",
+        roomId: "kitchen",
+        kind: "window",
+        name: "Window",
+        position: { x: 2, y: 0 },
+      },
       { id: "front-door", roomId: "hall", kind: "door", name: "Front door" },
     ],
   },

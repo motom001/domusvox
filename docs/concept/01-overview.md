@@ -79,7 +79,7 @@ The structure maps one to one to the folder structure in the repo. Each part is 
 
 **Planned repo structure** *(proposal, D30 and D32)*
 
-```
+```text
 domusvox/                        repo motom001/domusvox
   apps/
     wall/                        DomusVox Wall: Hallway View on the tablet
