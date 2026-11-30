@@ -151,3 +151,53 @@ Sprachassistenten sind damit ein weiterer **Client** der Präsentationsschicht u
 | 0.2 | Adresse und Gebäude aus OSM, Paket Homey |
 | 0.3 | LoD2 und Flurstück für die ersten Bundesländer, RoomPlan- und Scan-Import |
 | später | 3D-Ansicht, Ausstattung, weitere Systeme und Sprachen |
+
+## Technik, Auslieferung und Datenhaltung
+
+*(Vorschlag, D35 und D36; nach dem ersten Export des Konzepts ergänzt)*
+
+**Sprache: TypeScript auf Node.js**, in der jeweils aktiven LTS-Version (Ende 2026: Node.js 24 und 26). Eine Sprache für DomusVox Core, SDK, Pakete und die Oberflächen Wall und Setup, die im Browser laufen. Einzige Ausnahme ist DomusVox Scan: Apples RoomPlan gibt es nur in Swift für iPhone und iPad.
+
+| Blickwinkel | Bewertung |
+| --- | --- |
+| Entwicklung | eine Sprache vom Server bis zum Tablet; Typen und Schemas werden geteilt; Homey-Apps laufen ebenfalls auf Node.js; Playwright für Tests und Screenshots passt direkt |
+| Sicherheit | die npm-Lieferkette ist das Hauptrisiko: wenige Abhängigkeiten, Lockfile, Dependabot, Veröffentlichung mit npm-Provenance, Prüfung in der CI |
+| Qualität | Typprüfung findet Fehler früh; dieselben Tests für Server und Oberfläche |
+| Barrierefreiheit | die Oberfläche ist eine Web-App: Screenreader, Vergrößerung und Sprachausgabe des Tablets funktionieren ohne eigene App |
+
+**Auslieferung:** vier Wege, alle aus demselben Code gebaut.
+
+| Weg | Für wen | Was beim Nutzer nötig ist | Kommandozeile nötig? |
+| --- | --- | --- | --- |
+| Home-Assistant-Add-on | Mara und Renate mit Home Assistant, Ben | ein laufendes Home Assistant (z. B. HA Green); Installation per Klick im Add-on-Store | nein |
+| Docker-Container `ghcr.io/motom001/domusvox` (amd64, arm64) | Ben, Haushalte mit Homey oder anderen Systemen | Docker auf Raspberry Pi, NAS oder PC; fertige Vorlage für Docker Compose und NAS-Oberflächen | einmalig, oder gar nicht über die NAS-Oberfläche |
+| npm-Paket `domusvox` (`npx domusvox`) | Entwickler, Ben | Node.js LTS | ja |
+| Demo im Browser | alle Neugierigen | nur einen Browser; zeigt das Demo-Haus | nein |
+
+Bibliotheken für Paket-Entwickler erscheinen unter dem npm-Scope `@domusvox` (z. B. `@domusvox/core`, `@domusvox/sdk`); die Ordner im Repo behalten die Namen `domusvox-<name>` aus D32.
+
+**Mindestausstattung beim Nutzer:** ein dauerhaft laufendes Gerät im Heimnetz (oft schon vorhanden, wenn Home Assistant läuft), etwa 1 GB freier Arbeitsspeicher *(Annahme)*, ein Tablet mit aktuellem Browser. Keine Cloud, kein Konto. Homey Pro kann selbst keine Container ausführen; wer nur Homey hat, braucht zusätzlich ein kleines Gerät wie einen Raspberry Pi *(eine Homey-App als spätere Option prüfen)*.
+
+**Datenhaltung: Dateien für das Modell, SQLite für den Betrieb, kein Datenbankserver.**
+
+| Was | Wo und wie | Warum |
+| --- | --- | --- |
+| Hausmodell: Gebäude, Wohnung, Haushalt, Räume, Zuordnungen, Einstellungen | Dateien, je Ebene ein Ordner; JSON mit Schema-Version, Geometrie als glTF | lesbar, versionierbar, leicht zu sichern; Übergabe = Ordner exportieren; jeder Import wird gegen das Schema geprüft |
+| Betriebsdaten: Ereignisse, eigene Verläufe, Hauschronik-Index, Rollen, Gerätekopplungen | eine SQLite-Datei | schnell, Transaktionen, kein zusätzlicher Dienst |
+| Geheimnisse: API-Schlüssel, Tokens der Plattformen | eigene verschlüsselte Datei | gehören nie ins Modell, in den Export oder ins Repo |
+
+```
+data/
+  building/        Gebäude: Hülle, Bauteile (JSON, glTF)
+  apartment/       Wohnung: Räume, Einbauten, Zähler
+  household/       Haushalt: Möbel, eigene Geräte, Einstellungen
+  domusvox.db      Ereignisse, Verläufe, Rollen, Kopplungen (SQLite)
+  secrets.enc      Schlüssel und Tokens, verschlüsselt
+  backups/         tägliche Sicherungen, sieben Fassungen
+```
+
+- **Sicherung:** Modellordner plus Schnappschuss der SQLite-Datei werden zu einem verschlüsselten Archiv. Geheimnisse gehören nur auf ausdrücklichen Wunsch dazu.
+- **Übergabe an Nachmieter:** Export nur von `building/` und `apartment/`; Haushalt, Datenbank und Geheimnisse bleiben beim Haushalt oder werden gelöscht.
+- **Datensparsamkeit:** Verläufe speichert vor allem die Smart-Home-Plattform. DomusVox hält nur, was es selbst braucht, mit einer Aufbewahrungsfrist von etwa 30 Tagen *(Annahme)*.
+- **Kein Datenbankserver** wie PostgreSQL: Er wäre für Mara und Renate nicht wartbar und ist für einen Haushalt nicht nötig.
+- **Sicherheit:** Der Datenordner ist nur für den DomusVox-Prozess lesbar, SQL läuft nur mit Parametern, Importe werden vor dem Laden geprüft.
