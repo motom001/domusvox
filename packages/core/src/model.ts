@@ -103,6 +103,8 @@ export interface House {
     readonly site?: Site;
   };
   readonly apartment: {
+    /** The floors this home spans; all floors of the building if missing (a whole house). */
+    readonly floorIds?: readonly string[];
     readonly rooms: readonly Room[];
     /** Walls and openings are optional; without them the plan shows rooms as shapes. */
     readonly walls?: readonly Wall[];

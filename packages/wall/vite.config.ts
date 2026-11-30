@@ -9,10 +9,11 @@ export default defineConfig({
     outDir: "dist",
     target: "es2022",
     rolldownOptions: {
-      // The Hallway View and the scan check page (scan-check.html).
+      // The Hallway View, the scan check page and the setup assistant.
       input: {
         main: new URL("index.html", import.meta.url).pathname,
         scanCheck: new URL("scan-check.html", import.meta.url).pathname,
+        setup: new URL("setup.html", import.meta.url).pathname,
       },
     },
   },

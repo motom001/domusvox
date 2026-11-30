@@ -1,0 +1,139 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+// Synthetic answers around a fictional town hall (packages/domusvox-osm/src/fixtures).
+// Never use a real home address here.
+const fixture = (name: string) =>
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture paths in the repo
+  readFileSync(new URL(`../../domusvox-osm/src/fixtures/${name}`, import.meta.url), "utf8");
+
+async function expectNoA11yViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+}
+
+/** Records every request that leaves the local preview server. */
+function external(page: Page): string[] {
+  const urls: string[] = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith("http://localhost")) urls.push(request.url());
+  });
+  return urls;
+}
+
+test.describe("Setup assistant", () => {
+  test.use({ locale: "en-GB" });
+
+  test("finds the example house and marks an apartment, without sending anything (R1, Z6)", async ({
+    page,
+  }) => {
+    const sent = external(page);
+    await page.goto("./setup.html");
+    await expect(page.getByRole("heading", { level: 1, name: "Set up your home" })).toBeVisible();
+    await expect(page.getByText("Step 1 of 4")).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    await page.getByRole("button", { name: "Try with an example address" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeFocused();
+    const mine = page.getByRole("radio", { name: /House number 1 · at the address/ });
+    await expect(mine).toBeChecked();
+    await expect(page.getByRole("radio")).toHaveCount(3);
+    await expect(page.getByRole("img", { name: /Map of the buildings/ })).toBeVisible();
+    await expect(page.getByLabel("Floors above ground")).toHaveValue("4");
+    await expect(
+      page.getByText(/The long sides face (north|south) and (north|south)\./),
+    ).toBeVisible();
+    await expect(page.getByText("Data: © OpenStreetMap contributors")).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    // Every assumption can be corrected.
+    await page.getByLabel("Floors above ground").fill("3");
+    await page.getByRole("button", { name: "Yes, this is my house" }).click();
+
+    await expect(page.getByRole("heading", { level: 2, name: "Your own area" })).toBeFocused();
+    await page.getByRole("radio", { name: "An apartment in the house" }).check();
+    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+    await expect(page.getByRole("checkbox")).toHaveCount(3);
+    await page.getByRole("checkbox", { name: "2nd floor" }).check();
+    await page.getByRole("radio", { name: "Yes, we share it with others" }).check();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+
+    await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
+    await expect(page.getByText("An apartment: 2nd floor.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Import a room scan" })).toHaveAttribute(
+      "href",
+      "./scan-check.html",
+    );
+    await expectNoA11yViolations(page);
+
+    // The house is kept in this browser, with a rounded position and no address.
+    const stored = await page.evaluate(() => localStorage.getItem("domusvox.setup") ?? "");
+    expect(stored).not.toContain("Example Square");
+    const saved = JSON.parse(stored) as {
+      house: { building: { site: { location: { lat: number } } }; apartment: unknown };
+    };
+    expect(saved.house.apartment).toEqual({ floorIds: ["floor-2"], rooms: [] });
+    expect(
+      String(saved.house.building.site.location.lat).split(".")[1]?.length ?? 0,
+    ).toBeLessThanOrEqual(3);
+
+    expect(sent).toEqual([]);
+  });
+
+  test("asks the map services, works when the state service is down, and continues later", async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    await page.route("https://nominatim.openstreetmap.org/**", (route) => {
+      asked.push("nominatim");
+      return route.fulfill({
+        contentType: "application/json",
+        body: fixture("nominatim-town-hall.json"),
+      });
+    });
+    await page.route("https://overpass-api.de/**", (route) => {
+      asked.push("overpass");
+      return route.fulfill({
+        contentType: "application/json",
+        body: fixture("overpass-town-hall.json"),
+      });
+    });
+    await page.route("https://geodienste.sachsen.de/**", (route) => {
+      asked.push("geosn");
+      return route.fulfill({ status: 503, body: "" });
+    });
+
+    await page.goto("./setup.html");
+    await page.getByRole("button", { name: "Deutsch" }).click();
+    await page.getByLabel("Straße, Hausnummer und Ort").fill("Example Square 1, Example Town");
+    await page.getByRole("button", { name: "Mein Haus finden" }).click();
+    await expect(
+      page.getByText("GeoSN war nicht erreichbar; die übrigen Daten werden verwendet."),
+    ).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Hausnummer 1 · an der Adresse/ })).toBeChecked();
+    expect(asked.sort()).toEqual(["geosn", "nominatim", "overpass"]);
+
+    // Continue later: the step survives a reload.
+    await page.getByRole("button", { name: "Später weitermachen" }).click();
+    await expect(page.getByText(/In diesem Browser gespeichert/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Step 2 of 4")).toBeVisible();
+
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page.getByText("Step 1 of 4")).toBeVisible();
+  });
+
+  test("says plainly when the map service is busy", async ({ page }) => {
+    await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+      route.fulfill({ status: 429, body: "" }),
+    );
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    await expect(page.getByRole("status")).toContainText("The map service is busy right now.");
+  });
+});

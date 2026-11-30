@@ -83,6 +83,16 @@ export function parseHouse(input: unknown): House {
   });
   if (floorIds.size === 0) problem("building.floors needs at least one floor");
 
+  const ownFloors = apartment.floorIds;
+  if (
+    ownFloors !== undefined &&
+    (!Array.isArray(ownFloors) ||
+      ownFloors.length === 0 ||
+      !ownFloors.every((f: unknown) => typeof f === "string" && floorIds.has(f)))
+  ) {
+    problem("apartment.floorIds must list existing floors");
+  }
+
   const roomIds = new Set<string>();
   list(apartment, "rooms", "apartment.rooms").forEach((room, i) => {
     const path = `apartment.rooms[${i}]`;

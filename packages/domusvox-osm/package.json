@@ -7,7 +7,8 @@
   "author": "DomusVox contributors",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./example": "./src/example.ts"
   },
   "repository": {
     "type": "git",

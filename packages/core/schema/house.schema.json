@@ -140,6 +140,14 @@
       "type": "object",
       "required": ["rooms"],
       "properties": {
+        "floorIds": {
+          "description": "The floors this home spans; all floors if missing (a whole house).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
         "rooms": {
           "type": "array",
           "items": {
