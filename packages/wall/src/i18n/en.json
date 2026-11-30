@@ -154,7 +154,7 @@
   },
   "setup.doneSummaryApartment": "An apartment: {floors}.",
   "setup.roomsNext": "Next come the rooms. You can import a room scan from an iPhone, or create rooms by name and size later.",
-  "setup.toScanCheck": "Import a room scan",
+  "setup.toScanCheck": "Check a scan first",
   "setup.toHallway": "Go to the Hallway View",
   "compass.N": "north",
   "compass.NE": "north-east",
@@ -199,5 +199,47 @@
   "setup.copyBelow": "Copy from the floor below",
   "setup.copyBelowShort": "{floor}: same as below",
   "setup.previousSide": "Previous side",
-  "setup.nextSide": "Next side"
+  "setup.nextSide": "Next side",
+  "setup.rooms.heading": "Rooms",
+  "setup.rooms.intro": "Import a room scan (USDZ) from an iPhone app such as RoomPlanner or Polycam: a whole flat at once, or one room after the other. The file is read on this device only and never sent.",
+  "setup.rooms.floor": "Floor",
+  "setup.rooms.file": "Choose a room scan (USDZ)",
+  "setup.rooms.fileRescan": "Choose the new scan of {room}",
+  "setup.rooms.reading": "Reading the scan …",
+  "setup.rooms.errorOther": "The scan could not be turned into rooms.",
+  "setup.rooms.found": {
+    "one": "{file}: one room found.",
+    "other": "{file}: {count} rooms found."
+  },
+  "setup.rooms.addAll": "Add to the floor plan",
+  "setup.rooms.name": "Name of the room",
+  "setup.rooms.newRoom": "New room",
+  "setup.rooms.neighbour": "Next to which room?",
+  "setup.rooms.side": "On which side, as seen on the floor plan?",
+  "setup.rooms.sideLeft": "Left",
+  "setup.rooms.sideRight": "Right",
+  "setup.rooms.sideAbove": "Above",
+  "setup.rooms.sideBelow": "Below",
+  "setup.rooms.turn": "Turn a quarter",
+  "setup.rooms.turned": "Turned by {degrees}°",
+  "setup.rooms.addRoom": "Add the room",
+  "setup.rooms.added": "Added to the floor plan: {names}",
+  "setup.rooms.list": "Rooms on this floor",
+  "setup.rooms.none": "There are no rooms on this floor yet.",
+  "setup.rooms.summary": "{area} m², {doors}, {windows}",
+  "setup.rooms.doors": {
+    "one": "{count} door",
+    "other": "{count} doors"
+  },
+  "setup.rooms.windows": {
+    "one": "{count} window",
+    "other": "{count} windows"
+  },
+  "setup.rooms.rescan": "Scan {room} again",
+  "setup.rooms.rescanChanges": "What changes in {room}:",
+  "setup.rooms.rescanned": "{room} updated from the new scan.",
+  "setup.rooms.confirm": "Apply",
+  "setup.rooms.discard": "Cancel",
+  "setup.rooms.undo": "Undo",
+  "setup.rooms.undone": "Undone."
 }

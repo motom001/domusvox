@@ -377,9 +377,114 @@
   border-radius: var(--radius);
 }
 
+.setup__rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.setup__file {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.setup__file input {
+  min-height: var(--target);
+  font: inherit;
+}
+
+.setup__file input::file-selector-button {
+  min-height: var(--target);
+  margin-right: 1rem;
+  padding: 0 1rem;
+  font: inherit;
+}
+
+.setup__field--wide input {
+  flex: 1 1 12rem;
+  max-width: none;
+}
+
+.setup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.setup__plan {
+  width: 100%;
+  max-height: 50vh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.setup__plan-room {
+  fill: var(--room);
+}
+
+.setup__plan-wall {
+  stroke: var(--wall);
+  stroke-width: 0.12;
+  stroke-linecap: square;
+}
+
+.setup__plan-opening {
+  stroke-width: 0.16;
+}
+
+.setup__plan-opening--door {
+  stroke: var(--accent);
+}
+
+.setup__plan-opening--window {
+  stroke: var(--room-lit);
+  stroke-dasharray: 0.1 0.05;
+}
+
+.setup__plan-opening--opening {
+  stroke: var(--surface);
+}
+
+.setup__room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup__room-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.setup__field select {
+  flex: 1 1 12rem;
+  min-height: var(--target);
+  padding: 0 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+}
+
 @media (max-width: 47.99rem) {
   .setup__counts {
     display: block;
     overflow-x: auto;
   }
+}
+
+.setup__undo {
+  align-self: flex-start;
 }

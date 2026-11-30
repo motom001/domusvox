@@ -28,6 +28,7 @@ import {
 } from "../i18n/index.ts";
 import { BuildingMap } from "./BuildingMap.tsx";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
+import { RoomsStep } from "./RoomsStep.tsx";
 import { SidesStep, withOpenings } from "./SidesStep.tsx";
 import {
   INITIAL,
@@ -294,7 +295,17 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         )}
 
         {state.step === "done" && state.house && (
-          <DoneStep t={t} language={language} state={state} />
+          <>
+            <DoneStep t={t} language={language} state={state} />
+            <RoomsStep
+              t={t}
+              language={language}
+              house={state.house}
+              onChange={(house) => {
+                update({ house });
+              }}
+            />
+          </>
         )}
 
         <div role="status" class="setup__status">
@@ -799,11 +810,6 @@ function DoneStep({ t, language, state }: { t: Translate; language: Language; st
           : t("setup.doneSummaryHouse", { count: aboveGround })}
       </p>
       <p>{t("setup.roomsNext")}</p>
-      <p class="setup__links">
-        <a class="setup__primary" href="./scan-check.html">
-          {t("setup.toScanCheck")}
-        </a>
-      </p>
     </>
   );
 }
