@@ -1,0 +1,88 @@
+site_name: DomusVox
+site_description: Open-source digital twin of the home, shown on a hallway tablet.
+repo_url: https://github.com/motom001/domusvox
+repo_name: motom001/domusvox
+edit_uri: edit/main/docs/
+copyright: DomusVox contributors · Apache-2.0
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: de
+          name: Deutsch
+          build: true
+          site_description: Quelloffener digitaler Zwilling des Zuhauses, angezeigt auf einem Tablet im Flur.
+          nav_translations:
+            Home: Start
+            Concept: Konzept
+            1 Overview: 1 Überblick
+            2 Personas and use cases: 2 Personas und Anwendungsfälle
+            3 Features: 3 Funktionen
+            4 Onboarding and user guidance: 4 Onboarding und Benutzerführung
+            5 Architecture: 5 Architektur
+            6 Market analysis: 6 Marktanalyse
+            7 Guidelines: 7 Leitlinien
+            8 Operations and roadmap: 8 Betriebsmodell und Roadmap
+            9 Decision log: 9 Entscheidungslog
+
+nav:
+  - Home: index.md
+  - Concept:
+      - 1 Overview: concept/01-overview.md
+      - 2 Personas and use cases: concept/02-personas-use-cases.md
+      - 3 Features: concept/03-features.md
+      - 4 Onboarding and user guidance: concept/04-onboarding.md
+      - 5 Architecture: concept/05-architecture.md
+      - 6 Market analysis: concept/06-market-analysis.md
+      - 7 Guidelines: concept/07-guidelines.md
+      - 8 Operations and roadmap: concept/08-operations-roadmap.md
+      - 9 Decision log: concept/09-decision-log.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn

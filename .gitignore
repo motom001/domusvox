@@ -1,0 +1,43 @@
+# --- Private house data: never commit (see docs/concept/07-guidelines.md) ---
+# Your real house configuration, scans, floor plans and tokens stay local.
+/local/
+/house/
+/data/
+*.house.json
+*.house.yaml
+house-config.*
+secrets.*
+*.secret
+*.secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+# Raw scans and exports of a real home (the demo house lives under packages/domusvox-demo-house/)
+*.usdz
+*.ply
+*.e57
+*.las
+*.laz
+!packages/domusvox-demo-house/**
+
+# --- Build output ---
+/site/
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+dist/
+build/
+coverage/
+
+# --- Editors and OS ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

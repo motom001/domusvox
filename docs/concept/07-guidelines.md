@@ -1,0 +1,51 @@
+# Guidelines
+
+These rules apply from the first commit. They are derived from the personas and, where possible, checked automatically in CI. Values marked *(assumption)* are starting values that we refine with real tests.
+
+## Usability
+
+Goal: nobody needs a manual. The manual exists anyway, as a by-product, always up to date.
+
+| Rule | Derived from | Check |
+| --- | --- | --- |
+| The state of the house can be grasped in 3 seconds: one status line, one message | Mara | test with people without prior knowledge *(assumption)* |
+| No jargon in the UI ("Connect" instead of "integration") | Mara, Renate | glossary and review by the quality perspective |
+| Touch targets at least 48 px, contrast according to WCAG 2.2 AA *(assumption)* | Renate | automatic accessibility check in CI |
+| One step per screen, progress visible, every step reversible and interruptible | Renate | review for every onboarding feature |
+| Every automatic assumption is shown and can be corrected | Renate, Ben | review |
+| Roles limit what is visible and operable | Lio, Greta | tests per role |
+| Every new feature names a persona and a use case | all | required field in the issue and PR templates |
+| Manual screenshots are generated automatically from the demo house, in English and German | Pia, project requirement | Playwright run on every release |
+
+## Accessibility
+
+If the house speaks human, it has to reach every person, including those who cannot see, cannot hear or cannot grip finely. Accessibility is therefore a perspective of its own alongside quality, security and development. The focus personas for it are Jonas (blind) and Selin (deaf).
+
+- **Standard:** WCAG 2.2 level AA as the minimum, oriented towards EN 301 549 and BITV 2.0 *(assumption)*.
+- **Two-channel principle:** Every message is visible and audible; important messages are additionally tangible (vibration) or shown as a light signal in the house. Never colour only, never sound only.
+- **Screen reader:** All controls are labelled. Floor plan and 3D view always have an equivalent list view. Testing uses VoiceOver, TalkBack and NVDA.
+- **Speech output:** The status is read aloud locally on the tablet, without cloud; volume and speed are adjustable.
+- **Motor skills:** no required gestures, no time limits, full operation via keyboard and switch control.
+- **Cognition and language:** Easy Language as a switchable variant, symbols always with text. Flashing warnings at most three times per second (epilepsy protection); the system's reduced motion setting is respected.
+- **Checks:** automatic accessibility check (e.g. axe-core) on every pull request, a screen reader walkthrough before every release, manual screenshots with alt text, tests with affected people from the community *(assumption)*.
+
+## Privacy and security
+
+Never personal data in the project. This applies to code, issues, screenshots and examples.
+
+- **House data stays local:** Address, floor plan, scans, device IDs and tokens live in a house configuration that never reaches the repo thanks to `.gitignore`. Examples only use the fictional demo house.
+- **Automatic safeguards:** GitHub secret scanning with push protection, plus a secret and PII scan (e.g. gitleaks) as a required check before every merge; protected `main` branch with mandatory review.
+- **No cloud requirement, no tracking:** Everything runs in the home network. There are no accounts with us and no telemetry.
+- **Transparency towards the outside:** Every package explains before installation which data it sends to whom (the weather service, for instance, the location). During onboarding the assistant states openly that an address lookup reveals the address to the map service; offline import is always possible.
+- **Guest mode without private data:** History, presence and cameras are not visible to guests; guest access expires automatically.
+- **Access and keys:** Every access has the smallest necessary role. API keys are named, narrowly scoped, revocable and stored encrypted in the local secret store, never in the house configuration or the repo. Administrator actions on the hallway tablet only with a PIN.
+- **Shared areas** are stored without neighbours' names.
+- **Moving out and renting:** On handover the household level (history, roles, devices, notes) is deleted; only the building and apartment models are passed on as a file. Landlords see no tenant data unless tenants share it explicitly and revocably. There is no shared database between households.
+- **Security review:** The security perspective reviews features primarily after the fact so development stays fast, and is available as a sparring partner.
+
+## Language
+
+- Project name, code, commits, issues, manual and discussions are in **English**.
+- **German** is the first additional UI language and must be complete in every release; a CI check reports missing translations.
+- No UI text is hard-coded; all texts live in translation files so the community can contribute more languages.
+- Internal discussion happens in German; these concept documents live in English under `docs/concept/`, with the German version as `*.de.md` next to them.

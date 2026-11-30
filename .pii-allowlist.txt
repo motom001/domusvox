@@ -1,0 +1,5 @@
+# Strings that look like personal data but are intentionally public.
+# One literal string per line. Keep this list short and reviewed.
+noreply@anthropic.com
+9497035+motom001@users.noreply.github.com
+security@example.com
