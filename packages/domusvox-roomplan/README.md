@@ -126,10 +126,10 @@ app to the wall faces), rooms the plan lacks, and checks the compass against
 the house outline; `describeReport` says it in words.
 
 A scanned room keeps `scanTurn`, how far the plan is turned from the scan's
-own frame (degrees clockwise). The compass is read as the direction of the
-scan's forward axis (up on the scan's own plan), so the scan's north lies
-`scanTurn - compass` degrees clockwise from the plan's north. A compass less
-sure than ±20° is not used.
+own frame (degrees clockwise). Polycam's compass is the direction of the
+scan's x axis (right on the scan's own plan; checked with a real export), so
+the scan's north lies `scanTurn + 90 - compass` degrees clockwise from the
+plan's north. A compass less sure than ±20° is not used.
 
 ## Rooms scanned one by one
 

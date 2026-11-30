@@ -28,7 +28,7 @@ export interface ReportRoom {
 }
 
 export interface ScanReport {
-  /** Where the scan's forward axis pointed, in degrees clockwise from north, and how sure the app was. */
+  /** Where the scan's x axis pointed, in degrees clockwise from north, and how sure the app was. */
   readonly compass?: { readonly degrees: number; readonly uncertainty?: number };
   readonly rooms: readonly ReportRoom[];
   /** The whole living area in square metres. */
@@ -276,15 +276,23 @@ function compareCompass(
 }
 
 /**
- * How far the scan's north is off from the plan's north, in degrees clockwise.
- * The compass gives the direction of the scan's forward axis (up on the scan's
- * own plan); the room was turned by `scanTurn` from that frame.
+ * The axis of the scan whose direction the scan app's compass gives, as a
+ * bearing on the scan's own plan (0 = up, 90 = right, clockwise). Polycam gives
+ * the direction of the scan's x axis (right on its plan); checked with a real
+ * export of a home whose orientation is known.
+ */
+const COMPASS_AXIS = 90;
+
+/**
+ * How far the scan's north is off from the plan's north, in degrees clockwise
+ * (positive: the plan has to turn anticlockwise). The room was turned by
+ * `scanTurn` from the scan's own frame.
  */
 export function compassOffset(
   scanTurn: number,
   degrees: number,
 ): { state: "agrees" | "turned"; off: number } {
-  const off = Math.round(((((scanTurn - degrees) % 360) + 540) % 360) - 180);
+  const off = Math.round(((((scanTurn + COMPASS_AXIS - degrees) % 360) + 540) % 360) - 180) + 0;
   return {
     state: Math.abs(off) <= COMPASS_AGREES ? "agrees" : "turned",
     off: off === -180 ? 180 : off,
