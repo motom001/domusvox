@@ -1,4 +1,5 @@
 import { DEVICE_KINDS, HOUSE_SCHEMA, OPENING_KINDS, type House } from "./model.ts";
+import { extentProblems } from "./extent.ts";
 import { siteProblems } from "./site.ts";
 
 export class HouseValidationError extends Error {
@@ -92,6 +93,7 @@ export function parseHouse(input: unknown): House {
   ) {
     problem("apartment.floorIds must list existing floors");
   }
+  if (apartment.extent !== undefined) extentProblems(apartment.extent).forEach(problem);
 
   const roomIds = new Set<string>();
   list(apartment, "rooms", "apartment.rooms").forEach((room, i) => {

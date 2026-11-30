@@ -5,12 +5,18 @@
  */
 
 import { HOUSE_SCHEMA, type Floor, type House, type LocalizedName } from "./model.ts";
+import type { ApartmentExtent } from "./extent.ts";
 import type { OutdoorUse, Site } from "./site.ts";
 
 export type OwnArea =
   | { readonly kind: "house" }
   /** An apartment on one or more floors, by level (0 = ground floor). */
-  | { readonly kind: "apartment"; readonly levels: readonly number[] };
+  | {
+      readonly kind: "apartment";
+      readonly levels: readonly number[];
+      /** Where on those floors, roughly; the whole floor if missing. */
+      readonly extent?: ApartmentExtent;
+    };
 
 export interface SetupAnswers {
   readonly site: Site;
@@ -67,6 +73,7 @@ export function houseFromSetup(
     building: { name, floors, site },
     apartment: {
       ...(own.length > 0 ? { floorIds: own.map((f) => f.id) } : {}),
+      ...(area.kind === "apartment" && area.extent ? { extent: area.extent } : {}),
       rooms: [],
     },
     household: { devices: [] },

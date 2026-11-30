@@ -25,6 +25,10 @@ export interface SetupState {
   readonly basement?: boolean;
   readonly area?: AreaChoice;
   readonly apartmentLevels?: readonly number[];
+  /** Where on the floor the apartment lies (#54). */
+  readonly extentChoice?: "whole" | "back" | "front" | "custom";
+  readonly extentFrom?: number;
+  readonly extentTo?: number;
   readonly garden?: GardenChoice;
   /** The first house model, once the house is confirmed. */
   readonly house?: House;

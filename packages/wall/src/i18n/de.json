@@ -166,5 +166,15 @@
   "compass.NW": "Nordwesten",
   "setup.northShort": "N",
   "app.setup": "Eigenes Zuhause einrichten",
-  "setup.sourceFailedDetail": "(Details: {detail})"
+  "setup.sourceFailedDetail": "(Details: {detail})",
+  "setup.extentQuestion": "Wo im Geschoss liegt deine Wohnung?",
+  "setup.extentLength": "Das Haus ist von {a} nach {b} etwa {length} m lang.",
+  "setup.extentWhole": "Das ganze Geschoss",
+  "setup.extentHalf": "Die Hälfte nach {direction}",
+  "setup.extentCustom": "Ein Teil, den ich in Metern angebe",
+  "setup.extentFrom": "Von (Meter ab der Seite im {direction})",
+  "setup.extentTo": "Bis (Meter)",
+  "setup.extentInvalid": "Bitte gib einen Anfang an, der kleiner als das Ende ist, innerhalb von {length} m.",
+  "setup.extentArea": "Das sind etwa {area} m² je Geschoss, außen gemessen.",
+  "setup.extentMapLabel": "Zeichnung des Hauses von oben, Norden oben. Deine Wohnung ist hervorgehoben."
 }
