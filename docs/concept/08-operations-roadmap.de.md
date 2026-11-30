@@ -60,7 +60,7 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 - **Release-Automatik (D40):** release-please sammelt Commits in einem Release-PR. Sein Merge erzeugt Tag, GitHub Release und Changelog. Die Abschnittsüberschriften der Notizen sind englisch und deutsch („New · Neu“); die Einträge stammen aus den englischen Commit-Nachrichten, und jedes Release bekommt einen zweisprachigen Block zu Installation und Prüfung.
 - **Keine Versions-Roadmap (D39):** Versionen zählen mit jedem Release als Minor-Versionen hoch; geplant wird in zielbasierten [Meilensteinen](#meilensteine).
 - **Kanäle (D42):** drei Kanäle, alles automatisch in GitHub Actions; niemand muss ein Release von Hand freigeben.
-  - `next`: Jeder Merge auf `main` wird sofort als Vorabversion wie `0.4.0-next.17` veröffentlicht (npm-Dist-Tag `next`, Container-Tag `next`). Für Entwickler und Early Adopters: `npx domusvox@next`.
+  - `next`: Jede Nacht werden die Änderungen des Tages gebündelt als Vorabversion wie `0.4.0-next.17` veröffentlicht (npm-Dist-Tag `next`, Container-Tag `next`), nur wenn sich `main` geändert hat; von Hand startbar. Anfangs kam `next` bei jedem Merge; bei mehreren Merges pro Stunde füllte das npm zu schnell (seit 30.11.2026 täglich gebündelt). Für Entwickler und Early Adopters: `npx domusvox@next`.
   - `beta`: Jeden Montag startet ein geplanter Lauf alle Pflicht-Checks auf dem Release-PR von release-please und merged ihn, wenn sie grün sind. Das erzeugt eine richtige Version wie `0.4.0` mit Tag, GitHub Release (als Vorabversion markiert), Changelog, SBOMs und Build-Nachweisen (npm-Dist-Tag `beta`, Container-Tags `0.4.0` und `beta`, PyPI). Den Release-PR früher von Hand zu mergen geht auch.
   - `latest`: Ein täglicher Lauf befördert die neueste Beta zu `latest`, sobald sie 7 Tage online ist und kein offenes Issue `severity:critical` trägt (npm-Dist-Tag, Container-Tags `latest` und `0.4`, GitHub Release als neuestes markiert). Nur `latest` installieren `npm i domusvox`, `docker pull ghcr.io/motom001/domusvox` und später das Home-Assistant-Add-on; Mara und Renate bekommen also nur Versionen, die sich eine Woche bewährt haben.
   - PyPI kennt keine Kanäle und bekommt nur die Wochenversionen.
@@ -79,7 +79,7 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 | `security` | Pull Request, Push, wöchentlich | CodeQL (TypeScript, Workflows, Python), Dependency Review mit Lizenzprüfung, Container-Scan mit Trivy |
 | `scorecard` | Push, wöchentlich | OpenSSF Scorecard: bewertet die Sicherheitspraxis des Projekts |
 | `docs` | Merge auf `main` | Website bauen, Links prüfen, Screenshots aus dem Demo-Haus erzeugen, auf GitHub Pages veröffentlichen |
-| `release` (`publish.yml`) | Merge auf `main`, montags, täglich | release-please; Kanal `next` bei jedem Merge, wöchentlich `beta` (prüft und merged den Release-PR: npm, Container-Image, PyPI, SBOM, signierte Build-Nachweise), täglich Beförderung zu `latest` |
+| `release` (`publish.yml`) | Merge auf `main`, nächtlich, montags, täglich | release-please; Kanal `next` nächtlich, wöchentlich `beta` (prüft und merged den Release-PR: npm, Container-Image, PyPI, SBOM, signierte Build-Nachweise), täglich Beförderung zu `latest` |
 | `triage` | neues Issue oder PR | Labels, Board, Begrüßung für Erstbeiträge |
 | `issue-labels` | neues oder geändertes Issue | Persona-, Schicht-, Blickwinkel- und Funktions-Labels aus den Formular-Antworten |
 | `labels` | Änderung an `.github/labels.yml` | Labels mit GitHub abgleichen (Probelauf bei Pull Requests) |
@@ -150,7 +150,7 @@ Neue Meilensteine kommen dazu, wenn das vorige Ziel in Sicht ist.
 
 - [x] Lizenz: Apache-2.0 (D18).
 - [x] Merge-Regel: Der Blickwinkel Entwicklung darf eigene Pull Requests ohne Session- oder Claude-Links mergen (D37).
-- [x] Release-Rhythmus: Kanäle next (jeder Merge), beta (wöchentlich), latest (nach 7 Tagen), D42.
+- [x] Release-Rhythmus: Kanäle next (nächtlich), beta (wöchentlich), latest (nach 7 Tagen), D42.
 - [x] Datenhaltung als Dateien plus SQLite hinter einer Storage-Schnittstelle (D36).
 - [x] Keine Versions-Roadmap, Versionen zählen automatisch hoch (D39).
 - [ ] DCO-Sign-off für jeden Commit, oder zum Start weglassen?

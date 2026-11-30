@@ -60,7 +60,7 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 - **Release automation (D40):** release-please collects commits in a release PR. Merging it creates tag, GitHub release and changelog. The section headings of the notes are in English and German ("New · Neu"); the entries come from the English commit messages, and a bilingual block with installation and verification is added to every release.
 - **No version roadmap (D39):** versions count up as minor versions with every release; planning happens in goal-based [milestones](#milestones).
 - **Channels (D42):** three channels, all automatic in GitHub Actions; nobody has to approve a release by hand.
-  - `next`: every merge to `main` is published at once as a pre-release such as `0.4.0-next.17` (npm dist-tag `next`, container tag `next`). For developers and early adopters: `npx domusvox@next`.
+  - `next`: every night the changes of the day are published together as a pre-release such as `0.4.0-next.17` (npm dist-tag `next`, container tag `next`), only if `main` changed; it can also be started by hand. At first `next` came with every merge; with several merges per hour that filled npm too fast (bundled daily since 2026-11-30). For developers and early adopters: `npx domusvox@next`.
   - `beta`: every Monday a scheduled run starts all required checks on the release PR of release-please and merges it when they pass. That creates a real version such as `0.4.0` with tag, GitHub release (marked as pre-release), changelog, SBOMs and build provenance (npm dist-tag `beta`, container tags `0.4.0` and `beta`, PyPI). Merging the release PR earlier by hand works too.
   - `latest`: a daily run promotes the newest beta to `latest` once it has been out for 7 days and no open issue carries `severity:critical` (npm dist-tag, container tags `latest` and `0.4`, GitHub release marked as latest). Only `latest` is what `npm i domusvox`, `docker pull ghcr.io/motom001/domusvox` and later the Home Assistant add-on install, so Mara and Renate only get versions that have proven themselves for a week.
   - PyPI has no channels and gets the weekly versions only.
@@ -79,7 +79,7 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 | `security` | pull request, push, weekly | CodeQL (TypeScript, workflows, Python), dependency review with licence check, container scan with Trivy |
 | `scorecard` | push, weekly | OpenSSF Scorecard: rates the project's security practices |
 | `docs` | merge to `main` | build the website, check links, generate screenshots from the demo house, publish to GitHub Pages |
-| `release` (`publish.yml`) | merge to `main`, Monday, daily | release-please; channel `next` on every merge, weekly `beta` (checks and merges the release PR: npm, container image, PyPI, SBOM, signed build provenance), daily promotion to `latest` |
+| `release` (`publish.yml`) | merge to `main`, nightly, Monday, daily | release-please; channel `next` nightly, weekly `beta` (checks and merges the release PR: npm, container image, PyPI, SBOM, signed build provenance), daily promotion to `latest` |
 | `triage` | new issue or PR | labels, board, welcome message for first contributions |
 | `issue-labels` | new or edited issue | persona, layer, perspective and feature labels from the form answers |
 | `labels` | change to `.github/labels.yml` | sync the labels to GitHub (dry run on pull requests) |
@@ -150,7 +150,7 @@ New milestones are added when the previous goal is in sight.
 
 - [x] Licence: Apache-2.0 (D18).
 - [x] Merge rule: the development perspective may merge its own pull requests without session or Claude links (D37).
-- [x] Release rhythm: channels next (every merge), beta (weekly), latest (after 7 days), D42.
+- [x] Release rhythm: channels next (nightly), beta (weekly), latest (after 7 days), D42.
 - [x] Data storage as files plus SQLite behind a storage interface (D36).
 - [x] No version roadmap, versions count up automatically (D39).
 - [ ] DCO sign-off on every commit, or leave it out at the start?
