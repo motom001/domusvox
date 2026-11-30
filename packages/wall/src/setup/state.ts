@@ -18,6 +18,8 @@ export interface SetupState {
   readonly buildings?: readonly RankedBuilding[];
   readonly used?: readonly string[];
   readonly failed?: readonly string[];
+  /** What went wrong per failed source, for support (no address in it). */
+  readonly failedDetail?: Readonly<Record<string, string>>;
   readonly chosenId?: string | undefined;
   readonly levels?: number;
   readonly basement?: boolean;

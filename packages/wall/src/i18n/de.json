@@ -165,5 +165,6 @@
   "compass.W": "Westen",
   "compass.NW": "Nordwesten",
   "setup.northShort": "N",
-  "app.setup": "Eigenes Zuhause einrichten"
+  "app.setup": "Eigenes Zuhause einrichten",
+  "setup.sourceFailedDetail": "(Details: {detail})"
 }

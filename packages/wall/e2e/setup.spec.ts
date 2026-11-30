@@ -114,6 +114,7 @@ test.describe("Setup assistant", () => {
     await expect(
       page.getByText("GeoSN war nicht erreichbar; die übrigen Daten werden verwendet."),
     ).toBeVisible();
+    await expect(page.getByText("(Details: unavailable, sachsen: HTTP 503)")).toBeVisible();
     await expect(page.getByRole("radio", { name: /Hausnummer 1 · an der Adresse/ })).toBeChecked();
     expect(asked.sort()).toEqual(["geosn", "nominatim", "overpass"]);
 

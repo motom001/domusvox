@@ -21,7 +21,8 @@ const site = candidateToSite(buildings[0].candidate); // outline in metres, floo
   no search-as-you-type: the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
   does not allow autocomplete on the public server.
 - **Overpass** receives only the position of the address, rounded to about a metre,
-  and the search radius (60 m by default, at most 200 m).
+  and the search radius (60 m by default, at most 200 m). If overpass-api.de is busy,
+  the public server of private.coffee is asked instead.
 - At most one request per second goes to each server. Servers should set
   `userAgent`; browsers send their own and a Referer.
 - You can point `nominatimUrl` and `overpassUrl` to your own servers.
