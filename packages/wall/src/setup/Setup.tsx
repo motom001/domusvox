@@ -28,6 +28,7 @@ import {
 } from "../i18n/index.ts";
 import { BuildingMap } from "./BuildingMap.tsx";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
+import { SidesStep, withOpenings } from "./SidesStep.tsx";
 import {
   INITIAL,
   STEPS,
@@ -46,6 +47,7 @@ const STEP_TITLE: Record<SetupState["step"], MessageKey> = {
   address: "setup.step.address",
   house: "setup.step.house",
   area: "setup.step.area",
+  sides: "setup.step.sides",
   done: "setup.step.rooms",
 };
 
@@ -248,9 +250,47 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 garden: state.garden ?? "none",
               });
               // The buildings around the address are no longer needed: keep only the house.
-              update({ step: "done", house, buildings: [chosen], roads: [] });
+              update({ step: "sides", house });
             }}
           />
+        )}
+
+        {state.step === "sides" && state.house && (
+          <>
+            <SidesStep
+              t={t}
+              language={language}
+              facades={state.house.building.site?.facades ?? []}
+              levels={state.house.building.floors.filter((f) => f.level >= 0).length}
+              state={state}
+              onChange={update}
+            />
+            <button
+              type="button"
+              class="setup__primary"
+              onClick={() => {
+                const house = state.house;
+                const site = house?.building.site;
+                if (!house || !site) return;
+                const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
+                // Keep only the house: the buildings and roads around it are no longer needed.
+                update({
+                  step: "done",
+                  house: {
+                    ...house,
+                    building: {
+                      ...house.building,
+                      site: { ...site, facades: withOpenings(site.facades ?? [], state.openings) },
+                    },
+                  },
+                  buildings: chosen ? [chosen] : [],
+                  roads: [],
+                });
+              }}
+            >
+              {t("setup.continue")}
+            </button>
+          </>
         )}
 
         {state.step === "done" && state.house && (

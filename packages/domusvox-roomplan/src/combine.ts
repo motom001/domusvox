@@ -232,9 +232,12 @@ export function joinSharedParts(house: House, floorId: string, tolerance = 0.12)
     }
     const wallId = opening.wallId && (replacedBy.get(opening.wallId) ?? opening.wallId);
     const wall = wallId ? wallById.get(wallId) : undefined;
+    // Keep the wall reference only while that wall still exists.
+    const rest: { -readonly [K in keyof Opening]?: Opening[K] } = { ...opening };
+    delete rest.wallId;
     const placed: Opening = {
-      ...opening,
-      ...(wallId ? { wallId } : {}),
+      ...(rest as Opening),
+      ...(wall ? { wallId: wall.id } : {}),
       roomIds: union(opening.roomIds, wall?.roomIds ?? []),
     };
     const twin = joined.find(

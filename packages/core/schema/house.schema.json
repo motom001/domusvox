@@ -155,6 +155,30 @@
                   "streetDistance": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "openings": {
+                    "description": "Windows, doors and balconies on this side, seen from outside.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["kind", "level", "position", "width"],
+                      "properties": {
+                        "kind": {
+                          "enum": ["window", "door", "balcony"]
+                        },
+                        "level": {
+                          "type": "integer"
+                        },
+                        "position": {
+                          "type": "number",
+                          "description": "Middle of the opening in metres from the left end of the side."
+                        },
+                        "width": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      }
+                    }
                   }
                 }
               }

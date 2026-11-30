@@ -34,7 +34,7 @@ The file is read in memory and never sent anywhere.
 ## Into the house
 
 ```ts
-import { addScan, addScannedRoom, rescanRoom } from "@domusvox/roomplan";
+import { addScan, addScannedRoom, describeRescan, rescanRoom } from "@domusvox/roomplan";
 
 // A new room with outline, walls, doors and windows (house model fields
 // room.outline, apartment.walls, apartment.openings)
@@ -48,10 +48,12 @@ house = addScannedRoom(house, scan.rooms[0], {
 // walls and doors between rooms only once, with both rooms
 house = addScan(house, flatScan, { floorId: "ground-floor" });
 
-// Rescan one room: keeps id, name and devices, fits the new scan onto the old
-// room (four quarter turns, centred) and says what changed
+// Rescan one room: keeps id, name and devices (placed devices move along),
+// fits the new scan onto the old room (four quarter turns, centred), joins it
+// with the walls and doors it shares, and says what changed
 const { house: updated, changes } = rescanRoom(house, "living-room", newScan.rooms[0]);
 changes; // { areaBefore: 19.5, areaAfter: 19.8, doors: 0, windows: 1, openings: 0, fit: 0.05 }
+describeRescan(changes, "de"); // ["Grundfläche 19,8 m² statt 19,5 m²", "Ein Fenster mehr"]
 ```
 
 ## Rooms scanned one by one
