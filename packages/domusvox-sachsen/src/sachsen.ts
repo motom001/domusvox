@@ -1,0 +1,199 @@
+import {
+  SiteSourceError,
+  pointInPolygon,
+  requestText,
+  toLocalMetres,
+  type Attribution,
+  type BuildingCandidate,
+  type GeoPoint,
+  type SiteSource,
+  type SourceOptions,
+} from "@domusvox/core";
+
+/**
+ * Official data of the Free State of Saxony from GeoSN: building outlines and
+ * parcels from the land register (ALKIS, simplified schema), through the open
+ * ALKIS web feature service. Free of charge with the source named.
+ */
+export const GEOSN_ATTRIBUTION: Attribution = {
+  source: "GeoSN",
+  licence: "dl-de/by-2.0",
+  text: "© Staatsbetrieb Geobasisinformation und Vermessung Sachsen (GeoSN)",
+  url: "https://www.govdata.de/dl-de/by-2-0",
+};
+
+export const ALKIS_WFS = "https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs";
+const NAMESPACE = "http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0";
+/** ETRS89 in degrees; for a house the same as GPS (WGS 84). Axis order: latitude, longitude. */
+const CRS = "urn:ogc:def:crs:EPSG::4258";
+
+export interface SachsenOptions {
+  /** The ALKIS WFS; defaults to the public GeoSN service. */
+  readonly wfsUrl?: string;
+  /** Half the side of the search box around the address, in metres. */
+  readonly radius?: number;
+  /** Minimum gap between requests in ms (default 1000). */
+  readonly gapMs?: number;
+}
+
+/** The text inside the first element with this tag name, or undefined. */
+function tagText(xml: string, tag: string): string | undefined {
+  const open = xml.indexOf(`<${tag}`);
+  if (open < 0) return undefined;
+  const start = xml.indexOf(">", open);
+  const end = xml.indexOf(`</${tag}>`, start);
+  if (start < 0 || end < 0) return undefined;
+  return xml.slice(start + 1, end).trim();
+}
+
+/** Splits a GML answer into its features (WFS 2.0 members). */
+function members(xml: string): string[] {
+  const parts = xml.split("<wfs:member");
+  return parts.slice(1).map((part) => part.slice(0, part.indexOf("</wfs:member>")));
+}
+
+/** The outer ring of the first polygon of a feature, as positions (latitude, longitude order). */
+export function exteriorRing(feature: string): GeoPoint[] {
+  const exterior = feature.indexOf("<gml:exterior");
+  if (exterior < 0) return [];
+  const list = tagText(feature.slice(exterior), "gml:posList");
+  if (!list) return [];
+  const numbers = list.split(/\s+/).map(Number);
+  if (numbers.some((n) => !Number.isFinite(n)) || numbers.length % 2 !== 0) return [];
+  const points: GeoPoint[] = [];
+  for (let i = 0; i + 1 < numbers.length; i += 2) {
+    points.push({ lat: numbers[i] ?? 0, lon: numbers[i + 1] ?? 0 });
+  }
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (first && last && points.length > 1 && first.lat === last.lat && first.lon === last.lon) {
+    points.pop();
+  }
+  return points;
+}
+
+function featureId(feature: string): string | undefined {
+  const at = feature.indexOf('gml:id="');
+  if (at < 0) return undefined;
+  const start = at + 'gml:id="'.length;
+  return feature.slice(start, feature.indexOf('"', start));
+}
+
+function checkAnswer(xml: string): void {
+  if (xml.includes("ExceptionReport")) {
+    throw new SiteSourceError(
+      "unavailable",
+      "sachsen",
+      tagText(xml, "ows:ExceptionText") ?? "WFS error",
+    );
+  }
+  if (!xml.includes("FeatureCollection")) {
+    throw new SiteSourceError("bad-response", "sachsen", "expected a feature collection");
+  }
+}
+
+/** Reads buildings (ave:GebaeudeBauwerk) from a GML answer of the ALKIS WFS. */
+export function parseBuildings(xml: string): BuildingCandidate[] {
+  checkAnswer(xml);
+  const candidates: BuildingCandidate[] = [];
+  for (const feature of members(xml)) {
+    if (!feature.includes("GebaeudeBauwerk")) continue;
+    const outline = exteriorRing(feature);
+    if (outline.length < 3) continue;
+    // Floors above ground, if the land register has them.
+    const levels = Number(tagText(feature, "ave:anzahlgs"));
+    candidates.push({
+      id: `sachsen:${featureId(feature) ?? String(candidates.length)}`,
+      outline,
+      attribution: GEOSN_ATTRIBUTION,
+      ...(Number.isFinite(levels) && levels > 0 ? { levels } : {}),
+    });
+  }
+  return candidates;
+}
+
+/** Reads parcel outlines (ave:Flurstueck) from a GML answer of the ALKIS WFS. */
+export function parseParcels(xml: string): GeoPoint[][] {
+  checkAnswer(xml);
+  return members(xml)
+    .filter((feature) => feature.includes("Flurstueck"))
+    .map(exteriorRing)
+    .filter((ring) => ring.length >= 3);
+}
+
+/** A box of ± radius metres around a point, as the WFS BBOX parameter (lat/lon order). */
+export function bbox(location: GeoPoint, radius: number): string {
+  const r = Math.min(Math.max(radius, 5), 150);
+  const dLat = r / 111_320;
+  const dLon = r / (111_320 * Math.cos((location.lat * Math.PI) / 180));
+  const f = (n: number) => n.toFixed(6);
+  return [
+    f(location.lat - dLat),
+    f(location.lon - dLon),
+    f(location.lat + dLat),
+    f(location.lon + dLon),
+    CRS,
+  ].join(",");
+}
+
+/** The GetFeature URL for one feature type around a point. */
+export function getFeatureUrl(
+  wfs: string,
+  typeName: "ave:GebaeudeBauwerk" | "ave:Flurstueck",
+  location: GeoPoint,
+  radius: number,
+): string {
+  const params = new URLSearchParams({
+    SERVICE: "WFS",
+    VERSION: "2.0.0",
+    REQUEST: "GetFeature",
+    TYPENAMES: typeName,
+    NAMESPACES: `xmlns(ave,${NAMESPACE})`,
+    SRSNAME: CRS,
+    BBOX: bbox(location, radius),
+    COUNT: "100",
+  });
+  return `${wfs}?${params.toString()}`;
+}
+
+/** Saxony (DE-SN) as a site source: official outlines and parcels, no address search. */
+export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
+  const wfs = config.wfsUrl ?? ALKIS_WFS;
+  const polite = (options: SourceOptions) => ({
+    ...options,
+    ...(config.gapMs !== undefined ? { gapMs: config.gapMs } : {}),
+  });
+  const get = (url: string, options: SourceOptions) =>
+    requestText(
+      "sachsen",
+      url,
+      { headers: { Accept: "application/gml+xml, text/xml" } },
+      polite(options),
+    );
+
+  return {
+    id: "sachsen",
+    name: { en: "Saxony (GeoSN)", de: "Sachsen (GeoSN)" },
+    regions: ["DE-SN"],
+    attribution: GEOSN_ATTRIBUTION,
+    sends: {
+      en: "The rough position of the address goes to the land survey office of Saxony (GeoSN) to fetch the official building outlines and the parcel.",
+      de: "Die ungefähre Position der Adresse geht an die Landesvermessung Sachsen (GeoSN), um die amtlichen Gebäudeumrisse und das Flurstück zu holen.",
+    },
+
+    async buildings(location: GeoPoint, options: SourceOptions = {}) {
+      const xml = await get(
+        getFeatureUrl(wfs, "ave:GebaeudeBauwerk", location, config.radius ?? 60),
+        options,
+      );
+      return parseBuildings(xml);
+    },
+
+    async parcel(location: GeoPoint, options: SourceOptions = {}) {
+      const xml = await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 10), options);
+      return parseParcels(xml).find((ring) =>
+        pointInPolygon({ x: 0, y: 0 }, toLocalMetres(ring, location)),
+      );
+    },
+  };
+}
