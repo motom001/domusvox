@@ -17,6 +17,7 @@ import {
   toSegment,
   type Point,
 } from "./geometry.ts";
+import { splitFloor } from "./rooms.ts";
 import { RoomPlanImportError, type RawElement } from "./scene.ts";
 
 export interface ScanWall {
@@ -152,6 +153,61 @@ export function outlineFromWalls(walls: readonly Segment[]): { outline: Point[];
   return { outline, closed: outline.length >= 3 };
 }
 
+/** Splits one scanned floor into its rooms, by the room labels RoomPlan placed. */
+function splitRooms(
+  whole: ScanRoom,
+  labels: readonly { label: string; at: Point }[],
+  floor: readonly (readonly [Point, Point, Point])[],
+): ScanRoom[] {
+  const areas = splitFloor(whole.walls, labels, floor);
+  const ids = new Set<string>();
+  const idFor = (label: string | undefined): string => {
+    const base = label ? label.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase() : "room";
+    let id = base;
+    for (let n = 2; ids.has(id); n++) id = `${base}-${n}`;
+    ids.add(id);
+    return id;
+  };
+  return areas.map((area) => {
+    const label = area.seed === undefined ? undefined : labels[area.seed]?.label;
+    const walls = area.walls.flatMap((i) => whole.walls[i] ?? []);
+    const wallIds = new Set(walls.map((w) => w.id));
+    const outline = area.outline;
+    // A door between two rooms belongs to both; a window to the room on its inner side.
+    const openings = whole.openings.filter((o) => {
+      if (o.wallId && !wallIds.has(o.wallId)) return false;
+      const dx = o.end.x - o.start.x;
+      const dy = o.end.y - o.start.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const centre = { x: (o.start.x + o.end.x) / 2, y: (o.start.y + o.end.y) / 2 };
+      return [-0.35, 0.35].some((d) =>
+        insidePolygon(
+          { x: centre.x - (dy / length) * d, y: centre.y + (dx / length) * d },
+          outline,
+        ),
+      );
+    });
+    const objects = whole.objects.filter((o) => {
+      const c = o.footprint.reduce((sum, p) => ({ x: sum.x + p.x / 4, y: sum.y + p.y / 4 }), {
+        x: 0,
+        y: 0,
+      });
+      return insidePolygon(c, outline);
+    });
+    return {
+      id: idFor(label),
+      ...(label ? { label } : {}),
+      outline,
+      outlineClosed: true,
+      area: Math.round(polygonArea(outline) * 100) / 100,
+      height: walls.length > 0 ? Math.max(...walls.map((w) => w.height)) : whole.height,
+      walls,
+      openings,
+      objects,
+    };
+  });
+}
+
 /** Builds the floor plan rooms from the RoomPlan parts of a scene. */
 export function buildImport(input: readonly RawElement[]): RoomPlanImport {
   let elements = input;
@@ -277,6 +333,22 @@ export function buildImport(input: readonly RawElement[]): RoomPlanImport {
       openings,
       objects,
     });
+  }
+
+  // A multi-room export: one set of walls, several room labels. Split it into rooms.
+  const whole = rooms[0];
+  if (rooms.length === 1 && whole && labels.length > 1) {
+    const floor = placed
+      .filter((e) => e.kind === "floor")
+      .flatMap((e) => e.triangles ?? [])
+      .map(
+        (t) => t.map((p) => place(rotate(p, -angle))) as unknown as readonly [Point, Point, Point],
+      );
+    const split = splitRooms(whole, labels, floor);
+    if (split.length > 0) {
+      rooms.splice(0, 1, ...split);
+      warnings.delete("outline-not-closed");
+    }
   }
 
   const corners = rooms.flatMap((r) => r.outline);

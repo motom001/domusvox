@@ -218,6 +218,97 @@ def build_mesh_export(out_dir: Path, turn_degrees: float) -> Path:
     return out_dir / "Kitchen.usda"
 
 
+# A fictional flat for the multi-room export: walls as (start, end), openings per wall.
+FLAT_WALLS = [
+    ((0, 0), (8, 0)),
+    ((8, 0), (8, 6)),
+    ((8, 6), (0, 6)),
+    ((0, 6), (0, 0)),
+    ((3, 0), (3, 6)),
+    ((0, 3.5), (3, 3.5)),
+    ((3, 3.5), (8, 3.5)),
+    # Between hallway and kitchen: the scan missed the last 0.8 m of this wall.
+    ((5, 3.5), (5, 5.2)),
+]
+FLAT_OPENINGS = [
+    ("Window", 0, 1.0, 1.2, 1.3, 0.9),
+    ("Window", 0, 5.0, 1.5, 1.3, 0.9),
+    ("Window", 1, 4.0, 1.2, 1.3, 0.9),
+    ("Door", 4, 1.0, 0.9, 2.0, 0.0),
+    ("Door", 4, 4.0, 0.8, 2.0, 0.0),
+    ("Door", 6, 0.5, 0.9, 2.0, 0.0),
+]
+FLAT_SECTIONS = [
+    ("bedroom0", (1.5, 1.7)),
+    ("bathroom0", (1.5, 4.8)),
+    ("livingRoom0", (5.5, 1.7)),
+    ("kitchen0", (6.5, 4.8)),
+    ("unidentified0", (4.0, 4.8)),
+]
+FLAT_OBJECTS = [
+    ("Bed", (1.6, 0.5, 2.0), (1.5, 1.8)),
+    ("Toilet", (0.4, 0.4, 0.6), (0.5, 5.5)),
+    ("Sofa", (2.2, 0.8, 0.9), (5.5, 2.8)),
+    ("Sink", (0.6, 0.9, 0.5), (7.6, 5.0)),
+]
+
+
+def build_flat_export(out_dir: Path, turn_degrees: float) -> Path:
+    """A fictional flat in the layout of a RoomPlan multi-room mesh export.
+
+    Like a real CapturedStructure export (structure only): all walls in one frame
+    as Wall_<n>_grp/Wall<n> meshes with a transform, doors and windows numbered
+    across the flat, one Floor0 for everything and one Section_grp label per room.
+    """
+    stage = new_stage(out_dir / "Flat.usda", "Project0")
+    turn = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(0, 1, 0), turn_degrees))
+
+    def mesh(path: str, size: tuple[float, float, float], matrix: Gf.Matrix4d) -> None:
+        define_box(stage, path, size)
+        UsdGeom.Xformable(stage.GetPrimAtPath(path)).AddTransformOp().Set(matrix * turn)
+
+    for name, (x, z) in FLAT_SECTIONS:
+        UsdGeom.Xform.Define(stage, f"/Project0/Section_grp/{name}")
+        marker = UsdGeom.Xform.Define(stage, f"/Project0/Section_grp/{name}/{name}_centerTop")
+        marker.AddTransformOp().Set(placement(x, HEIGHT / 2, z, 0) * turn)
+    arch = "/Project0/Mesh_grp/Arch_grp"
+    counters = {"Door": 0, "Window": 0}
+    for index, (start, end) in enumerate(FLAT_WALLS):
+        dx, dz = end[0] - start[0], end[1] - start[1]
+        length = math.hypot(dx, dz)
+        yaw = math.degrees(math.atan2(-dz, dx))
+        group = f"{arch}/Wall_{index}_grp"
+        UsdGeom.Xform.Define(stage, group)
+        mid = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+        mesh(f"{group}/Wall{index}", (length, HEIGHT, 0.12), placement(mid[0], 0, mid[1], yaw))
+        for kind, wall, offset, width, height, sill in FLAT_OPENINGS:
+            if wall != index:
+                continue
+            name = f"{kind}{counters[kind]}"
+            counters[kind] += 1
+            along = offset + width / 2
+            cx, cz = start[0] + dx / length * along, start[1] + dz / length * along
+            cy = -HEIGHT / 2 + sill + height / 2
+            mesh(f"{group}/{name}", (width, height, 0.12), placement(cx, cy, cz, yaw))
+    floor = UsdGeom.Mesh.Define(stage, "/Project0/Mesh_grp/Floor_grp/Floor0")
+    corners = [(0, 0), (8, 0), (8, 6), (0, 6)]
+    floor.CreatePointsAttr(
+        [Gf.Vec3f(turn.Transform(Gf.Vec3d(x, -HEIGHT / 2, z))) for x, z in corners]
+    )
+    floor.CreateFaceVertexCountsAttr([3, 3])
+    floor.CreateFaceVertexIndicesAttr([0, 1, 2, 0, 2, 3])
+    objects = "/Project0/Mesh_grp/Object_grp"
+    for i, (category, size, (x, z)) in enumerate(FLAT_OBJECTS):
+        UsdGeom.Xform.Define(stage, f"{objects}/{category}_grp")
+        mesh(
+            f"{objects}/{category}_grp/{category}{i}",
+            size,
+            placement(x, -HEIGHT / 2 + size[1] / 2, z, 0),
+        )
+    stage.Save()
+    return out_dir / "Flat.usda"
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -233,6 +324,9 @@ def main() -> None:
         folder = work / "kitchen"
         folder.mkdir()
         package(build_mesh_export(folder, -20.0), HERE / "kitchen-mesh-export.usdz", True)
+        folder = work / "flat"
+        folder.mkdir()
+        package(build_flat_export(folder, 15.0), HERE / "flat-multi-room.usdz", True)
 
         # Not a room scan: a single cube, to test the error message.
         folder = work / "cube"

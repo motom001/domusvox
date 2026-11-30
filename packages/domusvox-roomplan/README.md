@@ -11,6 +11,12 @@ Polycam in room mode) and turns them into floor plan rooms for DomusVox.
 - Turns the scan so the walls run along the axes, moves it to start at 0/0 and
   chains the walls into the room outline (also for L-shaped rooms).
 - Puts each door, window and opening on its wall, with width, height and sill height.
+- Reads both RoomPlan exports: parametric (boxes with transforms) and mesh (meshes in
+  world coordinates, groups that arrive as a single mesh).
+- Splits a multi-room export (a whole flat in one scan) into rooms: the walls block a
+  fine grid, each room grows from the label RoomPlan placed in it (`kitchen`,
+  `bedroom`, …) until it meets a wall or a neighbour. Gaps where the scan missed a wall
+  are shared fairly; doors between rooms belong to both.
 
 ```ts
 import { importRoomPlan, inspectRoomPlan } from "@domusvox/roomplan";
@@ -28,7 +34,7 @@ The file is read in memory and never sent anywhere.
 ## Into the house
 
 ```ts
-import { addScannedRoom, rescanRoom } from "@domusvox/roomplan";
+import { addScan, addScannedRoom, rescanRoom } from "@domusvox/roomplan";
 
 // A new room with outline, walls, doors and windows (house model fields
 // room.outline, apartment.walls, apartment.openings)
@@ -37,6 +43,10 @@ house = addScannedRoom(house, scan.rooms[0], {
   roomId: "living-room",
   name: { en: "Living room", de: "Wohnzimmer" },
 });
+
+// A whole flat at once: rooms named after their RoomPlan label (en/de),
+// walls and doors between rooms only once, with both rooms
+house = addScan(house, flatScan, { floorId: "ground-floor" });
 
 // Rescan one room: keeps id, name and devices, fits the new scan onto the old
 // room (four quarter turns, centred) and says what changed

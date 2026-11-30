@@ -37,6 +37,8 @@ export interface RawElement {
   /** Height of the lower and upper edge (world y). */
   readonly bottom: number;
   readonly top: number;
+  /** For floors: the floor area as triangles on the plan, to tell inside from outside. */
+  readonly triangles?: readonly (readonly [Point, Point, Point])[];
 }
 
 export type ImportErrorCode = "not-usd" | "no-room";
@@ -136,6 +138,30 @@ function worldVertices(node: Object3D): Vector3[] {
   return points;
 }
 
+/** The triangles of all meshes below `node`, projected onto the floor plan. */
+function planTriangles(node: Object3D): [Point, Point, Point][] {
+  const triangles: [Point, Point, Point][] = [];
+  node.traverse((child) => {
+    const mesh = child as Partial<Mesh>;
+    const geometry = mesh.isMesh ? mesh.geometry : undefined;
+    const position = geometry?.getAttribute("position");
+    if (!geometry || !position) return;
+    const at = (i: number): Point => {
+      const v = new Vector3(position.getX(i), position.getY(i), position.getZ(i)).applyMatrix4(
+        child.matrixWorld,
+      );
+      return { x: v.x, y: v.z };
+    };
+    const index = geometry.getIndex();
+    const count = index ? index.count : position.count;
+    const vertex = (i: number) => (index ? index.getX(i) : i);
+    for (let i = 0; i + 2 < count; i += 3) {
+      triangles.push([at(vertex(i)), at(vertex(i + 1)), at(vertex(i + 2))]);
+    }
+  });
+  return triangles;
+}
+
 /**
  * The smallest rectangle around the footprint (rotating calipers over the convex hull).
  * Works whether a part is a box with a transform (parametric export) or a mesh
@@ -220,6 +246,7 @@ function toElement(node: Object3D, kind: ElementKind, category?: string): RawEle
     thickness: width,
     bottom: Math.min(...ys),
     top: Math.max(...ys),
+    ...(kind === "floor" ? { triangles: planTriangles(node) } : {}),
   };
 }
 

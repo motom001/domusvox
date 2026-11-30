@@ -3,6 +3,7 @@ import { parseHouse, type House } from "@domusvox/core";
 import { createDemoHouse } from "@domusvox/demo-house";
 import { describe, expect, it } from "vitest";
 import {
+  addScan,
   addScannedRoom,
   fitScanToRoom,
   importRoomPlan,
@@ -107,5 +108,42 @@ describe("rescanRoom", () => {
     expect(house.apartment.rooms.find((r) => r.id === "kitchen")!.outline).toHaveLength(6);
     expect(changes.areaBefore).toBe(20);
     expect(changes.windows).toBe(2);
+  });
+});
+
+describe("addScan", () => {
+  const flat = importRoomPlan(
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed test file
+    new Uint8Array(readFileSync(new URL("../fixtures/flat-multi-room.usdz", import.meta.url))),
+  );
+
+  it("adds a whole flat with named rooms, shared walls and doors once", () => {
+    const house = addScan(createDemoHouse(), flat, { floorId: "upper-floor", at: { x: 0, y: 10 } });
+    const added = house.apartment.rooms.slice(-5);
+    expect(added.map((r) => r.name)).toEqual(
+      expect.arrayContaining([
+        { en: "Bedroom", de: "Schlafzimmer" },
+        { en: "Kitchen", de: "Küche" },
+        { en: "Room 1", de: "Raum 1" },
+      ]),
+    );
+    const named = (en: string) => added.find((r) => (r.name as { en: string }).en === en)!;
+    const bedroom = named("Bedroom");
+    expect(bedroom.area).toEqual({ x: 0, y: 10, width: 3, depth: 3.5 });
+    const between = house.apartment.walls?.find((w) => w.id === "wall-5");
+    expect(between?.roomIds.slice().sort()).toEqual([named("Bathroom").id, bedroom.id].sort());
+    const door = house.apartment.openings?.find((o) => o.id === "door-0");
+    expect(door?.roomIds.slice().sort()).toEqual([bedroom.id, named("Living room").id].sort());
+    expect(new Set(house.apartment.walls?.map((w) => w.id)).size).toBe(
+      house.apartment.walls?.length,
+    );
+    expect(() => parseHouse(JSON.parse(JSON.stringify(house)))).not.toThrow();
+  });
+
+  it("keeps ids unique when a room id is already taken", () => {
+    const once = addScan(createDemoHouse(), flat, { floorId: "upper-floor" });
+    const twice = addScan(once, flat, { floorId: "upper-floor" });
+    expect(twice.apartment.rooms.some((r) => r.id === "kitchen-2")).toBe(true);
+    expect(() => parseHouse(JSON.parse(JSON.stringify(twice)))).not.toThrow();
   });
 });

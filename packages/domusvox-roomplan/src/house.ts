@@ -14,7 +14,7 @@ import {
   type Wall,
 } from "@domusvox/core";
 import { distance, mm, rotate } from "./geometry.ts";
-import type { ScanRoom } from "./roomplan.ts";
+import type { RoomPlanImport, ScanRoom } from "./roomplan.ts";
 
 export interface PlaceOptions {
   /** Top left corner of the scan on the floor plan. */
@@ -23,16 +23,18 @@ export interface PlaceOptions {
   readonly quarterTurns?: number;
 }
 
-/** Turns and moves all points of a scanned room. */
-export function placeScanRoom(room: ScanRoom, { at, quarterTurns = 0 }: PlaceOptions): ScanRoom {
+/** Turns points by quarter turns and moves them so their top left corner lands on `at`. */
+function placement(points: readonly Point[], { at, quarterTurns = 0 }: PlaceOptions) {
   const turns = ((Math.round(quarterTurns) % 4) + 4) % 4;
   const turn = (p: Point) => rotate(p, (turns * Math.PI) / 2);
-  const turned = room.outline.map(turn);
-  const box = boundingRect(turned.length > 0 ? turned : [{ x: 0, y: 0 }]);
-  const move = (p: Point): Point => {
+  const box = boundingRect(points.length > 0 ? points.map(turn) : [{ x: 0, y: 0 }]);
+  return (p: Point): Point => {
     const q = turn(p);
     return { x: mm(q.x - box.x + at.x), y: mm(q.y - box.y + at.y) };
   };
+}
+
+function mapRoom(room: ScanRoom, move: (p: Point) => Point): ScanRoom {
   return {
     ...room,
     outline: room.outline.map(move),
@@ -40,6 +42,11 @@ export function placeScanRoom(room: ScanRoom, { at, quarterTurns = 0 }: PlaceOpt
     openings: room.openings.map((o) => ({ ...o, start: move(o.start), end: move(o.end) })),
     objects: room.objects.map((o) => ({ ...o, footprint: o.footprint.map(move) })),
   };
+}
+
+/** Turns and moves all points of a scanned room. */
+export function placeScanRoom(room: ScanRoom, options: PlaceOptions): ScanRoom {
+  return mapRoom(room, placement(room.outline, options));
 }
 
 function partsOf(room: ScanRoom, roomId: string, floorId: string) {
@@ -192,6 +199,118 @@ export function rescanRoom(
       windows: count(openings, "window") - count(oldOpenings, "window"),
       openings: count(openings, "opening") - count(oldOpenings, "opening"),
       fit: round(outlineGap(placed.outline, oldOutline) / 2),
+    },
+  };
+}
+
+/** Names for the room types RoomPlan recognises, in English and German. */
+export const ROOM_LABEL_NAMES: Readonly<Record<string, { en: string; de: string }>> = {
+  bathroom: { en: "Bathroom", de: "Bad" },
+  bedroom: { en: "Bedroom", de: "Schlafzimmer" },
+  diningRoom: { en: "Dining room", de: "Esszimmer" },
+  kitchen: { en: "Kitchen", de: "Küche" },
+  livingRoom: { en: "Living room", de: "Wohnzimmer" },
+};
+
+export interface AddScan {
+  readonly floorId: string;
+  /** Where to put the scan's top left corner; by default to the right of the rooms on that floor. */
+  readonly at?: Point;
+  readonly quarterTurns?: number;
+}
+
+/**
+ * Adds every room of a scan to the house (e.g. a whole flat from a multi-room
+ * export). Walls and doors between two rooms appear once, with both rooms.
+ * Rooms are named after their RoomPlan label; unknown ones are numbered.
+ */
+export function addScan(house: House, scan: RoomPlanImport, options: AddScan): House {
+  const extent = floorExtent(house, options.floorId);
+  const at = options.at ?? { x: extent.width > 0 ? extent.width + 1 : 0, y: 0 };
+  // One transform for all rooms, so they keep their positions to each other.
+  const move = placement(
+    scan.rooms.flatMap((r) => r.outline),
+    { at, quarterTurns: options.quarterTurns ?? 0 },
+  );
+  const taken = new Set([
+    ...house.apartment.rooms.map((r) => r.id),
+    ...(house.apartment.walls ?? []).map((w) => w.id),
+    ...(house.apartment.openings ?? []).map((o) => o.id),
+    ...house.household.devices.map((d) => d.id),
+  ]);
+  const fresh = (base: string): string => {
+    let id = base;
+    for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+    taken.add(id);
+    return id;
+  };
+  let unnamed = 0;
+  const rooms: Room[] = [];
+  const walls = new Map<string, Wall>();
+  const openings = new Map<string, Opening>();
+  const partId = new Map<string, string>();
+  const idFor = (scanId: string) => {
+    const known = partId.get(scanId);
+    if (known) return known;
+    const id = fresh(scanId);
+    partId.set(scanId, id);
+    return id;
+  };
+  for (const original of scan.rooms) {
+    const placed = mapRoom(original, move);
+    const id = fresh(original.id);
+    const label = original.label ? ROOM_LABEL_NAMES[original.label] : undefined;
+    unnamed += label ? 0 : 1;
+    rooms.push({
+      id,
+      floorId: options.floorId,
+      name: label ?? { en: `Room ${unnamed}`, de: `Raum ${unnamed}` },
+      area: boundingRect(placed.outline),
+      outline: placed.outline,
+    });
+    for (const w of placed.walls) {
+      const wallId = idFor(w.id);
+      const existing = walls.get(wallId);
+      walls.set(wallId, {
+        id: wallId,
+        floorId: options.floorId,
+        roomIds: [...(existing?.roomIds ?? []), id],
+        start: w.start,
+        end: w.end,
+        ...(w.thickness > 0 ? { thickness: w.thickness } : {}),
+        height: w.height,
+      });
+    }
+    for (const o of placed.openings) {
+      const openingId = idFor(o.id);
+      const existing = openings.get(openingId);
+      openings.set(openingId, {
+        id: openingId,
+        floorId: options.floorId,
+        kind: o.kind,
+        ...(o.wallId ? { wallId: idFor(o.wallId) } : {}),
+        roomIds: [...(existing?.roomIds ?? []), id],
+        start: o.start,
+        end: o.end,
+        height: o.height,
+        ...(o.kind === "door" ? {} : { sillHeight: o.sillHeight }),
+      });
+    }
+  }
+  // An opening may name a wall that bounds none of the rooms; keep the reference valid.
+  const finalOpenings = [...openings.values()].map((o): Opening => {
+    if (!o.wallId || walls.has(o.wallId)) return o;
+    const rest: { -readonly [K in keyof Opening]?: Opening[K] } = { ...o };
+    delete rest.wallId;
+    return rest as Opening;
+  });
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      rooms: [...house.apartment.rooms, ...rooms],
+      walls: [...(house.apartment.walls ?? []), ...walls.values()],
+      openings: [...(house.apartment.openings ?? []), ...finalOpenings],
     },
   };
 }

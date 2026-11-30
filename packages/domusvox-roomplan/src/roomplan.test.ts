@@ -110,6 +110,48 @@ describe("importRoomPlan(kitchen-mesh-export.usdz)", () => {
   });
 });
 
+describe("importRoomPlan(flat-multi-room.usdz)", () => {
+  // A whole flat in one export: all walls in one frame, one floor, a label per room,
+  // and a wall piece the scan missed between hallway and kitchen.
+  const result = importRoomPlan(fixture("flat-multi-room.usdz"));
+  const byId = Object.fromEntries(result.rooms.map((r) => [r.id, r]));
+
+  it("splits the flat into its labelled rooms with straight outlines", () => {
+    expect(result.warnings).toEqual([]);
+    expect(Object.keys(byId).sort()).toEqual([
+      "bathroom",
+      "bedroom",
+      "kitchen",
+      "living-room",
+      "unidentified",
+    ]);
+    expect(byId.bedroom!.outline).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 3.5 },
+      { x: 3, y: 3.5 },
+      { x: 3, y: 0 },
+    ]);
+    expect(byId["living-room"]).toMatchObject({ label: "livingRoom", area: 17.5 });
+    expect(byId.bathroom!.area).toBe(7.5);
+  });
+
+  it("shares the gap in a wall fairly between the rooms on both sides", () => {
+    const total = result.rooms.reduce((sum, r) => sum + r.area, 0);
+    expect(total).toBeCloseTo(48, 0);
+    expect(byId.kitchen!.area).toBeGreaterThan(7);
+    expect(byId.unidentified!.area).toBeGreaterThan(5);
+  });
+
+  it("gives doors to both rooms and windows, walls and furniture to their room", () => {
+    const ids = (list: readonly { id: string }[]) => list.map((x) => x.id).sort();
+    expect(ids(byId.bedroom!.openings)).toEqual(["door-0", "window-0"]);
+    expect(ids(byId["living-room"]!.openings)).toEqual(["door-0", "door-2", "window-1"]);
+    expect(ids(byId.unidentified!.openings)).toEqual(["door-1", "door-2"]);
+    expect(ids(byId.bathroom!.objects)).toEqual(["toilet-1"]);
+    expect(ids(byId.bedroom!.walls)).toEqual(["wall-0", "wall-3", "wall-4", "wall-5"]);
+  });
+});
+
 describe("importRoomPlan errors", () => {
   it("rejects files that are not USD", () => {
     const run = () => importRoomPlan(new TextEncoder().encode("hello"));
