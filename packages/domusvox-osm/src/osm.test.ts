@@ -29,6 +29,7 @@ function fakeFetch(
       ok: status < 400,
       status,
       json: () => Promise.resolve(key ? answers[key] : {}),
+      text: () => Promise.resolve(JSON.stringify(key ? answers[key] : {})),
     });
   };
   return { fetch, calls };

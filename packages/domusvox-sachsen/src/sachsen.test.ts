@@ -1,0 +1,131 @@
+import { readFileSync } from "node:fs";
+import { candidateToSite, lookupBuildings, type FetchLike } from "@domusvox/core";
+import { createOsmSource } from "@domusvox/osm";
+import { describe, expect, it } from "vitest";
+import {
+  bbox,
+  createSachsenSource,
+  getFeatureUrl,
+  parseBuildings,
+  parseParcels,
+} from "./sachsen.ts";
+
+// Synthetic GML in the shape of a GeoSN ALKIS answer, around a fictional town hall.
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture path in the repo
+const gml = readFileSync(new URL("fixtures/alkis-town-hall.xml", import.meta.url), "utf8");
+const townHall = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
+
+function fakeFetch(answer: (url: string) => { status?: number; body: string }) {
+  const urls: string[] = [];
+  const fetch: FetchLike = (url) => {
+    urls.push(url);
+    const { status = 200, body } = answer(url);
+    return Promise.resolve({
+      ok: status < 400,
+      status,
+      text: () => Promise.resolve(body),
+      json: () => Promise.resolve(JSON.parse(body) as unknown),
+    });
+  };
+  return { fetch, urls };
+}
+
+describe("Saxony source", () => {
+  it("reads official building outlines and floors", () => {
+    const buildings = parseBuildings(gml);
+    expect(buildings.map((b) => b.id)).toEqual([
+      "sachsen:DESNALK0000TEST1",
+      "sachsen:DESNALK0000TEST2",
+    ]);
+    expect(buildings[0]?.levels).toBe(5);
+    // The outer ring only, without the courtyard and without the closing point.
+    expect(buildings[0]?.outline).toHaveLength(4);
+    expect(buildings[0]?.outline[0]).toEqual({ lat: 51.04692, lon: 13.74178 });
+    expect(buildings[1]?.levels).toBeUndefined();
+  });
+
+  it("reads parcels", () => {
+    expect(parseParcels(gml)).toHaveLength(1);
+  });
+
+  it("asks only for a small box around the position, in lat/lon order", () => {
+    const box = bbox(townHall, 60).split(",");
+    expect(Number(box[0])).toBeLessThan(townHall.lat);
+    expect(Number(box[2])).toBeGreaterThan(townHall.lat);
+    expect(Number(box[2]) - Number(box[0])).toBeCloseTo(120 / 111_320, 6);
+    const url = new URL(getFeatureUrl("https://wfs.example/wfs", "ave:Flurstueck", townHall, 10));
+    expect(url.searchParams.get("TYPENAMES")).toBe("ave:Flurstueck");
+    expect(url.searchParams.get("SRSNAME")).toBe("urn:ogc:def:crs:EPSG::4258");
+  });
+
+  it("refuses WFS errors", () => {
+    expect(() =>
+      parseBuildings(
+        "<ows:ExceptionReport><ows:ExceptionText>bad bbox</ows:ExceptionText></ows:ExceptionReport>",
+      ),
+    ).toThrow(/bad bbox/);
+    expect(() => parseBuildings("<html>maintenance</html>")).toThrow(/feature collection/);
+  });
+
+  it("finds the parcel of the address", async () => {
+    const { fetch } = fakeFetch(() => ({ body: gml }));
+    const parcel = await createSachsenSource({ gapMs: 0 }).parcel?.(townHall, { fetch });
+    expect(parcel).toHaveLength(4);
+  });
+
+  it("refines OpenStreetMap in Saxony and is not asked elsewhere", async () => {
+    const overpass = JSON.stringify({
+      elements: [
+        {
+          type: "way",
+          id: 1,
+          tags: { building: "yes", "addr:housenumber": "1", "roof:shape": "hipped" },
+          geometry: [
+            { lat: 51.0469, lon: 13.7418 },
+            { lat: 51.0469, lon: 13.743 },
+            { lat: 51.0463, lon: 13.743 },
+            { lat: 51.0463, lon: 13.7418 },
+          ],
+        },
+      ],
+    });
+    const { fetch, urls } = fakeFetch((url) => ({
+      body: url.includes("geodienste") ? gml : overpass,
+    }));
+    const sources = [createOsmSource({ gapMs: 0 }), createSachsenSource({ gapMs: 0 })];
+    const match = { id: "m", label: "", location: townHall, country: "DE" };
+
+    const inSaxony = await lookupBuildings({ ...match, region: "DE-SN" }, sources, { fetch });
+    expect(inSaxony.used).toEqual(["sachsen", "osm"]);
+    const best = inSaxony.buildings[0]?.candidate;
+    expect(best).toMatchObject({
+      id: "sachsen:DESNALK0000TEST1",
+      label: "1",
+      levels: 5,
+      roof: "hipped",
+    });
+    expect(best?.variants?.map((v) => v.id)).toEqual(["sachsen:DESNALK0000TEST1", "osm:way/1"]);
+    const site = candidateToSite(best ?? parseBuildings(gml)[0]!);
+    expect(site.sources.map((s) => s.source)).toEqual(["GeoSN", "OpenStreetMap"]);
+
+    urls.length = 0;
+    const inBavaria = await lookupBuildings({ ...match, region: "DE-BY" }, sources, { fetch });
+    expect(inBavaria.used).toEqual(["osm"]);
+    expect(urls.some((u) => u.includes("geodienste"))).toBe(false);
+  });
+
+  it("lets OpenStreetMap answer when the state service is down", async () => {
+    const { fetch } = fakeFetch((url) =>
+      url.includes("geodienste")
+        ? { status: 503, body: "" }
+        : { body: JSON.stringify({ elements: [] }) },
+    );
+    const lookup = await lookupBuildings(
+      { id: "m", label: "", location: townHall, country: "DE", region: "DE-SN" },
+      [createOsmSource({ gapMs: 0 }), createSachsenSource({ gapMs: 0 })],
+      { fetch },
+    );
+    expect(lookup.used).toEqual(["osm"]);
+    expect(lookup.failed[0]).toMatchObject({ source: "sachsen", error: { code: "unavailable" } });
+  });
+});

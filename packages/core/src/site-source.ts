@@ -46,6 +46,8 @@ export interface BuildingCandidate {
   readonly attribution: Attribution;
   /** Further sources that added details to this building. */
   readonly also?: readonly Attribution[];
+  /** Every source's own version of this building, to compare them (#59). */
+  readonly variants?: readonly BuildingCandidate[];
 }
 
 /** The part of fetch that sources use, so the core needs no browser types. */
@@ -57,7 +59,12 @@ export type FetchLike = (
     readonly body?: string;
     readonly signal?: unknown;
   },
-) => Promise<{ readonly ok: boolean; readonly status: number; json(): Promise<unknown> }>;
+) => Promise<{
+  readonly ok: boolean;
+  readonly status: number;
+  json(): Promise<unknown>;
+  text(): Promise<string>;
+}>;
 
 export interface SourceOptions {
   /** fetch to use; tests pass a fake one. Defaults to the global fetch. */
@@ -129,16 +136,48 @@ const lastRequest = new Map<string, number>();
 // The core has no browser or Node.js types; both provide these.
 declare const setTimeout: (callback: () => void, ms: number) => unknown;
 
-/**
- * Sends one request and reads JSON, waiting so that requests to the same
- * host keep the given gap (public services ask for at most one per second).
- */
+type RequestOptions = SourceOptions & { readonly gapMs?: number; readonly now?: () => number };
+
+/** Sends one request and reads the answer as JSON (see requestText). */
 export async function requestJson(
   source: string,
   url: string,
   init: Parameters<FetchLike>[1],
-  options: SourceOptions & { readonly gapMs?: number; readonly now?: () => number } = {},
+  options: RequestOptions = {},
 ): Promise<unknown> {
+  const response = await send(source, url, init, options);
+  try {
+    return await response.json();
+  } catch {
+    throw new SiteSourceError("bad-response", source, "not JSON");
+  }
+}
+
+/** Sends one request and reads the answer as text, e.g. GML from a WFS. */
+export async function requestText(
+  source: string,
+  url: string,
+  init: Parameters<FetchLike>[1],
+  options: RequestOptions = {},
+): Promise<string> {
+  const response = await send(source, url, init, options);
+  try {
+    return await response.text();
+  } catch {
+    throw new SiteSourceError("bad-response", source, "unreadable answer");
+  }
+}
+
+/**
+ * Sends one request, waiting so that requests to the same
+ * host keep the given gap (public services ask for at most one per second).
+ */
+async function send(
+  source: string,
+  url: string,
+  init: Parameters<FetchLike>[1],
+  options: RequestOptions,
+): Promise<Awaited<ReturnType<FetchLike>>> {
   const doFetch = options.fetch ?? (globalThis as unknown as { fetch?: FetchLike }).fetch;
   if (!doFetch) throw new SiteSourceError("network", source, "no fetch available");
   const host = /^[a-z]+:\/\/([^/?#]+)/i.exec(url)?.[1] ?? url;
@@ -161,11 +200,7 @@ export async function requestJson(
   if (!response.ok) {
     throw new SiteSourceError("unavailable", source, `HTTP ${String(response.status)}`);
   }
-  try {
-    return await response.json();
-  } catch {
-    throw new SiteSourceError("bad-response", source, "not JSON");
-  }
+  return response;
 }
 
 /** The middle of an outline (average of its corners), enough to tell buildings apart. */
@@ -215,6 +250,7 @@ export function mergeCandidates(
         outline: existing.outline,
         attribution: existing.attribution,
         also: [...(existing.also ?? []), candidate.attribution],
+        variants: [...(existing.variants ?? [existing]), candidate],
         ...(label !== undefined ? { label } : {}),
         ...(height !== undefined ? { height } : {}),
         ...(levels !== undefined ? { levels } : {}),
