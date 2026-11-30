@@ -9,6 +9,7 @@
 import {
   distanceToPolygon,
   openRing,
+  pointInPolygon,
   roomOutline,
   roomsOnFloor,
   wallsOnFloor,
@@ -19,7 +20,7 @@ import {
   type Room,
   type Wall,
 } from "@domusvox/core";
-import { lineIntersection, mm, toSegment } from "./geometry.ts";
+import { lineIntersection, mm } from "./geometry.ts";
 
 /** Usual thickness of an outside wall, used when the scan has none. */
 const OUTER_THICKNESS = 0.36;
@@ -31,6 +32,10 @@ const PARALLEL = Math.sin((8 * Math.PI) / 180);
 const MIN_GAP = 0.4;
 /** A new wall piece belongs to a room this close to it (metres). */
 const ROOM_REACH = 1;
+/** Walls shorter than this are not moved on their own (metres). */
+const MIN_PIECE = 0.1;
+/** Wall ends this close are joined at a corner (metres). */
+const JOIN = 0.6;
 
 export interface OuterWallChanges {
   /** Outside walls moved onto the outline. */
@@ -87,7 +92,7 @@ interface Piece {
 /** The pieces of a wall along the outline sides it runs next to, covering the whole wall. */
 function piecesOf(wall: Wall, sides: readonly Side[], thickness: number): Piece[] {
   const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
-  if (length < 0.3) return [];
+  if (length < MIN_PIECE) return [];
   const w = scale(sub(wall.end, wall.start), 1 / length);
   const found: Piece[] = [];
   sides.forEach((side, index) => {
@@ -148,24 +153,63 @@ const at = (wall: Wall, s: number): Point => {
 
 const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < 0.02;
 
+/** A wall that moves, and how its stretches move. */
+interface Entry {
+  readonly wall: Wall;
+  readonly pieces: Piece[];
+}
+
+/** Distance of a point from the infinite line of a wall, and where along the wall it lies. */
+function fromLine(p: Point, wall: Wall): { distance: number; along: number; length: number } {
+  const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y) || 1;
+  const w = scale(sub(wall.end, wall.start), 1 / length);
+  const d = sub(p, wall.start);
+  return { distance: Math.abs(cross(w, d)), along: dot(d, w), length };
+}
+
+/**
+ * True if the segment p-q lies on a wall: parallel, within half the wall's
+ * thickness of its centre line (room outlines may follow the wall's face),
+ * and overlapping it. Scanned walls often stop short of the room's corners.
+ */
+function onLine(p: Point, q: Point, wall: Wall): boolean {
+  const reach = Math.max(0.06, (wall.thickness ?? 0) / 2 + 0.03);
+  const hp = fromLine(p, wall);
+  const hq = fromLine(q, wall);
+  if (hp.distance > reach || hq.distance > reach) return false;
+  const lo = Math.min(hp.along, hq.along);
+  const hi = Math.max(hp.along, hq.along);
+  return Math.min(hi, hp.length) - Math.max(lo, 0) > 0.05;
+}
+
+/** A stand-in wall along a segment, to work out how a room edge or window without a wall moves. */
+const pseudo = (start: Point, end: Point, floorId: string): Wall => ({
+  id: "",
+  floorId,
+  roomIds: [],
+  start,
+  end,
+  thickness: OUTER_THICKNESS,
+});
+
 /** Moves an edge of a room outline that lies on a wall: its points and the steps along it. */
-function moveOutline(room: Room, moved: ReadonlyMap<string, { wall: Wall; pieces: Piece[] }>) {
+function moveOutline(
+  room: Room,
+  moved: ReadonlyMap<string, Entry>,
+  own: (p: Point, q: Point) => Entry | undefined,
+) {
   const points = [...openRing(roomOutline(room))];
   if (points.length < 3) return room;
-  // For each edge: the wall it lies on, if that wall moves.
+  // For each edge: the wall it lies on, if that wall moves, else the outline sides it runs along.
   const onWall = points.map((p, i) => {
     const q = points[(i + 1) % points.length] ?? p;
+    if (Math.hypot(q.x - p.x, q.y - p.y) <= 0.05) return undefined;
     for (const entry of moved.values()) {
-      const { wall } = entry;
-      const hp = toSegment(p, wall.start, wall.end);
-      const hq = toSegment(q, wall.start, wall.end);
-      const line = (h: { distance: number }) => h.distance < 0.06;
-      // Both ends on the wall's line (allowing a little beyond its ends).
-      if (line(hp) && line(hq) && Math.hypot(q.x - p.x, q.y - p.y) > 0.05) return entry;
+      if (onLine(p, q, entry.wall)) return entry;
     }
-    return undefined;
+    return own(p, q);
   });
-  const shiftAt = (entry: { wall: Wall; pieces: Piece[] }, p: Point): Point => {
+  const shiftAt = (entry: Entry, p: Point): Point => {
     const length = Math.hypot(
       entry.wall.end.x - entry.wall.start.x,
       entry.wall.end.y - entry.wall.start.y,
@@ -260,13 +304,14 @@ export function alignOuterWalls(
     return id;
   };
 
-  const moved = new Map<string, { wall: Wall; pieces: Piece[] }>();
+  const moved = new Map<string, Entry>();
   const newWalls = new Map<string, Wall[]>();
   // Which stretches of each outline side have a wall now, in the side's own coordinate.
   const covered = sides.map(() => [] as [number, number][]);
   let steps = 0;
   let largest = 0;
-  for (const wall of wallsOnFloor(house, floorId)) {
+  const floorWalls = wallsOnFloor(house, floorId);
+  for (const wall of floorWalls) {
     const thickness =
       (wall.thickness ?? 0) >= 0.2 ? (wall.thickness ?? OUTER_THICKNESS) : OUTER_THICKNESS;
     const pieces = piecesOf(wall, sides, thickness);
@@ -302,29 +347,132 @@ export function alignOuterWalls(
     }
   }
 
-  // Windows and doors move with the piece of wall they sit in.
+  // Close the corners: two outside walls that came near each other meet where their lines cross.
+  const ends = [...moved.values()].flatMap(({ wall, pieces }) => {
+    const parts = newWalls.get(wall.id) ?? [];
+    const first = parts[0];
+    const last = parts[pieces.length - 1];
+    return first && last
+      ? [
+          { wall: wall.id, part: first, key: "start" as const },
+          { wall: wall.id, part: last, key: "end" as const },
+        ]
+      : [];
+  });
+  const joined = new Set<(typeof ends)[number]>();
+  const pairs = ends
+    .flatMap((e, i) =>
+      ends.slice(i + 1).map((f) => ({
+        e,
+        f,
+        gap: Math.hypot(e.part[e.key].x - f.part[f.key].x, e.part[e.key].y - f.part[f.key].y),
+      })),
+    )
+    .filter((x) => x.e.wall !== x.f.wall && x.gap < JOIN)
+    .sort((x, y) => x.gap - y.gap);
+  for (const { e, f } of pairs) {
+    if (joined.has(e) || joined.has(f)) continue;
+    const d1 = sub(e.part.end, e.part.start);
+    const d2 = sub(f.part.end, f.part.start);
+    const sin = Math.abs(cross(d1, d2)) / (Math.hypot(d1.x, d1.y) * Math.hypot(d2.x, d2.y) || 1);
+    if (sin < PARALLEL) continue;
+    const x = lineIntersection(e.part.start, e.part.end, f.part.start, f.part.end);
+    if (!x) continue;
+    const pe = e.part[e.key];
+    const pf = f.part[f.key];
+    if (Math.hypot(x.x - pe.x, x.y - pe.y) > JOIN || Math.hypot(x.x - pf.x, x.y - pf.y) > JOIN) {
+      continue;
+    }
+    const corner = round(x);
+    replacePart(e.wall, e.part, { ...e.part, [e.key]: corner });
+    replacePart(f.wall, f.part, { ...f.part, [f.key]: corner });
+    joined.add(e).add(f);
+  }
+  function replacePart(wallId: string, part: Wall, next: Wall) {
+    const parts = newWalls.get(wallId);
+    if (!parts) return;
+    const index = parts.indexOf(part);
+    if (index >= 0) parts[index] = next;
+    for (const end of ends) if (end.part === part) end.part = next;
+  }
+
+  // Inside walls that met a moved outside wall follow it, so no gap opens at the junction.
+  const kept = floorWalls.filter((w) => !moved.has(w.id));
+  const reached = new Map<string, Wall>();
+  for (const wall of kept) {
+    let next = wall;
+    for (const key of ["start", "end"] as const) {
+      const p = wall[key];
+      for (const { wall: outer, pieces } of moved.values()) {
+        const hit = fromLine(p, outer);
+        const reach = Math.max(0.06, (outer.thickness ?? 0) / 2 + 0.03);
+        if (hit.distance > reach || hit.along < -0.05 || hit.along > hit.length + 0.05) continue;
+        const piece =
+          pieces.find((x) => hit.along >= x.from - 1e-6 && hit.along <= x.to + 1e-6) ?? pieces[0];
+        if (!piece || piece.size < 0.005) break;
+        const x = lineIntersection(
+          wall.start,
+          wall.end,
+          add(outer.start, piece.shift),
+          add(outer.end, piece.shift),
+        );
+        if (x) next = { ...next, [key]: round(x) };
+        break;
+      }
+    }
+    if (next !== wall) reached.set(wall.id, next);
+  }
+
+  // A room edge on a moved wall moves with it; an edge along the outline without a wall moves onto it too.
+  const ids = new Set(rooms.map((r) => r.id));
+  const alongOutline = (room: Room) => (p: Point, q: Point) => {
+    const wall = pseudo(p, q, floorId);
+    const pieces = piecesOf(wall, sides, OUTER_THICKNESS);
+    const mid = scale(add(p, q), 0.5);
+    // Not when another room lies between this edge and the outline.
+    const between = pieces.some((piece) => {
+      if (piece.size < 0.02) return false;
+      const probe = add(mid, scale(piece.shift, Math.min(1, 0.1 / piece.size)));
+      return rooms.some((r) => r.id !== room.id && pointInPolygon(probe, roomOutline(r)));
+    });
+    return pieces.length > 0 && !between ? { wall, pieces } : undefined;
+  };
+  const movedRooms = house.apartment.rooms.map((r) =>
+    ids.has(r.id) ? moveOutline(r, moved, alongOutline(r)) : r,
+  );
+
+  // Windows and doors move with their wall, found by its id or where they lie;
+  // one without a wall moves onto the outline like the wall it sits in would.
   let openingsMoved = 0;
-  const openings = (house.apartment.openings ?? []).map((o): Opening => {
-    const entry = o.wallId ? moved.get(o.wallId) : undefined;
-    if (!entry || o.floorId !== floorId) return o;
-    const { wall, pieces } = entry;
+  const shiftOf = (o: Opening): Point | undefined => {
     const centre = scale(add(o.start, o.end), 0.5);
-    const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
-    const s = dot(sub(centre, wall.start), scale(sub(wall.end, wall.start), 1 / length));
-    const index = Math.max(
-      0,
-      pieces.findIndex((p) => s >= p.from && s <= p.to),
-    );
-    const piece = pieces[index];
-    if (!piece || piece.size < 0.005) return o;
+    const byId = o.wallId ? moved.get(o.wallId) : undefined;
+    const entry =
+      (byId && onLine(o.start, o.end, byId.wall) ? byId : undefined) ??
+      [...moved.values()].find((m) => onLine(o.start, o.end, m.wall));
+    if (entry) {
+      const hit = fromLine(centre, entry.wall);
+      const piece =
+        entry.pieces.find((x) => hit.along >= x.from - 1e-6 && hit.along <= x.to + 1e-6) ??
+        (hit.along < 0 ? entry.pieces[0] : entry.pieces.at(-1));
+      return piece?.shift;
+    }
+    const own = piecesOf(pseudo(o.start, o.end, floorId), sides, OUTER_THICKNESS);
+    const hit = own.find((x) => {
+      const s = dot(
+        sub(centre, o.start),
+        scale(sub(o.end, o.start), 1 / (Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y) || 1)),
+      );
+      return s >= x.from - 1e-6 && s <= x.to + 1e-6;
+    });
+    return (hit ?? own[0])?.shift;
+  };
+  const shifted = (house.apartment.openings ?? []).map((o): Opening => {
+    if (o.floorId !== floorId) return o;
+    const shift = shiftOf(o);
+    if (!shift || Math.hypot(shift.x, shift.y) < 0.005) return o;
     openingsMoved++;
-    const parts = newWalls.get(wall.id);
-    return {
-      ...o,
-      wallId: parts?.[index]?.id ?? wall.id,
-      start: round(add(o.start, piece.shift)),
-      end: round(add(o.end, piece.shift)),
-    };
+    return { ...o, start: round(add(o.start, shift)), end: round(add(o.end, shift)) };
   });
 
   // Pieces of outside wall the scan missed, next to a room of this floor.
@@ -361,7 +509,7 @@ export function alignOuterWalls(
         .sort((p, q) => p.gap - q.gap)[0];
       // Only where a room of this home lies next to it, not along a neighbour's flat.
       if (!nearest || nearest.gap > ROOM_REACH) continue;
-      const height = Math.max(0, ...wallsOnFloor(house, floorId).map((w) => w.height ?? 0));
+      const height = Math.max(0, ...floorWalls.map((w) => w.height ?? 0));
       added.push({
         id: freshId(`outer-wall-${k + 1}`),
         floorId,
@@ -375,20 +523,35 @@ export function alignOuterWalls(
     }
   });
 
-  if (moved.size === 0 && added.length === 0) return { house, changes: none };
-  const ids = new Set(rooms.map((r) => r.id));
+  if (moved.size === 0 && added.length === 0 && openingsMoved === 0) {
+    return { house, changes: none };
+  }
+  const walls = dropDoubles(floorId, [
+    ...(house.apartment.walls ?? []).flatMap((w) => newWalls.get(w.id) ?? [reached.get(w.id) ?? w]),
+    ...added,
+  ]);
+  // Every window and door sits in the wall now under it.
+  const openings = shifted.map((o): Opening => {
+    if (o.floorId !== floorId) return o;
+    const centre = scale(add(o.start, o.end), 0.5);
+    const under = walls.find(
+      (w) =>
+        w.floorId === floorId &&
+        (() => {
+          const hit = fromLine(centre, w);
+          return hit.distance < 0.05 && hit.along > -0.05 && hit.along < hit.length + 0.05;
+        })(),
+    );
+    if (under) return { ...o, wallId: under.id };
+    if (o.wallId && walls.some((w) => w.id === o.wallId)) return o;
+    const rest = { ...o };
+    delete rest.wallId;
+    return rest;
+  });
   return {
     house: {
       ...house,
-      apartment: {
-        ...house.apartment,
-        rooms: house.apartment.rooms.map((r) => (ids.has(r.id) ? moveOutline(r, moved) : r)),
-        walls: [
-          ...(house.apartment.walls ?? []).flatMap((w) => newWalls.get(w.id) ?? [w]),
-          ...added,
-        ],
-        openings,
-      },
+      apartment: { ...house.apartment, rooms: movedRooms, walls, openings },
     },
     changes: {
       moved: moved.size,
@@ -399,6 +562,32 @@ export function alignOuterWalls(
       addedLength: Math.round(addedLength * 100) / 100,
     },
   };
+}
+
+/** Removes a wall that lies on a longer one of the same floor (a scan that saw one wall twice). */
+function dropDoubles(floorId: string, walls: readonly Wall[]): Wall[] {
+  const length = (w: Wall) => Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y);
+  const inside = (a: Wall, b: Wall) => {
+    const hs = fromLine(a.start, b);
+    const he = fromLine(a.end, b);
+    return (
+      a.floorId === floorId &&
+      b.floorId === floorId &&
+      hs.distance < 0.05 &&
+      he.distance < 0.05 &&
+      Math.min(hs.along, he.along) > -0.05 &&
+      Math.max(hs.along, he.along) < hs.length + 0.05
+    );
+  };
+  return walls.filter(
+    (a, i) =>
+      !walls.some(
+        (b, j) =>
+          j !== i &&
+          inside(a, b) &&
+          (length(b) > length(a) + 1e-6 || (length(b) >= length(a) - 1e-6 && j < i)),
+      ),
+  );
 }
 
 const WORDS = {
