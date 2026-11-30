@@ -319,11 +319,12 @@ test.describe("Setup assistant", () => {
     // Continue later: the step survives a reload.
     await page.getByRole("button", { name: "Später weitermachen" }).click();
     await expect(page.getByText(/In diesem Browser gespeichert/)).toBeVisible();
+    // The step and the language picked by hand both survive a reload.
     await page.reload();
-    await expect(page.getByText("Step 2 of 5")).toBeVisible();
+    await expect(page.getByText("Schritt 2 von 5")).toBeVisible();
 
-    await page.getByRole("button", { name: "Back" }).click();
-    await expect(page.getByText("Step 1 of 5")).toBeVisible();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await expect(page.getByText("Schritt 1 von 5")).toBeVisible();
   });
 
   test("uses my position, shows the state's buildings first and OpenStreetMap later", async ({

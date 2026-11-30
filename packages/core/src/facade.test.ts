@@ -53,6 +53,23 @@ describe("sides of the house", () => {
     ).toEqual(["E", "N"]);
   });
 
+  it("takes one street side when road areas lie around the house", () => {
+    // Official data give road areas as outlines: the street in front, a path
+    // behind and a lane to the east, all within a few metres more.
+    const area = (x1: number, y1: number, x2: number, y2: number) => [
+      { x: x1, y: y1 },
+      { x: x2, y: y1 },
+      { x: x2, y: y2 },
+      { x: x1, y: y2 },
+      { x: x1, y: y1 },
+    ];
+    const sides = describeFacades(house, {
+      roads: [area(-30, -14, 40, -5), area(-30, 17, 40, 19), area(18, -30, 21, 40)],
+    });
+    expect(sides.filter((s) => s.kind === "street").map((s) => s.facing)).toEqual(["N"]);
+    expect(sides.find((s) => s.facing === "S")?.streetDistance).toBe(7);
+  });
+
   it("knows nothing about streets without roads", () => {
     expect(describeFacades(house).every((s) => s.kind === "other")).toBe(true);
   });

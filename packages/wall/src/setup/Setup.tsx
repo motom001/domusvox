@@ -1,3 +1,4 @@
+import { pickLanguage } from "../settings.ts";
 import {
   SiteSourceError,
   boundingRect,
@@ -157,7 +158,9 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
           ]),
         ),
         roads: lookup.roads,
-        ...(keep ? {} : { chosenId: best?.candidate.id, levels: levels ?? 1 }),
+        ...(keep
+          ? {}
+          : { chosenId: best?.candidate.id, levels: levels ?? 1, streetSides: undefined }),
       };
     });
   }
@@ -262,6 +265,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
           lang={otherLanguage}
           onClick={() => {
             setLanguage(otherLanguage);
+            pickLanguage(otherLanguage);
           }}
         >
           {languageName(otherLanguage)}
@@ -724,7 +728,12 @@ function HouseStep({
             if (!building) return;
             const levels = candidateToSite(building.candidate).levels;
             const plot = without(state.plot ?? {}, building.candidate.id);
-            onChange({ chosenId: building.candidate.id, levels: levels ?? 1, plot });
+            onChange({
+              chosenId: building.candidate.id,
+              levels: levels ?? 1,
+              plot,
+              streetSides: undefined,
+            });
           }}
         />
       </div>
@@ -785,7 +794,14 @@ function HouseStep({
             />
             <span>{t("setup.basement")}</span>
           </label>
-          <Sides t={t} language={language} facades={site.facades ?? []} />
+          <Sides
+            t={t}
+            language={language}
+            facades={site.facades ?? []}
+            onStreet={(indices) => {
+              onChange({ streetSides: indices });
+            }}
+          />
           <p class="setup__sources">
             {t("setup.sources", { sources: formatList(language, sources) })}
           </p>
@@ -903,9 +919,21 @@ function Numbered({ n, text }: { n: number; text: string }) {
 
 /** The house as chosen on the map, or as described from scratch (#78). */
 function chosenSite(state: SetupState): Site | undefined {
-  if (state.scratch) return siteFromScratch({ ...state.scratch, levels: state.levels ?? 1 });
   const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
-  return chosen ? candidateToSite(chosen.candidate, surroundings(state)) : undefined;
+  const site = state.scratch
+    ? siteFromScratch({ ...state.scratch, levels: state.levels ?? 1 })
+    : chosen
+      ? candidateToSite(chosen.candidate, surroundings(state))
+      : undefined;
+  const streets = state.streetSides;
+  if (!site?.facades || !streets) return site;
+  // The person knows best which side faces the street.
+  return {
+    ...site,
+    facades: site.facades.map((f) =>
+      f.kind === "shared" ? f : { ...f, kind: streets.includes(f.index) ? "street" : "other" },
+    ),
+  };
 }
 
 /** What is around the chosen building: the other buildings and the roads (#61). */
@@ -926,13 +954,19 @@ function Sides({
   t,
   language,
   facades,
+  onStreet,
 }: {
   t: Translate;
   language: Language;
   facades: readonly SiteFacade[];
+  /** The person corrects which sides face the street. */
+  onStreet: (indices: number[]) => void;
 }) {
   const shown = facades.filter((f) => f.length >= 2);
   if (shown.length === 0) return null;
+  const direction = (f: SiteFacade) => t(`compass.${f.facing}` as MessageKey);
+  const open = shown.filter((f) => f.kind !== "shared");
+  const streets = open.filter((f) => f.kind === "street");
   return (
     <>
       <h4 class="setup__subheading">{t("setup.sidesHeading")}</h4>
@@ -952,6 +986,29 @@ function Sides({
           </li>
         ))}
       </ul>
+      {open.length > 0 && (
+        <ChoiceList
+          label={t("setup.streetQuestion")}
+          name="setup-street"
+          multiple
+          summary={
+            streets.length === 0
+              ? t("setup.streetNone")
+              : formatList(language, streets.map(direction))
+          }
+          choices={open.map((f) => ({
+            value: String(f.index),
+            label: t("setup.side", {
+              direction: direction(f),
+              length: f.length.toLocaleString(language, { maximumFractionDigits: 1 }),
+            }),
+          }))}
+          selected={streets.map((f) => String(f.index))}
+          onChange={(values) => {
+            onStreet(values.map(Number));
+          }}
+        />
+      )}
     </>
   );
 }

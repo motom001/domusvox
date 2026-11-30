@@ -99,6 +99,24 @@ test.describe("Hallway View in German", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("follows the browser's languages until a language is picked, on every page", async ({
+    page,
+  }) => {
+    // An older version saved the detected language as if it had been picked.
+    await page.goto(STILL);
+    await page.evaluate(() => {
+      localStorage.setItem("domusvox.wall.settings", JSON.stringify({ language: "en" }));
+    });
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: "Flurblick" })).toBeVisible();
+    await page.goto("./setup.html");
+    await expect(page.getByRole("heading", { level: 1, name: "Zuhause einrichten" })).toBeVisible();
+    // A language picked by hand wins, also on the other pages.
+    await page.getByRole("button", { name: "English" }).click();
+    await page.goto(STILL);
+    await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
+  });
+
   test("switches to English and remembers it", async ({ page }) => {
     await page.goto(STILL);
     await page.getByRole("button", { name: "English" }).click();

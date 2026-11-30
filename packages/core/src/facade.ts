@@ -151,6 +151,9 @@ function roadInFront(
 /** Roads further away than this do not make a side the street side. */
 const STREET_RANGE = 50;
 
+/** A second side is a street side too (a corner house) only if its road is at most this much further. */
+const CORNER_MARGIN = 3;
+
 /** Walls up to this long that only step the wall back or forth belong to the side around them. */
 const STEP = 2.5;
 
@@ -185,8 +188,8 @@ function houseAxis(walls: readonly { length: number; normal: Point }[]): number 
  * face of the house along its own axes, so small steps and short jogs in a wall
  * stay part of that side, and a house that stands at an angle still has four
  * sides. A side is "shared" if at least half of it lies against a neighbouring
- * building, "street" if it faces the nearest road (corner houses can have two
- * street sides), otherwise "other".
+ * building, "street" if it is the side nearest to a road (a corner house can have
+ * a second one next to it, never one opposite), otherwise "other".
  */
 export function describeFacades(
   outline: readonly Point[],
@@ -267,20 +270,29 @@ export function describeFacades(
       facing: compassOf(bearing),
       shared: isShared,
       street,
+      normal,
     };
   });
   sides.sort((p, q) => p.index - q.index);
 
-  const distances = sides
-    .map((w) => w.street)
-    .filter((d): d is number => d !== undefined && d <= STREET_RANGE);
-  const nearest = distances.length > 0 ? Math.min(...distances) : undefined;
+  // The street side is the side nearest to a road. A corner house can have a
+  // second one next to it, if that road is about as near; the back of the
+  // house never counts, even with a lane or path behind it.
+  const byDistance = sides
+    .filter((w) => w.street !== undefined && w.street <= STREET_RANGE)
+    .sort((p, q) => (p.street ?? 0) - (q.street ?? 0));
+  const [front, second] = byDistance;
+  const streetSides = new Set(front ? [front] : []);
+  if (
+    front?.street !== undefined &&
+    second?.street !== undefined &&
+    second.street <= front.street + CORNER_MARGIN &&
+    dot(front.normal, second.normal) > -0.5
+  ) {
+    streetSides.add(second);
+  }
   return sides.map((w) => {
-    const isStreet =
-      nearest !== undefined &&
-      w.street !== undefined &&
-      w.street <= STREET_RANGE &&
-      w.street <= Math.max(nearest + 3, 15);
+    const isStreet = streetSides.has(w);
     return {
       index: w.index,
       ...(w.edges > 1 ? { edges: w.edges } : {}),

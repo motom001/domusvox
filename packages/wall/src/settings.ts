@@ -9,6 +9,33 @@ export interface Settings {
 }
 
 const STORAGE_KEY = "domusvox.wall.settings";
+/** The language someone picked with the language buttons; without it, the browser decides. */
+const LANGUAGE_KEY = "domusvox.language";
+
+/**
+ * The language to show: the one picked with the language buttons on any
+ * page, otherwise the first of the browser's languages that DomusVox speaks,
+ * otherwise English.
+ */
+export function chosenLanguage(): Language {
+  try {
+    const picked = localStorage.getItem(LANGUAGE_KEY);
+    if (isLanguage(picked)) return picked;
+  } catch {
+    // Storage blocked: the browser's languages decide.
+  }
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- older wall tablets lack navigator.languages
+  return detectLanguage(navigator.languages ?? [navigator.language]);
+}
+
+/** Remembers a language picked by hand; it then wins over the browser's languages on every page. */
+export function pickLanguage(language: Language): void {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch {
+    // Private mode or storage blocked: the pick lasts for this visit only.
+  }
+}
 
 /** Settings live only on this device; nothing is sent anywhere. */
 // Older wall tablets may lack navigator.languages or matchMedia, although the
@@ -16,7 +43,7 @@ const STORAGE_KEY = "domusvox.wall.settings";
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 export function loadSettings(): Settings {
   const fallback: Settings = {
-    language: detectLanguage(navigator.languages ?? [navigator.language]),
+    language: chosenLanguage(),
     largeText: false,
     highContrast: window.matchMedia?.("(prefers-contrast: more)").matches ?? false,
   };
@@ -25,7 +52,9 @@ export function loadSettings(): Settings {
     if (typeof stored !== "object" || stored === null) return fallback;
     const s = stored as Record<string, unknown>;
     return {
-      language: isLanguage(s.language) ? s.language : fallback.language,
+      // An older version stored the language with the other settings even when
+      // nobody picked it; it no longer counts, so the browser's languages decide.
+      language: fallback.language,
       largeText: typeof s.largeText === "boolean" ? s.largeText : fallback.largeText,
       highContrast: typeof s.highContrast === "boolean" ? s.highContrast : fallback.highContrast,
     };
@@ -36,7 +65,9 @@ export function loadSettings(): Settings {
 
 export function saveSettings(settings: Settings): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    // The language is kept apart, and only when picked by hand (see pickLanguage).
+    const { largeText, highContrast } = settings;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ largeText, highContrast }));
   } catch {
     // Private mode or storage blocked: settings then last for this visit only.
   }
