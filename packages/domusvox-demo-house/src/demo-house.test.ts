@@ -1,6 +1,6 @@
 import { summarize } from "@domusvox/core";
 import { describe, expect, it, vi } from "vitest";
-import { createDemoHouse, DemoIntegration } from "./index.ts";
+import { createDemoHouse, DEMO_DAY, DemoIntegration, playDemoDay } from "./index.ts";
 
 describe("demo house", () => {
   it("is a valid house with two floors and a state for every device", () => {
@@ -77,5 +77,48 @@ describe("demo house", () => {
     await expect(
       integration.execute({ deviceId: "kitchen-light", action: "set_position", position: 0 }),
     ).rejects.toThrow(/cannot be moved/);
+  });
+});
+
+describe("demo day", () => {
+  it("only uses devices of the demo house, with fitting states", () => {
+    const house = createDemoHouse();
+    const states = new DemoIntegration(house).states();
+    for (const event of DEMO_DAY) {
+      expect(states.get(event.deviceId)?.kind, event.deviceId).toBe(event.state.kind);
+    }
+  });
+
+  it("ends where it started, so the loop never drifts", () => {
+    const house = createDemoHouse();
+    const integration = new DemoIntegration(house, undefined, { shutterStepMs: 0 });
+    const before = new Map(integration.states());
+    vi.useFakeTimers();
+    try {
+      const stop = playDemoDay(integration, { intervalMs: 1000 });
+      vi.advanceTimersByTime(DEMO_DAY.length * 1000);
+      stop();
+      expect(new Map(integration.states())).toEqual(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("changes the house while it plays and stops when asked", () => {
+    const house = createDemoHouse();
+    const integration = new DemoIntegration(house);
+    const listener = vi.fn();
+    integration.subscribe(listener);
+    vi.useFakeTimers();
+    try {
+      const stop = playDemoDay(integration, { intervalMs: 1000 });
+      vi.advanceTimersByTime(1000);
+      expect(integration.states().get("bathroom-window")).toEqual({ kind: "contact", open: true });
+      stop();
+      vi.advanceTimersByTime(5000);
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

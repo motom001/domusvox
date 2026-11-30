@@ -1,0 +1,66 @@
+import type { DeviceState } from "@domusvox/core";
+import type { DemoIntegration } from "./index.ts";
+
+/** One thing that happens in the demo house, as if a person did it. */
+export interface DemoEvent {
+  readonly deviceId: string;
+  readonly state: DeviceState;
+}
+
+/**
+ * A day in the demo house, played in a loop: windows are opened for fresh
+ * air and closed again, lights go on and off, someone comes home. The list
+ * ends where it started, so the house never drifts into a strange state.
+ * Shutters are moved through the integration, so they travel like real ones.
+ */
+export const DEMO_DAY: readonly DemoEvent[] = [
+  { deviceId: "bathroom-window", state: { kind: "contact", open: true } },
+  { deviceId: "study-light", state: { kind: "light", on: true } },
+  { deviceId: "front-door", state: { kind: "contact", open: true } },
+  { deviceId: "front-door", state: { kind: "contact", open: false } },
+  { deviceId: "bedroom-shutter", state: { kind: "cover", position: 100 } },
+  { deviceId: "kitchen-window", state: { kind: "contact", open: false } },
+  { deviceId: "bathroom-window", state: { kind: "contact", open: false } },
+  { deviceId: "hallway-light", state: { kind: "light", on: false } },
+  { deviceId: "childrens-room-window", state: { kind: "contact", open: true } },
+  { deviceId: "study-light", state: { kind: "light", on: false } },
+  { deviceId: "childrens-room-window", state: { kind: "contact", open: false } },
+  { deviceId: "kitchen-window", state: { kind: "contact", open: true } },
+  { deviceId: "hallway-light", state: { kind: "light", on: true } },
+  { deviceId: "bedroom-shutter", state: { kind: "cover", position: 0 } },
+];
+
+export interface ScenarioOptions {
+  /** Time between two events in milliseconds. Default: 15 seconds. */
+  readonly intervalMs?: number;
+  readonly events?: readonly DemoEvent[];
+}
+
+/**
+ * Plays the demo day in a loop so the Hallway View shows a living house.
+ * Devices that no longer exist are skipped. Returns a function that stops it.
+ */
+export function playDemoDay(
+  integration: DemoIntegration,
+  options: ScenarioOptions = {},
+): () => void {
+  const events = options.events ?? DEMO_DAY;
+  let next = 0;
+  const timer = setInterval(() => {
+    const event = events[next % events.length];
+    next += 1;
+    if (!event || !integration.states().has(event.deviceId)) return;
+    if (event.state.kind === "cover") {
+      void integration.execute({
+        deviceId: event.deviceId,
+        action: "set_position",
+        position: event.state.position,
+      });
+    } else {
+      integration.set(event.deviceId, event.state);
+    }
+  }, options.intervalMs ?? 15_000);
+  return () => {
+    clearInterval(timer);
+  };
+}

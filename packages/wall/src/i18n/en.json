@@ -1,7 +1,7 @@
 {
   "app.title": "Hallway View",
   "app.settings": "Display settings",
-  "app.demoNotice": "Demo house with simulated devices. No real home, no real data.",
+  "app.demoNotice": "Demo house with simulated devices that change by themselves. No real home, no real data.",
   "app.source": "Source code",
   "status.heading": "State of the home",
   "status.allGood": "All windows and doors are closed and all lights are off.",

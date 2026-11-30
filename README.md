@@ -15,7 +15,7 @@ npm install
 npm start
 ```
 
-Then open the address shown in the terminal (usually <http://localhost:5173>) on a computer or tablet. The demo house is fictional and its devices are simulated: switch lights by tapping them, change the language, text size and contrast at the top.
+Then open the address shown in the terminal (usually <http://localhost:5173>) on a computer or tablet, or open the [online demo](https://motom001.github.io/domusvox/demo/) without installing anything. The demo house is fictional and lives on its own: windows open and close, lights go on and off. Tap a light or shutter to switch it, and change language, text size and contrast at the top. Add `?demo=still` to the address for a house that only changes when you tap.
 
 ## Repository layout
 

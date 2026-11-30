@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+/** The demo house without its simulated day, so states only change when a test acts. */
+const STILL = "./?demo=still";
+
 /** WCAG 2.2 AA, the minimum from docs/concept/07-guidelines.md. */
 async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -13,7 +16,7 @@ test.describe("Hallway View in English", () => {
   test.use({ locale: "en-GB" });
 
   test("shows the state of the home and passes the accessibility check", async ({ page }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
     const status = page.getByRole("status");
     await expect(status).toContainText("1 window open: Kitchen");
@@ -24,7 +27,7 @@ test.describe("Hallway View in English", () => {
   test("switches a light on the floor plan (A2) and updates the status line (A1)", async ({
     page,
   }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     const light = page.getByRole("button", { name: /Ceiling light, Kitchen/ });
     await expect(light).toHaveAttribute("aria-pressed", "false");
     await light.click();
@@ -37,7 +40,7 @@ test.describe("Hallway View in English", () => {
   test("raises and lowers a shutter with visible feedback within a second (A2)", async ({
     page,
   }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     await page.getByRole("button", { name: "Upper floor" }).click();
     const shutter = page.getByRole("button", { name: /Shutter, Bedroom/ });
     await expect(shutter).toContainText("Down");
@@ -48,7 +51,7 @@ test.describe("Hallway View in English", () => {
   });
 
   test("works with the keyboard alone (Z2)", async ({ page }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     await page.getByRole("button", { name: "List" }).focus();
     await page.keyboard.press("Enter");
     const hallway = page.getByRole("region", { name: "Hallway" });
@@ -60,7 +63,7 @@ test.describe("Hallway View in English", () => {
   });
 
   test("offers every room as a list (Z1) and passes the accessibility check", async ({ page }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     await page.getByRole("button", { name: "List" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Ground floor" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 3 })).toHaveCount(10);
@@ -68,7 +71,7 @@ test.describe("Hallway View in English", () => {
   });
 
   test("large text and high contrast are one tap away (R3)", async ({ page }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     await page.getByRole("button", { name: "Larger text" }).click();
     await page.getByRole("button", { name: "High contrast" }).click();
     await expect(page.locator("html")).toHaveClass(/large-text/);
@@ -77,7 +80,7 @@ test.describe("Hallway View in English", () => {
   });
 
   test("every control is at least 48 px tall", async ({ page }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     for (const button of await page.getByRole("button").all()) {
       const box = await button.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
@@ -89,7 +92,7 @@ test.describe("Hallway View in German", () => {
   test.use({ locale: "de-DE" });
 
   test("speaks German and passes the accessibility check", async ({ page }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
     await expect(page.getByRole("heading", { level: 1, name: "Flurblick" })).toBeVisible();
     await expect(page.getByRole("status")).toContainText("1 Fenster offen: Küche");
@@ -97,10 +100,23 @@ test.describe("Hallway View in German", () => {
   });
 
   test("switches to English and remembers it", async ({ page }) => {
-    await page.goto("./");
+    await page.goto(STILL);
     await page.getByRole("button", { name: "English" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
+  });
+});
+
+test.describe("Demo house", () => {
+  test.use({ locale: "en-GB" });
+
+  test("changes by itself, like a real home (#4)", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("./");
+    const status = page.getByRole("status");
+    await expect(status).not.toContainText("Bathroom");
+    await page.clock.runFor(16_000);
+    await expect(status).toContainText(/windows open: .*Bathroom/);
   });
 });
