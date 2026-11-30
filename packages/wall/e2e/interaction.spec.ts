@@ -88,6 +88,28 @@ test.describe("Same frame on every page (D49)", () => {
     expect(await place("./house-3d.html?demo=still")).toEqual(hallway);
     const workbench = await place("./setup.html");
     expect(await place("./scan-check.html")).toEqual(workbench);
+    expect(await place("./plan-editor.html")).toEqual(workbench);
     expect(workbench).toEqual(hallway);
+  });
+
+  test("the divider moves with the keyboard, folds away and is remembered", async ({ page }) => {
+    await page.goto("./setup.html");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const divider = page.getByRole("separator", { name: "Width of the views" });
+    const views = page.getByRole("navigation", { name: "Views" });
+    const before = (await views.boundingBox())?.width ?? 0;
+    await divider.press("ArrowRight");
+    await divider.press("ArrowRight");
+    await expect(divider).toHaveAttribute("aria-valuenow", "16");
+    expect((await views.boundingBox())?.width ?? 0).toBeGreaterThan(before);
+    await divider.press("Enter");
+    await expect(divider).toHaveAttribute("aria-valuetext", "folded away");
+    await expect(views).toBeHidden();
+    // The same width on the next page.
+    await page.goto("./scan-check.html");
+    await expect(views).toBeHidden();
+    await divider.press("Enter");
+    await expect(divider).toHaveAttribute("aria-valuenow", "16");
+    await expect(views).toBeVisible();
   });
 });

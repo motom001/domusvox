@@ -1,4 +1,4 @@
-import { AppHeader, ViewsNav } from "../components/AppHeader.tsx";
+import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import type { RoomPlanImport, ScanStructure } from "@domusvox/roomplan";
@@ -90,17 +90,11 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace
-        side={
-          <>
-            <header class="scan__header">
-              <h1>{t("scan.title")}</h1>
-            </header>
-            <ViewsNav area="workbench" current="scan" t={t} />
-          </>
-        }
-      >
+      <Workspace area="workbench" current="scan" t={t}>
         <div class="scan">
+          <header class="scan__header">
+            <h1>{t("scan.title")}</h1>
+          </header>
           <UpdateNotice t={t} />
           <p>{t("scan.intro")}</p>
           <p class="scan__privacy">{t("scan.privacy")}</p>

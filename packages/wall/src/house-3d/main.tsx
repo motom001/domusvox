@@ -32,13 +32,15 @@ if (mine) {
   const none: DeviceStates = new Map();
   choices.push({ id: "mine", house: mine, states: () => none, subscribe: () => () => undefined });
 }
-choices.push({
-  id: "demo",
-  house: demoHouse,
-  execute: (command) => demo.execute(command),
-  states: () => demo.states(),
-  subscribe: (listener) => demo.subscribe(listener),
-});
+// Home always shows the own house once there is one (D49); the demo house is for trying out.
+if (!mine)
+  choices.push({
+    id: "demo",
+    house: demoHouse,
+    execute: (command) => demo.execute(command),
+    states: () => demo.states(),
+    subscribe: (listener) => demo.subscribe(listener),
+  });
 
 const root = document.getElementById("app");
 if (root)

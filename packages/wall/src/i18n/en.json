@@ -459,9 +459,6 @@
   "update.available": "A new version of DomusVox is available.",
   "update.availableWall": "A new version of DomusVox is available. The page reloads by itself once nobody has used it for a minute.",
   "update.reload": "Reload",
-  "home.label": "Which house",
-  "home.mine": "My home",
-  "home.demo": "Demo house",
   "setup.rooms.outer": "Align outside walls with the outline",
   "setup.rooms.outerProposal": "Proposal, shown in the drawing above: the outline is taken for the outside, the scan for the inside.",
   "setup.rooms.outerApplied": "Outside walls aligned with the house outline.",
@@ -647,5 +644,12 @@
   "edit.saidOpeningAtEnd": "It is already at the end of the wall.",
   "edit.saidOpeningPlaced": "Size and place set.",
   "edit.saidOpeningTooWide": "That does not fit into the wall.",
-  "edit.saidOpeningDeleted": "Deleted."
+  "edit.saidOpeningDeleted": "Deleted.",
+  "workspace.divider": "Width of the views",
+  "workspace.dividerHint": "Drag to change the width; tap to fold the views away or back",
+  "workspace.folded": "folded away",
+  "workspace.width": "{width} of 28",
+  "welcome.text": "There is no home set up on this device yet. Set up your own home step by step, or look around the demo house first.",
+  "welcome.setUp": "Set up your home",
+  "welcome.tryDemo": "Try the demo house"
 }

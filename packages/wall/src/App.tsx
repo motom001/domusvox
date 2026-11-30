@@ -1,4 +1,4 @@
-import { AppHeader, ViewsNav } from "./components/AppHeader.tsx";
+import { AppHeader } from "./components/AppHeader.tsx";
 import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
 import {
@@ -10,11 +10,12 @@ import {
   type House,
   type Integration,
 } from "@domusvox/core";
+import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
 import { RoomList } from "./components/RoomList.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
-import { createTranslator } from "./i18n/index.ts";
+import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
 import { useStates } from "./use-states.ts";
@@ -32,13 +33,15 @@ export interface Home {
   readonly integration: Integration;
 }
 
+/** Remembers that the person chose to look around the demo house (no own house yet). */
 const HOME_KEY = "domusvox.home";
 
-function savedHome(): string | undefined {
+function wantsDemo(): boolean {
+  if (new URLSearchParams(window.location.search).has("demo")) return true;
   try {
-    return localStorage.getItem(HOME_KEY) ?? undefined;
+    return localStorage.getItem(HOME_KEY) === "demo";
   } catch {
-    return undefined;
+    return false;
   }
 }
 
@@ -48,22 +51,105 @@ function viewFromHash(): View | undefined {
 }
 
 export interface AppProps {
-  /** The houses to choose from; the first is shown unless the person chose another. */
-  readonly homes: readonly Home[];
+  /** The person's own house, once they set it up; Home always shows it then. */
+  readonly mine?: Home | undefined;
+  /** The demo house, to try DomusVox out before setting up an own house. */
+  readonly demo: Home;
   readonly initialSettings: Settings;
   readonly initialView: View;
 }
 
-export function App({ homes, initialSettings, initialView }: AppProps) {
-  const [homeId, setHomeId] = useState(() => {
-    const saved = savedHome();
-    return homes.find((h) => h.id === saved)?.id ?? homes[0]?.id ?? "demo";
-  });
-  const home = homes.find((h) => h.id === homeId) ?? homes[0];
-  if (!home) throw new Error("No house to show.");
-  const { house, integration } = home;
-  const demo = home.id === "demo";
+export function App({ mine, demo, initialSettings, initialView }: AppProps) {
   const [language, setLanguage] = useState(initialSettings.language);
+  const t = useMemo(() => createTranslator(language), [language]);
+  const [trying, setTrying] = useState(wantsDemo);
+
+  useEffect(() => {
+    document.title = `${t("app.title")} · DomusVox`;
+  }, [t]);
+
+  const home = mine ?? (trying ? demo : undefined);
+  const header = (
+    <>
+      {/* On the wall: reloads by itself for a new version once nobody is using it. */}
+      <UpdateNotice t={t} autoReload />
+      <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} quickDisplay />
+    </>
+  );
+
+  if (!home) {
+    return (
+      <>
+        {header}
+        <Workspace area="home" current={viewFromHash() ?? initialView} t={t}>
+          <Welcome
+            t={t}
+            onTry={() => {
+              try {
+                localStorage.setItem(HOME_KEY, "demo");
+              } catch {
+                // Not kept; the choice holds for this visit.
+              }
+              setTrying(true);
+            }}
+          />
+        </Workspace>
+        <Footer t={t} demo={false} />
+      </>
+    );
+  }
+
+  return (
+    <HomeView
+      key={home.id}
+      home={home}
+      header={header}
+      t={t}
+      language={language}
+      initialView={initialView}
+    />
+  );
+}
+
+/** No own house yet: set one up, or look around the demo house first. */
+function Welcome({ t, onTry }: { readonly t: Translate; readonly onTry: () => void }) {
+  return (
+    <section class="welcome" aria-labelledby="welcome-title">
+      <h1 id="welcome-title">{t("app.title")}</h1>
+      <p>{t("welcome.text")}</p>
+      <p class="welcome__actions">
+        <a class="primary" href="./setup.html">
+          {t("welcome.setUp")}
+        </a>
+        <button type="button" class="secondary" onClick={onTry}>
+          {t("welcome.tryDemo")}
+        </button>
+      </p>
+    </section>
+  );
+}
+
+function Footer({ t, demo }: { readonly t: Translate; readonly demo: boolean }) {
+  return (
+    <footer class="footer">
+      {demo && <p>{t("app.demoNotice")}</p>}
+      <p>
+        DomusVox · <a href="https://github.com/motom001/domusvox">{t("app.source")}</a> · Apache-2.0
+      </p>
+    </footer>
+  );
+}
+
+interface HomeViewProps {
+  readonly home: Home;
+  readonly header: ComponentChildren;
+  readonly t: Translate;
+  readonly language: Language;
+  readonly initialView: View;
+}
+
+function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
+  const { house, integration } = home;
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
   useEffect(() => {
@@ -77,27 +163,12 @@ export function App({ homes, initialSettings, initialView }: AppProps) {
   }, [initialView]);
   const readingOrder = useMemo(() => floorsInReadingOrder(house), [house]);
   const [floorId, setFloorId] = useState(readingOrder[0]?.id ?? "");
-  const chooseHome = (id: Home["id"]) => {
-    setHomeId(id);
-    setFloorId(floorsInReadingOrder(homes.find((h) => h.id === id)?.house ?? house)[0]?.id ?? "");
-    setError(null);
-    try {
-      localStorage.setItem(HOME_KEY, id);
-    } catch {
-      // Not kept; the choice holds for this visit.
-    }
-  };
   const [error, setError] = useState<string | null>(null);
   const states = useStates(integration);
 
-  const t = useMemo(() => createTranslator(language), [language]);
   const summary = summarize(house, states);
   const text = statusText(summary, house, t, language);
   const floor = house.building.floors.find((f) => f.id === floorId) ?? readingOrder[0];
-
-  useEffect(() => {
-    document.title = `${t("app.title")} · DomusVox`;
-  }, [t]);
 
   const onCommand = (device: Device, command: Command) => {
     setError(null);
@@ -108,89 +179,60 @@ export function App({ homes, initialSettings, initialView }: AppProps) {
 
   return (
     <>
-      {/* On the wall: reloads by itself for a new version once nobody is using it. */}
-      <UpdateNotice t={t} autoReload />
-      <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} quickDisplay />
+      {header}
+      <Workspace area="home" current={view} t={t}>
+        <div class="hallway">
+          <div class="main__title">
+            <h1>{t("app.title")}</h1>
+            <p class="main__house">{localize(house.building.name, language)}</p>
+          </div>
+          <StatusLine summary={summary} text={text} heading={t("status.heading")} />
 
-      <Workspace
-        side={
-          <>
-            <div class="main__title">
-              <h1>{t("app.title")}</h1>
-              <p class="main__house">{localize(house.building.name, language)}</p>
-            </div>
-            <ViewsNav area="home" current={view} t={t} />
-            <StatusLine summary={summary} text={text} heading={t("status.heading")} />
+          <div role="alert" class={error ? "alert" : "visually-hidden"}>
+            {error}
+          </div>
 
-            <div role="alert" class={error ? "alert" : "visually-hidden"}>
-              {error}
-            </div>
-
+          {view === "plan" && readingOrder.length > 1 && (
             <div class="controls">
-              {homes.length > 1 && (
-                <div class="segmented" role="group" aria-label={t("home.label")}>
-                  {homes.map((h) => (
-                    <button
-                      key={h.id}
-                      type="button"
-                      aria-pressed={h.id === home.id}
-                      onClick={() => {
-                        chooseHome(h.id);
-                      }}
-                    >
-                      {t(h.id === "demo" ? "home.demo" : "home.mine")}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {view === "plan" && readingOrder.length > 1 && (
-                <div class="segmented" role="group" aria-label={t("floor.label")}>
-                  {[...readingOrder].reverse().map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      aria-pressed={f.id === floor?.id}
-                      onClick={() => {
-                        setFloorId(f.id);
-                      }}
-                    >
-                      {localize(f.name, language)}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div class="segmented" role="group" aria-label={t("floor.label")}>
+                {[...readingOrder].reverse().map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={f.id === floor?.id}
+                    onClick={() => {
+                      setFloorId(f.id);
+                    }}
+                  >
+                    {localize(f.name, language)}
+                  </button>
+                ))}
+              </div>
             </div>
-          </>
-        }
-      >
-        {view === "plan" && floor ? (
-          <FloorPlan
-            house={house}
-            floor={floor}
-            states={states}
-            language={language}
-            t={t}
-            onCommand={onCommand}
-          />
-        ) : (
-          <RoomList
-            house={house}
-            floors={readingOrder}
-            states={states}
-            language={language}
-            t={t}
-            onCommand={onCommand}
-          />
-        )}
-      </Workspace>
+          )}
 
-      <footer class="footer">
-        {demo && <p>{t("app.demoNotice")}</p>}
-        <p>
-          DomusVox · <a href="https://github.com/motom001/domusvox">{t("app.source")}</a> ·
-          Apache-2.0
-        </p>
-      </footer>
+          {view === "plan" && floor ? (
+            <FloorPlan
+              house={house}
+              floor={floor}
+              states={states}
+              language={language}
+              t={t}
+              onCommand={onCommand}
+            />
+          ) : (
+            <RoomList
+              house={house}
+              floors={readingOrder}
+              states={states}
+              language={language}
+              t={t}
+              onCommand={onCommand}
+            />
+          )}
+        </div>
+      </Workspace>
+      <Footer t={t} demo={home.id === "demo"} />
     </>
   );
 }

@@ -459,9 +459,6 @@
   "update.available": "Eine neue Version von DomusVox ist da.",
   "update.availableWall": "Eine neue Version von DomusVox ist da. Die Seite lädt von selbst neu, sobald eine Minute lang niemand sie bedient.",
   "update.reload": "Neu laden",
-  "home.label": "Welches Haus",
-  "home.mine": "Mein Zuhause",
-  "home.demo": "Musterhaus",
   "setup.rooms.outer": "Außenwände an den Umriss angleichen",
   "setup.rooms.outerProposal": "Vorschlag, oben in der Zeichnung zu sehen: Für außen gilt der Hausumriss, für innen der Scan.",
   "setup.rooms.outerApplied": "Außenwände an den Hausumriss angeglichen.",
@@ -647,5 +644,12 @@
   "edit.saidOpeningAtEnd": "Es ist schon am Ende der Wand.",
   "edit.saidOpeningPlaced": "Größe und Platz gesetzt.",
   "edit.saidOpeningTooWide": "Das passt nicht in die Wand.",
-  "edit.saidOpeningDeleted": "Gelöscht."
+  "edit.saidOpeningDeleted": "Gelöscht.",
+  "workspace.divider": "Breite der Ansichten",
+  "workspace.dividerHint": "Ziehen ändert die Breite, Tippen klappt die Ansichten ein oder aus",
+  "workspace.folded": "eingeklappt",
+  "workspace.width": "{width} von 28",
+  "welcome.text": "Auf diesem Gerät ist noch kein Zuhause eingerichtet. Richte dein Zuhause Schritt für Schritt ein oder schau dich zuerst im Musterhaus um.",
+  "welcome.setUp": "Zuhause einrichten",
+  "welcome.tryDemo": "Mit Musterhaus ausprobieren"
 }

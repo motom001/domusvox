@@ -143,7 +143,7 @@ test.describe("Demo house", () => {
 
   test("changes by itself, like a real home (#4)", async ({ page }) => {
     await page.clock.install();
-    await page.goto("./");
+    await page.goto("./?demo");
     const status = page.getByRole("status");
     await expect(status).not.toContainText("Bathroom");
     await page.clock.runFor(16_000);
@@ -176,7 +176,9 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
 
   test("reaches every control with Tab, in reading order, with visible focus", async ({ page }) => {
     await page.goto(STILL);
-    const controls = await page.locator("button:visible, a:visible, summary:visible").count();
+    const controls = await page
+      .locator("button:visible, a:visible, summary:visible, [role=separator]:visible")
+      .count();
     const reached = new Set<string>();
     let previousTop = -1;
     let backwards = 0;
@@ -274,7 +276,7 @@ test.describe("New versions", () => {
 test.describe("Hallway View with the person's own house", () => {
   test.use({ locale: "en-GB" });
 
-  test("shows the house from the setup assistant and switches to the demo house", async ({
+  test("always shows the house from the setup assistant, without a house switch", async ({
     page,
   }) => {
     await page.goto(STILL);
@@ -307,21 +309,27 @@ test.describe("Hallway View with the person's own house", () => {
       localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
     });
     await page.reload();
-    const which = page.getByRole("group", { name: "Which house" });
-    await expect(which.getByRole("button", { name: "My home" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
     await expect(page.getByRole("region", { name: /Floor plan/ })).toContainText("Study");
+    await expect(page.getByText("My home")).toBeVisible();
+    await expect(page.getByRole("group", { name: "Which house" })).toHaveCount(0);
     await expectNoA11yViolations(page);
+  });
+});
 
-    await which.getByRole("button", { name: "Demo house" }).click();
+test.describe("Hallway View without a house", () => {
+  test.use({ locale: "en-GB" });
+
+  test("offers to set up the own home or to try the demo house", async ({ page }) => {
+    await page.goto("./");
+    await expect(page.getByRole("link", { name: "Set up your home" })).toHaveAttribute(
+      "href",
+      "./setup.html",
+    );
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Try the demo house" }).click();
     await expect(page.getByRole("button", { name: /Ceiling light, Kitchen/ })).toBeVisible();
     // The choice is kept for the next visit.
     await page.reload();
-    await expect(which.getByRole("button", { name: "Demo house" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(page.getByRole("button", { name: /Ceiling light, Kitchen/ })).toBeVisible();
   });
 });
