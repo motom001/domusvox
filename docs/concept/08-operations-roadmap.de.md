@@ -144,7 +144,8 @@ Neue Meilensteine kommen dazu, wenn das vorige Ziel in Sicht ist.
 - [x] Lizenz: Apache-2.0 (D18).
 - [x] Merge-Regel: Der Blickwinkel Entwicklung darf eigene Pull Requests ohne Session- oder Claude-Links mergen (D37).
 - [x] Release-Rhythmus: ergibt sich mit der Zeit.
-- [ ] Datenhaltung als Dateien plus SQLite (D36): bestätigen.
+- [x] Datenhaltung als Dateien plus SQLite hinter einer Storage-Schnittstelle (D36).
+- [x] Keine Versions-Roadmap, Versionen zählen automatisch hoch (D39).
 - [ ] DCO-Sign-off für jeden Commit, oder zum Start weglassen?
 - [ ] Chat-Kanal neben GitHub Discussions (z. B. Matrix), jetzt oder später?
 - [ ] Domain für DomusVox registrieren; Markenanmeldung erst bei Bedarf.
