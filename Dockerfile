@@ -3,7 +3,7 @@
 # The image only serves static files; it holds no house data and no secrets.
 
 # --- Build stage: runs on the build machine's own platform, output is platform-neutral ---
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
@@ -17,7 +17,7 @@ COPY scripts/build-packages.mjs scripts/
 RUN npm run build && node scripts/build-packages.mjs
 
 # --- Runtime stage: Node.js only, no npm dependencies, runs as an unprivileged user ---
-FROM node:24-alpine
+FROM node:26-alpine
 # The app needs only the node binary: remove npm, npx, Yarn and Corepack, which
 # the base image bundles together with their own dependencies (smaller attack surface).
 RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
