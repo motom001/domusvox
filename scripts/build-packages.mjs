@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the contents of the published npm packages in registry/npm/:
-//   @domusvox/core  compiled JavaScript and type declarations from packages/core
+//   @domusvox/core  compiled JavaScript, type declarations and the JSON Schema from packages/core
 //   domusvox        the built Hallway View with the demo house (run `npm run build` first)
 // The output folders are git-ignored; the release workflow runs this before packing.
 // All paths are fixed inside the repository, not user input.
@@ -32,6 +32,11 @@ for (const file of readdirSync(coreDist).filter((f) => f.endsWith(".d.ts"))) {
   writeFileSync(path, text);
 }
 
+// The JSON Schema of the house model ships next to the code.
+const coreSchema = at("registry/npm/core/schema");
+rmSync(coreSchema, { recursive: true, force: true });
+cpSync(at("packages/core/schema"), coreSchema, { recursive: true });
+
 // domusvox: the demo
 const wallDist = at("packages/wall/dist");
 if (!existsSync(join(wallDist, "index.html"))) {
@@ -42,4 +47,6 @@ const demo = at("registry/npm/domusvox/demo");
 rmSync(demo, { recursive: true, force: true });
 cpSync(wallDist, demo, { recursive: true });
 
-console.log("✓ registry/npm/core/dist and registry/npm/domusvox/demo are ready.");
+console.log(
+  "✓ registry/npm/core/dist, registry/npm/core/schema and registry/npm/domusvox/demo are ready.",
+);

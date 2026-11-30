@@ -4,6 +4,7 @@ import {
   floorExtent,
   localize,
   roomsOnFloor,
+  type Command,
   type Device,
   type DeviceStates,
   type Floor,
@@ -26,9 +27,9 @@ export function FloorPlan(props: {
   states: DeviceStates;
   language: Language;
   t: Translate;
-  onSwitch: (device: Device, on: boolean) => void;
+  onCommand: (device: Device, command: Command) => void;
 }) {
-  const { house, floor, states, language, t, onSwitch } = props;
+  const { house, floor, states, language, t, onCommand } = props;
   const extent = floorExtent(house, floor.id);
   const floorName = localize(floor.name, language);
 
@@ -82,7 +83,7 @@ export function FloorPlan(props: {
                       language={language}
                       t={t}
                       variant="plan"
-                      onSwitch={onSwitch}
+                      onCommand={onCommand}
                     />
                   </div>
                 );

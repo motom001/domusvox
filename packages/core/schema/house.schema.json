@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://motom001.github.io/domusvox/schema/house-0.1.json",
+  "title": "DomusVox house model 0.1",
+  "description": "A house in three levels with separate ownership: building (the structure that stays), apartment (the rooms of one home) and household (what belongs to the people living there). Coordinates are in metres from the top left corner of a floor, x to the right, y downwards. parseHouse() in @domusvox/core checks the same rules plus references between ids.",
+  "type": "object",
+  "required": ["schema", "building", "apartment", "household"],
+  "properties": {
+    "$comment": { "type": "string" },
+    "schema": { "const": "domusvox.house/0.1" },
+    "building": {
+      "description": "Level: building.",
+      "type": "object",
+      "required": ["name", "floors"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "floors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "level"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "name": { "$ref": "#/$defs/name" },
+              "level": {
+                "description": "0 is the ground floor, negative numbers are basements.",
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "apartment": {
+      "description": "Level: apartment.",
+      "type": "object",
+      "required": ["rooms"],
+      "properties": {
+        "rooms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "floorId", "name", "area"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "floorId": { "$ref": "#/$defs/id" },
+              "name": { "$ref": "#/$defs/name" },
+              "area": {
+                "description": "The room as a rectangle on the floor plan.",
+                "type": "object",
+                "required": ["x", "y", "width", "depth"],
+                "properties": {
+                  "x": { "type": "number", "minimum": 0 },
+                  "y": { "type": "number", "minimum": 0 },
+                  "width": { "type": "number", "exclusiveMinimum": 0 },
+                  "depth": { "type": "number", "exclusiveMinimum": 0 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "household": {
+      "description": "Level: household.",
+      "type": "object",
+      "required": ["devices"],
+      "properties": {
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "roomId", "kind", "name"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "roomId": { "$ref": "#/$defs/id" },
+              "kind": {
+                "description": "Windows and doors stand for their contact sensors, shutters for roller shutters or blinds.",
+                "enum": ["light", "window", "door", "shutter", "temperature"]
+              },
+              "name": { "$ref": "#/$defs/name" },
+              "position": {
+                "description": "Position on the floor plan in metres. Defaults to the room centre.",
+                "type": "object",
+                "required": ["x", "y"],
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "Lowercase letters, digits and dashes; unique in the whole house.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "name": {
+      "description": "A plain name, or a name per language code, e.g. { \"en\": \"Kitchen\", \"de\": \"Küche\" }.",
+      "oneOf": [
+        { "type": "string", "pattern": "\\S" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "string", "pattern": "\\S" }
+        }
+      ]
+    }
+  }
+}

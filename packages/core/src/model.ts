@@ -36,7 +36,11 @@ export interface Room {
   readonly area: Rect;
 }
 
-export const DEVICE_KINDS = ["light", "window", "door", "temperature"] as const;
+/**
+ * What a device is. Windows and doors stand for their contact sensors,
+ * shutters for roller shutters or blinds that move up and down.
+ */
+export const DEVICE_KINDS = ["light", "window", "door", "shutter", "temperature"] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
 export interface Point {

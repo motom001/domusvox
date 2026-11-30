@@ -25,10 +25,12 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./house.schema.json": "./schema/house.schema.json"
   },
   "files": [
     "dist/",
+    "schema/",
     "README.md",
     "LICENSE"
   ],
