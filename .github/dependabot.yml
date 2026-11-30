@@ -1,8 +1,10 @@
-# Dependabot: weekly update pull requests, grouped so they stay few.
-# Security updates come additionally and at once (switch on in the settings,
-# see docs/concept/08-operations-roadmap.md#security-process).
-# Commit prefixes follow Conventional Commits: runtime dependencies appear in
-# the release notes ("deps"), everything else is maintenance ("chore").
+# Dependabot: at most one pull request per ecosystem and week (npm: two, so
+# that runtime updates show up in the release notes and tool updates do not).
+# All update types are grouped, majors included: DomusVox stays on the newest
+# versions, and the CI decides whether an update can be merged.
+# Security updates come additionally and at once.
+# Commit prefixes follow Conventional Commits: "deps" appears in the release
+# notes, "chore" and "ci" do not.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -12,19 +14,23 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
-    open-pull-requests-limit: 10
     commit-message:
       prefix: deps
       prefix-development: chore
       include: scope
     labels: ["type:chore"]
     groups:
-      dev-tools:
-        dependency-type: development
-        update-types: [minor, patch]
       runtime:
         dependency-type: production
-        update-types: [minor, patch]
+        patterns: ["*"]
+      dev-tools:
+        dependency-type: development
+        patterns: ["*"]
+    ignore:
+      # typescript-eslint supports TypeScript up to 6.x; lift this once it
+      # supports TypeScript 7 (the native compiler).
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -50,6 +56,9 @@ updates:
     commit-message:
       prefix: deps
     labels: ["type:chore"]
+    groups:
+      container:
+        patterns: ["*"]
 
   - package-ecosystem: pip
     directories: ["/", "/registry/pypi/domusvox"]

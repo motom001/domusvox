@@ -114,7 +114,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24"
+          node-version: "26"
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
       - run: npm run build
@@ -186,8 +186,8 @@ jobs:
           path: out/
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24"
-          registry-url: "https://registry.npmjs.org"
+          node-version: "26"
+          # No registry-url: it would write an .npmrc that expects a token.
           package-manager-cache: false
       # Trusted Publishing needs npm 11.5.1 or newer.
       - run: npm install -g npm@11
@@ -200,14 +200,12 @@ jobs:
               echo "$name@$version is already on npm, skipping."
             else
               # "./" keeps npm from reading "out/x.tgz" as a GitHub repository.
-              npm publish "./$tgz" --access public --provenance
+              npm publish "./$tgz" --access public --provenance --loglevel verbose
             fi
           done
-        env:
-          # Only for the very first publish of a new package, before Trusted
-          # Publishing can be configured on npmjs.com. Delete the secret
-          # NPM_TOKEN afterwards; publishing then uses OIDC only.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # No NODE_AUTH_TOKEN: npm authenticates with GitHub's OIDC token
+        # (Trusted Publishing). A token variable, even an empty one, can stop
+        # npm from trying OIDC.
 
   container:
     name: Container image
@@ -388,6 +386,6 @@ jobs:
         with:
           name: pypi-dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           skip-existing: true
