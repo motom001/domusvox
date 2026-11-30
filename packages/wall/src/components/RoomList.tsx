@@ -2,6 +2,7 @@ import {
   devicesInRoom,
   localize,
   roomsOnFloor,
+  type Command,
   type Device,
   type DeviceStates,
   type Floor,
@@ -20,9 +21,9 @@ export function RoomList(props: {
   states: DeviceStates;
   language: Language;
   t: Translate;
-  onSwitch: (device: Device, on: boolean) => void;
+  onCommand: (device: Device, command: Command) => void;
 }) {
-  const { house, floors, states, language, t, onSwitch } = props;
+  const { house, floors, states, language, t, onCommand } = props;
   return (
     <div class="list">
       {floors.map((floor) => (
@@ -43,7 +44,7 @@ export function RoomList(props: {
                         language={language}
                         t={t}
                         variant="list"
-                        onSwitch={onSwitch}
+                        onCommand={onCommand}
                       />
                     </li>
                   ))}

@@ -1,4 +1,4 @@
-import { localize, type Device, type DeviceState } from "@domusvox/core";
+import { localize, type Command, type Device, type DeviceState } from "@domusvox/core";
 import { formatTemperature, type Language, type Translate } from "../i18n/index.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
@@ -9,13 +9,14 @@ export interface DeviceControlProps {
   readonly language: Language;
   readonly t: Translate;
   readonly variant: "plan" | "list";
-  readonly onSwitch: (device: Device, on: boolean) => void;
+  readonly onCommand: (device: Device, command: Command) => void;
 }
 
 const icons: Record<Device["kind"], IconName> = {
   light: "light",
   window: "window",
   door: "door",
+  shutter: "shutter",
   temperature: "temperature",
 };
 
@@ -26,17 +27,36 @@ function stateLabel(state: DeviceState | undefined, language: Language, t: Trans
       return state.on ? t("device.on") : t("device.off");
     case "contact":
       return state.open ? t("device.open") : t("device.closed");
+    case "cover":
+      if (state.moving === "opening") return t("device.shutterOpening");
+      if (state.moving === "closing") return t("device.shutterClosing");
+      if (state.position <= 0) return t("device.shutterDown");
+      if (state.position >= 100) return t("device.shutterUp");
+      return t("device.shutterPartly", { percent: state.position });
     case "temperature":
       return formatTemperature(language, state.celsius);
   }
 }
 
-/** One device with its state. Lights can be switched; everything else is shown. */
+/**
+ * Where a tap sends a shutter: down if it is up or going up, otherwise up.
+ * Tapping a moving shutter turns it around, as with a wall switch.
+ */
+export function shutterTarget(state: Extract<DeviceState, { kind: "cover" }>): number {
+  if (state.moving === "opening") return 0;
+  if (state.moving === "closing") return 100;
+  return state.position > 0 ? 0 : 100;
+}
+
+/** One device with its state. Lights and shutters can be operated; everything else is shown. */
 export function DeviceControl(props: DeviceControlProps) {
-  const { device, state, roomName, language, t, variant, onSwitch } = props;
+  const { device, state, roomName, language, t, variant, onCommand } = props;
   const name = localize(device.name, language);
   const label = stateLabel(state, language, t);
-  const active = (state?.kind === "light" && state.on) || (state?.kind === "contact" && state.open);
+  const active =
+    (state?.kind === "light" && state.on) ||
+    (state?.kind === "contact" && state.open) ||
+    (state?.kind === "cover" && state.moving !== undefined);
   const unavailable = !state || state.kind === "unavailable";
   const classes = [
     "device",
@@ -62,12 +82,32 @@ export function DeviceControl(props: DeviceControlProps) {
         class={classes}
         aria-pressed={state.on}
         onClick={() => {
-          onSwitch(device, !state.on);
+          onCommand(device, { deviceId: device.id, action: state.on ? "turn_off" : "turn_on" });
         }}
       >
         <Icon name={unavailable ? "warning" : icons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
+      </button>
+    );
+  }
+
+  if (state?.kind === "cover") {
+    const target = shutterTarget(state);
+    return (
+      <button
+        type="button"
+        class={`${classes}${state.position <= 0 && !state.moving ? " is-down" : ""}`}
+        onClick={() => {
+          onCommand(device, { deviceId: device.id, action: "set_position", position: target });
+        }}
+      >
+        <Icon name={icons[device.kind]} />
+        {context}
+        <span class="device__state">{label}</span>
+        <span class="visually-hidden">
+          . {target === 0 ? t("device.shutterLower") : t("device.shutterRaise")}
+        </span>
       </button>
     );
   }

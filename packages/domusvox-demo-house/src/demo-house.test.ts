@@ -35,10 +35,47 @@ describe("demo house", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it("moves a shutter step by step and reports that it is moving", async () => {
+    vi.useFakeTimers();
+    try {
+      const integration = new DemoIntegration(createDemoHouse(), undefined, { shutterStepMs: 100 });
+      await integration.execute({
+        deviceId: "bedroom-shutter",
+        action: "set_position",
+        position: 100,
+      });
+      expect(integration.states().get("bedroom-shutter")).toEqual({
+        kind: "cover",
+        position: 0,
+        moving: "opening",
+      });
+      vi.advanceTimersByTime(500);
+      expect(integration.states().get("bedroom-shutter")).toEqual({
+        kind: "cover",
+        position: 50,
+        moving: "opening",
+      });
+      // Tapping again while it moves turns it around.
+      await integration.execute({
+        deviceId: "bedroom-shutter",
+        action: "set_position",
+        position: 0,
+      });
+      vi.advanceTimersByTime(1000);
+      expect(integration.states().get("bedroom-shutter")).toEqual({ kind: "cover", position: 0 });
+      integration.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("refuses to switch devices that are not lights", async () => {
     const integration = new DemoIntegration(createDemoHouse());
     await expect(
       integration.execute({ deviceId: "kitchen-window", action: "turn_on" }),
     ).rejects.toThrow(/cannot be switched/);
+    await expect(
+      integration.execute({ deviceId: "kitchen-light", action: "set_position", position: 0 }),
+    ).rejects.toThrow(/cannot be moved/);
   });
 });

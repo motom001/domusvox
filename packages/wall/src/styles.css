@@ -329,6 +329,13 @@ button.device.is-active {
   font-weight: 700;
 }
 
+button.device--shutter.is-down {
+  /* Shutter down: dark like a closed shutter; the state is written as well. */
+  background: var(--wall);
+  color: var(--surface);
+  border-color: var(--wall);
+}
+
 .device.is-unavailable {
   border-style: dashed;
 }

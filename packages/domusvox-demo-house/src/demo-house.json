@@ -396,6 +396,58 @@
         }
       },
       {
+        "id": "living-room-shutter",
+        "roomId": "living-room",
+        "kind": "shutter",
+        "name": {
+          "en": "Shutter",
+          "de": "Rollladen"
+        },
+        "position": {
+          "x": 4.7,
+          "y": 1.2
+        }
+      },
+      {
+        "id": "kitchen-shutter",
+        "roomId": "kitchen",
+        "kind": "shutter",
+        "name": {
+          "en": "Shutter",
+          "de": "Rollladen"
+        },
+        "position": {
+          "x": 8.9,
+          "y": 1.2
+        }
+      },
+      {
+        "id": "bedroom-shutter",
+        "roomId": "bedroom",
+        "kind": "shutter",
+        "name": {
+          "en": "Shutter",
+          "de": "Rollladen"
+        },
+        "position": {
+          "x": 3.8,
+          "y": 1.2
+        }
+      },
+      {
+        "id": "childrens-room-shutter",
+        "roomId": "childrens-room",
+        "kind": "shutter",
+        "name": {
+          "en": "Shutter",
+          "de": "Rollladen"
+        },
+        "position": {
+          "x": 8.8,
+          "y": 1.2
+        }
+      },
+      {
         "id": "living-room-temperature",
         "roomId": "living-room",
         "kind": "temperature",

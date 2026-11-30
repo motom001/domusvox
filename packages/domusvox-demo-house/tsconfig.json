@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Timers and structuredClone exist in browsers and Node.js alike.
+    "types": ["node"]
+  },
   "include": ["src"]
 }

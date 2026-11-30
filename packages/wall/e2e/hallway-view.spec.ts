@@ -34,6 +34,19 @@ test.describe("Hallway View in English", () => {
     );
   });
 
+  test("raises and lowers a shutter with visible feedback within a second (A2)", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: "Upper floor" }).click();
+    const shutter = page.getByRole("button", { name: /Shutter, Bedroom/ });
+    await expect(shutter).toContainText("Down");
+    await shutter.click();
+    await expect(shutter).toContainText("Going up", { timeout: 1000 });
+    await expect(shutter).toContainText("Up", { timeout: 10_000 });
+    await expect(shutter).toHaveAccessibleName(/Tap to lower/);
+  });
+
   test("works with the keyboard alone (Z2)", async ({ page }) => {
     await page.goto("./");
     await page.getByRole("button", { name: "List" }).focus();

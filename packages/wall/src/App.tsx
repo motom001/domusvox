@@ -1,6 +1,7 @@
 import {
   localize,
   summarize,
+  type Command,
   type Device,
   type Floor,
   type House,
@@ -55,9 +56,9 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
     document.title = `${t("app.title")} · DomusVox`;
   }, [t]);
 
-  const onSwitch = (device: Device, on: boolean) => {
+  const onCommand = (device: Device, command: Command) => {
     setError(null);
-    integration.execute({ deviceId: device.id, action: on ? "turn_on" : "turn_off" }).catch(() => {
+    integration.execute(command).catch(() => {
       setError(t("device.switchFailed", { device: localize(device.name, language) }));
     });
   };
@@ -158,7 +159,7 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
             states={states}
             language={language}
             t={t}
-            onSwitch={onSwitch}
+            onCommand={onCommand}
           />
         ) : (
           <RoomList
@@ -167,7 +168,7 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
             states={states}
             language={language}
             t={t}
-            onSwitch={onSwitch}
+            onCommand={onCommand}
           />
         )}
       </main>
