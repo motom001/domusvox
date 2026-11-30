@@ -144,7 +144,8 @@ New milestones are added when the previous goal is in sight.
 - [x] Licence: Apache-2.0 (D18).
 - [x] Merge rule: the development perspective may merge its own pull requests without session or Claude links (D37).
 - [x] Release rhythm: will emerge over time.
-- [ ] Data storage as files plus SQLite (D36): confirm.
+- [x] Data storage as files plus SQLite behind a storage interface (D36).
+- [x] No version roadmap, versions count up automatically (D39).
 - [ ] DCO sign-off on every commit, or leave it out at the start?
 - [ ] Chat channel next to GitHub Discussions (e.g. Matrix), now or later?
 - [ ] Register a domain for DomusVox; trademark registration only when needed.

@@ -154,7 +154,7 @@ Sprachassistenten sind damit ein weiterer **Client** der Präsentationsschicht u
 
 ## Technik, Auslieferung und Datenhaltung
 
-*(Vorschlag, D35 und D36; nach dem ersten Export des Konzepts ergänzt)*
+*(D35 Vorschlag, D36 festgelegt; nach dem ersten Export des Konzepts ergänzt)*
 
 **Sprache: TypeScript auf Node.js**, in der jeweils aktiven LTS-Version (Ende 2026: Node.js 24 und 26). Eine Sprache für DomusVox Core, SDK, Pakete und die Oberflächen Wall und Setup, die im Browser laufen. Einzige Ausnahme ist DomusVox Scan: Apples RoomPlan gibt es nur in Swift für iPhone und iPad.
 
@@ -200,4 +200,5 @@ data/
 - **Übergabe an Nachmieter:** Export nur von `building/` und `apartment/`; Haushalt, Datenbank und Geheimnisse bleiben beim Haushalt oder werden gelöscht.
 - **Datensparsamkeit:** Verläufe speichert vor allem die Smart-Home-Plattform. DomusVox hält nur, was es selbst braucht, mit einer Aufbewahrungsfrist von etwa 30 Tagen *(Annahme)*.
 - **Kein Datenbankserver** wie PostgreSQL: Er wäre für Mara und Renate nicht wartbar und ist für einen Haushalt nicht nötig.
+- **Storage-Schnittstelle:** Kern und Pakete greifen nie direkt auf Dateien oder SQLite zu. Sie nutzen eine kleine Storage-Schnittstelle in `@domusvox/core` (lesen, schreiben, auflisten, nach Ebene abfragen, Transaktionen, Export). Dateien plus SQLite sind die erste Umsetzung; eine Datenbank wie PostgreSQL lässt sich später als weitere Umsetzung ergänzen, ohne Kern oder Pakete zu ändern. Eine gemeinsame Testsuite prüft jede Umsetzung gleich.
 - **Sicherheit:** Der Datenordner ist nur für den DomusVox-Prozess lesbar, SQL läuft nur mit Parametern, Importe werden vor dem Laden geprüft.
