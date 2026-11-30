@@ -661,5 +661,11 @@
     "other": "{count} rooms"
   },
   "edit.roomName": "Name of room {n}",
-  "edit.saidRenamed": "Room named {name}."
+  "edit.saidRenamed": "Room named {name}.",
+  "edit.byNumbers": "Add a wall by numbers",
+  "edit.fromCorner": "From",
+  "edit.cornerOrigin": "The top left of the plan",
+  "edit.cornerName": "Corner {n}: {east} m east, {south} m south of the top left",
+  "edit.direction": "Direction",
+  "edit.addWall": "Add wall"
 }

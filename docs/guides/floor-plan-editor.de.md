@@ -36,4 +36,4 @@ Wähl eine Wand, dann **Tür einsetzen** oder **Fenster einsetzen**: sie kommen 
 
 Jede Wand steht mit Länge und Richtung in der Liste neben dem Plan. Wähl eine aus, dann verschieben die Pfeiltasten sie um 10 cm (mit Umschalt 1 cm) und Entf löscht sie. Jede Änderung wird in Worten angesagt.
 
-Als Nächstes: Wände per Tastatur zeichnen (#144).
+**Wand mit Zahlen anlegen** zeichnet eine Wand ohne Zeigen: Ecke zum Beginnen, Himmelsrichtung und Länge wählen. Das Ende der neuen Wand wird als nächster Anfang angeboten, so gehst du Wand für Wand um einen Raum herum.

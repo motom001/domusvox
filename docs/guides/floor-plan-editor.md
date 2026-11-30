@@ -36,4 +36,4 @@ Choose a wall, then **Add a door** or **Add a window**: it goes into the middle 
 
 Every wall is in the list next to the plan, with its length and direction. Choose one, then the arrow keys move it by 10 cm (with Shift 1 cm) and Delete removes it. Each change is announced in words.
 
-Coming next: drawing walls by keyboard (#144).
+**Add a wall by numbers** draws a wall without pointing: choose the corner to start from, a compass direction and the length. The end of the new wall is offered as the next start, so you can walk round a room wall by wall.
