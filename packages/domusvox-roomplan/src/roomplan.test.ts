@@ -204,6 +204,19 @@ describe("importRoomPlan(open-plan.glb)", () => {
   });
 });
 
+describe("importRoomPlan(two-rooms.glb)", () => {
+  const result = importRoomPlan(fixture("two-rooms.glb"));
+
+  it("counts a door in the wall between two rooms for both rooms", () => {
+    const doors = (label: string) =>
+      result.rooms.find((r) => r.label === label)?.openings.filter((o) => o.kind === "door") ?? [];
+    expect(result.rooms.map((r) => r.label).sort()).toEqual(["bedroom", "livingRoom"]);
+    // door-20 is in the bedroom's outer wall, door-50 in the wall between the rooms.
+    expect(doors("bedroom").map((o) => o.id)).toEqual(["door-20", "door-50"]);
+    expect(doors("livingRoom").map((o) => o.id)).toEqual(["door-50"]);
+  });
+});
+
 describe("importRoomPlan errors", () => {
   it("rejects files that are not USD", () => {
     const run = () => importRoomPlan(new TextEncoder().encode("hello"));

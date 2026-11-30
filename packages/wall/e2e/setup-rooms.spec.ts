@@ -13,6 +13,13 @@ async function expectNoA11yViolations(page: Page) {
   expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
+// The room table and one room's row in it.
+const roomTable = (page: Page) => page.getByRole("table", { name: "Rooms on this floor" });
+const roomRow = (page: Page, name: string) =>
+  roomTable(page)
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader").filter({ hasText: name }) });
+
 // The setup assistant at its last step, with a house that has no rooms yet.
 const demo = createDemoHouse();
 const finished = {
@@ -53,8 +60,9 @@ test.describe("Setup assistant, rooms", () => {
     await expect(page.getByText("flat-multi-room.usdz: 5 rooms found.")).toBeVisible();
     await page.getByRole("button", { name: "Add to the floor plan" }).click();
     await expect(page.getByText(/^Added to the floor plan: .*Kitchen/)).toBeVisible();
-    const list = page.getByRole("list").filter({ hasText: "Kitchen:" });
-    await expect(list.getByRole("listitem")).toHaveCount(5);
+    const rows = roomTable(page).getByRole("rowheader");
+    await expect(rows).toHaveCount(5);
+    await expect(page.getByRole("link", { name: "Check a scan first" })).toHaveCount(0);
 
     // One more room, placed by naming its neighbour and side.
     await page
@@ -69,18 +77,23 @@ test.describe("Setup assistant, rooms", () => {
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Add the room", exact: true }).click();
     await expect(page.getByText("Added to the floor plan: Studio")).toBeVisible();
-    await expect(list.getByRole("listitem")).toHaveCount(6);
-    await expect(list.getByText(/^Studio: 19\.5 m², 1 door, \d windows?$/)).toBeVisible();
+    await expect(rows).toHaveCount(6);
+    await expect(roomRow(page, "Studio").getByRole("cell")).toHaveText([
+      "19.5 m²",
+      "1",
+      /^\d$/,
+      /Change/,
+    ]);
 
-    // Rescan: the changes are a list to confirm.
-    await page.getByRole("button", { name: "Scan Studio again" }).click();
+    // Rescan, below the room: the changes are a list to confirm.
+    await page.getByRole("button", { name: "Change Studio" }).click();
     await page
       .getByLabel("Choose the new scan of Studio")
       .setInputFiles(fixture("l-room-usda.usdz"));
     await expect(page.getByText("What changes in Studio:")).toBeVisible();
     await expect(page.getByText("Floor area unchanged at 19.5 m²")).toBeVisible();
     await page.getByRole("button", { name: "Apply" }).click();
-    await expect(page.getByText("Studio updated from the new scan.")).toBeVisible();
+    await expect(roomRow(page, "Studio")).toContainText("Studio updated from the new scan.");
 
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText("Undone.")).toBeVisible();
@@ -88,7 +101,7 @@ test.describe("Setup assistant, rooms", () => {
 
     // Kept in this browser, so the person can continue later.
     await page.reload();
-    await expect(list.getByRole("listitem")).toHaveCount(6);
+    await expect(rows).toHaveCount(6);
     expect(sent).toEqual([]);
   });
 
@@ -119,7 +132,7 @@ test.describe("Setup assistant, rooms", () => {
       }
     }, JSON.stringify(finished));
     await page.goto("./setup.html");
-    const list = page.getByRole("list").filter({ hasText: "m²" });
+    const rows = roomTable(page).getByRole("rowheader");
 
     // By name and size, without drawing.
     await page.getByLabel("Name of the new room").fill("Hall");
@@ -127,12 +140,13 @@ test.describe("Setup assistant, rooms", () => {
     await page.getByLabel("Depth in metres").fill("2,5");
     await page.getByRole("button", { name: "Add the room by size" }).click();
     await expect(page.getByText("Added to the floor plan: Hall")).toBeVisible();
-    await expect(list.getByText("Hall: 10 m², 0 doors, 0 windows")).toBeVisible();
+    await expect(roomRow(page, "Hall").getByRole("cell")).toHaveText(["10 m²", "0", "0", /Change/]);
 
-    await page.getByRole("button", { name: "Rename Hall" }).click();
+    // The note appears in the room's row, where the person acted.
+    await page.getByRole("button", { name: "Change Hall" }).click();
     await page.getByLabel("New name for Hall").fill("Entrance");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Renamed to Entrance.")).toBeVisible();
+    await expect(roomRow(page, "Entrance")).toContainText("Renamed to Entrance.");
 
     // A fictional floor plan image, 800 x 400 pixels, made in the page.
     const png = await page.evaluate(() => {
@@ -176,12 +190,13 @@ test.describe("Setup assistant, rooms", () => {
     await page.getByLabel("Name of the drawn room").fill("Study");
     await page.getByRole("button", { name: "Add the room", exact: true }).click();
     await expect(page.getByText("Added to the floor plan: Study")).toBeVisible();
-    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expect(rows).toHaveCount(2);
     await expectNoA11yViolations(page);
 
+    await page.getByRole("button", { name: "Change Study" }).click();
     await page.getByRole("button", { name: "Remove Study" }).click();
     await expect(page.getByText("Study removed.")).toBeVisible();
-    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(rows).toHaveCount(1);
     expect(sent).toEqual([]);
   });
 });

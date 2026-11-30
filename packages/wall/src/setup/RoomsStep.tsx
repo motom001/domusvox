@@ -11,7 +11,9 @@ import {
   type Rect,
 } from "@domusvox/core";
 import type { RoomPlanImport, ScanRoom, Side } from "@domusvox/roomplan";
+import { Fragment } from "preact";
 import { useState } from "preact/hooks";
+import { Icon } from "../components/Icon.tsx";
 import { DrawRooms } from "./DrawRooms.tsx";
 import { formatList, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 
@@ -29,6 +31,18 @@ interface Pending {
   /** For a rescan: the result and what changed, waiting for the person's yes. */
   readonly rescan?: { readonly house: House; readonly lines: readonly string[] };
 }
+
+/** Where a note or problem is shown: by the file picker, the drawing, under the list, or in a room's row. */
+type Place = "scan" | "draw" | "list" | { readonly roomId: string };
+
+const at = (place: Place | undefined, where: Place) =>
+  place !== undefined &&
+  (typeof place === "string" || typeof where === "string"
+    ? place === where
+    : place.roomId === where.roomId);
+
+const SCAN_FILES =
+  ".usdz,.usda,.usdc,.usd,.glb,.gltf,.zip,model/vnd.usdz+zip,model/gltf-binary,model/gltf+json,application/zip";
 
 const pts = (points: readonly Point[]) => points.map((p) => `${p.x},${p.y}`).join(" ");
 
@@ -97,22 +111,19 @@ export function RoomsStep({
   const floorIds = house.apartment.floorIds ?? house.building.floors.map((f) => f.id);
   const [floorId, setFloorId] = useState(floorIds[0] ?? "");
   const [pending, setPending] = useState<Pending | undefined>();
-  const [rescanId, setRescanId] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<MessageKey | undefined>();
-  const [note, setNote] = useState<string | undefined>();
+  const [busy, setBusy] = useState<Place | undefined>();
+  const [problem, setProblem] = useState<{ key: MessageKey; at: Place } | undefined>();
+  // Feedback is shown where the person acted (a room's row, the drawing, the list).
+  const [note, setNote] = useState<{ text: string; at: Place } | undefined>();
   const [history, setHistory] = useState<readonly House[]>([]);
   const [neighbourId, setNeighbourId] = useState<string | undefined>();
   const [side, setSide] = useState<Side>("right");
   const [quarterTurns, setQuarterTurns] = useState(0);
   const [name, setName] = useState("");
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | undefined>();
+  /** The room whose row is open for changes, with the name being typed. */
+  const [editing, setEditing] = useState<{ id: string; name: string } | undefined>();
 
   const rooms = roomsOnFloor(house, floorId);
-  const roomName = (id: string) => {
-    const room = house.apartment.rooms.find((r) => r.id === id);
-    return room ? localize(room.name, language) : id;
-  };
   const area = (points: readonly Point[]) =>
     new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(
       Math.abs(
@@ -123,16 +134,18 @@ export function RoomsStep({
       ) / 2,
     );
 
-  function apply(next: House, message: string) {
+  function apply(next: House, text: string, where: Place) {
     setHistory((h) => [...h, house]);
     onChange(next);
     setPending(undefined);
-    setRescanId(undefined);
-    setNote(message);
+    setEditing(undefined);
+    setNote({ text, at: where });
   }
 
-  async function read(file: File) {
-    setBusy(true);
+  /** Reads a scan file: to add rooms, or (with a room id) as the new scan of that room. */
+  async function read(file: File, rescanOf?: string) {
+    const where: Place = rescanOf ? { roomId: rescanOf } : "scan";
+    setBusy(where);
     setProblem(undefined);
     setNote(undefined);
     setPending(undefined);
@@ -144,21 +157,23 @@ export function RoomsStep({
         scan = roomplan.importRoomPlan(new Uint8Array(await file.arrayBuffer()));
       } catch (error) {
         const code = error instanceof roomplan.RoomPlanImportError ? error.code : undefined;
-        setProblem(
-          code === "no-room"
-            ? "scan.errorNoRoom"
-            : code === "compressed"
-              ? "scan.errorCompressed"
-              : code === "not-usd"
-                ? "scan.errorNotUsd"
-                : "setup.rooms.errorOther",
-        );
+        setProblem({
+          key:
+            code === "no-room"
+              ? "scan.errorNoRoom"
+              : code === "compressed"
+                ? "scan.errorCompressed"
+                : code === "not-usd"
+                  ? "scan.errorNotUsd"
+                  : "setup.rooms.errorOther",
+          at: where,
+        });
         return;
       }
-      if (rescanId) {
+      if (rescanOf) {
         const first = scan.rooms[0];
         if (!first) return;
-        const { house: next, changes } = roomplan.rescanRoom(house, rescanId, first);
+        const { house: next, changes } = roomplan.rescanRoom(house, rescanOf, first);
         setPending({
           fileName: file.name,
           scan,
@@ -173,7 +188,7 @@ export function RoomsStep({
       setQuarterTurns(0);
       setPending({ fileName: file.name, scan });
     } finally {
-      setBusy(false);
+      setBusy(undefined);
     }
   }
 
@@ -189,6 +204,7 @@ export function RoomsStep({
           added.map((r) => localize(r.name, language)),
         ),
       }),
+      "scan",
     );
   }
 
@@ -207,7 +223,7 @@ export function RoomsStep({
       side,
       quarterTurns,
     });
-    apply(next, t("setup.rooms.added", { names: localize(roomName, language) }));
+    apply(next, t("setup.rooms.added", { names: localize(roomName, language) }), "scan");
   }
 
   function addDrawn(typed: string, rect: Rect) {
@@ -216,6 +232,7 @@ export function RoomsStep({
     apply(
       { ...house, apartment: { ...house.apartment, rooms: [...house.apartment.rooms, room] } },
       t("setup.rooms.added", { names: roomName }),
+      "draw",
     );
   }
 
@@ -229,12 +246,19 @@ export function RoomsStep({
   const outlines = rooms.map((r) => ({ room: r, outline: roomOutline(r) }));
   const box = outlines.length > 0 ? boundingRect(outlines.flatMap((o) => o.outline)) : undefined;
 
+  /** Reading, problem and note for one place; a live region, so it is announced. */
+  const status = (where: Place) => (
+    <div role="status" class="setup__status">
+      {at(busy, where) && <p>{t("setup.rooms.reading")}</p>}
+      {at(problem?.at, where) && problem && <p class="setup__error">{t(problem.key)}</p>}
+      {at(note?.at, where) && note && <p class="setup__success">{note.text}</p>}
+    </div>
+  );
+
   return (
     <section class="setup__rooms" aria-labelledby="setup-rooms">
       <h3 id="setup-rooms">{t("setup.rooms.heading")}</h3>
-      <p class="setup__hint">
-        {t("setup.rooms.intro")} <a href="./scan-check.html">{t("setup.toScanCheck")}</a>
-      </p>
+      <p class="setup__hint">{t("setup.rooms.intro")}</p>
 
       {floorIds.length > 1 && (
         <label class="setup__field">
@@ -244,7 +268,7 @@ export function RoomsStep({
             onChange={(event) => {
               setFloorId(event.currentTarget.value);
               setPending(undefined);
-              setRescanId(undefined);
+              setEditing(undefined);
             }}
           >
             {house.building.floors
@@ -259,15 +283,11 @@ export function RoomsStep({
       )}
 
       <label class="setup__file">
-        <span>
-          {rescanId
-            ? t("setup.rooms.fileRescan", { room: roomName(rescanId) })
-            : t("setup.rooms.file")}
-        </span>
+        <span>{t("setup.rooms.file")}</span>
         <input
           type="file"
-          accept=".usdz,.usda,.usdc,.usd,.glb,.gltf,.zip,model/vnd.usdz+zip,model/gltf-binary,model/gltf+json,application/zip"
-          disabled={busy}
+          accept={SCAN_FILES}
+          disabled={busy !== undefined}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
@@ -275,58 +295,7 @@ export function RoomsStep({
           }}
         />
       </label>
-      {rescanId && !pending && (
-        <button
-          type="button"
-          class="toggle"
-          onClick={() => {
-            setRescanId(undefined);
-          }}
-        >
-          {t("setup.rooms.discard")}
-        </button>
-      )}
-
-      <div role="status" class="setup__status">
-        {busy && <p>{t("setup.rooms.reading")}</p>}
-        {problem && <p class="setup__error">{t(problem)}</p>}
-        {note && <p class="setup__success">{note}</p>}
-      </div>
-
-      {pending?.rescan && rescanId && (
-        <div class="setup__choices">
-          <p>{t("setup.rooms.rescanChanges", { room: roomName(rescanId) })}</p>
-          <ul>
-            {pending.rescan.lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <div class="setup__actions">
-            <button
-              type="button"
-              class="setup__primary"
-              onClick={() => {
-                const rescan = pending.rescan;
-                if (rescan) {
-                  apply(rescan.house, t("setup.rooms.rescanned", { room: roomName(rescanId) }));
-                }
-              }}
-            >
-              {t("setup.rooms.confirm")}
-            </button>
-            <button
-              type="button"
-              class="toggle"
-              onClick={() => {
-                setPending(undefined);
-                setRescanId(undefined);
-              }}
-            >
-              {t("setup.rooms.discard")}
-            </button>
-          </div>
-        </div>
-      )}
+      {status("scan")}
 
       {pending && !pending.rescan && (
         <div class="setup__choices">
@@ -414,6 +383,7 @@ export function RoomsStep({
       )}
 
       <DrawRooms t={t} language={language} rooms={rooms} onAdd={addDrawn} />
+      {status("draw")}
 
       {box && (
         <svg
@@ -447,99 +417,206 @@ export function RoomsStep({
         </svg>
       )}
 
-      <h4>{t("setup.rooms.list")}</h4>
       {rooms.length === 0 ? (
-        <p class="setup__hint">{t("setup.rooms.none")}</p>
+        <>
+          <h4>{t("setup.rooms.list")}</h4>
+          <p class="setup__hint">{t("setup.rooms.none")}</p>
+        </>
       ) : (
-        <ul class="setup__room-list">
-          {outlines.map(({ room, outline }) => {
-            const own = openings.filter((o) => o.roomIds.includes(room.id));
-            const count = (kind: string) => own.filter((o) => o.kind === kind).length;
-            const label = localize(room.name, language);
-            return (
-              <li key={room.id}>
-                <span>
-                  {label}:{" "}
-                  {t("setup.rooms.summary", {
-                    area: area(outline),
-                    doors: t("setup.rooms.doors", { count: count("door") }),
-                    windows: t("setup.rooms.windows", { count: count("window") }),
-                  })}
-                </span>
-                <span class="setup__actions">
-                  <button
-                    type="button"
-                    class="toggle"
-                    onClick={() => {
-                      setRescanId(room.id);
-                      setPending(undefined);
-                      setNote(undefined);
-                    }}
-                  >
-                    {t("setup.rooms.rescan", { room: label })}
-                  </button>
-                  <button
-                    type="button"
-                    class="toggle"
-                    onClick={() => {
-                      setRenaming({ id: room.id, name: label });
-                    }}
-                  >
-                    {t("setup.rooms.rename", { room: label })}
-                  </button>
-                  <button
-                    type="button"
-                    class="toggle"
-                    onClick={() => {
-                      apply(withoutRoom(house, room.id), t("setup.rooms.removed", { room: label }));
-                    }}
-                  >
-                    {t("setup.rooms.remove", { room: label })}
-                  </button>
-                </span>
-                {renaming?.id === room.id && (
-                  <span class="setup__actions">
-                    <label class="setup__field setup__field--wide">
-                      <span>{t("setup.rooms.newName", { room: label })}</span>
-                      <input
-                        type="text"
-                        value={renaming.name}
-                        onInput={(event) => {
-                          setRenaming({ id: room.id, name: event.currentTarget.value });
-                        }}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      class="setup__primary"
-                      disabled={!renaming.name.trim()}
-                      onClick={() => {
-                        const newName = renaming.name.trim();
-                        setRenaming(undefined);
-                        apply(
-                          {
-                            ...house,
-                            apartment: {
-                              ...house.apartment,
-                              rooms: house.apartment.rooms.map((r) =>
-                                r.id === room.id ? { ...r, name: newName } : r,
-                              ),
-                            },
-                          },
-                          t("setup.rooms.renamed", { room: newName }),
-                        );
-                      }}
-                    >
-                      {t("setup.rooms.save")}
-                    </button>
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div class="setup__table-wrap">
+          <table class="setup__table">
+            <caption>{t("setup.rooms.list")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("setup.rooms.colRoom")}</th>
+                <th scope="col" class="setup__num">
+                  {t("setup.rooms.colArea")}
+                </th>
+                <th scope="col" class="setup__num">
+                  {t("setup.rooms.colDoors")}
+                </th>
+                <th scope="col" class="setup__num">
+                  {t("setup.rooms.colWindows")}
+                </th>
+                <th scope="col">
+                  <span class="visually-hidden">{t("setup.rooms.colActions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {outlines.map(({ room, outline }) => {
+                const own = openings.filter((o) => o.roomIds.includes(room.id));
+                const count = (kind: string) => own.filter((o) => o.kind === kind).length;
+                const label = localize(room.name, language);
+                const open = editing?.id === room.id;
+                const panelId = `setup-room-${room.id}`;
+                return (
+                  <Fragment key={room.id}>
+                    <tr>
+                      <th scope="row">
+                        {label}
+                        {/* Always present, so the note is announced when it appears. */}
+                        <span role="status" class="setup__row-note">
+                          {!open && at(note?.at, { roomId: room.id }) && note ? note.text : ""}
+                        </span>
+                      </th>
+                      <td class="setup__num">
+                        {t("setup.rooms.areaValue", { area: area(outline) })}
+                      </td>
+                      <td class="setup__num" data-label={t("setup.rooms.colDoors")}>
+                        {count("door")}
+                      </td>
+                      <td class="setup__num" data-label={t("setup.rooms.colWindows")}>
+                        {count("window")}
+                      </td>
+                      <td class="setup__row-actions">
+                        {/* One button per row; what it can do opens right below the room. */}
+                        <button
+                          type="button"
+                          class="toggle setup__row-action"
+                          aria-expanded={open}
+                          aria-controls={open ? panelId : undefined}
+                          aria-label={t("setup.rooms.editRoom", { room: label })}
+                          onClick={() => {
+                            setEditing(open ? undefined : { id: room.id, name: label });
+                            setPending(undefined);
+                            setProblem(undefined);
+                            setNote(undefined);
+                          }}
+                        >
+                          <Icon name="edit" />
+                          <span>{t("setup.rooms.edit")}</span>
+                        </button>
+                      </td>
+                    </tr>
+                    {editing?.id === room.id && (
+                      <tr class="setup__row-panel" id={panelId}>
+                        <td colSpan={5}>
+                          <div class="setup__actions">
+                            <label class="setup__field setup__field--wide">
+                              <span>{t("setup.rooms.newName", { room: label })}</span>
+                              <input
+                                type="text"
+                                value={editing.name}
+                                onInput={(event) => {
+                                  setEditing({ id: room.id, name: event.currentTarget.value });
+                                }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              class="toggle"
+                              disabled={!editing.name.trim() || editing.name.trim() === label}
+                              onClick={() => {
+                                const newName = editing.name.trim();
+                                apply(
+                                  {
+                                    ...house,
+                                    apartment: {
+                                      ...house.apartment,
+                                      rooms: house.apartment.rooms.map((r) =>
+                                        r.id === room.id ? { ...r, name: newName } : r,
+                                      ),
+                                    },
+                                  },
+                                  t("setup.rooms.renamed", { room: newName }),
+                                  { roomId: room.id },
+                                );
+                              }}
+                            >
+                              {t("setup.rooms.save")}
+                            </button>
+                          </div>
+                          {pending?.rescan ? (
+                            <div class="setup__choices">
+                              <p>{t("setup.rooms.rescanChanges", { room: label })}</p>
+                              <ul>
+                                {pending.rescan.lines.map((line) => (
+                                  <li key={line}>{line}</li>
+                                ))}
+                              </ul>
+                              <p class="setup__actions">
+                                <button
+                                  type="button"
+                                  class="setup__primary"
+                                  onClick={() => {
+                                    const rescan = pending.rescan;
+                                    if (rescan) {
+                                      apply(
+                                        rescan.house,
+                                        t("setup.rooms.rescanned", { room: label }),
+                                        { roomId: room.id },
+                                      );
+                                    }
+                                  }}
+                                >
+                                  {t("setup.rooms.confirm")}
+                                </button>
+                                <button
+                                  type="button"
+                                  class="toggle"
+                                  onClick={() => {
+                                    setPending(undefined);
+                                  }}
+                                >
+                                  {t("setup.rooms.discard")}
+                                </button>
+                              </p>
+                            </div>
+                          ) : (
+                            <label class="setup__file">
+                              <span>{t("setup.rooms.fileRescan", { room: label })}</span>
+                              <input
+                                type="file"
+                                accept={SCAN_FILES}
+                                disabled={busy !== undefined}
+                                onChange={(event) => {
+                                  const file = event.currentTarget.files?.[0];
+                                  event.currentTarget.value = "";
+                                  if (file) void read(file, room.id);
+                                }}
+                              />
+                            </label>
+                          )}
+                          {status({ roomId: room.id })}
+                          <p class="setup__actions">
+                            <button
+                              type="button"
+                              class="toggle"
+                              onClick={() => {
+                                apply(
+                                  withoutRoom(house, room.id),
+                                  t("setup.rooms.removed", { room: label }),
+                                  "list",
+                                );
+                              }}
+                            >
+                              {t("setup.rooms.removeRoom", { room: label })}
+                            </button>
+                            <button
+                              type="button"
+                              class="toggle"
+                              onClick={() => {
+                                setEditing(undefined);
+                                setPending(undefined);
+                                setProblem(undefined);
+                              }}
+                            >
+                              {t("setup.rooms.close")}
+                            </button>
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
+      {status("list")}
       {history.length > 0 && (
         <button
           type="button"
@@ -549,7 +626,7 @@ export function RoomsStep({
             if (!previous) return;
             setHistory((h) => h.slice(0, -1));
             onChange(previous);
-            setNote(t("setup.rooms.undone"));
+            setNote({ text: t("setup.rooms.undone"), at: "list" });
           }}
         >
           {t("setup.rooms.undo")}

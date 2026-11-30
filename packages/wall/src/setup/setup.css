@@ -603,6 +603,147 @@
   stroke: var(--text);
 }
 
+.setup__table-wrap {
+  overflow-x: auto;
+}
+
+.setup__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.setup__table caption {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.setup__table th,
+.setup__table td {
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.setup__table thead th {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.setup__table tbody th {
+  font-weight: 600;
+}
+
+.setup__table .setup__num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.setup__table .setup__row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.setup__row-action {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target);
+  min-height: var(--target);
+}
+
+.setup__row-action .icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Phones: each room becomes two lines, the name above its numbers and actions. */
+@media (max-width: 29.99rem) {
+  .setup__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .setup__table,
+  .setup__table caption,
+  .setup__table tbody {
+    display: block;
+  }
+
+  .setup__row-panel td {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .setup__row-panel input {
+    max-width: 100%;
+  }
+
+  .setup__row-panel .setup__field {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .setup__row-panel .setup__field input {
+    flex: 1 1 100%;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .setup__table tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    align-items: center;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .setup__table th,
+  .setup__table td {
+    padding: 0.2rem 0;
+    border-bottom: none;
+  }
+
+  .setup__table tbody th,
+  .setup__row-panel td {
+    flex: 1 1 100%;
+  }
+
+  .setup__table .setup__num[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+  }
+
+  .setup__table .setup__row-actions {
+    margin-left: auto;
+  }
+}
+
+/* Feedback in a room's row, right under its name. */
+.setup__row-note {
+  display: block;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--ok-text);
+}
+
+.setup__row-note:empty {
+  display: none;
+}
+
+/* A row opened under a room, e.g. for its new scan. */
+.setup__row-panel td {
+  background: var(--surface);
+}
+
 .setup__or {
   margin: 0;
   color: var(--muted);
