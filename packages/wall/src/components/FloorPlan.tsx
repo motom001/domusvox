@@ -3,7 +3,9 @@ import {
   devicesInRoom,
   floorExtent,
   localize,
+  openingsOnFloor,
   roomsOnFloor,
+  wallsOnFloor,
   type Command,
   type Device,
   type DeviceStates,
@@ -14,10 +16,13 @@ import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
 
 const percent = (value: number, total: number) => `${(value / total) * 100}%`;
+const points = (list: readonly { x: number; y: number }[]) =>
+  list.map((p) => `${p.x},${p.y}`).join(" ");
 
 /**
  * The 2D floor plan of one floor (feature F17). Rooms are drawn as boxes in
- * true proportions; devices sit where they are in the house. Every room is a
+ * true proportions, or in their real shape with walls, doors and windows when
+ * the house has them (e.g. from a room scan); devices sit where they are in the house. Every room is a
  * labelled group, so the plan also works with a screen reader, and the list
  * view offers the same content in reading order (feature F18).
  */
@@ -32,6 +37,11 @@ export function FloorPlan(props: {
   const { house, floor, states, language, t, onCommand } = props;
   const extent = floorExtent(house, floor.id);
   const floorName = localize(floor.name, language);
+  const isLit = (roomId: string) =>
+    devicesInRoom(house, roomId).some((d) => {
+      const s = states.get(d.id);
+      return s?.kind === "light" && s.on;
+    });
 
   return (
     <section class="plan" aria-label={t("plan.label", { floor: floorName })}>
@@ -43,18 +53,53 @@ export function FloorPlan(props: {
           "--aspect": extent.width / extent.depth,
         }}
       >
+        {/* Real room shapes, walls, doors and windows (e.g. from a room scan). Only a
+            picture: the rooms below carry names and devices, the list view has it all. */}
+        <svg
+          class="plan__shapes"
+          viewBox={`0 0 ${extent.width} ${extent.depth}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {roomsOnFloor(house, floor.id)
+            .filter((room) => room.outline)
+            .map((room) => (
+              <polygon
+                key={room.id}
+                points={points(room.outline ?? [])}
+                class={`plan__shape${isLit(room.id) ? " plan__shape--lit" : ""}`}
+              />
+            ))}
+          {wallsOnFloor(house, floor.id).map((wall) => (
+            <line
+              key={wall.id}
+              x1={wall.start.x}
+              y1={wall.start.y}
+              x2={wall.end.x}
+              y2={wall.end.y}
+              class="plan__wall"
+            />
+          ))}
+          {openingsOnFloor(house, floor.id).map((opening) => (
+            <line
+              key={opening.id}
+              x1={opening.start.x}
+              y1={opening.start.y}
+              x2={opening.end.x}
+              y2={opening.end.y}
+              class={`plan__opening plan__opening--${opening.kind}`}
+            />
+          ))}
+        </svg>
         {roomsOnFloor(house, floor.id).map((room) => {
           const roomName = localize(room.name, language);
-          const lit = devicesInRoom(house, room.id).some((d) => {
-            const s = states.get(d.id);
-            return s?.kind === "light" && s.on;
-          });
+          const lit = isLit(room.id);
           return (
             <div
               key={room.id}
               role="group"
               aria-label={roomName}
-              class={`room${lit ? " room--lit" : ""}`}
+              class={`room${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}`}
               style={{
                 left: percent(room.area.x, extent.width),
                 top: percent(room.area.y, extent.depth),
