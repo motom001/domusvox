@@ -12,7 +12,7 @@ import { FloorPlan } from "./components/FloorPlan.tsx";
 import { RoomList } from "./components/RoomList.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
 import { createTranslator, languageName, LANGUAGES } from "./i18n/index.ts";
-import { saveSettings, type Settings, type View } from "./settings.ts";
+import { pickLanguage, saveSettings, type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
 import { useStates } from "./use-states.ts";
 
@@ -81,6 +81,7 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
                   aria-pressed={code === language}
                   onClick={() => {
                     setSettings({ ...settings, language: code });
+                    pickLanguage(code);
                   }}
                 >
                   {languageName(code)}

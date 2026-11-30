@@ -1,3 +1,4 @@
+import { pickLanguage } from "../settings.ts";
 import type { RoomPlanImport, ScanStructure } from "@domusvox/roomplan";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import {
@@ -101,6 +102,7 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
           lang={otherLanguage}
           onClick={() => {
             setLanguage(otherLanguage);
+            pickLanguage(otherLanguage);
           }}
         >
           {languageName(otherLanguage)}

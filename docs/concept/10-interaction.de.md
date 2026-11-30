@@ -34,4 +34,6 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 - Nie fragen, was DomusVox selbst herausfinden kann; die Annahme zeigen und korrigieren lassen.
 - Eine Zeichnung ist nie der einzige Weg: Zu jedem Tippziel gibt es ein Feld, eine Liste oder einen Knopf, die dasselbe tun.
 - Worte vor Symbolen: Symbole nur neben Text, nie statt Text.
+- Sprache: die erste der Browsersprachen, die DomusVox spricht, sonst Englisch. Die Sprachknöpfe auf jeder Seite gehen vor, und die Wahl gilt dann auf allen Seiten.
+- Was DomusVox schätzt (die Straßenseite, die Geschosse), steht als Auswahlliste mit der Schätzung schon gewählt, damit eine Korrektur nur einen Tipp entfernt ist.
 - Neue Elemente brauchen einen Eintrag hier, eine Barrierefreiheitsprüfung in den End-to-End-Tests und beide Sprachen.

@@ -376,5 +376,7 @@
   "setup.rooms.editRoom": "Change {room}",
   "setup.rooms.removeRoom": "Remove {room}",
   "setup.rooms.close": "Close",
-  "setup.rooms.areaValue": "{area} m²"
+  "setup.rooms.areaValue": "{area} m²",
+  "setup.streetQuestion": "Which sides face the street?",
+  "setup.streetNone": "None"
 }

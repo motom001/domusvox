@@ -1,3 +1,4 @@
+import { pickLanguage } from "../settings.ts";
 import { localize, roomsOnFloor, type DeviceStates, type House } from "@domusvox/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { createTranslator, languageName, type Language } from "../i18n/index.ts";
@@ -240,6 +241,7 @@ export function House3D({
           lang={otherLanguage}
           onClick={() => {
             setLanguage(otherLanguage);
+            pickLanguage(otherLanguage);
           }}
         >
           {languageName(otherLanguage)}

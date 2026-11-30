@@ -93,7 +93,9 @@ function checkAnswer(xml: string): void {
 }
 
 /** Land use that is a road, path or square, as the ALKIS simplified schema names it. */
-const ROAD_USES = ["Straßenverkehr", "Weg", "Platz"];
+const STREET_USES = ["Straßenverkehr", "Platz"];
+/** Paths count only where no street is near, so a footpath behind the house is not its street. */
+const PATH_USES = ["Weg"];
 
 /**
  * Reads road areas (ave:Nutzung of a road use) from a GML answer of the ALKIS
@@ -101,16 +103,23 @@ const ROAD_USES = ["Straßenverkehr", "Weg", "Platz"];
  */
 export function parseRoadAreas(xml: string): GeoPoint[][] {
   checkAnswer(xml);
-  return members(xml)
+  const uses = members(xml)
     .filter((feature) => feature.includes("Nutzung"))
-    .filter((feature) => {
+    .map((feature) => ({
+      feature,
       // The use is a plain text value; only whole values count ("Weg", not "Wegerecht").
-      const values = feature
+      values: feature
         .split("<")
         .map((part) => part.slice(part.indexOf(">") + 1).trim())
-        .filter((value) => value !== "");
-      return values.some((value) => ROAD_USES.includes(value));
-    })
+        .filter((value) => value !== ""),
+    }));
+  const streets = uses.filter(({ values }) => values.some((v) => STREET_USES.includes(v)));
+  const roads =
+    streets.length > 0
+      ? streets
+      : uses.filter(({ values }) => values.some((v) => PATH_USES.includes(v)));
+  return roads
+    .map(({ feature }) => feature)
     .map(exteriorRing)
     .filter((ring) => ring.length >= 3)
     .map((ring) => {
