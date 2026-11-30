@@ -6,7 +6,7 @@ import "./styles.css";
 import { isInstalledApp, keepScreenOn } from "./wall-tablet.ts";
 
 // Release 0.1 starts with the demo house. Real homes connect through an
-// integration package (Home Assistant first) in a later step.
+// integration package (Homey first, then Home Assistant; decision D43) in a later step.
 const house = createDemoHouse();
 const integration = new DemoIntegration(house);
 

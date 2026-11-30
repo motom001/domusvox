@@ -48,7 +48,7 @@ Prioritised by release: **P1** = first release, **P2** = shortly after, **P3** =
 | R1 | Renate | Onboarding at her own pace: interrupt, continue later, undo any step | Data foundation | P1 |
 | R2 | Renate | Scan a room with the iPhone, guided step by step with pictures and text | Data foundation | P2 |
 | R3 | Renate | Large text and high contrast without having to search the settings | Presentation | P1 |
-| B1 | Ben | Connect the twin to the smart home system (Home Assistant first, then Homey etc.) | Integrations | P1 |
+| B1 | Ben | Connect the twin to the smart home system (Homey first, then Home Assistant, MQTT and others) | Integrations | P1 |
 | B2 | Ben | Upload or draw a floor plan and define rooms | Data foundation | P1 |
 | B3 | Ben | Assign devices to rooms by drag and drop, with suggestions from the smart home system's areas | Integrations | P1 |
 | B4 | Ben | Set up the tablet as a kiosk (full screen, screen off when nobody is around) | Presentation | P2 |

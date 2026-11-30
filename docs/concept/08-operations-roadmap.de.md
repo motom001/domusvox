@@ -134,13 +134,14 @@ Neue Issues kommen mit `status:triage` an. Ein Workflow liest die Antworten des 
 
 ## Meilensteine
 
-Wir planen nach Zielen, nicht nach Versionsnummern (D39). Ein Meilenstein beschreibt, was eine Persona kann, sobald er erreicht ist. Versionen zählen mit jedem Release automatisch hoch, ein Meilenstein kann also mehrere Releases umfassen.
+Wir planen nach Zielen, nicht nach Versionsnummern (D39). Die Ziele folgen dem Weg, wie ein Zuhause erfasst wird: erst das Gebäude über die Adresse, dann die Räume, dann die Geräte (D44). Ein Meilenstein beschreibt, was eine Persona kann, sobald er erreicht ist. Versionen zählen mit jedem Release automatisch hoch, ein Meilenstein kann also mehrere Releases umfassen.
 
 | Meilenstein | Ziel | Personas im Fokus |
 | --- | --- | --- |
 | First look (Erster Blick) | Das Demo-Haus läuft im Browser und lässt sich am Flur-Tablet anfassen: Flur-Ansicht, barrierefreie Listenansicht, Englisch und Deutsch, Start mit einem Befehl, Prüfungen in der CI | Mara, Jonas, Pia |
-| My home (Mein Haus) | Der Zwilling zeigt das echte Haus: Einrichtungsassistent, einfacher Grundriss, Home-Assistant-Paket, Geräte in ihren Räumen, Kopplung und Rollen | Ben, Renate, Mara |
-| Start from the address (Einstieg über die Adresse) | Das Onboarding beginnt mit der Adresse: Gebäude aus öffentlichen Daten, eigene Wohnung markieren, Import aus Scan-Apps | Renate, Jonas, Ben |
+| Start from the address (Einstieg über die Adresse) | Nächstes Ziel. Das Onboarding beginnt mit der Adresse: Gebäudeumriss, Ausrichtung, Höhe und Flurstück aus öffentlichen Daten, eigene Wohnung im Gebäude markieren | Renate, Jonas, Ben |
+| My rooms (Meine Räume) | Die Wohnung bekommt ihre Räume: Raumscans vom Handy zu einem Grundriss zusammensetzen, auf einem Grundrissbild zeichnen, einzelnen Raum neu scannen | Renate, Ben |
+| My home (Mein Haus) | Der Zwilling zeigt den Live-Zustand des echten Hauses: Smart-Home-Anbindungen (zuerst Homey, D43) ordnen ihre Geräte den vorhandenen Räumen zu, Kopplung und Rollen, Betrieb auf einem NAS | Ben, Mara |
 | später | Hinweise und Signale, Energie, Ablago, Sprachassistenten, 3D-Ansicht, weitere Systeme und Sprachen | alle |
 
 Neue Meilensteine kommen dazu, wenn das vorige Ziel in Sicht ist.

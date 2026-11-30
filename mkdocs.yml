@@ -49,6 +49,7 @@ plugins:
           nav_translations:
             Home: Start
             Guides: Anleitungen
+            Install on a NAS with Docker: Auf einem NAS mit Docker installieren
             Set up the hallway tablet: Flur-Tablet einrichten
             Test with a screen reader: Mit Screenreader testen
             Glossary: Glossar
@@ -66,6 +67,7 @@ plugins:
 nav:
   - Home: index.md
   - Guides:
+      - Install on a NAS with Docker: guides/install-nas.md
       - Set up the hallway tablet: guides/hallway-tablet.md
       - Test with a screen reader: guides/accessibility-testing.md
       - Glossary: guides/glossary.md

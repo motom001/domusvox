@@ -1,0 +1,34 @@
+# DomusVox on a NAS or any always-on device with Docker (amd64 or arm64).
+# Guide: docs/guides/install-nas.md
+#
+#   docker compose up -d
+#
+# Then open http://<address-of-the-NAS>:8080 on the hallway tablet.
+services:
+  domusvox:
+    # Pin a version for calm updates, e.g. ghcr.io/motom001/domusvox:0.3.0
+    image: ghcr.io/motom001/domusvox:latest
+    container_name: domusvox
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Europe/Berlin
+    # Your house will live here once DomusVox connects to your smart home
+    # (milestone "My home"). Back up this folder with the rest of the NAS.
+    volumes:
+      - ./domusvox-data:/data
+    # The image runs as an unprivileged user and needs no write access to itself.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3

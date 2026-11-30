@@ -134,13 +134,14 @@ New issues arrive with `status:triage`. A workflow reads the answers of the issu
 
 ## Milestones
 
-We plan by goals, not by version numbers (D39). A milestone describes what a persona can do once it is reached. Versions count up automatically with every release, so a milestone can span several releases.
+We plan by goals, not by version numbers (D39). The goals follow the way a home is set up: first the building from the address, then the rooms, then the devices (D44). A milestone describes what a persona can do once it is reached. Versions count up automatically with every release, so a milestone can span several releases.
 
 | Milestone | Goal | Personas in focus |
 | --- | --- | --- |
 | First look | The demo house runs in the browser and can be touched on the hallway tablet: Hallway View, accessible list view, English and German, start with one command, checks in CI | Mara, Jonas, Pia |
-| My home | The twin shows the real house: setup assistant, simple floor plan, Home Assistant package, devices in their rooms, pairing and roles | Ben, Renate, Mara |
-| Start from the address | Onboarding begins with the address: building from public data, mark your own apartment, import from scan apps | Renate, Jonas, Ben |
+| Start from the address | Next goal. Onboarding begins with the address: building outline, orientation, height and parcel from public data, mark your own apartment in the building | Renate, Jonas, Ben |
+| My rooms | The apartment gets its rooms: room scans from the phone put together into one floor plan, a floor plan image to draw on, rescan a single room | Renate, Ben |
+| My home | The twin shows the live state of the real house: smart home connections (Homey first, D43) map their devices to the existing rooms, pairing and roles, running on a NAS | Ben, Mara |
 | later | notices and signals, energy, Ablago, voice assistants, 3D view, more systems and languages | all |
 
 New milestones are added when the previous goal is in sight.

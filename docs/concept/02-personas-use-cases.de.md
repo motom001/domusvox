@@ -48,7 +48,7 @@ Priorisiert nach Release: **P1** = erstes Release, **P2** = kurz danach, **P3** 
 | R1 | Renate | Onboarding im eigenen Tempo: unterbrechen, später fortsetzen, jeden Schritt zurücknehmen | Datengrundlage | P1 |
 | R2 | Renate | Einen Raum mit dem iPhone scannen, Schritt für Schritt in Bild und Text angeleitet | Datengrundlage | P2 |
 | R3 | Renate | Große Schrift und hoher Kontrast, ohne in Einstellungen suchen zu müssen | Präsentation | P1 |
-| B1 | Ben | Den Zwilling mit dem Smart-Home-System verbinden (zuerst Home Assistant, dann Homey u. a.) | Integrationen | P1 |
+| B1 | Ben | Den Zwilling mit dem Smart-Home-System verbinden (zuerst Homey, dann Home Assistant, MQTT u. a.) | Integrationen | P1 |
 | B2 | Ben | Grundriss hochladen oder zeichnen und Räume definieren | Datengrundlage | P1 |
 | B3 | Ben | Geräte per Drag & Drop Räumen zuordnen, mit Vorschlag aus den Bereichen des Smart-Home-Systems | Integrationen | P1 |
 | B4 | Ben | Tablet als Kiosk einrichten (Vollbild, Bildschirm aus bei Abwesenheit) | Präsentation | P2 |

@@ -23,7 +23,7 @@ Which features are needed so that the use cases from [Personas and use cases](02
 
 | ID | Feature | Use cases | Core or package | Release |
 | --- | --- | --- | --- | --- |
-| F9 | Connection to smart home systems: read states, switch, trigger scenes | B1, A1, A2, A3 | Interface in the core, one package per system | 0.1 (Home Assistant), 0.2 (Homey) |
+| F9 | Connection to smart home systems: read states, switch, trigger scenes | B1, A1, A2, A3 | Interface in the core, one package per system | My home: Homey, then Home Assistant; MQTT after evaluation, Matter later (D43) |
 | F10 | Devices in the room: assignment with suggestions, detect new devices, report missing ones | B3, U1, U2 | Core | 0.1 (U2 in 0.2) |
 | F11 | Notices that call for action: rain and window open, laundry done, airing, due deadline | A4, A7, E2 | Core; weather and indoor climate as packages | 0.2 |
 | F12 | Signals on several channels: screen, sound, light signal in the house, vibration on the phone | Z4, A4 | Core; light and phone via the platform package | 0.2 |
