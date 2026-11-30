@@ -92,6 +92,14 @@ describe("OpenStreetMap source", () => {
     expect(lookup.used).toEqual(["osm"]);
     expect(lookup.buildings[0]?.candidate.id).toBe("osm:way/1001");
     expect(lookup.buildings[0]?.distance).toBe(0);
+    // Buildings and roads come from one request.
+    expect(calls).toHaveLength(2);
+    expect(lookup.roads).toHaveLength(1);
+    const withSides = candidateToSite(lookup.buildings[0]!.candidate, {
+      neighbours: lookup.buildings.map((b) => b.candidate),
+      roads: lookup.roads,
+    });
+    expect(withSides.facades?.find((f) => f.kind === "street")?.facing).toBe("N");
 
     const site = candidateToSite(lookup.buildings[0]?.candidate ?? parseOverpass(overpass)[0]!);
     expect(siteProblems(site)).toEqual([]);

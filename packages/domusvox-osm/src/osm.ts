@@ -148,7 +148,27 @@ export function parseOverpass(data: unknown): BuildingCandidate[] {
 export function overpassQuery(location: GeoPoint, radius: number): string {
   const r = Math.round(Math.min(Math.max(radius, 5), 200));
   const at = `${location.lat.toFixed(6)},${location.lon.toFixed(6)}`;
-  return `[out:json][timeout:20];(way["building"](around:${String(r)},${at});relation["building"](around:${String(r)},${at}););out body geom;`;
+  const around = `(around:${String(r)},${at})`;
+  // Buildings, and the roads people live on, to tell the street side of the house.
+  return `[out:json][timeout:20];(way["building"]${around};relation["building"]${around};way["highway"~"^(residential|living_street|unclassified|tertiary|secondary|primary|pedestrian|service)$"]${around};);out body geom;`;
+}
+
+/** Roads in an Overpass answer, as lines of positions. */
+export function parseRoads(data: unknown): GeoPoint[][] {
+  if (!isObject(data) || !Array.isArray(data.elements)) {
+    throw new SiteSourceError("bad-response", "osm", "expected elements");
+  }
+  const roads: GeoPoint[][] = [];
+  for (const element of data.elements) {
+    if (!isObject(element) || element.type !== "way") continue;
+    const tags = isObject(element.tags) ? element.tags : {};
+    if (!text(tags.highway) || text(tags.building)) continue;
+    const line = Array.isArray(element.geometry)
+      ? element.geometry.map(point).filter((p): p is GeoPoint => p !== undefined)
+      : [];
+    if (line.length >= 2) roads.push(line);
+  }
+  return roads;
 }
 
 /**
@@ -171,6 +191,8 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
     ...options,
     ...(config.gapMs !== undefined ? { gapMs: config.gapMs } : {}),
   });
+
+  let last: { key: string; data: unknown } | undefined;
 
   return {
     id: "osm",
@@ -202,30 +224,43 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
     },
 
     async buildings(location: GeoPoint, options: SourceOptions = {}) {
-      const body = new URLSearchParams({
-        data: overpassQuery(location, config.radius ?? 60),
-      }).toString();
-      // Public Overpass servers are often busy; the next one is asked if one does not answer.
-      let lastError: unknown = new SiteSourceError("unavailable", "osm", "no Overpass server");
-      for (const url of overpass) {
-        try {
-          const data = await requestJson(
-            "osm",
-            url,
-            {
-              method: "POST",
-              headers: headers({ "Content-Type": "application/x-www-form-urlencoded" }),
-              body,
-            },
-            polite(options),
-          );
-          return parseOverpass(data);
-        } catch (error) {
-          if (!(error instanceof SiteSourceError)) throw error;
-          lastError = error;
-        }
-      }
-      throw lastError;
+      return parseOverpass(await surroundings(location, options));
+    },
+
+    async roads(location: GeoPoint, options: SourceOptions = {}) {
+      return parseRoads(await surroundings(location, options));
     },
   };
+
+  /** One Overpass request for buildings and roads; the answer is kept for the same position. */
+  async function surroundings(location: GeoPoint, options: SourceOptions): Promise<unknown> {
+    const key = `${location.lat.toFixed(6)},${location.lon.toFixed(6)}`;
+    if (last?.key === key) return last.data;
+    const body = new URLSearchParams({
+      data: overpassQuery(location, config.radius ?? 60),
+    }).toString();
+    // Public Overpass servers are often busy; the next one is asked if one does not answer.
+    let lastError: unknown = new SiteSourceError("unavailable", "osm", "no Overpass server");
+    for (const url of overpass) {
+      try {
+        const data = await requestJson(
+          "osm",
+          url,
+          {
+            method: "POST",
+            headers: headers({ "Content-Type": "application/x-www-form-urlencoded" }),
+            body,
+          },
+          polite(options),
+        );
+        parseOverpass(data); // checks the shape before it is kept
+        last = { key, data };
+        return data;
+      } catch (error) {
+        if (!(error instanceof SiteSourceError)) throw error;
+        lastError = error;
+      }
+    }
+    throw lastError;
+  }
 }
