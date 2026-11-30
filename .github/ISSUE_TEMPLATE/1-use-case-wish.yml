@@ -1,7 +1,7 @@
 name: "Use case: I want ..."
 description: "As a persona, I want something so that I can reach a goal. (Als ... wünsche ich mir ..., damit ich ...)"
 title: "As <persona>, I want <...>"
-labels: ["use case", "needs triage"]
+labels: ["type:feature", "status:triage"]
 body:
   - type: markdown
     attributes:

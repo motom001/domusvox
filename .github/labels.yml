@@ -1,0 +1,94 @@
+# Labels as code. A workflow syncs this file to GitHub on every push to main
+# (.github/workflows/labels.yml, scripts/sync_labels.py). Change labels here, not in the UI.
+#
+# Every issue carries (see docs/concept/08-operations-roadmap.md, "Tagging rule"):
+#   - at least one persona:*      who is it for
+#   - exactly one type:*          what kind of work
+#   - exactly one size:*          how big (set during triage)
+#   - severity:*                  how bad (bugs and security only)
+#   - a milestone                 which goal it serves
+# Recommended in addition: layer:*, perspective:*, feature:F*.
+#
+# "aliases" renames an existing label instead of creating a second one.
+
+# Personas: who the issue is for (docs/concept/02-personas-use-cases.md)
+- {name: "persona:mara", color: "1d76db", description: "Mara, the resident: everyday use, German only"}
+- {name: "persona:renate", color: "1d76db", description: "Renate, 68, the curious one: onboarding"}
+- {name: "persona:ben", color: "1d76db", description: "Ben, the tinkerer: sets up the smart home"}
+- {name: "persona:lio", color: "1d76db", description: "Lio, the child (10)"}
+- {name: "persona:greta", color: "1d76db", description: "Greta, the guest"}
+- {name: "persona:pia", color: "1d76db", description: "Pia, the contributor (developer)"}
+- {name: "persona:viktor", color: "1d76db", description: "Viktor, the landlord"}
+- {name: "persona:jonas", color: "1d76db", description: "Jonas, who is blind: screen reader"}
+- {name: "persona:selin", color: "1d76db", description: "Selin, who is deaf: light and vibration"}
+
+# Type: what kind of work
+- {name: "type:feature", color: "0e8a16", description: "New capability for a persona", aliases: ["enhancement"]}
+- {name: "type:bug", color: "d73a4a", description: "Something does not work as described", aliases: ["bug"]}
+- {name: "type:docs", color: "0075ca", description: "Manual, concept or website", aliases: ["documentation"]}
+- {name: "type:security", color: "b60205", description: "Hardening, privacy or a security fix"}
+- {name: "type:chore", color: "c5def5", description: "Build, CI, dependencies, housekeeping"}
+
+# Size: how much work (set during triage)
+- {name: "size:S", color: "e6f4ea", description: "Up to about a day"}
+- {name: "size:M", color: "a2d9b1", description: "A few days"}
+- {name: "size:L", color: "57ab5a", description: "A week or more; consider splitting"}
+
+# Severity: how bad (bugs and security only)
+- {name: "severity:critical", color: "b60205", description: "Data loss, security hole or the house cannot be operated"}
+- {name: "severity:high", color: "d93f0b", description: "Important function broken, no workaround"}
+- {name: "severity:medium", color: "fbca04", description: "Function impaired, workaround exists"}
+- {name: "severity:low", color: "fef2c0", description: "Cosmetic or minor"}
+
+# Perspective: who should look at it (D5, D29)
+- {name: "perspective:quality", color: "5319e7", description: "Usability, user guidance, manual"}
+- {name: "perspective:security", color: "5319e7", description: "Critical review, privacy"}
+- {name: "perspective:development", color: "5319e7", description: "Implementation, performance, operating model"}
+- {name: "perspective:accessibility", color: "5319e7", description: "Screen reader, two-channel signals, Easy Language", aliases: ["accessibility"]}
+
+# Layer: where it belongs (docs/concept/05-architecture.md)
+- {name: "layer:data", color: "bfdadc", description: "Data foundation: what the house is"}
+- {name: "layer:integrations", color: "bfdadc", description: "Integrations: what happens in the house"}
+- {name: "layer:presentation", color: "bfdadc", description: "Presentation: what you see and operate"}
+- {name: "layer:operations", color: "bfdadc", description: "Repo, CI, docs, releases"}
+
+# Status
+- {name: "status:triage", color: "fbca04", description: "New, needs size and milestone", aliases: ["needs triage"]}
+
+# Features (docs/concept/03-features.md)
+- {name: "feature:F1", color: "ededed", description: "House model with levels"}
+- {name: "feature:F2", color: "ededed", description: "Setup assistant"}
+- {name: "feature:F3", color: "ededed", description: "Building from public data"}
+- {name: "feature:F4", color: "ededed", description: "Simple floor plan"}
+- {name: "feature:F5", color: "ededed", description: "Import from scan and planning apps"}
+- {name: "feature:F6", color: "ededed", description: "Building components and reports"}
+- {name: "feature:F7", color: "ededed", description: "Model versions and house chronicle"}
+- {name: "feature:F8", color: "ededed", description: "Handover to the next tenant"}
+- {name: "feature:F9", color: "ededed", description: "Connection to smart home systems"}
+- {name: "feature:F10", color: "ededed", description: "Devices in the room"}
+- {name: "feature:F11", color: "ededed", description: "Notices that call for action"}
+- {name: "feature:F12", color: "ededed", description: "Signals on several channels"}
+- {name: "feature:F13", color: "ededed", description: "Consumption and energy"}
+- {name: "feature:F14", color: "ededed", description: "Ablago connection"}
+- {name: "feature:F15", color: "ededed", description: "Voice assistants"}
+- {name: "feature:F16", color: "ededed", description: "Access and roles"}
+- {name: "feature:F17", color: "ededed", description: "Hallway View"}
+- {name: "feature:F18", color: "ededed", description: "Accessible view"}
+- {name: "feature:F19", color: "ededed", description: "Easy Language"}
+- {name: "feature:F20", color: "ededed", description: "Speech output"}
+- {name: "feature:F21", color: "ededed", description: "Device profile"}
+- {name: "feature:F22", color: "ededed", description: "Kiosk mode"}
+- {name: "feature:F23", color: "ededed", description: "3D view"}
+- {name: "feature:F24", color: "ededed", description: "Multilingual"}
+- {name: "feature:F25", color: "ededed", description: "Demo house and start with one command"}
+- {name: "feature:F26", color: "ededed", description: "Checks in CI"}
+- {name: "feature:F27", color: "ededed", description: "Documentation website with screenshots"}
+- {name: "feature:F28", color: "ededed", description: "Updates without losing configuration"}
+
+# Kept from the GitHub defaults
+- {name: "good first issue", color: "7057ff", description: "Good for newcomers"}
+- {name: "help wanted", color: "008672", description: "Extra attention is needed"}
+- {name: "question", color: "d876e3", description: "Further information is requested"}
+- {name: "duplicate", color: "cfd3d7", description: "This issue or pull request already exists"}
+- {name: "invalid", color: "e4e669", description: "This does not seem right"}
+- {name: "wontfix", color: "ffffff", description: "This will not be worked on"}

@@ -28,23 +28,43 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 
 ## GitHub workflows
 
-- **Issues** with templates that ask for persona and use case; labels per layer (data, integrations, presentation) and per perspective.
+- **Issues** with templates that ask for persona and use case; every issue is tagged by the [tagging rule](#tagging-rule).
 - **Project board** with the columns Idea, Ready, In progress, Review, Done.
 - **Pull requests** against a protected `main`, at least one review, CODEOWNERS per layer.
 - **Required CI checks:** tests, lint, accessibility check, completeness of the German translation, secret and PII scan.
-- **Releases** automatically with version number and changelog from the commit messages *(assumption: e.g. release-please)*.
+- **Releases** automatically with version number and changelog from the commit messages (release-please). Versions count up as minor versions with every release; there is no fixed version roadmap (D35).
 - **GitHub Pages** for the demo house and the manual, screenshots automatically via Playwright.
 - **Discussions** for ideas and questions from the community.
 
-## Roadmap
+## Tagging rule
 
-| Release | Content | Personas in focus |
+Every issue carries the following labels and a milestone (D34). The labels are defined as code in `.github/labels.yml` and synced by a workflow; change them there, not in the GitHub UI.
+
+| Group | Labels | Rule |
 | --- | --- | --- |
-| 0.0 | repo, licence, CI with safeguards, demo house, templates | Pia |
-| 0.1 | minimal core in all three layers, packages Home Assistant and demo house | Mara, Ben |
-| 0.2 | onboarding with address and building from OSM, Homey package | Renate, Ben |
-| 0.3 | LoD2 and parcel for the first federal states, scan import | Renate |
-| later | 3D view, furnishing, more systems and languages | all |
+| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:jonas`, `persona:selin` | at least one: who is it for |
+| Type | `type:feature`, `type:bug`, `type:docs`, `type:security`, `type:chore` | exactly one: what kind of work |
+| Size | `size:S` (up to a day), `size:M` (a few days), `size:L` (a week or more, consider splitting) | exactly one, set during triage |
+| Severity | `severity:critical`, `severity:high`, `severity:medium`, `severity:low` | bugs and security issues only |
+| Milestone | see [Milestones](#milestones) | exactly one, set during triage |
+| Layer | `layer:data`, `layer:integrations`, `layer:presentation`, `layer:operations` | recommended |
+| Perspective | `perspective:quality`, `perspective:security`, `perspective:development`, `perspective:accessibility` | recommended: who should look at it |
+| Feature | `feature:F1` to `feature:F28` | recommended: link to [Features](03-features.md) |
+
+New issues arrive with `status:triage`. A workflow reads the answers of the issue form and adds persona, layer, perspective and feature labels automatically. During triage the maintainer adds type, size, severity and milestone and removes `status:triage`.
+
+## Milestones
+
+We plan by goals, not by version numbers (D35). A milestone describes what a persona can do once it is reached. Versions count up automatically with every release, so a milestone can span several releases.
+
+| Milestone | Goal | Personas in focus |
+| --- | --- | --- |
+| First look | The demo house runs in the browser and can be touched on the hallway tablet: Hallway View, accessible list view, English and German, start with one command, checks in CI | Mara, Jonas, Pia |
+| My home | The twin shows the real house: setup assistant, simple floor plan, Home Assistant package, devices in their rooms, pairing and roles | Ben, Renate, Mara |
+| Start from the address | Onboarding begins with the address: building from public data, mark your own apartment, import from scan apps | Renate, Jonas, Ben |
+| later | notices and signals, energy, Ablago, voice assistants, 3D view, more systems and languages | all |
+
+New milestones are added when the previous goal is in sight.
 
 ## Open
 

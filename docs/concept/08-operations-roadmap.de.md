@@ -28,23 +28,43 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 
 ## GitHub-Abläufe
 
-- **Issues** mit Vorlagen, die Persona und Anwendungsfall abfragen; Labels je Schicht (data, integrations, presentation) und je Blickwinkel.
+- **Issues** mit Vorlagen, die Persona und Anwendungsfall abfragen; jedes Issue wird nach der [Tagging-Regel](#tagging-regel) getaggt.
 - **Projekt-Board** mit den Spalten Idee, Bereit, In Arbeit, Review, Erledigt.
 - **Pull Requests** gegen einen geschützten `main`, mindestens ein Review, CODEOWNERS je Schicht.
 - **Pflicht-Checks in der CI:** Tests, Lint, Accessibility-Check, Vollständigkeit der deutschen Übersetzung, Secret- und PII-Scan.
-- **Releases** automatisch mit Versionsnummer und Changelog aus den Commit-Nachrichten *(Annahme: z. B. release-please)*.
+- **Releases** automatisch mit Versionsnummer und Changelog aus den Commit-Nachrichten (release-please). Versionen zählen mit jedem Release als Minor-Versionen hoch; es gibt keine feste Versions-Roadmap (D35).
 - **GitHub Pages** für Demo-Haus und Handbuch, Screenshots automatisch per Playwright.
 - **Discussions** für Ideen und Fragen der Community.
 
-## Roadmap
+## Tagging-Regel
 
-| Release | Inhalt | Personas im Fokus |
+Jedes Issue trägt die folgenden Labels und einen Meilenstein (D34). Die Labels sind als Code in `.github/labels.yml` festgelegt und werden per Workflow abgeglichen; geändert werden sie dort, nicht in der GitHub-Oberfläche.
+
+| Gruppe | Labels | Regel |
 | --- | --- | --- |
-| 0.0 | Repo, Lizenz, CI mit Schutzmaßnahmen, Demo-Haus, Vorlagen | Pia |
-| 0.1 | Kern minimal in allen drei Schichten, Pakete Home Assistant und Demo-Haus | Mara, Ben |
-| 0.2 | Onboarding mit Adresse und Gebäude aus OSM, Paket Homey | Renate, Ben |
-| 0.3 | LoD2 und Flurstück für erste Bundesländer, Scan-Import | Renate |
-| später | 3D-Ansicht, Ausstattung, weitere Systeme und Sprachen | alle |
+| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:jonas`, `persona:selin` | mindestens eins: für wen |
+| Art | `type:feature`, `type:bug`, `type:docs`, `type:security`, `type:chore` | genau eins: welche Art von Arbeit |
+| Umfang | `size:S` (bis etwa ein Tag), `size:M` (einige Tage), `size:L` (eine Woche oder mehr, besser aufteilen) | genau eins, bei der Sichtung |
+| Schwere | `severity:critical`, `severity:high`, `severity:medium`, `severity:low` | nur bei Bugs und Sicherheitsthemen |
+| Meilenstein | siehe [Meilensteine](#meilensteine) | genau einer, bei der Sichtung |
+| Schicht | `layer:data`, `layer:integrations`, `layer:presentation`, `layer:operations` | empfohlen |
+| Blickwinkel | `perspective:quality`, `perspective:security`, `perspective:development`, `perspective:accessibility` | empfohlen: wer draufschauen soll |
+| Funktion | `feature:F1` bis `feature:F28` | empfohlen: Verweis auf [Funktionen](03-features.md) |
+
+Neue Issues kommen mit `status:triage` an. Ein Workflow liest die Antworten des Issue-Formulars und setzt Persona-, Schicht-, Blickwinkel- und Funktions-Labels automatisch. Bei der Sichtung ergänzt der Maintainer Art, Umfang, Schwere und Meilenstein und entfernt `status:triage`.
+
+## Meilensteine
+
+Wir planen nach Zielen, nicht nach Versionsnummern (D35). Ein Meilenstein beschreibt, was eine Persona kann, sobald er erreicht ist. Versionen zählen mit jedem Release automatisch hoch, ein Meilenstein kann also mehrere Releases umfassen.
+
+| Meilenstein | Ziel | Personas im Fokus |
+| --- | --- | --- |
+| First look (Erster Blick) | Das Demo-Haus läuft im Browser und lässt sich am Flur-Tablet anfassen: Flur-Ansicht, barrierefreie Listenansicht, Englisch und Deutsch, Start mit einem Befehl, Prüfungen in der CI | Mara, Jonas, Pia |
+| My home (Mein Haus) | Der Zwilling zeigt das echte Haus: Einrichtungsassistent, einfacher Grundriss, Home-Assistant-Paket, Geräte in ihren Räumen, Kopplung und Rollen | Ben, Renate, Mara |
+| Start from the address (Einstieg über die Adresse) | Das Onboarding beginnt mit der Adresse: Gebäude aus öffentlichen Daten, eigene Wohnung markieren, Import aus Scan-Apps | Renate, Jonas, Ben |
+| später | Hinweise und Signale, Energie, Ablago, Sprachassistenten, 3D-Ansicht, weitere Systeme und Sprachen | alle |
+
+Neue Meilensteine kommen dazu, wenn das vorige Ziel in Sicht ist.
 
 ## Offen
 

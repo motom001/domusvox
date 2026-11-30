@@ -9,7 +9,7 @@ Every issue and every feature starts from a persona (see [Personas and use cases
 - **As** <persona>, **I want** <...>, **so that I** <...>.
 - **As** <persona>, **I have** <need or problem>, **so that I** <...>, **and what matters to me is** <...>.
 
-The issue templates guide you through this.
+The issue templates guide you through this. Every issue is tagged with persona, type, size and milestone (bugs also with severity); see the [tagging rule](docs/concept/08-operations-roadmap.md#tagging-rule). Labels are defined in `.github/labels.yml`; change them there in a pull request.
 
 ## Never personal data
 

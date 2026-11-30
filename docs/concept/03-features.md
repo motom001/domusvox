@@ -4,7 +4,7 @@ Which features are needed so that the use cases from [Personas and use cases](02
 
 **Rule:** Every use case has at least one feature, and we build no feature without a use case. A new feature therefore starts with a row in this table.
 
-**Release:** 0.1 delivers all use cases with priority P1, 0.2 those with P2, "later" those with P3 *(assumption)*.
+**Release:** 0.1 delivers all use cases with priority P1, 0.2 those with P2, "later" those with P3. The column is an order of priority, not a version roadmap: versions count up automatically, and the work is planned in goal-based milestones (see [Operations and roadmap](08-operations-roadmap.md#milestones), D35).
 
 ## Data foundation
 
@@ -58,4 +58,4 @@ Which features are needed so that the use cases from [Personas and use cases](02
 
 All 46 use cases are assigned to at least one feature. **Release 0.1** includes eleven features: F1, F2, F4, F9, F10, F16, F17, F18, F24, F25 and F26. This fulfils all P1 use cases: A1, A2, R1, R3, B1, B2, B3, B9, C1, C2, U1, Z1 and Z2.
 
-Each feature gets a GitHub label (`feature:F17` etc.) so issues and pull requests can refer to it *(assumption)*.
+Each feature has a GitHub label (`feature:F17` etc.) so issues and pull requests can refer to it (D34).
