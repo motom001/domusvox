@@ -1,4 +1,4 @@
-import { DEVICE_KINDS, HOUSE_SCHEMA } from "@domusvox/core";
+import { DEVICE_KINDS, HOUSE_SCHEMA, OPENING_KINDS } from "@domusvox/core";
 import schema from "@domusvox/core/house.schema.json" with { type: "json" };
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
@@ -9,6 +9,47 @@ const validate = new Ajv2020({ allErrors: true }).compile(schema);
 describe("house JSON Schema", () => {
   it("accepts the demo house", () => {
     expect(validate(demoHouse), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it("accepts outlines, walls and openings and matches the opening kinds", () => {
+    const house = {
+      ...structuredClone(demoHouse),
+      apartment: {
+        rooms: demoHouse.apartment.rooms.map((r) => ({
+          ...r,
+          outline: [
+            { x: r.area.x, y: r.area.y },
+            { x: r.area.x + r.area.width, y: r.area.y },
+            { x: r.area.x, y: r.area.y + r.area.depth },
+          ],
+        })),
+        walls: [
+          {
+            id: "w1",
+            floorId: "ground-floor",
+            roomIds: ["kitchen"],
+            start: { x: 0, y: 0 },
+            end: { x: 1, y: 0 },
+          },
+        ],
+        openings: [
+          {
+            id: "o1",
+            floorId: "ground-floor",
+            kind: "window",
+            wallId: "w1",
+            roomIds: ["kitchen"],
+            start: { x: 0.2, y: 0 },
+            end: { x: 0.8, y: 0 },
+            sillHeight: 0.9,
+          },
+        ],
+      },
+    };
+    expect(validate(house), JSON.stringify(validate.errors)).toBe(true);
+    expect(schema.properties.apartment.properties.openings.items.properties.kind.enum).toEqual([
+      ...OPENING_KINDS,
+    ]);
   });
 
   it("matches the model in the core", () => {
