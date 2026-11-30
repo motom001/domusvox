@@ -437,6 +437,15 @@
   border-radius: var(--radius);
 }
 
+/* The outline of the house, around the rooms. */
+.setup__plan-house {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
 .setup__plan-room {
   fill: var(--room);
   stroke: var(--wall);

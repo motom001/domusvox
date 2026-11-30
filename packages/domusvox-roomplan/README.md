@@ -80,6 +80,21 @@ changes; // { areaBefore: 19.5, areaAfter: 19.8, doors: 0, windows: 1, openings:
 describeRescan(changes, "de"); // ["Grundfläche 19,8 m² statt 19,5 m²", "Ein Fenster mehr"]
 ```
 
+## Into the house outline
+
+When the address assistant found the building outline, the rooms of a floor are
+turned onto the building's sides and moved inside. All four quarter turns are
+tried; windows must lie on outside walls, and where the person counted windows
+per side for this floor, the counts decide which way round.
+
+```ts
+import { fitToOutline, floorInput, houseTarget, transformFloor } from "@domusvox/roomplan";
+
+const target = houseTarget(house, "first-floor"); // outline, apartment part, windows per side
+const [best, ...others] = fitToOutline(floorInput(house, "first-floor"), target);
+house = transformFloor(house, "first-floor", best.transform); // rooms, walls, openings, devices
+```
+
 ## Rooms scanned one by one
 
 Rooms scanned separately are put together by naming a neighbour and a side, so

@@ -10,7 +10,7 @@ import {
   type Point,
   type Rect,
 } from "@domusvox/core";
-import type { RoomPlanImport, ScanRoom, Side } from "@domusvox/roomplan";
+import type { Fit, RoomPlanImport, ScanRoom, Side } from "@domusvox/roomplan";
 import { Fragment } from "preact";
 import { useState } from "preact/hooks";
 import { Icon } from "../components/Icon.tsx";
@@ -33,7 +33,7 @@ interface Pending {
 }
 
 /** Where a note or problem is shown: by the file picker, the drawing, under the list, or in a room's row. */
-type Place = "scan" | "draw" | "list" | { readonly roomId: string };
+type Place = "scan" | "draw" | "list" | "fit" | { readonly roomId: string };
 
 const at = (place: Place | undefined, where: Place) =>
   place !== undefined &&
@@ -45,6 +45,15 @@ const SCAN_FILES =
   ".usdz,.usda,.usdc,.usd,.glb,.gltf,.zip,model/vnd.usdz+zip,model/gltf-binary,model/gltf+json,application/zip";
 
 const pts = (points: readonly Point[]) => points.map((p) => `${p.x},${p.y}`).join(" ");
+
+/** Steps for moving the rooms by hand, in metres, as seen on the plan (north up). */
+const MOVE_STEP = 0.25;
+const MOVES: readonly { key: MessageKey; offset: Point }[] = [
+  { key: "setup.rooms.moveNorth", offset: { x: 0, y: -MOVE_STEP } },
+  { key: "setup.rooms.moveSouth", offset: { x: 0, y: MOVE_STEP } },
+  { key: "setup.rooms.moveWest", offset: { x: -MOVE_STEP, y: 0 } },
+  { key: "setup.rooms.moveEast", offset: { x: MOVE_STEP, y: 0 } },
+];
 
 /** A room id that is not used yet in the house, e.g. "kitchen" or "kitchen-2". */
 function freeId(house: House, base: string): string {
@@ -121,6 +130,10 @@ export function RoomsStep({
   const [quarterTurns, setQuarterTurns] = useState(0);
   const [name, setName] = useState("");
   /** The room whose row is open for changes, with the name being typed. */
+  /** The ways to fit the floor into the house outline, and the one shown. */
+  const [fitting, setFitting] = useState<
+    { readonly base: House; readonly fits: readonly Fit[]; readonly index: number } | undefined
+  >();
   const [editing, setEditing] = useState<{ id: string; name: string } | undefined>();
 
   const rooms = roomsOnFloor(house, floorId);
@@ -193,19 +206,45 @@ export function RoomsStep({
   }
 
   async function addAll(scan: RoomPlanImport) {
-    const { addScan } = await import("@domusvox/roomplan");
-    const next = addScan(house, scan, { floorId });
+    const roomplan = await import("@domusvox/roomplan");
+    const next = roomplan.addScan(house, scan, { floorId });
     const added = next.apartment.rooms.slice(house.apartment.rooms.length);
-    apply(
-      next,
-      t("setup.rooms.added", {
-        names: formatList(
-          language,
-          added.map((r) => localize(r.name, language)),
-        ),
-      }),
-      "scan",
-    );
+    const text = t("setup.rooms.added", {
+      names: formatList(
+        language,
+        added.map((r) => localize(r.name, language)),
+      ),
+    });
+    // The first rooms on a floor go straight into the house outline, if there is one.
+    const fitted = rooms.length === 0 ? fitFloor(roomplan, next, 0) : undefined;
+    apply(fitted ?? next, fitted ? `${text} ${t("setup.rooms.fitted")}` : text, "scan");
+  }
+
+  /** Fits the floor of `base` into the house outline, the `index`-th best way. */
+  function fitFloor(
+    roomplan: typeof import("@domusvox/roomplan"),
+    base: House,
+    index: number,
+  ): House | undefined {
+    const target = roomplan.houseTarget(base, floorId);
+    if (!target) return undefined;
+    const fits = roomplan.fitToOutline(roomplan.floorInput(base, floorId), target);
+    const fit = fits[index % Math.max(fits.length, 1)];
+    if (!fit) return undefined;
+    setFitting({ base, fits, index: index % fits.length });
+    return roomplan.transformFloor(base, floorId, fit.transform);
+  }
+
+  async function fitAgain(next: boolean) {
+    const roomplan = await import("@domusvox/roomplan");
+    const base = next && fitting ? fitting.base : house;
+    const fitted = fitFloor(roomplan, base, next && fitting ? fitting.index + 1 : 0);
+    if (fitted) apply(fitted, t("setup.rooms.fitted"), "fit");
+  }
+
+  async function moveFloor(offset: Point) {
+    const { transformFloor } = await import("@domusvox/roomplan");
+    apply(transformFloor(house, floorId, { angle: 0, offset }), t("setup.rooms.moved"), "fit");
   }
 
   async function addNextTo(scan: ScanRoom, neighbour: string) {
@@ -244,7 +283,11 @@ export function RoomsStep({
   const walls = wallsOnFloor(house, floorId);
   const openings = openingsOnFloor(house, floorId);
   const outlines = rooms.map((r) => ({ room: r, outline: roomOutline(r) }));
-  const box = outlines.length > 0 ? boundingRect(outlines.flatMap((o) => o.outline)) : undefined;
+  const shell = house.building.site?.outline;
+  const box =
+    outlines.length > 0
+      ? boundingRect([...outlines.flatMap((o) => o.outline), ...(shell ?? [])])
+      : undefined;
 
   /** Reading, problem and note for one place; a live region, so it is announced. */
   const status = (where: Place) => (
@@ -267,6 +310,7 @@ export function RoomsStep({
             value={floorId}
             onChange={(event) => {
               setFloorId(event.currentTarget.value);
+              setFitting(undefined);
               setPending(undefined);
               setEditing(undefined);
             }}
@@ -391,6 +435,7 @@ export function RoomsStep({
           viewBox={`${box.x - 0.4} ${box.y - 0.4} ${box.width + 0.8} ${box.depth + 0.8}`}
           aria-hidden="true"
         >
+          {shell && <polygon points={pts(shell)} class="setup__plan-house" />}
           {outlines.map(({ room, outline }) => (
             <polygon key={room.id} points={pts(outline)} class="setup__plan-room" />
           ))}
@@ -415,6 +460,50 @@ export function RoomsStep({
             />
           ))}
         </svg>
+      )}
+
+      {shell && rooms.length > 0 && (
+        <fieldset class="setup__choices">
+          <legend>{t("setup.rooms.fitHeading")}</legend>
+          <p class="setup__hint">{t("setup.rooms.fitHint")}</p>
+          <p class="setup__actions">
+            <button
+              type="button"
+              class="toggle"
+              onClick={() => {
+                void fitAgain(false);
+              }}
+            >
+              {t("setup.rooms.fit")}
+            </button>
+            {fitting && fitting.fits.length > 1 && (
+              <button
+                type="button"
+                class="toggle"
+                onClick={() => {
+                  void fitAgain(true);
+                }}
+              >
+                {t("setup.rooms.fitNext")}
+              </button>
+            )}
+          </p>
+          <p class="setup__actions">
+            {MOVES.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                class="toggle"
+                onClick={() => {
+                  void moveFloor(m.offset);
+                }}
+              >
+                {t(m.key)}
+              </button>
+            ))}
+          </p>
+          {status("fit")}
+        </fieldset>
       )}
 
       {rooms.length === 0 ? (
