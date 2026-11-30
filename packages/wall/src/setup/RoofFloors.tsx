@@ -120,8 +120,26 @@ export function RoofFloors({
   const directions = (list: readonly SiteFacade[]) =>
     list.map((s) => t(`compass.${s.facing}` as MessageKey)).join(t("setup.and"));
 
+  const shareChoices = ["1", "0.75", "0.5", "0.25", "unknown"] as const;
+  const shareName = (value: (typeof shareChoices)[number]) =>
+    t(`setup.basementShare.${value}` as MessageKey);
+  const share = state.basementShare === undefined ? "unknown" : String(state.basementShare);
   return (
     <>
+      {state.basement && (
+        <ChoiceList
+          label={t("setup.basementShareQuestion")}
+          name="setup-basement-share"
+          summary={shareName(shareChoices.find((c) => c === share) ?? "unknown")}
+          choices={shareChoices.map((value) => ({ value, label: shareName(value) }))}
+          selected={[share]}
+          onChange={([value]) => {
+            onChange({
+              basementShare: value === undefined || value === "unknown" ? undefined : Number(value),
+            });
+          }}
+        />
+      )}
       <ChoiceList
         label={t("setup.roofQuestion")}
         name="setup-roof"

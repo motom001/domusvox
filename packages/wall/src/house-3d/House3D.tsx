@@ -1,3 +1,4 @@
+import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { pickLanguage } from "../settings.ts";
 import { localize, roomsOnFloor, type DeviceStates, type House } from "@domusvox/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -67,6 +68,7 @@ export function House3D({
   const choice = choices.find((c) => c.id === choiceId) ?? choices[0];
   const [states, setStates] = useState<DeviceStates>(() => choice?.states() ?? new Map());
   const [level, setLevel] = useState<number | null>(null);
+  const [roofShown, setRoofShown] = useState(true);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [labels, setLabels] = useState<readonly (ScreenPoint & { id: string; name: string })[]>([]);
   const [supported] = useState(webglAvailable);
@@ -147,6 +149,10 @@ export function House3D({
   useEffect(() => {
     rendererRef.current?.setLevel(level);
   }, [level]);
+
+  useEffect(() => {
+    rendererRef.current?.setRoof(roofShown);
+  }, [roofShown]);
 
   useEffect(() => {
     rendererRef.current?.setView(view);
@@ -232,6 +238,7 @@ export function House3D({
 
   return (
     <main class="house3d">
+      <UpdateNotice t={t} />
       <header class="house3d__header">
         <h1>
           {t("house3d.title")} <span class="house3d__badge">{t("house3d.early")}</span>
@@ -290,6 +297,18 @@ export function House3D({
               </button>
             ))}
           </div>
+        )}
+        {scene.roof && (
+          <button
+            type="button"
+            class="toggle"
+            aria-pressed={roofShown}
+            onClick={() => {
+              setRoofShown(!roofShown);
+            }}
+          >
+            {t("house3d.roof")}
+          </button>
         )}
       </div>
 

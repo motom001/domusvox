@@ -407,10 +407,20 @@
   "floorKind.attic": "Attic, lived in",
   "floorKind.attic-unused": "Attic, not converted",
   "floorKind.top-loft": "Top loft (low, not for living)",
+  "update.available": "A new version of DomusVox is available.",
+  "update.availableWall": "A new version of DomusVox is available. The page reloads by itself once nobody has used it for a minute.",
+  "update.reload": "Reload",
   "home.label": "Which house",
   "home.mine": "My home",
   "home.demo": "Demo house",
   "setup.rooms.outer": "Align outside walls with the outline",
   "setup.rooms.outerProposal": "Proposal, shown in the drawing above: the outline is taken for the outside, the scan for the inside.",
-  "setup.rooms.outerApplied": "Outside walls aligned with the house outline."
+  "setup.rooms.outerApplied": "Outside walls aligned with the house outline.",
+  "house3d.roof": "Show roof",
+  "setup.basementShareQuestion": "How much of the house has a basement?",
+  "setup.basementShare.1": "All of the house",
+  "setup.basementShare.0.75": "Most of it (about three quarters)",
+  "setup.basementShare.0.5": "About half",
+  "setup.basementShare.0.25": "A small part (about a quarter)",
+  "setup.basementShare.unknown": "I don't know"
 }

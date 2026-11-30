@@ -1,3 +1,4 @@
+import { UpdateNotice } from "./components/UpdateNotice.tsx";
 import {
   localize,
   summarize,
@@ -99,6 +100,8 @@ export function App({ homes, initialSettings, initialView }: AppProps) {
 
   return (
     <>
+      {/* On the wall: reloads by itself for a new version once nobody is using it. */}
+      <UpdateNotice t={t} autoReload />
       <header class="header">
         <div class="header__title">
           <h1>{t("app.title")}</h1>

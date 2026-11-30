@@ -95,6 +95,12 @@
             "roof": {
               "type": "string"
             },
+            "basementShare": {
+              "description": "How much of the house has a basement below it (1 = all of it).",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
             "gables": {
               "description": "The gable ends of the roof, by facade index.",
               "type": "array",

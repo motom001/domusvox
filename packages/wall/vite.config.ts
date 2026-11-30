@@ -1,10 +1,29 @@
 import preact from "@preact/preset-vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+/** Which build this is: the commit on CI, otherwise the time of the build. */
+const BUILD = process.env.GITHUB_SHA ?? new Date().toISOString();
+
+/** Writes version.json next to the pages, so open pages notice a new version (#105). */
+function versionFile(): Plugin {
+  return {
+    name: "domusvox-version",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "version.json",
+        source: `${JSON.stringify({ build: BUILD })}\n`,
+      });
+    },
+  };
+}
 
 export default defineConfig({
   // Relative paths, so the build also works below a sub-path such as /domusvox/demo/.
   base: "./",
-  plugins: [preact()],
+  plugins: [preact(), versionFile()],
+  define: { __DOMUSVOX_BUILD__: JSON.stringify(BUILD) },
   build: {
     outDir: "dist",
     target: "es2022",

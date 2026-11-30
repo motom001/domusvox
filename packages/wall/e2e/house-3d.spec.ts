@@ -77,6 +77,11 @@ test.describe("3D preview (F23)", () => {
       page.getByText("Mein Zuhause: 1 Geschoss, 0 Räume.", { exact: false }),
     ).toBeVisible();
     await expect(page.getByText("Noch keine Räume.", { exact: false })).toBeVisible();
+    // The roof (#101) can be hidden, for instance to look at scanned rooms under it.
+    const roof = page.getByRole("button", { name: "Dach zeigen" });
+    await expect(roof).toHaveAttribute("aria-pressed", "true");
+    await roof.click();
+    await expect(roof).toHaveAttribute("aria-pressed", "false");
     await expectNoA11yViolations(page);
   });
 });

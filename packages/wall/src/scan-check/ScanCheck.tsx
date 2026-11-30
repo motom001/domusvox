@@ -1,3 +1,4 @@
+import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { pickLanguage } from "../settings.ts";
 import type { RoomPlanImport, ScanStructure } from "@domusvox/roomplan";
 import { useEffect, useMemo, useState } from "preact/hooks";
@@ -94,6 +95,7 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
 
   return (
     <main class="scan">
+      <UpdateNotice t={t} />
       <header class="scan__header">
         <h1>{t("scan.title")}</h1>
         <button

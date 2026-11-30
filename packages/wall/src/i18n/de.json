@@ -407,10 +407,20 @@
   "floorKind.attic": "Dachgeschoss, ausgebaut",
   "floorKind.attic-unused": "Dachboden, nicht ausgebaut",
   "floorKind.top-loft": "Spitzboden (niedrig, nicht zum Wohnen)",
+  "update.available": "Eine neue Version von DomusVox ist da.",
+  "update.availableWall": "Eine neue Version von DomusVox ist da. Die Seite lädt von selbst neu, sobald eine Minute lang niemand sie bedient.",
+  "update.reload": "Neu laden",
   "home.label": "Welches Haus",
   "home.mine": "Mein Zuhause",
   "home.demo": "Musterhaus",
   "setup.rooms.outer": "Außenwände an den Umriss angleichen",
   "setup.rooms.outerProposal": "Vorschlag, oben in der Zeichnung zu sehen: Für außen gilt der Hausumriss, für innen der Scan.",
-  "setup.rooms.outerApplied": "Außenwände an den Hausumriss angeglichen."
+  "setup.rooms.outerApplied": "Außenwände an den Hausumriss angeglichen.",
+  "house3d.roof": "Dach zeigen",
+  "setup.basementShareQuestion": "Wie viel des Hauses ist unterkellert?",
+  "setup.basementShare.1": "Das ganze Haus",
+  "setup.basementShare.0.75": "Der größte Teil (etwa drei Viertel)",
+  "setup.basementShare.0.5": "Etwa die Hälfte",
+  "setup.basementShare.0.25": "Ein kleiner Teil (etwa ein Viertel)",
+  "setup.basementShare.unknown": "Weiß ich nicht"
 }

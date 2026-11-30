@@ -1,3 +1,4 @@
+import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { pickLanguage } from "../settings.ts";
 import {
   SiteSourceError,
@@ -279,6 +280,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
 
   return (
     <main class="setup">
+      <UpdateNotice t={t} />
       <header class="setup__header">
         <h1>{t("setup.title")}</h1>
         <button
@@ -399,6 +401,9 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 levels: state.levels ?? 1,
                 basement: state.basement ?? false,
                 floorKinds: floorKindsOf(state, roof),
+                ...(state.basementShare !== undefined
+                  ? { basementShare: state.basementShare }
+                  : {}),
                 roof,
                 gables: gablesOf(state, site, roof),
                 area:
