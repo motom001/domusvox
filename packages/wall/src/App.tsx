@@ -1,4 +1,5 @@
 import { AppHeader, ViewsNav } from "./components/AppHeader.tsx";
+import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
 import {
   localize,
@@ -111,53 +112,57 @@ export function App({ homes, initialSettings, initialView }: AppProps) {
       <UpdateNotice t={t} autoReload />
       <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} quickDisplay />
 
-      <main class="main">
-        <div class="main__title">
-          <h1>{t("app.title")}</h1>
-          <p class="main__house">{localize(house.building.name, language)}</p>
-        </div>
-        <ViewsNav area="home" current={view} t={t} />
-        <StatusLine summary={summary} text={text} heading={t("status.heading")} />
-
-        <div role="alert" class={error ? "alert" : "visually-hidden"}>
-          {error}
-        </div>
-
-        <div class="controls">
-          {homes.length > 1 && (
-            <div class="segmented" role="group" aria-label={t("home.label")}>
-              {homes.map((h) => (
-                <button
-                  key={h.id}
-                  type="button"
-                  aria-pressed={h.id === home.id}
-                  onClick={() => {
-                    chooseHome(h.id);
-                  }}
-                >
-                  {t(h.id === "demo" ? "home.demo" : "home.mine")}
-                </button>
-              ))}
+      <Workspace
+        side={
+          <>
+            <div class="main__title">
+              <h1>{t("app.title")}</h1>
+              <p class="main__house">{localize(house.building.name, language)}</p>
             </div>
-          )}
-          {view === "plan" && readingOrder.length > 1 && (
-            <div class="segmented" role="group" aria-label={t("floor.label")}>
-              {[...readingOrder].reverse().map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={f.id === floor?.id}
-                  onClick={() => {
-                    setFloorId(f.id);
-                  }}
-                >
-                  {localize(f.name, language)}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+            <ViewsNav area="home" current={view} t={t} />
+            <StatusLine summary={summary} text={text} heading={t("status.heading")} />
 
+            <div role="alert" class={error ? "alert" : "visually-hidden"}>
+              {error}
+            </div>
+
+            <div class="controls">
+              {homes.length > 1 && (
+                <div class="segmented" role="group" aria-label={t("home.label")}>
+                  {homes.map((h) => (
+                    <button
+                      key={h.id}
+                      type="button"
+                      aria-pressed={h.id === home.id}
+                      onClick={() => {
+                        chooseHome(h.id);
+                      }}
+                    >
+                      {t(h.id === "demo" ? "home.demo" : "home.mine")}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {view === "plan" && readingOrder.length > 1 && (
+                <div class="segmented" role="group" aria-label={t("floor.label")}>
+                  {[...readingOrder].reverse().map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={f.id === floor?.id}
+                      onClick={() => {
+                        setFloorId(f.id);
+                      }}
+                    >
+                      {localize(f.name, language)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        }
+      >
         {view === "plan" && floor ? (
           <FloorPlan
             house={house}
@@ -177,7 +182,7 @@ export function App({ homes, initialSettings, initialView }: AppProps) {
             onCommand={onCommand}
           />
         )}
-      </main>
+      </Workspace>
 
       <footer class="footer">
         {demo && <p>{t("app.demoNotice")}</p>}
