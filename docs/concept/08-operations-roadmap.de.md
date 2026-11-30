@@ -38,7 +38,7 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 
 ## Arbeitsweise
 
-- **Issues im Persona-Format** (D33): „Als Mara wünsche ich mir, auf einen Blick zu sehen, ob alle Fenster zu sind, damit ich beruhigt gehen kann.“ Die Vorlage fragt Persona, Anwendungsfall (z. B. A1), Funktion (z. B. F17), Abnahmekriterien und die betroffenen Blickwinkel ab. Die Fehler-Vorlage warnt vor echten Hausdaten und Screenshots aus dem eigenen Zuhause.
+- **Issues im Persona-Format** (D33): „Als Mara wünsche ich mir, auf einen Blick zu sehen, ob alle Fenster zu sind, damit ich beruhigt gehen kann.“ Der Titel nennt den Kern in wenigen Worten, z. B. „Connect to Home Assistant“ (D41); der Persona-Satz steht im Text. Die Vorlage fragt Persona, Anwendungsfall (z. B. A1), Funktion (z. B. F17), Abnahmekriterien und die betroffenen Blickwinkel ab. Die Fehler-Vorlage warnt vor echten Hausdaten und Screenshots aus dem eigenen Zuhause.
 - **Labels und Meilensteine:** jedes Issue wird nach der [Tagging-Regel](#tagging-regel) getaggt (Persona, Art, Umfang, bei Bugs Schwere, Meilenstein; Schicht, Blickwinkel und Funktion empfohlen) und gehört zu einem zielbasierten [Meilenstein](#meilensteine).
 - **Projekt-Board** mit den Spalten Idee, Bereit, In Arbeit, Review, Erledigt; Karten bewegen sich automatisch mit Issue- und PR-Status.
 - **Bereit** ist ein Issue, wenn Persona, Anwendungsfall, Abnahmekriterien und Blickwinkel feststehen.

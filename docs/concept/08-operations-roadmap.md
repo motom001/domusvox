@@ -38,7 +38,7 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 
 ## Ways of working
 
-- **Issues in persona format** (D33): "As Mara, I want to see at a glance whether all windows are closed, so that I can leave without worry." The form asks for persona, use case (e.g. A1), feature (e.g. F17), acceptance criteria and the perspectives concerned. The bug form warns against real house data and screenshots from one's own home.
+- **Issues in persona format** (D33): "As Mara, I want to see at a glance whether all windows are closed, so that I can leave without worry." The title names the core in a few words, e.g. "Connect to Home Assistant" (D41); the persona sentence goes into the body. The form asks for persona, use case (e.g. A1), feature (e.g. F17), acceptance criteria and the perspectives concerned. The bug form warns against real house data and screenshots from one's own home.
 - **Labels and milestones:** every issue is tagged by the [tagging rule](#tagging-rule) (persona, type, size, severity for bugs, milestone; layer, perspective and feature recommended) and belongs to a goal-based [milestone](#milestones).
 - **Project board** with the columns Idea, Ready, In progress, Review, Done; cards move automatically with issue and PR status.
 - **Ready** means persona, use case, acceptance criteria and perspectives are known.
