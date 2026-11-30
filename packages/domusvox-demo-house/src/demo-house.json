@@ -167,6 +167,149 @@
           "depth": 3
         }
       }
+    ],
+    "openings": [
+      {
+        "id": "living-room-window-opening",
+        "floorId": "ground-floor",
+        "kind": "window",
+        "roomIds": ["living-room"],
+        "start": {
+          "x": 2.4,
+          "y": 0
+        },
+        "end": {
+          "x": 3.6,
+          "y": 0
+        }
+      },
+      {
+        "id": "kitchen-window-opening",
+        "floorId": "ground-floor",
+        "kind": "window",
+        "roomIds": ["kitchen"],
+        "start": {
+          "x": 7.4,
+          "y": 0
+        },
+        "end": {
+          "x": 8.6,
+          "y": 0
+        }
+      },
+      {
+        "id": "guest-wc-window-opening",
+        "floorId": "ground-floor",
+        "kind": "window",
+        "roomIds": ["guest-wc"],
+        "start": {
+          "x": 5.6,
+          "y": 8
+        },
+        "end": {
+          "x": 6.4,
+          "y": 8
+        }
+      },
+      {
+        "id": "laundry-window-opening",
+        "floorId": "ground-floor",
+        "kind": "window",
+        "roomIds": ["laundry"],
+        "start": {
+          "x": 7.9,
+          "y": 8
+        },
+        "end": {
+          "x": 9.1,
+          "y": 8
+        }
+      },
+      {
+        "id": "bedroom-window-opening",
+        "floorId": "upper-floor",
+        "kind": "window",
+        "roomIds": ["bedroom"],
+        "start": {
+          "x": 1.9,
+          "y": 0
+        },
+        "end": {
+          "x": 3.1,
+          "y": 0
+        }
+      },
+      {
+        "id": "childrens-room-window-opening",
+        "floorId": "upper-floor",
+        "kind": "window",
+        "roomIds": ["childrens-room"],
+        "start": {
+          "x": 6.9,
+          "y": 0
+        },
+        "end": {
+          "x": 8.1,
+          "y": 0
+        }
+      },
+      {
+        "id": "bathroom-window-opening",
+        "floorId": "upper-floor",
+        "kind": "window",
+        "roomIds": ["bathroom"],
+        "start": {
+          "x": 5.1,
+          "y": 8
+        },
+        "end": {
+          "x": 5.9,
+          "y": 8
+        }
+      },
+      {
+        "id": "study-window-opening",
+        "floorId": "upper-floor",
+        "kind": "window",
+        "roomIds": ["study"],
+        "start": {
+          "x": 7.9,
+          "y": 8
+        },
+        "end": {
+          "x": 9.1,
+          "y": 8
+        }
+      },
+      {
+        "id": "front-door-opening",
+        "floorId": "ground-floor",
+        "kind": "door",
+        "roomIds": ["hallway"],
+        "start": {
+          "x": 0,
+          "y": 6.0
+        },
+        "end": {
+          "x": 0,
+          "y": 7.0
+        }
+      },
+      {
+        "id": "terrace-door-opening",
+        "floorId": "ground-floor",
+        "kind": "door",
+        "roomIds": ["living-room"],
+        "start": {
+          "x": 0,
+          "y": 1.5
+        },
+        "end": {
+          "x": 0,
+          "y": 3.5
+        },
+        "height": 2.1
+      }
     ]
   },
   "household": {

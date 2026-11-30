@@ -433,5 +433,13 @@
   "house3d.look.comic": "Comic",
   "house3d.look.blueprint": "Blueprint",
   "house3d.look.pastel": "Pastel",
-  "house3d.look.contrast": "High contrast"
+  "house3d.look.contrast": "High contrast",
+  "house3d.sun": "Sun",
+  "house3d.time": "Time of day: {time}",
+  "house3d.now": "Now",
+  "house3d.sunAt": "Sun from the {direction}, {height}° above the horizon.",
+  "house3d.sunDown": "At {time} the sun is below the horizon.",
+  "house3d.sunnyRooms": "Sun shines into: {rooms}.",
+  "house3d.noSunnyRooms": "No window faces the sun right now.",
+  "house3d.demoPlace": "The demo house stands at a made-up place in the middle of Germany."
 }

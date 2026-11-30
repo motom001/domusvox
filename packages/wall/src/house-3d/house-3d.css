@@ -102,3 +102,36 @@
 .house3d__back {
   margin-top: 1.5rem;
 }
+
+.house3d__sun {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+
+.house3d__time {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 16rem;
+  font-weight: 600;
+}
+
+.house3d__time input {
+  min-height: var(--target);
+  width: 100%;
+}
+
+.house3d__sun button {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.9rem;
+}
+
+.house3d__sunText {
+  flex-basis: 100%;
+  margin: 0;
+}

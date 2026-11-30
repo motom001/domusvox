@@ -100,4 +100,20 @@ test.describe("3D preview (F23)", () => {
     ).toHaveAttribute("aria-pressed", "true");
     await expectNoA11yViolations(page);
   });
+
+  test("shows where the sun stands and which rooms it shines into (#113)", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-06-21T13:00:00+02:00"));
+    await page.goto("./house-3d.html?demo=still");
+    await page.getByRole("button", { name: "Sun", exact: true }).click();
+    const time = page.getByRole("slider", { name: /Time of day/ });
+    await expect(time).toHaveAttribute("aria-valuetext", /\d\d:\d\d/);
+    await time.fill("780");
+    const text = page.locator(".house3d__sunText");
+    await expect(text).toContainText("Sun from the south");
+    await expect(text).toContainText("Sun shines into:");
+    await expect(text).toContainText("Laundry");
+    await time.fill("0");
+    await expect(text).toContainText("below the horizon");
+    await expectNoA11yViolations(page);
+  });
 });
