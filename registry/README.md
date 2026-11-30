@@ -7,7 +7,7 @@ DomusVox is published on these registries. Everything is built and published by 
 | npm | `domusvox` | [npm/domusvox](npm/domusvox) | `npx domusvox`: the Hallway View with the demo house, no dependencies |
 | npm | `@domusvox/core` (scope `@domusvox`) | [npm/core](npm/core) | house model, validation, integration interface, compiled from `packages/core` |
 | GitHub Container Registry | `ghcr.io/motom001/domusvox` | [Dockerfile](../Dockerfile) | the same as `npx domusvox`, as a container for amd64 and arm64 |
-| PyPI | `domusvox` | [pypi/domusvox](pypi/domusvox) | placeholder that reserves the name, published by hand |
+| PyPI | `domusvox` | [pypi/domusvox](pypi/domusvox) | placeholder that reserves the name, weekly versions only |
 
 The folders hold the package metadata; `scripts/build-packages.mjs` fills in the built files (`npm/core/dist`, `npm/domusvox/demo`) during the release. Try it locally:
 
@@ -24,9 +24,19 @@ Rules for every package:
 
 ## How a release happens
 
-1. Every merge to `main` updates the release pull request "chore: release x.y.0" (release-please). It lists what changed since the last release.
-2. Merging the release pull request creates the tag `vx.y.0` and the GitHub release.
-3. The workflow then builds the npm packages and the container image, creates the SBOMs (CycloneDX and SPDX) and the signed build provenance, publishes to npm and ghcr.io and attaches packages, SBOMs and checksums to the GitHub release.
+Three channels (D42), all run by [publish.yml](../.github/workflows/publish.yml):
+
+| Channel | When | Version | Install |
+| --- | --- | --- | --- |
+| `next` | every merge to `main` | `0.4.0-next.17` | `npx domusvox@next`, `ghcr.io/motom001/domusvox:next` |
+| `beta` | every Monday, or when the release pull request is merged by hand | `0.4.0` | `npx domusvox@beta`, `ghcr.io/motom001/domusvox:beta` |
+| `latest` | daily check: newest beta after 7 days, no open `severity:critical` issue | `0.4.0` | `npx domusvox`, `ghcr.io/motom001/domusvox` |
+
+1. Every merge to `main` publishes a `next` pre-release and updates the release pull request "chore: release x.y.0" (release-please).
+2. On Monday the workflow starts all required checks on the release pull request and merges it when they pass. That creates the tag `vx.y.0` and the GitHub release (marked as pre-release), publishes npm (`beta`), the container image (`x.y.0`, `beta`) and PyPI, and attaches packages, SBOMs and checksums to the release.
+3. The daily promotion moves npm `latest`, the container tags `latest` and `x.y` and the "latest release" mark on GitHub to that version.
+
+Manual runs: *Actions → Release → Run workflow* with `beta` (cut now), `promote` (check the promotion now), `release` (publish the current version again) or `pypi`.
 
 ## One-time setup (maintainer)
 

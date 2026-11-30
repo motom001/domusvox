@@ -59,7 +59,11 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 - **Semantic Versioning.** Until 1.0 breaking changes are allowed but marked in the changelog. 1.0 comes when Mara and Renate manage without help, as defined in the missions.
 - **Release automation (D40):** release-please collects commits in a release PR. Merging it creates tag, GitHub release and changelog. The section headings of the notes are in English and German ("New · Neu"); the entries come from the English commit messages, and a bilingual block with installation and verification is added to every release.
 - **No version roadmap (D39):** versions count up as minor versions with every release; planning happens in goal-based [milestones](#milestones).
-- **Rhythm:** a release as soon as a use case is done; a fixed cadence will emerge over time. Pre-releases as `-beta.N` for early testers.
+- **Channels (D42):** three channels, all automatic in GitHub Actions; nobody has to approve a release by hand.
+  - `next`: every merge to `main` is published at once as a pre-release such as `0.4.0-next.17` (npm dist-tag `next`, container tag `next`). For developers and early adopters: `npx domusvox@next`.
+  - `beta`: every Monday a scheduled run starts all required checks on the release PR of release-please and merges it when they pass. That creates a real version such as `0.4.0` with tag, GitHub release (marked as pre-release), changelog, SBOMs and build provenance (npm dist-tag `beta`, container tags `0.4.0` and `beta`, PyPI). Merging the release PR earlier by hand works too.
+  - `latest`: a daily run promotes the newest beta to `latest` once it has been out for 7 days and no open issue carries `severity:critical` (npm dist-tag, container tags `latest` and `0.4`, GitHub release marked as latest). Only `latest` is what `npm i domusvox`, `docker pull ghcr.io/motom001/domusvox` and later the Home Assistant add-on install, so Mara and Renate only get versions that have proven themselves for a week.
+  - PyPI has no channels and gets the weekly versions only.
 - **Per release (D40):** npm packages `domusvox` (`npx domusvox` starts the Hallway View with the demo house) and `@domusvox/core`, container image `ghcr.io/motom001/domusvox` for amd64 and arm64, the browser demo on GitHub Pages, a software bill of materials (SBOM, CycloneDX and SPDX) for the npm packages and the image, and signed build provenance (GitHub artifact attestations, npm provenance) for every file. Everyone can check with `gh attestation verify` that a file was built from this repository. The Home Assistant add-on follows with the milestone "My home"; a frozen docs version per release comes later.
 - **First release:** 0.1.0 as a preview with the milestone "First look".
 
@@ -75,7 +79,7 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 | `security` | pull request, push, weekly | CodeQL (TypeScript, workflows, Python), dependency review with licence check, container scan with Trivy |
 | `scorecard` | push, weekly | OpenSSF Scorecard: rates the project's security practices |
 | `docs` | merge to `main` | build the website, check links, generate screenshots from the demo house, publish to GitHub Pages |
-| `release` (`publish.yml`) | merge to `main` | release-please; after merging the release PR: npm packages, container image, SBOM, signed build provenance |
+| `release` (`publish.yml`) | merge to `main`, Monday, daily | release-please; channel `next` on every merge, weekly `beta` (checks and merges the release PR: npm, container image, PyPI, SBOM, signed build provenance), daily promotion to `latest` |
 | `triage` | new issue or PR | labels, board, welcome message for first contributions |
 | `issue-labels` | new or edited issue | persona, layer, perspective and feature labels from the form answers |
 | `labels` | change to `.github/labels.yml` | sync the labels to GitHub (dry run on pull requests) |
@@ -130,14 +134,14 @@ New issues arrive with `status:triage`. A workflow reads the answers of the issu
 
 ## Milestones
 
-We plan by goals, not by version numbers (D39). The goals follow the way a home is set up: first the building from the address, then the rooms, then the devices (D43). A milestone describes what a persona can do once it is reached. Versions count up automatically with every release, so a milestone can span several releases.
+We plan by goals, not by version numbers (D39). The goals follow the way a home is set up: first the building from the address, then the rooms, then the devices (D44). A milestone describes what a persona can do once it is reached. Versions count up automatically with every release, so a milestone can span several releases.
 
 | Milestone | Goal | Personas in focus |
 | --- | --- | --- |
 | First look | The demo house runs in the browser and can be touched on the hallway tablet: Hallway View, accessible list view, English and German, start with one command, checks in CI | Mara, Jonas, Pia |
 | Start from the address | Next goal. Onboarding begins with the address: building outline, orientation, height and parcel from public data, mark your own apartment in the building | Renate, Jonas, Ben |
 | My rooms | The apartment gets its rooms: room scans from the phone put together into one floor plan, a floor plan image to draw on, rescan a single room | Renate, Ben |
-| My home | The twin shows the live state of the real house: smart home connections (Homey first, D42) map their devices to the existing rooms, pairing and roles, running on a NAS | Ben, Mara |
+| My home | The twin shows the live state of the real house: smart home connections (Homey first, D43) map their devices to the existing rooms, pairing and roles, running on a NAS | Ben, Mara |
 | later | notices and signals, energy, Ablago, voice assistants, 3D view, more systems and languages | all |
 
 New milestones are added when the previous goal is in sight.
@@ -146,7 +150,7 @@ New milestones are added when the previous goal is in sight.
 
 - [x] Licence: Apache-2.0 (D18).
 - [x] Merge rule: the development perspective may merge its own pull requests without session or Claude links (D37).
-- [x] Release rhythm: will emerge over time.
+- [x] Release rhythm: channels next (every merge), beta (weekly), latest (after 7 days), D42.
 - [x] Data storage as files plus SQLite behind a storage interface (D36).
 - [x] No version roadmap, versions count up automatically (D39).
 - [ ] DCO sign-off on every commit, or leave it out at the start?

@@ -4,4 +4,4 @@ Placeholder that reserves the name on PyPI. No functionality yet.
 See https://github.com/motom001/domusvox
 """
 
-__version__ = "0.0.1"
+__version__ = "0.3.0"  # x-release-please-version
