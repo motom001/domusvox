@@ -1,7 +1,7 @@
 {
   "app.title": "Flurblick",
   "app.settings": "Anzeige-Einstellungen",
-  "app.demoNotice": "Musterhaus mit simulierten Geräten. Kein echtes Zuhause, keine echten Daten.",
+  "app.demoNotice": "Musterhaus mit simulierten Geräten, die sich von selbst ändern. Kein echtes Zuhause, keine echten Daten.",
   "app.source": "Quellcode",
   "status.heading": "Zustand des Zuhauses",
   "status.allGood": "Alle Fenster und Türen sind zu und alle Lichter sind aus.",

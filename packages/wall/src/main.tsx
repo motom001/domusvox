@@ -1,4 +1,4 @@
-import { createDemoHouse, DemoIntegration } from "@domusvox/demo-house";
+import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
 import { render } from "preact";
 import { App } from "./App.tsx";
 import { initialView, loadSettings } from "./settings.ts";
@@ -8,6 +8,12 @@ import "./styles.css";
 // integration package (Home Assistant first) in a later step.
 const house = createDemoHouse();
 const integration = new DemoIntegration(house);
+
+// The demo house lives: every few seconds something happens, as in a real
+// home. "?demo=still" keeps it still, e.g. for tests and screenshots.
+if (new URLSearchParams(window.location.search).get("demo") !== "still") {
+  playDemoDay(integration);
+}
 
 const root = document.getElementById("app");
 if (root) {

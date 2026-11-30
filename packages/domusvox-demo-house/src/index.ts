@@ -140,3 +140,4 @@ export class DemoIntegration implements Integration {
     this.#moving.set(deviceId, timer);
   }
 }
+export { DEMO_DAY, playDemoDay, type DemoEvent, type ScenarioOptions } from "./scenario.ts";
