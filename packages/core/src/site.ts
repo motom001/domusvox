@@ -56,8 +56,16 @@ export interface Site {
   readonly height?: number;
   /** Number of floors above ground, from public data or estimated from the height. */
   readonly levels?: number;
-  /** Roof shape as named by the source, e.g. "gabled", "flat", "hipped". */
+  /**
+   * Roof shape, with the names OpenStreetMap uses (see ROOF_SHAPES), e.g.
+   * "gabled", "flat", "hipped"; other names a source gives are kept as they are.
+   */
   readonly roof?: string;
+  /**
+   * The gable ends of a gabled, half-hipped or mansard roof, by facade index
+   * (the sides the ridge points to). Missing: along the long axis, the usual case.
+   */
+  readonly gables?: readonly number[];
   /** Where the data comes from. */
   readonly sources: readonly Attribution[];
   /** Garden, terrace and other outside areas and who uses them. */
@@ -262,6 +270,13 @@ export function siteProblems(site: unknown, path = "building.site"): string[] {
   }
   if (site.roof !== undefined && typeof site.roof !== "string") {
     problems.push(`${path}.roof must be text`);
+  }
+  if (
+    site.gables !== undefined &&
+    (!Array.isArray(site.gables) ||
+      !site.gables.every((g: unknown) => typeof g === "number" && Number.isInteger(g) && g >= 0))
+  ) {
+    problems.push(`${path}.gables must list facade numbers`);
   }
   const sources = site.sources;
   if (

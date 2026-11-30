@@ -18,11 +18,32 @@ export const HOUSE_SCHEMA = "domusvox.house/0.1";
 /** A plain name, or a name per language code (e.g. { en: "Kitchen", de: "Küche" }). */
 export type LocalizedName = string | Readonly<Record<string, string>>;
 
+/**
+ * What a floor is: a basement, a full floor, an attic under the roof (lived
+ * in or not), or the small top loft in the roof ridge ("Spitzboden"), which is
+ * a level of its own but not for living.
+ */
+export const FLOOR_KINDS = ["basement", "full", "attic", "attic-unused", "top-loft"] as const;
+export type FloorKind = (typeof FLOOR_KINDS)[number];
+
 export interface Floor {
   readonly id: string;
   readonly name: LocalizedName;
   /** 0 is the ground floor, negative numbers are basements. */
   readonly level: number;
+  /** What the floor is; a full floor (or a basement below ground) if missing. */
+  readonly kind?: FloorKind;
+}
+
+/** Whether people live on a floor: not in a basement, an unused attic or the top loft. */
+export function isLivingFloor(floor: Floor): boolean {
+  const kind = floor.kind ?? (floor.level < 0 ? "basement" : "full");
+  return kind === "full" || kind === "attic";
+}
+
+/** Floors that sit inside the roof. */
+export function isRoofFloor(floor: Floor): boolean {
+  return floor.kind === "attic" || floor.kind === "attic-unused" || floor.kind === "top-loft";
 }
 
 export interface Point {

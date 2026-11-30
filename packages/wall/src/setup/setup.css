@@ -869,3 +869,41 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Roof shapes: a small picture next to the word, never instead of it. */
+.setup__roof-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.setup__roof-icon {
+  width: 2.5rem;
+  height: 1.9rem;
+  flex: none;
+}
+
+.setup__roof-icon-roof {
+  fill: var(--text);
+}
+
+.setup__roof-icon-wall {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.setup__gable-choice {
+  align-items: center;
+}
+
+.setup__gable-map {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+}
+
+.setup__floors {
+  display: grid;
+  gap: 0.5rem;
+}

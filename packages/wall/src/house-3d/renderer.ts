@@ -9,6 +9,7 @@ import {
   AmbientLight,
   BoxGeometry,
   BufferGeometry,
+  Float32BufferAttribute,
   Color,
   DirectionalLight,
   DoubleSide,
@@ -203,6 +204,22 @@ export class HouseRenderer {
       );
       mesh.rotation.y = -Math.atan2(dz, dx);
       this.#content.add(mesh);
+    }
+
+    // The roof only over the whole house; looking at one floor, it would hide the rooms.
+    if (house.roof && level === null) {
+      const positions = house.roof.triangles.flatMap((t) => t.flatMap((v) => [v.x, v.y, v.z]));
+      const geometry = new BufferGeometry();
+      geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+      geometry.computeVertexNormals();
+      const material = new MeshLambertMaterial({
+        color: palette.shell,
+        side: DoubleSide,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+      });
+      this.#content.add(new Mesh(geometry, material));
     }
 
     for (const marker of visibleUpTo(house, house.markers, level)) {

@@ -4,6 +4,8 @@ import {
   spreadOpenings,
   type FacadeOpening,
   type FacadeOpeningKind,
+  type FloorKind,
+  type RoofShape,
   type Point,
   type SiteFacade,
 } from "@domusvox/core";
@@ -48,6 +50,71 @@ export function withOpenings(
   });
 }
 
+/** How many of the top floors sit under the roof. */
+function roofLevels(kinds: readonly FloorKind[]): number {
+  let n = 0;
+  for (let i = kinds.length - 1; i >= 0 && kinds[i] !== "full"; i--) n++;
+  return n;
+}
+
+/**
+ * The roof as seen from the front of a side (y down; the wall starts at
+ * `base`). End sides show the gable or hip; the other sides show the roof
+ * slope. Undefined for a flat roof.
+ */
+export function roofOutline(
+  shape: RoofShape,
+  end: boolean,
+  length: number,
+  base: number,
+  inRoof: number,
+): string | undefined {
+  if (shape === "flat") return undefined;
+  const top = inRoof > 0 ? -0.6 : -1.5;
+  const at = (f: number, y: number) => `${(length * f).toFixed(2)},${y.toFixed(2)}`;
+  const mid = top + (base - top) * 0.45;
+  const eaves = [
+    `-0.3,${base.toFixed(2)}`,
+    at(0, top),
+    at(1, top),
+    `${(length + 0.3).toFixed(2)},${base.toFixed(2)}`,
+  ];
+  let points: string[];
+  switch (shape) {
+    case "gabled":
+      points = end ? [at(0, base), at(0.5, top), at(1, base)] : eaves;
+      break;
+    case "half-hipped":
+      points = end
+        ? [
+            at(0, base),
+            at(0.4, top + (base - top) * 0.2),
+            at(0.5, top),
+            at(0.6, top + (base - top) * 0.2),
+            at(1, base),
+          ]
+        : [at(0, base), at(0.1, top), at(0.9, top), at(1, base)];
+      break;
+    case "hipped":
+      points = end
+        ? [at(0, base), at(0.5, top), at(1, base)]
+        : [at(0, base), at(0.25, top), at(0.75, top), at(1, base)];
+      break;
+    case "pyramidal":
+      points = [at(0, base), at(0.5, top), at(1, base)];
+      break;
+    case "skillion":
+      points = end ? [at(0, base), at(0, top), at(1, base)] : eaves;
+      break;
+    case "mansard":
+      points = end
+        ? [at(0, base), at(0.1, mid), at(0.5, top), at(0.9, mid), at(1, base)]
+        : [at(0, base), at(0.05, mid), at(0.08, top), at(0.92, top), at(0.95, mid), at(1, base)];
+      break;
+  }
+  return points.join(" ");
+}
+
 /** Where an opening sits in the front view (y down, top floor first). */
 function box(o: FacadeOpening, levels: number) {
   const floorTop = (levels - 1 - o.level) * FLOOR;
@@ -69,6 +136,9 @@ export function SidesStep({
   t,
   language,
   facades,
+  roof,
+  ends = [],
+  kinds = [],
   outline,
   plot = [],
   levels,
@@ -78,6 +148,12 @@ export function SidesStep({
   t: Translate;
   language: Language;
   facades: readonly SiteFacade[];
+  /** The roof shape; the front view draws it on top of the wall. */
+  roof: RoofShape;
+  /** The end sides of the roof (gables, or the short sides of a hipped roof), by facade index. */
+  ends?: readonly number[];
+  /** What each floor above ground is, from the ground floor up. */
+  kinds?: readonly FloorKind[];
   /** The house outline in metres, for the small map that shows which side is meant. */
   outline: readonly Point[];
   plot?: readonly (readonly Point[])[];
@@ -211,6 +287,10 @@ export function SidesStep({
   };
 
   const floors = Array.from({ length: levels }, (_, i) => levels - 1 - i);
+  // Floors under the roof sit inside its outline; the wall ends below them.
+  const inRoof = roof === "flat" ? 0 : roofLevels(kinds);
+  const wallTop = inRoof * FLOOR;
+  const roofPoints = roofOutline(roof, ends.includes(side.index), side.length, wallTop, inRoof);
   const windows = openings.filter((o) => o.kind === "window").length;
   const doors = openings.filter((o) => o.kind === "door").length;
   const balconies = openings.filter((o) => o.kind === "balcony").length;
@@ -252,7 +332,7 @@ export function SidesStep({
       {/* The number fields below do the same by keyboard and screen reader. */}
       <svg
         class="setup__front"
-        viewBox={`-0.5 -1.5 ${String(side.length + 1)} ${String(height + 2)}`}
+        viewBox={`-0.8 -2 ${String(side.length + 1.6)} ${String(height + 2.5)}`}
         role="img"
         aria-label={t("setup.frontLabel", { direction })}
         onPointerDown={pointerDown}
@@ -260,21 +340,28 @@ export function SidesStep({
         onPointerUp={pointerUp}
         onPointerCancel={pointerUp}
       >
-        <polygon
-          class="setup__front-roof"
-          points={`0,0 ${String(side.length / 2)},-1.2 ${String(side.length)},0`}
+        {roofPoints && <polygon class="setup__front-roof" points={roofPoints} />}
+        <rect
+          class="setup__front-wall"
+          x={0}
+          y={wallTop}
+          width={side.length}
+          height={height - wallTop}
         />
-        <rect class="setup__front-wall" x={0} y={0} width={side.length} height={height} />
-        {floors.slice(1).map((_, i) => (
-          <line
-            key={i}
-            class="setup__front-floor"
-            x1={0}
-            x2={side.length}
-            y1={(i + 1) * FLOOR}
-            y2={(i + 1) * FLOOR}
-          />
-        ))}
+        {floors
+          .slice(1)
+          .map((_, i) =>
+            (i + 1) * FLOOR > wallTop ? (
+              <line
+                key={i}
+                class="setup__front-floor"
+                x1={0}
+                x2={side.length}
+                y1={(i + 1) * FLOOR}
+                y2={(i + 1) * FLOOR}
+              />
+            ) : null,
+          )}
         {openings.map((o, i) => {
           const b = box(o, levels);
           return (
