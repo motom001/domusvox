@@ -111,16 +111,18 @@ describe("scan report", () => {
 
   it("lists rooms whose area differs and checks the compass against the outline", () => {
     const { house, floorId } = flat();
-    const comparison = compareWithReport(house, floorId, parseScanReport(CSV), "de");
+    // A compass a quarter turn off from the plan.
+    const report = parseScanReport(CSV.replace("[deg],120.4", "[deg],30.4"));
+    const comparison = compareWithReport(house, floorId, report, "de");
     // The fictional flat's kitchen has 11.9 m², the report says 13.4 m².
     expect(comparison.differences).toEqual([{ room: "Küche", plan: 11.9, report: 13.4 }]);
     expect(comparison.missing.map((m) => m.name)).toEqual(["Other 1"]);
     expect(comparison.compass).toEqual({
       state: "turned",
-      off: compassOffset(scan.turn, 120.4).off,
+      off: compassOffset(scan.turn, 30.4).off,
     });
     expect(describeReport(comparison, "de")).toEqual([
-      `Laut Kompass der Scan-App ist der Plan um etwa ${Math.abs(compassOffset(scan.turn, 120.4).off)}° gedreht.`,
+      `Laut Kompass der Scan-App ist der Plan um etwa ${Math.abs(compassOffset(scan.turn, 30.4).off)}° gedreht.`,
       "Küche: 11,9 m² im Plan, 13,4 m² laut Scan-App.",
       "Die Scan-App nennt Other 1 (1,9 m²), das fehlt im Plan.",
       "Alle Räume: 31,9 m² im Plan, 34,9 m² Wohnfläche laut Scan-App. Der Plan misst bis zur Wandmitte.",
@@ -128,10 +130,13 @@ describe("scan report", () => {
   });
 
   it("trusts the compass only when it is sure and there is an outline", () => {
-    expect(compassOffset(30, 30)).toEqual({ state: "agrees", off: 0 });
-    expect(compassOffset(30, 120)).toEqual({ state: "turned", off: -90 });
-    expect(compassOffset(350, 10)).toEqual({ state: "agrees", off: -20 });
-    expect(compassOffset(0, 180)).toEqual({ state: "turned", off: 180 });
+    // The compass gives the scan's x axis: a plan not turned from the scan whose
+    // x axis points east (90°) has its north up.
+    expect(compassOffset(0, 90)).toEqual({ state: "agrees", off: 0 });
+    expect(compassOffset(30, 120)).toEqual({ state: "agrees", off: 0 });
+    expect(compassOffset(30, 30)).toEqual({ state: "turned", off: 90 });
+    expect(compassOffset(350, 100)).toEqual({ state: "agrees", off: -20 });
+    expect(compassOffset(0, 270)).toEqual({ state: "turned", off: 180 });
     const unsure = parseScanReport(CSV.replace(",6.5", ",40"));
     const { house, floorId } = flat();
     expect(compareWithReport(house, floorId, unsure, "en").compass).toEqual({
