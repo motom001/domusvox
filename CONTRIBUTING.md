@@ -41,3 +41,17 @@ Every text in the Hallway View comes from a message file in [packages/wall/src/i
 ## Commits and releases
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` ...). They decide what appears in the release notes: `feat` under "New", `fix` under "Fixed", `perf`, `docs` and `deps` in their own sections; `chore`, `ci`, `refactor` and `test` stay out. Releases are created by release-please; see [registry/README.md](registry/README.md).
+
+## Logo
+
+The logo is a house that speaks: the wall runs into a speech bubble, and three level bars inside show a voice. The files live in [docs/assets/logo](docs/assets/logo):
+
+| File | Use |
+| --- | --- |
+| `domusvox-wordmark.svg`, `domusvox-mark.svg` | On light backgrounds |
+| `domusvox-wordmark-light.svg`, `domusvox-mark-light.svg` | On dark or coloured backgrounds |
+| `domusvox-wordmark-mono.svg`, `domusvox-mark-mono.svg` | One colour only (print, stamps); the bars are cut out |
+| `domusvox-app-icon.svg`, `domusvox-app-icon-maskable.svg` | App icons; the PNG icons in `packages/wall/public` are made from these |
+| `favicon.svg` | Browser tabs; switches to white in dark mode |
+
+Colours: ink `#1e1b4b`, indigo `#4f46e5`, light indigo `#a5b4fc` on dark. The name is always written in lower case in the wordmark. Keep the mark at least 16 px tall and leave free space of at least a quarter of its height around it. Please do not redraw, stretch or recolour it.

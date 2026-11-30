@@ -25,6 +25,7 @@ import {
   type Translate,
 } from "../i18n/index.ts";
 import { BuildingMap } from "./BuildingMap.tsx";
+import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import {
   INITIAL,
   STEPS,
@@ -227,13 +228,19 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             onConfirm={() => {
               const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
               if (!chosen) return;
+              const site = candidateToSite(chosen.candidate);
+              const extent = chosenExtent(state, site.outline);
               const house = houseFromSetup({
-                site: candidateToSite(chosen.candidate),
+                site,
                 levels: state.levels ?? 1,
                 basement: state.basement ?? false,
                 area:
                   state.area === "apartment"
-                    ? { kind: "apartment", levels: state.apartmentLevels ?? [] }
+                    ? {
+                        kind: "apartment",
+                        levels: state.apartmentLevels ?? [],
+                        ...(extent ? { extent } : {}),
+                      }
                     : { kind: "house" },
                 garden: state.garden ?? "none",
               });
@@ -582,6 +589,12 @@ function AreaStep({
   const area: AreaChoice = state.area ?? "house";
   const garden: GardenChoice = state.garden ?? "none";
   const missingFloor = area === "apartment" && !own.some((l) => levels.includes(l));
+  const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
+  const outline = chosen ? candidateToSite(chosen.candidate).outline : [];
+  const badExtent =
+    area === "apartment" &&
+    state.extentChoice === "custom" &&
+    chosenExtent(state, outline) === undefined;
 
   return (
     <>
@@ -631,6 +644,16 @@ function AreaStep({
         </fieldset>
       )}
 
+      {area === "apartment" && outline.length >= 3 && (
+        <ExtentPicker
+          t={t}
+          language={language}
+          outline={outline}
+          state={state}
+          onChange={onChange}
+        />
+      )}
+
       <fieldset class="setup__choices" aria-describedby="setup-shared-note">
         <legend>{t("setup.gardenQuestion")}</legend>
         {(
@@ -657,7 +680,12 @@ function AreaStep({
         </p>
       </fieldset>
 
-      <button type="button" class="setup__primary" disabled={missingFloor} onClick={onConfirm}>
+      <button
+        type="button"
+        class="setup__primary"
+        disabled={missingFloor || badExtent}
+        onClick={onConfirm}
+      >
         {t("setup.continue")}
       </button>
     </>

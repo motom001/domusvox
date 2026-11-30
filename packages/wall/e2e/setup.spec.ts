@@ -58,6 +58,19 @@ test.describe("Setup assistant", () => {
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
     await expect(page.getByRole("checkbox")).toHaveCount(3);
     await page.getByRole("checkbox", { name: "2nd floor" }).check();
+
+    // Roughly where on the floor (#54): the house runs west to east.
+    await expect(
+      page.getByText(/The house is about 8\d(\.\d)? m long from west to east\./),
+    ).toBeVisible();
+    await page.getByRole("radio", { name: "The half towards the west" }).check();
+    await expect(page.getByText(/That is about 2[78]\d\d m² per floor/)).toBeVisible();
+    await page.getByRole("radio", { name: "A part that I set in metres" }).check();
+    await page.getByLabel("From (metres from the west side)").fill("12");
+    await page.getByLabel("To (metres)").fill("10");
+    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+    await page.getByLabel("To (metres)").fill("30");
+    await expect(page.getByText(/That is about 1[23]\d\d m² per floor/)).toBeVisible();
     await page.getByRole("radio", { name: "Yes, we share it with others" }).check();
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -76,7 +89,11 @@ test.describe("Setup assistant", () => {
     const saved = JSON.parse(stored) as {
       house: { building: { site: { location: { lat: number } } }; apartment: unknown };
     };
-    expect(saved.house.apartment).toEqual({ floorIds: ["floor-2"], rooms: [] });
+    expect(saved.house.apartment).toEqual({
+      floorIds: ["floor-2"],
+      extent: { start: "W", from: 12, to: 30 },
+      rooms: [],
+    });
     expect(
       String(saved.house.building.site.location.lat).split(".")[1]?.length ?? 0,
     ).toBeLessThanOrEqual(3);

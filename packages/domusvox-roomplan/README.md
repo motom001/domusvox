@@ -54,6 +54,34 @@ const { house: updated, changes } = rescanRoom(house, "living-room", newScan.roo
 changes; // { areaBefore: 19.5, areaAfter: 19.8, doors: 0, windows: 1, openings: 0, fit: 0.05 }
 ```
 
+## Rooms scanned one by one
+
+Rooms scanned separately are put together by naming a neighbour and a side, so
+this works without a mouse. The room is placed against the neighbour, snapped
+onto the edges around it (up to 30 cm by default), and the wall and door both
+scans saw are kept once, with both rooms.
+
+```ts
+import { addRoomNextTo, joinSharedParts, moveRoom, snapRoom } from "@domusvox/roomplan";
+
+house = addRoomNextTo(house, kitchenScan.rooms[0], {
+  floorId: "ground-floor",
+  roomId: "kitchen",
+  name: { en: "Kitchen", de: "Küche" },
+  neighbourId: "hallway",
+  side: "below", // left, right, above or below, as seen on the floor plan
+  align: "start", // or "centre", "end"
+  quarterTurns: 1,
+});
+
+// Correcting by hand: move the room with its walls, doors and devices, then
+// snap and join again
+house = joinSharedParts(snapRoom(moveRoom(house, "kitchen", { x: 0.5, y: 0 }), "kitchen"), "ground-floor");
+```
+
+A long wall (e.g. along a hallway) takes in the shorter walls of the rooms
+along it; doors in a shared wall connect both rooms.
+
 ## Privacy
 
 A scan shows the inside of a home. Real scans never go into this repository:

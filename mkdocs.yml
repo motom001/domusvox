@@ -7,6 +7,8 @@ copyright: DomusVox contributors · Apache-2.0
 
 theme:
   name: material
+  logo: assets/logo/domusvox-mark-light.svg
+  favicon: assets/logo/favicon.svg
   language: en
   features:
     - navigation.sections
