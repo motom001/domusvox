@@ -176,8 +176,10 @@
   stroke-dasharray: 1.2 0.8;
 }
 
-.setup__plot-name {
-  margin: 0.25rem 0 0.5rem 2.25rem;
+.setup__plot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .setup__north path {

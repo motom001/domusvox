@@ -57,10 +57,15 @@ export function spreadOpenings(
 }
 
 export interface SiteFacade {
-  /** The wall from outline corner `index` to the next corner. */
+  /** The side starts at outline corner `index`. */
   readonly index: number;
+  /**
+   * How many walls of the outline the side spans from `index` (default 1).
+   * Small steps in a wall are part of the side, not sides of their own.
+   */
+  readonly edges?: number;
   readonly facing: Compass;
-  /** Length in metres, rounded to centimetres. */
+  /** Width of the side as seen from the front, in metres, rounded to centimetres. */
   readonly length: number;
   readonly kind: FacadeKind;
   /** Distance from the middle of the wall to the nearest road in front of it, in metres. */
@@ -146,10 +151,42 @@ function roadInFront(
 /** Roads further away than this do not make a side the street side. */
 const STREET_RANGE = 50;
 
+/** Walls up to this long that only step the wall back or forth belong to the side around them. */
+const STEP = 2.5;
+
+interface Wall {
+  index: number;
+  a: Point;
+  b: Point;
+  length: number;
+  normal: Point;
+  /** Which of the four sides of the house it belongs to (0–3), by the house's own axes. */
+  side: number;
+  shared: number;
+}
+
 /**
- * Describes every outside wall of an outline. A wall is "shared" if at least
- * half of it lies against a neighbouring building, "street" if it faces the
- * nearest road (corner houses can have two street sides), otherwise "other".
+ * The house's own axes: the direction most walls run in, from 0 to 90 degrees,
+ * weighted by length (so a house that stands at an angle gets angled sides).
+ */
+function houseAxis(walls: readonly { length: number; normal: Point }[]): number {
+  let x = 0;
+  let y = 0;
+  for (const w of walls) {
+    const angle = Math.atan2(w.normal.y, w.normal.x) * 4;
+    x += w.length * Math.cos(angle);
+    y += w.length * Math.sin(angle);
+  }
+  return Math.atan2(y, x) / 4;
+}
+
+/**
+ * Describes the sides of an outline, as people see them: each side is one
+ * face of the house along its own axes, so small steps and short jogs in a wall
+ * stay part of that side, and a house that stands at an angle still has four
+ * sides. A side is "shared" if at least half of it lies against a neighbouring
+ * building, "street" if it faces the nearest road (corner houses can have two
+ * street sides), otherwise "other".
  */
 export function describeFacades(
   outline: readonly Point[],
@@ -158,7 +195,7 @@ export function describeFacades(
   const ring = openRing(outline);
   if (ring.length < 3) return [];
   const clockwise = signedArea(ring) > 0;
-  const walls = ring.map((a, index) => {
+  const raw = ring.map((a, index) => {
     const b = ring[(index + 1) % ring.length] ?? a;
     const d = sub(b, a);
     const length = len(d);
@@ -169,20 +206,76 @@ export function describeFacades(
         : clockwise
           ? { x: d.y / length, y: -d.x / length }
           : { x: -d.y / length, y: d.x / length };
-    const bearing = ((Math.atan2(normal.x, -normal.y) * 180) / Math.PI + 360) % 360;
     const shared = (context.neighbours ?? []).reduce((sum, n) => sum + sharedLength(a, b, n), 0);
-    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const street =
-      length >= 2 && shared < length / 2
-        ? roadInFront(middle, normal, context.roads ?? [])
-        : undefined;
-    return { index, length, facing: compassOf(bearing), shared: shared >= length / 2, street };
+    return { index, a, b, length, normal, shared };
   });
-  const distances = walls
+  const axis = houseAxis(raw);
+  const walls: Wall[] = raw.map((w) => {
+    const turn = Math.atan2(w.normal.y, w.normal.x) - axis;
+    return { ...w, side: ((Math.round(turn / (Math.PI / 2)) % 4) + 4) % 4 };
+  });
+
+  // A short wall between two walls of the same side is a step in that side.
+  const n = walls.length;
+  for (let pass = 0; pass < 2; pass++) {
+    walls.forEach((w, i) => {
+      const before = walls[(i - 1 + n) % n];
+      const after = walls[(i + 1) % n];
+      if (w.length <= STEP && before && before.side === after?.side) w.side = before.side;
+    });
+  }
+  // Runs of neighbouring walls on the same side, starting where a side begins.
+  const start = walls.findIndex((w, i) => w.side !== walls[(i - 1 + n) % n]?.side);
+  const runs: Wall[][] = [];
+  for (let k = 0; k < n; k++) {
+    const w = walls[((start === -1 ? 0 : start) + k) % n];
+    if (!w) continue;
+    const run = runs.at(-1);
+    if (run?.[0]?.side === w.side) run.push(w);
+    else runs.push([w]);
+  }
+
+  const sides = runs.map((run) => {
+    const first = run[0] ?? walls[0];
+    // Facing: the length-weighted outward direction of the walls that face the same way.
+    const facingWalls = run.filter((w) => w.length > 0);
+    const nx = facingWalls.reduce((sum, w) => sum + w.normal.x * w.length, 0);
+    const ny = facingWalls.reduce((sum, w) => sum + w.normal.y * w.length, 0);
+    const nl = Math.hypot(nx, ny) || 1;
+    const normal = { x: nx / nl, y: ny / nl };
+    const bearing = ((Math.atan2(normal.x, -normal.y) * 180) / Math.PI + 360) % 360;
+    // Width seen from the front: the extent of the side across its direction.
+    const across = { x: -normal.y, y: normal.x };
+    const along = run.flatMap((w) => [w.a, w.b]).map((p) => dot(p, across));
+    const width = Math.max(...along) - Math.min(...along);
+    const wallLength = run.reduce((sum, w) => sum + w.length, 0);
+    const shared = run.reduce((sum, w) => sum + Math.min(w.shared, w.length), 0);
+    const isShared = shared >= wallLength / 2;
+    let street: number | undefined;
+    if (width >= 2 && !isShared) {
+      for (const w of run) {
+        if (w.length < 1) continue;
+        const middle = { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 };
+        const d = roadInFront(middle, normal, context.roads ?? []);
+        if (d !== undefined && (street === undefined || d < street)) street = d;
+      }
+    }
+    return {
+      index: first?.index ?? 0,
+      edges: run.length,
+      length: width,
+      facing: compassOf(bearing),
+      shared: isShared,
+      street,
+    };
+  });
+  sides.sort((p, q) => p.index - q.index);
+
+  const distances = sides
     .map((w) => w.street)
     .filter((d): d is number => d !== undefined && d <= STREET_RANGE);
   const nearest = distances.length > 0 ? Math.min(...distances) : undefined;
-  return walls.map((w) => {
+  return sides.map((w) => {
     const isStreet =
       nearest !== undefined &&
       w.street !== undefined &&
@@ -190,6 +283,7 @@ export function describeFacades(
       w.street <= Math.max(nearest + 3, 15);
     return {
       index: w.index,
+      ...(w.edges > 1 ? { edges: w.edges } : {}),
       facing: w.facing,
       length: Math.round(w.length * 100) / 100,
       kind: w.shared ? "shared" : isStreet ? "street" : "other",
@@ -224,6 +318,15 @@ export function facadeProblems(facades: unknown, corners: number, path: string):
     }
     if (!(FACADE_KINDS as readonly unknown[]).includes(facade.kind)) {
       problems.push(`${at}.kind must be one of ${FACADE_KINDS.join(", ")}`);
+    }
+    if (
+      facade.edges !== undefined &&
+      (typeof facade.edges !== "number" ||
+        !Number.isInteger(facade.edges) ||
+        facade.edges < 1 ||
+        facade.edges > corners)
+    ) {
+      problems.push(`${at}.edges must be a whole number of walls, at least 1`);
     }
     if (typeof facade.length !== "number" || !(facade.length >= 0)) {
       problems.push(`${at}.length must be a number >= 0 in metres`);

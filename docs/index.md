@@ -20,6 +20,7 @@ DomusVox is an open-source digital twin of the home, shown on a tablet in the ha
 | [7 Guidelines](concept/07-guidelines.md) | usability, accessibility, privacy and security, language |
 | [8 Operations and roadmap](concept/08-operations-roadmap.md) | roles, GitHub workflows, documentation, roadmap |
 | [9 Decision log](concept/09-decision-log.md) | all decisions with rationale |
+| [10 Interaction elements](concept/10-interaction.md) | the controls every screen uses, and how they behave |
 
 ## Privacy first
 

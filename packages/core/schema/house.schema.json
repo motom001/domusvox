@@ -182,6 +182,11 @@
                     "type": "integer",
                     "minimum": 0
                   },
+                  "edges": {
+                    "description": "How many walls of the outline the side spans from index (default 1).",
+                    "type": "integer",
+                    "minimum": 1
+                  },
                   "facing": {
                     "enum": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
                   },

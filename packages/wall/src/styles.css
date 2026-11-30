@@ -524,3 +524,74 @@ button.device--list {
       color 150ms ease;
   }
 }
+
+/* Choice list that folds away (docs/concept/10-interaction): looks like a drop-down list. */
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.choice-list__label {
+  font-weight: 600;
+}
+
+.choice-list__box {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.choice-list__box > summary {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--target);
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.choice-list__box > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The arrow turns when the list is open; the state is also read out by screen readers. */
+.choice-list__box > summary::after {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 2px solid var(--text);
+  border-bottom: 2px solid var(--text);
+  transform: rotate(45deg);
+}
+
+.choice-list__box[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.choice-list__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.25rem 0.75rem 0.75rem;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.choice-list__option {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: var(--target);
+}
+
+.choice-list__option input {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  accent-color: var(--accent);
+}

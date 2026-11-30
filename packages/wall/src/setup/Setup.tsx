@@ -28,6 +28,7 @@ import {
   type MessageKey,
   type Translate,
 } from "../i18n/index.ts";
+import { ChoiceList } from "../components/ChoiceList.tsx";
 import { BuildingMap } from "./BuildingMap.tsx";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import { RoomsStep } from "./RoomsStep.tsx";
@@ -564,33 +565,37 @@ function HouseStep({
           label={t("setup.mapLabel")}
           north={t("setup.northShort")}
         />
-        <fieldset class="setup__choices">
-          <legend>{t("setup.isThisYours")}</legend>
-          {buildings.map((building, i) => (
-            <label key={building.candidate.id} class="setup__choice">
-              <input
-                type="radio"
-                name="setup-building"
-                checked={building.candidate.id === state.chosenId}
-                onChange={() => {
-                  const levels = candidateToSite(building.candidate).levels;
-                  const plot = without(state.plot ?? {}, building.candidate.id);
-                  onChange({ chosenId: building.candidate.id, levels: levels ?? 1, plot });
-                }}
-              />
-              <span>
-                <span class="setup__number" aria-hidden="true">
-                  {i + 1}
-                </span>{" "}
-                {describe(t, building)}
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <ChoiceList
+          label={t("setup.isThisYours")}
+          name="setup-building"
+          summary={
+            chosen
+              ? `${String(buildings.indexOf(chosen) + 1)}. ${describe(t, chosen)}`
+              : t("setup.noneChosen")
+          }
+          choices={buildings.map((building, i) => ({
+            value: building.candidate.id,
+            label: <Numbered n={i + 1} text={describe(t, building)} />,
+          }))}
+          selected={state.chosenId ? [state.chosenId] : []}
+          onChange={([id]) => {
+            const building = buildings.find((b) => b.candidate.id === id);
+            if (!building) return;
+            const levels = candidateToSite(building.candidate).levels;
+            const plot = without(state.plot ?? {}, building.candidate.id);
+            onChange({ chosenId: building.candidate.id, levels: levels ?? 1, plot });
+          }}
+        />
       </div>
 
       {buildings.length > 1 && (
-        <PlotChoices t={t} buildings={buildings} state={state} onChange={onChange} />
+        <PlotChoices
+          t={t}
+          language={language}
+          buildings={buildings}
+          state={state}
+          onChange={onChange}
+        />
       )}
 
       {site && rect && (
@@ -672,64 +677,86 @@ function without(record: Readonly<Record<string, string>>, key: string): Record<
  */
 function PlotChoices({
   t,
+  language,
   buildings,
   state,
   onChange,
 }: {
   t: Translate;
+  language: Language;
   buildings: readonly RankedBuilding[];
   state: SetupState;
   onChange: (change: Partial<SetupState>) => void;
 }) {
   const plot = state.plot ?? {};
+  const others = buildings
+    .map((building, i) => ({ building, n: i + 1 }))
+    .filter(({ building }) => building.candidate.id !== state.chosenId);
+  const ticked = others.filter(({ building }) => building.candidate.id in plot);
   return (
-    <fieldset class="setup__choices">
-      <legend>{t("setup.plotQuestion")}</legend>
-      <p class="setup__hint">{t("setup.plotHint")}</p>
-      {buildings.map((building, i) => {
+    <section class="setup__plot" aria-describedby="setup-plot-hint">
+      <ChoiceList
+        label={t("setup.plotQuestion")}
+        name="setup-plot"
+        multiple
+        summary={
+          ticked.length === 0
+            ? t("setup.plotNone")
+            : formatList(
+                language,
+                ticked.map(({ building }) => plot[building.candidate.id] ?? ""),
+              )
+        }
+        choices={others.map(({ building, n }) => ({
+          value: building.candidate.id,
+          label: <Numbered n={n} text={describe(t, building)} />,
+        }))}
+        selected={ticked.map(({ building }) => building.candidate.id)}
+        onChange={(ids) => {
+          onChange({
+            plot: Object.fromEntries(
+              ids.map((id) => {
+                const n = buildings.findIndex((b) => b.candidate.id === id) + 1;
+                return [id, plot[id] ?? t("setup.plotDefaultName", { n })];
+              }),
+            ),
+          });
+        }}
+      />
+      <p id="setup-plot-hint" class="setup__hint">
+        {t("setup.plotHint")}
+      </p>
+      {ticked.map(({ building, n }) => {
         const id = building.candidate.id;
-        if (id === state.chosenId) return null;
-        const ticked = id in plot;
-        const nameId = `setup-plot-${String(i)}`;
+        const nameId = `setup-plot-${String(n)}`;
         return (
-          <div key={id}>
-            <label class="setup__choice">
-              <input
-                type="checkbox"
-                checked={ticked}
-                onChange={(event) => {
-                  onChange({
-                    plot: event.currentTarget.checked
-                      ? { ...plot, [id]: t("setup.plotDefaultName", { n: i + 1 }) }
-                      : without(plot, id),
-                  });
-                }}
-              />
-              <span>
-                <span class="setup__number" aria-hidden="true">
-                  {i + 1}
-                </span>{" "}
-                {describe(t, building)}
-              </span>
-            </label>
-            {ticked && (
-              <label class="setup__field setup__plot-name" for={nameId}>
-                <span>{t("setup.plotName", { n: i + 1 })}</span>
-                <input
-                  id={nameId}
-                  type="text"
-                  maxLength={60}
-                  value={plot[id]}
-                  onInput={(event) => {
-                    onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
-                  }}
-                />
-              </label>
-            )}
-          </div>
+          <label key={id} class="setup__field" for={nameId}>
+            <span>{t("setup.plotName", { n })}</span>
+            <input
+              id={nameId}
+              type="text"
+              maxLength={60}
+              value={plot[id]}
+              onInput={(event) => {
+                onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
+              }}
+            />
+          </label>
         );
       })}
-    </fieldset>
+    </section>
+  );
+}
+
+/** A building's text with its number from the drawing. */
+function Numbered({ n, text }: { n: number; text: string }) {
+  return (
+    <>
+      <span class="setup__number" aria-hidden="true">
+        {n}
+      </span>{" "}
+      {text}
+    </>
   );
 }
 
