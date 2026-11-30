@@ -219,3 +219,58 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
     await expectNoA11yViolations(page);
   });
 });
+
+test.describe("Hallway View with the person's own house", () => {
+  test.use({ locale: "en-GB" });
+
+  test("shows the house from the setup assistant and switches to the demo house", async ({
+    page,
+  }) => {
+    await page.goto(STILL);
+    await page.evaluate(() => {
+      // A fictional home: one room, turned and far from 0/0, as after fitting into an outline.
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: {
+          name: { en: "My home", de: "Mein Zuhause" },
+          floors: [{ id: "ground", name: { en: "Ground floor", de: "Erdgeschoss" }, level: 0 }],
+        },
+        apartment: {
+          rooms: [
+            {
+              id: "study",
+              floorId: "ground",
+              name: "Study",
+              area: { x: 20, y: 10, width: 4.5, depth: 4.2 },
+              outline: [
+                { x: 22, y: 10 },
+                { x: 24.5, y: 11.5 },
+                { x: 22.5, y: 14.2 },
+                { x: 20, y: 12.7 },
+              ],
+            },
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.reload();
+    const which = page.getByRole("group", { name: "Which house" });
+    await expect(which.getByRole("button", { name: "My home" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("region", { name: /Floor plan/ })).toContainText("Study");
+    await expectNoA11yViolations(page);
+
+    await which.getByRole("button", { name: "Demo house" }).click();
+    await expect(page.getByRole("button", { name: /Ceiling light, Kitchen/ })).toBeVisible();
+    // The choice is kept for the next visit.
+    await page.reload();
+    await expect(which.getByRole("button", { name: "Demo house" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+});
