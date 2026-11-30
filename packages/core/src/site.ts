@@ -66,6 +66,11 @@ export interface Site {
    * (the sides the ridge points to). Missing: along the long axis, the usual case.
    */
   readonly gables?: readonly number[];
+  /**
+   * How much of the house has a basement below it, from 0 to 1 (1 = all of
+   * it). Missing: not known, or no basement.
+   */
+  readonly basementShare?: number;
   /** Where the data comes from. */
   readonly sources: readonly Attribution[];
   /** Garden, terrace and other outside areas and who uses them. */
@@ -270,6 +275,12 @@ export function siteProblems(site: unknown, path = "building.site"): string[] {
   }
   if (site.roof !== undefined && typeof site.roof !== "string") {
     problems.push(`${path}.roof must be text`);
+  }
+  if (
+    site.basementShare !== undefined &&
+    (!isNumber(site.basementShare) || site.basementShare <= 0 || site.basementShare > 1)
+  ) {
+    problems.push(`${path}.basementShare must be a number above 0, up to 1`);
   }
   if (
     site.gables !== undefined &&

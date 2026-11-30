@@ -16,6 +16,7 @@ import {
   Group,
   HemisphereLight,
   Material,
+  Path,
   Mesh,
   MeshLambertMaterial,
   PerspectiveCamera,
@@ -53,6 +54,9 @@ export interface View {
 export const DEFAULT_VIEW: View = { azimuth: -30, elevation: 50, zoom: 1 };
 const LIMITS = { elevation: [15, 89], zoom: [0.4, 2.5] } as const;
 
+/** Earth around the house: brown, like soil, the same in light and dark mode. */
+const GROUND = "#7a6448";
+
 export function clampView(view: View): View {
   const clamp = (n: number, [min, max]: readonly [number, number]) =>
     Math.min(max, Math.max(min, n));
@@ -87,6 +91,7 @@ export class HouseRenderer {
   readonly #canvas: HTMLCanvasElement;
   readonly #onRender: () => void;
   #house: HouseScene | undefined;
+  #roofShown = true;
   #palette: Palette | undefined;
   #level: number | null = null;
   #view: View = DEFAULT_VIEW;
@@ -117,6 +122,12 @@ export class HouseRenderer {
   setView(view: View): void {
     this.#view = clampView(view);
     this.#requestRender();
+  }
+
+  /** Shows or hides the roof. */
+  setRoof(shown: boolean): void {
+    this.#roofShown = shown;
+    this.#rebuild();
   }
 
   /** Shows the floors up to this level (the ones above are lifted off), or all with null. */
@@ -173,7 +184,13 @@ export class HouseRenderer {
       geometry.rotateX(Math.PI / 2);
       geometry.translate(0, area.top, 0);
       const colour = area.roomId ? (area.lit ? palette.roomLit : palette.room) : palette.slab;
-      const mesh = new Mesh(geometry, new MeshLambertMaterial({ color: colour, side: DoubleSide }));
+      const material = new MeshLambertMaterial({ color: colour, side: DoubleSide });
+      if (area.faint) {
+        material.transparent = true;
+        material.opacity = 0.35;
+        material.depthWrite = false;
+      }
+      const mesh = new Mesh(geometry, material);
       this.#content.add(mesh);
     }
 
@@ -206,8 +223,25 @@ export class HouseRenderer {
       this.#content.add(mesh);
     }
 
+    // The ground around the house, so a basement clearly lies below it.
+    if (house.ground) {
+      const shape = new Shape(house.ground.outline.map((p) => new Vector2(p.x, p.y)));
+      shape.holes.push(new Path(house.ground.hole.map((p) => new Vector2(p.x, p.y))));
+      const geometry = new ShapeGeometry(shape);
+      geometry.rotateX(Math.PI / 2);
+      geometry.translate(0, -0.03, 0);
+      const material = new MeshLambertMaterial({
+        color: GROUND,
+        side: DoubleSide,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+      });
+      this.#content.add(new Mesh(geometry, material));
+    }
+
     // The roof only over the whole house; looking at one floor, it would hide the rooms.
-    if (house.roof && level === null) {
+    if (house.roof && level === null && this.#roofShown) {
       const positions = house.roof.triangles.flatMap((t) => t.flatMap((v) => [v.x, v.y, v.z]));
       const geometry = new BufferGeometry();
       geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
@@ -216,7 +250,7 @@ export class HouseRenderer {
         color: palette.shell,
         side: DoubleSide,
         transparent: true,
-        opacity: 0.55,
+        opacity: house.roof.subtle ? 0.18 : 0.55,
         depthWrite: false,
       });
       this.#content.add(new Mesh(geometry, material));

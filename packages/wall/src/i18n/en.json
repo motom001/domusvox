@@ -412,5 +412,12 @@
   "update.reload": "Reload",
   "home.label": "Which house",
   "home.mine": "My home",
-  "home.demo": "Demo house"
+  "home.demo": "Demo house",
+  "house3d.roof": "Show roof",
+  "setup.basementShareQuestion": "How much of the house has a basement?",
+  "setup.basementShare.1": "All of the house",
+  "setup.basementShare.0.75": "Most of it (about three quarters)",
+  "setup.basementShare.0.5": "About half",
+  "setup.basementShare.0.25": "A small part (about a quarter)",
+  "setup.basementShare.unknown": "I don't know"
 }

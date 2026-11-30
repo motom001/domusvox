@@ -2,7 +2,14 @@ import { createDemoHouse, initialDemoStates } from "@domusvox/demo-house";
 import { HOUSE_SCHEMA, houseFromSetup, type House } from "@domusvox/core";
 import { describeFacades } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
-import { buildHouseScene, KNEE_WALL, STOREY_HEIGHT, visibleUpTo, wallsAlong } from "./scene.ts";
+import {
+  buildHouseScene,
+  KNEE_WALL,
+  partOf,
+  STOREY_HEIGHT,
+  visibleUpTo,
+  wallsAlong,
+} from "./scene.ts";
 
 describe("3D preview scene (F23)", () => {
   const house = createDemoHouse();
@@ -163,6 +170,32 @@ describe("roof in the 3D preview (#101)", () => {
     expect(scene.walls.find((w) => w.id === "floor-2:shell-0")?.height).toBe(KNEE_WALL);
   });
 
+  it("keeps the top loft inside the roof and draws the roof faintly over scanned attic rooms", () => {
+    const scene = buildHouseScene(house("gabled"), new Map());
+    const loft = scene.areas.find((a) => a.id === "floor-3:slab");
+    const zs = loft?.outline.map((p) => p.y) ?? [];
+    // 8 m deep, but only the middle under the ridge at that height.
+    expect(Math.max(...zs) - Math.min(...zs)).toBeLessThan(8);
+    expect(scene.walls.some((w) => w.id.startsWith("floor-3:shell"))).toBe(false);
+    expect(scene.roof?.subtle).toBe(false);
+    const withRoom = house("gabled");
+    const attic = {
+      ...withRoom,
+      apartment: {
+        ...withRoom.apartment,
+        rooms: [
+          {
+            id: "attic-room",
+            floorId: "floor-2",
+            name: "Attic room",
+            area: { x: 1, y: -1, width: 4, depth: 3 },
+          },
+        ],
+      },
+    };
+    expect(buildHouseScene(attic, new Map()).roof?.subtle).toBe(true);
+  });
+
   it("turns the ridge when the gables face the long sides", () => {
     const north = facades.find((f) => f.facing === "N")?.index ?? 0;
     const south = facades.find((f) => f.facing === "S")?.index ?? 0;
@@ -178,5 +211,38 @@ describe("roof in the 3D preview (#101)", () => {
     const heights = scene.roof?.triangles.flat().map((v) => v.y) ?? [];
     expect(new Set(heights).size).toBe(1);
     expect(scene.walls.find((w) => w.id === "floor-2:shell-0")?.height).toBe(STOREY_HEIGHT);
+  });
+});
+
+describe("basement and ground (#107)", () => {
+  const outline = [
+    { x: 0, y: 0 },
+    { x: 12, y: 0 },
+    { x: 12, y: 8 },
+    { x: 0, y: 8 },
+  ];
+  const house = (basementShare?: number) =>
+    houseFromSetup({
+      site: { outline, sources: [] },
+      levels: 2,
+      basement: true,
+      ...(basementShare !== undefined ? { basementShare } : {}),
+      area: { kind: "house" },
+    });
+
+  it("takes part of the outline along the long side", () => {
+    const half = partOf(outline, 0.5);
+    expect(Math.max(...half.map((p) => p.x))).toBeCloseTo(6);
+    expect(Math.max(...half.map((p) => p.y))).toBeCloseTo(8);
+  });
+
+  it("draws a basement under half the house, or faintly when its size is unknown", () => {
+    const half = buildHouseScene(house(0.5), new Map());
+    const slab = half.areas.find((a) => a.id === "basement-1:slab");
+    expect(Math.max(...(slab?.outline.map((p) => p.x) ?? []))).toBeCloseTo(6);
+    expect(slab?.faint).toBeUndefined();
+    const unknown = buildHouseScene(house(), new Map());
+    expect(unknown.areas.find((a) => a.id === "basement-1:slab")?.faint).toBe(true);
+    expect(unknown.ground?.hole).toHaveLength(4);
   });
 });

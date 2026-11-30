@@ -265,6 +265,13 @@ test.describe("Setup assistant", () => {
     await expect(page.getByText(/That is about 108 m² of ground\./)).toBeVisible();
     await page.getByRole("radio", { name: "Facing east", exact: true }).check();
     await page.getByLabel("Floors above ground").fill("2");
+    // A basement under part of the house (#107).
+    await page.getByRole("checkbox", { name: "The house has a basement" }).check();
+    const share = page.locator("summary", { hasText: "How much of the house has a basement?" });
+    await expect(share).toContainText("I don't know");
+    await share.click();
+    await page.getByRole("radio", { name: "About half" }).check();
+    await expect(share).toContainText("About half");
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Continue with this house" }).click();
 
