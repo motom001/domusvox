@@ -15,9 +15,11 @@ const EMPTY_GML =
 export const exampleFetch: FetchLike = (url) => {
   const body: unknown = url.includes("/search?")
     ? nominatim
-    : url.includes("interpreter")
-      ? overpass
-      : undefined;
+    : url.includes("/reverse?")
+      ? nominatim[0]
+      : url.includes("interpreter")
+        ? overpass
+        : undefined;
   return Promise.resolve({
     ok: true,
     status: 200,

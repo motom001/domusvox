@@ -89,6 +89,8 @@ export interface SiteSource {
   /** What this source receives, told to the person before the first request. */
   readonly sends: LocalizedName;
   searchAddress?(query: string, options?: SourceOptions): Promise<AddressMatch[]>;
+  /** The address at a position, e.g. the device's own position, to know its region. */
+  reverse?(location: GeoPoint, options?: SourceOptions): Promise<AddressMatch | undefined>;
   buildings?(location: GeoPoint, options?: SourceOptions): Promise<BuildingCandidate[]>;
   /** Roads around a location as lines, to find the street side of the house. */
   roads?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[][]>;
@@ -197,7 +199,8 @@ async function send(
     if ((error as { name?: string } | undefined)?.name === "AbortError") throw error;
     throw new SiteSourceError("network", source, String(error));
   }
-  if (response.status === 429 || response.status === 504) {
+  // 502 is how public Overpass servers say they are at capacity.
+  if (response.status === 429 || response.status === 502 || response.status === 504) {
     throw new SiteSourceError("busy", source, `HTTP ${String(response.status)}`);
   }
   if (!response.ok) {
@@ -384,39 +387,60 @@ export async function lookupBuildings(
   match: AddressMatch,
   sources: readonly SiteSource[],
   options: SourceOptions = {},
+  /**
+   * Called whenever another source has answered, so the first buildings can be
+   * shown while slower sources are still on their way.
+   */
+  onUpdate?: (partial: BuildingLookup) => void,
 ): Promise<BuildingLookup> {
-  const asked = sourcesFor(sources, match).filter((s) => s.buildings !== undefined);
-  const answers = await Promise.allSettled(
-    asked.map((s) => s.buildings?.(match.location, options) ?? Promise.resolve([])),
-  );
-  const lists: BuildingCandidate[][] = [];
-  const used: string[] = [];
-  const failed: { source: string; error: unknown }[] = [];
-  answers.forEach((answer, i) => {
-    const id = asked[i]?.id ?? "?";
-    if (answer.status === "fulfilled") {
-      lists.push(answer.value);
-      used.push(id);
-    } else {
-      failed.push({ source: id, error: answer.reason });
-    }
-  });
-  if (used.length === 0 && failed[0]) throw failed[0].error;
-  // Roads only help to name the street side; a missing answer changes nothing else.
+  const ordered = sourcesFor(sources, match);
+  const asked = ordered.filter((s) => s.buildings !== undefined);
+  const lists = new Map<string, BuildingCandidate[]>();
+  const errors = new Map<string, unknown>();
   let roads: GeoPoint[][] = [];
-  for (const source of sourcesFor(sources, match)) {
-    if (!source.roads || !used.includes(source.id)) continue;
-    try {
-      roads = await source.roads(match.location, options);
-      break;
-    } catch {
-      // Try the next source.
-    }
-  }
-  return {
-    buildings: rankBuildings(mergeCandidates(lists), match.location),
-    used,
-    failed,
+  const snapshot = (): BuildingLookup => ({
+    buildings: rankBuildings(
+      mergeCandidates(asked.flatMap((s) => (lists.has(s.id) ? [lists.get(s.id) ?? []] : []))),
+      match.location,
+    ),
+    used: asked.filter((s) => lists.has(s.id)).map((s) => s.id),
+    failed: asked
+      .filter((s) => errors.has(s.id))
+      .map((s) => ({ source: s.id, error: errors.get(s.id) })),
     roads,
-  };
+  });
+
+  const answers = asked.map((s) =>
+    (s.buildings?.(match.location, options) ?? Promise.resolve([])).then(
+      (list) => {
+        lists.set(s.id, list);
+        onUpdate?.(snapshot());
+      },
+      (error: unknown) => {
+        errors.set(s.id, error);
+      },
+    ),
+  );
+  // Roads only help to name the street side; a missing answer changes nothing else.
+  const roadAnswer = (async () => {
+    for (const source of ordered) {
+      if (!source.roads) continue;
+      try {
+        const found = await source.roads(match.location, options);
+        // An empty answer may just mean the source has no roads here: ask the next one.
+        if (found.length === 0) continue;
+        roads = found;
+        if (lists.size > 0) onUpdate?.(snapshot());
+        return;
+      } catch {
+        // Try the next source.
+      }
+    }
+  })();
+
+  await Promise.all(answers);
+  const result = snapshot();
+  if (result.used.length === 0 && result.failed[0]) throw result.failed[0].error;
+  await roadAnswer;
+  return snapshot();
 }

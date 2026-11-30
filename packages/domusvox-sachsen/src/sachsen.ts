@@ -92,6 +92,33 @@ function checkAnswer(xml: string): void {
   }
 }
 
+/** Land use that is a road, path or square, as the ALKIS simplified schema names it. */
+const ROAD_USES = ["Straßenverkehr", "Weg", "Platz"];
+
+/**
+ * Reads road areas (ave:Nutzung of a road use) from a GML answer of the ALKIS
+ * WFS, as outlines. Their edges tell which side of the house faces the street.
+ */
+export function parseRoadAreas(xml: string): GeoPoint[][] {
+  checkAnswer(xml);
+  return members(xml)
+    .filter((feature) => feature.includes("Nutzung"))
+    .filter((feature) => {
+      // The use is a plain text value; only whole values count ("Weg", not "Wegerecht").
+      const values = feature
+        .split("<")
+        .map((part) => part.slice(part.indexOf(">") + 1).trim())
+        .filter((value) => value !== "");
+      return values.some((value) => ROAD_USES.includes(value));
+    })
+    .map(exteriorRing)
+    .filter((ring) => ring.length >= 3)
+    .map((ring) => {
+      const first = ring[0];
+      return first ? [...ring, first] : ring; // closed, so every edge counts
+    });
+}
+
 /** Reads buildings (ave:GebaeudeBauwerk) from a GML answer of the ALKIS WFS. */
 export function parseBuildings(xml: string): BuildingCandidate[] {
   checkAnswer(xml);
@@ -139,7 +166,7 @@ export function bbox(location: GeoPoint, radius: number): string {
 /** The GetFeature URL for one feature type around a point. */
 export function getFeatureUrl(
   wfs: string,
-  typeName: "ave:GebaeudeBauwerk" | "ave:Flurstueck",
+  typeName: "ave:GebaeudeBauwerk" | "ave:Flurstueck" | "ave:Nutzung",
   location: GeoPoint,
   radius: number,
 ): string {
@@ -177,8 +204,8 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
     regions: ["DE-SN"],
     attribution: GEOSN_ATTRIBUTION,
     sends: {
-      en: "The rough position of the address goes to the land survey office of Saxony (GeoSN) to fetch the official building outlines and the parcel.",
-      de: "Die ungefähre Position der Adresse geht an die Landesvermessung Sachsen (GeoSN), um die amtlichen Gebäudeumrisse und das Flurstück zu holen.",
+      en: "The rough position of the address goes to the land survey office of Saxony (GeoSN) to fetch the official building outlines, the road areas and the parcel.",
+      de: "Die ungefähre Position der Adresse geht an die Landesvermessung Sachsen (GeoSN), um die amtlichen Gebäudeumrisse, die Straßenflächen und das Flurstück zu holen.",
     },
 
     async buildings(location: GeoPoint, options: SourceOptions = {}) {
@@ -187,6 +214,14 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
         options,
       );
       return parseBuildings(xml);
+    },
+
+    async roads(location: GeoPoint, options: SourceOptions = {}) {
+      const xml = await get(
+        getFeatureUrl(wfs, "ave:Nutzung", location, config.radius ?? 60),
+        options,
+      );
+      return parseRoadAreas(xml);
     },
 
     async parcel(location: GeoPoint, options: SourceOptions = {}) {

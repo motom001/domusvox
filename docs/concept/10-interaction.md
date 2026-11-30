@@ -17,12 +17,14 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 | Text field | Free words ("Name of building 2", the address) | Label above or beside; never a placeholder instead of a label | `input type=text` |
 | Fold-out section | Optional help or detail ("What is sent where?", "Suggest from a photo") | Closed by default, one line saying what is inside | `details`/`summary` |
 | Drawing | Seeing where things are (map of buildings, front view of a side, floor plan) | Always next to a list or fields that do the same, so nothing needs the drawing | `svg role=img` plus the list |
-| Status message | What just happened or is happening ("Finding your house…", "Suggested: windows 4") | Text in a status region, read out by screen readers; no pop-ups | `role=status` |
+| Status message | What just happened or is happening ("Finding your house…", "Suggested: windows 4") | Text in a status region right at the control that started it, read out by screen readers; no pop-ups. While it works, the control says so ("Working …") and cannot be pressed twice | `role=status` next to the control |
 | Problem | Something that needs the person ("Please give every ticked building a name") | Text next to the step it concerns, in words, with what to do | `p.setup__error` |
 | Step | One task per screen in a guided flow | Heading gets the focus, progress "Step 2 of 5", Back and Continue later always there | setup assistant |
 
 ## Rules
 
+- Feedback appears where the person looked last: at the button they pressed, not at the bottom of the page.
+- Show what is there as soon as it is there; slower sources fill in later, with a short note that more is coming.
 - Undo instead of "Are you sure?" dialogs. No pop-up dialogs at all where a step can be undone.
 - Never ask what DomusVox can find out itself; show the assumption and let the person correct it.
 - A drawing is never the only way: every tap target has an equivalent field, list or button.

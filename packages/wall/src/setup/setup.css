@@ -601,3 +601,24 @@
   fill: var(--accent);
   stroke: var(--text);
 }
+
+.setup__or {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Status right at the buttons that started it (docs/concept/10-interaction). */
+.setup__form > .setup__hint,
+.setup__form > .setup__status--here {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.setup__or {
+  align-self: center;
+}
+
+.setup__busy {
+  margin: 0;
+  font-weight: 600;
+}

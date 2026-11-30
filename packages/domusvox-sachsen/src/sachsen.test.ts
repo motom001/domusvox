@@ -8,12 +8,15 @@ import {
   getFeatureUrl,
   parseBuildings,
   parseParcels,
+  parseRoadAreas,
 } from "./sachsen.ts";
 
 // Synthetic GML in the shape of a GeoSN ALKIS answer, around a fictional town hall.
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture path in the repo
 const gml = readFileSync(new URL("fixtures/alkis-town-hall.xml", import.meta.url), "utf8");
 const townHall = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture path in the repo
+const landUse = readFileSync(new URL("fixtures/alkis-road-areas.xml", import.meta.url), "utf8");
 
 function fakeFetch(answer: (url: string) => { status?: number; body: string }) {
   const urls: string[] = [];
@@ -42,6 +45,26 @@ describe("Saxony source", () => {
     expect(buildings[0]?.outline).toHaveLength(4);
     expect(buildings[0]?.outline[0]).toEqual({ lat: 51.04692, lon: 13.74178 });
     expect(buildings[1]?.levels).toBeUndefined();
+  });
+
+  it("finds the street side from official road areas, without OpenStreetMap", async () => {
+    expect(parseRoadAreas(landUse)).toHaveLength(1);
+    expect(parseRoadAreas(gml)).toEqual([]);
+    const { fetch, urls } = fakeFetch((url) => ({
+      body: url.includes("Nutzung") ? landUse : gml,
+    }));
+    const sachsen = createSachsenSource({ gapMs: 0 });
+    const lookup = await lookupBuildings(
+      { id: "a", label: "x", location: townHall, country: "DE", region: "DE-SN" },
+      [sachsen],
+      { fetch },
+    );
+    expect(urls.some((u) => u.includes("TYPENAMES=ave%3ANutzung"))).toBe(true);
+    const site = candidateToSite(lookup.buildings[0]!.candidate, {
+      neighbours: lookup.buildings.map((b) => b.candidate),
+      roads: lookup.roads,
+    });
+    expect(site.facades?.filter((f) => f.kind === "street").map((f) => f.facing)).toEqual(["N"]);
   });
 
   it("reads parcels", () => {

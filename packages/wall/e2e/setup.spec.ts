@@ -290,6 +290,63 @@ test.describe("Setup assistant", () => {
     await expect(page.getByText("Step 1 of 5")).toBeVisible();
   });
 
+  test("uses my position, shows the state's buildings first and OpenStreetMap later", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 51.0466, longitude: 13.7424 }); // pii-check: ignore (synthetic)
+    const asked: string[] = [];
+    let answerOverpass: () => void = () => undefined;
+    const overpassAnswered = new Promise<void>((resolve) => {
+      answerOverpass = resolve;
+    });
+    await page.route("https://nominatim.openstreetmap.org/**", (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      const [place] = JSON.parse(fixture("nominatim-town-hall.json")) as unknown[];
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(place) });
+    });
+    await page.route("https://geodienste.sachsen.de/**", (route) =>
+      route.fulfill({
+        contentType: "application/xml",
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture path in the repo
+        body: readFileSync(
+          new URL("../../domusvox-sachsen/src/fixtures/alkis-town-hall.xml", import.meta.url),
+          "utf8",
+        ),
+      }),
+    );
+    await page.route(/overpass/, async (route) => {
+      await overpassAnswered;
+      return route.fulfill({
+        contentType: "application/json",
+        body: fixture("overpass-town-hall.json"),
+      });
+    });
+
+    await page.goto("./setup.html");
+    await page.getByRole("button", { name: "Use my current position" }).click();
+    // The state's data comes first; OpenStreetMap is still on its way.
+    await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeVisible();
+    await expect(page.getByText(/further map data is still on its way/)).toBeVisible();
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
+    answerOverpass();
+    await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
+    await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);
+    expect(asked).toEqual(["/reverse"]);
+    await expectNoA11yViolations(page);
+  });
+
+  test("shows what it is doing right at the button", async ({ page }) => {
+    await page.route("https://nominatim.openstreetmap.org/**", () => new Promise(() => undefined));
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    const form = page.locator("form.setup__form");
+    await expect(form.getByRole("status")).toHaveText("Looking for the address …");
+    await expect(form.getByRole("button", { name: "Working …" })).toBeDisabled();
+  });
+
   test("says plainly when the map service is busy", async ({ page }) => {
     await page.route("https://nominatim.openstreetmap.org/**", (route) =>
       route.fulfill({ status: 429, body: "" }),
