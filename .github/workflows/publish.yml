@@ -1,16 +1,21 @@
 name: Release
 
-# Releases DomusVox (D39, docs/concept/08-operations-roadmap.md#releases-and-versioning).
+# Releases DomusVox in three channels (D42, docs/concept/08-operations-roadmap.md#releases-and-versioning).
 #
-# 1. On every push to main, release-please keeps a release pull request up to
-#    date: next version (minor), CHANGELOG.md and release notes from the
-#    Conventional Commits since the last release.
-# 2. Merging that pull request creates the tag and the GitHub release. The jobs
-#    below then build and publish, all from the same commit:
-#      - npm packages domusvox and @domusvox/core, with npm provenance
-#      - container image ghcr.io/motom001/domusvox for amd64 and arm64
-#      - a software bill of materials (SBOM, CycloneDX and SPDX) for both
-#      - signed build provenance (GitHub artifact attestations) for all files
+#   next    Every push to main publishes a pre-release such as 0.4.0-next.17:
+#           npm dist-tag "next", container tag "next". For developers and early
+#           adopters.
+#   beta    Every Monday the release pull request of release-please is checked
+#           (all required checks run on it) and merged automatically. That
+#           creates a real version such as 0.4.0 with tag, GitHub release
+#           (marked as pre-release), changelog, SBOMs and build provenance:
+#           npm dist-tag "beta", container tag "beta", PyPI.
+#   latest  Every day the newest beta that has been out for 7 days is promoted
+#           to "latest" (npm, container, GitHub release), unless an open issue
+#           carries the label severity:critical. Only "latest" is what
+#           `npm i domusvox` and `docker pull ghcr.io/motom001/domusvox` get.
+#
+# Merging the release pull request by hand still works and publishes a beta.
 #
 # npm publishing uses Trusted Publishing (OpenID Connect): no token is stored.
 # npm binds the trusted publisher to this file name (publish.yml) and the
@@ -26,13 +31,18 @@ on:
       - "release-please-config.json"
       - ".syft.yaml"
       - ".github/workflows/publish.yml"
+  schedule:
+    # Monday 06:00 Berlin (winter time): cut the weekly beta.
+    - cron: "0 5 * * 1"
+    # Daily 06:30 Berlin (winter time): promote a beta to latest.
+    - cron: "30 5 * * *"
   workflow_dispatch:
     inputs:
       target:
-        description: "release: build and publish the version in version.txt again (npm, image, SBOMs, release files); npm or pypi: only that registry. Existing npm versions are skipped."
+        description: "beta: cut the weekly beta now; promote: run the promotion to latest now; release: publish the version in version.txt again; pypi: only PyPI"
         type: choice
-        options: [release, npm, pypi]
-        default: release
+        options: [beta, promote, release, pypi]
+        default: beta
 
 permissions:
   contents: read
@@ -44,18 +54,73 @@ concurrency:
 jobs:
   release-please:
     name: Release pull request
-    if: github.event_name == 'push'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'schedule' && github.event.schedule == '0 5 * * 1') ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'beta'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
       issues: write
       pull-requests: write
+      actions: write
+      checks: read
     outputs:
       created: ${{ steps.release.outputs.release_created }}
-      tag: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
-      minor: ${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name != 'push'
+        with:
+          persist-credentials: false
+      - name: Weekly beta - check and merge the release pull request
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '[.[] | select(any(.labels[]; .name == "autorelease: pending"))][0] // empty')
+          if [ -z "$pr" ]; then
+            echo "No release pull request open: nothing changed since the last release."
+            exit 0
+          fi
+          number=$(jq -r .number <<<"$pr"); sha=$(jq -r .head.sha <<<"$pr"); ref=$(jq -r .head.ref <<<"$pr")
+          echo "Release pull request #$number ($ref at $sha)"
+
+          # GitHub starts no checks for pull requests created with the workflow
+          # token, so start the required workflows on the release branch.
+          for wf in ci.yml privacy.yml docs.yml security.yml; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" -f ref="$ref"
+          done
+
+          # Wait until every required check of the ruleset has passed on that commit.
+          mapfile -t required < <(jq -r '.rules[] | select(.type == "required_status_checks")
+            | .parameters.required_status_checks[].context' .github/rulesets/main.json)
+          for _ in $(seq 1 120); do
+            sleep 30
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100")
+            pending=0; failed=0
+            for check in "${required[@]}"; do
+              state=$(jq -r --arg n "$check" '[.check_runs[] | select(.name == $n)]
+                | sort_by(.started_at) | last | if . == null then "missing" else (.conclusion // "running") end' <<<"$runs")
+              case "$state" in
+                success) ;;
+                missing|running) pending=1 ;;
+                *) echo "::error::Required check failed: $check ($state)"; failed=1 ;;
+              esac
+            done
+            [ "$failed" = 1 ] && exit 1
+            [ "$pending" = 0 ] && break
+          done
+          if [ "$pending" = 1 ]; then
+            echo "::error::Required checks did not finish within an hour."
+            exit 1
+          fi
+
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
+            -f merge_method=squash -f sha="$sha"
+          echo "Merged release pull request #$number."
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
@@ -65,42 +130,54 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   release-info:
-    name: Release version
+    name: Release version and channel
     needs: release-please
-    # A new release from release-please, or a manual run that publishes the current version again.
     if: >-
       always() && github.ref == 'refs/heads/main' &&
-      (needs.release-please.outputs.created == 'true' ||
+      (needs.release-please.result == 'success' ||
        (github.event_name == 'workflow_dispatch' && inputs.target == 'release'))
     runs-on: ubuntu-latest
     outputs:
+      channel: ${{ steps.info.outputs.channel }}
       tag: ${{ steps.info.outputs.tag }}
       version: ${{ steps.info.outputs.version }}
-      minor: ${{ steps.info.outputs.minor }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: info
         env:
+          CREATED: ${{ needs.release-please.outputs.created }}
           CREATED_VERSION: ${{ needs.release-please.outputs.version }}
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ inputs.target }}
         run: |
-          version="${CREATED_VERSION:-$(cat version.txt)}"
+          if [ "$CREATED" = "true" ]; then
+            channel=beta; version="$CREATED_VERSION"
+          elif [ "$EVENT" = "workflow_dispatch" ] && [ "$TARGET" = "release" ]; then
+            channel=beta; version=$(cat version.txt)
+          elif [ "$EVENT" = "push" ]; then
+            # Pre-release of the coming minor version, numbered by this workflow's runs.
+            IFS=. read -r major minor _ < version.txt
+            channel=next; version="$major.$((minor + 1)).0-next.$GITHUB_RUN_NUMBER"
+          else
+            echo "Nothing to publish."; exit 0
+          fi
+          tag=""; [ "$channel" = beta ] && tag="v$version"
+          echo "Channel $channel, version $version"
           {
+            echo "channel=$channel"
             echo "version=$version"
-            echo "tag=v$version"
-            echo "minor=${version%.*}"
+            echo "tag=$tag"
           } >> "$GITHUB_OUTPUT"
 
   npm-build:
     name: Build npm packages
     needs: release-info
-    # Always on pull requests (dry run), on main only when a release was created.
+    # Always on pull requests (dry run), on main for every channel.
     if: >-
       always() &&
-      (github.event_name == 'pull_request' ||
-       (github.event_name == 'workflow_dispatch' && inputs.target == 'npm') ||
-       needs.release-info.result == 'success')
+      (github.event_name == 'pull_request' || needs.release-info.outputs.channel != '')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -109,7 +186,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The release tag; empty on pull requests and npm-only runs (current commit).
+          # The release tag for a beta; empty for next and pull requests (current commit).
           ref: ${{ needs.release-info.outputs.tag }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -119,6 +196,14 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: node scripts/build-packages.mjs
+      - name: Pre-release version (next)
+        if: needs.release-info.outputs.channel == 'next'
+        env:
+          VERSION: ${{ needs.release-info.outputs.version }}
+        run: |
+          for p in registry/npm/domusvox registry/npm/core; do
+            node -e 'const f=process.argv[1]; const fs=require("fs"); const j=JSON.parse(fs.readFileSync(f)); j.version=process.env.VERSION; fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n")' "$p/package.json"
+          done
       - name: Pack
         run: |
           mkdir -p out
@@ -170,7 +255,7 @@ jobs:
 
   npm-publish:
     name: Publish npm
-    needs: [npm-build]
+    needs: [release-info, npm-build]
     if: >-
       always() && needs.npm-build.result == 'success' && github.ref == 'refs/heads/main' &&
       github.event_name != 'pull_request'
@@ -192,6 +277,9 @@ jobs:
       # Trusted Publishing needs npm 11.5.1 or newer.
       - run: npm install -g npm@11
       - name: Publish unless the version exists
+        env:
+          # npm dist-tag: next or beta. "latest" is only set by the promotion.
+          CHANNEL: ${{ needs.release-info.outputs.channel }}
         run: |
           for tgz in out/*.tgz; do
             name=$(tar -xOzf "$tgz" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).name")
@@ -200,7 +288,7 @@ jobs:
               echo "$name@$version is already on npm, skipping."
             else
               # "./" keeps npm from reading "out/x.tgz" as a GitHub repository.
-              npm publish "./$tgz" --access public --provenance --loglevel verbose
+              npm publish "./$tgz" --access public --provenance --tag "$CHANNEL"
             fi
           done
         # No NODE_AUTH_TOKEN: npm authenticates with GitHub's OIDC token
@@ -210,7 +298,7 @@ jobs:
   container:
     name: Container image
     needs: release-info
-    if: always() && needs.release-info.result == 'success'
+    if: always() && needs.release-info.outputs.channel != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -237,8 +325,7 @@ jobs:
           images: ${{ env.IMAGE }}
           tags: |
             type=raw,value=${{ needs.release-info.outputs.version }}
-            type=raw,value=${{ needs.release-info.outputs.minor }}
-            type=raw,value=latest
+            type=raw,value=${{ needs.release-info.outputs.channel }}
           labels: |
             org.opencontainers.image.title=DomusVox Wall
             org.opencontainers.image.description=DomusVox Wall with the demo house. Homes speak human.
@@ -301,7 +388,9 @@ jobs:
   release-assets:
     name: Attach files and notes to the release
     needs: [release-info, npm-build, container]
-    if: always() && needs.release-info.result == 'success' && needs.npm-build.result == 'success' && needs.container.result == 'success'
+    if: >-
+      always() && needs.release-info.outputs.channel == 'beta' &&
+      needs.npm-build.result == 'success' && needs.container.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -338,6 +427,8 @@ jobs:
           | Container (amd64, arm64) | \`docker run -p 8080:8080 ghcr.io/${GITHUB_REPOSITORY}:${VERSION}\` |
           | npm (Node.js 22+) | \`npx domusvox@${VERSION}\` |
 
+          This version starts in the **beta** channel and becomes **latest** after 7 days without a critical bug. · Diese Version startet im Kanal **beta** und wird nach 7 Tagen ohne kritischen Fehler zu **latest**.
+
           This is a preview with the demo house; it does not connect to a real home yet. · Dies ist eine Vorschau mit dem Demo-Haus; mit einem echten Zuhause verbindet sie sich noch nicht.
 
           ### Verify · Prüfen
@@ -350,15 +441,96 @@ jobs:
           npm audit signatures
           \`\`\`
           EOF
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md --prerelease --latest=false
+
+  promote:
+    name: Promote beta to latest
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && github.event.schedule == '30 5 * * *') ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'promote'))
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      issues: read
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Find the beta to promote
+        id: pick
+        run: |
+          # Newest release that is still a pre-release (beta) and at least 7 days old.
+          cutoff=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          # shellcheck disable=SC2016
+          version=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" | jq -r --arg cutoff "$cutoff" \
+            '.[] | select(.prerelease and .draft == false and .published_at <= $cutoff)
+              | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) | ltrimstr("v")' | sort -V | tail -1)
+          if [ -z "$version" ]; then
+            echo "No beta is 7 days old yet."; exit 0
+          fi
+          latest=$(npm view domusvox dist-tags.latest 2>/dev/null || echo 0.0.0)
+          if [ "$(printf '%s\n%s\n' "$version" "$latest" | sort -V | tail -1)" = "$latest" ]; then
+            echo "latest is already $latest, nothing to promote."; exit 0
+          fi
+          critical=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=severity:critical&per_page=100" --jq length)
+          if [ "$critical" != "0" ]; then
+            echo "::warning::$critical open issue(s) with severity:critical; $version stays in beta."
+            exit 0
+          fi
+          echo "Promoting $version (latest was $latest)."
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.pick.outputs.version != ''
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      # dist-tag with Trusted Publishing needs a current npm 11.
+      - if: steps.pick.outputs.version != ''
+        run: npm install -g npm@11
+      - name: npm dist-tag latest
+        if: steps.pick.outputs.version != ''
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          npm dist-tag add "domusvox@$VERSION" latest
+          npm dist-tag add "@domusvox/core@$VERSION" latest
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.pick.outputs.version != ''
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: steps.pick.outputs.version != ''
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Container tags latest and minor
+        if: steps.pick.outputs.version != ''
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:${VERSION%.*}" "$IMAGE:$VERSION"
+      - name: Mark the GitHub release as latest
+        if: steps.pick.outputs.version != ''
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
 
   pypi-build:
     name: Build PyPI (domusvox)
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi')
+    needs: release-info
+    # Pull requests (dry run) and weekly versions only: PyPI has no channels.
+    if: >-
+      always() &&
+      (github.event_name == 'pull_request' || needs.release-info.outputs.channel == 'beta' ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-info.outputs.tag }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -374,9 +546,8 @@ jobs:
 
   pypi-publish:
     name: Publish PyPI (domusvox)
-    # The PyPI package only reserves the name for now; it is published by hand.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.target == 'pypi'
     needs: pypi-build
+    if: always() && needs.pypi-build.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
