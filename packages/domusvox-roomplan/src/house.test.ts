@@ -100,6 +100,8 @@ describe("rescanRoom", () => {
       windows: -1,
       openings: 0,
       fit: 0,
+      // The same furniture, in the same places.
+      furniture: { before: 2, after: 2, moved: [] },
     });
     expect(() => parseHouse(JSON.parse(JSON.stringify(house)))).not.toThrow();
   });
