@@ -84,5 +84,10 @@
   "scan.copy": "Struktur kopieren",
   "scan.copied": "Kopiert",
   "scan.showStructure": "Struktur anzeigen",
-  "scan.back": "Zurück zur Flur-Ansicht"
+  "scan.back": "Zurück zur Flur-Ansicht",
+  "scan.label.bathroom": "Bad",
+  "scan.label.bedroom": "Schlafzimmer",
+  "scan.label.diningRoom": "Esszimmer",
+  "scan.label.kitchen": "Küche",
+  "scan.label.livingRoom": "Wohnzimmer"
 }

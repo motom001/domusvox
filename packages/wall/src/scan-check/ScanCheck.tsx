@@ -82,6 +82,7 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
         `DomusVox scan check`,
         `counts: ${JSON.stringify(result.structure.counts)}`,
         `furniture: ${JSON.stringify(result.structure.categories)}`,
+        `sections: ${JSON.stringify(result.structure.sections)}`,
         `warnings: ${JSON.stringify(result.scan?.warnings ?? [])}`,
         `error: ${result.error ?? "none"}`,
         "",

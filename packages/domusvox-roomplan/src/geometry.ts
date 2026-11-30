@@ -66,3 +66,16 @@ export function convexHull(points: readonly Point[]): Point[] {
   };
   return [...half(sorted), ...half([...sorted].reverse())];
 }
+
+/** Whether a point lies inside a polygon (even-odd rule). */
+export function insidePolygon(point: Point, polygon: readonly Point[]): boolean {
+  let inside = false;
+  polygon.forEach((a, i) => {
+    const b = polygon[(i + polygon.length - 1) % polygon.length] ?? a;
+    if (a.y > point.y !== b.y > point.y) {
+      const x = ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x;
+      if (point.x < x) inside = !inside;
+    }
+  });
+  return inside;
+}

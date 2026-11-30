@@ -11,6 +11,7 @@ import {
   distance,
   lineIntersection,
   mm,
+  insidePolygon,
   polygonArea,
   rotate,
   toSegment,
@@ -52,6 +53,8 @@ export interface ScanObject {
 
 export interface ScanRoom {
   readonly id: string;
+  /** The room type RoomPlan recognised, e.g. "kitchen", "bedroom", "livingRoom". */
+  readonly label?: string;
   /** Floor outline, one point per corner. */
   readonly outline: readonly Point[];
   /** False if the walls did not close and the outline is only an estimate (convex hull). */
@@ -87,7 +90,7 @@ const WALL_TOLERANCE = 0.35;
 const numberIn = (name: string): number => Number(/\d+/.exec(name)?.[0] ?? 0);
 /** "Wall3" becomes "wall-3", "Storage_12" becomes "storage-12". */
 const idOf = (element: RawElement): string => {
-  const match = /^([A-Za-z]+)_?(\d*)$/.exec(element.name);
+  const match = /^([A-Za-z]+)_?(\d*)$/.exec(element.name.replace(/_grp$/, ""));
   const word = (match?.[1] ?? element.kind).toLowerCase();
   return match?.[2] ? `${word}-${match[2]}` : word;
 };
@@ -150,7 +153,10 @@ export function outlineFromWalls(walls: readonly Segment[]): { outline: Point[];
 }
 
 /** Builds the floor plan rooms from the RoomPlan parts of a scene. */
-export function buildImport(elements: readonly RawElement[]): RoomPlanImport {
+export function buildImport(input: readonly RawElement[]): RoomPlanImport {
+  let elements = input;
+  const sections = elements.filter((e) => e.kind === "section");
+  elements = elements.filter((e) => e.kind !== "section");
   const allWalls = elements.filter((e) => e.kind === "wall");
   if (allWalls.length === 0) {
     throw new RoomPlanImportError(
@@ -170,6 +176,10 @@ export function buildImport(elements: readonly RawElement[]): RoomPlanImport {
   const minY = Math.min(...wallPoints.map((p) => p.y));
   const place = (p: Point): Point => ({ x: mm(p.x - minX), y: mm(p.y - minY) });
   const placed = turned.map((e) => ({ ...e, start: place(e.start), end: place(e.end) }));
+  const labels = sections.map((e) => ({
+    label: e.category ?? "room",
+    at: place(rotate(e.start, -angle)),
+  }));
 
   const warnings = new Set<ImportWarning>();
   const roomKeys = [...new Set(placed.map((e) => e.room ?? "room"))];
@@ -252,8 +262,13 @@ export function buildImport(elements: readonly RawElement[]): RoomPlanImport {
     const { outline, closed } = outlineFromWalls(walls);
     if (!closed) warnings.add("outline-not-closed");
     const rounded = outline.map((p) => ({ x: mm(p.x), y: mm(p.y) }));
+    const label =
+      roomKeys.length === 1 && labels.length === 1
+        ? labels[0]?.label
+        : labels.find((l) => insidePolygon(l.at, rounded))?.label;
     rooms.push({
       id: prefix ? key.toLowerCase() : "room",
+      ...(label ? { label } : {}),
       outline: rounded,
       outlineClosed: closed,
       area: Math.round(polygonArea(rounded) * 100) / 100,
