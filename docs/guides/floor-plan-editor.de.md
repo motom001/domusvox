@@ -24,8 +24,12 @@ Wähle **Auswählen und verschieben**:
 
 **Rückgängig** und **Wiederholen** nehmen jeden Schritt zurück (auch Strg+Z und Strg+Y).
 
+## Türen und Fenster
+
+Wähl eine Wand, dann **Tür einsetzen** oder **Fenster einsetzen**: sie kommen in die Mitte der Wand. Zieh sie an der Wand entlang, oder wähl sie in der Liste und gib Breite und Abstand von einem Ende der Wand ein. **Richtung …** schiebt sie um 10 cm; die Pfeiltasten machen das Gleiche bei der gewählten Tür oder dem gewählten Fenster. Sie bleiben immer in ihrer Wand und gehören zu den Räumen auf beiden Seiten.
+
 ## Tastatur und Screenreader
 
 Jede Wand steht mit Länge und Richtung in der Liste neben dem Plan. Wähl eine aus, dann verschieben die Pfeiltasten sie um 10 cm (mit Umschalt 1 cm) und Entf löscht sie. Jede Änderung wird in Worten angesagt.
 
-Als Nächstes: Türen und Fenster in Wände setzen (#141), Räume aus geschlossenen Wänden (#142) und Wände per Tastatur zeichnen (#144).
+Als Nächstes: Räume aus geschlossenen Wänden (#142) und Wände per Tastatur zeichnen (#144).

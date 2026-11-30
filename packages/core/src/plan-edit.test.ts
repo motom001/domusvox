@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { HOUSE_SCHEMA, type House, type Opening, type Wall } from "./model.ts";
 import {
+  addOpeningToWall,
   addWall,
+  deleteOpening,
+  openingPlace,
+  placeOpeningInWall,
   deleteWall,
   moveCorner,
   moveWall,
@@ -238,5 +242,54 @@ describe("starting points", () => {
         (c) => c.wallIds.length === 2,
       ),
     ).toBe(true);
+  });
+});
+
+describe("doors and windows", () => {
+  it("puts a door in the middle of a wall, for the wall's rooms", () => {
+    const base = box();
+    const withRooms: House = {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        walls: (base.apartment.walls ?? []).map((w) =>
+          w.id === "e" ? { ...w, roomIds: ["a", "b"] } : w,
+        ),
+      },
+    };
+    const { house, openingId } = addOpeningToWall(withRooms, "e", "door");
+    const door = house.apartment.openings?.find((o) => o.id === openingId);
+    expect(door).toMatchObject({
+      kind: "door",
+      wallId: "e",
+      roomIds: ["a", "b"],
+      start: { x: 5, y: 1.55 },
+      end: { x: 5, y: 2.45 },
+    });
+    expect(openingPlace(house, openingId ?? "")).toMatchObject({ offset: 1.55, width: 0.9 });
+  });
+
+  it("keeps a new window inside the wall and refuses a wall too short", () => {
+    const { house, openingId } = addOpeningToWall(box(), "e", "window", { at: 0.2 });
+    expect(openingPlace(house, openingId ?? "")?.offset).toBe(0);
+    const short = addWall(box(), { floorId: "eg", start: { x: 1, y: 1 }, end: { x: 1.2, y: 1 } });
+    const before = short.house;
+    expect(addOpeningToWall(before, short.wallId ?? "", "door").house).toBe(before);
+  });
+
+  it("moves an opening along its wall and changes its width, inside the wall", () => {
+    const moved = placeOpeningInWall(box(), "win", { offset: 3 });
+    expect(opening(moved)).toMatchObject({ start: { x: 3, y: 0 }, end: { x: 4, y: 0 } });
+    const pushed = placeOpeningInWall(box(), "win", { offset: 4.5 });
+    expect(opening(pushed)).toMatchObject({ start: { x: 4, y: 0 }, end: { x: 5, y: 0 } });
+    const wider = placeOpeningInWall(box(), "win", { width: 1.5 });
+    expect(opening(wider)).toMatchObject({ start: { x: 1, y: 0 }, end: { x: 2.5, y: 0 } });
+    const before = box();
+    expect(placeOpeningInWall(before, "win", { width: 6 })).toBe(before);
+    expect(placeOpeningInWall(before, "win", { width: 0.1 })).toBe(before);
+  });
+
+  it("deletes an opening", () => {
+    expect(deleteOpening(box(), "win").apartment.openings).toEqual([]);
   });
 });

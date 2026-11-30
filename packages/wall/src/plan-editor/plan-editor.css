@@ -129,6 +129,19 @@
   stroke-dasharray: 6 3;
 }
 
+.editor__opening--door {
+  stroke: var(--ok-bg);
+}
+
+.editor__opening--selected {
+  stroke: var(--active-bg);
+  stroke-width: 9px;
+}
+
+.editor__plan--select .editor__hit--opening {
+  cursor: ew-resize;
+}
+
 /* Corners: a round dot big enough for a finger, drawn as a line of no length. */
 .editor__corner {
   stroke: var(--muted);
@@ -239,4 +252,43 @@
 
 .editor__delete {
   border-color: var(--open-bg);
+}
+
+.editor__openings {
+  margin-top: 1rem;
+}
+
+.editor__openings h4 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.editor__openings .editor__list {
+  margin-top: 0.5rem;
+}
+
+.editor__opening-form {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.editor__opening-form form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.editor__opening-form label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.editor__opening-form input {
+  min-height: var(--target);
+  width: 7rem;
+  font: inherit;
 }

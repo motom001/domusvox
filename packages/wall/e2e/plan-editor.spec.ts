@@ -60,6 +60,38 @@ test.describe("Floor plan editor (#139)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("puts a door into a wall, slides it and sets its width (#141)", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    await page.getByRole("button", { name: /^Wall 2, 5 m, north to south/ }).click();
+    await page.getByRole("button", { name: "Add a door" }).click();
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Door added in the middle of the wall.");
+    const door = page.getByRole("button", {
+      name: /^Door 1, 0\.9 m wide, 2\.05 m from the north end/,
+    });
+    await expect(door).toHaveAttribute("aria-pressed", "true");
+    await door.press("ArrowDown");
+    await expect(status).toHaveText("Moved 0.1 m towards south.");
+    await expect(page.getByRole("button", { name: /^Door 1, 0\.9 m wide, 2\.15 m/ })).toBeVisible();
+
+    const form = page.locator(".editor__opening-form");
+    await form.getByLabel("Width in metres").fill("1");
+    await form.getByLabel("Distance from the north end, in metres").fill("0,5");
+    await form.getByRole("button", { name: "Apply" }).click();
+    await expect(
+      page.getByRole("button", { name: /^Door 1, 1 m wide, 0\.5 m from the north end/ }),
+    ).toBeVisible();
+    await form.getByLabel("Width in metres").fill("9");
+    await expect(form.getByRole("button", { name: "Apply" })).toBeDisabled();
+    await expectNoA11yViolations(page);
+
+    await form.getByRole("button", { name: "Delete door" }).click();
+    await expect(
+      page.getByRole("heading", { name: "0 doors and windows in this wall" }),
+    ).toBeVisible();
+  });
+
   test("speaks German", async ({ page }) => {
     await page.goto("./plan-editor.html");
     await page.locator("summary", { hasText: "Display" }).click();

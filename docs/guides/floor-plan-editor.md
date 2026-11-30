@@ -24,8 +24,12 @@ Choose **Select and move**:
 
 **Undo** and **Redo** take back every step (also Ctrl+Z and Ctrl+Y).
 
+## Doors and windows
+
+Choose a wall, then **Add a door** or **Add a window**: it goes into the middle of the wall. Drag it along the wall, or choose it in the list and type its width and its distance from one end of the wall. **Towards …** slides it by 10 cm; the arrow keys do the same on the chosen door or window. It always stays inside its wall and belongs to the rooms on both sides.
+
 ## Keyboard and screen reader
 
 Every wall is in the list next to the plan, with its length and direction. Choose one, then the arrow keys move it by 10 cm (with Shift 1 cm) and Delete removes it. Each change is announced in words.
 
-Coming next: doors and windows in walls (#141), rooms from closed walls (#142) and drawing walls by keyboard (#144).
+Coming next: rooms from closed walls (#142) and drawing walls by keyboard (#144).
