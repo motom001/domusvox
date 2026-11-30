@@ -1,0 +1,20 @@
+{
+  "name": "@domusvox/facade-photo",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox facade photo: suggests windows from your own photo of a side of the house, locally and without AI. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-facade-photo"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}
