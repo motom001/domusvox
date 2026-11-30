@@ -297,3 +297,89 @@
   margin: 0;
   padding-left: 1.25rem;
 }
+
+.setup__side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.setup__side h3 {
+  font-size: 1.05rem;
+}
+
+.setup__front {
+  width: 100%;
+  max-height: 22rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.setup__front-wall {
+  fill: var(--room);
+  stroke: var(--wall);
+  stroke-width: 0.08;
+}
+
+.setup__front-roof {
+  fill: none;
+  stroke: var(--wall);
+  stroke-width: 0.08;
+}
+
+.setup__front-floor {
+  stroke: var(--border);
+  stroke-width: 0.04;
+  stroke-dasharray: 0.2 0.15;
+}
+
+.setup__front-window {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 0.06;
+}
+
+/* Doors and balconies differ by shape and pattern, not only by colour. */
+.setup__front-door {
+  fill: var(--active-bg);
+  stroke: var(--text);
+  stroke-width: 0.1;
+}
+
+.setup__front-balcony {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.12;
+  stroke-dasharray: 0.15 0.1;
+}
+
+.setup__counts {
+  border-collapse: collapse;
+}
+
+.setup__counts th,
+.setup__counts td {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  text-align: left;
+}
+
+.setup__counts input {
+  width: 4.5rem;
+  min-height: var(--target);
+  padding: 0 0.5rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+}
+
+@media (max-width: 47.99rem) {
+  .setup__counts {
+    display: block;
+    overflow-x: auto;
+  }
+}
