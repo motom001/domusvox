@@ -176,5 +176,9 @@
   "setup.extentTo": "Bis (Meter)",
   "setup.extentInvalid": "Bitte gib einen Anfang an, der kleiner als das Ende ist, innerhalb von {length} m.",
   "setup.extentArea": "Das sind etwa {area} m² je Geschoss, außen gemessen.",
-  "setup.extentMapLabel": "Zeichnung des Hauses von oben, Norden oben. Deine Wohnung ist hervorgehoben."
+  "setup.extentMapLabel": "Zeichnung des Hauses von oben, Norden oben. Deine Wohnung ist hervorgehoben.",
+  "setup.sidesHeading": "Seiten des Hauses",
+  "setup.side": "Seite nach {direction}, {length} m",
+  "setup.sideStreet": "Straßenseite",
+  "setup.sideShared": "gemeinsame Wand mit dem Nachbarhaus"
 }

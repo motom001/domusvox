@@ -47,6 +47,15 @@ test.describe("Setup assistant", () => {
       page.getByText(/The long sides face (north|south) and (north|south)\./),
     ).toBeVisible();
     await expect(page.getByText("Data: © OpenStreetMap contributors")).toBeVisible();
+    // The sides of the house (#61): the road in the example runs north of the town hall.
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: /^Side facing north, 8\d(\.\d)? m · street side$/ }),
+    ).toHaveCount(1);
+    await expect(page.getByRole("listitem").filter({ hasText: /^Side facing south/ })).toHaveCount(
+      1,
+    );
     await expectNoA11yViolations(page);
 
     // Every assumption can be corrected.
@@ -86,6 +95,8 @@ test.describe("Setup assistant", () => {
     // The house is kept in this browser, with a rounded position and no address.
     const stored = await page.evaluate(() => localStorage.getItem("domusvox.setup") ?? "");
     expect(stored).not.toContain("Example Square");
+    expect(stored).toContain('"kind":"street"');
+    expect(stored).toContain('"roads":[]');
     const saved = JSON.parse(stored) as {
       house: { building: { site: { location: { lat: number } } }; apartment: unknown };
     };

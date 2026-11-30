@@ -8,6 +8,7 @@
  */
 
 import type { LocalizedName } from "./model.ts";
+import { describeFacades } from "./facade.ts";
 import {
   distanceToPolygon,
   estimateLevels,
@@ -89,6 +90,8 @@ export interface SiteSource {
   readonly sends: LocalizedName;
   searchAddress?(query: string, options?: SourceOptions): Promise<AddressMatch[]>;
   buildings?(location: GeoPoint, options?: SourceOptions): Promise<BuildingCandidate[]>;
+  /** Roads around a location as lines, to find the street side of the house. */
+  roads?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[][]>;
   /** The outline of the parcel at a location, if the source knows it. */
   parcel?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[] | undefined>;
 }
@@ -287,19 +290,38 @@ export function rankBuildings(
 }
 
 /** The site of the chosen building, ready for the house model. Keeps no address. */
-export function candidateToSite(candidate: BuildingCandidate): Site {
+/** What is around a building, to tell its street side and shared walls. */
+export interface Surroundings {
+  /** Other buildings nearby. */
+  readonly neighbours?: readonly BuildingCandidate[];
+  /** Roads nearby as lines of positions. */
+  readonly roads?: readonly (readonly GeoPoint[])[];
+}
+
+export function candidateToSite(candidate: BuildingCandidate, around: Surroundings = {}): Site {
   const origin = centre(candidate.outline);
+  const local = toLocalMetres(candidate.outline, origin);
+  const hasContext = around.neighbours !== undefined || around.roads !== undefined;
+  const facades = hasContext
+    ? describeFacades(local, {
+        neighbours: (around.neighbours ?? [])
+          .filter((n) => n.id !== candidate.id)
+          .map((n) => toLocalMetres(n.outline, origin)),
+        roads: (around.roads ?? []).map((r) => toLocalMetres(r, origin)),
+      })
+    : undefined;
   const levels = estimateLevels(candidate.levels, candidate.height);
   const sources = [candidate.attribution, ...(candidate.also ?? [])].filter(
     (a, i, all) => all.findIndex((b) => b.source === a.source) === i,
   );
   return {
     location: roundLocation(origin),
-    outline: normalizeOutline(toLocalMetres(candidate.outline, origin)),
+    outline: normalizeOutline(local),
     ...(candidate.height !== undefined ? { height: candidate.height } : {}),
     ...(levels !== undefined ? { levels } : {}),
     ...(candidate.roof !== undefined ? { roof: candidate.roof } : {}),
     sources,
+    ...(facades ? { facades } : {}),
   };
 }
 
@@ -310,6 +332,8 @@ export interface BuildingLookup {
   readonly used: readonly string[];
   /** Sources that could not answer; the others still count. */
   readonly failed: readonly { readonly source: string; readonly error: unknown }[];
+  /** Roads around the address, if a source knows them. */
+  readonly roads: readonly (readonly GeoPoint[])[];
 }
 
 /**
@@ -338,5 +362,21 @@ export async function lookupBuildings(
     }
   });
   if (used.length === 0 && failed[0]) throw failed[0].error;
-  return { buildings: rankBuildings(mergeCandidates(lists), match.location), used, failed };
+  // Roads only help to name the street side; a missing answer changes nothing else.
+  let roads: GeoPoint[][] = [];
+  for (const source of sourcesFor(sources, match)) {
+    if (!source.roads || !used.includes(source.id)) continue;
+    try {
+      roads = await source.roads(match.location, options);
+      break;
+    } catch {
+      // Try the next source.
+    }
+  }
+  return {
+    buildings: rankBuildings(mergeCandidates(lists), match.location),
+    used,
+    failed,
+    roads,
+  };
 }

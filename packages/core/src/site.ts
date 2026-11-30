@@ -10,6 +10,7 @@
  * This matches the floor plan, which also has y downwards.
  */
 
+import { facadeProblems, type SiteFacade } from "./facade.ts";
 import type { Point } from "./model.ts";
 
 export interface GeoPoint {
@@ -61,6 +62,8 @@ export interface Site {
   readonly sources: readonly Attribution[];
   /** Garden, terrace and other outside areas and who uses them. */
   readonly outdoor?: readonly OutdoorArea[];
+  /** The sides of the house: direction, length, street or neighbour (#61). */
+  readonly facades?: readonly SiteFacade[];
 }
 
 const EARTH_RADIUS = 6_371_008.8;
@@ -259,6 +262,15 @@ export function siteProblems(site: unknown, path = "building.site"): string[] {
     )
   ) {
     problems.push(`${path}.sources must list source, licence and text of each data source`);
+  }
+  if (site.facades !== undefined) {
+    problems.push(
+      ...facadeProblems(
+        site.facades,
+        Array.isArray(outline) ? outline.length : 0,
+        `${path}.facades`,
+      ),
+    );
   }
   const outdoor = site.outdoor;
   if (outdoor !== undefined) {

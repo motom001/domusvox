@@ -12,45 +12,132 @@
         "addr:housenumber": "1"
       },
       "geometry": [
-        { "lat": 51.0469, "lon": 13.7418 },
-        { "lat": 51.0469, "lon": 13.743 },
-        { "lat": 51.0463, "lon": 13.743 },
-        { "lat": 51.0463, "lon": 13.7418 },
-        { "lat": 51.0469, "lon": 13.7418 }
+        {
+          "lat": 51.0469,
+          "lon": 13.7418
+        },
+        {
+          "lat": 51.0469,
+          "lon": 13.743
+        },
+        {
+          "lat": 51.0463,
+          "lon": 13.743
+        },
+        {
+          "lat": 51.0463,
+          "lon": 13.7418
+        },
+        {
+          "lat": 51.0469,
+          "lon": 13.7418
+        }
       ]
     },
     {
       "type": "way",
       "id": 1002,
-      "tags": { "building": "yes", "height": "12,5 m", "addr:housenumber": "3" },
+      "tags": {
+        "building": "yes",
+        "height": "12,5 m",
+        "addr:housenumber": "3"
+      },
       "geometry": [
-        { "lat": 51.0469, "lon": 13.7433 },
-        { "lat": 51.0469, "lon": 13.7438 },
-        { "lat": 51.0465, "lon": 13.7438 },
-        { "lat": 51.0465, "lon": 13.7433 },
-        { "lat": 51.0469, "lon": 13.7433 }
+        {
+          "lat": 51.0469,
+          "lon": 13.7433
+        },
+        {
+          "lat": 51.0469,
+          "lon": 13.7438
+        },
+        {
+          "lat": 51.0465,
+          "lon": 13.7438
+        },
+        {
+          "lat": 51.0465,
+          "lon": 13.7433
+        },
+        {
+          "lat": 51.0469,
+          "lon": 13.7433
+        }
       ]
     },
     {
       "type": "relation",
       "id": 2001,
-      "tags": { "building": "yes", "type": "multipolygon" },
+      "tags": {
+        "building": "yes",
+        "type": "multipolygon"
+      },
       "members": [
         {
           "type": "way",
           "role": "outer",
           "geometry": [
-            { "lat": 51.046, "lon": 13.7418 },
-            { "lat": 51.046, "lon": 13.7424 },
-            { "lat": 51.0457, "lon": 13.7424 },
-            { "lat": 51.0457, "lon": 13.7418 },
-            { "lat": 51.046, "lon": 13.7418 }
+            {
+              "lat": 51.046,
+              "lon": 13.7418
+            },
+            {
+              "lat": 51.046,
+              "lon": 13.7424
+            },
+            {
+              "lat": 51.0457,
+              "lon": 13.7424
+            },
+            {
+              "lat": 51.0457,
+              "lon": 13.7418
+            },
+            {
+              "lat": 51.046,
+              "lon": 13.7418
+            }
           ]
         },
-        { "type": "way", "role": "inner", "geometry": [] }
+        {
+          "type": "way",
+          "role": "inner",
+          "geometry": []
+        }
       ]
     },
-    { "type": "way", "id": 1003, "tags": { "building": "no" }, "geometry": [] },
-    { "type": "node", "id": 5, "tags": { "amenity": "bench" } }
+    {
+      "type": "way",
+      "id": 3001,
+      "tags": {
+        "highway": "residential",
+        "name": "Example Square"
+      },
+      "geometry": [
+        {
+          "lat": 51.04715,
+          "lon": 13.741
+        },
+        {
+          "lat": 51.04715,
+          "lon": 13.7445
+        }
+      ]
+    },
+    {
+      "type": "way",
+      "id": 1003,
+      "tags": {
+        "building": "no"
+      },
+      "geometry": []
+    },
+    {
+      "type": "node",
+      "id": 5,
+      "tags": {
+        "amenity": "bench"
+      }
+    }
   ]
 }
