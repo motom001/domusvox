@@ -125,6 +125,27 @@ test.describe("Floor plan editor (#139)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("adds walls by numbers, one after the other, without pointing (#144)", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    await page.getByText("Add a wall by numbers").click();
+    const from = page.getByLabel("From");
+    await from.selectOption({ label: "Corner 1: 0 m east, 0 m south of the top left" });
+    await page.getByLabel("Direction").selectOption({ label: "Towards north" });
+    const numbers = page.locator(".editor__numbers");
+    await numbers.getByLabel("Length in metres").fill("2,5");
+    await numbers.getByRole("button", { name: "Add wall" }).press("Enter");
+    // A wall out to the north, e.g. for a porch, then one to the east.
+    await expect(page.getByRole("status")).toHaveText("Wall added, 2.5 m.");
+    await expect(from.locator("option:checked")).toHaveText(/: 0 m east, 0 m south/);
+    await page.getByLabel("Direction").selectOption({ label: "Towards east" });
+    await numbers.getByLabel("Length in metres").fill("6");
+    await numbers.getByRole("button", { name: "Add wall" }).click();
+    await expect(page.getByRole("status")).toHaveText("Wall added, 6 m.");
+    await expect(from.locator("option:checked")).toHaveText(/: 6 m east, 0 m south/);
+    await expectNoA11yViolations(page);
+  });
+
   test("speaks German", async ({ page }) => {
     await page.goto("./plan-editor.html");
     await page.locator("summary", { hasText: "Display" }).click();

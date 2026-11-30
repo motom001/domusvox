@@ -124,6 +124,13 @@ describe("walls", () => {
     });
   });
 
+  it("refuses a second wall on the same corners", () => {
+    const before = box();
+    expect(
+      addWall(before, { floorId: "eg", start: { x: 5, y: 0 }, end: { x: 0, y: 0 } }).house,
+    ).toBe(before);
+  });
+
   it("refuses a wall that is too short", () => {
     const before = box();
     expect(

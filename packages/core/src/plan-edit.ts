@@ -213,12 +213,19 @@ export interface NewWall {
 
 /**
  * Adds a wall. An end that lands in the middle of another wall splits that
- * wall there, so the two are connected. Walls shorter than `MIN_WALL` are refused.
+ * wall there, so the two are connected. Walls shorter than `MIN_WALL`, and a
+ * second wall on the same two corners, are refused.
  */
 export function addWall(house: House, wall: NewWall): { house: House; wallId?: string } {
   const start = roundPoint(wall.start);
   const end = roundPoint(wall.end);
   if (distance(start, end) < MIN_WALL) return { house };
+  const twin = floorWalls(house, wall.floorId).some(
+    (w) =>
+      (samePoint(w.start, start) && samePoint(w.end, end)) ||
+      (samePoint(w.start, end) && samePoint(w.end, start)),
+  );
+  if (twin) return { house };
   let next = house;
   for (const p of [start, end]) {
     const hit = floorWalls(next, wall.floorId).find((w) => {

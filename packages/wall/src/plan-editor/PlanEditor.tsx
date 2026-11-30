@@ -45,6 +45,7 @@ import {
   type Translate,
 } from "../i18n/index.ts";
 import { RoomNames, renameRoom } from "./RoomNames.tsx";
+import { WallByNumbers } from "./WallByNumbers.tsx";
 
 /** How far one arrow press moves a wall, in metres; with Shift a tenth of it. */
 const STEP = 0.1;
@@ -120,6 +121,8 @@ export function PlanEditor({
   const [drag, setDrag] = useState<Drag | undefined>();
   const [preview, setPreview] = useState<House | undefined>();
   const [said, setSaid] = useState("");
+  /** Where the next wall typed in by numbers starts, by corner index (#144). */
+  const [startCorner, setStartCorner] = useState(0);
   /** Rooms the walls did not close in, after the last "Find rooms". */
   const [notClosed, setNotClosed] = useState<readonly string[]>([]);
 
@@ -379,6 +382,7 @@ export function PlanEditor({
       : t("edit.hintSelect");
   const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
   const corners = wallCorners(shown, floor.id);
+  const cornerPoints = corners.map((c) => c.point);
   const label = (n: number) => Math.max(frame.width, frame.depth) / n;
 
   return (
@@ -650,6 +654,30 @@ export function PlanEditor({
 
           <aside class="editor__side" aria-label={t("edit.side")}>
             <h2>{t("edit.walls", { count: walls.length })}</h2>
+            <WallByNumbers
+              corners={cornerPoints}
+              start={startCorner}
+              t={t}
+              number={number}
+              onStart={setStartCorner}
+              onAdd={(from, to) => {
+                const { house: next, wallId } = addWall(house, {
+                  floorId: floor.id,
+                  start: from,
+                  end: to,
+                });
+                if (!wallId) {
+                  setSaid(t("edit.saidTooShort"));
+                  return;
+                }
+                commit(next, t("edit.saidAdded", { length: metres(distance(from, to)) }));
+                setSelected(wallId);
+                const after = wallCorners(next, floor.id).findIndex(
+                  (c) => distance(c.point, to) < 0.01,
+                );
+                setStartCorner(Math.max(0, after));
+              }}
+            />
             {walls.length > 0 && <p class="editor__keys">{t("edit.keys")}</p>}
             <ul class="editor__list">
               {walls.map((wall) => (

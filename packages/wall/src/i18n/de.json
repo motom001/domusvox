@@ -661,5 +661,11 @@
     "other": "{count} Räume"
   },
   "edit.roomName": "Name von Raum {n}",
-  "edit.saidRenamed": "Raum heißt jetzt {name}."
+  "edit.saidRenamed": "Raum heißt jetzt {name}.",
+  "edit.byNumbers": "Wand mit Zahlen anlegen",
+  "edit.fromCorner": "Von",
+  "edit.cornerOrigin": "Oben links im Plan",
+  "edit.cornerName": "Ecke {n}: {east} m östlich, {south} m südlich von oben links",
+  "edit.direction": "Richtung",
+  "edit.addWall": "Wand anlegen"
 }

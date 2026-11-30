@@ -310,3 +310,26 @@
   margin: 0.15rem 0;
   font: inherit;
 }
+
+.editor__numbers {
+  margin: 0.5rem 0 1rem;
+}
+
+.editor__numbers form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.editor__numbers label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.editor__numbers select,
+.editor__numbers input {
+  min-height: var(--target);
+  font: inherit;
+}
