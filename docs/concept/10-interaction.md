@@ -6,16 +6,18 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 
 | Element | Use it for | How it looks and behaves | Built from |
 | --- | --- | --- | --- |
-| Main button | The one step forward on a screen ("Continue", "Yes, this is my house") | Filled, one per screen, at the end; disabled with a visible reason while something is missing | `button.setup__primary` |
+| Main button | The one step forward on a screen ("Continue", "Yes, this is my house") | Filled in the accent colour, at most one per screen or framed area, at the end; disabled with a visible reason while something is missing | `button.setup__primary` |
 | Secondary button | Everything else that does something ("Back", "Continue later", "Undo") | Outlined; a pressed state only for toggles (`aria-pressed`) | `button.toggle` |
+| Link | Going somewhere: another page, a step of the assistant, a website outside | Underlined text in the accent colour, never a frame; a link that leaves DomusVox says where it goes | `a href` |
+| Label | Marking something that cannot be pressed ("early", "from the scan", the state of a window) | Small, a soft fill, no frame, so it never looks like a button | `span` with a soft background |
 | Choice in view | One choice from up to four short options that matter on this screen ("The whole house" or "An apartment") | Radio buttons in a framed group with the question as its title | `fieldset.setup__choices` with radios |
 | Choice list | One choice from a longer list, or when the usual answer is already chosen ("Is this your house?") | Closed, it shows the question and what is chosen, with an arrow; opened, the options as radio buttons; choosing closes it again | `ChoiceList` |
 | Multiple choice list | Any number of options from a list ("Do other buildings belong to your plot?") | Like the choice list, with checkboxes; closed, it lists what is ticked, or "none"; stays open while ticking | `ChoiceList multiple` |
 | Checkbox | A single yes or no ("The house has a basement") | Box with the statement next to it | `label.setup__check` |
-| Segmented switch | A mode that changes what another control does ("What a tap adds: window, door, balcony") | A row of buttons, the active one pressed | `.segmented` with `aria-pressed` |
+| Segmented switch | A mode that changes what another control does ("What a tap adds: window, door, balcony") | A row of buttons, the active one pressed; where several rows stand together, each has a visible title in front ("Floor", "Look") | `.segmented` with `aria-pressed` |
 | Number field | A count or a size ("Floors above ground", metres) | Label in words with the unit, a hint below for estimates; only valid values are taken over | `input type=number` in `label.setup__field` |
 | Text field | Free words ("Name of building 2", the address) | Label above or beside; never a placeholder instead of a label | `input type=text` |
-| Fold-out section | Optional help or detail ("What is sent where?", "Suggest from a photo") | Closed by default, one line saying what is inside | `details`/`summary` |
+| Fold-out section | Optional help or detail ("What is sent where?", "Suggest from a photo") | Closed by default, one line saying what is inside, with an arrow in front: pointing right while closed, down while open | `details`/`summary` |
 | Advanced section | Settings almost nobody needs, for tinkerers ("Advanced: data sources") | A fold-out section at the end of the screen, closed by default, starting with "Advanced:"; the defaults work without ever opening it, and a reset brings them back | `details.setup__advanced` |
 | Drawing | Seeing where things are (map of buildings, front view of a side, floor plan) | Always next to a list or fields that do the same, so nothing needs the drawing | `svg role=img` plus the list |
 | Editable drawing | Placing things by finger (windows and doors on a side) | A tap on empty space adds, a tap on a thing chooses it (thick dashed outline, and the status says what is chosen), dragging moves it; buttons below do the same (move, one floor up or down, wider, narrower, delete, choose next), and every change can be undone | `svg role=img` with pointer events plus `.setup__edit` buttons |
@@ -28,6 +30,11 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 
 ## Rules
 
+- Links go somewhere, buttons do something. A button never just opens another page, and a link never changes anything.
+- A frame means it can be pressed. Labels, states and notes have no frame, so nothing that only shows something looks like a button.
+- At most one filled main button per screen or framed area; everything else that acts is outlined.
+- A button that cannot be used yet either looks faded (there is nothing to do yet) or says next to it why not and what helps.
+- The language and display options (larger text, high contrast) look the same and sit in the same place on every page.
 - Feedback appears where the person looked last: at the button they pressed, not at the bottom of the page.
 - Show what is there as soon as it is there; slower sources fill in later, with a short note that more is coming.
 - Undo instead of "Are you sure?" dialogs. No pop-up dialogs at all where a step can be undone.
@@ -42,3 +49,5 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 - A new version announces itself at the top of the page with a "Reload" button, so nobody needs a forced reload. The Hallway View on the wall reloads by itself once nobody has used it for a minute.
 - Assistant and settings are one: the guided flow is the first run; once all steps are done, the same page is called "Your home" and every step opens again from the step list. Changing an earlier step keeps what later steps added (rooms, devices) wherever it still fits.
 - New elements need an entry here, an accessibility check in the end-to-end tests and both languages.
+
+Several of these rules follow the building-block guide of Ablago, a document app by the same developer ([help.ablago.app](https://help.ablago.app/entwickler/aktuell/bausteine/)), so both apps feel alike. They are adapted to DomusVox, not copied.

@@ -6,16 +6,18 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 
 | Element | Wofür | Wie es aussieht und sich verhält | Gebaut aus |
 | --- | --- | --- | --- |
-| Hauptknopf | Der eine Schritt nach vorn auf einer Seite („Weiter“, „Ja, das ist mein Haus“) | Gefüllt, einer pro Seite, am Ende; gesperrt mit sichtbarem Grund, solange etwas fehlt | `button.setup__primary` |
+| Hauptknopf | Der eine Schritt nach vorn auf einer Seite („Weiter“, „Ja, das ist mein Haus“) | Gefüllt in der Akzentfarbe, höchstens einer pro Seite oder umrahmtem Bereich, am Ende; gesperrt mit sichtbarem Grund, solange etwas fehlt | `button.setup__primary` |
 | Nebenknopf | Alles andere, das etwas tut („Zurück“, „Später weitermachen“, „Rückgängig“) | Umrandet; gedrückter Zustand nur bei Schaltern (`aria-pressed`) | `button.toggle` |
+| Link | Irgendwohin gehen: eine andere Seite, ein Schritt des Assistenten, eine Website außerhalb | Unterstrichener Text in der Akzentfarbe, nie ein Rahmen; ein Link, der DomusVox verlässt, sagt, wohin er führt | `a href` |
+| Etikett | Etwas kennzeichnen, das man nicht drücken kann („früh“, „aus dem Scan“, der Zustand eines Fensters) | Klein, zarte Fläche, kein Rahmen, damit es nie wie ein Knopf aussieht | `span` mit zartem Hintergrund |
 | Sichtbare Auswahl | Eine Wahl aus bis zu vier kurzen Möglichkeiten, die auf dieser Seite zählen („Das ganze Haus“ oder „Eine Wohnung“) | Optionsfelder in einem Rahmen mit der Frage als Titel | `fieldset.setup__choices` mit Optionsfeldern |
 | Auswahlliste | Eine Wahl aus einer längeren Liste oder wenn die übliche Antwort schon gewählt ist („Ist das dein Haus?“) | Zu zeigt sie die Frage und das Gewählte mit einem Pfeil; aufgeklappt die Möglichkeiten als Optionsfelder; eine Wahl klappt sie wieder zu | `ChoiceList` |
 | Mehrfachauswahl | Beliebig viele Möglichkeiten aus einer Liste („Gehören weitere Gebäude zu deinem Grundstück?“) | Wie die Auswahlliste, mit Kästchen; zu nennt sie das Angehakte oder „keine“; bleibt beim Anhaken offen | `ChoiceList multiple` |
 | Kästchen | Ein einzelnes Ja oder Nein („Das Haus hat einen Keller“) | Kästchen mit der Aussage daneben | `label.setup__check` |
-| Umschalter | Ein Modus, der ändert, was ein anderes Element tut („Was ein Tippen hinzufügt: Fenster, Tür, Balkon“) | Eine Reihe Knöpfe, der aktive gedrückt | `.segmented` mit `aria-pressed` |
+| Umschalter | Ein Modus, der ändert, was ein anderes Element tut („Was ein Tippen hinzufügt: Fenster, Tür, Balkon“) | Eine Reihe Knöpfe, der aktive gedrückt; stehen mehrere Reihen zusammen, hat jede vorn einen sichtbaren Titel („Geschoss“, „Stil“) | `.segmented` mit `aria-pressed` |
 | Zahlenfeld | Eine Anzahl oder Größe („Geschosse über der Erde“, Meter) | Beschriftung in Worten mit Einheit, darunter ein Hinweis bei Schätzungen; nur gültige Werte werden übernommen | `input type=number` in `label.setup__field` |
 | Textfeld | Freie Worte („Name von Gebäude 2“, die Adresse) | Beschriftung darüber oder daneben; nie ein Platzhalter statt einer Beschriftung | `input type=text` |
-| Aufklappbereich | Freiwillige Hilfe oder Details („Was wird wohin geschickt?“, „Aus einem Foto vorschlagen“) | Anfangs zu, eine Zeile sagt, was drin ist | `details`/`summary` |
+| Aufklappbereich | Freiwillige Hilfe oder Details („Was wird wohin geschickt?“, „Aus einem Foto vorschlagen“) | Anfangs zu, eine Zeile sagt, was drin ist, mit einem Pfeil davor: zu nach rechts, offen nach unten | `details`/`summary` |
 | Erweitert-Bereich | Einstellungen, die kaum jemand braucht, für Bastler („Erweitert: Datenquellen“) | Ein Aufklappbereich am Ende der Seite, anfangs zu, beginnt mit „Erweitert:“; die Voreinstellungen funktionieren, ohne ihn je zu öffnen, und ein Knopf stellt sie wieder her | `details.setup__advanced` |
 | Zeichnung | Sehen, wo etwas ist (Karte der Gebäude, Ansicht einer Hausseite, Grundriss) | Immer neben einer Liste oder Feldern, die dasselbe können, damit nichts die Zeichnung braucht | `svg role=img` plus Liste |
 | Bearbeitbare Zeichnung | Dinge mit dem Finger setzen (Fenster und Türen einer Seite) | Tippen auf eine freie Stelle fügt hinzu, Tippen auf etwas wählt es aus (dicker gestrichelter Rand, und die Statuszeile sagt, was ausgewählt ist), Ziehen verschiebt es; Knöpfe darunter können dasselbe (verschieben, ein Geschoss höher oder tiefer, breiter, schmaler, löschen, nächstes auswählen), und jede Änderung lässt sich rückgängig machen | `svg role=img` mit Pointer-Events plus Knöpfe `.setup__edit` |
@@ -28,6 +30,11 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 
 ## Regeln
 
+- Links führen irgendwohin, Knöpfe tun etwas. Ein Knopf öffnet nie nur eine andere Seite, und ein Link ändert nie etwas.
+- Ein Rahmen heißt: Das kann man drücken. Etiketten, Zustände und Hinweise haben keinen Rahmen, damit nichts, das nur etwas zeigt, wie ein Knopf aussieht.
+- Höchstens ein gefüllter Hauptknopf pro Seite oder umrahmtem Bereich; alles andere, das etwas tut, ist umrandet.
+- Ein Knopf, der noch nicht geht, sieht entweder blass aus (es gibt noch nichts zu tun) oder sagt daneben, warum nicht und was hilft.
+- Sprache und Darstellung (größere Schrift, hoher Kontrast) sehen auf jeder Seite gleich aus und stehen an derselben Stelle.
 - Rückmeldung erscheint dort, wo die Person zuletzt hingeschaut hat: am gedrückten Knopf, nicht unten auf der Seite.
 - Zeigen, was da ist, sobald es da ist; langsamere Quellen ergänzen später, mit einem kurzen Hinweis, dass noch etwas kommt.
 - Rückgängig statt „Bist du sicher?“-Dialogen. Keine Pop-up-Dialoge, wo sich ein Schritt rückgängig machen lässt.
@@ -42,3 +49,5 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 - Eine neue Version meldet sich oben auf der Seite mit einem Knopf „Neu laden“, damit niemand hart neu laden muss. Der Flurblick an der Wand lädt von selbst neu, sobald eine Minute lang niemand ihn bedient.
 - Assistent und Einstellungen sind eins: Der geführte Ablauf ist der erste Durchgang; sind alle Schritte erledigt, heißt dieselbe Seite „Dein Haus“, und jeder Schritt lässt sich über die Schrittliste wieder öffnen. Wer einen früheren Schritt ändert, behält, was spätere Schritte ergänzt haben (Räume, Geräte), soweit es noch passt.
 - Neue Elemente brauchen einen Eintrag hier, eine Barrierefreiheitsprüfung in den End-to-End-Tests und beide Sprachen.
+
+Mehrere dieser Regeln folgen dem Baustein-Handbuch von Ablago, einer Dokumenten-App desselben Entwicklers ([help.ablago.app](https://help.ablago.app/entwickler/aktuell/bausteine/)), damit sich beide Apps ähnlich anfühlen. Sie sind an DomusVox angepasst, nicht kopiert.
