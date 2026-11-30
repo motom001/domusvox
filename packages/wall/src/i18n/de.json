@@ -199,5 +199,11 @@
   "setup.copyBelow": "Wie im Geschoss darunter",
   "setup.copyBelowShort": "{floor}: wie darunter",
   "setup.previousSide": "Vorige Seite",
-  "setup.nextSide": "Nächste Seite"
+  "setup.nextSide": "Nächste Seite",
+  "setup.findingsHeading": "Passt alles zusammen?",
+  "setup.finding.rooms-larger-than-floor": "{floor}: Die Räume ergeben zusammen {rooms} m², mehr als die {house} m² des Geschosses. Vielleicht wurde ein Raum doppelt angelegt.",
+  "setup.finding.rooms-much-smaller": "{floor}: Die Räume ergeben zusammen {rooms} m², innen passen aber etwa {house} m². Vielleicht fehlt ein Raum.",
+  "setup.finding.room-longer-than-house": "{floor}: {room} ist {rooms} m lang, das Haus misst aber nur {house} m. Bitte scanne diesen Raum noch einmal.",
+  "setup.finding.fewer-windows": "{floor}: Die Räume haben {rooms} Fenster, außen am Haus sind es {house}. Vielleicht fehlt ein Raum oder ein Fenster.",
+  "setup.finding.more-windows": "{floor}: Die Räume haben {rooms} Fenster, außen wurden aber nur {house} gezählt. Bitte prüfe die Seiten des Hauses."
 }

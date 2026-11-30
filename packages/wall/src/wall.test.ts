@@ -1,7 +1,13 @@
-import { summarize } from "@domusvox/core";
+import { COMPASS, summarize } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration } from "@domusvox/demo-house";
 import { describe, expect, it } from "vitest";
-import { createTranslator, detectLanguage, languageName, LANGUAGES } from "./i18n/index.ts";
+import {
+  createTranslator,
+  detectLanguage,
+  languageName,
+  LANGUAGES,
+  type MessageKey,
+} from "./i18n/index.ts";
 import { statusText } from "./status-text.ts";
 
 describe("i18n", () => {
@@ -56,5 +62,28 @@ describe("status line text", () => {
       headline: "All windows and doors are closed and all lights are off.",
       lines: [],
     });
+  });
+});
+
+describe("setup texts", () => {
+  it("has a text for every plausibility finding and compass direction", () => {
+    const codes = [
+      "rooms-larger-than-floor",
+      "rooms-much-smaller",
+      "room-longer-than-house",
+      "fewer-windows",
+      "more-windows",
+    ];
+    for (const language of ["en", "de"]) {
+      const t = createTranslator(language);
+      for (const code of codes) {
+        const key = `setup.finding.${code}` as MessageKey;
+        expect(t(key)).not.toBe(key);
+      }
+      for (const c of COMPASS) {
+        const key = `compass.${c}` as MessageKey;
+        expect(t(key)).not.toBe(key);
+      }
+    }
   });
 });
