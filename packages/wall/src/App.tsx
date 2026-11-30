@@ -181,6 +181,9 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
       <footer class="footer">
         {demo && <p>{t("app.demoNotice")}</p>}
         <p>
+          <a href="./setup.html">{t("app.setup")}</a>
+        </p>
+        <p>
           DomusVox · <a href="https://github.com/motom001/domusvox">{t("app.source")}</a> ·
           Apache-2.0
         </p>

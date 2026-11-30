@@ -1,0 +1,680 @@
+import {
+  SiteSourceError,
+  boundingRect,
+  candidateToSite,
+  facades,
+  floorName,
+  houseFromSetup,
+  localize,
+  lookupBuildings,
+  type AddressMatch,
+  type FetchLike,
+  type RankedBuilding,
+  type SiteSource,
+} from "@domusvox/core";
+import { EXAMPLE_ADDRESS, exampleFetch } from "@domusvox/osm/example";
+import { createOsmSource } from "@domusvox/osm";
+import { createSachsenSource } from "@domusvox/sachsen";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import {
+  createTranslator,
+  formatList,
+  languageName,
+  type Language,
+  type MessageKey,
+  type Translate,
+} from "../i18n/index.ts";
+import { BuildingMap } from "./BuildingMap.tsx";
+import {
+  INITIAL,
+  STEPS,
+  clearSetup,
+  loadSetup,
+  saveSetup,
+  type AreaChoice,
+  type GardenChoice,
+  type SetupState,
+} from "./state.ts";
+
+/** Every data source package the assistant knows. Each one says which regions it covers (D45). */
+const SOURCES: readonly SiteSource[] = [createOsmSource(), createSachsenSource()];
+
+const STEP_TITLE: Record<SetupState["step"], MessageKey> = {
+  address: "setup.step.address",
+  house: "setup.step.house",
+  area: "setup.step.area",
+  done: "setup.step.rooms",
+};
+
+function errorMessage(error: unknown): MessageKey {
+  if (error instanceof SiteSourceError) {
+    if (error.code === "network") return "setup.error.network";
+    if (error.code === "busy") return "setup.error.busy";
+  }
+  return "setup.error.other";
+}
+
+/**
+ * The setup assistant, "Start from the address": address, find the house,
+ * your own area, then on to the rooms. One step per screen, every step can be
+ * undone, progress stays in this browser (R1), all choices work without the
+ * drawing (Z6).
+ */
+export function Setup({ initialLanguage }: { initialLanguage: Language }) {
+  const [language, setLanguage] = useState(initialLanguage);
+  const t = useMemo(() => createTranslator(language), [language]);
+  const [state, setState] = useState<SetupState>(loadSetup);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState<MessageKey | undefined>();
+  const [problem, setProblem] = useState<MessageKey | undefined>();
+  const [matches, setMatches] = useState<readonly AddressMatch[]>([]);
+  const [savedNote, setSavedNote] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
+  const otherLanguage: Language = language === "de" ? "en" : "de";
+  const stepIndex = STEPS.indexOf(state.step);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = `${t("setup.title")} · DomusVox`;
+  }, [language, t]);
+
+  useEffect(() => {
+    saveSetup(state);
+  }, [state]);
+
+  // Moving to another step puts the focus on its heading, so screen readers read it.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    heading.current?.focus();
+  }, [state.step]);
+
+  const update = (change: Partial<SetupState>) => {
+    setSavedNote(false);
+    setProblem(undefined);
+    setState((current) => ({ ...current, ...change }));
+  };
+
+  const fetchFor = (example: boolean): FetchLike | undefined =>
+    example ? exampleFetch : undefined;
+
+  async function findBuildings(match: AddressMatch, example: boolean) {
+    setBusy("setup.loadingBuildings");
+    try {
+      const lookup = await lookupBuildings(match, SOURCES, {
+        language,
+        ...(example ? { fetch: exampleFetch } : {}),
+      });
+      const best = lookup.buildings[0];
+      const levels = best ? candidateToSite(best.candidate).levels : undefined;
+      setMatches([]);
+      update({
+        step: "house",
+        example,
+        buildings: lookup.buildings,
+        used: lookup.used,
+        failed: lookup.failed.map((f) => f.source),
+        chosenId: best?.candidate.id,
+        levels: levels ?? 1,
+      });
+    } catch (error) {
+      setProblem(errorMessage(error));
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  async function search(text: string, example: boolean) {
+    const osm = SOURCES.find((s) => s.searchAddress !== undefined);
+    if (!osm?.searchAddress) return;
+    setProblem(undefined);
+    setMatches([]);
+    setBusy("setup.searching");
+    let found: AddressMatch[];
+    try {
+      const fetch = fetchFor(example);
+      found = await osm.searchAddress(text, { language, ...(fetch ? { fetch } : {}) });
+    } catch (error) {
+      setProblem(errorMessage(error));
+      setBusy(undefined);
+      return;
+    }
+    setBusy(undefined);
+    const [first] = found;
+    if (!first) {
+      setProblem("setup.noMatch");
+    } else if (found.length === 1) {
+      await findBuildings(first, example);
+    } else {
+      setMatches(found);
+      update({ example });
+    }
+  }
+
+  const back = () => {
+    const previous = STEPS[stepIndex - 1];
+    if (previous) update({ step: previous });
+  };
+
+  return (
+    <main class="setup">
+      <header class="setup__header">
+        <h1>{t("setup.title")}</h1>
+        <button
+          type="button"
+          class="toggle"
+          lang={otherLanguage}
+          onClick={() => {
+            setLanguage(otherLanguage);
+          }}
+        >
+          {languageName(otherLanguage)}
+        </button>
+      </header>
+
+      <p class="setup__progress">
+        <span>{t("setup.progress", { step: stepIndex + 1, total: STEPS.length })}</span>
+        <progress max={STEPS.length} value={stepIndex + 1} aria-hidden="true" />
+      </p>
+
+      <section class="setup__step" aria-labelledby="setup-step">
+        <h2 id="setup-step" ref={heading} tabIndex={-1}>
+          {t(STEP_TITLE[state.step])}
+        </h2>
+
+        {state.step === "address" && (
+          <AddressStep
+            t={t}
+            query={query}
+            setQuery={setQuery}
+            busy={busy !== undefined}
+            matches={matches}
+            onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
+            onChoose={(match) => void findBuildings(match, state.example)}
+            sends={SOURCES.map((s) => localize(s.sends, language))}
+          />
+        )}
+
+        {state.step === "house" && (
+          <HouseStep
+            t={t}
+            language={language}
+            state={state}
+            onChange={update}
+            onConfirm={() => {
+              update({ step: "area", area: state.area ?? "house", garden: state.garden ?? "none" });
+            }}
+          />
+        )}
+
+        {state.step === "area" && (
+          <AreaStep
+            t={t}
+            language={language}
+            state={state}
+            onChange={update}
+            onConfirm={() => {
+              const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
+              if (!chosen) return;
+              const house = houseFromSetup({
+                site: candidateToSite(chosen.candidate),
+                levels: state.levels ?? 1,
+                basement: state.basement ?? false,
+                area:
+                  state.area === "apartment"
+                    ? { kind: "apartment", levels: state.apartmentLevels ?? [] }
+                    : { kind: "house" },
+                garden: state.garden ?? "none",
+              });
+              // The buildings around the address are no longer needed: keep only the house.
+              update({ step: "done", house, buildings: [chosen] });
+            }}
+          />
+        )}
+
+        {state.step === "done" && state.house && (
+          <DoneStep t={t} language={language} state={state} />
+        )}
+
+        <div role="status" class="setup__status">
+          {busy && <p>{t(busy)}</p>}
+          {problem && <p class="setup__error">{t(problem)}</p>}
+          {savedNote && <p class="setup__saved">{t("setup.laterSaved")}</p>}
+        </div>
+      </section>
+
+      <nav class="setup__nav" aria-label={t("setup.title")}>
+        {stepIndex > 0 && (
+          <button type="button" class="toggle" onClick={back}>
+            {t("setup.back")}
+          </button>
+        )}
+        {state.step !== "done" && (
+          <button
+            type="button"
+            class="toggle"
+            onClick={() => {
+              saveSetup(state);
+              setSavedNote(true);
+            }}
+          >
+            {t("setup.later")}
+          </button>
+        )}
+        {stepIndex > 0 && (
+          <button
+            type="button"
+            class="toggle"
+            onClick={() => {
+              clearSetup();
+              setMatches([]);
+              setQuery("");
+              update(INITIAL);
+            }}
+          >
+            {t("setup.startOver")}
+          </button>
+        )}
+      </nav>
+
+      <p class="setup__back">
+        <a href="./">{t("setup.toHallway")}</a>
+      </p>
+    </main>
+  );
+}
+
+function AddressStep({
+  t,
+  query,
+  setQuery,
+  busy,
+  matches,
+  onSearch,
+  onChoose,
+  sends,
+}: {
+  t: Translate;
+  query: string;
+  setQuery: (q: string) => void;
+  busy: boolean;
+  matches: readonly AddressMatch[];
+  onSearch: (example: boolean) => void;
+  onChoose: (match: AddressMatch) => void;
+  sends: readonly string[];
+}) {
+  const [picked, setPicked] = useState(0);
+  return (
+    <>
+      <p>{t("setup.addressIntro")}</p>
+      <form
+        class="setup__form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSearch(false);
+        }}
+      >
+        <label for="setup-address">{t("setup.addressLabel")}</label>
+        <input
+          id="setup-address"
+          type="text"
+          autocomplete="street-address"
+          required
+          minLength={3}
+          value={query}
+          disabled={busy}
+          onInput={(event) => {
+            setQuery(event.currentTarget.value);
+          }}
+        />
+        <button type="submit" class="setup__primary" disabled={busy}>
+          {t("setup.find")}
+        </button>
+      </form>
+
+      {matches.length > 1 && (
+        <fieldset class="setup__choices">
+          <legend>{t("setup.whichAddress")}</legend>
+          {matches.map((match, i) => (
+            <label key={match.id} class="setup__choice">
+              <input
+                type="radio"
+                name="setup-match"
+                checked={picked === i}
+                onChange={() => {
+                  setPicked(i);
+                }}
+              />
+              <span>{match.label}</span>
+            </label>
+          ))}
+          <button
+            type="button"
+            class="setup__primary"
+            disabled={busy}
+            onClick={() => {
+              const match = matches[picked];
+              if (match) onChoose(match);
+            }}
+          >
+            {t("setup.useAddress")}
+          </button>
+        </fieldset>
+      )}
+
+      <details class="setup__privacy">
+        <summary>{t("setup.privacyHeading")}</summary>
+        <ul>
+          {sends.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+          <li>{t("setup.privacyAddress")}</li>
+        </ul>
+      </details>
+
+      <p class="setup__example">
+        <button
+          type="button"
+          class="toggle"
+          disabled={busy}
+          onClick={() => {
+            onSearch(true);
+          }}
+        >
+          {t("setup.example")}
+        </button>
+        <span>{t("setup.exampleNote")}</span>
+      </p>
+    </>
+  );
+}
+
+function describe(t: Translate, building: RankedBuilding): string {
+  const c = building.candidate;
+  const parts = [
+    c.label ? t("setup.buildingNumber", { label: c.label }) : t("setup.building"),
+    building.distance === 0
+      ? t("setup.atAddress")
+      : t("setup.away", { distance: Math.round(building.distance) }),
+    t("setup.footprint", { area: building.area }),
+  ];
+  if (c.levels) parts.push(t("setup.floorsKnown", { count: c.levels }));
+  return parts.join(" · ");
+}
+
+function HouseStep({
+  t,
+  language,
+  state,
+  onChange,
+  onConfirm,
+}: {
+  t: Translate;
+  language: Language;
+  state: SetupState;
+  onChange: (change: Partial<SetupState>) => void;
+  onConfirm: () => void;
+}) {
+  const buildings = state.buildings ?? [];
+  const chosen = buildings.find((b) => b.candidate.id === state.chosenId);
+  const site = chosen ? candidateToSite(chosen.candidate) : undefined;
+  const sources = chosen
+    ? [chosen.candidate.attribution, ...(chosen.candidate.also ?? [])]
+        .map((a) => a.text)
+        .filter((text, i, all) => all.indexOf(text) === i)
+    : [];
+
+  if (buildings.length === 0) {
+    return (
+      <>
+        <p>{t("setup.noBuildings")}</p>
+        <SourceNotes t={t} state={state} />
+      </>
+    );
+  }
+
+  const rect = site ? boundingRect(site.outline) : undefined;
+  const sides = site ? facades(site.outline) : [];
+  const [a, b] = sides;
+
+  return (
+    <>
+      <div class="setup__house">
+        <BuildingMap
+          buildings={buildings}
+          chosenId={state.chosenId}
+          label={t("setup.mapLabel")}
+          north={t("setup.northShort")}
+        />
+        <fieldset class="setup__choices">
+          <legend>{t("setup.isThisYours")}</legend>
+          {buildings.map((building, i) => (
+            <label key={building.candidate.id} class="setup__choice">
+              <input
+                type="radio"
+                name="setup-building"
+                checked={building.candidate.id === state.chosenId}
+                onChange={() => {
+                  const levels = candidateToSite(building.candidate).levels;
+                  onChange({ chosenId: building.candidate.id, levels: levels ?? 1 });
+                }}
+              />
+              <span>
+                <span class="setup__number" aria-hidden="true">
+                  {i + 1}
+                </span>{" "}
+                {describe(t, building)}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+
+      {site && rect && (
+        <section class="setup__facts" aria-labelledby="setup-facts">
+          <h3 id="setup-facts">{t("setup.facts")}</h3>
+          <p>
+            {t("setup.factFootprint", {
+              area: chosen?.area ?? 0,
+              width: rect.width.toLocaleString(language, { maximumFractionDigits: 1 }),
+              depth: rect.depth.toLocaleString(language, { maximumFractionDigits: 1 }),
+            })}
+          </p>
+          {a && b && (
+            <p>
+              {t("setup.factSides", {
+                a: t(`compass.${a.facing}` as MessageKey),
+                b: t(`compass.${b.facing}` as MessageKey),
+              })}
+            </p>
+          )}
+          <label class="setup__field">
+            <span>{t("setup.factFloors")}</span>
+            <input
+              type="number"
+              min={1}
+              max={60}
+              inputMode="numeric"
+              value={state.levels ?? 1}
+              aria-describedby="setup-floors-hint"
+              onInput={(event) => {
+                const n = Math.round(Number(event.currentTarget.value));
+                if (Number.isFinite(n) && n >= 1 && n <= 60) onChange({ levels: n });
+              }}
+            />
+          </label>
+          <p id="setup-floors-hint" class="setup__hint">
+            {t("setup.floorsHint")}
+          </p>
+          <label class="setup__check">
+            <input
+              type="checkbox"
+              checked={state.basement ?? false}
+              onChange={(event) => {
+                onChange({ basement: event.currentTarget.checked });
+              }}
+            />
+            <span>{t("setup.basement")}</span>
+          </label>
+          <p class="setup__sources">
+            {t("setup.sources", { sources: formatList(language, sources) })}
+          </p>
+        </section>
+      )}
+
+      <SourceNotes t={t} state={state} />
+
+      <button type="button" class="setup__primary" disabled={!chosen} onClick={onConfirm}>
+        {t("setup.confirmHouse")}
+      </button>
+    </>
+  );
+}
+
+function SourceNotes({ t, state }: { t: Translate; state: SetupState }) {
+  return (
+    <>
+      {(state.failed ?? []).map((id) => {
+        const source = SOURCES.find((s) => s.id === id);
+        return (
+          <p key={id} class="setup__note">
+            {t("setup.sourceFailed", { source: source ? source.attribution.source : id })}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
+function AreaStep({
+  t,
+  language,
+  state,
+  onChange,
+  onConfirm,
+}: {
+  t: Translate;
+  language: Language;
+  state: SetupState;
+  onChange: (change: Partial<SetupState>) => void;
+  onConfirm: () => void;
+}) {
+  const count = state.levels ?? 1;
+  const levels = [...(state.basement ? [-1] : []), ...Array.from({ length: count }, (_, i) => i)];
+  const own = state.apartmentLevels ?? [];
+  const area: AreaChoice = state.area ?? "house";
+  const garden: GardenChoice = state.garden ?? "none";
+  const missingFloor = area === "apartment" && !own.some((l) => levels.includes(l));
+
+  return (
+    <>
+      <fieldset class="setup__choices">
+        <legend>{t("setup.areaQuestion")}</legend>
+        {(["house", "apartment"] as const).map((choice) => (
+          <label key={choice} class="setup__choice">
+            <input
+              type="radio"
+              name="setup-area"
+              checked={area === choice}
+              onChange={() => {
+                onChange({ area: choice });
+              }}
+            />
+            <span>{t(choice === "house" ? "setup.areaHouse" : "setup.areaApartment")}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      {area === "apartment" && (
+        <fieldset
+          class="setup__choices"
+          aria-describedby={missingFloor ? "setup-floor-missing" : undefined}
+        >
+          <legend>{t("setup.whichFloors")}</legend>
+          {[...levels].reverse().map((level) => (
+            <label key={level} class="setup__choice">
+              <input
+                type="checkbox"
+                checked={own.includes(level)}
+                onChange={(event) => {
+                  const next = event.currentTarget.checked
+                    ? [...own, level]
+                    : own.filter((l) => l !== level);
+                  onChange({ apartmentLevels: next.sort((x, y) => x - y) });
+                }}
+              />
+              <span>{localize(floorName(level), language)}</span>
+            </label>
+          ))}
+          {missingFloor && (
+            <p id="setup-floor-missing" class="setup__hint">
+              {t("setup.chooseFloor")}
+            </p>
+          )}
+        </fieldset>
+      )}
+
+      <fieldset class="setup__choices" aria-describedby="setup-shared-note">
+        <legend>{t("setup.gardenQuestion")}</legend>
+        {(
+          [
+            ["private", "setup.gardenPrivate"],
+            ["shared", "setup.gardenShared"],
+            ["none", "setup.gardenNone"],
+          ] as const
+        ).map(([choice, key]) => (
+          <label key={choice} class="setup__choice">
+            <input
+              type="radio"
+              name="setup-garden"
+              checked={garden === choice}
+              onChange={() => {
+                onChange({ garden: choice });
+              }}
+            />
+            <span>{t(key)}</span>
+          </label>
+        ))}
+        <p id="setup-shared-note" class="setup__hint">
+          {t("setup.sharedNote")}
+        </p>
+      </fieldset>
+
+      <button type="button" class="setup__primary" disabled={missingFloor} onClick={onConfirm}>
+        {t("setup.continue")}
+      </button>
+    </>
+  );
+}
+
+function DoneStep({ t, language, state }: { t: Translate; language: Language; state: SetupState }) {
+  const house = state.house;
+  if (!house) return null;
+  const own = house.apartment.floorIds;
+  const floors = house.building.floors.filter((f) => own?.includes(f.id));
+  const aboveGround = house.building.floors.filter((f) => f.level >= 0).length;
+  return (
+    <>
+      <p class="setup__success">{t("setup.doneHeading")}</p>
+      <p>
+        {own
+          ? t("setup.doneSummaryApartment", {
+              floors: formatList(
+                language,
+                floors.map((f) => localize(f.name, language)),
+              ),
+            })
+          : t("setup.doneSummaryHouse", { count: aboveGround })}
+      </p>
+      <p>{t("setup.roomsNext")}</p>
+      <p class="setup__links">
+        <a class="setup__primary" href="./scan-check.html">
+          {t("setup.toScanCheck")}
+        </a>
+      </p>
+    </>
+  );
+}

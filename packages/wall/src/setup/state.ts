@@ -1,0 +1,61 @@
+import type { House, OutdoorUse, RankedBuilding } from "@domusvox/core";
+
+export const STEPS = ["address", "house", "area", "done"] as const;
+export type Step = (typeof STEPS)[number];
+
+export type AreaChoice = "house" | "apartment";
+export type GardenChoice = OutdoorUse | "none";
+
+/**
+ * Progress of the setup assistant. It lives only in this browser so the
+ * person can stop and continue later (R1). The typed address is never kept.
+ */
+export interface SetupState {
+  readonly step: Step;
+  /** Using the built-in example instead of real map services. */
+  readonly example: boolean;
+  /** Buildings around the address (step 2); dropped once the house is confirmed. */
+  readonly buildings?: readonly RankedBuilding[];
+  readonly used?: readonly string[];
+  readonly failed?: readonly string[];
+  readonly chosenId?: string | undefined;
+  readonly levels?: number;
+  readonly basement?: boolean;
+  readonly area?: AreaChoice;
+  readonly apartmentLevels?: readonly number[];
+  readonly garden?: GardenChoice;
+  /** The first house model, once the house is confirmed. */
+  readonly house?: House;
+}
+
+export const INITIAL: SetupState = { step: "address", example: false };
+
+const KEY = "domusvox.setup";
+
+export function loadSetup(): SetupState {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (typeof stored !== "object" || stored === null) return INITIAL;
+    const step = (stored as { step?: unknown }).step;
+    if (!(STEPS as readonly unknown[]).includes(step)) return INITIAL;
+    return { ...INITIAL, ...(stored as Partial<SetupState>) };
+  } catch {
+    return INITIAL;
+  }
+}
+
+export function saveSetup(state: SetupState): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // Private mode or storage blocked: progress then lasts for this visit only.
+  }
+}
+
+export function clearSetup(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing stored.
+  }
+}
