@@ -189,19 +189,22 @@
                 }
               }
             },
-            "parcel": {
-              "description": "The parcel the house stands on, from the land register, in the same metres as the outline.",
+            "parcels": {
+              "description": "The parcels the house and its plot stand on, from the land register, in the same metres as the outline.",
               "type": "array",
-              "minItems": 3,
               "items": {
-                "type": "object",
-                "required": ["x", "y"],
-                "properties": {
-                  "x": {
-                    "type": "number"
-                  },
-                  "y": {
-                    "type": "number"
+                "type": "array",
+                "minItems": 3,
+                "items": {
+                  "type": "object",
+                  "required": ["x", "y"],
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
                   }
                 }
               }

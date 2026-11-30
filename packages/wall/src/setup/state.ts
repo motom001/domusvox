@@ -43,9 +43,17 @@ export interface SetupState {
   readonly chosenId?: string | undefined;
   /** Country and state of the address, to ask the sources that cover it; no address. */
   readonly place?: { readonly country?: string; readonly region?: string } | undefined;
-  /** The parcel the chosen building stands on, from the land register (#77). */
-  readonly parcel?:
-    { readonly buildingId: string; readonly outline: readonly GeoPoint[] } | undefined;
+  /**
+   * The parcels around the chosen building, from the land register (#77): the
+   * one it stands on first. `chosen` are those that make up the plot, by index.
+   */
+  readonly parcels?:
+    | {
+        readonly buildingId: string;
+        readonly all: readonly (readonly GeoPoint[])[];
+        readonly chosen: readonly number[];
+      }
+    | undefined;
   /** Further buildings on the same plot, by id, with the names the person gave them (#77). */
   readonly plot?: Readonly<Record<string, string>> | undefined;
   /** The street sides as the person corrected them, by outline corner index; overrides the guess. */

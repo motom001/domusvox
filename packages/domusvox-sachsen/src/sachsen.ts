@@ -196,6 +196,10 @@ export function getFeatureUrl(
   return `${wfs}?${params.toString()}`;
 }
 
+/** True if a parcel contains the location. */
+const contains = (ring: readonly GeoPoint[], location: GeoPoint) =>
+  pointInPolygon({ x: 0, y: 0 }, toLocalMetres(ring, location));
+
 /** Saxony (DE-SN) as a site source: official outlines and parcels, no address search. */
 export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
   const wfs = config.wfsUrl ?? ALKIS_WFS;
@@ -217,8 +221,8 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
     regions: ["DE-SN"],
     attribution: GEOSN_ATTRIBUTION,
     sends: {
-      en: "The rough position of the address goes to the land survey office of Saxony (GeoSN) to fetch the official building outlines, the road areas and the parcel.",
-      de: "Die ungefähre Position der Adresse geht an die Landesvermessung Sachsen (GeoSN), um die amtlichen Gebäudeumrisse, die Straßenflächen und das Flurstück zu holen.",
+      en: "The rough position of the address goes to the land survey office of Saxony (GeoSN) to fetch the official building outlines, the road areas and the parcels around the house.",
+      de: "Die ungefähre Position der Adresse geht an die Landesvermessung Sachsen (GeoSN), um die amtlichen Gebäudeumrisse, die Straßenflächen und die Flurstücke ums Haus zu holen.",
     },
 
     async buildings(location: GeoPoint, options: SourceOptions = {}) {
@@ -239,9 +243,14 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
 
     async parcel(location: GeoPoint, options: SourceOptions = {}) {
       const xml = await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 10), options);
-      return parseParcels(xml).find((ring) =>
-        pointInPolygon({ x: 0, y: 0 }, toLocalMetres(ring, location)),
-      );
+      return parseParcels(xml).find((ring) => contains(ring, location));
+    },
+
+    async parcels(location: GeoPoint, options: SourceOptions = {}) {
+      const xml = await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 40), options);
+      const all = parseParcels(xml);
+      const own = all.find((ring) => contains(ring, location));
+      return own ? [own, ...all.filter((ring) => ring !== own)] : [];
     },
   };
 }

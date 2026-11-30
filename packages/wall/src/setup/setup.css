@@ -158,11 +158,24 @@
   font-weight: 600;
 }
 
-/* The parcel: a dashed line around the plot, behind the buildings (#77). */
+/* Parcels: the chosen ones dashed, bordering ones faint; tap to add (#77). */
 .setup__parcel {
-  fill: none;
+  cursor: pointer;
+}
+
+.setup__parcel polygon {
+  fill: transparent;
   stroke: var(--text);
-  opacity: 0.7;
+  opacity: 0.35;
+}
+
+.setup__parcel.is-chosen polygon {
+  opacity: 0.8;
+}
+
+.setup__parcel text {
+  fill: var(--text);
+  opacity: 0.6;
 }
 
 /* The chosen building: filled and with a thick outline, so it does not rely on colour alone. */
