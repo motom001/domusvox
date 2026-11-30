@@ -301,16 +301,21 @@ button {
   }
 }
 
-.main__title h1 {
+/* The frame of every page (D49): title and views on the left, the work area on the right. */
+.workspace__side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.workspace .workspace__side h1 {
+  margin: 0;
   font-size: 1.5rem;
 }
 
 .main__house {
   color: var(--muted);
-}
-
-.main > .views {
-  margin: 0.75rem 0;
 }
 
 .toolbar {
@@ -619,54 +624,24 @@ button.device--list {
     max-width: none;
   }
 
-  .main {
+  .workspace {
     display: grid;
-    grid-template-columns: minmax(16rem, 22rem) 1fr;
-    grid-template-areas:
-      "title view"
-      "views view"
-      "status view"
-      "controls view"
-      "alert view"
-      ". view";
-    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
     column-gap: 1.5rem;
     align-items: start;
   }
 
-  .main__title {
-    grid-area: title;
-  }
-
-  .main > .views {
-    grid-area: views;
-  }
-
-  .main > .views ul {
+  .workspace__side .views ul {
     flex-direction: column;
   }
 
-  .status {
-    grid-area: status;
-  }
-
-  .main > [role="alert"] {
-    grid-area: alert;
-  }
-
   .controls {
-    grid-area: controls;
     flex-direction: column;
     align-items: flex-start;
   }
 
   .segmented {
     flex-wrap: wrap;
-  }
-
-  .plan,
-  .list {
-    grid-area: view;
   }
 
   .plan__canvas {
@@ -840,4 +815,11 @@ input[type="file"]::file-selector-button {
 input[type="file"]:disabled::file-selector-button {
   opacity: 0.6;
   cursor: not-allowed;
+ * Where larger text and high contrast stand right in the bar (Hallway View on a
+ * wide screen), the Display menu holds only the language, so nothing is there twice.
+ */
+@media (min-width: 900px) {
+  .appbar__quick + .appbar__display .menu__panel > .toggle {
+    display: none;
+  }
 }

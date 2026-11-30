@@ -77,10 +77,11 @@ test.describe("Hallway View in English", () => {
 
   test("large text and high contrast are one tap away on the wall (R3)", async ({ page }) => {
     await page.goto(STILL);
-    // Right in the header bar of the Hallway View, and also in the Display menu.
+    // Right in the header bar of the Hallway View, and only there: the Display menu holds the language.
     const bar = page.getByRole("banner");
-    await bar.getByRole("button", { name: "Larger text" }).first().click();
-    await bar.getByRole("button", { name: "High contrast" }).first().click();
+    await expect(bar.getByRole("button", { name: "Larger text" })).toHaveCount(1);
+    await bar.getByRole("button", { name: "Larger text" }).click();
+    await bar.getByRole("button", { name: "High contrast" }).click();
     await expect(page.locator("html")).toHaveClass(/large-text/);
     await expect(page.locator("html")).toHaveClass(/high-contrast/);
     await expectNoA11yViolations(page);
@@ -239,13 +240,34 @@ test.describe("New versions", () => {
     await expect(page.getByRole("button", { name: "Reload" })).toHaveCount(0);
     // The server now has another build.
     await page.route("**/version.json*", (route) =>
-      route.fulfill({ contentType: "application/json", body: '{"build":"newer"}' }),
+      route.fulfill({
+        contentType: "application/json",
+        body: '{"build":"newer","files":["assets/main-newer.js"]}',
+      }),
     );
     await page.goto("./setup.html");
     await expect(page.getByText("A new version of DomusVox is available.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
+    // Reload asks for the page under a new address, so no cache can hand back the old one.
+    await page.getByRole("button", { name: "Reload" }).click();
+    await expect(page).toHaveURL(/setup\.html\?v=newer$/);
     await page.goto(STILL);
     await expect(page.getByText(/reloads by itself once nobody has used it/)).toBeVisible();
+  });
+
+  test("stays quiet when only the website around it was built again", async ({ page }) => {
+    // Another build number, but every file this page runs on is still current.
+    await page.route("**/version.json*", async (route) => {
+      const response = await route.fetch();
+      const { files } = (await response.json()) as { files: string[] };
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ build: "website-only", files }),
+      });
+    });
+    await page.goto("./setup.html");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("button", { name: "Reload" })).toHaveCount(0);
   });
 });
 

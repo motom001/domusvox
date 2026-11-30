@@ -1,4 +1,5 @@
 import { AppHeader, ViewsNav } from "../components/AppHeader.tsx";
+import { Workspace } from "../components/Workspace.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   SiteSourceError,
@@ -371,340 +372,351 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <main class="setup">
-        <UpdateNotice t={t} />
-        <header class="setup__header">
-          {/* Once every step is done, the assistant is where the house is changed later. */}
-          <h1>{t(reachedIndex === STEPS.length - 1 ? "setup.titleDone" : "setup.title")}</h1>
-        </header>
-        <ViewsNav area="workbench" current="setup" t={t} />
+      <Workspace
+        side={
+          <>
+            <header class="setup__header">
+              {/* Once every step is done, the assistant is where the house is changed later. */}
+              <h1>{t(reachedIndex === STEPS.length - 1 ? "setup.titleDone" : "setup.title")}</h1>
+            </header>
+            <ViewsNav area="workbench" current="setup" t={t} />
+          </>
+        }
+      >
+        <div class="setup">
+          <UpdateNotice t={t} />
 
-        <p class="setup__progress">
-          <span>
-            {reachedIndex === STEPS.length - 1
-              ? t("setup.progressDone")
-              : t("setup.progress", { step: stepIndex + 1, total: STEPS.length })}
-          </span>
-          <progress max={STEPS.length} value={reachedIndex + 1} aria-hidden="true" />
-        </p>
-        {/* Steps already reached can be opened again; later ones wait for the earlier answers. */}
-        <nav class="setup__steps" aria-label={t("setup.stepsLabel")}>
-          <ol>
-            {STEPS.map((step, i) => {
-              const title = t(
-                step === "house" && state.scratch ? "setup.step.describe" : STEP_TITLE[step],
-              );
-              const check = state.toCheck?.includes(step) ?? false;
-              return (
-                <li key={step}>
-                  {i <= reachedIndex && step !== state.step ? (
-                    <button
-                      type="button"
-                      class="setup__step-link"
-                      onClick={() => {
-                        jumping.current = true;
-                        update({ step });
-                      }}
-                    >
-                      {title}
-                      {check && <span class="setup__check-again"> · {t("setup.checkAgain")}</span>}
-                    </button>
-                  ) : (
-                    <span aria-current={step === state.step ? "step" : undefined}>
-                      {title}
-                      {i > reachedIndex && (
-                        <span class="visually-hidden"> ({t("setup.stepLater")})</span>
-                      )}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+          <p class="setup__progress">
+            <span>
+              {reachedIndex === STEPS.length - 1
+                ? t("setup.progressDone")
+                : t("setup.progress", { step: stepIndex + 1, total: STEPS.length })}
+            </span>
+            <progress max={STEPS.length} value={reachedIndex + 1} aria-hidden="true" />
+          </p>
+          {/* Steps already reached can be opened again; later ones wait for the earlier answers. */}
+          <nav class="setup__steps" aria-label={t("setup.stepsLabel")}>
+            <ol>
+              {STEPS.map((step, i) => {
+                const title = t(
+                  step === "house" && state.scratch ? "setup.step.describe" : STEP_TITLE[step],
+                );
+                const check = state.toCheck?.includes(step) ?? false;
+                return (
+                  <li key={step}>
+                    {i <= reachedIndex && step !== state.step ? (
+                      <button
+                        type="button"
+                        class="setup__step-link"
+                        onClick={() => {
+                          jumping.current = true;
+                          update({ step });
+                        }}
+                      >
+                        {title}
+                        {check && (
+                          <span class="setup__check-again"> · {t("setup.checkAgain")}</span>
+                        )}
+                      </button>
+                    ) : (
+                      <span aria-current={step === state.step ? "step" : undefined}>
+                        {title}
+                        {i > reachedIndex && (
+                          <span class="visually-hidden"> ({t("setup.stepLater")})</span>
+                        )}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
 
-        <section class="setup__step" aria-labelledby="setup-step">
-          <h2 id="setup-step" ref={heading} tabIndex={-1}>
-            {t(
-              state.step === "house" && state.scratch
-                ? "setup.step.describe"
-                : STEP_TITLE[state.step],
-            )}
-          </h2>
+          <section class="setup__step" aria-labelledby="setup-step">
+            <h2 id="setup-step" ref={heading} tabIndex={-1}>
+              {t(
+                state.step === "house" && state.scratch
+                  ? "setup.step.describe"
+                  : STEP_TITLE[state.step],
+              )}
+            </h2>
 
-          {state.step === "address" && (
-            <AddressStep
-              t={t}
-              query={query}
-              setQuery={setQuery}
-              busy={busy !== undefined}
-              status={busy ? t(busy) : undefined}
-              problem={problem ? t(problem) : undefined}
-              onLocate={locate}
-              matches={matches}
-              onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
-              onChoose={(match) => void findBuildings(match, state.example)}
-              described={state.scratch !== undefined}
-              onScratch={() => {
-                setMatches([]);
-                update({
-                  step: "house",
-                  example: false,
-                  scratch: state.scratch ?? { front: 10, depth: 12 },
-                  buildings: [],
-                  roads: [],
-                  used: [],
-                  failed: [],
-                  chosenId: undefined,
-                  levels: state.levels ?? 2,
-                });
-              }}
-              sends={active.map((s) => localize(s.sends, language))}
-              advanced={
-                <AdvancedSources
-                  t={t}
-                  language={language}
-                  sources={sources}
-                  settings={sourceSettings}
-                  onChange={(settings) => {
-                    setSourceSettings(settings);
-                    saveSourceSettings(settings);
-                  }}
-                />
-              }
-            />
-          )}
-
-          {state.step === "house" && state.scratch && (
-            <ScratchStep
-              t={t}
-              language={language}
-              state={state}
-              onChange={update}
-              onConfirm={() => {
-                update({
-                  step: "area",
-                  area: state.area ?? "house",
-                  garden: state.garden ?? "none",
-                });
-              }}
-            >
-              <RoofFloors
+            {state.step === "address" && (
+              <AddressStep
                 t={t}
-                language={language}
-                site={chosenSite(state)}
-                state={state}
-                onChange={update}
-              />
-            </ScratchStep>
-          )}
-
-          {state.step === "house" && !state.scratch && (
-            <HouseStep
-              status={busy ? t(busy) : undefined}
-              t={t}
-              language={language}
-              state={state}
-              onChange={update}
-              onConfirm={() => {
-                update({
-                  step: "area",
-                  area: state.area ?? "house",
-                  garden: state.garden ?? "none",
-                });
-              }}
-            />
-          )}
-
-          {state.step === "area" && (
-            <AreaStep
-              t={t}
-              language={language}
-              state={state}
-              onChange={update}
-              onConfirm={() => {
-                const site = chosenSite(state);
-                if (!site) return;
-                const extent = chosenExtent(state, site.outline);
-                const roof = roofOf(state, site);
-                const house = houseFromSetup({
-                  site,
-                  levels: state.levels ?? 1,
-                  basement: state.basement ?? false,
-                  floorKinds: floorKindsOf(state, roof),
-                  ...(state.basementShare !== undefined
-                    ? { basementShare: state.basementShare }
-                    : {}),
-                  roof,
-                  gables: gablesOf(state, site, roof),
-                  area:
-                    state.area === "apartment"
-                      ? {
-                          kind: "apartment",
-                          levels: state.apartmentLevels ?? [],
-                          ...(extent ? { extent } : {}),
-                        }
-                      : { kind: "house" },
-                  garden: state.garden ?? "none",
-                });
-                // Coming back to change an answer keeps what was added later:
-                // rooms, walls and devices on floors that still exist.
-                const before = state.house;
-                const floorIds = new Set(house.building.floors.map((f) => f.id));
-                const kept = before
-                  ? {
-                      ...house,
-                      apartment: {
-                        ...house.apartment,
-                        rooms: before.apartment.rooms.filter((r) => floorIds.has(r.floorId)),
-                        ...(before.apartment.walls
-                          ? {
-                              walls: before.apartment.walls.filter((w) => floorIds.has(w.floorId)),
-                            }
-                          : {}),
-                        ...(before.apartment.openings
-                          ? {
-                              openings: before.apartment.openings.filter((o) =>
-                                floorIds.has(o.floorId),
-                              ),
-                            }
-                          : {}),
-                      },
-                      household: before.household,
-                    }
-                  : house;
-                update({ step: "sides", house: kept });
-              }}
-            />
-          )}
-
-          {state.step === "sides" && state.house && (
-            <>
-              <SidesStep
-                t={t}
-                language={language}
-                facades={state.house.building.site?.facades ?? []}
-                roof={roofShapeOf(state.house.building.site?.roof) ?? "gabled"}
-                ends={roofEnds(state.house.building.site)}
-                kinds={state.house.building.floors
-                  .filter((f) => f.level >= 0)
-                  .map((f) => f.kind ?? "full")}
-                outline={state.house.building.site?.outline ?? []}
-                plot={state.house.building.site?.plot?.map((b) => b.outline) ?? []}
-                levels={state.house.building.floors.filter((f) => f.level >= 0).length}
-                state={state}
-                onChange={update}
-              />
-              <button
-                type="button"
-                class="setup__primary"
-                onClick={() => {
-                  const house = state.house;
-                  const site = house?.building.site;
-                  if (!house || !site) return;
-                  const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
-                  // Keep only the house: the buildings and roads around it are no longer needed.
+                query={query}
+                setQuery={setQuery}
+                busy={busy !== undefined}
+                status={busy ? t(busy) : undefined}
+                problem={problem ? t(problem) : undefined}
+                onLocate={locate}
+                matches={matches}
+                onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
+                onChoose={(match) => void findBuildings(match, state.example)}
+                described={state.scratch !== undefined}
+                onScratch={() => {
+                  setMatches([]);
                   update({
-                    step: "done",
-                    house: {
-                      ...house,
-                      building: {
-                        ...house.building,
-                        site: {
-                          ...site,
-                          facades: withOpenings(site.facades ?? [], state.openings),
-                        },
-                      },
-                    },
-                    buildings: chosen ? [chosen] : [],
+                    step: "house",
+                    example: false,
+                    scratch: state.scratch ?? { front: 10, depth: 12 },
+                    buildings: [],
                     roads: [],
+                    used: [],
+                    failed: [],
+                    chosenId: undefined,
+                    levels: state.levels ?? 2,
+                  });
+                }}
+                sends={active.map((s) => localize(s.sends, language))}
+                advanced={
+                  <AdvancedSources
+                    t={t}
+                    language={language}
+                    sources={sources}
+                    settings={sourceSettings}
+                    onChange={(settings) => {
+                      setSourceSettings(settings);
+                      saveSourceSettings(settings);
+                    }}
+                  />
+                }
+              />
+            )}
+
+            {state.step === "house" && state.scratch && (
+              <ScratchStep
+                t={t}
+                language={language}
+                state={state}
+                onChange={update}
+                onConfirm={() => {
+                  update({
+                    step: "area",
+                    area: state.area ?? "house",
+                    garden: state.garden ?? "none",
                   });
                 }}
               >
-                {t("setup.continue")}
-              </button>
-            </>
-          )}
+                <RoofFloors
+                  t={t}
+                  language={language}
+                  site={chosenSite(state)}
+                  state={state}
+                  onChange={update}
+                />
+              </ScratchStep>
+            )}
 
-          {state.step === "done" && state.house && (
-            <>
-              <DoneStep t={t} language={language} state={state} />
-              <RoomsStep
+            {state.step === "house" && !state.scratch && (
+              <HouseStep
+                status={busy ? t(busy) : undefined}
                 t={t}
                 language={language}
-                house={state.house}
-                onChange={(house) => {
-                  update({ house });
+                state={state}
+                onChange={update}
+                onConfirm={() => {
+                  update({
+                    step: "area",
+                    area: state.area ?? "house",
+                    garden: state.garden ?? "none",
+                  });
                 }}
               />
-            </>
-          )}
+            )}
 
-          {/* On the first step, status and problems appear at the button that started them. */}
-          <div role="status" class="setup__status">
-            {busy && state.step !== "address" && state.step !== "house" && <p>{t(busy)}</p>}
-            {problem && state.step !== "address" && <p class="setup__error">{t(problem)}</p>}
-            {savedNote && <p class="setup__saved">{t("setup.laterSaved")}</p>}
-          </div>
-        </section>
+            {state.step === "area" && (
+              <AreaStep
+                t={t}
+                language={language}
+                state={state}
+                onChange={update}
+                onConfirm={() => {
+                  const site = chosenSite(state);
+                  if (!site) return;
+                  const extent = chosenExtent(state, site.outline);
+                  const roof = roofOf(state, site);
+                  const house = houseFromSetup({
+                    site,
+                    levels: state.levels ?? 1,
+                    basement: state.basement ?? false,
+                    floorKinds: floorKindsOf(state, roof),
+                    ...(state.basementShare !== undefined
+                      ? { basementShare: state.basementShare }
+                      : {}),
+                    roof,
+                    gables: gablesOf(state, site, roof),
+                    area:
+                      state.area === "apartment"
+                        ? {
+                            kind: "apartment",
+                            levels: state.apartmentLevels ?? [],
+                            ...(extent ? { extent } : {}),
+                          }
+                        : { kind: "house" },
+                    garden: state.garden ?? "none",
+                  });
+                  // Coming back to change an answer keeps what was added later:
+                  // rooms, walls and devices on floors that still exist.
+                  const before = state.house;
+                  const floorIds = new Set(house.building.floors.map((f) => f.id));
+                  const kept = before
+                    ? {
+                        ...house,
+                        apartment: {
+                          ...house.apartment,
+                          rooms: before.apartment.rooms.filter((r) => floorIds.has(r.floorId)),
+                          ...(before.apartment.walls
+                            ? {
+                                walls: before.apartment.walls.filter((w) =>
+                                  floorIds.has(w.floorId),
+                                ),
+                              }
+                            : {}),
+                          ...(before.apartment.openings
+                            ? {
+                                openings: before.apartment.openings.filter((o) =>
+                                  floorIds.has(o.floorId),
+                                ),
+                              }
+                            : {}),
+                        },
+                        household: before.household,
+                      }
+                    : house;
+                  update({ step: "sides", house: kept });
+                }}
+              />
+            )}
 
-        <nav class="setup__nav" aria-label={t("setup.title")}>
-          {stepIndex > 0 && (
-            <button type="button" class="toggle" onClick={back}>
-              {t("setup.back")}
-            </button>
-          )}
-          {state.step !== "done" && (
-            <button
-              type="button"
-              class="toggle"
-              onClick={() => {
-                saveSetup(state);
-                setSavedNote(true);
-              }}
-            >
-              {t("setup.later")}
-            </button>
-          )}
-          {stepIndex > 0 && (
-            <button
-              type="button"
-              class="toggle"
-              onClick={() => {
-                // Everything goes, not just the step: the state is replaced, not merged.
-                const before = state;
-                clearSetup();
-                setMatches([]);
-                setQuery("");
-                setBusy(undefined);
-                setProblem(undefined);
-                setSavedNote(false);
-                setState(INITIAL);
-                setBeforeStart(before);
-              }}
-            >
-              {t("setup.startOver")}
-            </button>
-          )}
-          <p role="status" class="setup__undo">
-            {beforeStart && (
+            {state.step === "sides" && state.house && (
               <>
-                {t("setup.startedOver")}{" "}
+                <SidesStep
+                  t={t}
+                  language={language}
+                  facades={state.house.building.site?.facades ?? []}
+                  roof={roofShapeOf(state.house.building.site?.roof) ?? "gabled"}
+                  ends={roofEnds(state.house.building.site)}
+                  kinds={state.house.building.floors
+                    .filter((f) => f.level >= 0)
+                    .map((f) => f.kind ?? "full")}
+                  outline={state.house.building.site?.outline ?? []}
+                  plot={state.house.building.site?.plot?.map((b) => b.outline) ?? []}
+                  levels={state.house.building.floors.filter((f) => f.level >= 0).length}
+                  state={state}
+                  onChange={update}
+                />
                 <button
                   type="button"
-                  class="toggle"
+                  class="setup__primary"
                   onClick={() => {
-                    setState(beforeStart);
-                    setBeforeStart(undefined);
+                    const house = state.house;
+                    const site = house?.building.site;
+                    if (!house || !site) return;
+                    const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
+                    // Keep only the house: the buildings and roads around it are no longer needed.
+                    update({
+                      step: "done",
+                      house: {
+                        ...house,
+                        building: {
+                          ...house.building,
+                          site: {
+                            ...site,
+                            facades: withOpenings(site.facades ?? [], state.openings),
+                          },
+                        },
+                      },
+                      buildings: chosen ? [chosen] : [],
+                      roads: [],
+                    });
                   }}
                 >
-                  {t("setup.startOverUndo")}
+                  {t("setup.continue")}
                 </button>
               </>
             )}
-          </p>
-        </nav>
-      </main>
+
+            {state.step === "done" && state.house && (
+              <>
+                <DoneStep t={t} language={language} state={state} />
+                <RoomsStep
+                  t={t}
+                  language={language}
+                  house={state.house}
+                  onChange={(house) => {
+                    update({ house });
+                  }}
+                />
+              </>
+            )}
+
+            {/* On the first step, status and problems appear at the button that started them. */}
+            <div role="status" class="setup__status">
+              {busy && state.step !== "address" && state.step !== "house" && <p>{t(busy)}</p>}
+              {problem && state.step !== "address" && <p class="setup__error">{t(problem)}</p>}
+              {savedNote && <p class="setup__saved">{t("setup.laterSaved")}</p>}
+            </div>
+          </section>
+
+          <nav class="setup__nav" aria-label={t("setup.title")}>
+            {stepIndex > 0 && (
+              <button type="button" class="toggle" onClick={back}>
+                {t("setup.back")}
+              </button>
+            )}
+            {state.step !== "done" && (
+              <button
+                type="button"
+                class="toggle"
+                onClick={() => {
+                  saveSetup(state);
+                  setSavedNote(true);
+                }}
+              >
+                {t("setup.later")}
+              </button>
+            )}
+            {stepIndex > 0 && (
+              <button
+                type="button"
+                class="toggle"
+                onClick={() => {
+                  // Everything goes, not just the step: the state is replaced, not merged.
+                  const before = state;
+                  clearSetup();
+                  setMatches([]);
+                  setQuery("");
+                  setBusy(undefined);
+                  setProblem(undefined);
+                  setSavedNote(false);
+                  setState(INITIAL);
+                  setBeforeStart(before);
+                }}
+              >
+                {t("setup.startOver")}
+              </button>
+            )}
+            <p role="status" class="setup__undo">
+              {beforeStart && (
+                <>
+                  {t("setup.startedOver")}{" "}
+                  <button
+                    type="button"
+                    class="toggle"
+                    onClick={() => {
+                      setState(beforeStart);
+                      setBeforeStart(undefined);
+                    }}
+                  >
+                    {t("setup.startOverUndo")}
+                  </button>
+                </>
+              )}
+            </p>
+          </nav>
+        </div>
+      </Workspace>
     </>
   );
 }

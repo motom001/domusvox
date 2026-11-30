@@ -1,6 +1,7 @@
 import { DeviceControl } from "../components/DeviceControl.tsx";
 import { clueWords, roomInWords } from "../room-words.ts";
 import { AppHeader, ViewsNav } from "../components/AppHeader.tsx";
+import { Workspace } from "../components/Workspace.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   compassOf,
@@ -414,14 +415,16 @@ export function House3D({
   return (
     <>
       <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} />
-      <main class="house3d">
-        <UpdateNotice t={t} />
+      <Workspace side={<>
         <header class="house3d__header">
           <h1>
             {t("house3d.title")} <span class="house3d__badge">{t("house3d.early")}</span>
           </h1>
         </header>
         <ViewsNav area="home" current="3d" t={t} />
+</>}>
+<div class="house3d">
+        <UpdateNotice t={t} />
         <p>{t("house3d.intro")}</p>
 
         <div class="house3d__controls">
@@ -765,7 +768,8 @@ export function House3D({
           {sunShown && weatherText && <p>{weatherText}</p>}
           <p>{t("house3d.limits")}</p>
         </section>
-      </main>
+      </div>
+</Workspace>
     </>
   );
 }
