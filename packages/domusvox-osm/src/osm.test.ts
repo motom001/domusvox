@@ -1,0 +1,116 @@
+import {
+  SiteSourceError,
+  candidateToSite,
+  lookupBuildings,
+  siteProblems,
+  type FetchLike,
+} from "@domusvox/core";
+import { describe, expect, it } from "vitest";
+import nominatim from "./fixtures/nominatim-town-hall.json" with { type: "json" };
+import overpass from "./fixtures/overpass-town-hall.json" with { type: "json" };
+import { createOsmSource, osmNumber, overpassQuery, parseNominatim, parseOverpass } from "./osm.ts";
+
+// The fixtures are synthetic, shaped like real answers, around a fictional town hall.
+
+interface Call {
+  url: string;
+  init: Parameters<FetchLike>[1];
+}
+
+function fakeFetch(
+  answers: Record<string, unknown>,
+  status = 200,
+): { fetch: FetchLike; calls: Call[] } {
+  const calls: Call[] = [];
+  const fetch: FetchLike = (url, init) => {
+    calls.push({ url, init });
+    const key = Object.keys(answers).find((k) => url.includes(k));
+    return Promise.resolve({
+      ok: status < 400,
+      status,
+      json: () => Promise.resolve(key ? answers[key] : {}),
+    });
+  };
+  return { fetch, calls };
+}
+
+describe("OpenStreetMap source", () => {
+  it("reads numbers as OSM writes them", () => {
+    expect(osmNumber("12")).toBe(12);
+    expect(osmNumber("12,5 m")).toBe(12.5);
+    expect(osmNumber("about 10")).toBeUndefined();
+    expect(osmNumber(undefined)).toBeUndefined();
+  });
+
+  it("finds the address with its state", () => {
+    const [match, ...rest] = parseNominatim(nominatim);
+    expect(rest).toHaveLength(0);
+    expect(match).toMatchObject({
+      id: "osm:way/1001",
+      country: "DE",
+      region: "DE-SN",
+      location: { lat: 51.0466, lon: 13.7424 },
+    });
+  });
+
+  it("reads building outlines, tags and relations, and skips the rest", () => {
+    const buildings = parseOverpass(overpass);
+    expect(buildings.map((b) => b.id)).toEqual([
+      "osm:way/1001",
+      "osm:way/1002",
+      "osm:relation/2001",
+    ]);
+    expect(buildings[0]).toMatchObject({ label: "1", levels: 4, roof: "hipped" });
+    expect(buildings[0]?.outline).toHaveLength(4);
+    expect(buildings[1]?.height).toBe(12.5);
+    expect(buildings[2]?.outline).toHaveLength(4);
+    expect(() => parseOverpass({})).toThrow(SiteSourceError);
+  });
+
+  it("limits the search radius", () => {
+    expect(overpassQuery({ lat: 51, lon: 13 }, 10_000)).toContain("around:200,51.000000,13.000000");
+  });
+
+  it("sends only the address to Nominatim and only the position to Overpass", async () => {
+    const { fetch, calls } = fakeFetch({ "/search?": nominatim, interpreter: overpass });
+    const osm = createOsmSource({ gapMs: 0, userAgent: "DomusVox test" });
+    const [match] =
+      (await osm.searchAddress?.("  Example Square 1, Example Town ", {
+        fetch,
+        language: "de",
+      })) ?? [];
+    expect(calls[0]?.url).toBe(
+      "https://nominatim.openstreetmap.org/search?q=Example+Square+1%2C+Example+Town&format=jsonv2&addressdetails=1&limit=5&accept-language=de",
+    );
+    expect(calls[0]?.init?.headers?.["User-Agent"]).toBe("DomusVox test");
+    if (!match) throw new Error("no match");
+
+    const lookup = await lookupBuildings(match, [osm], { fetch });
+    expect(calls[1]?.init?.method).toBe("POST");
+    expect(calls[1]?.init?.body).not.toContain("Example");
+    expect(lookup.used).toEqual(["osm"]);
+    expect(lookup.buildings[0]?.candidate.id).toBe("osm:way/1001");
+    expect(lookup.buildings[0]?.distance).toBe(0);
+
+    const site = candidateToSite(lookup.buildings[0]?.candidate ?? parseOverpass(overpass)[0]!);
+    expect(siteProblems(site)).toEqual([]);
+    expect(site.levels).toBe(4);
+    expect(site.sources[0]?.text).toBe("© OpenStreetMap contributors");
+    // Roughly 84 x 67 m, as drawn in the fixture.
+    const xs = site.outline.map((p) => p.x);
+    expect(Math.max(...xs)).toBeCloseTo(84, 0);
+  });
+
+  it("does not search for very short input", async () => {
+    const { fetch, calls } = fakeFetch({});
+    expect(await createOsmSource({ gapMs: 0 }).searchAddress?.("ab", { fetch })).toEqual([]);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("says when the service is busy", async () => {
+    const { fetch } = fakeFetch({}, 429);
+    await expect(
+      createOsmSource({ gapMs: 0 }).searchAddress?.("Example Square 1", { fetch }),
+    ).rejects.toMatchObject({ code: "busy" });
+  });
+});

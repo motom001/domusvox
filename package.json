@@ -8,6 +8,7 @@
     "packages/core",
     "packages/domusvox-demo-house",
     "packages/domusvox-roomplan",
+    "packages/domusvox-osm",
     "packages/wall"
   ],
   "engines": {
@@ -17,7 +18,7 @@
     "start": "npm run dev -w @domusvox/wall",
     "dev": "npm run dev -w @domusvox/wall",
     "build": "npm run build -w @domusvox/wall",
-    "typecheck": "tsc -p packages/core && tsc -p packages/domusvox-demo-house && tsc -p packages/domusvox-roomplan && tsc -p packages/wall",
+    "typecheck": "tsc -p packages/core && tsc -p packages/domusvox-demo-house && tsc -p packages/domusvox-roomplan && tsc -p packages/domusvox-osm && tsc -p packages/wall",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:a11y": "npm run test:e2e -w @domusvox/wall",

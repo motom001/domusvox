@@ -1,4 +1,5 @@
 import { DEVICE_KINDS, HOUSE_SCHEMA, OPENING_KINDS, type House } from "./model.ts";
+import { siteProblems } from "./site.ts";
 
 export class HouseValidationError extends Error {
   constructor(readonly problems: readonly string[]) {
@@ -45,6 +46,7 @@ export function parseHouse(input: unknown): House {
   if (!building || !apartment || !household) throw new HouseValidationError(problems);
 
   if (!isName(building.name)) problem("building.name is missing");
+  if (building.site !== undefined) siteProblems(building.site).forEach(problem);
 
   const list = (owner: Json, key: string, path: string): Json[] => {
     const value = owner[key];

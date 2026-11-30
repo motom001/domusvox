@@ -1,0 +1,306 @@
+/**
+ * Site sources: packages that find an address and the building there in
+ * public data (OpenStreetMap worldwide, official data per federal state).
+ *
+ * Each source names the regions it covers. The address search tells which
+ * region the house is in, and only the sources for that region are asked,
+ * so nobody has to know which state's data portal to pick.
+ */
+
+import type { LocalizedName } from "./model.ts";
+import {
+  distanceToPolygon,
+  estimateLevels,
+  normalizeOutline,
+  pointInPolygon,
+  polygonArea,
+  roundLocation,
+  toLocalMetres,
+  type Attribution,
+  type GeoPoint,
+  type Site,
+} from "./site.ts";
+
+export interface AddressMatch {
+  /** Stable id within the source, e.g. "osm:way/123". */
+  readonly id: string;
+  /** The address as the source writes it, for the person to recognise. Never stored. */
+  readonly label: string;
+  readonly location: GeoPoint;
+  /** ISO 3166-1 country code in upper case, e.g. "DE". */
+  readonly country?: string;
+  /** ISO 3166-2 code of the state, e.g. "DE-SN" for Saxony. */
+  readonly region?: string;
+}
+
+export interface BuildingCandidate {
+  /** Stable id within the source, e.g. "osm:way/123". */
+  readonly id: string;
+  /** The outer ring of the building, not closed (first point not repeated). */
+  readonly outline: readonly GeoPoint[];
+  /** Short public label such as a house number, to tell neighbouring buildings apart. */
+  readonly label?: string;
+  readonly height?: number;
+  readonly levels?: number;
+  readonly roof?: string;
+  readonly attribution: Attribution;
+  /** Further sources that added details to this building. */
+  readonly also?: readonly Attribution[];
+}
+
+/** The part of fetch that sources use, so the core needs no browser types. */
+export type FetchLike = (
+  url: string,
+  init?: {
+    readonly method?: string;
+    readonly headers?: Record<string, string>;
+    readonly body?: string;
+    readonly signal?: unknown;
+  },
+) => Promise<{ readonly ok: boolean; readonly status: number; json(): Promise<unknown> }>;
+
+export interface SourceOptions {
+  /** fetch to use; tests pass a fake one. Defaults to the global fetch. */
+  readonly fetch?: FetchLike;
+  /** An AbortSignal to cancel the request. */
+  readonly signal?: unknown;
+  /** Preferred language for labels, e.g. "de". */
+  readonly language?: string;
+}
+
+export interface SiteSource {
+  /** Package id, e.g. "osm" or "sachsen". */
+  readonly id: string;
+  readonly name: LocalizedName;
+  /**
+   * Regions covered: "*" for the whole world, a country ("DE") or a state ("DE-SN").
+   * More specific sources are asked first and win where they overlap.
+   */
+  readonly regions: readonly string[];
+  readonly attribution: Attribution;
+  /** What this source receives, told to the person before the first request. */
+  readonly sends: LocalizedName;
+  searchAddress?(query: string, options?: SourceOptions): Promise<AddressMatch[]>;
+  buildings?(location: GeoPoint, options?: SourceOptions): Promise<BuildingCandidate[]>;
+  /** The outline of the parcel at a location, if the source knows it. */
+  parcel?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[] | undefined>;
+}
+
+/** How specific a region code is for a place: 2 state, 1 country, 0 world, -1 not covered. */
+function coverage(code: string, country?: string, region?: string): number {
+  const c = code.toUpperCase();
+  if (c === region?.toUpperCase()) return 2;
+  if (c === country?.toUpperCase()) return 1;
+  if (c === "*") return 0;
+  return -1;
+}
+
+/** The sources that cover a place, most specific first (state, then country, then world). */
+export function sourcesFor(
+  sources: readonly SiteSource[],
+  place: { readonly country?: string; readonly region?: string },
+): SiteSource[] {
+  return sources
+    .map((source) => ({
+      source,
+      score: Math.max(...source.regions.map((r) => coverage(r, place.country, place.region))),
+    }))
+    .filter((entry) => entry.score >= 0)
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.source);
+}
+
+export type SiteSourceErrorCode = "network" | "busy" | "unavailable" | "bad-response";
+
+/** A source could not answer. The code picks a plain message for the person. */
+export class SiteSourceError extends Error {
+  constructor(
+    readonly code: SiteSourceErrorCode,
+    readonly source: string,
+    message: string,
+  ) {
+    super(`${source}: ${message}`);
+    this.name = "SiteSourceError";
+  }
+}
+
+const lastRequest = new Map<string, number>();
+
+// The core has no browser or Node.js types; both provide these.
+declare const setTimeout: (callback: () => void, ms: number) => unknown;
+
+/**
+ * Sends one request and reads JSON, waiting so that requests to the same
+ * host keep the given gap (public services ask for at most one per second).
+ */
+export async function requestJson(
+  source: string,
+  url: string,
+  init: Parameters<FetchLike>[1],
+  options: SourceOptions & { readonly gapMs?: number; readonly now?: () => number } = {},
+): Promise<unknown> {
+  const doFetch = options.fetch ?? (globalThis as unknown as { fetch?: FetchLike }).fetch;
+  if (!doFetch) throw new SiteSourceError("network", source, "no fetch available");
+  const host = /^[a-z]+:\/\/([^/?#]+)/i.exec(url)?.[1] ?? url;
+  const gap = options.gapMs ?? 1000;
+  const now = options.now ?? Date.now;
+  const wait = (lastRequest.get(host) ?? -Infinity) + gap - now();
+  lastRequest.set(host, Math.max(now(), now() + wait));
+  if (wait > 0) await new Promise<void>((resolve) => setTimeout(resolve, wait));
+
+  let response: Awaited<ReturnType<FetchLike>>;
+  try {
+    response = await doFetch(url, { ...init, signal: options.signal });
+  } catch (error) {
+    if ((error as { name?: string } | undefined)?.name === "AbortError") throw error;
+    throw new SiteSourceError("network", source, String(error));
+  }
+  if (response.status === 429 || response.status === 504) {
+    throw new SiteSourceError("busy", source, `HTTP ${String(response.status)}`);
+  }
+  if (!response.ok) {
+    throw new SiteSourceError("unavailable", source, `HTTP ${String(response.status)}`);
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new SiteSourceError("bad-response", source, "not JSON");
+  }
+}
+
+/** The middle of an outline (average of its corners), enough to tell buildings apart. */
+function centre(outline: readonly GeoPoint[]): GeoPoint {
+  const n = Math.max(outline.length, 1);
+  return {
+    lat: outline.reduce((sum, p) => sum + p.lat, 0) / n,
+    lon: outline.reduce((sum, p) => sum + p.lon, 0) / n,
+  };
+}
+
+/** True if two outlines are the same building (the centre of one lies in the other). */
+function sameBuilding(a: BuildingCandidate, b: BuildingCandidate): boolean {
+  const origin = centre(a.outline);
+  const outlineA = toLocalMetres(a.outline, origin);
+  const outlineB = toLocalMetres(b.outline, origin);
+  const [centreB] = toLocalMetres([centre(b.outline)], origin);
+  return (
+    pointInPolygon({ x: 0, y: 0 }, outlineB) ||
+    (centreB !== undefined && pointInPolygon(centreB, outlineA))
+  );
+}
+
+/**
+ * Combines the buildings of several sources, most specific first: an official
+ * outline wins over the OpenStreetMap one of the same building, and fills in
+ * what it lacks (house number, height, floors, roof) from the others.
+ */
+export function mergeCandidates(
+  lists: readonly (readonly BuildingCandidate[])[],
+): BuildingCandidate[] {
+  const merged: BuildingCandidate[] = [];
+  for (const list of lists) {
+    for (const candidate of list) {
+      const index = merged.findIndex((m) => sameBuilding(m, candidate));
+      const existing = merged[index];
+      if (!existing) {
+        merged.push(candidate);
+        continue;
+      }
+      const label = existing.label ?? candidate.label;
+      const height = existing.height ?? candidate.height;
+      const levels = existing.levels ?? candidate.levels;
+      const roof = existing.roof ?? candidate.roof;
+      merged[index] = {
+        id: existing.id,
+        outline: existing.outline,
+        attribution: existing.attribution,
+        also: [...(existing.also ?? []), candidate.attribution],
+        ...(label !== undefined ? { label } : {}),
+        ...(height !== undefined ? { height } : {}),
+        ...(levels !== undefined ? { levels } : {}),
+        ...(roof !== undefined ? { roof } : {}),
+      };
+    }
+  }
+  return merged;
+}
+
+export interface RankedBuilding {
+  readonly candidate: BuildingCandidate;
+  /** Distance from the address to the building in metres, 0 if the address lies inside. */
+  readonly distance: number;
+  /** Footprint in square metres. */
+  readonly area: number;
+}
+
+/** Buildings ordered by how close they are to the address; the first is the best guess. */
+export function rankBuildings(
+  candidates: readonly BuildingCandidate[],
+  location: GeoPoint,
+): RankedBuilding[] {
+  return candidates
+    .map((candidate) => {
+      const outline = toLocalMetres(candidate.outline, location);
+      return {
+        candidate,
+        distance: Math.round(distanceToPolygon({ x: 0, y: 0 }, outline) * 10) / 10,
+        area: Math.round(polygonArea(outline)),
+      };
+    })
+    .sort((a, b) => a.distance - b.distance || b.area - a.area);
+}
+
+/** The site of the chosen building, ready for the house model. Keeps no address. */
+export function candidateToSite(candidate: BuildingCandidate): Site {
+  const origin = centre(candidate.outline);
+  const levels = estimateLevels(candidate.levels, candidate.height);
+  const sources = [candidate.attribution, ...(candidate.also ?? [])].filter(
+    (a, i, all) => all.findIndex((b) => b.source === a.source) === i,
+  );
+  return {
+    location: roundLocation(origin),
+    outline: normalizeOutline(toLocalMetres(candidate.outline, origin)),
+    ...(candidate.height !== undefined ? { height: candidate.height } : {}),
+    ...(levels !== undefined ? { levels } : {}),
+    ...(candidate.roof !== undefined ? { roof: candidate.roof } : {}),
+    sources,
+  };
+}
+
+export interface BuildingLookup {
+  /** Buildings around the address, best guess first. */
+  readonly buildings: readonly RankedBuilding[];
+  /** Sources that were asked and answered. */
+  readonly used: readonly string[];
+  /** Sources that could not answer; the others still count. */
+  readonly failed: readonly { readonly source: string; readonly error: unknown }[];
+}
+
+/**
+ * Asks every source that covers the address for buildings, at the same time,
+ * and combines the answers. One failing source does not stop the others.
+ */
+export async function lookupBuildings(
+  match: AddressMatch,
+  sources: readonly SiteSource[],
+  options: SourceOptions = {},
+): Promise<BuildingLookup> {
+  const asked = sourcesFor(sources, match).filter((s) => s.buildings !== undefined);
+  const answers = await Promise.allSettled(
+    asked.map((s) => s.buildings?.(match.location, options) ?? Promise.resolve([])),
+  );
+  const lists: BuildingCandidate[][] = [];
+  const used: string[] = [];
+  const failed: { source: string; error: unknown }[] = [];
+  answers.forEach((answer, i) => {
+    const id = asked[i]?.id ?? "?";
+    if (answer.status === "fulfilled") {
+      lists.push(answer.value);
+      used.push(id);
+    } else {
+      failed.push({ source: id, error: answer.reason });
+    }
+  });
+  if (used.length === 0 && failed[0]) throw failed[0].error;
+  return { buildings: rankBuildings(mergeCandidates(lists), match.location), used, failed };
+}

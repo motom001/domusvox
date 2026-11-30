@@ -39,6 +39,99 @@
               }
             }
           }
+        },
+        "site": {
+          "description": "Where the house stands and its outline, from public data. Never contains the address.",
+          "type": "object",
+          "required": ["outline", "sources"],
+          "properties": {
+            "location": {
+              "description": "Position rounded to three decimals (about 100 m).",
+              "type": "object",
+              "required": ["lat", "lon"],
+              "properties": {
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lon": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                }
+              }
+            },
+            "outline": {
+              "description": "Building outline in metres, north up: x east, y south.",
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "object",
+                "required": ["x", "y"],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "levels": {
+              "description": "Floors above ground.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "roof": {
+              "type": "string"
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["source", "licence", "text"],
+                "properties": {
+                  "source": {
+                    "type": "string"
+                  },
+                  "licence": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "outdoor": {
+              "description": "Outside areas; shared ones without neighbours' names.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "kind", "use"],
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "kind": {
+                    "enum": ["garden", "balcony", "terrace", "parking"]
+                  },
+                  "use": {
+                    "enum": ["private", "shared"]
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
