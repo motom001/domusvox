@@ -10,6 +10,8 @@
  * as seen on the floor plan (x to the right, y downwards).
  */
 
+import type { Site } from "./site.ts";
+
 export const HOUSE_SCHEMA = "domusvox.house/0.1";
 
 /** A plain name, or a name per language code (e.g. { en: "Kitchen", de: "Küche" }). */
@@ -97,6 +99,8 @@ export interface House {
   readonly building: {
     readonly name: LocalizedName;
     readonly floors: readonly Floor[];
+    /** Where the house stands and its outline, from public data (optional). */
+    readonly site?: Site;
   };
   readonly apartment: {
     readonly rooms: readonly Room[];

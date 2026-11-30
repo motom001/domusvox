@@ -1,0 +1,24 @@
+[
+  {
+    "place_id": 1,
+    "osm_type": "way",
+    "osm_id": 1001,
+    "lat": "51.04660",
+    "lon": "13.74240",
+    "category": "amenity",
+    "type": "townhall",
+    "display_name": "Town hall, Example Square 1, 01000 Example Town, Saxony, Germany",
+    "address": {
+      "amenity": "Town hall",
+      "house_number": "1",
+      "road": "Example Square",
+      "postcode": "01000",
+      "city": "Example Town",
+      "state": "Saxony",
+      "ISO3166-2-lvl4": "DE-SN",
+      "country": "Germany",
+      "country_code": "de"
+    }
+  },
+  { "place_id": 2, "lat": "not a number", "lon": "13", "display_name": "broken" }
+]

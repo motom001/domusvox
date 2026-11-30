@@ -1,0 +1,20 @@
+{
+  "name": "@domusvox/osm",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox OpenStreetMap source: finds an address and the building outlines there. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-osm"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}
