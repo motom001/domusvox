@@ -32,6 +32,7 @@ export function Findings({
                 room: room ? localize(room.name, language) : "",
                 rooms: number(f.rooms),
                 house: number(f.house),
+                facing: f.facing ? t(`compass.${f.facing}` as MessageKey) : "",
               })}
             </li>
           );

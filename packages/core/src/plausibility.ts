@@ -5,16 +5,25 @@
  * the person to decide; nothing is changed automatically.
  */
 
-import { extentArea } from "./extent.ts";
-import { roomOutline, roomsOnFloor, type House } from "./model.ts";
-import { openRing, polygonArea } from "./site.ts";
+import { extentArea, extentOutline } from "./extent.ts";
+import { roomOutline, roomsOnFloor, type House, type Point, type Room } from "./model.ts";
+import {
+  compassOf,
+  distanceToPolygon,
+  openRing,
+  pointInPolygon,
+  polygonArea,
+  type Compass,
+} from "./site.ts";
 
 export type FindingCode =
   | "rooms-larger-than-floor"
   | "rooms-much-smaller"
   | "room-longer-than-house"
   | "fewer-windows"
-  | "more-windows";
+  | "more-windows"
+  | "room-outside"
+  | "side-not-filled";
 
 export interface Finding {
   readonly code: FindingCode;
@@ -25,6 +34,8 @@ export interface Finding {
   readonly rooms: number;
   /** What the outside of the house allows or suggests (m², m or a count). */
   readonly house: number;
+  /** For a finding about one side of the house: which way that side faces. */
+  readonly facing?: Compass;
 }
 
 /** Usual thickness of outside walls in metres, for the area that is left inside. */
@@ -33,6 +44,82 @@ export const OUTER_WALL = 0.4;
 export const MISSING_SHARE = 0.6;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** A room reaching further than this beyond the outline is reported (metres). */
+export const OUTSIDE_SLACK = 0.5;
+/** Sides shorter than this are not checked on their own (metres). */
+const MIN_SIDE = 2;
+/** Room edges this far inside a side count as along it (metres). */
+const ALONG = 1;
+/** A side is reported when the rooms along it leave more than this uncovered (metres). */
+const SIDE_GAP = 1;
+
+/** How far the furthest corner of a room lies outside the outline, 0 if inside. */
+function beyond(room: Room, outline: readonly Point[]): number {
+  return Math.max(
+    0,
+    ...roomOutline(room)
+      .filter((p) => !pointInPolygon(p, outline))
+      .map((p) => distanceToPolygon(p, outline)),
+  );
+}
+
+/**
+ * For each outside side of `area` that is long enough: its length, which way
+ * it faces, and how much of it the rooms cover (room edges running along it,
+ * up to a metre inside). Sides where no room comes close are left out: they
+ * may be a stairwell or a neighbour's part.
+ */
+function sideCover(
+  area: readonly Point[],
+  outline: readonly Point[],
+  rooms: readonly Room[],
+): { length: number; covered: number; facing: Compass }[] {
+  const ring = openRing(area);
+  const signed = ring.reduce((s, p, i) => {
+    const q = ring[(i + 1) % ring.length] ?? p;
+    return s + p.x * q.y - q.x * p.y;
+  }, 0);
+  const result: { length: number; covered: number; facing: Compass }[] = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length] ?? a;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length < MIN_SIDE) return;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    // Only outside walls: not the cut where the apartment's part of a floor ends.
+    if (distanceToPolygon(mid, outline) > 0.05) return;
+    const u = { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
+    // Into the building: left of the side when the ring runs clockwise on the plan (y down).
+    const inward = signed > 0 ? { x: -u.y, y: u.x } : { x: u.y, y: -u.x };
+    const spans: [number, number][] = [];
+    for (const room of rooms) {
+      const points = openRing(roomOutline(room));
+      points.forEach((p, k) => {
+        const q = points[(k + 1) % points.length] ?? p;
+        const d = { x: q.x - p.x, y: q.y - p.y };
+        const l = Math.hypot(d.x, d.y);
+        if (l < 0.1 || Math.abs(u.x * d.y - u.y * d.x) / l > 0.14) return;
+        const depth = (r: Point) => (r.x - a.x) * inward.x + (r.y - a.y) * inward.y;
+        if (Math.max(depth(p), depth(q)) > ALONG || Math.min(depth(p), depth(q)) < -ALONG) return;
+        const s = (r: Point) => (r.x - a.x) * u.x + (r.y - a.y) * u.y;
+        const from = Math.max(0, Math.min(s(p), s(q)));
+        const to = Math.min(length, Math.max(s(p), s(q)));
+        if (to > from) spans.push([from, to]);
+      });
+    }
+    if (spans.length === 0) return;
+    spans.sort((x, y) => x[0] - y[0]);
+    let covered = 0;
+    let end = 0;
+    for (const [from, to] of spans) {
+      covered += Math.max(0, to - Math.max(from, end));
+      end = Math.max(end, to);
+    }
+    const bearing = ((Math.atan2(-inward.x, inward.y) * 180) / Math.PI + 360) % 360;
+    result.push({ length, covered, facing: compassOf(bearing) });
+  });
+  return result;
+}
 
 function perimeter(points: readonly { x: number; y: number }[]): number {
   const ring = openRing(points);
@@ -60,6 +147,8 @@ export function checkPlausibility(house: House): Finding[] {
   // The inside area: minus the outside walls along the outline (roughly, for a band too).
   const inside = Math.max(0, outer - perimeter(site.outline) * OUTER_WALL * (extent ? 0.5 : 1));
   const houseSpan = span(site.outline);
+  // The apartment's part of the floor, whose outside sides the rooms should fill.
+  const ownPart = extent ? extentOutline(site.outline, extent) : site.outline;
   const own = house.apartment.floorIds;
   const floors = house.building.floors.filter((f) => !own || own.includes(f.id));
   const findings: Finding[] = [];
@@ -92,6 +181,32 @@ export function checkPlausibility(house: House): Finding[] {
           roomId: room.id,
           rooms: round1(length),
           house: round1(houseSpan),
+        });
+      }
+    }
+    // Rooms that reach out of the house.
+    for (const room of rooms) {
+      const out = beyond(room, site.outline);
+      if (out > OUTSIDE_SLACK) {
+        findings.push({
+          code: "room-outside",
+          floorId: floor.id,
+          roomId: room.id,
+          rooms: round1(out),
+          house: 0,
+        });
+      }
+    }
+    // Each outside side of the apartment: do the rooms along it fill it?
+    for (const side of sideCover(ownPart, site.outline, rooms)) {
+      // Outside walls at both ends take some of the length.
+      if (side.covered < side.length - 2 * OUTER_WALL - SIDE_GAP) {
+        findings.push({
+          code: "side-not-filled",
+          floorId: floor.id,
+          rooms: round1(side.covered),
+          house: round1(side.length),
+          facing: side.facing,
         });
       }
     }
