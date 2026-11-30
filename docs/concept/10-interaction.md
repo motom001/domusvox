@@ -53,4 +53,26 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 - Assistant and settings are one: the guided flow is the first run; once all steps are done, the same page is called "Your home" and every step opens again from the step list. Changing an earlier step keeps what later steps added (rooms, devices) wherever it still fits.
 - New elements need an entry here, an accessibility check in the end-to-end tests and both languages.
 
+## Colours and lines
+
+Calm by default: the house and its states stand out, the frame around them does not. The values live as tokens at the top of `packages/wall/src/styles.css`; no page sets its own colours.
+
+| Token | Use |
+| --- | --- |
+| `--bg` | Ground of the page, a light grey-blue |
+| `--surface` | Cards, header bar, fields and buttons, white |
+| `--line` | Fine separating lines that cannot be pressed (header bar, divider) |
+| `--border` | Frame of everything that can be pressed or typed in, at least 3:1 against the surface (WCAG 1.4.11) |
+| `--frame` | Width of that frame: 1px, 2px in high contrast |
+| `--accent` | Dark blue: only the main button, links and the current place (area, view, pressed choice) |
+| `--accent-soft` | Soft fill of the current place and of pressed buttons |
+| `--attention-*`, `--ok-*`, `--open-*` | States: something to do before leaving, all fine, open window or door |
+| `--active-*`, `--room-lit` | A light that is on, and the room it lights |
+
+- Only one filled button in the accent per screen (the main action); pressed toggles get the soft fill with an accent frame, not the full accent.
+- States are told by words as well as colour; colour only helps to find them.
+- Light, dark and high contrast use the same tokens with their own values. High contrast keeps 2px frames and the full fill for pressed buttons.
+
+The values follow Ablago's tokens (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), adapted to the larger targets on the wall.
+
 Several of these rules follow the building-block guide of Ablago, a document app by the same developer ([help.ablago.app](https://help.ablago.app/entwickler/aktuell/bausteine/)), so both apps feel alike. They are adapted to DomusVox, not copied.

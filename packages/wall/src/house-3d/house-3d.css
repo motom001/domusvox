@@ -30,7 +30,7 @@
 .house3d__header button,
 .house3d__buttons button {
   background: var(--surface);
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   padding: 0.35rem 0.9rem;
 }
@@ -46,7 +46,7 @@
   position: relative;
   height: min(60vh, 36rem);
   min-height: 16rem;
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
   /* Drag and pinch move the house, not the page. */
@@ -126,7 +126,7 @@
 
 .house3d__sun button {
   background: var(--surface);
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   padding: 0.35rem 0.9rem;
 }

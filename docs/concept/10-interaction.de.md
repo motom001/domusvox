@@ -53,4 +53,26 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 - Assistent und Einstellungen sind eins: Der geführte Ablauf ist der erste Durchgang; sind alle Schritte erledigt, heißt dieselbe Seite „Dein Haus“, und jeder Schritt lässt sich über die Schrittliste wieder öffnen. Wer einen früheren Schritt ändert, behält, was spätere Schritte ergänzt haben (Räume, Geräte), soweit es noch passt.
 - Neue Elemente brauchen einen Eintrag hier, eine Barrierefreiheitsprüfung in den End-to-End-Tests und beide Sprachen.
 
+## Farben und Linien
+
+Ruhig als Grundsatz: Das Haus und seine Zustände fallen auf, der Rahmen darum nicht. Die Werte stehen als Tokens oben in `packages/wall/src/styles.css`; keine Seite setzt eigene Farben.
+
+| Token | Verwendung |
+| --- | --- |
+| `--bg` | Grund der Seite, ein helles Graublau |
+| `--surface` | Karten, Kopfleiste, Felder und Knöpfe, weiß |
+| `--line` | Feine Trennlinien, die man nicht drücken kann (Kopfleiste, Trennlinie) |
+| `--border` | Rahmen von allem, was man drücken oder ausfüllen kann, mindestens 3:1 gegen die Fläche (WCAG 1.4.11) |
+| `--frame` | Breite dieses Rahmens: 1px, im hohen Kontrast 2px |
+| `--accent` | Dunkelblau: nur der Hauptknopf, Links und der aktuelle Ort (Bereich, Ansicht, gedrückte Wahl) |
+| `--accent-soft` | Zarte Fläche des aktuellen Orts und gedrückter Knöpfe |
+| `--attention-*`, `--ok-*`, `--open-*` | Zustände: vor dem Gehen zu erledigen, alles gut, offenes Fenster oder offene Tür |
+| `--active-*`, `--room-lit` | Ein eingeschaltetes Licht und der Raum, den es erhellt |
+
+- Nur ein gefüllter Knopf in der Akzentfarbe je Bildschirm (die Hauptaktion); gedrückte Umschalter bekommen die zarte Fläche mit Akzentrahmen, nicht die volle Akzentfarbe.
+- Zustände stehen auch in Worten; die Farbe hilft nur beim Finden.
+- Hell, dunkel und hoher Kontrast nutzen dieselben Tokens mit eigenen Werten. Der hohe Kontrast behält 2px-Rahmen und die volle Fläche für gedrückte Knöpfe.
+
+Die Werte folgen den Tokens von Ablago (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), angepasst an die größeren Tippflächen an der Wand.
+
 Mehrere dieser Regeln folgen dem Baustein-Handbuch von Ablago, einer Dokumenten-App desselben Entwicklers ([help.ablago.app](https://help.ablago.app/entwickler/aktuell/bausteine/)), damit sich beide Apps ähnlich anfühlen. Sie sind an DomusVox angepasst, nicht kopiert.
