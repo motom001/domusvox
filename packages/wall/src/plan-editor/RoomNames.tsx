@@ -1,0 +1,51 @@
+import { localize, type House, type Room } from "@domusvox/core";
+import type { Language, Translate } from "../i18n/index.ts";
+
+/** Gives a room a new name, in every language at once (the person's own word). */
+export function renameRoom(house: House, roomId: string, name: string): House {
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      rooms: house.apartment.rooms.map((r) => (r.id === roomId ? { ...r, name } : r)),
+    },
+  };
+}
+
+/** The rooms on the floor with their names to change (#142); a name is kept when the field is left. */
+export function RoomNames({
+  rooms,
+  language,
+  t,
+  onRename,
+}: {
+  rooms: readonly Room[];
+  language: Language;
+  t: Translate;
+  onRename: (roomId: string, name: string) => void;
+}) {
+  return (
+    <section class="editor__rooms" aria-labelledby="editor-rooms">
+      <h2 id="editor-rooms">{t("edit.rooms", { count: rooms.length })}</h2>
+      <ul class="editor__room-list">
+        {rooms.map((room, i) => {
+          const name = localize(room.name, language);
+          return (
+            <li key={`${room.id}-${name}`}>
+              <label>
+                <span class="visually-hidden">{t("edit.roomName", { n: i + 1 })}</span>
+                <input
+                  defaultValue={name}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value.trim();
+                    if (value && value !== name) onRename(room.id, value);
+                  }}
+                />
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

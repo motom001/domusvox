@@ -647,5 +647,19 @@
   "edit.saidOpeningAtEnd": "It is already at the end of the wall.",
   "edit.saidOpeningPlaced": "Size and place set.",
   "edit.saidOpeningTooWide": "That does not fit into the wall.",
-  "edit.saidOpeningDeleted": "Deleted."
+  "edit.saidOpeningDeleted": "Deleted.",
+  "edit.findRooms": "Find rooms from walls",
+  "edit.newRoom": "Room {n}",
+  "edit.notClosed": "The walls do not close in: {rooms}. Close the gap with a wall, then find rooms again.",
+  "edit.saidRooms": {
+    "one": "1 room found, {added} of them new, {notClosed} not closed in.",
+    "other": "{count} rooms found, {added} of them new, {notClosed} not closed in."
+  },
+  "edit.saidNoRooms": "The walls close in no room yet. Every room needs walls all around that meet at their corners.",
+  "edit.rooms": {
+    "one": "1 room",
+    "other": "{count} rooms"
+  },
+  "edit.roomName": "Name of room {n}",
+  "edit.saidRenamed": "Room named {name}."
 }
