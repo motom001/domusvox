@@ -23,6 +23,8 @@ export interface ScanStructure {
   readonly counts: Readonly<Record<string, number>>;
   /** Furniture categories with their count, e.g. { Sofa: 1 }. */
   readonly categories: Readonly<Record<string, number>>;
+  /** Room types RoomPlan recognised, e.g. ["kitchen"]. */
+  readonly sections: readonly string[];
 }
 
 /**
@@ -40,10 +42,15 @@ export function inspectRoomPlan(bytes: Uint8Array): ScanStructure {
     object: 0,
   };
   const categories: Record<string, number> = {};
+  const sections: string[] = [];
   for (const element of collectElements(scene)) {
+    if (element.kind === "section") {
+      sections.push(element.category ?? "room");
+      continue;
+    }
     counts[element.kind] = (counts[element.kind] ?? 0) + 1;
     if (element.category) categories[element.category] = (categories[element.category] ?? 0) + 1;
   }
-  return { lines: describeStructure(scene), counts, categories };
+  return { lines: describeStructure(scene), counts, categories, sections };
 }
 export * from "./house.ts";

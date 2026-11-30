@@ -159,6 +159,65 @@ L_OBJECTS = [
 ]
 
 
+def build_mesh_export(out_dir: Path, turn_degrees: float) -> Path:
+    """A fictional kitchen in the layout of a RoomPlan mesh export.
+
+    Mimics what a real export showed (structure only, no real measurements):
+    Project/Section_grp/kitchen0/kitchen0_centerTop, Mesh_grp/Arch_grp with
+    Wall_<n>_grp that is either one mesh in world coordinates or a group with
+    Wall<n> and Door0, Floor_grp as one mesh, Object_grp with Storage_grp
+    (Storage0, Storage1) and single meshes such as Dishwasher_grp.
+    """
+    stage = new_stage(out_dir / "Kitchen.usda", "Project0")
+    turn = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(0, 1, 0), turn_degrees))
+
+    def baked(path: str, size: tuple[float, float, float], matrix: Gf.Matrix4d) -> None:
+        mesh = UsdGeom.Mesh.Define(stage, path)
+        full = matrix * turn
+        mesh.CreatePointsAttr([Gf.Vec3f(full.Transform(Gf.Vec3d(p))) for p in box_points(*size)])
+        mesh.CreateFaceVertexCountsAttr([4] * 6)
+        mesh.CreateFaceVertexIndicesAttr(FACE_INDICES)
+
+    def placed(path: str, name: str, size: tuple[float, float, float], matrix: Gf.Matrix4d):
+        xform = UsdGeom.Xform.Define(stage, f"{path}/{name}")
+        xform.AddTransformOp().Set(matrix * turn)
+        define_box(stage, f"{path}/{name}/{name}", size)
+
+    UsdGeom.Xform.Define(stage, "/Project0/Section_grp/kitchen0")
+    centre = UsdGeom.Xform.Define(stage, "/Project0/Section_grp/kitchen0/kitchen0_centerTop")
+    centre.AddTransformOp().Set(placement(1.6, HEIGHT / 2, 1.3, 0) * turn)
+    arch = "/Project0/Mesh_grp/Arch_grp"
+    corners = [(0, 0), (3.2, 0), (3.2, 2.6), (0, 2.6)]
+    for index, (start, end) in enumerate(zip(corners, corners[1:] + corners[:1])):
+        dx, dz = end[0] - start[0], end[1] - start[1]
+        length = math.hypot(dx, dz)
+        yaw = math.degrees(math.atan2(-dz, dx))
+        matrix = placement((start[0] + end[0]) / 2, 0, (start[1] + end[1]) / 2, yaw)
+        group = f"{arch}/Wall_{index}_grp"
+        if index == 1:
+            UsdGeom.Xform.Define(stage, group)
+            placed(group, "Wall1", (length, HEIGHT, 0.1), matrix)
+            door = placement(3.2, -HEIGHT / 2 + 1.0, 1.0, yaw)
+            placed(group, "Door0", (0.8, 2.0, 0.1), door)
+        else:
+            baked(group, (length, HEIGHT, 0.1), matrix)
+    baked("/Project0/Mesh_grp/Floor_grp", (3.2, 0.0, 2.6), placement(1.6, -HEIGHT / 2, 1.3, 0))
+    objects = "/Project0/Mesh_grp/Object_grp"
+    UsdGeom.Xform.Define(stage, f"{objects}/Storage_grp")
+    for i in range(2):
+        placed(
+            f"{objects}/Storage_grp",
+            f"Storage{i}",
+            (0.6, 0.9, 0.6),
+            placement(0.4 + i * 0.6, -HEIGHT / 2 + 0.45, 0.35, 0),
+        )
+    baked(
+        f"{objects}/Dishwasher_grp", (0.6, 0.85, 0.6), placement(1.6, -HEIGHT / 2 + 0.425, 0.35, 0)
+    )
+    stage.Save()
+    return out_dir / "Kitchen.usda"
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -170,6 +229,10 @@ def main() -> None:
             folder.mkdir()
             root = build_room(folder, L_ROOM, L_ELEMENTS, L_OBJECTS, 30.0, refs)
             package(root, HERE / name, usdc)
+
+        folder = work / "kitchen"
+        folder.mkdir()
+        package(build_mesh_export(folder, -20.0), HERE / "kitchen-mesh-export.usdz", True)
 
         # Not a room scan: a single cube, to test the error message.
         folder = work / "cube"

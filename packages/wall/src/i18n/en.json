@@ -84,5 +84,10 @@
   "scan.copy": "Copy structure",
   "scan.copied": "Copied",
   "scan.showStructure": "Show structure",
-  "scan.back": "Back to the Hallway View"
+  "scan.back": "Back to the Hallway View",
+  "scan.label.bathroom": "Bathroom",
+  "scan.label.bedroom": "Bedroom",
+  "scan.label.diningRoom": "Dining room",
+  "scan.label.kitchen": "Kitchen",
+  "scan.label.livingRoom": "Living room"
 }

@@ -75,6 +75,41 @@ describe.each(["l-room-usda.usdz", "l-room-usdc.usdz"])("importRoomPlan(%s)", (f
   });
 });
 
+describe("importRoomPlan(kitchen-mesh-export.usdz)", () => {
+  // Built after the structure of a real mesh export: groups that arrive as one mesh
+  // ("Wall_0_grp", "Floor_grp", "Dishwasher_grp"), meshes in world coordinates and a
+  // room label under Section_grp.
+  const result = importRoomPlan(fixture("kitchen-mesh-export.usdz"));
+  const room = result.rooms[0]!;
+
+  it("reads walls that are single meshes and closes the outline", () => {
+    expect(result.warnings).toEqual([]);
+    expect(room.walls.map((w) => w.id)).toEqual(["wall-0", "wall-1", "wall-2", "wall-3"]);
+    expect(room.outline).toEqual([
+      { x: 0, y: 0 },
+      { x: 3.2, y: 0 },
+      { x: 3.2, y: 2.6 },
+      { x: 0, y: 2.6 },
+    ]);
+    expect(room.walls.every((w) => w.thickness === 0.1 && w.height === 2.5)).toBe(true);
+  });
+
+  it("finds the door, the room label and every piece of furniture", () => {
+    expect(room.label).toBe("kitchen");
+    expect(room.openings.map((o) => [o.id, o.wallId, o.width])).toEqual([
+      ["door-0", "wall-1", 0.8],
+    ]);
+    expect(room.objects.map((o) => o.id)).toEqual(["dishwasher", "storage-0", "storage-1"]);
+  });
+
+  it("counts groups once and lists the room label", () => {
+    const structure = inspectRoomPlan(fixture("kitchen-mesh-export.usdz"));
+    expect(structure.counts).toMatchObject({ wall: 4, door: 1, floor: 1, object: 3 });
+    expect(structure.categories).toEqual({ Dishwasher: 1, Storage: 2 });
+    expect(structure.sections).toEqual(["kitchen"]);
+  });
+});
+
 describe("importRoomPlan errors", () => {
   it("rejects files that are not USD", () => {
     const run = () => importRoomPlan(new TextEncoder().encode("hello"));
