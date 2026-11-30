@@ -4,27 +4,36 @@
  * reduced motion respected, no zoom lock.
  */
 :root {
-  --bg: #f6f5f2;
+  /*
+   * Calm colours, after Ablago (motom001/dms, web/src/tokens.css, Apache-2.0):
+   * grey-blue ground, white surfaces, fine lines, one dark blue accent used
+   * only for the main action and the current place. States keep soft fills.
+   */
+  --bg: #eceff3;
   --surface: #ffffff;
-  --text: #1c1c1e;
-  --muted: #4a4a50;
-  --wall: #3a3a40;
+  --sink: #f5f6f8;
+  --text: #17202b;
+  --muted: #5a6475;
+  --line: #d8dde4;
+  --wall: #3a4250;
   --room: #ffffff;
-  --room-lit: #fff3c4;
-  --accent: #2f3fb8;
+  --room-lit: #fbf3dc;
+  --accent: #1f4e79;
   --accent-text: #ffffff;
-  --accent-soft: #e6e9fb;
-  --ok-bg: #dcf2e3;
-  --ok-text: #0d4a22;
-  --attention-bg: #fde7c8;
-  --attention-text: #5c3200;
-  --active-bg: #ffd75e;
-  --active-text: #1c1c1e;
-  --open-bg: #b3261e;
+  --accent-soft: #e4eaef;
+  --ok-bg: #e1f0e8;
+  --ok-text: #1f5c42;
+  --attention-bg: #faf0d9;
+  --attention-text: #6b4700;
+  --active-bg: #f7dc8a;
+  --active-text: #17202b;
+  --open-bg: #b42318;
   --open-text: #ffffff;
-  --border: #8a8a92;
-  --focus: #1a5fd6;
-  --radius: 0.6rem;
+  /* Frames of controls: at least 3:1 against the surface (WCAG 1.4.11). */
+  --border: #868f9d;
+  --frame: 1px;
+  --focus: #1f4e79;
+  --radius: 0.4rem;
   --target: 48px;
 
   color-scheme: light dark;
@@ -33,26 +42,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141416;
-    --surface: #1f1f23;
-    --text: #f2f2f4;
-    --muted: #c2c2ca;
-    --wall: #b9b9c2;
-    --room: #26262b;
-    --room-lit: #4a3f12;
-    --accent: #9fb0ff;
-    --accent-text: #10122a;
-    --accent-soft: #262a4a;
-    --ok-bg: #123d22;
-    --ok-text: #d5f5df;
-    --attention-bg: #4a2c05;
-    --attention-text: #ffe3bd;
-    --active-bg: #ffd75e;
-    --active-text: #1c1c1e;
-    --open-bg: #ff8a80;
-    --open-text: #1c0000;
-    --border: #8a8a92;
-    --focus: #8ab4ff;
+    --bg: #11151b;
+    --surface: #1a2029;
+    --sink: #151a22;
+    --text: #e5e9ef;
+    --muted: #a3adbc;
+    --line: #2b3340;
+    --wall: #b4bcc8;
+    --room: #1f2630;
+    --room-lit: #3a3220;
+    --accent: #8db8e0;
+    --accent-text: #111111;
+    --accent-soft: #1b2b3c;
+    --ok-bg: #18302a;
+    --ok-text: #8fd6b4;
+    --attention-bg: #34291a;
+    --attention-text: #ecc777;
+    --active-bg: #e3b655;
+    --active-text: #111111;
+    --open-bg: #f28b82;
+    --open-text: #111111;
+    --border: #7a8494;
+    --focus: #8db8e0;
   }
 }
 
@@ -76,6 +87,9 @@
   --open-bg: #ffffff;
   --open-text: #000000;
   --border: #ffffff;
+  --line: #ffffff;
+  --sink: #000000;
+  --frame: 2px;
   --focus: #00ffff;
 }
 
@@ -159,7 +173,7 @@ button {
   margin: 0 -1rem 1rem;
   padding: 0.4rem 1rem;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .appbar__brand {
@@ -199,7 +213,7 @@ button {
 .views a[aria-current="page"] {
   background: var(--accent-soft);
   color: var(--accent);
-  box-shadow: inset 0 -3px 0 var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .appbar__quick {
@@ -235,7 +249,7 @@ button {
   align-items: center;
   min-height: var(--target);
   padding: 0 0.85rem;
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   cursor: pointer;
@@ -274,7 +288,7 @@ button {
   padding: 0.75rem;
   min-width: 15rem;
   background: var(--surface);
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
 }
@@ -340,7 +354,7 @@ button {
   font: inherit;
   font-weight: 600;
   text-decoration: none;
-  border: 2px solid var(--accent);
+  border: var(--frame) solid var(--accent);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -368,15 +382,16 @@ button {
 .toggle,
 .segmented button {
   background: var(--surface);
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   padding: 0.35rem 0.9rem;
 }
 
+/* Pressed: a soft fill with the accent for words and frame; the full accent stays for the main action. */
 .toggle[aria-pressed="true"],
 .segmented button[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--accent-soft);
+  color: var(--accent);
   border-color: var(--accent);
   font-weight: 600;
 }
@@ -385,7 +400,7 @@ button {
 .status {
   border-radius: var(--radius);
   padding: 1rem 1.25rem;
-  border: 2px solid currentColor;
+  border: var(--frame) solid currentColor;
 }
 
 .status--ok {
@@ -424,7 +439,7 @@ button {
   margin-top: 0.75rem;
   padding: 0.75rem 1rem;
   border-radius: var(--radius);
-  border: 2px solid var(--open-bg);
+  border: var(--frame) solid var(--open-bg);
   background: var(--surface);
   font-weight: 600;
 }
@@ -550,7 +565,7 @@ button {
   min-width: var(--target);
   padding: 0.25rem 0.7rem;
   background: var(--surface);
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   white-space: nowrap;
 }
 
@@ -611,7 +626,7 @@ button.device--shutter.is-down {
 
 .list__room {
   background: var(--surface);
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   padding: 0.75rem 1rem;
   margin-bottom: 0.75rem;
@@ -641,7 +656,7 @@ button.device--shutter.is-down {
   padding: 0.4rem 0.75rem;
   border-radius: var(--radius);
   font-size: 1rem;
-  border: 2px solid transparent;
+  border: var(--frame) solid transparent;
   background: transparent;
   text-align: left;
 }
@@ -694,7 +709,7 @@ button.device--list {
     min-height: 60dvh;
     cursor: col-resize;
     touch-action: none;
-    background: linear-gradient(var(--border), var(--border)) center / 2px 100% no-repeat;
+    background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
     border-radius: var(--radius);
   }
 
@@ -702,7 +717,7 @@ button.device--list {
     width: 0.6rem;
     height: 3rem;
     background: var(--surface);
-    border: 2px solid var(--border);
+    border: var(--frame) solid var(--border);
     border-radius: 0.3rem;
   }
 
@@ -757,7 +772,7 @@ button.device--list {
 }
 
 .choice-list__box {
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -820,7 +835,7 @@ button.device--list {
 .update-notice__box {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem;
-  border: 2px solid var(--text);
+  border: var(--frame) solid var(--text);
   border-radius: var(--radius);
 }
 
@@ -873,7 +888,7 @@ input[type="file"]::file-selector-button {
   font: inherit;
   color: var(--text);
   background: var(--surface);
-  border: 2px solid var(--border);
+  border: var(--frame) solid var(--border);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -930,4 +945,11 @@ input[type="file"]:disabled::file-selector-button {
     width: min(calc(100% - 2rem), max(20rem, (100dvh - 9rem) * var(--aspect, 1)));
     margin-top: 0.75rem;
   }
+}
+
+/* High contrast keeps the full fill for pressed buttons, the clearest sign. */
+:root.high-contrast .toggle[aria-pressed="true"],
+:root.high-contrast .segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
 }
