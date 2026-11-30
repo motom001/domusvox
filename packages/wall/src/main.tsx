@@ -1,11 +1,13 @@
+import { parseHouse, type DeviceStates, type House } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
 import { render } from "preact";
-import { App } from "./App.tsx";
+import { App, type Home } from "./App.tsx";
 import { initialView, loadSettings } from "./settings.ts";
+import { loadSetup } from "./setup/state.ts";
 import "./styles.css";
 import { isInstalledApp, keepScreenOn } from "./wall-tablet.ts";
 
-// Release 0.1 starts with the demo house. Real homes connect through an
+// The demo house, always there to look around. Real homes connect through an
 // integration package (Homey first, then Home Assistant; decision D43) in a later step.
 const house = createDemoHouse();
 const integration = new DemoIntegration(house);
@@ -18,16 +20,35 @@ if (new URLSearchParams(window.location.search).get("demo") !== "still") {
 
 if (isInstalledApp()) keepScreenOn();
 
+// The person's own house from the setup assistant, if they went through it. It
+// stays in this browser. Devices come with an integration later (Homey first).
+let mine: House | undefined;
+try {
+  const stored = loadSetup().house;
+  mine = stored ? parseHouse(stored) : undefined;
+} catch {
+  mine = undefined;
+}
+const none: DeviceStates = new Map();
+const homes: Home[] = [
+  ...(mine
+    ? [
+        {
+          id: "mine" as const,
+          house: mine,
+          integration: {
+            id: "none",
+            states: () => none,
+            subscribe: () => () => undefined,
+            execute: () => Promise.reject(new Error("No smart home connected yet.")),
+          },
+        },
+      ]
+    : []),
+  { id: "demo", house, integration },
+];
+
 const root = document.getElementById("app");
 if (root) {
-  render(
-    <App
-      house={house}
-      integration={integration}
-      initialSettings={loadSettings()}
-      initialView={initialView()}
-      demo
-    />,
-    root,
-  );
+  render(<App homes={homes} initialSettings={loadSettings()} initialView={initialView()} />, root);
 }

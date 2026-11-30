@@ -23,19 +23,53 @@ function floorsInReadingOrder(house: House): Floor[] {
   return [...house.building.floors].sort((a, b) => rank(a) - rank(b));
 }
 
-export interface AppProps {
+/** A house the view can show: the person's own from the setup assistant, or the demo house. */
+export interface Home {
+  readonly id: "mine" | "demo";
   readonly house: House;
   readonly integration: Integration;
-  readonly initialSettings: Settings;
-  readonly initialView: View;
-  readonly demo?: boolean;
 }
 
-export function App({ house, integration, initialSettings, initialView, demo }: AppProps) {
+const HOME_KEY = "domusvox.home";
+
+function savedHome(): string | undefined {
+  try {
+    return localStorage.getItem(HOME_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export interface AppProps {
+  /** The houses to choose from; the first is shown unless the person chose another. */
+  readonly homes: readonly Home[];
+  readonly initialSettings: Settings;
+  readonly initialView: View;
+}
+
+export function App({ homes, initialSettings, initialView }: AppProps) {
+  const [homeId, setHomeId] = useState(() => {
+    const saved = savedHome();
+    return homes.find((h) => h.id === saved)?.id ?? homes[0]?.id ?? "demo";
+  });
+  const home = homes.find((h) => h.id === homeId) ?? homes[0];
+  if (!home) throw new Error("No house to show.");
+  const { house, integration } = home;
+  const demo = home.id === "demo";
   const [settings, setSettings] = useState(initialSettings);
   const [view, setView] = useState<View>(initialView);
   const readingOrder = useMemo(() => floorsInReadingOrder(house), [house]);
   const [floorId, setFloorId] = useState(readingOrder[0]?.id ?? "");
+  const chooseHome = (id: Home["id"]) => {
+    setHomeId(id);
+    setFloorId(floorsInReadingOrder(homes.find((h) => h.id === id)?.house ?? house)[0]?.id ?? "");
+    setError(null);
+    try {
+      localStorage.setItem(HOME_KEY, id);
+    } catch {
+      // Not kept; the choice holds for this visit.
+    }
+  };
   const [error, setError] = useState<string | null>(null);
   const states = useStates(integration);
 
@@ -123,6 +157,22 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
         </div>
 
         <div class="controls">
+          {homes.length > 1 && (
+            <div class="segmented" role="group" aria-label={t("home.label")}>
+              {homes.map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  aria-pressed={h.id === home.id}
+                  onClick={() => {
+                    chooseHome(h.id);
+                  }}
+                >
+                  {t(h.id === "demo" ? "home.demo" : "home.mine")}
+                </button>
+              ))}
+            </div>
+          )}
           <div class="segmented" role="group" aria-label={t("view.label")}>
             <button
               type="button"

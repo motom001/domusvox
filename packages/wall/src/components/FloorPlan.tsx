@@ -1,7 +1,7 @@
 import {
   devicePosition,
   devicesInRoom,
-  floorExtent,
+  boundingRect,
   localize,
   openingsOnFloor,
   roomsOnFloor,
@@ -35,7 +35,17 @@ export function FloorPlan(props: {
   onCommand: (device: Device, command: Command) => void;
 }) {
   const { house, floor, states, language, t, onCommand } = props;
-  const extent = floorExtent(house, floor.id);
+  // The rooms may sit anywhere on the plan (e.g. fitted into the house outline): show their box.
+  const rooms = roomsOnFloor(house, floor.id);
+  const extent =
+    rooms.length > 0
+      ? boundingRect(
+          rooms.flatMap((r) => [
+            { x: r.area.x, y: r.area.y },
+            { x: r.area.x + r.area.width, y: r.area.y + r.area.depth },
+          ]),
+        )
+      : { x: 0, y: 0, width: 1, depth: 1 };
   const floorName = localize(floor.name, language);
   const isLit = (roomId: string) =>
     devicesInRoom(house, roomId).some((d) => {
@@ -57,7 +67,7 @@ export function FloorPlan(props: {
             picture: the rooms below carry names and devices, the list view has it all. */}
         <svg
           class="plan__shapes"
-          viewBox={`0 0 ${extent.width} ${extent.depth}`}
+          viewBox={`${extent.x} ${extent.y} ${extent.width} ${extent.depth}`}
           preserveAspectRatio="none"
           aria-hidden="true"
         >
@@ -101,8 +111,8 @@ export function FloorPlan(props: {
               aria-label={roomName}
               class={`room${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}`}
               style={{
-                left: percent(room.area.x, extent.width),
-                top: percent(room.area.y, extent.depth),
+                left: percent(room.area.x - extent.x, extent.width),
+                top: percent(room.area.y - extent.y, extent.depth),
                 width: percent(room.area.width, extent.width),
                 height: percent(room.area.depth, extent.depth),
               }}
