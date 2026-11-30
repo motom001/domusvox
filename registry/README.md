@@ -25,6 +25,7 @@ Rules for every package:
    cd registry/npm/domusvox && npm publish --access public
    cd ../core && npm publish --access public
    ```
+   Without a terminal, the first publish can run through the workflow instead: create a granular access token on npmjs.com (read and write, all packages, bypass 2FA, shortest expiry), store it as secret `NPM_TOKEN` in the GitHub environment `npm`, run the workflow with target `npm`, then delete the secret and revoke the token.
 3. **npm Trusted Publisher:** for both packages, open *Settings → Trusted Publisher* on npmjs.com and choose GitHub Actions with owner `motom001`, repository `domusvox`, workflow `publish.yml`, environment `npm`. Then set *Publishing access* to "Require two-factor authentication and disallow tokens".
 4. **PyPI pending publisher:** on pypi.org, sign in, enable two-factor authentication, open *Your account → Publishing → Add a new pending publisher* (GitHub): project `domusvox`, owner `motom001`, repository `domusvox`, workflow `publish.yml`, environment `pypi`.
 5. **GitHub environments:** in the repository settings create the environments `npm` and `pypi` (optionally with yourself as required reviewer).
