@@ -42,7 +42,7 @@ Welche Funktionen braucht es, damit die Anwendungsfälle aus [Personas und Anwen
 | F20 | Sprachausgabe des Status, lokal auf dem Tablet | Z3 | Kern | 0.2 |
 | F21 | Gerätesteckbrief: Gerät antippen, Zustand, Verlauf und Dokumente sehen | R4, G3 | Kern; Dokumente über F14 | 0.2 |
 | F22 | Kiosk-Modus: Vollbild, Bildschirm aus bei Abwesenheit | B4 | Kern | 0.2 |
-| F23 | 3D-Ansicht | B6 | Paket | später |
+| F23 | 3D-Ansicht | B6 | Paket | frühe Vorschauseite 0.4, volle Ansicht später |
 | F24 | Mehrsprachigkeit: Englisch und Deutsch vollständig, weitere Sprachen aus der Community | alle | Kern | 0.1 |
 
 ## Betrieb

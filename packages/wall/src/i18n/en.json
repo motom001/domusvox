@@ -166,5 +166,41 @@
   "compass.NW": "north-west",
   "setup.northShort": "N",
   "app.setup": "Set up your own home",
-  "setup.sourceFailedDetail": "(Details: {detail})"
+  "setup.sourceFailedDetail": "(Details: {detail})",
+  "house3d.title": "3D preview",
+  "house3d.early": "early",
+  "house3d.intro": "An early look at the house in 3D: floors and rooms as simple blocks, lights that are on in yellow. Roof, furniture and real wall heights follow later.",
+  "house3d.houseLabel": "House",
+  "house3d.demoHouse": "Demo house",
+  "house3d.myHome": "My home",
+  "house3d.floorLabel": "Floors",
+  "house3d.allFloors": "All floors",
+  "house3d.viewRole": "3D view",
+  "house3d.viewLabel": "{house} in 3D",
+  "house3d.keys": "Drag to turn, pinch to zoom. With the keyboard: arrow keys turn and tilt, plus and minus zoom, Home resets the view. Everything in the picture is also described below.",
+  "house3d.moveLabel": "Move the view",
+  "house3d.turnLeft": "Turn left",
+  "house3d.turnRight": "Turn right",
+  "house3d.fromAbove": "More from above",
+  "house3d.fromSide": "More from the side",
+  "house3d.closer": "Closer",
+  "house3d.further": "Further away",
+  "house3d.reset": "Reset view",
+  "house3d.noWebgl": "This browser cannot show 3D graphics (WebGL). The description below contains the same information.",
+  "house3d.textHeading": "What the view shows",
+  "house3d.summary": "{house}: {floors}, {rooms}.",
+  "house3d.shell": "The outer walls come from the building outline in public map data.",
+  "house3d.noRooms": "No rooms yet. Rooms come from a room scan.",
+  "house3d.room": "{room}, {area} m²",
+  "house3d.lightOn": "(light on)",
+  "house3d.limits": "Not shown yet: roof shape, stairs, furniture, doors and windows without a scan. Rooms and the building outline are not yet aligned with each other.",
+  "app.preview3d": "3D preview (early)",
+  "house3d.floors": {
+    "one": "{count} floor",
+    "other": "{count} floors"
+  },
+  "house3d.rooms": {
+    "one": "{count} room",
+    "other": "{count} rooms"
+  }
 }
