@@ -153,6 +153,8 @@
   "setup.plotDefaultName": "Gebäude {n}",
   "setup.plotName": "Name von Gebäude {n}",
   "setup.plotNameMissing": "Bitte gib jedem angehakten Gebäude einen Namen.",
+  "setup.noneChosen": "Noch nichts gewählt",
+  "setup.plotNone": "Keine weiteren Gebäude",
   "setup.step.area": "Dein eigener Bereich",
   "setup.areaQuestion": "Welcher Teil des Hauses ist dein Zuhause?",
   "setup.areaHouse": "Das ganze Haus",

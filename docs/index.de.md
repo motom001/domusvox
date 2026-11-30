@@ -20,6 +20,7 @@ DomusVox ist ein quelloffener digitaler Zwilling des Zuhauses, angezeigt auf ein
 | [7 Leitlinien](concept/07-guidelines.md) | Usability, Barrierefreiheit, Datenschutz und Sicherheit, Sprache |
 | [8 Betriebsmodell und Roadmap](concept/08-operations-roadmap.md) | Rollen, GitHub-Abläufe, Dokumentation, Roadmap |
 | [9 Entscheidungslog](concept/09-decision-log.md) | alle Festlegungen mit Begründung |
+| [10 Bedienelemente](concept/10-interaction.md) | die Bedienelemente aller Oberflächen und wie sie sich verhalten |
 
 ## Datenschutz zuerst
 

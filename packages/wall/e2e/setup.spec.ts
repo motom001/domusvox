@@ -39,9 +39,22 @@ test.describe("Setup assistant", () => {
 
     await page.getByRole("button", { name: "Try with an example address" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeFocused();
+    // The choice is a list that folds away and shows what is chosen.
+    const houseList = page.locator("summary", { hasText: "Is this your house?" });
+    await expect(houseList).toContainText("1. House number 1 · at the address");
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await houseList.click();
     const mine = page.getByRole("radio", { name: /House number 1 · at the address/ });
     await expect(mine).toBeChecked();
     await expect(page.getByRole("radio")).toHaveCount(3);
+    // Choosing folds the list away again, like a drop-down list.
+    await page.getByRole("radio").nth(1).check();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(houseList).toContainText(/^.*2\. /);
+    await houseList.click();
+    await mine.check();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(houseList).toContainText("1. House number 1 · at the address");
     await expect(page.getByRole("img", { name: /Map of the buildings/ })).toBeVisible();
     await expect(page.getByLabel("Floors above ground")).toHaveValue("4");
     await expect(
@@ -60,11 +73,17 @@ test.describe("Setup assistant", () => {
     await expectNoA11yViolations(page);
 
     // A second building on the same plot (#77), named by the person.
+    const plotList = page.locator("summary", {
+      hasText: "Do other buildings belong to your plot?",
+    });
+    await expect(plotList).toContainText("No other buildings");
+    await plotList.click();
     await page
       .getByRole("group", { name: "Do other buildings belong to your plot?" })
       .getByRole("checkbox")
       .first()
       .check();
+    await expect(plotList).toContainText(/Building \d/);
     const plotName = page.getByRole("textbox", { name: /^Name of building \d$/ });
     await plotName.fill(" ");
     await expect(page.getByText("Please give every ticked building a name.")).toBeVisible();
@@ -256,7 +275,9 @@ test.describe("Setup assistant", () => {
       page.getByText("GeoSN war nicht erreichbar; die übrigen Daten werden verwendet."),
     ).toBeVisible();
     await expect(page.getByText("(Details: unavailable, sachsen: HTTP 503)")).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Hausnummer 1 · an der Adresse/ })).toBeChecked();
+    await expect(page.locator("summary", { hasText: "Ist das dein Haus?" })).toContainText(
+      "1. Hausnummer 1 · an der Adresse",
+    );
     expect(asked.sort()).toEqual(["geosn", "nominatim", "overpass"]);
 
     // Continue later: the step survives a reload.

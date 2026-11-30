@@ -70,6 +70,50 @@ describe("sides of the house", () => {
   });
 });
 
+describe("sides of a house that stands at an angle", () => {
+  // 16 x 9 m, its front stepped twice by 0.8 m, turned by 35 degrees: like a
+  // real outline from survey data, with ten walls but four sides.
+  const plan = [
+    { x: 0, y: 0 },
+    { x: 5, y: 0 },
+    { x: 5, y: -0.8 },
+    { x: 11, y: -0.8 },
+    { x: 11, y: 0 },
+    { x: 16, y: 0 },
+    { x: 16, y: 9 },
+    { x: 8, y: 9 },
+    { x: 8, y: 9.1 }, // a tiny jog of 10 cm
+    { x: 0, y: 9.1 },
+  ];
+  const turn = (35 * Math.PI) / 180;
+  const outline = plan.map((p) => ({
+    x: p.x * Math.cos(turn) - p.y * Math.sin(turn),
+    y: p.x * Math.sin(turn) + p.y * Math.cos(turn),
+  }));
+
+  it("keeps steps in a wall as part of its side", () => {
+    const sides = describeFacades(outline);
+    expect(sides).toHaveLength(4);
+    expect(sides.map((s) => s.length)).toEqual([16, 9, 16, 9.1]);
+    expect(sides.map((s) => s.edges ?? 1)).toEqual([5, 1, 3, 1]);
+    expect(siteProblems({ outline, sources: [], facades: sides })).toEqual([]);
+  });
+
+  it("names the sides by the direction they really face", () => {
+    // Turned by 35 degrees clockwise on the plan: the front now faces north-east.
+    expect(describeFacades(outline).map((s) => s.facing)).toEqual(["NE", "SE", "SW", "NW"]);
+  });
+
+  it("finds the street in front of a stepped side", () => {
+    const road = [
+      { x: -20, y: -20 },
+      { x: 40, y: 22 },
+    ];
+    const sides = describeFacades(outline, { roads: [road] });
+    expect(sides.filter((s) => s.kind === "street").map((s) => s.facing)).toEqual(["NE"]);
+  });
+});
+
 describe("windows and doors on a side", () => {
   it("spreads counted openings evenly", () => {
     expect(spreadOpenings(8, 4, "window", 1).map((o) => o.position)).toEqual([1, 3, 5, 7]);

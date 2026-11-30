@@ -65,6 +65,7 @@ plugins:
             7 Guidelines: 7 Leitlinien
             8 Operations and roadmap: 8 Betriebsmodell und Roadmap
             9 Decision log: 9 Entscheidungslog
+            10 Interaction elements: 10 Bedienelemente
 
 nav:
   - Home: index.md
@@ -83,6 +84,7 @@ nav:
       - 7 Guidelines: concept/07-guidelines.md
       - 8 Operations and roadmap: concept/08-operations-roadmap.md
       - 9 Decision log: concept/09-decision-log.md
+      - 10 Interaction elements: concept/10-interaction.md
 
 markdown_extensions:
   - admonition

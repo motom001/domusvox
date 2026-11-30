@@ -153,6 +153,8 @@
   "setup.plotDefaultName": "Building {n}",
   "setup.plotName": "Name of building {n}",
   "setup.plotNameMissing": "Please give every ticked building a name.",
+  "setup.noneChosen": "Nothing chosen yet",
+  "setup.plotNone": "No other buildings",
   "setup.step.area": "Your own area",
   "setup.areaQuestion": "Which part of the house is your home?",
   "setup.areaHouse": "The whole house",
