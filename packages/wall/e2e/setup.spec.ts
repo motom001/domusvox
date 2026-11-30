@@ -347,6 +347,55 @@ test.describe("Setup assistant", () => {
     await expect(form.getByRole("button", { name: "Working …" })).toBeDisabled();
   });
 
+  test("lets tinkerers switch sources off and use their own Overpass server (#91)", async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    await page.route("https://overpass.example/**", (route) => {
+      asked.push("own");
+      return route.fulfill({
+        contentType: "application/json",
+        body: route.request().postData()?.includes("out%20count")
+          ? JSON.stringify({ elements: [] })
+          : fixture("overpass-town-hall.json"),
+      });
+    });
+    await page.route("https://overpass-api.de/**", (route) => {
+      asked.push("public");
+      return route.abort();
+    });
+    await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("nominatim-town-hall.json") }),
+    );
+    await page.route("https://geodienste.sachsen.de/**", (route) => {
+      asked.push("geosn");
+      return route.abort();
+    });
+
+    await page.goto("./setup.html");
+    await page.getByText("Advanced: data sources").click();
+    await page.getByRole("checkbox", { name: /^Saxony \(GeoSN\)/ }).uncheck();
+    await page.getByLabel("Own Overpass server (optional)").fill("not a server");
+    await page.getByRole("button", { name: "Check and use" }).click();
+    await expect(page.getByText(/starting with https:\/\/ or http:\/\//)).toBeVisible();
+    await page
+      .getByLabel("Own Overpass server (optional)")
+      .fill("https://overpass.example/api/interpreter");
+    await page.getByRole("button", { name: "Check and use" }).click();
+    await expect(page.getByText("The server answers and is used from now on.")).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
+    expect(asked).toEqual(["own", "own"]);
+
+    // The choice stays in this browser and can be reset.
+    const stored = await page.evaluate(() => localStorage.getItem("domusvox.sources") ?? "");
+    expect(stored).toContain("overpass.example");
+    expect(stored).toContain("sachsen");
+  });
+
   test("says plainly when the map service is busy", async ({ page }) => {
     await page.route("https://nominatim.openstreetmap.org/**", (route) =>
       route.fulfill({ status: 429, body: "" }),

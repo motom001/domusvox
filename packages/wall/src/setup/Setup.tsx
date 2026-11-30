@@ -18,8 +18,7 @@ import {
   type Surroundings,
 } from "@domusvox/core";
 import { EXAMPLE_ADDRESS, exampleFetch } from "@domusvox/osm/example";
-import { createOsmSource } from "@domusvox/osm";
-import { createSachsenSource } from "@domusvox/sachsen";
+import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   createTranslator,
@@ -30,7 +29,15 @@ import {
   type Translate,
 } from "../i18n/index.ts";
 import { ChoiceList } from "../components/ChoiceList.tsx";
+import { AdvancedSources } from "./AdvancedSources.tsx";
 import { BuildingMap } from "./BuildingMap.tsx";
+import {
+  DEFAULT_SOURCES,
+  buildSources,
+  loadSourceSettings,
+  saveSourceSettings,
+  type SourceSettings,
+} from "./sources.ts";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import { RoomsStep } from "./RoomsStep.tsx";
 import { ScratchStep } from "./ScratchStep.tsx";
@@ -47,8 +54,8 @@ import {
   type SetupState,
 } from "./state.ts";
 
-/** Every data source package the assistant knows. Each one says which regions it covers (D45). */
-const SOURCES: readonly SiteSource[] = [createOsmSource(), createSachsenSource()];
+/** Every data source package the assistant knows, for names. Each says which regions it covers (D45). */
+const SOURCES: readonly SiteSource[] = buildSources(DEFAULT_SOURCES);
 
 const STEP_TITLE: Record<SetupState["step"], MessageKey> = {
   address: "setup.step.address",
@@ -76,6 +83,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
   const [state, setState] = useState<SetupState>(loadSetup);
+  const [sourceSettings, setSourceSettings] = useState<SourceSettings>(loadSourceSettings);
+  const sources = useMemo(() => buildSources(sourceSettings), [sourceSettings]);
+  /** The sources asked for buildings; the address search always uses OpenStreetMap. */
+  const active = sources.filter((s) => !sourceSettings.off.includes(s.id));
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<MessageKey | undefined>();
   const [problem, setProblem] = useState<MessageKey | undefined>();
@@ -153,7 +164,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     try {
       const lookup = await lookupBuildings(
         match,
-        SOURCES,
+        active,
         { language, ...(example ? { fetch: exampleFetch } : {}) },
         (partial) => {
           if (partial.used.length === 0) return;
@@ -172,7 +183,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   /** Uses the device's position instead of a typed address (only when the person asks). */
   function locate() {
     const geolocation = (navigator as Partial<Navigator>).geolocation;
-    const osm = SOURCES.find((source) => source.reverse !== undefined);
+    const osm = sources.find((source) => source.reverse !== undefined);
     if (!geolocation || !osm?.reverse) {
       setProblem("setup.locateUnsupported");
       return;
@@ -207,7 +218,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   }
 
   async function search(text: string, example: boolean) {
-    const osm = SOURCES.find((s) => s.searchAddress !== undefined);
+    const osm = sources.find((s) => s.searchAddress !== undefined);
     if (!osm?.searchAddress) return;
     setProblem(undefined);
     setMatches([]);
@@ -294,7 +305,19 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 levels: state.levels ?? 2,
               });
             }}
-            sends={SOURCES.map((s) => localize(s.sends, language))}
+            sends={active.map((s) => localize(s.sends, language))}
+            advanced={
+              <AdvancedSources
+                t={t}
+                language={language}
+                sources={sources}
+                settings={sourceSettings}
+                onChange={(settings) => {
+                  setSourceSettings(settings);
+                  saveSourceSettings(settings);
+                }}
+              />
+            }
           />
         )}
 
@@ -467,6 +490,7 @@ function AddressStep({
   onChoose,
   onScratch,
   sends,
+  advanced,
 }: {
   t: Translate;
   query: string;
@@ -481,6 +505,8 @@ function AddressStep({
   onChoose: (match: AddressMatch) => void;
   onScratch: () => void;
   sends: readonly string[];
+  /** The "Advanced" section with the data sources (#91). */
+  advanced: ComponentChildren;
 }) {
   const [picked, setPicked] = useState(0);
   return (
@@ -581,6 +607,8 @@ function AddressStep({
           {t("setup.scratchStart")}
         </button>
       </section>
+
+      {advanced}
     </>
   );
 }
