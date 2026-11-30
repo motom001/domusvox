@@ -21,7 +21,7 @@ export interface OsmOptions {
   readonly nominatimUrl?: string;
   /**
    * Overpass servers, tried in order until one answers. Defaults to the public
-   * overpass-api.de, then the public instance of private.coffee.
+   * overpass-api.de, then the public instances of private.coffee and kumi.systems.
    */
   readonly overpassUrl?: string | readonly string[];
   /**
@@ -33,13 +33,36 @@ export interface OsmOptions {
   readonly radius?: number;
   /** Minimum gap between requests to the same server in ms (default 1000). */
   readonly gapMs?: number;
+  /** How long to wait for one Overpass server before asking the next, in ms (default 25000). */
+  readonly timeoutMs?: number;
 }
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
 const OVERPASS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
 ];
+
+/** The host of a URL, for messages that say which server failed. */
+function hostOf(url: string): string {
+  const rest = url.includes("://") ? url.slice(url.indexOf("://") + 3) : url;
+  const ends = ["/", "?", "#"].map((c) => rest.indexOf(c)).filter((i) => i >= 0);
+  return ends.length === 0 ? rest : rest.slice(0, Math.min(...ends));
+}
+
+/** Rejects with a network error if the promise takes longer than `ms`. */
+function within<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new SiteSourceError("network", "osm", `no answer within ${String(ms)} ms`));
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    clearTimeout(timer);
+  });
+}
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json =>
@@ -192,7 +215,9 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
     ...(config.gapMs !== undefined ? { gapMs: config.gapMs } : {}),
   });
 
-  let last: { key: string; data: unknown } | undefined;
+  // The answer for the last position, also while it is still on its way: buildings
+  // and roads are asked for at the same time and share one request.
+  let last: { key: string; data: Promise<unknown> } | undefined;
 
   return {
     id: "osm",
@@ -233,34 +258,55 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
   };
 
   /** One Overpass request for buildings and roads; the answer is kept for the same position. */
-  async function surroundings(location: GeoPoint, options: SourceOptions): Promise<unknown> {
+  function surroundings(location: GeoPoint, options: SourceOptions): Promise<unknown> {
     const key = `${location.lat.toFixed(6)},${location.lon.toFixed(6)}`;
-    if (last?.key === key) return last.data;
+    if (last?.key !== key) {
+      const data = ask(location, options);
+      last = { key, data };
+      // A failed answer is not kept, so the next try asks again.
+      data.catch(() => {
+        if (last?.data === data) last = undefined;
+      });
+    }
+    return last.data;
+  }
+
+  async function ask(location: GeoPoint, options: SourceOptions): Promise<unknown> {
     const body = new URLSearchParams({
       data: overpassQuery(location, config.radius ?? 60),
     }).toString();
-    // Public Overpass servers are often busy; the next one is asked if one does not answer.
-    let lastError: unknown = new SiteSourceError("unavailable", "osm", "no Overpass server");
+    // Public Overpass servers are often busy or refuse some networks; the next one
+    // is asked if one does not answer. Every server's error is kept for support.
+    const errors: string[] = [];
+    let code: SiteSourceError["code"] = "unavailable";
     for (const url of overpass) {
+      const host = hostOf(url);
       try {
-        const data = await requestJson(
-          "osm",
-          url,
-          {
-            method: "POST",
-            headers: headers({ "Content-Type": "application/x-www-form-urlencoded" }),
-            body,
-          },
-          polite(options),
+        const data = await within(
+          requestJson(
+            "osm",
+            url,
+            {
+              method: "POST",
+              headers: headers({ "Content-Type": "application/x-www-form-urlencoded" }),
+              body,
+            },
+            polite(options),
+          ),
+          config.timeoutMs ?? 25_000,
         );
         parseOverpass(data); // checks the shape before it is kept
-        last = { key, data };
         return data;
       } catch (error) {
         if (!(error instanceof SiteSourceError)) throw error;
-        lastError = error;
+        const prefix = "osm: ";
+        const message = error.message.startsWith(prefix)
+          ? error.message.slice(prefix.length)
+          : error.message;
+        errors.push(`${host}: ${message}`);
+        code = error.code;
       }
     }
-    throw lastError;
+    throw new SiteSourceError(code, "osm", errors.join("; ") || "no Overpass server");
   }
 }

@@ -143,6 +143,53 @@ describe("OpenStreetMap source", () => {
     ]);
   });
 
+  it("asks once for buildings and roads together, and says which servers failed", async () => {
+    let calls = 0;
+    const fetch: FetchLike = (url) => {
+      calls++;
+      if (url.includes("first")) return Promise.reject(new TypeError("Load failed"));
+      return new Promise(() => undefined); // never answers
+    };
+    const osm = createOsmSource({
+      gapMs: 0,
+      timeoutMs: 20,
+      overpassUrl: [
+        "https://first.example/api/interpreter",
+        "https://second.example/api/interpreter",
+      ],
+    });
+    const at = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
+    const results = await Promise.allSettled([
+      osm.buildings?.(at, { fetch }),
+      osm.roads?.(at, { fetch }),
+    ]);
+    expect(calls).toBe(2);
+    const [first] = results;
+    expect(first.status).toBe("rejected");
+    const reason = (first as PromiseRejectedResult).reason as Error;
+    expect(reason.message).toBe(
+      "osm: first.example: TypeError: Load failed; second.example: no answer within 20 ms",
+    );
+  });
+
+  it("asks again after a failure", async () => {
+    let fail = true;
+    const fetch: FetchLike = () => {
+      if (fail) return Promise.reject(new TypeError("Load failed"));
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(overpass),
+        text: () => Promise.resolve(""),
+      });
+    };
+    const osm = createOsmSource({ gapMs: 0, overpassUrl: "https://only.example/api/interpreter" });
+    const at = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
+    await expect(osm.buildings?.(at, { fetch })).rejects.toMatchObject({ code: "network" });
+    fail = false;
+    expect(await osm.buildings?.(at, { fetch })).toHaveLength(3);
+  });
+
   it("says when the service is busy", async () => {
     const { fetch } = fakeFetch({}, 429);
     await expect(
