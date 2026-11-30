@@ -1,4 +1,11 @@
-import { DEVICE_KINDS, FLOOR_KINDS, HOUSE_SCHEMA, OPENING_KINDS, type House } from "./model.ts";
+import {
+  DEVICE_KINDS,
+  FLOOR_KINDS,
+  HOUSE_SCHEMA,
+  OPENING_KINDS,
+  ROOM_USES,
+  type House,
+} from "./model.ts";
 import { extentProblems } from "./extent.ts";
 import { siteProblems } from "./site.ts";
 
@@ -121,6 +128,9 @@ export function parseHouse(input: unknown): House {
     ) {
       problem(`${path}.area needs x, y >= 0 and width, depth > 0 in metres`);
     }
+    if (room.use !== undefined && !(ROOM_USES as readonly unknown[]).includes(room.use)) {
+      problem(`${path}.use must be one of ${ROOM_USES.join(", ")}`);
+    }
     const outline = room.outline;
     if (
       outline !== undefined &&
@@ -172,6 +182,26 @@ export function parseHouse(input: unknown): House {
         (typeof opening.wallId !== "string" || !wallIds.has(opening.wallId))
       ) {
         problem(`${path}.wallId must name an existing wall`);
+      }
+    });
+  }
+
+  if (apartment.furniture !== undefined) {
+    list(apartment, "furniture", "apartment.furniture").forEach((item, i) => {
+      const path = `apartment.furniture[${i}]`;
+      checkId(item, path);
+      if (typeof item.roomId !== "string" || !roomIds.has(item.roomId)) {
+        problem(`${path}.roomId must name an existing room`);
+      }
+      if (typeof item.category !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(item.category)) {
+        problem(`${path}.category must be a word in lower camel case, e.g. "sofa"`);
+      }
+      const footprint = item.footprint;
+      if (!Array.isArray(footprint) || footprint.length < 3 || !footprint.every(isPoint)) {
+        problem(`${path}.footprint needs at least three points with x and y in metres`);
+      }
+      if (!isFiniteNumber(item.height) || item.height <= 0) {
+        problem(`${path}.height must be a number > 0 in metres`);
       }
     });
   }

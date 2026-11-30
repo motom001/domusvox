@@ -6,6 +6,7 @@ import {
   addScan,
   addScannedRoom,
   fitScanToRoom,
+  furnitureCategory,
   importRoomPlan,
   placeScanRoom,
   rescanRoom,
@@ -146,5 +147,45 @@ describe("addScan", () => {
     const twice = addScan(once, flat, { floorId: "upper-floor" });
     expect(twice.apartment.rooms.some((r) => r.id === "kitchen-2")).toBe(true);
     expect(() => parseHouse(JSON.parse(JSON.stringify(twice)))).not.toThrow();
+  });
+});
+
+describe("furniture and room use from the scan (#115)", () => {
+  it("takes the scanned furniture into the house as blocks", () => {
+    const house = addScannedRoom(createDemoHouse(), scan, {
+      floorId: "ground-floor",
+      roomId: "studio",
+      name: "Studio",
+    });
+    const blocks = (house.apartment.furniture ?? []).filter((f) => f.roomId === "studio");
+    expect(blocks).toHaveLength(scan.objects.length);
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const block of blocks) {
+      expect(block.roomId).toBe("studio");
+      expect(block.category).toMatch(/^[a-z][A-Za-z0-9]*$/);
+      expect(block.id.startsWith("studio-")).toBe(true);
+    }
+    expect(() => parseHouse(JSON.parse(JSON.stringify(house)))).not.toThrow();
+  });
+
+  it("replaces a room's furniture when it is scanned again", () => {
+    const once = addScannedRoom(createDemoHouse(), scan, {
+      floorId: "ground-floor",
+      roomId: "studio",
+      name: "Studio",
+    });
+    const { house } = rescanRoom(once, "studio", scan);
+    const before = (once.apartment.furniture ?? []).length;
+    expect(house.apartment.furniture).toHaveLength(before);
+    expect(house.apartment.furniture?.filter((f) => f.roomId === "studio")).toHaveLength(
+      scan.objects.length,
+    );
+  });
+
+  it("writes categories in lower camel case", () => {
+    expect(furnitureCategory("Sofa")).toBe("sofa");
+    expect(furnitureCategory("WasherDryer")).toBe("washerDryer");
+    expect(furnitureCategory("washer_dryer")).toBe("washerDryer");
+    expect(furnitureCategory("3D thing")).toBe("object3dThing");
   });
 });
