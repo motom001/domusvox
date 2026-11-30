@@ -22,7 +22,7 @@ Die Menünamen unten sind die von Samsung-Tablets; andere Hersteller nennen sie 
 | App im Vordergrund halten, damit niemand sie aus Versehen verlässt | Einstellungen → Sicherheit und Datenschutz → Weitere Sicherheitseinstellungen → **Fenster anheften**; dann die App-Übersicht öffnen und „Diese App anheften“ wählen |
 | Helligkeit passend zum Raum | Einstellungen → Anzeige → **Adaptive Helligkeit** |
 | Schonend laden, solange es an der Wand hängt | Einstellungen → Akku → **Akkuschutz** (lädt bis 80 bis 85 %) |
-| Größere Schrift oder hoher Kontrast | die Knöpfe oben im Flurblick, ohne Systemeinstellungen |
+| Größere Schrift oder hoher Kontrast | im Menü „Darstellung“ oben rechts, ohne Systemeinstellungen |
 
 !!! tip "Eigene Kiosk-Apps"
     Ein Kiosk-Browser wie *Fully Kiosk Browser* kann den Bildschirm außerdem einschalten, wenn jemand vorbeigeht (Bewegungserkennung mit der Kamera), und die Seite nach einem Stromausfall neu starten. DomusVox läuft darin ohne Änderungen.

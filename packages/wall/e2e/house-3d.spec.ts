@@ -68,6 +68,7 @@ test.describe("3D preview (F23)", () => {
       );
     });
     await page.reload();
+    await page.locator("summary", { hasText: "Display" }).click();
     await page.getByRole("button", { name: "Deutsch" }).click();
     await expect(page.getByRole("button", { name: "Mein Zuhause" })).toHaveAttribute(
       "aria-pressed",

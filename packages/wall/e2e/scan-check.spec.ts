@@ -51,6 +51,7 @@ test.describe("Scan check", () => {
 
   test("explains when a file is not a room scan, in German", async ({ page }) => {
     await page.goto("./scan-check.html");
+    await page.locator("summary", { hasText: "Display" }).click();
     await page.getByRole("button", { name: "Deutsch" }).click();
     await page
       .getByLabel("Raumscan (USDZ- oder glTF-Datei)")

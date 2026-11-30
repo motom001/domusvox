@@ -19,7 +19,7 @@ test.describe("Interaction elements", () => {
 
   test("every fold-out section shows an arrow that turns when it opens", async ({ page }) => {
     await page.goto("./setup.html");
-    const summaries = page.locator("details:not(.choice-list__box) > summary");
+    const summaries = page.locator("details:not(.choice-list__box, .menu) > summary");
     await expect(summaries.first()).toBeVisible();
     const count = await summaries.count();
     expect(count).toBeGreaterThan(1);
@@ -31,5 +31,45 @@ test.describe("Interaction elements", () => {
       expect(await arrowAngle(summary), await summary.innerText()).toBe(45);
       await summary.click();
     }
+  });
+});
+
+test.describe("Header bar (D49)", () => {
+  test.use({ locale: "en-GB" });
+
+  const pages = [
+    { path: "./?demo=still", area: "Home", view: "Floor plan" },
+    { path: "./house-3d.html?demo=still", area: "Home", view: "3D (early)" },
+    { path: "./setup.html", area: "Workbench", view: "Set up the home" },
+    { path: "./scan-check.html", area: "Workbench", view: "Check a room scan" },
+  ];
+
+  for (const { path, area, view } of pages) {
+    test(`marks where you are on ${path}, with links to go and the display options`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const areas = page.getByRole("navigation", { name: "Areas" });
+      await expect(areas.getByRole("link")).toHaveText(["Home", "Workbench"]);
+      await expect(areas.getByRole("link", { name: area })).toHaveAttribute("aria-current", "page");
+      const views = page.getByRole("navigation", { name: "Views" });
+      await expect(views.getByRole("link", { name: view })).toHaveAttribute("aria-current", "page");
+      await page.locator("summary", { hasText: "Display" }).click();
+      const contrast = page.getByRole("banner").getByRole("button", { name: "High contrast" });
+      await expect(contrast).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(contrast).toBeHidden();
+    });
+  }
+
+  test("goes from the Hallway View to the Workbench and back", async ({ page }) => {
+    await page.goto("./?demo=still");
+    const areas = page.getByRole("navigation", { name: "Areas" });
+    await areas.getByRole("link", { name: "Workbench" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Set up your home" })).toBeVisible();
+    await page.getByRole("link", { name: "Check a room scan" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Check a room scan" })).toBeVisible();
+    await areas.getByRole("link", { name: "Home" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
   });
 });

@@ -26,7 +26,7 @@ Do every step in German and in English (the language switch is at the top). Each
 | 6 | Hear the change in the status line | Within a few seconds the status line is announced again with the new light |
 | 7 | Lower the bedroom shutter | The shutter says its state and "Tap to lower"; "Going down" is read, later "Down" |
 | 8 | Floor plan | Every room is read as a group with its name; the devices inside give the same information as the list |
-| 9 | Larger text and high contrast | Both are buttons that say whether they are on |
+| 9 | Larger text and high contrast | In the "Display" menu at the top right; both are buttons that say whether they are on |
 | 10 | Switch Access | With Switch Access scanning, every button can be selected; nothing needs a swipe or a time limit |
 
 ## Record the result
