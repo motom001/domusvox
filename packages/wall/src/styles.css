@@ -13,6 +13,7 @@
   --room-lit: #fff3c4;
   --accent: #2f3fb8;
   --accent-text: #ffffff;
+  --accent-soft: #e6e9fb;
   --ok-bg: #dcf2e3;
   --ok-text: #0d4a22;
   --attention-bg: #fde7c8;
@@ -41,6 +42,7 @@
     --room-lit: #4a3f12;
     --accent: #9fb0ff;
     --accent-text: #10122a;
+    --accent-soft: #262a4a;
     --ok-bg: #123d22;
     --ok-text: #d5f5df;
     --attention-bg: #4a2c05;
@@ -64,6 +66,7 @@
   --room-lit: #3d3300;
   --accent: #ffff00;
   --accent-text: #000000;
+  --accent-soft: #000000;
   --ok-bg: #000000;
   --ok-text: #7dff9b;
   --attention-bg: #000000;
@@ -147,22 +150,167 @@ button {
   flex: none;
 }
 
-/* Header */
-.header {
+/* Header bar on every page (decision D49): name, Home · Workbench, display options. */
+.appbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 0;
+  gap: 0.5rem 1.25rem;
+  margin: 0 -1rem 1rem;
+  padding: 0.4rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
-.header h1 {
+.appbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.appbar__areas,
+.views ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* Area and view links: plain words, the current one on a soft fill; no frame, so they never look like buttons. */
+.appbar__areas a,
+.views a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.85rem;
+  border-radius: var(--radius);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.appbar__areas a:hover,
+.views a:hover {
+  text-decoration: underline;
+}
+
+.appbar__areas a[aria-current="page"],
+.views a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.appbar__quick {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.appbar__quick + .appbar__display {
+  margin-inline-start: 0;
+}
+
+.appbar__display {
+  margin-inline-start: auto;
+  position: relative;
+}
+
+/* On small screens the quick buttons stay in the Display menu only. */
+@media (max-width: 899px) {
+  .appbar__quick {
+    display: none;
+  }
+
+  .appbar__quick + .appbar__display {
+    margin-inline-start: auto;
+  }
+}
+
+/* A menu: a fold-out line with an arrow pointing down, its panel floats below. */
+.menu > summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.85rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  list-style: none;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu > summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.menu[open] > summary::after {
+  margin-top: 0.25rem;
+  transform: rotate(-135deg);
+}
+
+.menu__panel {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding: 0.75rem;
+  min-width: 15rem;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+}
+
+.views ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Phone: name and display options on the first line, the areas below. */
+@media (max-width: 599px) {
+  .appbar {
+    column-gap: 0.5rem;
+  }
+
+  .appbar__brand {
+    font-size: 1rem;
+  }
+
+  .appbar__areas {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+.main__title h1 {
   font-size: 1.5rem;
 }
 
-.header__house {
+.main__house {
   color: var(--muted);
+}
+
+.main > .views {
+  margin: 0.75rem 0;
 }
 
 .toolbar {
@@ -458,13 +606,27 @@ button.device--list {
     display: grid;
     grid-template-columns: minmax(16rem, 22rem) 1fr;
     grid-template-areas:
+      "title view"
+      "views view"
       "status view"
       "controls view"
       "alert view"
       ". view";
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto auto 1fr;
     column-gap: 1.5rem;
     align-items: start;
+  }
+
+  .main__title {
+    grid-area: title;
+  }
+
+  .main > .views {
+    grid-area: views;
+  }
+
+  .main > .views ul {
+    flex-direction: column;
   }
 
   .status {
@@ -608,7 +770,7 @@ button.device--list {
  * Fold-out sections (details/summary): an arrow before the line shows that it opens,
  * pointing right while closed and down while open. Choice lists have their own arrow.
  */
-details:not(.choice-list__box) > summary {
+details:not(.choice-list__box, .menu) > summary {
   display: flex;
   gap: 0.6rem;
   align-items: center;
@@ -618,11 +780,11 @@ details:not(.choice-list__box) > summary {
   list-style: none;
 }
 
-details:not(.choice-list__box) > summary::-webkit-details-marker {
+details:not(.choice-list__box, .menu) > summary::-webkit-details-marker {
   display: none;
 }
 
-details:not(.choice-list__box) > summary::before {
+details:not(.choice-list__box, .menu) > summary::before {
   content: "";
   flex: none;
   width: 0.5rem;
@@ -633,6 +795,6 @@ details:not(.choice-list__box) > summary::before {
   transform: rotate(-45deg);
 }
 
-details[open]:not(.choice-list__box) > summary::before {
+details[open]:not(.choice-list__box, .menu) > summary::before {
   transform: rotate(45deg);
 }

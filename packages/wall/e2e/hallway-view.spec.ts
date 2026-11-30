@@ -4,6 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 /** The demo house without its simulated day, so states only change when a test acts. */
 const STILL = "./?demo=still";
 
+/** Opens the Display menu in the header bar (language, larger text, high contrast). */
+async function openDisplay(page: Page, name = /Display|Darstellung/) {
+  await page.locator("summary", { hasText: name }).click();
+}
+
 /** WCAG 2.2 AA, the minimum from docs/concept/07-guidelines.md. */
 async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -52,7 +57,7 @@ test.describe("Hallway View in English", () => {
 
   test("works with the keyboard alone (Z2)", async ({ page }) => {
     await page.goto(STILL);
-    await page.getByRole("button", { name: "List" }).focus();
+    await page.getByRole("link", { name: "List" }).focus();
     await page.keyboard.press("Enter");
     const hallway = page.getByRole("region", { name: "Hallway" });
     const light = hallway.getByRole("button", { name: /Ceiling light/ });
@@ -64,16 +69,18 @@ test.describe("Hallway View in English", () => {
 
   test("offers every room as a list (Z1) and passes the accessibility check", async ({ page }) => {
     await page.goto(STILL);
-    await page.getByRole("button", { name: "List" }).click();
+    await page.getByRole("link", { name: "List" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Ground floor" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 3 })).toHaveCount(10);
     await expectNoA11yViolations(page);
   });
 
-  test("large text and high contrast are one tap away (R3)", async ({ page }) => {
+  test("large text and high contrast are one tap away on the wall (R3)", async ({ page }) => {
     await page.goto(STILL);
-    await page.getByRole("button", { name: "Larger text" }).click();
-    await page.getByRole("button", { name: "High contrast" }).click();
+    // Right in the header bar of the Hallway View, and also in the Display menu.
+    const bar = page.getByRole("banner");
+    await bar.getByRole("button", { name: "Larger text" }).first().click();
+    await bar.getByRole("button", { name: "High contrast" }).first().click();
     await expect(page.locator("html")).toHaveClass(/large-text/);
     await expect(page.locator("html")).toHaveClass(/high-contrast/);
     await expectNoA11yViolations(page);
@@ -112,6 +119,7 @@ test.describe("Hallway View in German", () => {
     await page.goto("./setup.html");
     await expect(page.getByRole("heading", { level: 1, name: "Zuhause einrichten" })).toBeVisible();
     // A language picked by hand wins, also on the other pages.
+    await openDisplay(page);
     await page.getByRole("button", { name: "English" }).click();
     await page.goto(STILL);
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
@@ -119,6 +127,7 @@ test.describe("Hallway View in German", () => {
 
   test("switches to English and remembers it", async ({ page }) => {
     await page.goto(STILL);
+    await openDisplay(page);
     await page.getByRole("button", { name: "English" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
     // The setting is saved in the same step that sets the page language; wait for it.
@@ -166,7 +175,7 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
 
   test("reaches every control with Tab, in reading order, with visible focus", async ({ page }) => {
     await page.goto(STILL);
-    const controls = await page.locator("button:visible, a:visible").count();
+    const controls = await page.locator("button:visible, a:visible, summary:visible").count();
     const reached = new Set<string>();
     let previousTop = -1;
     let backwards = 0;
@@ -195,7 +204,7 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
 
   test("operates a shutter with the keyboard alone", async ({ page }) => {
     await page.goto(STILL);
-    await page.getByRole("button", { name: "List" }).click();
+    await page.getByRole("link", { name: "List" }).click();
     const shutter = page
       .getByRole("region", { name: "Children's room" })
       .getByRole("button", { name: /Shutter/ });
@@ -209,7 +218,8 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(STILL);
-    await page.getByRole("button", { name: "Larger text" }).click();
+    await openDisplay(page);
+    await page.locator("details.menu").getByRole("button", { name: "Larger text" }).click();
     // Measure only after the larger text is applied.
     await expect(page.locator("html")).toHaveClass(/large-text/);
     const overflow = await page.evaluate(

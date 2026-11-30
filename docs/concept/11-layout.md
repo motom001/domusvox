@@ -1,0 +1,53 @@
+# Layout: Home and Workbench
+
+Every DomusVox page shares one frame: a header bar on top, the views on the left, one large work area on the right. The header switches between two areas: **Home** for everyday life and **Workbench** for setting the home up. The frame follows Ablago, a document app by the same developer, so both feel alike (decision D49).
+
+## Header bar
+
+| Part | What it does |
+| --- | --- |
+| Logo and name of the home | Shows whose home this is; a link to the start of Home |
+| Home · Workbench | Switches the area; links, the current one marked |
+| Search | Finds devices, rooms and information (see below) |
+| Display | Language, larger text and high contrast, the same on every page |
+| Sign-in | Who is using DomusVox, later with a picture; not there until people can sign in |
+
+## Home
+
+The everyday area, for the Hallway View on the wall and the phone on the sofa.
+
+- **Views on the left:** "Before you leave", floor plan, list, 3D, and "More information". A view changes what the work area shows; it is a link, so the browser's Back works.
+- **Work area on the right:** the home itself, as a floor plan or in 3D; the same rooms, states and buttons in every view.
+- **More information** lays a panel over the floor plan to choose layers: power (where power flows right now), water, weather, sun, and whatever packages add later. The panel names each layer in words; the house stays visible underneath.
+
+## Workbench
+
+Setting up and changing the home: the setup assistant (address, house, windows and doors, rooms), devices and integrations, data sources, and checking a room scan. On the left the steps or parts, on the right the work on them. The first run is a guided flow; afterwards every part opens again (rule "assistant and settings are one" in [Interaction elements](10-interaction.md)).
+
+## Search by finger
+
+Typing on a wall tablet is slow, so the search mostly works by tapping:
+
+1. A tap into the search field shows chips with kinds of things: lights, heating, windows, shutters, sensors.
+2. After one is chosen, a second row asks where: the floors and rooms.
+3. The results light up in the work area and are listed next to it, with their buttons.
+
+Typing works as well and finds rooms, devices and information by name.
+
+## On different screens
+
+| Screen | Header | Views | Work area |
+| --- | --- | --- | --- |
+| Tablet on the wall, full screen, landscape | Calm, one line | A narrow column that folds away to an edge, so the home gets nearly the whole screen | Large; the Hallway View starts on "Before you leave" and the floor plan |
+| Tablet or laptop | One line | Column on the left | Large |
+| Phone | Name, area switch, search as a magnifier | A row of views above the work area | Full width |
+
+The Workbench on the wall is protected later (for example a PIN), so guests cannot change the setup by accident.
+
+## Steps
+
+1. Header bar with Home · Workbench, Display menu, views column on the Hallway View; the existing pages stay separate pages behind the same frame.
+2. 3D as a view inside Home instead of a page of its own.
+3. Search by finger.
+4. "More information" with its first layers (sun and weather exist already, power once an integration delivers it).
+5. Sign-in, once DomusVox has people and roles.

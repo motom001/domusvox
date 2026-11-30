@@ -1,14 +1,8 @@
+import { AppHeader, ViewsNav } from "../components/AppHeader.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
-import { pickLanguage } from "../settings.ts";
 import type { RoomPlanImport, ScanStructure } from "@domusvox/roomplan";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import {
-  createTranslator,
-  formatList,
-  languageName,
-  type Language,
-  type MessageKey,
-} from "../i18n/index.ts";
+import { createTranslator, formatList, type Language, type MessageKey } from "../i18n/index.ts";
 import { ScanPlan } from "./ScanPlan.tsx";
 
 interface Result {
@@ -37,7 +31,6 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
   const [result, setResult] = useState<Result | undefined>();
   const [failure, setFailure] = useState<MessageKey | undefined>();
   const [copied, setCopied] = useState(false);
-  const otherLanguage: Language = language === "de" ? "en" : "de";
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -94,80 +87,71 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
     : "";
 
   return (
-    <main class="scan">
-      <UpdateNotice t={t} />
-      <header class="scan__header">
-        <h1>{t("scan.title")}</h1>
-        <button
-          type="button"
+    <>
+      <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
+      <main class="scan">
+        <UpdateNotice t={t} />
+        <header class="scan__header">
+          <h1>{t("scan.title")}</h1>
+        </header>
+        <ViewsNav area="workbench" current="scan" t={t} />
+        <p>{t("scan.intro")}</p>
+        <p class="scan__privacy">{t("scan.privacy")}</p>
 
-          lang={otherLanguage}
-          onClick={() => {
-            setLanguage(otherLanguage);
-            pickLanguage(otherLanguage);
-          }}
-        >
-          {languageName(otherLanguage)}
-        </button>
-      </header>
-      <p>{t("scan.intro")}</p>
-      <p class="scan__privacy">{t("scan.privacy")}</p>
-
-      <label class="scan__file">
-        <span>{t("scan.choose")}</span>
-        <input
-          type="file"
-          accept=".usdz,.usda,.usdc,.usd,.glb,.gltf,.zip,model/vnd.usdz+zip,model/gltf-binary,model/gltf+json,application/zip"
-          disabled={busy}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            if (file) void read(file);
-          }}
-        />
-      </label>
-
-      <div role="status" class="scan__status">
-        {busy && <p>{t("scan.reading")}</p>}
-        {failure && <p class="scan__error">{t(failure)}</p>}
-        {result && (
-          <>
-            <p>{t("scan.found", { file: result.fileName, items: formatList(language, found) })}</p>
-            {result.error && <p class="scan__error">{t(result.error)}</p>}
-          </>
-        )}
-      </div>
-
-      {result?.scan && <ScanPlan scan={result.scan} t={t} language={language} />}
-
-      {result && (
-        <section class="scan__support" aria-labelledby="scan-support">
-          <h2 id="scan-support">{t("scan.supportHeading")}</h2>
-          <p>{t("scan.supportText")}</p>
-          <button
-            type="button"
-
-            onClick={() => {
-              void navigator.clipboard.writeText(report).then(() => {
-                setCopied(true);
-              });
+        <label class="scan__file">
+          <span>{t("scan.choose")}</span>
+          <input
+            type="file"
+            accept=".usdz,.usda,.usdc,.usd,.glb,.gltf,.zip,model/vnd.usdz+zip,model/gltf-binary,model/gltf+json,application/zip"
+            disabled={busy}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) void read(file);
             }}
-          >
-            {copied ? t("scan.copied") : t("scan.copy")}
-          </button>
-          <details>
-            <summary>{t("scan.showStructure")}</summary>
-            {/* Focusable, so the scrollable text can be scrolled with the keyboard. */}
-            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-            <pre class="scan__structure" tabIndex={0} aria-label={t("scan.showStructure")}>
-              {report}
-            </pre>
-          </details>
-        </section>
-      )}
+          />
+        </label>
 
-      <p class="scan__back">
-        <a href="./">{t("scan.back")}</a>
-      </p>
-    </main>
+        <div role="status" class="scan__status">
+          {busy && <p>{t("scan.reading")}</p>}
+          {failure && <p class="scan__error">{t(failure)}</p>}
+          {result && (
+            <>
+              <p>
+                {t("scan.found", { file: result.fileName, items: formatList(language, found) })}
+              </p>
+              {result.error && <p class="scan__error">{t(result.error)}</p>}
+            </>
+          )}
+        </div>
+
+        {result?.scan && <ScanPlan scan={result.scan} t={t} language={language} />}
+
+        {result && (
+          <section class="scan__support" aria-labelledby="scan-support">
+            <h2 id="scan-support">{t("scan.supportHeading")}</h2>
+            <p>{t("scan.supportText")}</p>
+            <button
+              type="button"
+
+              onClick={() => {
+                void navigator.clipboard.writeText(report).then(() => {
+                  setCopied(true);
+                });
+              }}
+            >
+              {copied ? t("scan.copied") : t("scan.copy")}
+            </button>
+            <details>
+              <summary>{t("scan.showStructure")}</summary>
+              {/* Focusable, so the scrollable text can be scrolled with the keyboard. */}
+              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+              <pre class="scan__structure" tabIndex={0} aria-label={t("scan.showStructure")}>
+                {report}
+              </pre>
+            </details>
+          </section>
+        )}
+      </main>
+    </>
   );
 }
