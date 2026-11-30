@@ -309,7 +309,7 @@
   "setup.finding.more-windows": "{floor}: Die Räume haben {rooms} Fenster, außen wurden aber nur {house} gezählt. Bitte prüfe die Seiten des Hauses.",
   "house3d.title": "3D-Vorschau",
   "house3d.early": "früh",
-  "house3d.intro": "Ein erster Blick auf das Haus in 3D: Geschosse und Räume als einfache Blöcke, das Dach in seiner Form, eingeschaltetes Licht in Gelb. Möbel und echte Wandhöhen folgen später.",
+  "house3d.intro": "Ein erster Blick auf das Haus in 3D: Räume mit Möbeln aus dem Scan, das Dach in seiner Form, eingeschaltetes Licht in Gelb. Lichter und Rollläden lassen sich direkt im Bild schalten.",
   "house3d.houseLabel": "Haus",
   "house3d.demoHouse": "Musterhaus",
   "house3d.myHome": "Mein Zuhause",
@@ -457,5 +457,6 @@
   "house3d.sky.fog": "Nebel",
   "house3d.sky.rain": "Regen",
   "house3d.sky.snow": "Schnee",
-  "house3d.sky.storm": "Gewitter"
+  "house3d.sky.storm": "Gewitter",
+  "house3d.devicesLabel": "Geräte im Bild"
 }

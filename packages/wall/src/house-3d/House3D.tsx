@@ -1,3 +1,4 @@
+import { DeviceControl } from "../components/DeviceControl.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { pickLanguage } from "../settings.ts";
 import {
@@ -6,6 +7,7 @@ import {
   roomsOnFloor,
   sunDirection,
   sunPosition,
+  type Command,
   type DeviceStates,
   type GeoPoint,
   type House,
@@ -25,6 +27,8 @@ import {
 } from "./renderer.ts";
 
 export interface HouseChoice {
+  /** Switches a light or moves a shutter; missing for a house without a smart home yet. */
+  readonly execute?: (command: Command) => Promise<void>;
   readonly id: "demo" | "mine";
   readonly house: House;
   readonly states: () => DeviceStates;
@@ -113,6 +117,10 @@ export function House3D({
   const [weather, setWeather] = useState<WeatherState>({ status: "off" });
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [labels, setLabels] = useState<readonly (ScreenPoint & { id: string; name: string })[]>([]);
+  const [spots, setSpots] = useState<
+    readonly (ScreenPoint & { id: string; deviceIds: readonly string[] })[]
+  >([]);
+  const [commandError, setCommandError] = useState<string | null>(null);
   const [supported] = useState(webglAvailable);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<HouseRenderer | null>(null);
@@ -141,6 +149,10 @@ export function House3D({
   };
   const nameRef = useRef(nameOf);
   nameRef.current = nameOf;
+  const roomOf = (deviceId: string) =>
+    house?.household.devices.find((d) => d.id === deviceId)?.roomId;
+  const roomOfRef = useRef(roomOf);
+  roomOfRef.current = roomOf;
   const levelRef = useRef(level);
   levelRef.current = level;
 
@@ -157,8 +169,27 @@ export function House3D({
         .map((l) => ({
           id: l.roomId,
           name: nameRef.current(l.roomId),
-          ...renderer.project(l.position.x, l.height + 2.6, l.position.y),
+          ...renderer.project(l.position.x, l.height + 0.3, l.position.y),
         })),
+    );
+    // Lights and shutters to tap, and windows and doors that are open (#115), gathered
+    // per room just above the room's name so the buttons never cover each other.
+    const tappable = current.markers.filter(
+      (m) =>
+        floorIds.has(m.floorId) &&
+        (m.kind === "light" || m.kind === "shutter" || m.state === "open"),
+    );
+    setSpots(
+      current.labels
+        .filter((l) => floorIds.has(l.floorId))
+        .map((l) => ({
+          id: l.roomId,
+          deviceIds: tappable
+            .filter((m) => roomOfRef.current(m.deviceId) === l.roomId)
+            .map((m) => m.deviceId),
+          ...renderer.project(l.position.x, l.height + 0.3, l.position.y),
+        }))
+        .filter((spot) => spot.deviceIds.length > 0),
     );
   };
 
@@ -510,43 +541,91 @@ export function House3D({
 
       {supported ? (
         <>
-          {/* A focusable 3D view that takes arrow keys, drag and pinch. The buttons below
+          <div class="house3d__stage">
+            {/* A focusable 3D view that takes arrow keys, drag and pinch. The buttons below
               offer the same moves, and the text further down holds all it shows. */}
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-          <div
-            class="house3d__view"
-            role="application"
-            aria-roledescription={t("house3d.viewRole")}
-            aria-label={t("house3d.viewLabel", { house: localize(house.building.name, language) })}
-            aria-describedby="house3d-keys"
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-            tabIndex={0}
-            data-azimuth={Math.round(view.azimuth)}
-            data-elevation={Math.round(view.elevation)}
-            onKeyDown={onKeyDown}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onWheel={(event) => {
-              event.preventDefault();
-              move({ zoom: event.deltaY > 0 ? STEP.zoom : 1 / STEP.zoom });
-            }}
-          >
-            <canvas ref={canvasRef} class="house3d__canvas" aria-hidden="true" />
-            <div class="house3d__labels" aria-hidden="true">
-              {labels
-                .filter((l) => l.visible)
-                .map((l) => (
-                  <span
-                    key={l.id}
-                    class="house3d__label"
-                    style={{ left: `${String(l.x)}px`, top: `${String(l.y)}px` }}
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+            <div
+              class="house3d__view"
+              role="application"
+              aria-roledescription={t("house3d.viewRole")}
+              aria-label={t("house3d.viewLabel", {
+                house: localize(house.building.name, language),
+              })}
+              aria-describedby="house3d-keys"
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={0}
+              data-azimuth={Math.round(view.azimuth)}
+              data-elevation={Math.round(view.elevation)}
+              onKeyDown={onKeyDown}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onWheel={(event) => {
+                event.preventDefault();
+                move({ zoom: event.deltaY > 0 ? STEP.zoom : 1 / STEP.zoom });
+              }}
+            >
+              <canvas ref={canvasRef} class="house3d__canvas" aria-hidden="true" />
+              <div class="house3d__labels" aria-hidden="true">
+                {labels
+                  .filter((l) => l.visible)
+                  .map((l) => (
+                    <span
+                      key={l.id}
+                      class="house3d__label"
+                      style={{ left: `${String(l.x)}px`, top: `${String(l.y)}px` }}
+                    >
+                      {l.name}
+                    </span>
+                  ))}
+              </div>
+            </div>
+            {/* Devices in the picture work like the buttons in the Hallway View, also by keyboard. */}
+            <div class="house3d__devices" role="group" aria-label={t("house3d.devicesLabel")}>
+              {spots
+                .filter((spot) => spot.visible)
+                .map((spot) => (
+                  <div
+                    key={spot.id}
+                    class="house3d__room-devices"
+                    style={{ left: `${String(spot.x)}px`, top: `${String(spot.y)}px` }}
                   >
-                    {l.name}
-                  </span>
+                    {spot.deviceIds.map((id) => {
+                      const device = house.household.devices.find((d) => d.id === id);
+                      if (!device) return null;
+                      return (
+                        <div key={id} class="house3d__device">
+                          <DeviceControl
+                            device={device}
+                            state={states.get(device.id)}
+                            roomName={nameOf(device.roomId)}
+                            language={language}
+                            t={t}
+                            variant="plan"
+                            onCommand={(target, command) => {
+                              setCommandError(null);
+                              const run = choice.execute;
+                              if (!run) return;
+                              run(command).catch(() => {
+                                setCommandError(
+                                  t("device.switchFailed", {
+                                    device: localize(target.name, language),
+                                  }),
+                                );
+                              });
+                            }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
                 ))}
             </div>
+          </div>
+          <div role="alert" class={commandError ? "alert" : "visually-hidden"}>
+            {commandError}
           </div>
           <p id="house3d-keys" class="house3d__hint">
             {t("house3d.keys")}

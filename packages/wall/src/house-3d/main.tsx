@@ -35,6 +35,7 @@ if (mine) {
 choices.push({
   id: "demo",
   house: demoHouse,
+  execute: (command) => demo.execute(command),
   states: () => demo.states(),
   subscribe: (listener) => demo.subscribe(listener),
 });
