@@ -1,18 +1,28 @@
 # Operations and roadmap
 
-A framework we flesh out step by step together with the repo. Guiding principle: release early, release often, and everything GitHub can automate is automated.
+Target picture: how DomusVox is developed, checked, released and run in people's homes. Guiding principles: **release early, release often**; everything GitHub can automate is automated; never personal data in the repo; the manual is a by-product and always up to date. Values marked *(assumption)* are starting values; open points are listed at the end. The details below were added after the first export of the concept *(D34–D37)*.
+
+```
+Issue → Branch → Pull request → Checks (auto) → Review → Merge (auto: docs) → Release (auto) → Update at home (backup first)
+```
 
 ## Roles and perspectives
 
-| Role | Task | When it applies |
-| --- | --- | --- |
-| Maintainer | direction, priorities, merge approval | ongoing |
-| Collaborator (one colleague at the start) | implementation, reviews | ongoing |
-| Quality perspective | usability, user guidance, manual, alignment with the personas | before and after every feature |
-| Security perspective | critical review, sparring partner when looking for solutions | primarily after the fact, so development stays fast |
-| Accessibility perspective | screen reader, speech output, two-channel signals, motor skills, Easy Language; alignment with Jonas and Selin | before every feature (requirement) and before every release (test) |
-| Development perspective | implementation in code, performance, operating model | ongoing |
-| Community | issues, packages, translations | from the first public release |
+| Role | Who | Task | Rights in the repo |
+| --- | --- | --- | --- |
+| Maintainer | project founder, account `motom001` | direction, priorities, releases, final merge approval | admin |
+| Collaborator | one colleague at the start | implementation, reviews, own packages | write; merge after review |
+| AI assistant | Claude | concept, code, first reviews per perspective | works only via branches and pull requests; the author of a commit is always a human, Claude appears as co-author; may merge its own pull requests as the development perspective after green CI (D37) |
+| Community | everyone | issues, discussions, translations, packages | fork and pull request |
+
+**The four perspectives as review roles.** At the start, maintainer and collaborator share them. Claude can take on any perspective as a first review; approval stays with a human.
+
+| Perspective | Checks | When | Label |
+| --- | --- | --- | --- |
+| Quality | usability, user guidance, manual; alignment with Mara and Renate | acceptance criteria before the feature, review in the pull request | `review:quality` |
+| Security | privacy, access, attack surface, dependencies | primarily after the fact before each release; beforehand as a sparring partner for access, keys and network | `review:security` |
+| Accessibility | screen reader, two-channel signals, motor skills, Easy Language; alignment with Jonas and Selin | requirement before the feature, test before the release | `review:accessibility` |
+| Development | architecture, code, tests, performance budget | in every pull request | `review:dev` |
 
 ## Documentation
 
@@ -26,15 +36,78 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 
 **Implementation:** MkDocs with the Material theme and a language plugin (English leading, German as a `*.de.md` file next to it). A workflow builds the site on every merge to `main`, checks links and missing translations and generates the screenshots from the demo house. With each release a version of the docs is frozen *(assumption)*. The website itself is accessible from the start (WCAG 2.2 AA).
 
-## GitHub workflows
+## Ways of working
 
-- **Issues** with templates that ask for persona and use case; every issue is tagged by the [tagging rule](#tagging-rule).
-- **Project board** with the columns Idea, Ready, In progress, Review, Done.
-- **Pull requests** against a protected `main`, at least one review, CODEOWNERS per layer.
-- **Required CI checks:** tests, lint, accessibility check, completeness of the German translation, secret and PII scan.
-- **Releases** automatically with version number and changelog from the commit messages (release-please). Versions count up as minor versions with every release; there is no fixed version roadmap (D39).
-- **GitHub Pages** for the demo house and the manual, screenshots automatically via Playwright.
-- **Discussions** for ideas and questions from the community.
+- **Issues in persona format** (D33): "As Mara, I want to see at a glance whether all windows are closed, so that I can leave without worry." The form asks for persona, use case (e.g. A1), feature (e.g. F17), acceptance criteria and the perspectives concerned. The bug form warns against real house data and screenshots from one's own home.
+- **Labels and milestones:** every issue is tagged by the [tagging rule](#tagging-rule) (persona, type, size, severity for bugs, milestone; layer, perspective and feature recommended) and belongs to a goal-based [milestone](#milestones).
+- **Project board** with the columns Idea, Ready, In progress, Review, Done; cards move automatically with issue and PR status.
+- **Ready** means persona, use case, acceptance criteria and perspectives are known.
+- **Done** means tests are green, German is complete, manual and screenshots are updated and the accessibility check is green.
+- **Discussions** for ideas, questions and announcements.
+
+## Branches, commits and pull requests
+
+- `main` is always releasable and protected: no direct pushes, no force pushes, only via pull requests with green CI.
+- Short branches per issue: `feat/F17-status-line`, `fix/...`, `docs/...`; squash merge.
+- Commit messages in English following Conventional Commits (`feat:`, `fix:`, `docs:`); version number and changelog are derived from them.
+- The author of every commit is a human. Work by Claude carries a `Co-Authored-By` line. DCO sign-off on every commit *(assumption, open)*.
+- Pull request template: issue link, persona, screenshots from the demo house, checklist of the four perspectives.
+- At least one review by a human; CODEOWNERS per layer. **Exception (D37):** pull requests of the development perspective (Claude) may be merged by Claude after green CI if commits, PR text and code contain no session links and no links to Claude sessions or artifacts; the co-author line stays. A CI check for such links is planned.
+
+## Releases and versioning
+
+- **Semantic Versioning.** Until 1.0 breaking changes are allowed but marked in the changelog. 1.0 comes when Mara and Renate manage without help, as defined in the missions.
+- **Release automation:** release-please collects commits in a release PR. Merging it creates tag, GitHub release, changelog and release notes in English and German.
+- **No version roadmap (D39):** versions count up as minor versions with every release; planning happens in goal-based [milestones](#milestones).
+- **Rhythm:** a release as soon as a use case is done; a fixed cadence will emerge over time. Pre-releases as `-beta.N` for early testers.
+- **Per release:** container image for amd64 and arm64, Home Assistant add-on, npm packages, frozen docs version, software bill of materials (SBOM) and signed artefacts *(assumption)*.
+
+## GitHub Actions
+
+| Workflow | Trigger | What it does |
+| --- | --- | --- |
+| `ci` | pull request, push | lint, type check, unit and component tests, build |
+| `e2e` | pull request | Playwright against the demo house in tablet sizes, performance budget |
+| `accessibility` | pull request | axe-core, contrast, keyboard operation |
+| `i18n` | pull request | missing or unused translations; German must be complete |
+| `privacy` | pull request, push | secret scan (gitleaks), personal data scan, image metadata (EXIF, GPS), session and Claude links |
+| `security` | pull request, weekly | CodeQL, dependency review, OpenSSF Scorecard |
+| `docs` | merge to `main` | build the website, check links, generate screenshots from the demo house, publish to GitHub Pages |
+| `release` | merge to `main` | release-please, build images, create SBOM, sign |
+| `triage` | new issue or PR | labels, board, welcome message for first contributions |
+| `issue-labels` | new or edited issue | persona, layer, perspective and feature labels from the form answers |
+| `labels` | change to `.github/labels.yml` | sync the labels to GitHub (dry run on pull requests) |
+
+Dependabot updates dependencies, actions and container images weekly and in groups. Actions run with minimal permissions and are pinned to fixed versions.
+
+## Security process
+
+- **`SECURITY.md`:** vulnerabilities are reported confidentially via GitHub private vulnerability reporting. Answer within 7 days, fix of critical issues within 30 days *(assumption)*. The latest release is supported.
+- **Automated:** secret scanning with push protection, Dependabot alerts and security updates, CodeQL.
+- **Human:** a security review after the fact before every minor release; a threat model lives under `docs/` and is updated with new access paths or interfaces.
+- **Disclosure:** GitHub security advisory, with a CVE where needed.
+- **Accounts:** two-factor authentication required for everyone with write access.
+
+## Licence and contributions
+
+- **Apache-2.0** (D18), like the sister project Ablago: free use, with a patent clause. Files `LICENSE` and `NOTICE`.
+- Contributions under the same licence, no extra agreement (no CLA).
+- `CONTRIBUTING.md` (also in German) and `CODE_OF_CONDUCT.md` (Contributor Covenant).
+- Third-party data such as OpenStreetMap (ODbL) and official geodata are loaded only at the user's home, not distributed in the repo; sources are credited in the interface.
+
+## Communication
+
+- **GitHub Issues** for bugs and concrete wishes, **GitHub Discussions** for ideas, questions and announcements. English is the default; a German category is welcome.
+- **Release notes** in English and German, written so that Mara understands what changes for her.
+- **Internal coordination** between maintainer and collaborator in German; every decision ends up in the decision log.
+
+## Operations at the user's home
+
+- **Installation**, three ways for residents: as a Home Assistant add-on with one click; as a Docker container for Homey and other systems on a home server, NAS or Raspberry Pi; as a browser demo without installation (demo house only). For developers additionally as an npm package (`npx domusvox`). Mara and Renate never need a command line. Technology and data storage: see [Architecture](05-architecture.md#technology-delivery-and-data-storage) (D35, D36). The tablet opens DomusVox Wall in a kiosk browser and is paired via QR code.
+- **Updates:** Setup shows when a new release is available; only the public release list is queried, and this can be switched off. A backup is created automatically before every update; configurations are migrated, rolling back is possible. No updates without consent *(assumption)*.
+- **Backups:** daily local backup of the house data (model, assignments, roles) with seven versions; export as one encrypted file, which also serves the handover when moving out. API keys and tokens are not part of the normal export.
+- **Help:** a diagnostics export removes personal data automatically and can be attached to an issue.
+- **Minimum hardware:** Raspberry Pi 4 or similar, tablet with a current browser *(assumption)*.
 
 ## Tagging rule
 
@@ -69,6 +142,11 @@ New milestones are added when the previous goal is in sight.
 ## Open
 
 - [x] Licence: Apache-2.0 (D18).
-- [ ] Register a domain for DomusVox as soon as the repo goes public; trademark registration only when needed.
-- [ ] Hosting of the demo house and a place for long test runs.
+- [x] Merge rule: the development perspective may merge its own pull requests without session or Claude links (D37).
+- [x] Release rhythm: will emerge over time.
+- [ ] Data storage as files plus SQLite (D36): confirm.
+- [ ] DCO sign-off on every commit, or leave it out at the start?
+- [ ] Chat channel next to GitHub Discussions (e.g. Matrix), now or later?
+- [ ] Register a domain for DomusVox; trademark registration only when needed.
+- [ ] Hosting of the demo and a place for long test runs.
 - [ ] Target tablet and screen size.
