@@ -15,11 +15,12 @@ async function expectNoA11yViolations(page: Page) {
   expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
-/** Records every request that leaves the local preview server. */
+/** Records every request that leaves the local preview server (blob: URLs stay in the page). */
 function external(page: Page): string[] {
   const urls: string[] = [];
   page.on("request", (request) => {
-    if (!request.url().startsWith("http://localhost")) urls.push(request.url());
+    const url = request.url();
+    if (!url.startsWith("http://localhost") && !url.startsWith("blob:")) urls.push(url);
   });
   return urls;
 }
@@ -103,6 +104,45 @@ test.describe("Setup assistant", () => {
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Next side" }).click();
     await expect(page.getByRole("heading", { level: 3, name: /^Side 2 of 4:/ })).toBeVisible();
+
+    // Suggestions from an own photo (#66): a drawn photo with three narrow dark openings
+    // (about 1.7 m on this long side).
+    await page.getByText("Suggest from a photo").click();
+    const photo = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 400;
+      const context = canvas.getContext("2d");
+      if (!context) return "";
+      context.fillStyle = "#c8c8c8";
+      context.fillRect(0, 0, 800, 400);
+      context.fillStyle = "#303030";
+      for (const x of [120, 370, 620]) context.fillRect(x, 0, 20, 400);
+      return canvas.toDataURL("image/png").split(",")[1] ?? "";
+    });
+    await page.getByLabel("Photo of this side").setInputFiles({
+      name: "side.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(photo, "base64"),
+    });
+    const view = page.locator(".setup__photo-view image");
+    await view.scrollIntoViewIfNeeded();
+    const picture = await view.boundingBox();
+    if (!picture) throw new Error("no photo");
+    for (const [fx, fy] of [
+      [0.01, 0.01],
+      [0.99, 0.01],
+      [0.99, 0.99],
+      [0.01, 0.99],
+    ] as const) {
+      await page.mouse.click(picture.x + picture.width * fx, picture.y + picture.height * fy);
+    }
+    await expect(page.getByText("All four corners are set.")).toBeVisible();
+    await page.getByRole("button", { name: "Find windows and doors" }).click();
+    await expect(page.getByText(/^Suggested: windows [1-9]\d*, doors 3\./)).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Undo the suggestion" }).click();
+    await expect(page.getByText("On this side: windows 0, doors 0, balconies 0.")).toBeVisible();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();

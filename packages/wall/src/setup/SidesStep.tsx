@@ -6,7 +6,9 @@ import {
   type FacadeOpeningKind,
   type SiteFacade,
 } from "@domusvox/core";
+import { useState } from "preact/hooks";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
+import { PhotoSuggest } from "./PhotoSuggest.tsx";
 import type { SetupState } from "./state.ts";
 
 /** Height of one floor in the front view, in metres. */
@@ -72,6 +74,8 @@ export function SidesStep({
   onChange: (change: Partial<SetupState>) => void;
 }) {
   const sides = askedSides(facades);
+  // What a photo suggestion replaced, so it can be undone.
+  const [before, setBefore] = useState<{ key: string; openings: readonly FacadeOpening[] }>();
   const position = Math.min(state.sideIndex ?? 0, Math.max(sides.length - 1, 0));
   const side = sides[position];
   if (!side) return <p>{t("setup.noSides")}</p>;
@@ -186,6 +190,29 @@ export function SidesStep({
         })}
       </svg>
       <p role="status">{t("setup.sideCounts", { windows, doors, balconies })}</p>
+
+      <PhotoSuggest
+        key={key}
+        t={t}
+        length={side.length}
+        levels={levels}
+        onSuggest={(found) => {
+          setBefore({ key, openings });
+          setOpenings([...openings.filter((o) => o.kind === "balcony"), ...found]);
+        }}
+      />
+      {before?.key === key && (
+        <button
+          type="button"
+          class="toggle"
+          onClick={() => {
+            setOpenings(before.openings);
+            setBefore(undefined);
+          }}
+        >
+          {t("setup.photoUndo")}
+        </button>
+      )}
 
       <table class="setup__counts">
         <caption class="visually-hidden">{t("setup.countsCaption", { direction })}</caption>

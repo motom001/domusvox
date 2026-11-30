@@ -15,6 +15,7 @@
   "dependencies": {
     "@domusvox/core": "0.1.0-dev",
     "@domusvox/demo-house": "0.1.0-dev",
+    "@domusvox/facade-photo": "0.1.0-dev",
     "@domusvox/osm": "0.1.0-dev",
     "@domusvox/roomplan": "0.1.0-dev",
     "@domusvox/sachsen": "0.1.0-dev",
