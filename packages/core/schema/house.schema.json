@@ -6,14 +6,20 @@
   "type": "object",
   "required": ["schema", "building", "apartment", "household"],
   "properties": {
-    "$comment": { "type": "string" },
-    "schema": { "const": "domusvox.house/0.1" },
+    "$comment": {
+      "type": "string"
+    },
+    "schema": {
+      "const": "domusvox.house/0.1"
+    },
     "building": {
       "description": "Level: building.",
       "type": "object",
       "required": ["name", "floors"],
       "properties": {
-        "name": { "$ref": "#/$defs/name" },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
         "floors": {
           "type": "array",
           "minItems": 1,
@@ -21,8 +27,12 @@
             "type": "object",
             "required": ["id", "name", "level"],
             "properties": {
-              "id": { "$ref": "#/$defs/id" },
-              "name": { "$ref": "#/$defs/name" },
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
               "level": {
                 "description": "0 is the ground floor, negative numbers are basements.",
                 "type": "integer"
@@ -43,19 +53,122 @@
             "type": "object",
             "required": ["id", "floorId", "name", "area"],
             "properties": {
-              "id": { "$ref": "#/$defs/id" },
-              "floorId": { "$ref": "#/$defs/id" },
-              "name": { "$ref": "#/$defs/name" },
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "floorId": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
               "area": {
-                "description": "The room as a rectangle on the floor plan.",
+                "description": "The room as a rectangle on the floor plan; for other shapes the rectangle around the outline.",
                 "type": "object",
                 "required": ["x", "y", "width", "depth"],
                 "properties": {
-                  "x": { "type": "number", "minimum": 0 },
-                  "y": { "type": "number", "minimum": 0 },
-                  "width": { "type": "number", "exclusiveMinimum": 0 },
-                  "depth": { "type": "number", "exclusiveMinimum": 0 }
+                  "x": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "depth": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
                 }
+              },
+              "outline": {
+                "description": "The real floor outline, one point per corner (e.g. from a room scan).",
+                "type": "array",
+                "minItems": 3,
+                "items": {
+                  "$ref": "#/$defs/point"
+                }
+              }
+            }
+          }
+        },
+        "walls": {
+          "description": "Optional: walls as centre lines.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "floorId", "roomIds", "start", "end"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "floorId": {
+                "$ref": "#/$defs/id"
+              },
+              "roomIds": {
+                "description": "The rooms this part belongs to (two for a wall or door between rooms).",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "start": {
+                "$ref": "#/$defs/point"
+              },
+              "end": {
+                "$ref": "#/$defs/point"
+              },
+              "height": {
+                "$ref": "#/$defs/length"
+              },
+              "thickness": {
+                "$ref": "#/$defs/length"
+              }
+            }
+          }
+        },
+        "openings": {
+          "description": "Optional: doors, windows and openings as building parts. Sensors on them are devices of kind window or door.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "floorId", "kind", "roomIds", "start", "end"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "floorId": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "enum": ["door", "window", "opening"]
+              },
+              "wallId": {
+                "$ref": "#/$defs/id"
+              },
+              "roomIds": {
+                "description": "The rooms this part belongs to (two for a wall or door between rooms).",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "start": {
+                "$ref": "#/$defs/point"
+              },
+              "end": {
+                "$ref": "#/$defs/point"
+              },
+              "height": {
+                "$ref": "#/$defs/length"
+              },
+              "sillHeight": {
+                "description": "Height of the lower edge above the floor.",
+                "$ref": "#/$defs/length"
               }
             }
           }
@@ -73,20 +186,30 @@
             "type": "object",
             "required": ["id", "roomId", "kind", "name"],
             "properties": {
-              "id": { "$ref": "#/$defs/id" },
-              "roomId": { "$ref": "#/$defs/id" },
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
               "kind": {
                 "description": "Windows and doors stand for their contact sensors, shutters for roller shutters or blinds.",
                 "enum": ["light", "window", "door", "shutter", "temperature"]
               },
-              "name": { "$ref": "#/$defs/name" },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
               "position": {
                 "description": "Position on the floor plan in metres. Defaults to the room centre.",
                 "type": "object",
                 "required": ["x", "y"],
                 "properties": {
-                  "x": { "type": "number" },
-                  "y": { "type": "number" }
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
                 }
               }
             }
@@ -104,13 +227,37 @@
     "name": {
       "description": "A plain name, or a name per language code, e.g. { \"en\": \"Kitchen\", \"de\": \"Küche\" }.",
       "oneOf": [
-        { "type": "string", "pattern": "\\S" },
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
         {
           "type": "object",
           "minProperties": 1,
-          "additionalProperties": { "type": "string", "pattern": "\\S" }
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
         }
       ]
+    },
+    "point": {
+      "description": "A point on the floor plan in metres.",
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "length": {
+      "description": "A length in metres.",
+      "type": "number",
+      "minimum": 0
     }
   }
 }

@@ -25,6 +25,25 @@ inspectRoomPlan(bytes).counts; // { wall: 6, door: 1, window: 2, ... }
 
 The file is read in memory and never sent anywhere.
 
+## Into the house
+
+```ts
+import { addScannedRoom, rescanRoom } from "@domusvox/roomplan";
+
+// A new room with outline, walls, doors and windows (house model fields
+// room.outline, apartment.walls, apartment.openings)
+house = addScannedRoom(house, scan.rooms[0], {
+  floorId: "ground-floor",
+  roomId: "living-room",
+  name: { en: "Living room", de: "Wohnzimmer" },
+});
+
+// Rescan one room: keeps id, name and devices, fits the new scan onto the old
+// room (four quarter turns, centred) and says what changed
+const { house: updated, changes } = rescanRoom(house, "living-room", newScan.rooms[0]);
+changes; // { areaBefore: 19.5, areaAfter: 19.8, doors: 0, windows: 1, openings: 0, fit: 0.05 }
+```
+
 ## Privacy
 
 A scan shows the inside of a home. Real scans never go into this repository:

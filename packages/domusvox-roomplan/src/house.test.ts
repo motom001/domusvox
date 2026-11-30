@@ -1,0 +1,111 @@
+import { readFileSync } from "node:fs";
+import { parseHouse, type House } from "@domusvox/core";
+import { createDemoHouse } from "@domusvox/demo-house";
+import { describe, expect, it } from "vitest";
+import {
+  addScannedRoom,
+  fitScanToRoom,
+  importRoomPlan,
+  placeScanRoom,
+  rescanRoom,
+} from "./index.ts";
+
+// A fictional L-shaped room, 5 m x 4.5 m (fixtures/generate.py).
+const scan = importRoomPlan(
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed test file
+  new Uint8Array(readFileSync(new URL("../fixtures/l-room-usdc.usdz", import.meta.url))),
+).rooms[0]!;
+
+describe("placeScanRoom", () => {
+  it("turns a quarter clockwise and moves to the given corner", () => {
+    const placed = placeScanRoom(scan, { at: { x: 10, y: 2 }, quarterTurns: 1 });
+    const xs = placed.outline.map((p) => p.x);
+    const ys = placed.outline.map((p) => p.y);
+    expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([
+      10, 14.5, 2, 7,
+    ]);
+  });
+});
+
+describe("addScannedRoom", () => {
+  it("adds the room with outline, walls and openings, and the house stays valid", () => {
+    const house = addScannedRoom(createDemoHouse(), scan, {
+      floorId: "ground-floor",
+      roomId: "studio",
+      name: { en: "Studio", de: "Atelier" },
+      at: { x: 0, y: 20 },
+    });
+    const room = house.apartment.rooms.find((r) => r.id === "studio")!;
+    expect(room.area).toEqual({ x: 0, y: 20, width: 5, depth: 4.5 });
+    expect(room.outline).toHaveLength(6);
+    expect(house.apartment.walls).toHaveLength(6);
+    expect(house.apartment.openings?.find((o) => o.id === "studio-door-0")).toMatchObject({
+      kind: "door",
+      wallId: "studio-wall-4",
+      roomIds: ["studio"],
+    });
+    expect(() => parseHouse(JSON.parse(JSON.stringify(house)))).not.toThrow();
+  });
+
+  it("refuses an id that is already used", () => {
+    expect(() =>
+      addScannedRoom(createDemoHouse(), scan, {
+        floorId: "ground-floor",
+        roomId: "kitchen",
+        name: "K",
+      }),
+    ).toThrow(/already exists/);
+  });
+});
+
+describe("rescanRoom", () => {
+  const before: House = addScannedRoom(createDemoHouse(), scan, {
+    floorId: "ground-floor",
+    roomId: "studio",
+    name: "Studio",
+    at: { x: 0, y: 20 },
+  });
+
+  it("fits a turned rescan onto the old room by itself", () => {
+    const turned = placeScanRoom(scan, { at: { x: 0, y: 0 }, quarterTurns: 3 });
+    const fit = fitScanToRoom(turned, before.apartment.rooms.at(-1)!.outline!);
+    expect(fit).toEqual({ at: { x: 0, y: 20 }, quarterTurns: 1 });
+  });
+
+  it("replaces only that room, keeps id, name and devices, and reports the changes", () => {
+    const withDevice: House = {
+      ...before,
+      household: {
+        devices: [
+          ...before.household.devices,
+          { id: "studio-lamp", roomId: "studio", kind: "light", name: "Lamp" },
+        ],
+      },
+    };
+    const fewerWindows = { ...scan, openings: scan.openings.filter((o) => o.id !== "window-0") };
+    const turned = placeScanRoom(fewerWindows, { at: { x: 0, y: 0 }, quarterTurns: 2 });
+    const { house, changes } = rescanRoom(withDevice, "studio", turned);
+    const room = house.apartment.rooms.find((r) => r.id === "studio")!;
+    expect(room.name).toBe("Studio");
+    expect(room.area).toEqual({ x: 0, y: 20, width: 5, depth: 4.5 });
+    expect(house.household.devices.some((d) => d.id === "studio-lamp")).toBe(true);
+    expect(house.apartment.walls).toHaveLength(6);
+    expect(house.apartment.rooms).toHaveLength(before.apartment.rooms.length);
+    expect(changes).toEqual({
+      areaBefore: 19.5,
+      areaAfter: 19.5,
+      doors: 0,
+      windows: -1,
+      openings: 0,
+      fit: 0,
+    });
+    expect(() => parseHouse(JSON.parse(JSON.stringify(house)))).not.toThrow();
+  });
+
+  it("can rescan a room that had only a rectangle", () => {
+    const { house, changes } = rescanRoom(createDemoHouse(), "kitchen", scan);
+    expect(house.apartment.rooms.find((r) => r.id === "kitchen")!.outline).toHaveLength(6);
+    expect(changes.areaBefore).toBe(20);
+    expect(changes.windows).toBe(2);
+  });
+});

@@ -1,4 +1,4 @@
-import { DEVICE_KINDS, HOUSE_SCHEMA, type House } from "./model.ts";
+import { DEVICE_KINDS, HOUSE_SCHEMA, OPENING_KINDS, type House } from "./model.ts";
 
 export class HouseValidationError extends Error {
   constructor(readonly problems: readonly string[]) {
@@ -20,6 +20,9 @@ const isName = (value: unknown): boolean =>
 
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
+
+const isPoint = (value: unknown): boolean =>
+  isObject(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y);
 
 /**
  * Checks untrusted input (e.g. a JSON file) and returns it as a House.
@@ -101,7 +104,60 @@ export function parseHouse(input: unknown): House {
     ) {
       problem(`${path}.area needs x, y >= 0 and width, depth > 0 in metres`);
     }
+    const outline = room.outline;
+    if (
+      outline !== undefined &&
+      (!Array.isArray(outline) || outline.length < 3 || !outline.every(isPoint))
+    ) {
+      problem(`${path}.outline needs at least three points with x and y in metres`);
+    }
   });
+
+  /** Walls and openings: optional lists of parts on a floor, tied to rooms. */
+  const part = (item: Json, path: string) => {
+    checkId(item, path);
+    if (typeof item.floorId !== "string" || !floorIds.has(item.floorId)) {
+      problem(`${path}.floorId must name an existing floor`);
+    }
+    const rooms = item.roomIds;
+    if (
+      !Array.isArray(rooms) ||
+      !rooms.every((r: unknown) => typeof r === "string" && roomIds.has(r))
+    ) {
+      problem(`${path}.roomIds must list existing rooms`);
+    }
+    if (!isPoint(item.start) || !isPoint(item.end)) {
+      problem(`${path} needs start and end with x and y in metres`);
+    }
+    for (const key of ["thickness", "height", "sillHeight"]) {
+      const value = item[key];
+      if (value !== undefined && (!isFiniteNumber(value) || value < 0)) {
+        problem(`${path}.${key} must be a number >= 0 in metres`);
+      }
+    }
+  };
+  const wallIds = new Set<string>();
+  if (apartment.walls !== undefined) {
+    list(apartment, "walls", "apartment.walls").forEach((wall, i) => {
+      part(wall, `apartment.walls[${i}]`);
+      if (typeof wall.id === "string") wallIds.add(wall.id);
+    });
+  }
+  if (apartment.openings !== undefined) {
+    list(apartment, "openings", "apartment.openings").forEach((opening, i) => {
+      const path = `apartment.openings[${i}]`;
+      part(opening, path);
+      if (!(OPENING_KINDS as readonly unknown[]).includes(opening.kind)) {
+        problem(`${path}.kind must be one of ${OPENING_KINDS.join(", ")}`);
+      }
+      if (
+        opening.wallId !== undefined &&
+        (typeof opening.wallId !== "string" || !wallIds.has(opening.wallId))
+      ) {
+        problem(`${path}.wallId must name an existing wall`);
+      }
+    });
+  }
 
   list(household, "devices", "household.devices").forEach((device, i) => {
     const path = `household.devices[${i}]`;

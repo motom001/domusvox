@@ -22,6 +22,11 @@ export interface Floor {
   readonly level: number;
 }
 
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface Rect {
   readonly x: number;
   readonly y: number;
@@ -33,7 +38,42 @@ export interface Room {
   readonly id: string;
   readonly floorId: string;
   readonly name: LocalizedName;
+  /** The room as a rectangle; for other shapes the rectangle around the outline. */
   readonly area: Rect;
+  /** The real floor outline, one point per corner (e.g. from a room scan). */
+  readonly outline?: readonly Point[];
+}
+
+/** A wall on the floor plan as its centre line. */
+export interface Wall {
+  readonly id: string;
+  readonly floorId: string;
+  /** The rooms this wall bounds (one, or two for a wall between rooms). */
+  readonly roomIds: readonly string[];
+  readonly start: Point;
+  readonly end: Point;
+  /** In metres; 0 or missing if unknown (room scans often do not measure it). */
+  readonly thickness?: number;
+  readonly height?: number;
+}
+
+export const OPENING_KINDS = ["door", "window", "opening"] as const;
+/** A building part in a wall. Sensors on it are devices of kind "window" or "door". */
+export type OpeningKind = (typeof OPENING_KINDS)[number];
+
+export interface Opening {
+  readonly id: string;
+  readonly floorId: string;
+  readonly kind: OpeningKind;
+  /** The wall the opening sits in. */
+  readonly wallId?: string;
+  readonly roomIds: readonly string[];
+  /** Both ends of the opening along its wall. */
+  readonly start: Point;
+  readonly end: Point;
+  readonly height?: number;
+  /** Height of the lower edge above the floor (windows). */
+  readonly sillHeight?: number;
 }
 
 /**
@@ -42,11 +82,6 @@ export interface Room {
  */
 export const DEVICE_KINDS = ["light", "window", "door", "shutter", "temperature"] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
-
-export interface Point {
-  readonly x: number;
-  readonly y: number;
-}
 
 export interface Device {
   readonly id: string;
@@ -65,6 +100,9 @@ export interface House {
   };
   readonly apartment: {
     readonly rooms: readonly Room[];
+    /** Walls and openings are optional; without them the plan shows rooms as shapes. */
+    readonly walls?: readonly Wall[];
+    readonly openings?: readonly Opening[];
   };
   readonly household: {
     readonly devices: readonly Device[];
@@ -107,4 +145,33 @@ export function devicePosition(house: House, device: Device): Point {
   const room = house.apartment.rooms.find((r) => r.id === device.roomId);
   if (!room) return { x: 0, y: 0 };
   return { x: room.area.x + room.area.width / 2, y: room.area.y + room.area.depth / 2 };
+}
+
+/** The outline of a room: its real shape, or the corners of its rectangle. */
+export function roomOutline(room: Room): readonly Point[] {
+  if (room.outline && room.outline.length >= 3) return room.outline;
+  const { x, y, width, depth } = room.area;
+  return [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + depth },
+    { x, y: y + depth },
+  ];
+}
+
+/** The rectangle around a set of points, e.g. to derive Room.area from an outline. */
+export function boundingRect(points: readonly Point[]): Rect {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, depth: Math.max(...ys) - y };
+}
+
+export function wallsOnFloor(house: House, floorId: string): Wall[] {
+  return (house.apartment.walls ?? []).filter((wall) => wall.floorId === floorId);
+}
+
+export function openingsOnFloor(house: House, floorId: string): Opening[] {
+  return (house.apartment.openings ?? []).filter((opening) => opening.floorId === floorId);
 }

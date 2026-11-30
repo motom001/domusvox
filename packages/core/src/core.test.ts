@@ -6,6 +6,7 @@ import {
   HouseValidationError,
   localize,
   parseHouse,
+  roomOutline,
   summarize,
   type DeviceState,
   type House,
@@ -90,6 +91,82 @@ describe("parseHouse", () => {
         "household.devices[2].roomId must name an existing room",
       ]);
     }
+  });
+
+  it("accepts room outlines, walls and openings, and checks their references", () => {
+    const base = house();
+    const withParts: House = {
+      ...base,
+      apartment: {
+        rooms: base.apartment.rooms.map((r) =>
+          r.id === "kitchen"
+            ? {
+                ...r,
+                outline: [
+                  { x: 0, y: 0 },
+                  { x: 4, y: 0 },
+                  { x: 4, y: 3 },
+                  { x: 0, y: 3 },
+                ],
+              }
+            : r,
+        ),
+        walls: [
+          {
+            id: "wall-kitchen-hall",
+            floorId: "ground",
+            roomIds: ["kitchen", "hall"],
+            start: { x: 4, y: 0 },
+            end: { x: 4, y: 3 },
+            thickness: 0.12,
+            height: 2.5,
+          },
+        ],
+        openings: [
+          {
+            id: "door-kitchen-hall",
+            floorId: "ground",
+            kind: "door",
+            wallId: "wall-kitchen-hall",
+            roomIds: ["kitchen", "hall"],
+            start: { x: 4, y: 1 },
+            end: { x: 4, y: 1.9 },
+            height: 2,
+          },
+        ],
+      },
+    };
+    expect(parseHouse(withParts)).toEqual(withParts);
+
+    const broken = JSON.parse(JSON.stringify(withParts)) as {
+      apartment: {
+        rooms: { outline: unknown }[];
+        openings: { kind: string; wallId: string; roomIds: string[] }[];
+      };
+    };
+    broken.apartment.rooms[0]!.outline = [{ x: 0, y: 0 }];
+    broken.apartment.openings[0]!.kind = "hatch";
+    broken.apartment.openings[0]!.wallId = "nowhere";
+    broken.apartment.openings[0]!.roomIds = ["garage"];
+    expect(() => parseHouse(broken)).toThrow(
+      expect.objectContaining({
+        problems: [
+          "apartment.rooms[0].outline needs at least three points with x and y in metres",
+          "apartment.openings[0].roomIds must list existing rooms",
+          "apartment.openings[0].kind must be one of door, window, opening",
+          "apartment.openings[0].wallId must name an existing wall",
+        ],
+      }) as Error,
+    );
+  });
+
+  it("gives every room an outline, from its rectangle if needed", () => {
+    expect(roomOutline(house().apartment.rooms[1]!)).toEqual([
+      { x: 4, y: 0 },
+      { x: 6, y: 0 },
+      { x: 6, y: 5 },
+      { x: 4, y: 5 },
+    ]);
   });
 
   it("rejects input that is not a house", () => {
