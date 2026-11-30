@@ -153,6 +153,7 @@ describe("OpenStreetMap source", () => {
     const osm = createOsmSource({
       gapMs: 0,
       timeoutMs: 20,
+      retries: 0,
       overpassUrl: [
         "https://first.example/api/interpreter",
         "https://second.example/api/interpreter",
@@ -214,6 +215,28 @@ describe("OpenStreetMap source", () => {
     ).toBeUndefined();
   });
 
+  it("waits and asks again while all servers are at capacity", async () => {
+    let calls = 0;
+    const fetch: FetchLike = () => {
+      calls++;
+      const full = calls < 3;
+      return Promise.resolve({
+        ok: !full,
+        status: full ? 502 : 200,
+        json: () => Promise.resolve(overpass),
+        text: () => Promise.resolve(""),
+      });
+    };
+    const osm = createOsmSource({
+      gapMs: 0,
+      backoffMs: 5,
+      overpassUrl: "https://only.example/api/interpreter",
+    });
+    const at = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
+    expect(await osm.buildings?.(at, { fetch })).toHaveLength(3);
+    expect(calls).toBe(3);
+  });
+
   it("asks again after a failure", async () => {
     let fail = true;
     const fetch: FetchLike = () => {
@@ -225,7 +248,11 @@ describe("OpenStreetMap source", () => {
         text: () => Promise.resolve(""),
       });
     };
-    const osm = createOsmSource({ gapMs: 0, overpassUrl: "https://only.example/api/interpreter" });
+    const osm = createOsmSource({
+      gapMs: 0,
+      retries: 0,
+      overpassUrl: "https://only.example/api/interpreter",
+    });
     const at = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
     await expect(osm.buildings?.(at, { fetch })).rejects.toMatchObject({ code: "network" });
     fail = false;

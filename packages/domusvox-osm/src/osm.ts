@@ -40,6 +40,13 @@ export interface OsmOptions {
    * well, and the first answer wins (default 5000).
    */
   readonly hedgeMs?: number;
+  /**
+   * When every Overpass server is busy, ask again this many times, waiting
+   * longer each time (exponential backoff, as the servers ask; default 2).
+   */
+  readonly retries?: number;
+  /** The first wait before asking again, in ms; it doubles each time (default 5000). */
+  readonly backoffMs?: number;
 }
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
@@ -287,7 +294,7 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
   function surroundings(location: GeoPoint, options: SourceOptions): Promise<unknown> {
     const key = `${location.lat.toFixed(6)},${location.lon.toFixed(6)}`;
     if (last?.key !== key) {
-      const data = ask(location, options);
+      const data = askWithBackoff(location, options);
       last = { key, data };
       // A failed answer is not kept, so the next try asks again.
       data.catch(() => {
@@ -295,6 +302,20 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
       });
     }
     return last.data;
+  }
+
+  /** Asks all servers; if all are busy, waits and asks again, longer each time. */
+  async function askWithBackoff(location: GeoPoint, options: SourceOptions): Promise<unknown> {
+    let wait = config.backoffMs ?? 5_000;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await ask(location, options);
+      } catch (error) {
+        if (!(error instanceof SiteSourceError) || attempt >= (config.retries ?? 2)) throw error;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        wait *= 2;
+      }
+    }
   }
 
   /**

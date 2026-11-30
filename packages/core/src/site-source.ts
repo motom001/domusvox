@@ -199,7 +199,8 @@ async function send(
     if ((error as { name?: string } | undefined)?.name === "AbortError") throw error;
     throw new SiteSourceError("network", source, String(error));
   }
-  if (response.status === 429 || response.status === 504) {
+  // 502 is how public Overpass servers say they are at capacity.
+  if (response.status === 429 || response.status === 502 || response.status === 504) {
     throw new SiteSourceError("busy", source, `HTTP ${String(response.status)}`);
   }
   if (!response.ok) {

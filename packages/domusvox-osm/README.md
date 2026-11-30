@@ -25,7 +25,10 @@ const site = candidateToSite(buildings[0].candidate); // outline in metres, floo
   the roads around it, to tell the street side of the house. If overpass-api.de refuses
   or has not answered after 5 seconds, the public servers of private.coffee and
   kumi.systems are asked in turn, and the first answer wins; each server gets at most
-  15 seconds. When all fail, the error names each server and why, so it can be reported.
+  15 seconds. When all are at capacity, DomusVox waits 5 seconds and asks again, then
+  10 seconds, as the servers ask (exponential backoff). When all fail, the error names
+  each server and why, so it can be reported. The setup assistant shows the state's
+  data meanwhile, so nobody has to wait for OpenStreetMap.
 - **Your position**, if you choose to use it instead of typing the address, goes to
   Nominatim once (`reverse`), to tell the country and state for the regional packages.
 - At most one request per second goes to each server. Servers should set
