@@ -1,6 +1,6 @@
 {
   "name": "@domusvox/core",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "DomusVox Core: house model, validation, integration interface and status logic. Homes speak human. Preview.",
   "keywords": [
     "domusvox",
