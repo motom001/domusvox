@@ -9,3 +9,4 @@ export * from "./onboarding.ts";
 export * from "./extent.ts";
 export * from "./facade.ts";
 export * from "./plausibility.ts";
+export * from "./scratch.ts";
