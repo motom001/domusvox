@@ -1,0 +1,200 @@
+import { describe, expect, it } from "vitest";
+import { HOUSE_SCHEMA, type House, type Opening, type Wall } from "./model.ts";
+import {
+  addWall,
+  deleteWall,
+  moveCorner,
+  moveWall,
+  record,
+  redo,
+  setWallLength,
+  snapPoint,
+  splitWall,
+  startHistory,
+  undo,
+  wallCorners,
+  wallLength,
+} from "./plan-edit.ts";
+
+const wall = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({
+  id,
+  floorId: "eg",
+  roomIds: [],
+  start: { x: x1, y: y1 },
+  end: { x: x2, y: y2 },
+  thickness: 0.2,
+});
+
+/** A 5 m × 4 m box with a window in the north wall, 1 m to 2 m from its start. */
+function box(): House {
+  const window: Opening = {
+    id: "win",
+    floorId: "eg",
+    kind: "window",
+    wallId: "n",
+    roomIds: [],
+    start: { x: 1, y: 0 },
+    end: { x: 2, y: 0 },
+  };
+  return {
+    schema: HOUSE_SCHEMA,
+    building: { name: "Example", floors: [{ id: "eg", level: 0, name: "Ground floor" }] },
+    apartment: {
+      rooms: [],
+      walls: [
+        wall("n", 0, 0, 5, 0),
+        wall("e", 5, 0, 5, 4),
+        wall("s", 5, 4, 0, 4),
+        wall("w", 0, 4, 0, 0),
+      ],
+      openings: [window],
+    },
+    household: { devices: [] },
+  };
+}
+
+const find = (house: House, id: string) => house.apartment.walls?.find((w) => w.id === id);
+const opening = (house: House) => house.apartment.openings?.find((o) => o.id === "win");
+
+describe("snapping", () => {
+  it("snaps to a wall corner first", () => {
+    const snap = snapPoint(box(), "eg", { x: 4.9, y: 0.1 });
+    expect(snap).toMatchObject({ kind: "corner", point: { x: 5, y: 0 } });
+  });
+
+  it("snaps onto a wall between its corners", () => {
+    const snap = snapPoint(box(), "eg", { x: 2.5, y: 3.85 });
+    expect(snap).toMatchObject({ kind: "wall", wallId: "s", point: { x: 2.5, y: 4 } });
+  });
+
+  it("snaps to the house outline when no wall is near", () => {
+    const outline = [
+      { x: -1, y: -1 },
+      { x: 9, y: -1 },
+      { x: 9, y: 8 },
+      { x: -1, y: 8 },
+    ];
+    expect(snapPoint(box(), "eg", { x: 8.9, y: 7.8 }, { outline })).toMatchObject({
+      kind: "outline-corner",
+      point: { x: 9, y: 8 },
+    });
+    expect(snapPoint(box(), "eg", { x: 7, y: 7.9 }, { outline })).toMatchObject({
+      kind: "outline",
+      point: { x: 7, y: 8 },
+    });
+  });
+
+  it("lines up with the start of the wall being drawn", () => {
+    const snap = snapPoint(box(), "eg", { x: 2.5, y: 2.1 }, { from: { x: 1, y: 2 } });
+    expect(snap).toMatchObject({ kind: "straight", point: { x: 2.5, y: 2 } });
+  });
+
+  it("leaves a point alone when nothing is near", () => {
+    expect(snapPoint(box(), "eg", { x: 2.5, y: 2 }).kind).toBe("none");
+  });
+});
+
+describe("walls", () => {
+  it("adds a wall and splits the walls its ends land on", () => {
+    const { house, wallId } = addWall(box(), {
+      floorId: "eg",
+      start: { x: 3, y: 0 },
+      end: { x: 3, y: 4 },
+    });
+    expect(wallId).toBeDefined();
+    expect(house.apartment.walls).toHaveLength(7);
+    expect(find(house, "n")?.end).toEqual({ x: 3, y: 0 });
+    expect(
+      wallCorners(house, "eg").find((c) => c.point.x === 3 && c.point.y === 0)?.wallIds,
+    ).toHaveLength(3);
+    // The window stays in the piece it lies in.
+    expect(opening(house)).toMatchObject({
+      wallId: "n",
+      start: { x: 1, y: 0 },
+      end: { x: 2, y: 0 },
+    });
+  });
+
+  it("refuses a wall that is too short", () => {
+    const before = box();
+    expect(
+      addWall(before, { floorId: "eg", start: { x: 1, y: 1 }, end: { x: 1.05, y: 1 } }).house,
+    ).toBe(before);
+  });
+
+  it("splits a wall and moves an opening into the second piece", () => {
+    const { house, wallIds } = splitWall(box(), "n", { x: 0.5, y: 0.2 });
+    const second = find(house, wallIds?.[1] ?? "");
+    expect(find(house, "n")?.end).toEqual({ x: 0.5, y: 0 });
+    expect(second?.start).toEqual({ x: 0.5, y: 0 });
+    expect(opening(house)).toMatchObject({
+      wallId: second?.id,
+      start: { x: 1, y: 0 },
+      end: { x: 2, y: 0 },
+    });
+  });
+
+  it("deletes a wall with its window", () => {
+    const house = deleteWall(box(), "n");
+    expect(house.apartment.walls).toHaveLength(3);
+    expect(house.apartment.openings).toEqual([]);
+  });
+
+  it("moves a corner and the walls that meet there follow", () => {
+    const house = moveCorner(box(), "eg", { x: 5, y: 0 }, { x: 6, y: 0 });
+    expect(find(house, "n")?.end).toEqual({ x: 6, y: 0 });
+    expect(find(house, "e")?.start).toEqual({ x: 6, y: 0 });
+    // The window keeps its distance from the wall's start.
+    expect(opening(house)).toMatchObject({ start: { x: 1, y: 0 }, end: { x: 2, y: 0 } });
+  });
+
+  it("does not move a corner onto the other end of a wall", () => {
+    const before = box();
+    expect(moveCorner(before, "eg", { x: 5, y: 0 }, { x: 0, y: 0 })).toBe(before);
+  });
+
+  it("moves a whole wall and stretches its neighbours", () => {
+    const house = moveWall(box(), "n", { x: 0, y: -1 });
+    expect(find(house, "n")).toMatchObject({ start: { x: 0, y: -1 }, end: { x: 5, y: -1 } });
+    expect(find(house, "e")?.start).toEqual({ x: 5, y: -1 });
+    expect(find(house, "w")?.end).toEqual({ x: 0, y: -1 });
+    expect(opening(house)).toMatchObject({ start: { x: 1, y: -1 }, end: { x: 2, y: -1 } });
+  });
+
+  it("gives a wall an exact length from either end", () => {
+    const fromStart = setWallLength(box(), "n", 4.25);
+    expect(find(fromStart, "n")?.end).toEqual({ x: 4.25, y: 0 });
+    expect(find(fromStart, "e")?.start).toEqual({ x: 4.25, y: 0 });
+    const fromEnd = setWallLength(box(), "n", 4, "end");
+    expect(find(fromEnd, "n")?.start).toEqual({ x: 1, y: 0 });
+    expect(wallLength(find(fromEnd, "n") ?? wall("x", 0, 0, 0, 0))).toBe(4);
+    // The window still fits where it is, so it stays.
+    expect(opening(fromEnd)).toMatchObject({ start: { x: 1, y: 0 }, end: { x: 2, y: 0 } });
+  });
+
+  it("keeps an opening inside a wall that gets shorter than its place", () => {
+    const house = setWallLength(box(), "n", 1.5);
+    expect(opening(house)).toMatchObject({ start: { x: 0.5, y: 0 }, end: { x: 1.5, y: 0 } });
+  });
+});
+
+describe("history", () => {
+  it("goes back and forward", () => {
+    let h = startHistory(1);
+    h = record(h, 2);
+    h = record(h, 3);
+    h = undo(h);
+    expect(h.present).toBe(2);
+    h = redo(h);
+    expect(h.present).toBe(3);
+    h = undo(undo(h));
+    h = record(h, 4);
+    expect(h).toEqual({ past: [1], present: 4, future: [] });
+    expect(undo(undo(undo(h))).present).toBe(1);
+  });
+
+  it("does not record a step that changed nothing", () => {
+    const h = startHistory("a");
+    expect(record(h, "a")).toBe(h);
+  });
+});
