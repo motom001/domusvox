@@ -204,6 +204,21 @@
     "other": "Das ganze Haus, {count} Geschosse."
   },
   "setup.doneSummaryApartment": "Eine Wohnung: {floors}.",
+  "setup.doneSidesHeading": "Die Seiten deines Hauses",
+  "setup.doneSideFacing": "nach {direction}",
+  "setup.doneWindows": {
+    "one": "{count} Fenster",
+    "other": "{count} Fenster"
+  },
+  "setup.doneDoors": {
+    "one": "{count} Tür",
+    "other": "{count} Türen"
+  },
+  "setup.doneBalconies": {
+    "one": "{count} Balkon",
+    "other": "{count} Balkone"
+  },
+  "setup.doneNoOpenings": "noch keine Fenster oder Türen eingetragen",
   "setup.roomsNext": "Als Nächstes kommen die Räume. Du kannst einen Raumscan vom iPhone übernehmen oder Räume später per Name und Größe anlegen.",
   "setup.toHallway": "Zur Flur-Ansicht",
   "compass.N": "Norden",
@@ -426,6 +441,12 @@
   "setup.rooms.outer": "Außenwände an den Umriss angleichen",
   "setup.rooms.outerProposal": "Vorschlag, oben in der Zeichnung zu sehen: Für außen gilt der Hausumriss, für innen der Scan.",
   "setup.rooms.outerApplied": "Außenwände an den Hausumriss angeglichen.",
+  "setup.rooms.reportHeading": "Mit der Scan-App abgleichen",
+  "setup.rooms.reportHint": "Scan-Apps wie Polycam legen ihrem Grundriss-Export einen Bericht mit Raumflächen und Kompassrichtung bei (CSV oder die ganze ZIP-Datei). DomusVox vergleicht ihn mit deinem Plan. Gelesen werden nur Flächen und Kompass; Adresse und Position in der Datei werden übersprungen, und die Datei bleibt auf diesem Gerät.",
+  "setup.rooms.reportFile": "Bericht der Scan-App",
+  "setup.rooms.reportError": "In dieser Datei findet DomusVox keine Raumflächen und keine Kompassrichtung. Wähle die CSV-Datei oder die ZIP-Datei des Grundriss-Exports.",
+  "setup.rooms.reportTurn": "Nach dem Kompass drehen",
+  "setup.rooms.reportTurned": "Nach dem Kompass gedreht und in den Hausumriss eingepasst.",
   "house3d.roof": "Dach zeigen",
   "setup.basementShareQuestion": "Wie viel des Hauses ist unterkellert?",
   "setup.basementShare.1": "Das ganze Haus",
@@ -468,5 +489,32 @@
   "house3d.sky.rain": "Regen",
   "house3d.sky.snow": "Schnee",
   "house3d.sky.storm": "Gewitter",
-  "house3d.devicesLabel": "Geräte im Bild"
+  "house3d.devicesLabel": "Geräte im Bild",
+  "roomWords.use.living": "das Wohnzimmer",
+  "roomWords.use.dining": "das Esszimmer",
+  "roomWords.use.kitchen": "die Küche",
+  "roomWords.use.bedroom": "das Schlafzimmer",
+  "roomWords.use.children": "das Kinderzimmer",
+  "roomWords.use.office": "das Arbeitszimmer",
+  "roomWords.use.bathroom": "das Bad",
+  "roomWords.use.toilet": "das WC",
+  "roomWords.use.hallway": "der Flur",
+  "roomWords.use.laundry": "der Hauswirtschaftsraum",
+  "roomWords.use.storage": "der Abstellraum",
+  "roomWords.use.other": "der Raum",
+  "roomWords.room": "der Raum",
+  "roomWords.downstairs": "unten",
+  "roomWords.upstairs": "oben",
+  "roomWords.onFloor": "im {floor}",
+  "roomWords.windows": {
+    "one": "mit einem Fenster",
+    "other": "mit {count} Fenstern"
+  },
+  "roomWords.noWindows": "ohne Fenster",
+  "roomWords.side.street": "zur Straße",
+  "roomWords.side.back": "nach hinten",
+  "roomWords.side.compass": "nach {direction}",
+  "roomWords.outsideDoor": "mit Tür nach draußen",
+  "roomWords.andOutsideDoor": "und Tür nach draußen",
+  "house3d.roomWhere": "{room}, {area} m², {where}"
 }

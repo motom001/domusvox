@@ -33,7 +33,7 @@ interface Pending {
 }
 
 /** Where a note or problem is shown: by the file picker, the drawing, under the list, or in a room's row. */
-type Place = "scan" | "draw" | "list" | "fit" | { readonly roomId: string };
+type Place = "scan" | "draw" | "list" | "fit" | "report" | { readonly roomId: string };
 
 const at = (place: Place | undefined, where: Place) =>
   place !== undefined &&
@@ -43,6 +43,8 @@ const at = (place: Place | undefined, where: Place) =>
 
 const SCAN_FILES =
   ".usdz,.usda,.usdc,.usd,.glb,.gltf,.zip,model/vnd.usdz+zip,model/gltf-binary,model/gltf+json,application/zip";
+
+const REPORT_FILES = ".csv,.zip,text/csv,application/zip";
 
 const pts = (points: readonly Point[]) => points.map((p) => `${p.x},${p.y}`).join(" ");
 
@@ -140,6 +142,10 @@ export function RoomsStep({
     | undefined
   >();
   const [editing, setEditing] = useState<{ id: string; name: string } | undefined>();
+  /** The scan app's report compared with the plan: sentences, and how far the compass says the plan is turned. */
+  const [report, setReport] = useState<
+    { readonly lines: readonly string[]; readonly off?: number } | undefined
+  >();
 
   const rooms = roomsOnFloor(house, floorId);
   const area = (points: readonly Point[]) =>
@@ -154,6 +160,7 @@ export function RoomsStep({
 
   function apply(next: House, text: string, where: Place) {
     setProposal(undefined);
+    setReport(undefined);
     setHistory((h) => [...h, house]);
     onChange(next);
     setPending(undefined);
@@ -257,6 +264,49 @@ export function RoomsStep({
       lines: describeOuterWalls(changes, language),
       changed: next !== house,
     });
+  }
+
+  /** Reads the scan app's report (CSV or the floor plan zip) and compares it with the plan. */
+  async function readReport(file: File) {
+    setBusy("report");
+    setProblem(undefined);
+    setNote(undefined);
+    setReport(undefined);
+    try {
+      const roomplan = await import("@domusvox/roomplan");
+      try {
+        // Only the compass and the areas are taken; the file itself is not kept.
+        const parsed = roomplan.readScanReport(new Uint8Array(await file.arrayBuffer()));
+        const comparison = roomplan.compareWithReport(house, floorId, parsed, language);
+        const compass = comparison.compass;
+        setReport({
+          lines: roomplan.describeReport(comparison, language),
+          ...(compass?.state === "turned" ? { off: compass.off } : {}),
+        });
+      } catch {
+        setProblem({ key: "setup.rooms.reportError", at: "report" });
+      }
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  /** Turns the floor the way the compass says and fits it into the outline again. */
+  async function turnByCompass(off: number) {
+    const roomplan = await import("@domusvox/roomplan");
+    const target = roomplan.houseTarget(house, floorId);
+    if (!target) return;
+    const fits = roomplan.fitToOutline(roomplan.floorInput(house, floorId), target);
+    const left = (fit: Fit) => {
+      const d = ((((off + (fit.transform.angle * 180) / Math.PI) % 360) + 540) % 360) - 180;
+      return Math.abs(d);
+    };
+    const best = fits.reduce((b, f, i) => (left(f) < left(fits[b] ?? f) ? i : b), 0);
+    const fitted = fitFloor(roomplan, house, best);
+    if (fitted) {
+      setReport(undefined);
+      apply(fitted, t("setup.rooms.reportTurned"), "report");
+    }
   }
 
   async function moveFloor(offset: Point) {
@@ -572,6 +622,49 @@ export function RoomsStep({
             ))}
           </p>
           {status("fit")}
+        </fieldset>
+      )}
+
+      {rooms.length > 0 && (
+        <fieldset class="setup__choices">
+          <legend>{t("setup.rooms.reportHeading")}</legend>
+          <p class="setup__hint">{t("setup.rooms.reportHint")}</p>
+          <label class="setup__field">
+            <span>{t("setup.rooms.reportFile")}</span>
+            <input
+              type="file"
+              accept={REPORT_FILES}
+              onChange={(event) => {
+                const input = event.currentTarget;
+                const file = input.files?.[0];
+                input.value = "";
+                if (file) void readReport(file);
+              }}
+            />
+          </label>
+          {report && (
+            <div aria-live="polite">
+              <ul>
+                {report.lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              {report.off !== undefined && shell && (
+                <p class="setup__actions">
+                  <button
+                    type="button"
+                    class="toggle"
+                    onClick={() => {
+                      if (report.off !== undefined) void turnByCompass(report.off);
+                    }}
+                  >
+                    {t("setup.rooms.reportTurn")}
+                  </button>
+                </p>
+              )}
+            </div>
+          )}
+          {status("report")}
         </fieldset>
       )}
 

@@ -67,6 +67,8 @@ export interface ScanRoom {
   readonly walls: readonly ScanWall[];
   readonly openings: readonly ScanOpening[];
   readonly objects: readonly ScanObject[];
+  /** How far the plan is turned from the scan's own frame, in degrees clockwise. */
+  readonly turn?: number;
 }
 
 export type ImportWarning =
@@ -81,6 +83,8 @@ export interface RoomPlanImport {
   readonly width: number;
   readonly depth: number;
   readonly warnings: readonly ImportWarning[];
+  /** How far the plan is turned from the scan's own frame, in degrees clockwise. */
+  readonly turn: number;
 }
 
 /** Walls closer than this at their ends count as one corner. */
@@ -357,10 +361,13 @@ export function buildImport(input: readonly RawElement[]): RoomPlanImport {
   }
 
   const corners = rooms.flatMap((r) => r.outline);
+  // rotate() by a positive angle turns clockwise on the plan (y points down).
+  const turn = mm(((((-angle * 180) / Math.PI) % 360) + 360) % 360);
   return {
-    rooms,
+    rooms: rooms.map((r) => ({ ...r, turn })),
     width: mm(Math.max(...corners.map((p) => p.x))),
     depth: mm(Math.max(...corners.map((p) => p.y))),
     warnings: [...warnings],
+    turn,
   };
 }

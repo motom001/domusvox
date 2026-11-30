@@ -9,6 +9,7 @@
  */
 
 import {
+  openingBearing,
   boundingRect,
   devicePosition,
   furnitureInRoom,
@@ -27,7 +28,6 @@ import {
   type House,
   type Opening,
   type OpeningKind,
-  pointInPolygon,
   type Room,
   type RoomUse,
   type SunPosition,
@@ -468,20 +468,7 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
 
 /** The compass direction a window looks out to (0 north, 90 east), seen from its room. */
 export function windowBearing(opening: Opening, room: Room): number {
-  const dx = opening.end.x - opening.start.x;
-  const dy = opening.end.y - opening.start.y;
-  const length = Math.hypot(dx, dy) || 1;
-  const mid = {
-    x: (opening.start.x + opening.end.x) / 2,
-    y: (opening.start.y + opening.end.y) / 2,
-  };
-  let n = { x: -dy / length, y: dx / length };
-  // Outwards is the side away from the room.
-  if (pointInPolygon({ x: mid.x + n.x * 0.3, y: mid.y + n.y * 0.3 }, roomOutline(room))) {
-    n = { x: -n.x, y: -n.y };
-  }
-  // Plan y grows to the south, so north is -y.
-  return ((Math.atan2(n.x, -n.y) * 180) / Math.PI + 360) % 360;
+  return openingBearing(opening, room);
 }
 
 /**

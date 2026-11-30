@@ -16,7 +16,10 @@ test.describe("3D preview (F23)", () => {
     await expect(page.getByRole("heading", { level: 1, name: /3D preview/ })).toBeVisible();
     await expect(page.getByText("Demo house: 2 floors, 10 rooms.")).toBeVisible();
     await expect(
-      page.getByRole("listitem").filter({ hasText: "Living room, 30 m² (light on)" }),
+      page.getByRole("listitem").filter({
+        hasText:
+          "Living room, 30 m², with one window facing north and a door to the outside (light on)",
+      }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Ground floor" }).click();
     await expect(page.getByRole("button", { name: "Ground floor" })).toHaveAttribute(

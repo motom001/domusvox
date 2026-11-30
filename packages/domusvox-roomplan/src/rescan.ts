@@ -12,7 +12,7 @@ import {
 } from "@domusvox/core";
 import { joinSharedParts } from "./combine.ts";
 import { distance, mm, polygonArea } from "./geometry.ts";
-import { placeScanRoom, scanFurniture, scanParts, type PlaceOptions } from "./house.ts";
+import { placeScanRoom, scanFurniture, scanParts, turnAfter, type PlaceOptions } from "./house.ts";
 import type { ScanRoom } from "./roomplan.ts";
 
 const centre = (points: readonly Point[]): Point => {
@@ -56,6 +56,12 @@ export interface RescanChanges {
   readonly fit: number;
 }
 
+const withoutTurn = (room: Room): Room => {
+  const rest = { ...room };
+  delete rest.scanTurn;
+  return rest;
+};
+
 const without = <T extends { roomIds: readonly string[] }>(part: T, roomId: string): T => ({
   ...part,
   roomIds: part.roomIds.filter((id) => id !== roomId),
@@ -78,8 +84,14 @@ export function rescanRoom(
   const old = house.apartment.rooms.find((r) => r.id === roomId);
   if (!old) throw new Error(`There is no room with the id "${roomId}".`);
   const oldOutline = roomOutline(old);
-  const placed = placeScanRoom(scan, placement ?? fitScanToRoom(scan, oldOutline));
-  const room: Room = { ...old, area: boundingRect(placed.outline), outline: placed.outline };
+  const options = placement ?? fitScanToRoom(scan, oldOutline);
+  const placed = placeScanRoom(scan, options);
+  const room: Room = {
+    ...withoutTurn(old),
+    area: boundingRect(placed.outline),
+    outline: placed.outline,
+    ...turnAfter(scan.turn, 90 * Math.round(options.quarterTurns ?? 0)),
+  };
   const from = centre(oldOutline);
   const to = centre(placed.outline);
   const shift = (p: Point): Point => ({ x: mm(p.x + to.x - from.x), y: mm(p.y + to.y - from.y) });

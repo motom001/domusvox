@@ -58,3 +58,4 @@ export * from "./combine.ts";
 export * from "./rescan.ts";
 export * from "./fit.ts";
 export * from "./outer.ts";
+export * from "./report.ts";

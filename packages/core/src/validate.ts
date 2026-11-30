@@ -138,6 +138,9 @@ export function parseHouse(input: unknown): House {
     ) {
       problem(`${path}.outline needs at least three points with x and y in metres`);
     }
+    if (room.scanTurn !== undefined && !isFiniteNumber(room.scanTurn)) {
+      problem(`${path}.scanTurn must be a number of degrees`);
+    }
   });
 
   /** Walls and openings: optional lists of parts on a floor, tied to rooms. */

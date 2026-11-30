@@ -223,6 +223,15 @@ test.describe("Setup assistant", () => {
 
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
     await expect(page.getByText("An apartment: Attic.")).toBeVisible();
+    // The sides in words, for screen readers (#61).
+    const sides = page
+      .getByRole("region", { name: "The sides of your house" })
+      .getByRole("listitem");
+    await expect(sides).toHaveCount(4);
+    await expect(
+      sides.filter({ hasText: /^Street side, facing north, [\d.]+ m: 8 windows$/ }),
+    ).toHaveCount(1);
+    await expect(sides.filter({ hasText: /no windows or doors entered yet$/ })).toHaveCount(3);
     await expect(page.getByRole("heading", { level: 3, name: "Rooms" })).toBeVisible();
     await expectNoA11yViolations(page);
 

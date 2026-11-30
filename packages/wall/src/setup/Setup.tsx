@@ -1394,7 +1394,62 @@ function DoneStep({ t, language, state }: { t: Translate; language: Language; st
           : t("setup.doneSummaryHouse", { count: aboveGround })}
       </p>
       <p>{t("setup.roomsNext")}</p>
+      <SidesSummary t={t} language={language} facades={house.building.site?.facades ?? []} />
       <Findings t={t} language={language} house={house} />
     </>
+  );
+}
+
+/**
+ * The sides of the house in words (#61), e.g. "Street side, facing north-east,
+ * 12.4 m: 4 windows, 1 door". The same as the drawings, for screen readers
+ * and for everyone who prefers a list.
+ */
+function SidesSummary({
+  t,
+  language,
+  facades,
+}: {
+  t: Translate;
+  language: Language;
+  facades: readonly SiteFacade[];
+}) {
+  if (facades.length === 0) return null;
+  const counts = (side: SiteFacade) => {
+    const list = side.openings ?? [];
+    const parts = (
+      [
+        ["window", "setup.doneWindows"],
+        ["door", "setup.doneDoors"],
+        ["balcony", "setup.doneBalconies"],
+      ] as const
+    ).flatMap(([kind, key]) => {
+      const count = list.filter((o) => o.kind === kind).length;
+      return count > 0 ? [t(key, { count })] : [];
+    });
+    return parts.length > 0 ? formatList(language, parts) : t("setup.doneNoOpenings");
+  };
+  return (
+    <section class="setup__facts" aria-labelledby="setup-done-sides">
+      <h3 id="setup-done-sides">{t("setup.doneSidesHeading")}</h3>
+      <ul>
+        {facades.map((side) => {
+          const parts = [
+            ...(side.kind === "street"
+              ? [t("setup.sideStreet")]
+              : side.kind === "shared"
+                ? [t("setup.sideShared")]
+                : []),
+            t("setup.doneSideFacing", { direction: t(`compass.${side.facing}` as MessageKey) }),
+            `${side.length.toLocaleString(language, { maximumFractionDigits: 1 })} m`,
+          ].join(", ");
+          return (
+            <li key={side.index}>
+              {parts.charAt(0).toLocaleUpperCase(language) + parts.slice(1)}: {counts(side)}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
