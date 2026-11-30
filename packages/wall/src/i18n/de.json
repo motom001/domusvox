@@ -45,5 +45,44 @@
   "device.switchFailed": "{device} ließ sich nicht schalten. Bitte noch einmal versuchen.",
   "settings.largeText": "Größere Schrift",
   "settings.highContrast": "Hoher Kontrast",
-  "settings.language": "Sprache"
+  "settings.language": "Sprache",
+  "scan.title": "Raumscan prüfen",
+  "scan.intro": "Wähle einen Raumscan, den eine iPhone-App mit Apple RoomPlan als USDZ exportiert hat, zum Beispiel Polycam im Raum-Modus. Die Prüfung zeigt, welche Wände, Türen und Fenster DomusVox erkennt.",
+  "scan.privacy": "Die Datei wird nur in diesem Browser gelesen. Nichts wird hochgeladen.",
+  "scan.choose": "Raumscan (USDZ-Datei)",
+  "scan.reading": "Scan wird gelesen …",
+  "scan.found": "{file}: {items}.",
+  "scan.walls": {
+    "one": "{count} Wand",
+    "other": "{count} Wände"
+  },
+  "scan.doors": {
+    "one": "{count} Tür",
+    "other": "{count} Türen"
+  },
+  "scan.windows": {
+    "one": "{count} Fenster",
+    "other": "{count} Fenster"
+  },
+  "scan.openings": {
+    "one": "{count} Durchgang",
+    "other": "{count} Durchgänge"
+  },
+  "scan.objects": {
+    "one": "{count} Möbelstück",
+    "other": "{count} Möbelstücke"
+  },
+  "scan.errorNotUsd": "Diese Datei ist keine USDZ-Datei. Bitte exportiere den Scan in deiner Scan-App als USDZ.",
+  "scan.errorNoRoom": "Die Datei enthält keine Wände. Ist es ein Raumscan (RoomPlan) und kein Objektscan?",
+  "scan.errorOther": "Aus dem Scan ließ sich kein Grundriss machen. Die Struktur unten hilft uns, den Grund zu finden.",
+  "scan.planHeading": "Grundriss aus dem Scan",
+  "scan.legend": "Dunkle Linien sind Wände, blaue Linien Türen, helle gestrichelte Linien Fenster, Lücken Durchgänge, gestrichelte Kästen Möbel.",
+  "scan.roomSummary": "Raum mit {corners} Ecken, {area} m² Fläche, {height} m hoch.",
+  "scan.outlineEstimated": "Die Wände schließen nicht, der Umriss ist geschätzt.",
+  "scan.supportHeading": "Struktur für Rückfragen",
+  "scan.supportText": "Wenn etwas fehlt, kopiere die Struktur und schick sie uns. Sie enthält nur Namen und Anzahlen, keine Maße und keinen Grundriss.",
+  "scan.copy": "Struktur kopieren",
+  "scan.copied": "Kopiert",
+  "scan.showStructure": "Struktur anzeigen",
+  "scan.back": "Zurück zur Flur-Ansicht"
 }

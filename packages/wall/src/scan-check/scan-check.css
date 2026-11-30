@@ -1,0 +1,100 @@
+/* Scan check page. Uses the colours and rules of the Hallway View (styles.css). */
+.scan {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.scan__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scan__privacy {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.scan__file {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  font-weight: 600;
+}
+
+.scan__file input {
+  min-height: var(--target);
+  font: inherit;
+}
+
+.scan__error {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.scan__svg {
+  width: 100%;
+  max-height: 60vh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.scan__room {
+  fill: var(--room);
+}
+
+.scan__object {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.02;
+  stroke-dasharray: 0.08 0.05;
+}
+
+.scan__wall {
+  stroke: var(--wall);
+  stroke-width: 0.12;
+  stroke-linecap: square;
+}
+
+.scan__opening {
+  stroke-width: 0.16;
+}
+
+.scan__opening--door {
+  stroke: var(--accent);
+}
+
+.scan__opening--window {
+  stroke: var(--room-lit);
+  stroke-dasharray: 0.1 0.05;
+}
+
+.scan__opening--opening {
+  stroke: var(--surface);
+}
+
+.scan__structure {
+  max-height: 20rem;
+  overflow: auto;
+  font-size: 0.8rem;
+}
+
+.scan__back {
+  margin-top: 2rem;
+}
+
+.scan__file input::file-selector-button {
+  min-height: var(--target);
+  margin-right: 1rem;
+  padding: 0 1rem;
+  font: inherit;
+}
