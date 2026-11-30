@@ -389,7 +389,17 @@ test.describe("Setup assistant", () => {
     await expect(page.locator("summary", { hasText: "Ist das dein Haus?" })).toContainText(
       "1. Hausnummer 1 · an der Adresse",
     );
-    expect(asked.sort()).toEqual(["geosn", "nominatim", "overpass"]);
+    expect([...new Set(asked)].sort()).toEqual(["geosn", "nominatim", "overpass"]);
+    // The parcel could not be had either: said plainly, with a way to ask again.
+    await expect(
+      page.getByText(
+        "Dein Flurstück konnte gerade nicht aus dem Liegenschaftskataster geladen werden.",
+      ),
+    ).toBeVisible();
+    const before = asked.length;
+    await page.getByRole("button", { name: "Nochmal versuchen" }).click();
+    await expect.poll(() => asked.length).toBeGreaterThan(before);
+    await expect(page.getByRole("button", { name: "Nochmal versuchen" })).toBeVisible();
 
     // Continue later: the step survives a reload.
     await page.getByRole("button", { name: "Später weitermachen" }).click();
@@ -442,6 +452,8 @@ test.describe("Setup assistant", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeVisible();
     await expect(page.getByText(/further map data is still on its way/)).toBeVisible();
     await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
+    // The parcels do not wait for the slower map service.
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
     answerOverpass();
     await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);

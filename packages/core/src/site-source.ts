@@ -459,33 +459,51 @@ export async function lookupBuildings(
   return snapshot();
 }
 
+export interface ParcelLookup {
+  /** The parcel the building stands on first, then the others nearby; empty if none is known. */
+  readonly parcels: GeoPoint[][];
+  /** Sources that could not answer, so the person can try again later. */
+  readonly failed: readonly string[];
+}
+
 /**
  * The parcels around a building, from the first source that covers the
  * place and knows parcels (#77): the one the building stands on first, then
  * the others nearby. Asked at the building's middle, not at the address,
- * which often lies on the street. Empty if no source knows the parcel.
+ * which often lies on the street. If the parcels around cannot be had, the
+ * parcel under the building alone is enough.
  */
 export async function findParcels(
   building: BuildingCandidate,
   place: { readonly country?: string; readonly region?: string },
   sources: readonly SiteSource[],
   options: SourceOptions = {},
-): Promise<GeoPoint[][]> {
+): Promise<ParcelLookup> {
   const at = centre(building.outline);
+  const failed: string[] = [];
   for (const source of sourcesFor(sources, place)) {
-    try {
-      if (source.parcels) {
+    if (!source.parcels && !source.parcel) continue;
+    let broken = false;
+    if (source.parcels) {
+      try {
         const found = (await source.parcels(at, options)).filter((ring) => ring.length >= 3);
-        if (found.length > 0) return found;
-      } else if (source.parcel) {
-        const own = await source.parcel(at, options);
-        if (own && own.length >= 3) return [own];
+        if (found.length > 0) return { parcels: found, failed };
+      } catch {
+        broken = true;
       }
-    } catch {
-      // Parcels only help with a suggestion: try the next source.
     }
+    if (source.parcel) {
+      try {
+        const own = await source.parcel(at, options);
+        if (own && own.length >= 3) return { parcels: [own], failed };
+        broken = false;
+      } catch {
+        broken = true;
+      }
+    }
+    if (broken) failed.push(source.id);
   }
-  return [];
+  return { parcels: [], failed };
 }
 
 /** The ids of the buildings whose middle lies on one of the parcels. */

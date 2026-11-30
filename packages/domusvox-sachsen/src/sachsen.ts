@@ -249,8 +249,13 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
     async parcels(location: GeoPoint, options: SourceOptions = {}) {
       const xml = await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 40), options);
       const all = parseParcels(xml);
-      const own = all.find((ring) => contains(ring, location));
-      return own ? [own, ...all.filter((ring) => ring !== own)] : [];
+      // A crowded box may leave out the parcel under the house: ask a small box then.
+      const own =
+        all.find((ring) => contains(ring, location)) ??
+        parseParcels(await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 10), options)).find(
+          (ring) => contains(ring, location),
+        );
+      return own ? [own, ...all.filter((ring) => !contains(ring, location))] : [];
     },
   };
 }
