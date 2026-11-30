@@ -407,6 +407,9 @@
   "floorKind.attic": "Dachgeschoss, ausgebaut",
   "floorKind.attic-unused": "Dachboden, nicht ausgebaut",
   "floorKind.top-loft": "Spitzboden (niedrig, nicht zum Wohnen)",
+  "update.available": "Eine neue Version von DomusVox ist da.",
+  "update.availableWall": "Eine neue Version von DomusVox ist da. Die Seite lädt von selbst neu, sobald eine Minute lang niemand sie bedient.",
+  "update.reload": "Neu laden",
   "home.label": "Welches Haus",
   "home.mine": "Mein Zuhause",
   "home.demo": "Musterhaus"

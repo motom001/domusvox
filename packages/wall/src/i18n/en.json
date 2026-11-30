@@ -407,6 +407,9 @@
   "floorKind.attic": "Attic, lived in",
   "floorKind.attic-unused": "Attic, not converted",
   "floorKind.top-loft": "Top loft (low, not for living)",
+  "update.available": "A new version of DomusVox is available.",
+  "update.availableWall": "A new version of DomusVox is available. The page reloads by itself once nobody has used it for a minute.",
+  "update.reload": "Reload",
   "home.label": "Which house",
   "home.mine": "My home",
   "home.demo": "Demo house"
