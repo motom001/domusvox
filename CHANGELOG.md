@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/motom001/domusvox/compare/v0.1.0...v0.2.0) (2026-11-30)
+
+
+### Fixed · Behoben
+
+* publish npm tarballs by path, create the SBOM folder and allow re-running a release ([#28](https://github.com/motom001/domusvox/issues/28)) ([7884356](https://github.com/motom001/domusvox/commit/7884356cbfb3370821bfe070746c1c1dcda3e75b))
+
+
+### Dependencies · Abhängigkeiten
+
+* move to Node.js 26, ESLint 10 and the newest actions; add ruleset for main ([#30](https://github.com/motom001/domusvox/issues/30)) ([3f61b39](https://github.com/motom001/domusvox/commit/3f61b398a9e2026756d633690e7d6266fec416d2))
+
 ## [0.1.0](https://github.com/motom001/domusvox/compare/v0.0.1...v0.1.0) (2026-11-30)
 
 
