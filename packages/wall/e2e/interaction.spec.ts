@@ -42,6 +42,7 @@ test.describe("Header bar (D49)", () => {
     { path: "./house-3d.html?demo=still", area: "Home", view: "3D (early)" },
     { path: "./setup.html", area: "Workbench", view: "Set up the home" },
     { path: "./scan-check.html", area: "Workbench", view: "Check a room scan" },
+    { path: "./plan-editor.html", area: "Workbench", view: "Edit the floor plan" },
   ];
 
   for (const { path, area, view } of pages) {

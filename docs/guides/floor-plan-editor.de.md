@@ -1,0 +1,31 @@
+# Grundriss bearbeiten
+
+Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht trifft, ein Raum, der nicht sauber im Haus sitzt. In der Werkbank kannst du das unter **Grundriss bearbeiten** richten, oder einen Grundriss ganz ohne Scan zeichnen. Das geht mit dem Finger auf dem Tablet und mit der Tastatur.
+
+## Beginnen
+
+- Mit deinem eigenen Zuhause aus **Zuhause einrichten** zeigt der Editor dessen Wände. Jede Änderung wird sofort in diesem Browser gespeichert.
+- Ohne eigenes Zuhause zeigt er das Musterhaus. Du kannst alles ausprobieren; nichts wird gespeichert.
+- Ein Geschoss ohne Wände bietet **Wänden um die Räume** (aus gezeichneten oder gescannten Räumen) und **Wänden entlang des Hausumrisses** (aus öffentlichen Kartendaten) an.
+
+## Wände zeichnen
+
+Wähle **Wände zeichnen**. Zieh von einer Ecke zur anderen, oder tippe auf den Anfang und dann auf das Ende. Die Wand rastet zuerst an Ecken ein, dann an Hausecken, dann auf Wänden und dem Umriss, und richtet sich gerade zu ihrem Anfang aus. Ein Kreis zeigt, wo sie einrastet, und der Text über dem Plan sagt, woran. **An Ecken und Wänden einrasten** schaltet das ab.
+
+Ein Ende mitten auf einer Wand teilt diese Wand, damit beide verbunden sind.
+
+## Wände ändern
+
+Wähle **Auswählen und verschieben**:
+
+- Zieh eine Wand, um sie zu verschieben. Die anschließenden Wände dehnen sich mit.
+- Zieh einen Punkt, um eine Ecke zu verschieben. Alle Wände, die dort zusammenkommen, folgen.
+- Im Feld daneben: eine genaue **Länge** eingeben (Komma geht auch) und wählen, welches Ende bleibt; die Wand um 10 cm in eine Himmelsrichtung schieben; **In der Mitte teilen**; **Wand löschen**. Türen und Fenster bleiben in ihrer Wand.
+
+**Rückgängig** und **Wiederholen** nehmen jeden Schritt zurück (auch Strg+Z und Strg+Y).
+
+## Tastatur und Screenreader
+
+Jede Wand steht mit Länge und Richtung in der Liste neben dem Plan. Wähl eine aus, dann verschieben die Pfeiltasten sie um 10 cm (mit Umschalt 1 cm) und Entf löscht sie. Jede Änderung wird in Worten angesagt.
+
+Als Nächstes: Türen und Fenster in Wände setzen (#141), Räume aus geschlossenen Wänden (#142) und Wände per Tastatur zeichnen (#144).

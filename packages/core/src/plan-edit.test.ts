@@ -14,6 +14,8 @@ import {
   undo,
   wallCorners,
   wallLength,
+  wallsFromOutline,
+  wallsFromRooms,
 } from "./plan-edit.ts";
 
 const wall = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({
@@ -196,5 +198,45 @@ describe("history", () => {
   it("does not record a step that changed nothing", () => {
     const h = startHistory("a");
     expect(record(h, "a")).toBe(h);
+  });
+});
+
+describe("starting points", () => {
+  it("turns two rooms side by side into walls with one shared wall", () => {
+    const base = box();
+    const house: House = {
+      ...base,
+      apartment: {
+        rooms: [
+          { id: "a", floorId: "eg", name: "A", area: { x: 0, y: 0, width: 4, depth: 3 } },
+          { id: "b", floorId: "eg", name: "B", area: { x: 4, y: 0, width: 3, depth: 5 } },
+        ],
+      },
+    };
+    const walls = wallsFromRooms(house, "eg").apartment.walls ?? [];
+    // A: 4 edges, B: 4 edges, but B's west edge is cut at A's corner (4/3) and shares 4/0–4/3.
+    expect(walls).toHaveLength(8);
+    const shared = walls.filter((w) => w.roomIds.length === 2);
+    expect(shared).toEqual([
+      expect.objectContaining({ start: { x: 4, y: 0 }, end: { x: 4, y: 3 } }),
+    ]);
+    expect(new Set(walls.map((w) => w.id)).size).toBe(8);
+  });
+
+  it("draws walls along the house outline", () => {
+    const empty: House = { ...box(), apartment: { rooms: [] } };
+    const outline = [
+      { x: 0, y: 0 },
+      { x: 8, y: 0 },
+      { x: 8, y: 6 },
+      { x: 0, y: 6 },
+    ];
+    const walls = wallsFromOutline(empty, "eg", outline).apartment.walls ?? [];
+    expect(walls).toHaveLength(4);
+    expect(
+      wallCorners(wallsFromOutline(empty, "eg", outline), "eg").every(
+        (c) => c.wallIds.length === 2,
+      ),
+    ).toBe(true);
   });
 });
