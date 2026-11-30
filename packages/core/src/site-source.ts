@@ -96,6 +96,12 @@ export interface SiteSource {
   roads?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[][]>;
   /** The outline of the parcel at a location, if the source knows it. */
   parcel?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[] | undefined>;
+  /**
+   * The parcels around a location, the one at the location first, so that
+   * neighbouring parcels of the same owner can be added (#77). Empty if the
+   * source knows no parcel at the location.
+   */
+  parcels?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[][]>;
 }
 
 /** How specific a region code is for a place: 2 state, 1 country, 0 world, -1 not covered. */
@@ -300,8 +306,8 @@ export interface Surroundings {
   readonly roads?: readonly (readonly GeoPoint[])[];
   /** Further buildings on the same plot, with the names the person gave them (#77). */
   readonly plot?: readonly { readonly candidate: BuildingCandidate; readonly name: string }[];
-  /** The outline of the parcel the house stands on, from the land register (#77). */
-  readonly parcel?: readonly GeoPoint[];
+  /** The parcels the house and its plot stand on, from the land register (#77). */
+  readonly parcels?: readonly (readonly GeoPoint[])[];
 }
 
 /** A short id from a name, for a building on the plot. */
@@ -358,13 +364,11 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
         sources: [p.candidate.attribution],
       };
     });
-  const parcel =
-    around.parcel && around.parcel.length >= 3
-      ? toLocalMetres(around.parcel, origin).map((q) => ({
-          x: round(q.x - minX),
-          y: round(q.y - minY),
-        }))
-      : undefined;
+  const parcels = (around.parcels ?? [])
+    .filter((ring) => ring.length >= 3)
+    .map((ring) =>
+      toLocalMetres(ring, origin).map((q) => ({ x: round(q.x - minX), y: round(q.y - minY) })),
+    );
   return {
     location: roundLocation(origin),
     outline: normalizeOutline(local),
@@ -374,7 +378,7 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
     sources,
     ...(facades ? { facades } : {}),
     ...(plot.length > 0 ? { plot } : {}),
-    ...(parcel ? { parcel } : {}),
+    ...(parcels.length > 0 ? { parcels } : {}),
   };
 }
 
@@ -456,40 +460,60 @@ export async function lookupBuildings(
 }
 
 /**
- * The parcel a building stands on, from the first source that covers the
- * place and knows parcels (#77). Asked at the building's middle, not at the
- * address, which often lies on the street. Undefined if no source knows it.
+ * The parcels around a building, from the first source that covers the
+ * place and knows parcels (#77): the one the building stands on first, then
+ * the others nearby. Asked at the building's middle, not at the address,
+ * which often lies on the street. Empty if no source knows the parcel.
  */
-export async function findParcel(
+export async function findParcels(
   building: BuildingCandidate,
   place: { readonly country?: string; readonly region?: string },
   sources: readonly SiteSource[],
   options: SourceOptions = {},
-): Promise<GeoPoint[] | undefined> {
+): Promise<GeoPoint[][]> {
   const at = centre(building.outline);
   for (const source of sourcesFor(sources, place)) {
-    if (!source.parcel) continue;
     try {
-      const outline = await source.parcel(at, options);
-      if (outline && outline.length >= 3) return outline;
+      if (source.parcels) {
+        const found = (await source.parcels(at, options)).filter((ring) => ring.length >= 3);
+        if (found.length > 0) return found;
+      } else if (source.parcel) {
+        const own = await source.parcel(at, options);
+        if (own && own.length >= 3) return [own];
+      }
     } catch {
-      // A parcel only helps with a suggestion: try the next source.
+      // Parcels only help with a suggestion: try the next source.
     }
   }
-  return undefined;
+  return [];
 }
 
-/** The ids of the buildings whose middle lies on the parcel. */
-export function buildingsOnParcel(
+/** The ids of the buildings whose middle lies on one of the parcels. */
+export function buildingsOnParcels(
   buildings: readonly BuildingCandidate[],
-  parcel: readonly GeoPoint[],
+  parcels: readonly (readonly GeoPoint[])[],
 ): string[] {
-  if (parcel.length < 3) return [];
-  const origin = centre(parcel);
-  const shape = toLocalMetres(parcel, origin);
+  const shapes = parcels.filter((p) => p.length >= 3);
+  const first = shapes[0];
+  if (!first) return [];
+  const origin = centre(first);
+  const local = shapes.map((p) => toLocalMetres(p, origin));
   return buildings
-    .filter((b) =>
-      pointInPolygon(toLocalMetres([centre(b.outline)], origin)[0] ?? { x: NaN, y: NaN }, shape),
-    )
+    .filter((b) => {
+      const middle = toLocalMetres([centre(b.outline)], origin)[0];
+      return middle !== undefined && local.some((shape) => pointInPolygon(middle, shape));
+    })
     .map((b) => b.id);
+}
+
+/** True if two parcels share a border (closer than half a metre anywhere). */
+export function parcelsTouch(a: readonly GeoPoint[], b: readonly GeoPoint[]): boolean {
+  if (a.length < 3 || b.length < 3) return false;
+  const origin = centre(a);
+  const one = toLocalMetres(a, origin);
+  const two = toLocalMetres(b, origin);
+  return (
+    one.some((p) => distanceToPolygon(p, two) < 0.5) ||
+    two.some((p) => distanceToPolygon(p, one) < 0.5)
+  );
 }

@@ -46,4 +46,17 @@
       </ave:geometrie>
     </ave:Flurstueck>
   </wfs:member>
+  <wfs:member>
+    <ave:Flurstueck gml:id="DESNALK0000TEST4">
+      <ave:geometrie>
+        <gml:Polygon gml:id="p4" srsName="urn:ogc:def:crs:EPSG::4258">
+          <gml:exterior>
+            <gml:LinearRing>
+              <gml:posList srsDimension="2">51.0471 13.7432 51.0471 13.7445 51.0461 13.7445 51.0461 13.7432 51.0471 13.7432</gml:posList>
+            </gml:LinearRing>
+          </gml:exterior>
+        </gml:Polygon>
+      </ave:geometrie>
+    </ave:Flurstueck>
+  </wfs:member>
 </wfs:FeatureCollection>

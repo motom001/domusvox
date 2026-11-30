@@ -445,8 +445,16 @@ test.describe("Setup assistant", () => {
     await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);
     // The parcel from the land register is drawn dashed around the house (#77).
-    await expect(page.locator(".setup__parcel")).toHaveCount(1);
-    await expect(page.getByText(/The dashed line is your parcel/)).toBeVisible();
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
+    await expect(page.getByText(/The dashed line is your plot/)).toBeVisible();
+    // A second parcel next door can be added, in the list or on the map.
+    await expect(page.locator(".setup__parcel")).toHaveCount(2);
+    await page.locator("summary", { hasText: "Which parcels belong to your plot?" }).click();
+    await page.getByRole("checkbox", { name: /^Parcel B · next door to the east/ }).check();
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(2);
+    await expectNoA11yViolations(page);
+    await page.locator(".setup__parcel", { hasText: "B" }).click();
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
     expect(asked).toEqual(["/reverse"]);
     await expectNoA11yViolations(page);
   });

@@ -79,8 +79,8 @@ export interface Site {
   readonly facades?: readonly SiteFacade[];
   /** Further buildings on the same plot, such as a garage or a second house (#77). */
   readonly plot?: readonly PlotBuilding[];
-  /** The parcel the house stands on, in the same metres as the outline (#77). */
-  readonly parcel?: readonly Point[];
+  /** The parcels the house and its plot stand on, in the same metres as the outline (#77). */
+  readonly parcels?: readonly (readonly Point[])[];
 }
 
 /** Another building on the same plot, in the same metres as the house outline. */
@@ -336,14 +336,18 @@ export function siteProblems(site: unknown, path = "building.site"): string[] {
       });
     }
   }
-  const parcel = site.parcel;
+  const parcels = site.parcels;
   if (
-    parcel !== undefined &&
-    (!Array.isArray(parcel) ||
-      parcel.length < 3 ||
-      !parcel.every((p: unknown) => isObject(p) && isNumber(p.x) && isNumber(p.y)))
+    parcels !== undefined &&
+    (!Array.isArray(parcels) ||
+      !parcels.every(
+        (ring: unknown) =>
+          Array.isArray(ring) &&
+          ring.length >= 3 &&
+          ring.every((p: unknown) => isObject(p) && isNumber(p.x) && isNumber(p.y)),
+      ))
   ) {
-    problems.push(`${path}.parcel must be an outline of at least three points`);
+    problems.push(`${path}.parcels must be a list of outlines of at least three points`);
   }
   const outdoor = site.outdoor;
   if (outdoor !== undefined) {

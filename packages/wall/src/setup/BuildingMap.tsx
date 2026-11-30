@@ -9,7 +9,7 @@ export function BuildingMap({
   buildings,
   chosenId,
   plotIds = [],
-  parcel,
+  parcels = [],
   label,
   north,
 }: {
@@ -17,8 +17,16 @@ export function BuildingMap({
   chosenId: string | undefined;
   /** Further buildings ticked as part of the same plot (#77). */
   plotIds?: readonly string[];
-  /** The parcel of the chosen building, drawn dashed (#77). */
-  parcel?: readonly GeoPoint[] | undefined;
+  /**
+   * Parcels around the chosen building (#77): the chosen ones dashed, the
+   * bordering ones faint; tapping one adds or removes it (the list does the same).
+   */
+  parcels?: readonly {
+    ring: readonly GeoPoint[];
+    letter: string;
+    chosen: boolean;
+    onTap: () => void;
+  }[];
   label: string;
   /** The letter for north in the current language. */
   north: string;
@@ -35,22 +43,43 @@ export function BuildingMap({
       { lat: 0, lon: 0 },
     ) ?? first;
   const shapes = buildings.map((b) => toLocalMetres(b.candidate.outline, origin));
-  const ground = parcel && parcel.length >= 3 ? toLocalMetres(parcel, origin) : undefined;
-  const all = [...shapes.flat(), ...(ground ?? [])];
+  const grounds = parcels
+    .filter((p) => p.ring.length >= 3)
+    .map((p) => ({ ...p, local: toLocalMetres(p.ring, origin) }));
+  const all = [...shapes.flat(), ...grounds.filter((g) => g.chosen).flatMap((g) => g.local)];
   const extent = Math.max(20, ...all.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) + 4;
   const view = `${String(-extent)} ${String(-extent)} ${String(extent * 2)} ${String(extent * 2)}`;
   const fontSize = extent / 14;
 
   return (
     <svg class="setup__map" viewBox={view} role="img" aria-label={label}>
-      {ground && (
-        <polygon
-          class="setup__parcel"
-          points={ground.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}
-          stroke-width={fontSize * 0.15}
-          stroke-dasharray={`${String(fontSize * 0.6)} ${String(fontSize * 0.4)}`}
-        />
-      )}
+      {grounds.map((g) => {
+        // The letter in the north-west corner, where buildings rarely are.
+        const cx = Math.min(...g.local.map((p) => p.x)) + fontSize * 0.7;
+        const cy = Math.min(...g.local.map((p) => p.y)) + fontSize * 0.8;
+        return (
+          <g
+            key={g.letter}
+            class={`setup__parcel${g.chosen ? " is-chosen" : ""}`}
+            onClick={g.onTap}
+          >
+            <polygon
+              points={g.local.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}
+              stroke-width={fontSize * (g.chosen ? 0.15 : 0.08)}
+              stroke-dasharray={`${String(fontSize * 0.6)} ${String(fontSize * 0.4)}`}
+            />
+            <text
+              x={cx}
+              y={cy}
+              font-size={fontSize}
+              text-anchor="middle"
+              dominant-baseline="middle"
+            >
+              {g.letter}
+            </text>
+          </g>
+        );
+      })}
       {shapes.map((outline, i) => {
         const id = buildings[i]?.candidate.id;
         const chosen = id === chosenId;
