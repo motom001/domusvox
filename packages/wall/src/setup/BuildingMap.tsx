@@ -9,6 +9,7 @@ export function BuildingMap({
   buildings,
   chosenId,
   plotIds = [],
+  parcel,
   label,
   north,
 }: {
@@ -16,6 +17,8 @@ export function BuildingMap({
   chosenId: string | undefined;
   /** Further buildings ticked as part of the same plot (#77). */
   plotIds?: readonly string[];
+  /** The parcel of the chosen building, drawn dashed (#77). */
+  parcel?: readonly GeoPoint[] | undefined;
   label: string;
   /** The letter for north in the current language. */
   north: string;
@@ -32,13 +35,22 @@ export function BuildingMap({
       { lat: 0, lon: 0 },
     ) ?? first;
   const shapes = buildings.map((b) => toLocalMetres(b.candidate.outline, origin));
-  const all = shapes.flat();
+  const ground = parcel && parcel.length >= 3 ? toLocalMetres(parcel, origin) : undefined;
+  const all = [...shapes.flat(), ...(ground ?? [])];
   const extent = Math.max(20, ...all.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) + 4;
   const view = `${String(-extent)} ${String(-extent)} ${String(extent * 2)} ${String(extent * 2)}`;
   const fontSize = extent / 14;
 
   return (
     <svg class="setup__map" viewBox={view} role="img" aria-label={label}>
+      {ground && (
+        <polygon
+          class="setup__parcel"
+          points={ground.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}
+          stroke-width={fontSize * 0.15}
+          stroke-dasharray={`${String(fontSize * 0.6)} ${String(fontSize * 0.4)}`}
+        />
+      )}
       {shapes.map((outline, i) => {
         const id = buildings[i]?.candidate.id;
         const chosen = id === chosenId;

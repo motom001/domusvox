@@ -300,6 +300,8 @@ export interface Surroundings {
   readonly roads?: readonly (readonly GeoPoint[])[];
   /** Further buildings on the same plot, with the names the person gave them (#77). */
   readonly plot?: readonly { readonly candidate: BuildingCandidate; readonly name: string }[];
+  /** The outline of the parcel the house stands on, from the land register (#77). */
+  readonly parcel?: readonly GeoPoint[];
 }
 
 /** A short id from a name, for a building on the plot. */
@@ -356,6 +358,13 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
         sources: [p.candidate.attribution],
       };
     });
+  const parcel =
+    around.parcel && around.parcel.length >= 3
+      ? toLocalMetres(around.parcel, origin).map((q) => ({
+          x: round(q.x - minX),
+          y: round(q.y - minY),
+        }))
+      : undefined;
   return {
     location: roundLocation(origin),
     outline: normalizeOutline(local),
@@ -365,6 +374,7 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
     sources,
     ...(facades ? { facades } : {}),
     ...(plot.length > 0 ? { plot } : {}),
+    ...(parcel ? { parcel } : {}),
   };
 }
 
@@ -443,4 +453,43 @@ export async function lookupBuildings(
   if (result.used.length === 0 && result.failed[0]) throw result.failed[0].error;
   await roadAnswer;
   return snapshot();
+}
+
+/**
+ * The parcel a building stands on, from the first source that covers the
+ * place and knows parcels (#77). Asked at the building's middle, not at the
+ * address, which often lies on the street. Undefined if no source knows it.
+ */
+export async function findParcel(
+  building: BuildingCandidate,
+  place: { readonly country?: string; readonly region?: string },
+  sources: readonly SiteSource[],
+  options: SourceOptions = {},
+): Promise<GeoPoint[] | undefined> {
+  const at = centre(building.outline);
+  for (const source of sourcesFor(sources, place)) {
+    if (!source.parcel) continue;
+    try {
+      const outline = await source.parcel(at, options);
+      if (outline && outline.length >= 3) return outline;
+    } catch {
+      // A parcel only helps with a suggestion: try the next source.
+    }
+  }
+  return undefined;
+}
+
+/** The ids of the buildings whose middle lies on the parcel. */
+export function buildingsOnParcel(
+  buildings: readonly BuildingCandidate[],
+  parcel: readonly GeoPoint[],
+): string[] {
+  if (parcel.length < 3) return [];
+  const origin = centre(parcel);
+  const shape = toLocalMetres(parcel, origin);
+  return buildings
+    .filter((b) =>
+      pointInPolygon(toLocalMetres([centre(b.outline)], origin)[0] ?? { x: NaN, y: NaN }, shape),
+    )
+    .map((b) => b.id);
 }

@@ -169,6 +169,8 @@
   "setup.sourceFailed": "{source} war nicht erreichbar; die übrigen Daten werden verwendet.",
   "setup.confirmHouse": "Ja, das ist mein Haus",
   "setup.plotQuestion": "Gehören weitere Gebäude zu deinem Grundstück?",
+  "setup.parcelHint": "Die gestrichelte Linie ist dein Grundstück laut Liegenschaftskataster.",
+  "setup.parcelHintOthers": "Die gestrichelte Linie ist dein Grundstück laut Liegenschaftskataster. Gebäude darauf schlagen wir unten als Teil deines Grundstücks vor.",
   "setup.plotHint": "Zum Beispiel eine Garage, ein Gartenhaus oder ein zweites Haus, das du vermietest. Hake sie an und gib jedem einen Namen. Du kannst das überspringen.",
   "setup.plotDefaultName": "Gebäude {n}",
   "setup.plotName": "Name von Gebäude {n}",

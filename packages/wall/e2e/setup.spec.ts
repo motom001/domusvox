@@ -418,6 +418,9 @@ test.describe("Setup assistant", () => {
     answerOverpass();
     await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);
+    // The parcel from the land register is drawn dashed around the house (#77).
+    await expect(page.locator(".setup__parcel")).toHaveCount(1);
+    await expect(page.getByText(/The dashed line is your parcel/)).toBeVisible();
     expect(asked).toEqual(["/reverse"]);
     await expectNoA11yViolations(page);
   });

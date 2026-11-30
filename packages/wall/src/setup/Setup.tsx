@@ -3,7 +3,9 @@ import { pickLanguage } from "../settings.ts";
 import {
   SiteSourceError,
   boundingRect,
+  buildingsOnParcel,
   candidateToSite,
+  findParcel,
   facades,
   floorName,
   houseFromSetup,
@@ -173,8 +175,51 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const fetchFor = (example: boolean): FetchLike | undefined =>
     example ? exampleFetch : undefined;
 
+  // The parcel of the chosen building (#77), once the buildings are in: drawn
+  // on the map, and the buildings on it are suggested as part of the plot.
+  const askedParcel = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const building = state.buildings?.find((b) => b.candidate.id === state.chosenId);
+    if (state.step !== "house" || busy || !building || !state.place) return;
+    const id = building.candidate.id;
+    if (state.parcel?.buildingId === id || askedParcel.current === id) return;
+    askedParcel.current = id;
+    const fetch = fetchFor(state.example);
+    void findParcel(building.candidate, state.place, active, {
+      language,
+      ...(fetch ? { fetch } : {}),
+    }).then((outline) => {
+      if (!outline) return;
+      setState((current) => {
+        if (current.chosenId !== id) return current;
+        const buildings = current.buildings ?? [];
+        const onParcel = buildingsOnParcel(
+          buildings.map((b) => b.candidate),
+          outline,
+        ).filter((other) => other !== id);
+        const suggest = current.plot === undefined && onParcel.length > 0;
+        return {
+          ...current,
+          parcel: { buildingId: id, outline },
+          ...(suggest
+            ? {
+                plot: Object.fromEntries(
+                  onParcel.map((other) => [
+                    other,
+                    t("setup.plotDefaultName", {
+                      n: buildings.findIndex((b) => b.candidate.id === other) + 1,
+                    }),
+                  ]),
+                ),
+              }
+            : {}),
+        };
+      });
+    });
+  }, [state.step, state.chosenId, state.buildings, state.place, busy]);
+
   /** Shows what the sources found so far; the first answer opens the house step. */
-  function showLookup(lookup: BuildingLookup, example: boolean) {
+  function showLookup(lookup: BuildingLookup, example: boolean, place: SetupState["place"]) {
     setMatches([]);
     setSavedNote(false);
     setProblem(undefined);
@@ -192,6 +237,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         example,
         scratch: undefined,
         buildings: lookup.buildings,
+        place,
         used: lookup.used,
         failed: lookup.failed.map((f) => f.source),
         failedDetail: Object.fromEntries(
@@ -208,6 +254,8 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
           : {
               chosenId: best?.candidate.id,
               levels: levels ?? 1,
+              plot: undefined,
+              parcel: undefined,
               streetSides: undefined,
               ...FRESH_HOUSE,
             }),
@@ -216,6 +264,11 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   }
 
   async function findBuildings(match: AddressMatch, example: boolean) {
+    const place = {
+      ...(match.country ? { country: match.country } : {}),
+      ...(match.region ? { region: match.region } : {}),
+    };
+    askedParcel.current = undefined;
     setBusy("setup.loadingBuildings");
     try {
       const lookup = await lookupBuildings(
@@ -224,11 +277,11 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         { language, ...(example ? { fetch: exampleFetch } : {}) },
         (partial) => {
           if (partial.used.length === 0) return;
-          showLookup(partial, example);
+          showLookup(partial, example, place);
           setBusy("setup.loadingMore");
         },
       );
-      showLookup(lookup, example);
+      showLookup(lookup, example, place);
     } catch (error) {
       setProblem(errorMessage(error));
     } finally {
@@ -830,6 +883,7 @@ function HouseStep({
 
   const rect = site ? boundingRect(site.outline) : undefined;
   const unnamed = Object.values(state.plot ?? {}).some((name) => name.trim() === "");
+  const parcel = state.parcel?.buildingId === state.chosenId ? state.parcel?.outline : undefined;
   const sides = site ? facades(site.outline) : [];
   const [a, b] = sides;
 
@@ -843,6 +897,7 @@ function HouseStep({
           buildings={buildings}
           chosenId={state.chosenId}
           plotIds={Object.keys(state.plot ?? {})}
+          parcel={parcel}
           label={t("setup.mapLabel")}
           north={t("setup.northShort")}
         />
@@ -863,10 +918,20 @@ function HouseStep({
             const building = buildings.find((b) => b.candidate.id === id);
             if (!building) return;
             const levels = candidateToSite(building.candidate).levels;
-            const plot = without(state.plot ?? {}, building.candidate.id);
+            // Still on the same parcel: keep it and the plot; else ask again.
+            const parcel =
+              state.parcel &&
+              buildingsOnParcel([building.candidate], state.parcel.outline).length > 0
+                ? { ...state.parcel, buildingId: building.candidate.id }
+                : undefined;
+            const plot =
+              state.parcel && !parcel
+                ? undefined
+                : without(state.plot ?? {}, building.candidate.id);
             onChange({
               chosenId: building.candidate.id,
               levels: levels ?? 1,
+              parcel,
               plot,
               streetSides: undefined,
               ...FRESH_HOUSE,
@@ -874,6 +939,18 @@ function HouseStep({
           }}
         />
       </div>
+      {parcel && (
+        <p class="setup__hint">
+          {t(
+            buildingsOnParcel(
+              buildings.map((b) => b.candidate),
+              parcel,
+            ).length > 1
+              ? "setup.parcelHintOthers"
+              : "setup.parcelHint",
+          )}
+        </p>
+      )}
 
       {buildings.length > 1 && (
         <PlotChoices
@@ -1084,6 +1161,9 @@ function surroundings(state: SetupState): Surroundings {
       const building = buildings.find((b) => b.candidate.id === id);
       return building && id !== state.chosenId ? [{ candidate: building.candidate, name }] : [];
     }),
+    ...(state.parcel && state.parcel.buildingId === state.chosenId
+      ? { parcel: state.parcel.outline }
+      : {}),
   };
 }
 

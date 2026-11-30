@@ -14,7 +14,14 @@ import {
   toLocalMetres,
   type Site,
 } from "./site.ts";
-import { candidateToSite, lookupBuildings, sourcesFor, type SiteSource } from "./site-source.ts";
+import {
+  buildingsOnParcel,
+  candidateToSite,
+  findParcel,
+  lookupBuildings,
+  sourcesFor,
+  type SiteSource,
+} from "./site-source.ts";
 import { parseHouse } from "./validate.ts";
 
 // A 10 x 20 m rectangle, long sides facing east and west.
@@ -313,5 +320,71 @@ describe("several buildings on one plot (#77)", () => {
       plot: [{ id: "garage", name: " ", outline: rect }],
     });
     expect(problems.join("\n")).toMatch(/plot\[0\] needs an id, a name/);
+  });
+
+  // A parcel around the house and the garage; a shed further east is outside.
+  const parcel = [
+    { lat: 51.00015, lon: 12.99995 },
+    { lat: 51.00015, lon: 13.00065 },
+    { lat: 50.99995, lon: 13.00065 },
+    { lat: 50.99995, lon: 12.99995 },
+  ]; // pii-check: ignore (synthetic)
+  const shed = {
+    ...garage,
+    id: "o:9",
+    outline: garage.outline.map((p) => ({ ...p, lon: p.lon + 0.0006 })),
+  };
+
+  it("finds the buildings that stand on the parcel", () => {
+    expect(buildingsOnParcel([house, garage, shed], parcel)).toEqual(["o:1", "o:2"]);
+    expect(buildingsOnParcel([house], [])).toEqual([]);
+  });
+
+  it("keeps the parcel in the same metres as the house", () => {
+    const site = candidateToSite(house, { parcel });
+    expect(siteProblems(site)).toEqual([]);
+    const xs = site.parcel?.map((p) => p.x) ?? [];
+    const ys = site.parcel?.map((p) => p.y) ?? [];
+    expect(Math.min(...xs)).toBeCloseTo(-3.5, 0);
+    expect(Math.max(...xs)).toBeCloseTo(45.4, 0);
+    expect(Math.min(...ys)).toBeCloseTo(-5.6, 0);
+    expect(siteProblems({ outline: rect, sources: [], parcel: rect.slice(0, 2) })).toEqual([
+      "building.site.parcel must be an outline of at least three points",
+    ]);
+  });
+
+  it("asks the parcel at the building, from the sources that cover the place", async () => {
+    const asked: { lat: number; lon: number }[] = [];
+    const base = { attribution: osm, sends: "" };
+    const sources: SiteSource[] = [
+      {
+        ...base,
+        id: "elsewhere",
+        name: "x",
+        regions: ["DE-BY"],
+        parcel: () => Promise.resolve(parcel),
+      },
+      {
+        ...base,
+        id: "broken",
+        name: "b",
+        regions: ["DE-SN"],
+        parcel: () => Promise.reject(new Error("down")),
+      },
+      {
+        ...base,
+        id: "state",
+        name: "s",
+        regions: ["DE"],
+        parcel: (at) => {
+          asked.push(at);
+          return Promise.resolve(parcel);
+        },
+      },
+    ];
+    expect(await findParcel(house, { country: "DE", region: "DE-SN" }, sources)).toEqual(parcel);
+    expect(asked[0]?.lat).toBeCloseTo(51.00005, 6);
+    expect(asked[0]?.lon).toBeCloseTo(13.0001, 6);
+    expect(await findParcel(house, { country: "AT" }, sources)).toBeUndefined();
   });
 });
