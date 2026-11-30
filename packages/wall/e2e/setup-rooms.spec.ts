@@ -82,11 +82,11 @@ test.describe("Setup assistant, rooms", () => {
       "19.5 m²",
       "1",
       /^\d$/,
-      /Scan again/,
+      /Change/,
     ]);
 
-    // Rescan, in the room's row: the changes are a list to confirm.
-    await page.getByRole("button", { name: "Scan again, Studio" }).click();
+    // Rescan, below the room: the changes are a list to confirm.
+    await page.getByRole("button", { name: "Change Studio" }).click();
     await page
       .getByLabel("Choose the new scan of Studio")
       .setInputFiles(fixture("l-room-usda.usdz"));
@@ -140,10 +140,10 @@ test.describe("Setup assistant, rooms", () => {
     await page.getByLabel("Depth in metres").fill("2,5");
     await page.getByRole("button", { name: "Add the room by size" }).click();
     await expect(page.getByText("Added to the floor plan: Hall")).toBeVisible();
-    await expect(roomRow(page, "Hall").getByRole("cell")).toHaveText(["10 m²", "0", "0", /Rename/]);
+    await expect(roomRow(page, "Hall").getByRole("cell")).toHaveText(["10 m²", "0", "0", /Change/]);
 
     // The note appears in the room's row, where the person acted.
-    await page.getByRole("button", { name: "Rename, Hall" }).click();
+    await page.getByRole("button", { name: "Change Hall" }).click();
     await page.getByLabel("New name for Hall").fill("Entrance");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(roomRow(page, "Entrance")).toContainText("Renamed to Entrance.");
@@ -193,7 +193,8 @@ test.describe("Setup assistant, rooms", () => {
     await expect(rows).toHaveCount(2);
     await expectNoA11yViolations(page);
 
-    await page.getByRole("button", { name: "Remove, Study" }).click();
+    await page.getByRole("button", { name: "Change Study" }).click();
+    await page.getByRole("button", { name: "Remove Study" }).click();
     await expect(page.getByText("Study removed.")).toBeVisible();
     await expect(rows).toHaveCount(1);
     expect(sent).toEqual([]);

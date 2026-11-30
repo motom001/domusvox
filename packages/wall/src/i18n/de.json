@@ -347,8 +347,9 @@
   "setup.rooms.colDoors": "Türen",
   "setup.rooms.colWindows": "Fenster",
   "setup.rooms.colActions": "Aktionen",
-  "setup.rooms.rescanShort": "Neu scannen",
-  "setup.rooms.renameShort": "Umbenennen",
-  "setup.rooms.removeShort": "Entfernen",
+  "setup.rooms.edit": "Ändern",
+  "setup.rooms.editRoom": "{room} ändern",
+  "setup.rooms.removeRoom": "{room} entfernen",
+  "setup.rooms.close": "Schließen",
   "setup.rooms.areaValue": "{area} m²"
 }

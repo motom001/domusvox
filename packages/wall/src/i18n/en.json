@@ -347,8 +347,9 @@
   "setup.rooms.colDoors": "Doors",
   "setup.rooms.colWindows": "Windows",
   "setup.rooms.colActions": "Actions",
-  "setup.rooms.rescanShort": "Scan again",
-  "setup.rooms.renameShort": "Rename",
-  "setup.rooms.removeShort": "Remove",
+  "setup.rooms.edit": "Change",
+  "setup.rooms.editRoom": "Change {room}",
+  "setup.rooms.removeRoom": "Remove {room}",
+  "setup.rooms.close": "Close",
   "setup.rooms.areaValue": "{area} m²"
 }
