@@ -173,7 +173,6 @@
   },
   "setup.doneSummaryApartment": "An apartment: {floors}.",
   "setup.roomsNext": "Next come the rooms. You can import a room scan from an iPhone, or create rooms by name and size later.",
-  "setup.toScanCheck": "Check a scan first",
   "setup.toHallway": "Go to the Hallway View",
   "compass.N": "north",
   "compass.NE": "north-east",
@@ -260,16 +259,6 @@
   "setup.rooms.added": "Added to the floor plan: {names}",
   "setup.rooms.list": "Rooms on this floor",
   "setup.rooms.none": "There are no rooms on this floor yet.",
-  "setup.rooms.summary": "{area} m², {doors}, {windows}",
-  "setup.rooms.doors": {
-    "one": "{count} door",
-    "other": "{count} doors"
-  },
-  "setup.rooms.windows": {
-    "one": "{count} window",
-    "other": "{count} windows"
-  },
-  "setup.rooms.rescan": "Scan {room} again",
   "setup.rooms.rescanChanges": "What changes in {room}:",
   "setup.rooms.rescanned": "{room} updated from the new scan.",
   "setup.rooms.confirm": "Apply",
@@ -336,12 +325,19 @@
   "setup.draw.width": "Width in metres",
   "setup.draw.depth": "Depth in metres",
   "setup.draw.addBySize": "Add the room by size",
-  "setup.rooms.rename": "Rename {room}",
   "setup.rooms.newName": "New name for {room}",
   "setup.rooms.save": "Save",
   "setup.rooms.renamed": "Renamed to {room}.",
-  "setup.rooms.remove": "Remove {room}",
   "setup.rooms.removed": "{room} removed.",
   "scan.errorCompressed": "This glTF file is compressed (Draco or meshopt), which DomusVox cannot read yet. Please export it again without compression.",
-  "scan.label.office": "Office"
+  "scan.label.office": "Office",
+  "setup.rooms.colRoom": "Room",
+  "setup.rooms.colArea": "Area",
+  "setup.rooms.colDoors": "Doors",
+  "setup.rooms.colWindows": "Windows",
+  "setup.rooms.colActions": "Actions",
+  "setup.rooms.rescanShort": "Scan again",
+  "setup.rooms.renameShort": "Rename",
+  "setup.rooms.removeShort": "Remove",
+  "setup.rooms.areaValue": "{area} m²"
 }

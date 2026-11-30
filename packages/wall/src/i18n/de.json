@@ -173,7 +173,6 @@
   },
   "setup.doneSummaryApartment": "Eine Wohnung: {floors}.",
   "setup.roomsNext": "Als Nächstes kommen die Räume. Du kannst einen Raumscan vom iPhone übernehmen oder Räume später per Name und Größe anlegen.",
-  "setup.toScanCheck": "Scan vorher prüfen",
   "setup.toHallway": "Zur Flur-Ansicht",
   "compass.N": "Norden",
   "compass.NE": "Nordosten",
@@ -260,16 +259,6 @@
   "setup.rooms.added": "In den Grundriss übernommen: {names}",
   "setup.rooms.list": "Räume auf diesem Stockwerk",
   "setup.rooms.none": "Auf diesem Stockwerk gibt es noch keine Räume.",
-  "setup.rooms.summary": "{area} m², {doors}, {windows}",
-  "setup.rooms.doors": {
-    "one": "{count} Tür",
-    "other": "{count} Türen"
-  },
-  "setup.rooms.windows": {
-    "one": "{count} Fenster",
-    "other": "{count} Fenster"
-  },
-  "setup.rooms.rescan": "{room} neu scannen",
   "setup.rooms.rescanChanges": "Was sich in {room} ändert:",
   "setup.rooms.rescanned": "{room} ist aus dem neuen Scan aktualisiert.",
   "setup.rooms.confirm": "Übernehmen",
@@ -336,12 +325,19 @@
   "setup.draw.width": "Breite in Metern",
   "setup.draw.depth": "Tiefe in Metern",
   "setup.draw.addBySize": "Raum mit dieser Größe anlegen",
-  "setup.rooms.rename": "{room} umbenennen",
   "setup.rooms.newName": "Neuer Name für {room}",
   "setup.rooms.save": "Speichern",
   "setup.rooms.renamed": "Umbenannt in {room}.",
-  "setup.rooms.remove": "{room} entfernen",
   "setup.rooms.removed": "{room} entfernt.",
   "scan.errorCompressed": "Diese glTF-Datei ist komprimiert (Draco oder meshopt), das kann DomusVox noch nicht lesen. Bitte exportiere sie noch einmal ohne Komprimierung.",
-  "scan.label.office": "Arbeitszimmer"
+  "scan.label.office": "Arbeitszimmer",
+  "setup.rooms.colRoom": "Raum",
+  "setup.rooms.colArea": "Fläche",
+  "setup.rooms.colDoors": "Türen",
+  "setup.rooms.colWindows": "Fenster",
+  "setup.rooms.colActions": "Aktionen",
+  "setup.rooms.rescanShort": "Neu scannen",
+  "setup.rooms.renameShort": "Umbenennen",
+  "setup.rooms.removeShort": "Entfernen",
+  "setup.rooms.areaValue": "{area} m²"
 }

@@ -171,11 +171,9 @@ function splitRooms(
   return areas.map((area) => {
     const label = area.seed === undefined ? undefined : labels[area.seed]?.label;
     const walls = area.walls.flatMap((i) => whole.walls[i] ?? []);
-    const wallIds = new Set(walls.map((w) => w.id));
     const outline = area.outline;
     // A door between two rooms belongs to both; a window to the room on its inner side.
     const openings = whole.openings.filter((o) => {
-      if (o.wallId && !wallIds.has(o.wallId)) return false;
       const dx = o.end.x - o.start.x;
       const dy = o.end.y - o.start.y;
       const length = Math.hypot(dx, dy) || 1;

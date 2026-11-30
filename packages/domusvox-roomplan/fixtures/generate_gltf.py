@@ -155,6 +155,23 @@ def open_plan():
     return parts
 
 
+def two_rooms():
+    """The same 8 m x 4 m flat, with a wall between living room and bedroom and a door in it.
+
+    As in Polycam's export, the wall is cut at the door: two pieces beside it and a
+    short piece above it.
+    """
+    parts = wall_parts(OPEN_CORNERS, OPEN_ELEMENTS, POLYCAM_NAMES)
+    yaw = math.pi / 2
+    parts.append(("walls", "Wall_4", box(5, HEIGHT / 2, 0.75, 1.5, HEIGHT, 0.1, yaw)))
+    parts.append(("walls", "Wall_5", box(5, 2.25, 1.95, 0.9, 0.5, 0.1, yaw)))
+    parts.append(("walls", "Wall_6", box(5, HEIGHT / 2, 3.2, 1.6, HEIGHT, 0.1, yaw)))
+    parts.append(("doors", "Door_50", box(5, 1.0, 1.95, 0.9, 2.0, 0.12, yaw)))
+    parts.append(floor("Floor_Living_Room", [(0, 0), (5, 0), (5, 4), (0, 4)]))
+    parts.append(floor("Floor_Bedroom", [(5, 0), (8, 0), (8, 4), (5, 4)]))
+    return parts
+
+
 def build(parts, polycam: bool, binary_uri: str | None):
     blob = bytearray()
     accessors, views, meshes, nodes = [], [], [], []
@@ -271,3 +288,4 @@ if __name__ == "__main__":
     write_glb(HERE / "l-room.glb", l_room(True), True)
     write_zip(HERE / "l-room-gltf.zip", l_room(False), False)
     write_glb(HERE / "open-plan.glb", open_plan(), True)
+    write_glb(HERE / "two-rooms.glb", two_rooms(), True)
