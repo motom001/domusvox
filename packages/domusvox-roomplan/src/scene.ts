@@ -52,16 +52,41 @@ export interface RawElement {
  */
 const ARCH = new Set(["Wall", "Door", "Window", "Opening", "Floor"]);
 
-/** "Wall_0_grp" → "Wall", "Storage3" → "Storage", "Floor_grp" → "Floor". */
+/**
+ * Files made with other tools (e.g. trimesh, Blender) may name the parts in German:
+ * "Wand_01", "Boden_01", "Fenster_01", "Tür_01". A "Türsturz" (lintel) is the wall
+ * piece above a door, so it stands for the door below it.
+ */
+const ALIASES: Readonly<Record<string, string>> = {
+  wand: "Wall",
+  boden: "Floor",
+  fußboden: "Floor",
+  fenster: "Window",
+  tür: "Door",
+  tuer: "Door",
+  türsturz: "Door",
+  tuersturz: "Door",
+  durchgang: "Opening",
+  öffnung: "Opening",
+  oeffnung: "Opening",
+};
+
+/** True for "Türsturz_01" and "Tuersturz": the lintel above a door. */
+const isLintel = (name: string) => /^(tür|tuer)sturz/i.test(name);
+
+/** True for a floor named in German ("Boden_01"): each one is a room of its own. */
+const isRoomFloor = (name: string) => /^(?:fuß)?boden[_ -]?\d*$/i.test(name);
+
+/** "Wall_0_grp" → "Wall", "Storage3" → "Storage", "Floor_grp" → "Floor", "Wand_01" → "Wall". */
 function baseName(name: string): string | undefined {
-  const word = /^[A-Za-z]+/.exec(name)?.[0];
+  const word = /^\p{L}+/u.exec(name)?.[0];
   if (!word) return undefined;
   let rest = name.slice(word.length);
   if (rest.endsWith("_grp")) rest = rest.slice(0, -4);
   // Other apps write "wall_0", "Wall 1" or "Wall-2" (glTF exports).
   if (rest.startsWith("_") || rest.startsWith(" ") || rest.startsWith("-")) rest = rest.slice(1);
   if (!/^\d*$/.test(rest)) return undefined;
-  return word.charAt(0).toUpperCase() + word.slice(1);
+  return ALIASES[word.toLowerCase()] ?? word.charAt(0).toUpperCase() + word.slice(1);
 }
 const CONTAINERS = new Set([
   "Arch_grp",
@@ -326,14 +351,21 @@ export function collectElements(scene: Object3D): RawElement[] {
     if (role && !hasPartBelow(node)) {
       const element = toElement(node, role.kind, role.category);
       if (element) found.push(element);
-      const label = floorLabel(node.name);
+      const label =
+        floorLabel(node.name) ??
+        (role.kind === "floor" && isRoomFloor(node.name) ? "unidentified" : undefined);
       if (element && label) found.push(floorSection(element, label));
       return;
     }
     node.children.forEach(visit);
   };
   visit(scene);
-  return found;
+  // A lintel marks a door from the floor up to the lintel's lower edge.
+  const walls = found.filter((e) => e.kind === "wall");
+  const floorY = walls.length > 0 ? Math.min(...walls.map((w) => w.bottom)) : 0;
+  return found.map((e) =>
+    e.kind === "door" && isLintel(e.name) ? { ...e, bottom: floorY, top: e.bottom } : e,
+  );
 }
 
 /**

@@ -38,6 +38,23 @@ inspectRoomPlan(bytes).counts; // { wall: 6, door: 1, window: 2, ... }
 
 The file is read in memory and never sent anywhere.
 
+## Models built by hand or generated
+
+A floor plan modelled by hand or generated with a script (Blender, trimesh, …) is read
+like a scan when it follows this layout. Best as GLB (or USDZ):
+
+- Metres, Y up (as glTF defines), the floor at height 0. Each part is its own node
+  with a mesh (a box is enough); groups around them are fine.
+- Walls `Wall_1` … (or `Wand_01`), as boxes as long and thick as the wall.
+- Doors `Door_1` (or `Tür_01`) from the floor to the top of the door. A lintel
+  `Türsturz_01` above a doorway counts as a door up to its lower edge.
+- Windows `Window_1` (or `Fenster_01`) from sill to top; open passages `Opening_1`
+  (or `Durchgang_01`).
+- One floor per room, named after its type: `Floor_Kitchen`, `Floor_Living_Room`,
+  `Floor_Bedroom`, `Floor_Bathroom`, `Floor_Dining_Room`, `Floor_Office`,
+  `Floor_Hallway`, `Floor_Other_1`. `Boden_01` counts as a room without a type.
+- Furniture is optional; it is read only under a group `Objects`.
+
 ## Into the house
 
 ```ts

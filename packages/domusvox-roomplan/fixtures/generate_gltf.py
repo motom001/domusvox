@@ -172,6 +172,29 @@ def two_rooms():
     return parts
 
 
+# Models built by hand or with tools such as trimesh, with German names: "Wand_01",
+# "Fenster_01", "Tür_01", "Boden_01", and a lintel ("Türsturz") above a doorway.
+GERMAN_NAMES = {
+    "wall": lambda i: f"Wand_{i + 1:02d}",
+    "window": lambda i, n: f"Fenster_{i + 1}{n}",
+    "door": lambda i, n: f"Tür_{i + 1}{n}",
+    "opening": lambda i, n: f"Durchgang_{i + 1}{n}",
+}
+
+
+def german_flat():
+    """The two rooms again, named in German; the inner doorway is only a gap under a lintel."""
+    parts = wall_parts(OPEN_CORNERS, OPEN_ELEMENTS, GERMAN_NAMES)
+    yaw = math.pi / 2
+    parts.append(("walls", "Wand_05", box(5, HEIGHT / 2, 0.75, 1.5, HEIGHT, 0.1, yaw)))
+    parts.append(("walls", "Wand_06", box(5, HEIGHT / 2, 3.2, 1.6, HEIGHT, 0.1, yaw)))
+    parts.append(("doors", "Türsturz_01", box(5, 2.25, 1.95, 0.9, 0.5, 0.1, yaw)))
+    parts.append(floor("Boden_01", [(0, 0), (5, 0), (5, 4), (0, 4)]))
+    parts.append(floor("Boden_02", [(5, 0), (8, 0), (8, 4), (5, 4)]))
+    parts.append(furniture("Möbel_01", (2.0, 2.0), (2.0, 0.8, 0.9)))
+    return parts
+
+
 def build(parts, polycam: bool, binary_uri: str | None):
     blob = bytearray()
     accessors, views, meshes, nodes = [], [], [], []
@@ -289,3 +312,4 @@ if __name__ == "__main__":
     write_zip(HERE / "l-room-gltf.zip", l_room(False), False)
     write_glb(HERE / "open-plan.glb", open_plan(), True)
     write_glb(HERE / "two-rooms.glb", two_rooms(), True)
+    write_glb(HERE / "german-names.glb", german_flat(), False)

@@ -217,6 +217,27 @@ describe("importRoomPlan(two-rooms.glb)", () => {
   });
 });
 
+describe("importRoomPlan(german-names.glb)", () => {
+  const result = importRoomPlan(fixture("german-names.glb"));
+
+  it("reads walls, floors, windows and doors named in German, a lintel as a door", () => {
+    expect(result.rooms).toHaveLength(2);
+    expect(result.rooms.every((r) => r.outlineClosed)).toBe(true);
+    expect(result.rooms.map((r) => r.area).sort((a, b) => a - b)).toEqual([
+      expect.closeTo(12, 0) as number,
+      expect.closeTo(20, 0) as number,
+    ]);
+    // The doorway under the lintel leads into both rooms, from the floor up to the lintel.
+    const [first, second] = result.rooms;
+    const shared = first?.openings.filter((o) => second?.openings.some((p) => p.id === o.id));
+    expect(shared).toEqual([expect.objectContaining({ kind: "door", sillHeight: 0 })]);
+    expect(shared?.[0]?.height).toBeCloseTo(2, 1);
+    expect(result.rooms.flatMap((r) => r.openings.filter((o) => o.kind === "window"))).toHaveLength(
+      2,
+    );
+  });
+});
+
 describe("importRoomPlan errors", () => {
   it("rejects files that are not USD", () => {
     const run = () => importRoomPlan(new TextEncoder().encode("hello"));
