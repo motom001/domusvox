@@ -196,6 +196,21 @@
     "other": "The whole house, {count} floors."
   },
   "setup.doneSummaryApartment": "An apartment: {floors}.",
+  "setup.doneSidesHeading": "The sides of your house",
+  "setup.doneSideFacing": "facing {direction}",
+  "setup.doneWindows": {
+    "one": "{count} window",
+    "other": "{count} windows"
+  },
+  "setup.doneDoors": {
+    "one": "{count} door",
+    "other": "{count} doors"
+  },
+  "setup.doneBalconies": {
+    "one": "{count} balcony",
+    "other": "{count} balconies"
+  },
+  "setup.doneNoOpenings": "no windows or doors entered yet",
   "setup.roomsNext": "Next come the rooms. You can import a room scan from an iPhone, or create rooms by name and size later.",
   "setup.toHallway": "Go to the Hallway View",
   "compass.N": "north",
