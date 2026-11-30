@@ -398,6 +398,14 @@ button {
   gap: 0.25rem;
 }
 
+/* A visible title in front of a row of switches, when several rows stand together (D48). */
+.segmented__title {
+  align-self: center;
+  margin-inline-end: 0.35rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
 /* Floor plan */
 .plan__canvas {
   position: relative;
@@ -517,11 +525,20 @@ button.device.is-active {
   font-weight: 700;
 }
 
+/*
+ * Windows and doors only show a state; they cannot be pressed. Like every
+ * label they have no frame (D48), only a soft fill. Open ones use the colours
+ * of "Before you leave", so the two belong together; the state is written too.
+ */
+span.device--plan {
+  border-color: transparent;
+  background: var(--bg);
+}
+
 .device--window.is-active,
 .device--door.is-active {
-  background: var(--open-bg);
-  color: var(--open-text);
-  border-color: var(--open-text);
+  background: var(--attention-bg);
+  color: var(--attention-text);
   font-weight: 700;
 }
 
@@ -797,4 +814,30 @@ details:not(.choice-list__box, .menu) > summary::before {
 
 details[open]:not(.choice-list__box, .menu) > summary::before {
   transform: rotate(45deg);
+}
+
+/*
+ * File choice: the browser's own button looks like every other secondary
+ * button (framed, 48 px); the file name stays next to it.
+ */
+input[type="file"] {
+  max-width: 100%;
+  font: inherit;
+}
+
+input[type="file"]::file-selector-button {
+  min-height: var(--target);
+  margin-inline-end: 0.75rem;
+  padding: 0.35rem 0.9rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+input[type="file"]:disabled::file-selector-button {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
