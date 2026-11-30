@@ -105,6 +105,52 @@ test.describe("Setup assistant, rooms", () => {
     expect(sent).toEqual([]);
   });
 
+  test("fits a flat into the house outline and lets the person correct it", async ({ page }) => {
+    // A fictional building, 11 m x 8.5 m, turned by 30 degrees.
+    const turn = ([x, y]: [number, number]) => ({
+      x: Math.round((x * Math.cos(Math.PI / 6) - y * Math.sin(Math.PI / 6) + 20) * 100) / 100,
+      y: Math.round((x * Math.sin(Math.PI / 6) + y * Math.cos(Math.PI / 6) + 10) * 100) / 100,
+    });
+    const outline = (
+      [
+        [0, 0],
+        [11, 0],
+        [11, 8.5],
+        [0, 8.5],
+      ] as [number, number][]
+    ).map(turn);
+    const withSite = {
+      ...finished,
+      house: {
+        ...finished.house,
+        building: { ...finished.house.building, site: { outline, sources: [] } },
+      },
+    };
+    await page.addInitScript((state) => {
+      if (!sessionStorage.getItem("seeded")) {
+        localStorage.setItem("domusvox.setup", state);
+        sessionStorage.setItem("seeded", "1");
+      }
+    }, JSON.stringify(withSite));
+    await page.goto("./setup.html");
+    await page
+      .getByLabel("Choose a room scan (USDZ or glTF)")
+      .setInputFiles(fixture("flat-multi-room.usdz"));
+    await page.getByRole("button", { name: "Add to the floor plan" }).click();
+    await expect(page.getByText(/Fitted into the house outline\.$/)).toBeVisible();
+
+    const position = page.getByRole("group", { name: "Position in the house" });
+    await position.getByRole("button", { name: "Try another direction" }).click();
+    await expect(position.getByRole("status")).toHaveText("Fitted into the house outline.");
+    await position.getByRole("button", { name: "25 cm north" }).click();
+    await expect(position.getByRole("status")).toHaveText("Moved.");
+    await expectNoA11yViolations(page);
+
+    // Undo goes back step by step.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("Undone.")).toBeVisible();
+  });
+
   test("says plainly when a file is not a room scan", async ({ page }) => {
     await page.addInitScript((state) => {
       localStorage.setItem("domusvox.setup", state);
