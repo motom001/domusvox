@@ -11,6 +11,7 @@
 import {
   boundingRect,
   devicePosition,
+  furnitureInRoom,
   gableChoices,
   isRoofFloor,
   roofShapeOf,
@@ -28,6 +29,7 @@ import {
   type OpeningKind,
   pointInPolygon,
   type Room,
+  type RoomUse,
   type SunPosition,
   type Point,
   type RoofShape,
@@ -88,6 +90,70 @@ export interface FloorArea {
   readonly lit: boolean;
   /** Drawn faintly: only a guess, such as a basement of unknown size. */
   readonly faint?: boolean;
+  /** The floor covering, from what the room is used for. */
+  readonly covering?: Covering;
+}
+
+/** Floor covering by room use: wood in living rooms, tiles where it gets wet. */
+export type Covering = "wood" | "tiles" | "plain";
+
+export function coveringOf(use: RoomUse | undefined): Covering {
+  switch (use) {
+    case "living":
+    case "dining":
+    case "bedroom":
+    case "children":
+    case "office":
+    case "hallway":
+      return "wood";
+    case "kitchen":
+    case "bathroom":
+    case "toilet":
+    case "laundry":
+      return "tiles";
+    default:
+      return "plain";
+  }
+}
+
+/** Kinds of furniture that share a colour: fabric, wood, appliances, sanitary ware. */
+export type FurnitureGroup = "soft" | "wood" | "appliance" | "sanitary" | "other";
+
+const GROUPS: Readonly<Record<string, FurnitureGroup>> = {
+  sofa: "soft",
+  bed: "soft",
+  chair: "soft",
+  table: "wood",
+  storage: "wood",
+  shelf: "wood",
+  cabinet: "wood",
+  fireplace: "other",
+  stairs: "wood",
+  refrigerator: "appliance",
+  oven: "appliance",
+  stove: "appliance",
+  dishwasher: "appliance",
+  washerDryer: "appliance",
+  television: "appliance",
+  toilet: "sanitary",
+  sink: "sanitary",
+  bathtub: "sanitary",
+  shower: "sanitary",
+};
+
+export function furnitureGroup(category: string): FurnitureGroup {
+  return GROUPS[category] ?? "other";
+}
+
+/** A piece of furniture as a block standing on its floor (#115). */
+export interface FurnitureBlock {
+  readonly id: string;
+  readonly floorId: string;
+  readonly roomId: string;
+  readonly group: FurnitureGroup;
+  readonly footprint: readonly Point[];
+  readonly bottom: number;
+  readonly height: number;
 }
 
 export type MarkerState = "on" | "off" | "open" | "closed" | "down" | "up" | "unknown";
@@ -135,6 +201,8 @@ export interface HouseScene {
   readonly walls: readonly WallBlock[];
   readonly markers: readonly Marker[];
   readonly labels: readonly RoomLabel[];
+  /** Furniture and appliances as blocks. */
+  readonly furniture: readonly FurnitureBlock[];
   /** Whether the building outline comes from public data (otherwise from the rooms). */
   readonly hasShell: boolean;
   readonly roof?: RoofMesh;
@@ -228,6 +296,7 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
   const walls: WallBlock[] = [];
   const markers: Marker[] = [];
   const labels: RoomLabel[] = [];
+  const furniture: FurnitureBlock[] = [];
 
   const lightOn = (roomId: string) =>
     house.household.devices.some(
@@ -284,7 +353,21 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
         outline,
         top: base + 0.02,
         lit: lightOn(room.id),
+        covering: coveringOf(room.use),
       });
+      for (const item of furnitureInRoom(house, room.id)) {
+        if (item.footprint.length < 3) continue;
+        furniture.push({
+          id: item.id,
+          floorId: floor.id,
+          roomId: room.id,
+          group: furnitureGroup(item.category),
+          footprint: item.footprint,
+          bottom: base + 0.02,
+          // Never through the ceiling, whatever the scan measured.
+          height: Math.min(item.height, ROOM_HEIGHT - 0.05),
+        });
+      }
       const box = boundingRect(outline);
       labels.push({
         roomId: room.id,
@@ -373,6 +456,7 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
     walls,
     markers,
     labels,
+    furniture,
     hasShell,
     ...(roof ? { roof } : {}),
     ...(hasShell ? { ground: groundAround(shell) } : {}),

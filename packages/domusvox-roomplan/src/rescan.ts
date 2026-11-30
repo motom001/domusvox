@@ -12,7 +12,7 @@ import {
 } from "@domusvox/core";
 import { joinSharedParts } from "./combine.ts";
 import { distance, mm, polygonArea } from "./geometry.ts";
-import { placeScanRoom, scanParts, type PlaceOptions } from "./house.ts";
+import { placeScanRoom, scanFurniture, scanParts, type PlaceOptions } from "./house.ts";
 import type { ScanRoom } from "./roomplan.ts";
 
 const centre = (points: readonly Point[]): Point => {
@@ -84,6 +84,11 @@ export function rescanRoom(
   const to = centre(placed.outline);
   const shift = (p: Point): Point => ({ x: mm(p.x + to.x - from.x), y: mm(p.y + to.y - from.y) });
   const { walls, openings } = scanParts(placed, roomId, old.floorId);
+  // The new scan's furniture replaces the room's old furniture.
+  const furniture = [
+    ...(house.apartment.furniture ?? []).filter((f) => f.roomId !== roomId),
+    ...scanFurniture(placed, roomId),
+  ];
   // The old parts no longer belong to this room; parts left with no room go.
   const others = <T extends { roomIds: readonly string[] }>(parts: readonly T[] = []) =>
     parts.map((p) => without(p, roomId)).filter((p) => p.roomIds.length > 0);
@@ -95,6 +100,7 @@ export function rescanRoom(
         rooms: house.apartment.rooms.map((r) => (r.id === roomId ? room : r)),
         walls: [...others(house.apartment.walls), ...walls],
         openings: [...others(house.apartment.openings), ...openings],
+        ...(furniture.length > 0 || house.apartment.furniture ? { furniture } : {}),
       },
       household: {
         ...house.household,

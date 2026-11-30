@@ -4,6 +4,8 @@ import { describeFacades } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import {
   buildHouseScene,
+  coveringOf,
+  furnitureGroup,
   cutOpenings,
   sunnyRooms,
   windowBearing,
@@ -300,5 +302,26 @@ describe("sun and openings (#113)", () => {
     const cut = cutOpenings([wall, door]);
     // Beside, (nothing below a door,) above, beside, and the door itself.
     expect(cut.map((w) => w.id)).toEqual(["w:0", "w:1", "w:2", "d"]);
+  });
+});
+
+describe("dollhouse look (#115)", () => {
+  const house = createDemoHouse();
+  const scene = buildHouseScene(house, initialDemoStates(house));
+
+  it("gives living rooms wood and wet rooms tiles", () => {
+    expect(scene.areas.find((a) => a.roomId === "living-room")?.covering).toBe("wood");
+    expect(scene.areas.find((a) => a.roomId === "bathroom")?.covering).toBe("tiles");
+    expect(coveringOf(undefined)).toBe("plain");
+  });
+
+  it("puts the furniture on its floor as blocks, never through the ceiling", () => {
+    expect(scene.furniture.length).toBe(house.apartment.furniture?.length);
+    const bed = scene.furniture.find((f) => f.id === "bedroom-bed")!;
+    expect(bed.group).toBe("soft");
+    expect(bed.bottom).toBeCloseTo(STOREY_HEIGHT + 0.02);
+    expect(furnitureGroup("washerDryer")).toBe("appliance");
+    expect(furnitureGroup("piano")).toBe("other");
+    expect(Math.max(...scene.furniture.map((f) => f.height))).toBeLessThan(2.5);
   });
 });

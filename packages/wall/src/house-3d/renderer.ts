@@ -14,6 +14,7 @@ import {
   DirectionalLight,
   DoubleSide,
   EdgesGeometry,
+  ExtrudeGeometry,
   Group,
   HemisphereLight,
   LineBasicMaterial,
@@ -193,7 +194,15 @@ export class HouseRenderer {
       // The shape lies in x/y; turn it so the plan's y becomes z on the ground.
       geometry.rotateX(Math.PI / 2);
       geometry.translate(0, area.top, 0);
-      const colour = area.roomId ? (area.lit ? palette.roomLit : palette.room) : palette.slab;
+      const covering =
+        area.covering && area.covering !== "plain" ? palette.coverings?.[area.covering] : undefined;
+      const colour = area.roomId
+        ? covering
+          ? covering[area.lit ? 1 : 0]
+          : area.lit
+            ? palette.roomLit
+            : palette.room
+        : palette.slab;
       const material = this.#material(colour);
       material.side = DoubleSide;
       if (area.faint) {
@@ -285,6 +294,26 @@ export class HouseRenderer {
       const roof = new Mesh(geometry, material);
       roof.castShadow = true;
       this.#content.add(roof);
+    }
+
+    // Furniture as simple blocks on the floor (#115).
+    for (const block of visibleUpTo(house, house.furniture, level)) {
+      const shape = new Shape(block.footprint.map((p) => new Vector2(p.x, p.y)));
+      const geometry = new ExtrudeGeometry(shape, { depth: block.height, bevelEnabled: false });
+      // Extruded along z; turned so the plan's y becomes z and the block grows upwards.
+      geometry.rotateX(Math.PI / 2);
+      geometry.translate(0, block.bottom + block.height, 0);
+      const material = this.#material(palette.furniture[block.group]);
+      if (look.wallOpacity < 1) {
+        material.transparent = true;
+        material.opacity = 0.5;
+        material.depthWrite = false;
+      }
+      const mesh = new Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.#content.add(mesh);
+      this.#outline(mesh);
     }
 
     for (const marker of visibleUpTo(house, house.markers, level)) {
