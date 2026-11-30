@@ -1,0 +1,149 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  dominantAngle,
+  importRoomPlan,
+  inspectRoomPlan,
+  outlineFromWalls,
+  RoomPlanImportError,
+  type RawElement,
+} from "./index.ts";
+
+// Fictional scans made by fixtures/generate.py. Never add a real scan here.
+const fixture = (name: string) =>
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed test file names
+  new Uint8Array(readFileSync(new URL(`../fixtures/${name}`, import.meta.url)));
+
+const L_OUTLINE = [
+  { x: 0, y: 0 },
+  { x: 5, y: 0 },
+  { x: 5, y: 3 },
+  { x: 3, y: 3 },
+  { x: 3, y: 4.5 },
+  { x: 0, y: 4.5 },
+];
+
+describe.each(["l-room-usda.usdz", "l-room-usdc.usdz"])("importRoomPlan(%s)", (file) => {
+  const result = importRoomPlan(fixture(file));
+  const room = result.rooms[0]!;
+
+  it("finds one room with its L-shaped outline, turned straight and starting at 0/0", () => {
+    expect(result.rooms).toHaveLength(1);
+    expect(result.warnings).toEqual([]);
+    expect(room.outlineClosed).toBe(true);
+    expect(room.outline).toEqual(L_OUTLINE);
+    expect(room.area).toBe(19.5);
+    expect(room.height).toBe(2.5);
+    expect({ width: result.width, depth: result.depth }).toEqual({ width: 5, depth: 4.5 });
+  });
+
+  it("reads the walls as segments", () => {
+    expect(room.walls.map((w) => w.id)).toEqual([
+      "wall-0",
+      "wall-1",
+      "wall-2",
+      "wall-3",
+      "wall-4",
+      "wall-5",
+    ]);
+    expect(room.walls[0]).toMatchObject({
+      start: { x: 0, y: 0 },
+      end: { x: 5, y: 0 },
+      height: 2.5,
+    });
+  });
+
+  it("puts doors, windows and openings on their wall with unique ids", () => {
+    const summary = room.openings.map((o) => [o.id, o.kind, o.wallId, o.width, o.sillHeight]);
+    expect(summary).toEqual([
+      ["window-0", "window", "wall-0", 1.2, 0.9],
+      ["window-0-2", "window", "wall-1", 1, 0.9],
+      ["door-0", "door", "wall-4", 0.9, 0],
+      ["opening-0", "opening", "wall-5", 1, 0],
+    ]);
+    expect(room.openings[0]).toMatchObject({ start: { x: 1, y: 0 }, end: { x: 2.2, y: 0 } });
+  });
+
+  it("keeps furniture as footprints with their category", () => {
+    expect(room.objects.map((o) => [o.id, o.category, o.height])).toEqual([
+      ["sofa-0", "Sofa", 0.8],
+      ["table-1", "Table", 0.75],
+    ]);
+    const xs = room.objects[0]!.footprint.map((p) => p.x);
+    expect(Math.min(...xs)).toBe(0.5);
+    expect(Math.max(...xs)).toBe(2.5);
+  });
+});
+
+describe("importRoomPlan errors", () => {
+  it("rejects files that are not USD", () => {
+    const run = () => importRoomPlan(new TextEncoder().encode("hello"));
+    expect(run).toThrow(RoomPlanImportError);
+    expect(run).toThrow(expect.objectContaining({ code: "not-usd" }) as Error);
+  });
+
+  it("rejects USD files without walls", () => {
+    expect(() => importRoomPlan(fixture("not-a-room.usdz"))).toThrow(
+      expect.objectContaining({ code: "no-room" }) as Error,
+    );
+  });
+});
+
+describe("inspectRoomPlan", () => {
+  it("lists the structure and counts without measurements", () => {
+    const structure = inspectRoomPlan(fixture("l-room-usda.usdz"));
+    expect(structure.counts).toEqual({
+      wall: 6,
+      door: 1,
+      window: 2,
+      opening: 1,
+      floor: 0,
+      object: 2,
+    });
+    expect(structure.categories).toEqual({ Sofa: 1, Table: 1 });
+    expect(structure.lines).toContain("  Object3D Parametric_grp");
+    expect(structure.lines.join("\n")).not.toMatch(/\d\.\d/);
+  });
+});
+
+const wall = (x1: number, y1: number, x2: number, y2: number): RawElement => ({
+  kind: "wall",
+  name: "Wall0",
+  start: { x: x1, y: y1 },
+  end: { x: x2, y: y2 },
+  thickness: 0,
+  bottom: 0,
+  top: 2.5,
+});
+
+describe("outlineFromWalls", () => {
+  it("closes walls in any order and direction, with small gaps", () => {
+    const { outline, closed } = outlineFromWalls([
+      wall(0, 0, 4, 0),
+      wall(0, 3, 0, 0.1),
+      wall(4.05, 0, 4, 3),
+      wall(4, 3, 0, 3),
+    ]);
+    expect(closed).toBe(true);
+    expect(outline).toHaveLength(4);
+  });
+
+  it("estimates the outline when a wall is missing", () => {
+    const { outline, closed } = outlineFromWalls([
+      wall(0, 0, 4, 0),
+      wall(4, 0, 4, 3),
+      wall(4, 3, 0, 3),
+    ]);
+    expect(closed).toBe(false);
+    expect(outline).toHaveLength(4);
+  });
+});
+
+describe("dominantAngle", () => {
+  it("finds the wall direction modulo 90 degrees", () => {
+    const a = Math.PI / 6;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    expect(dominantAngle([wall(0, 0, 4 * c, 4 * s), wall(0, 0, -3 * s, 3 * c)])).toBeCloseTo(a);
+  });
+});

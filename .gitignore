@@ -23,6 +23,8 @@ secrets.*
 *.las
 *.laz
 !packages/domusvox-demo-house/**
+# Fictional, generated test scans (see packages/domusvox-roomplan/fixtures/generate.py)
+!packages/domusvox-roomplan/fixtures/*.usdz
 
 # --- Build output ---
 /site/
