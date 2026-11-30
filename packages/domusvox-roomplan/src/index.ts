@@ -54,3 +54,4 @@ export function inspectRoomPlan(bytes: Uint8Array): ScanStructure {
   return { lines: describeStructure(scene), counts, categories, sections };
 }
 export * from "./house.ts";
+export * from "./combine.ts";
