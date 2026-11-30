@@ -815,6 +815,9 @@ input[type="file"]::file-selector-button {
 input[type="file"]:disabled::file-selector-button {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/*
  * Where larger text and high contrast stand right in the bar (Hallway View on a
  * wide screen), the Display menu holds only the language, so nothing is there twice.
  */

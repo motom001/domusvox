@@ -415,361 +415,367 @@ export function House3D({
   return (
     <>
       <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace side={<>
-        <header class="house3d__header">
-          <h1>
-            {t("house3d.title")} <span class="house3d__badge">{t("house3d.early")}</span>
-          </h1>
-        </header>
-        <ViewsNav area="home" current="3d" t={t} />
-</>}>
-<div class="house3d">
-        <UpdateNotice t={t} />
-        <p>{t("house3d.intro")}</p>
-
-        <div class="house3d__controls">
-          {choices.length > 1 && (
-            <div class="segmented" role="group" aria-label={t("house3d.houseLabel")}>
-              {/* The title is shown as well, so the rows can be told apart at a glance. */}
-              <span class="segmented__title" aria-hidden="true">
-                {t("house3d.houseLabel")}
-              </span>
-              {choices.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={c.id === choice.id}
-                  onClick={() => {
-                    setChoiceId(c.id);
-                  }}
-                >
-                  {t(c.id === "demo" ? "house3d.demoHouse" : "house3d.myHome")}
-                </button>
-              ))}
-            </div>
-          )}
-          {floorsBottomUp.length > 1 && (
-            <div class="segmented" role="group" aria-label={t("house3d.floorLabel")}>
-              {/* The title is shown as well, so the rows can be told apart at a glance. */}
-              <span class="segmented__title" aria-hidden="true">
-                {t("house3d.floorLabel")}
-              </span>
-              <button
-                type="button"
-                aria-pressed={level === null}
-                onClick={() => {
-                  setLevel(null);
-                }}
-              >
-                {t("house3d.allFloors")}
-              </button>
-              {floorsBottomUp.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={level === f.level}
-                  onClick={() => {
-                    setLevel(f.level);
-                  }}
-                >
-                  {localize(f.name, language)}
-                </button>
-              ))}
-            </div>
-          )}
-          <div class="segmented" role="group" aria-label={t("house3d.lookLabel")}>
-            {/* The title is shown as well, so the rows can be told apart at a glance. */}
-            <span class="segmented__title" aria-hidden="true">
-              {t("house3d.lookLabel")}
-            </span>
-            {LOOKS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={id === lookId}
-                onClick={() => {
-                  setLookId(id);
-                  saveLook(id);
-                }}
-              >
-                {t(`house3d.look.${id}`)}
-              </button>
-            ))}
-          </div>
-          {scene.roof && (
-            <button
-              type="button"
-              class="toggle"
-              aria-pressed={roofShown}
-              onClick={() => {
-                setRoofShown(!roofShown);
-              }}
-            >
-              {t("house3d.roof")}
-            </button>
-          )}
-          <button
-            type="button"
-            class="toggle"
-            aria-pressed={sunShown}
-            onClick={() => {
-              setSunShown(!sunShown);
-            }}
-          >
-            {t("house3d.sun")}
-          </button>
-        </div>
-
-        {sunShown && (
-          <div class="house3d__sun">
-            <label class="house3d__time">
-              <span>{t("house3d.time", { time: clock(minutes) })}</span>
-              <input
-                type="range"
-                min={0}
-                max={1439}
-                step={15}
-                value={minutes}
-                aria-valuetext={clock(minutes)}
-                onInput={(event) => {
-                  setMinutes(Number(event.currentTarget.value));
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                setMinutes(nowMinutes());
-              }}
-            >
-              {t("house3d.now")}
-            </button>
-            <button
-              type="button"
-              class="toggle"
-              aria-pressed={weatherWanted}
-              onClick={() => {
-                setWeatherWanted(!weatherWanted);
-                saveWeatherWanted(!weatherWanted);
-              }}
-            >
-              {t("house3d.weather")}
-            </button>
-            <p class="house3d__sunText">{sunText}</p>
-            <div class="house3d__weather" role="status">
-              {!weatherWanted && <p>{t("house3d.weatherNote")}</p>}
-              {weatherWanted && weather.status === "loading" && (
-                <p>{t("house3d.weatherLoading")}</p>
-              )}
-              {weatherWanted && weather.status === "failed" && <p>{t("house3d.weatherFailed")}</p>}
-              {weatherText && (
-                <p>
-                  {weatherText}{" "}
-                  <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">
-                    {t("house3d.weatherSource")}
-                  </a>
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {supported ? (
+      <Workspace
+        side={
           <>
-            <div class="house3d__stage">
-              {/* A focusable 3D view that takes arrow keys, drag and pinch. The buttons below
-              offer the same moves, and the text further down holds all it shows. */}
-              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-              <div
-                class="house3d__view"
-                role="application"
-                aria-roledescription={t("house3d.viewRole")}
-                aria-label={t("house3d.viewLabel", {
-                  house: localize(house.building.name, language),
-                })}
-                aria-describedby="house3d-keys"
-                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                tabIndex={0}
-                data-azimuth={Math.round(view.azimuth)}
-                data-elevation={Math.round(view.elevation)}
-                onKeyDown={onKeyDown}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                onWheel={(event) => {
-                  event.preventDefault();
-                  move({ zoom: event.deltaY > 0 ? STEP.zoom : 1 / STEP.zoom });
+            <header class="house3d__header">
+              <h1>
+                {t("house3d.title")} <span class="house3d__badge">{t("house3d.early")}</span>
+              </h1>
+            </header>
+            <ViewsNav area="home" current="3d" t={t} />
+          </>
+        }
+      >
+        <div class="house3d">
+          <UpdateNotice t={t} />
+          <p>{t("house3d.intro")}</p>
+
+          <div class="house3d__controls">
+            {choices.length > 1 && (
+              <div class="segmented" role="group" aria-label={t("house3d.houseLabel")}>
+                {/* The title is shown as well, so the rows can be told apart at a glance. */}
+                <span class="segmented__title" aria-hidden="true">
+                  {t("house3d.houseLabel")}
+                </span>
+                {choices.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={c.id === choice.id}
+                    onClick={() => {
+                      setChoiceId(c.id);
+                    }}
+                  >
+                    {t(c.id === "demo" ? "house3d.demoHouse" : "house3d.myHome")}
+                  </button>
+                ))}
+              </div>
+            )}
+            {floorsBottomUp.length > 1 && (
+              <div class="segmented" role="group" aria-label={t("house3d.floorLabel")}>
+                {/* The title is shown as well, so the rows can be told apart at a glance. */}
+                <span class="segmented__title" aria-hidden="true">
+                  {t("house3d.floorLabel")}
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={level === null}
+                  onClick={() => {
+                    setLevel(null);
+                  }}
+                >
+                  {t("house3d.allFloors")}
+                </button>
+                {floorsBottomUp.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={level === f.level}
+                    onClick={() => {
+                      setLevel(f.level);
+                    }}
+                  >
+                    {localize(f.name, language)}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div class="segmented" role="group" aria-label={t("house3d.lookLabel")}>
+              {/* The title is shown as well, so the rows can be told apart at a glance. */}
+              <span class="segmented__title" aria-hidden="true">
+                {t("house3d.lookLabel")}
+              </span>
+              {LOOKS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={id === lookId}
+                  onClick={() => {
+                    setLookId(id);
+                    saveLook(id);
+                  }}
+                >
+                  {t(`house3d.look.${id}`)}
+                </button>
+              ))}
+            </div>
+            {scene.roof && (
+              <button
+                type="button"
+                class="toggle"
+                aria-pressed={roofShown}
+                onClick={() => {
+                  setRoofShown(!roofShown);
                 }}
               >
-                <canvas ref={canvasRef} class="house3d__canvas" aria-hidden="true" />
-                <div class="house3d__labels" aria-hidden="true">
-                  {labels
-                    .filter((l) => l.visible)
-                    .map((l) => (
-                      <span
-                        key={l.id}
-                        class="house3d__label"
-                        style={{ left: `${String(l.x)}px`, top: `${String(l.y)}px` }}
+                {t("house3d.roof")}
+              </button>
+            )}
+            <button
+              type="button"
+              class="toggle"
+              aria-pressed={sunShown}
+              onClick={() => {
+                setSunShown(!sunShown);
+              }}
+            >
+              {t("house3d.sun")}
+            </button>
+          </div>
+
+          {sunShown && (
+            <div class="house3d__sun">
+              <label class="house3d__time">
+                <span>{t("house3d.time", { time: clock(minutes) })}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1439}
+                  step={15}
+                  value={minutes}
+                  aria-valuetext={clock(minutes)}
+                  onInput={(event) => {
+                    setMinutes(Number(event.currentTarget.value));
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setMinutes(nowMinutes());
+                }}
+              >
+                {t("house3d.now")}
+              </button>
+              <button
+                type="button"
+                class="toggle"
+                aria-pressed={weatherWanted}
+                onClick={() => {
+                  setWeatherWanted(!weatherWanted);
+                  saveWeatherWanted(!weatherWanted);
+                }}
+              >
+                {t("house3d.weather")}
+              </button>
+              <p class="house3d__sunText">{sunText}</p>
+              <div class="house3d__weather" role="status">
+                {!weatherWanted && <p>{t("house3d.weatherNote")}</p>}
+                {weatherWanted && weather.status === "loading" && (
+                  <p>{t("house3d.weatherLoading")}</p>
+                )}
+                {weatherWanted && weather.status === "failed" && (
+                  <p>{t("house3d.weatherFailed")}</p>
+                )}
+                {weatherText && (
+                  <p>
+                    {weatherText}{" "}
+                    <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">
+                      {t("house3d.weatherSource")}
+                    </a>
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {supported ? (
+            <>
+              <div class="house3d__stage">
+                {/* A focusable 3D view that takes arrow keys, drag and pinch. The buttons below
+              offer the same moves, and the text further down holds all it shows. */}
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+                <div
+                  class="house3d__view"
+                  role="application"
+                  aria-roledescription={t("house3d.viewRole")}
+                  aria-label={t("house3d.viewLabel", {
+                    house: localize(house.building.name, language),
+                  })}
+                  aria-describedby="house3d-keys"
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                  tabIndex={0}
+                  data-azimuth={Math.round(view.azimuth)}
+                  data-elevation={Math.round(view.elevation)}
+                  onKeyDown={onKeyDown}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                  onWheel={(event) => {
+                    event.preventDefault();
+                    move({ zoom: event.deltaY > 0 ? STEP.zoom : 1 / STEP.zoom });
+                  }}
+                >
+                  <canvas ref={canvasRef} class="house3d__canvas" aria-hidden="true" />
+                  <div class="house3d__labels" aria-hidden="true">
+                    {labels
+                      .filter((l) => l.visible)
+                      .map((l) => (
+                        <span
+                          key={l.id}
+                          class="house3d__label"
+                          style={{ left: `${String(l.x)}px`, top: `${String(l.y)}px` }}
+                        >
+                          {l.name}
+                        </span>
+                      ))}
+                  </div>
+                </div>
+                {/* Devices in the picture work like the buttons in the Hallway View, also by keyboard. */}
+                <div class="house3d__devices" role="group" aria-label={t("house3d.devicesLabel")}>
+                  {spots
+                    .filter((spot) => spot.visible)
+                    .map((spot) => (
+                      <div
+                        key={spot.id}
+                        class="house3d__room-devices"
+                        style={{ left: `${String(spot.x)}px`, top: `${String(spot.y)}px` }}
                       >
-                        {l.name}
-                      </span>
+                        {spot.deviceIds.map((id) => {
+                          const device = house.household.devices.find((d) => d.id === id);
+                          if (!device) return null;
+                          return (
+                            <div key={id} class="house3d__device">
+                              <DeviceControl
+                                device={device}
+                                state={states.get(device.id)}
+                                roomName={nameOf(device.roomId)}
+                                language={language}
+                                t={t}
+                                variant="plan"
+                                onCommand={(target, command) => {
+                                  setCommandError(null);
+                                  const run = choice.execute;
+                                  if (!run) return;
+                                  run(command).catch(() => {
+                                    setCommandError(
+                                      t("device.switchFailed", {
+                                        device: localize(target.name, language),
+                                      }),
+                                    );
+                                  });
+                                }}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
                     ))}
                 </div>
               </div>
-              {/* Devices in the picture work like the buttons in the Hallway View, also by keyboard. */}
-              <div class="house3d__devices" role="group" aria-label={t("house3d.devicesLabel")}>
-                {spots
-                  .filter((spot) => spot.visible)
-                  .map((spot) => (
-                    <div
-                      key={spot.id}
-                      class="house3d__room-devices"
-                      style={{ left: `${String(spot.x)}px`, top: `${String(spot.y)}px` }}
-                    >
-                      {spot.deviceIds.map((id) => {
-                        const device = house.household.devices.find((d) => d.id === id);
-                        if (!device) return null;
+              <div role="alert" class={commandError ? "alert" : "visually-hidden"}>
+                {commandError}
+              </div>
+              <p id="house3d-keys" class="house3d__hint">
+                {t("house3d.keys")}
+              </p>
+              <div class="house3d__buttons" role="group" aria-label={t("house3d.moveLabel")}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    move({ azimuth: -STEP.azimuth });
+                  }}
+                >
+                  {t("house3d.turnLeft")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    move({ azimuth: STEP.azimuth });
+                  }}
+                >
+                  {t("house3d.turnRight")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    move({ elevation: STEP.elevation });
+                  }}
+                >
+                  {t("house3d.fromAbove")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    move({ elevation: -STEP.elevation });
+                  }}
+                >
+                  {t("house3d.fromSide")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    move({ zoom: 1 / STEP.zoom });
+                  }}
+                >
+                  {t("house3d.closer")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    move({ zoom: STEP.zoom });
+                  }}
+                >
+                  {t("house3d.further")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView(DEFAULT_VIEW);
+                  }}
+                >
+                  {t("house3d.reset")}
+                </button>
+              </div>
+            </>
+          ) : (
+            <p class="house3d__notice" role="status">
+              {t("house3d.noWebgl")}
+            </p>
+          )}
+
+          <section class="house3d__text" aria-labelledby="house3d-text">
+            <h2 id="house3d-text">{t("house3d.textHeading")}</h2>
+            <p>
+              {t("house3d.summary", {
+                house: localize(house.building.name, language),
+                floors: t("house3d.floors", { count: floorsBottomUp.length }),
+                rooms: t("house3d.rooms", { count: roomCount }),
+              })}
+              {scene.hasShell && ` ${t("house3d.shell")}`}
+            </p>
+            {[...floorsBottomUp].reverse().map((floor) => {
+              const rooms = roomsOnFloor(house, floor.id);
+              return (
+                <section key={floor.id} aria-labelledby={`house3d-floor-${floor.id}`}>
+                  <h3 id={`house3d-floor-${floor.id}`}>{localize(floor.name, language)}</h3>
+                  {rooms.length === 0 ? (
+                    <p>{t("house3d.noRooms")}</p>
+                  ) : (
+                    <ul>
+                      {rooms.map((room) => {
+                        const label = scene.labels.find((l) => l.roomId === room.id);
+                        const lit = scene.areas.find((a) => a.roomId === room.id)?.lit ?? false;
                         return (
-                          <div key={id} class="house3d__device">
-                            <DeviceControl
-                              device={device}
-                              state={states.get(device.id)}
-                              roomName={nameOf(device.roomId)}
-                              language={language}
-                              t={t}
-                              variant="plan"
-                              onCommand={(target, command) => {
-                                setCommandError(null);
-                                const run = choice.execute;
-                                if (!run) return;
-                                run(command).catch(() => {
-                                  setCommandError(
-                                    t("device.switchFailed", {
-                                      device: localize(target.name, language),
-                                    }),
-                                  );
-                                });
-                              }}
-                            />
-                          </div>
+                          <li key={room.id}>
+                            {where(room.id, localize(room.name, language), label?.area ?? 0)}
+                            {lit && ` ${t("house3d.lightOn")}`}
+                          </li>
                         );
                       })}
-                    </div>
-                  ))}
-              </div>
-            </div>
-            <div role="alert" class={commandError ? "alert" : "visually-hidden"}>
-              {commandError}
-            </div>
-            <p id="house3d-keys" class="house3d__hint">
-              {t("house3d.keys")}
-            </p>
-            <div class="house3d__buttons" role="group" aria-label={t("house3d.moveLabel")}>
-              <button
-                type="button"
-                onClick={() => {
-                  move({ azimuth: -STEP.azimuth });
-                }}
-              >
-                {t("house3d.turnLeft")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  move({ azimuth: STEP.azimuth });
-                }}
-              >
-                {t("house3d.turnRight")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  move({ elevation: STEP.elevation });
-                }}
-              >
-                {t("house3d.fromAbove")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  move({ elevation: -STEP.elevation });
-                }}
-              >
-                {t("house3d.fromSide")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  move({ zoom: 1 / STEP.zoom });
-                }}
-              >
-                {t("house3d.closer")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  move({ zoom: STEP.zoom });
-                }}
-              >
-                {t("house3d.further")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setView(DEFAULT_VIEW);
-                }}
-              >
-                {t("house3d.reset")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <p class="house3d__notice" role="status">
-            {t("house3d.noWebgl")}
-          </p>
-        )}
-
-        <section class="house3d__text" aria-labelledby="house3d-text">
-          <h2 id="house3d-text">{t("house3d.textHeading")}</h2>
-          <p>
-            {t("house3d.summary", {
-              house: localize(house.building.name, language),
-              floors: t("house3d.floors", { count: floorsBottomUp.length }),
-              rooms: t("house3d.rooms", { count: roomCount }),
+                    </ul>
+                  )}
+                </section>
+              );
             })}
-            {scene.hasShell && ` ${t("house3d.shell")}`}
-          </p>
-          {[...floorsBottomUp].reverse().map((floor) => {
-            const rooms = roomsOnFloor(house, floor.id);
-            return (
-              <section key={floor.id} aria-labelledby={`house3d-floor-${floor.id}`}>
-                <h3 id={`house3d-floor-${floor.id}`}>{localize(floor.name, language)}</h3>
-                {rooms.length === 0 ? (
-                  <p>{t("house3d.noRooms")}</p>
-                ) : (
-                  <ul>
-                    {rooms.map((room) => {
-                      const label = scene.labels.find((l) => l.roomId === room.id);
-                      const lit = scene.areas.find((a) => a.roomId === room.id)?.lit ?? false;
-                      return (
-                        <li key={room.id}>
-                          {where(room.id, localize(room.name, language), label?.area ?? 0)}
-                          {lit && ` ${t("house3d.lightOn")}`}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
-          {sunShown && <p>{sunText}</p>}
-          {sunShown && weatherText && <p>{weatherText}</p>}
-          <p>{t("house3d.limits")}</p>
-        </section>
-      </div>
-</Workspace>
+            {sunShown && <p>{sunText}</p>}
+            {sunShown && weatherText && <p>{weatherText}</p>}
+            <p>{t("house3d.limits")}</p>
+          </section>
+        </div>
+      </Workspace>
     </>
   );
 }

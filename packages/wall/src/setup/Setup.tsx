@@ -6,6 +6,7 @@ import {
   boundingRect,
   candidateToSite,
   findParcels,
+  sourcesFor,
   facades,
   floorName,
   houseFromSetup,
@@ -186,20 +187,46 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   // drawn on the map, and the buildings on the own parcel are suggested as
   // part of the plot. Bordering parcels can be added.
   const askedParcel = useRef<string | undefined>(undefined);
+  const [parcelFailed, setParcelFailed] = useState(false);
+  const [parcelTry, setParcelTry] = useState(0);
+  const [parcelLoading, setParcelLoading] = useState(false);
   useEffect(() => {
     const building = state.buildings?.find((b) => b.candidate.id === state.chosenId);
-    if (state.step !== "house" || busy || !building || !state.place) return;
+    // As soon as the first buildings are in: a slow map service (Overpass is
+    // often busy) must not hold the parcels back.
+    if (state.step !== "house" || !building || !state.place) return;
     const id = building.candidate.id;
     if (state.parcels?.buildingId === id || askedParcel.current === id) return;
+    // Another building on the same parcels (e.g. merged with later map data): keep them.
+    const parcels = state.parcels;
+    const rings = parcels?.chosen.flatMap((i) => (parcels.all[i] ? [parcels.all[i]] : []));
+    if (parcels && rings && othersOnParcels([building], rings, undefined).length > 0) {
+      setState((current) =>
+        current.chosenId === id && current.parcels === parcels
+          ? { ...current, parcels: { ...parcels, buildingId: id } }
+          : current,
+      );
+      return;
+    }
     askedParcel.current = id;
+    const place = state.place;
+    if (!sourcesFor(active, place).some((s) => s.parcels !== undefined || s.parcel !== undefined))
+      return;
+    setParcelLoading(true);
     const fetch = fetchFor(state.example);
-    void findParcels(building.candidate, state.place, active, {
+    void findParcels(building.candidate, place, active, {
       language,
       ...(fetch ? { fetch } : {}),
     }).then((found) => {
-      const all = orderParcels(found);
+      setParcelLoading(false);
+      const all = orderParcels(found.parcels);
       const own = all[0];
-      if (!own) return;
+      // Say so when the land register did not answer, so it can be asked again.
+      setParcelFailed(!own && found.failed.length > 0);
+      if (!own) {
+        if (found.failed.length > 0) askedParcel.current = undefined;
+        return;
+      }
       setState((current) => {
         if (current.chosenId !== id) return current;
         const buildings = current.buildings ?? [];
@@ -223,7 +250,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         };
       });
     });
-  }, [state.step, state.chosenId, state.buildings, state.place, busy]);
+  }, [state.step, state.chosenId, state.buildings, state.place, state.parcels, parcelTry]);
 
   /** Shows what the sources found so far; the first answer opens the house step. */
   function showLookup(lookup: BuildingLookup, example: boolean, place: SetupState["place"]) {
@@ -514,6 +541,12 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 t={t}
                 language={language}
                 state={state}
+                parcelFailed={parcelFailed}
+                parcelLoading={parcelLoading}
+                onRetryParcels={() => {
+                  setParcelFailed(false);
+                  setParcelTry((n) => n + 1);
+                }}
                 onChange={update}
                 onConfirm={() => {
                   update({
@@ -879,6 +912,9 @@ function HouseStep({
   t,
   language,
   state,
+  parcelFailed = false,
+  parcelLoading = false,
+  onRetryParcels,
   onChange,
   onConfirm,
 }: {
@@ -887,6 +923,11 @@ function HouseStep({
   t: Translate;
   language: Language;
   state: SetupState;
+  /** The land register did not answer when asked for the parcels (#77). */
+  parcelFailed?: boolean;
+  /** The parcels are still being fetched. */
+  parcelLoading?: boolean;
+  onRetryParcels?: () => void;
   onChange: (change: Partial<SetupState>) => void;
   onConfirm: () => void;
 }) {
@@ -995,6 +1036,19 @@ function HouseStep({
           site={site}
           onChange={onChange}
         />
+      )}
+      {!rings && parcelLoading && (
+        <p class="setup__hint" aria-live="polite">
+          {t("setup.parcelLoading")}
+        </p>
+      )}
+      {!rings && parcelFailed && (
+        <p class="setup__hint">
+          {t("setup.parcelFailed")}{" "}
+          <button type="button" class="toggle" onClick={onRetryParcels}>
+            {t("setup.parcelRetry")}
+          </button>
+        </p>
       )}
       {rings && (
         <>

@@ -399,13 +399,43 @@ describe("several buildings on one plot (#77)", () => {
       },
       { ...base, id: "old", name: "o", regions: ["AT"], parcel: () => Promise.resolve(apart) },
     ];
-    expect(await findParcels(house, { country: "DE", region: "DE-SN" }, sources)).toEqual([
-      parcel,
-      next,
-    ]);
+    expect(await findParcels(house, { country: "DE", region: "DE-SN" }, sources)).toEqual({
+      parcels: [parcel, next],
+      failed: ["broken"],
+    });
     expect(asked[0]?.lat).toBeCloseTo(51.00005, 6);
     expect(asked[0]?.lon).toBeCloseTo(13.0001, 6);
-    expect(await findParcels(house, { country: "AT" }, sources)).toEqual([apart]);
-    expect(await findParcels(house, { country: "FR" }, sources)).toEqual([]);
+    expect(await findParcels(house, { country: "AT" }, sources)).toEqual({
+      parcels: [apart],
+      failed: [],
+    });
+    expect(await findParcels(house, { country: "FR" }, sources)).toEqual({
+      parcels: [],
+      failed: [],
+    });
+  });
+
+  it("falls back to the parcel under the house when the parcels around fail", async () => {
+    const base = { attribution: osm, sends: "", name: "s", regions: ["DE-SN"] };
+    const both: SiteSource = {
+      ...base,
+      id: "state",
+      parcels: () => Promise.reject(new Error("too much")),
+      parcel: () => Promise.resolve(parcel),
+    };
+    expect(await findParcels(house, { region: "DE-SN" }, [both])).toEqual({
+      parcels: [parcel],
+      failed: [],
+    });
+    const down: SiteSource = {
+      ...base,
+      id: "state",
+      parcels: () => Promise.reject(new Error("down")),
+      parcel: () => Promise.reject(new Error("down")),
+    };
+    expect(await findParcels(house, { region: "DE-SN" }, [down])).toEqual({
+      parcels: [],
+      failed: ["state"],
+    });
   });
 });
