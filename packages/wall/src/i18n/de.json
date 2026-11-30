@@ -196,6 +196,21 @@
     "other": "Das ganze Haus, {count} Geschosse."
   },
   "setup.doneSummaryApartment": "Eine Wohnung: {floors}.",
+  "setup.doneSidesHeading": "Die Seiten deines Hauses",
+  "setup.doneSideFacing": "nach {direction}",
+  "setup.doneWindows": {
+    "one": "{count} Fenster",
+    "other": "{count} Fenster"
+  },
+  "setup.doneDoors": {
+    "one": "{count} Tür",
+    "other": "{count} Türen"
+  },
+  "setup.doneBalconies": {
+    "one": "{count} Balkon",
+    "other": "{count} Balkone"
+  },
+  "setup.doneNoOpenings": "noch keine Fenster oder Türen eingetragen",
   "setup.roomsNext": "Als Nächstes kommen die Räume. Du kannst einen Raumscan vom iPhone übernehmen oder Räume später per Name und Größe anlegen.",
   "setup.toHallway": "Zur Flur-Ansicht",
   "compass.N": "Norden",
