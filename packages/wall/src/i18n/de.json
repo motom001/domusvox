@@ -73,7 +73,7 @@
     "other": "{count} Möbelstücke"
   },
   "scan.errorNotUsd": "Diese Datei ist kein Raumscan, den DomusVox lesen kann. Bitte exportiere den Scan in deiner Scan-App als USDZ oder glTF (GLB).",
-  "scan.errorNoRoom": "Die Datei enthält keine Wände. Ist es ein Raumscan (RoomPlan) und kein Objektscan?",
+  "scan.errorNoRoom": "In der Datei findet DomusVox keine Wände. Wände müssen wie „Wall_1“ oder „Wand_1“ heißen (wie in einem Raumscan aus RoomPlan oder Polycam); ein Objektscan hat keine.",
   "scan.errorOther": "Aus dem Scan ließ sich kein Grundriss machen. Die Struktur unten hilft uns, den Grund zu finden.",
   "scan.planHeading": "Grundriss aus dem Scan",
   "scan.legend": "Dunkle Linien sind Wände, blaue Linien Türen, helle gestrichelte Linien Fenster, Lücken Durchgänge, gestrichelte Kästen Möbel.",

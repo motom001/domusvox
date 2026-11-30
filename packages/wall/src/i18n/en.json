@@ -73,7 +73,7 @@
     "other": "{count} pieces of furniture"
   },
   "scan.errorNotUsd": "This file is not a room scan DomusVox can read. Please export the scan as USDZ or glTF (GLB) in your scan app.",
-  "scan.errorNoRoom": "The file contains no walls. Is it a room scan (RoomPlan) and not an object scan?",
+  "scan.errorNoRoom": "The file contains no walls DomusVox recognises. Walls must be named like “Wall_1” or “Wand_1” (as in a room scan from RoomPlan or Polycam); an object scan has none.",
   "scan.errorOther": "The scan could not be turned into a floor plan. The structure below helps us to find out why.",
   "scan.planHeading": "Floor plan from the scan",
   "scan.legend": "Dark lines are walls, blue lines doors, light dashed lines windows, gaps openings, dashed boxes furniture.",
