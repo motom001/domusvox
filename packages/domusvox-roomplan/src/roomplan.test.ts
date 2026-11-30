@@ -152,11 +152,75 @@ describe("importRoomPlan(flat-multi-room.usdz)", () => {
   });
 });
 
+// Fictional glTF scans made by fixtures/generate_gltf.py (Polycam layout and loose names).
+describe.each(["l-room.glb", "l-room-gltf.zip"])("importRoomPlan(%s)", (file) => {
+  const result = importRoomPlan(fixture(file));
+  const room = result.rooms[0]!;
+
+  it("reads a glTF room scan like a RoomPlan one", () => {
+    expect(result.rooms).toHaveLength(1);
+    expect(result.warnings).toEqual([]);
+    expect(room.outline).toEqual(L_OUTLINE);
+    expect(room.area).toBe(19.5);
+    expect(room.walls).toHaveLength(6);
+    expect(room.openings.map((o) => `${o.kind} ${o.wallId}`).sort()).toEqual([
+      "door wall-4",
+      "opening wall-5",
+      "window wall-0",
+      "window wall-1",
+    ]);
+  });
+});
+
+describe("importRoomPlan(l-room.glb), Polycam layout", () => {
+  const result = importRoomPlan(fixture("l-room.glb"));
+
+  it("takes the room type from the floor name and the furniture from Objects", () => {
+    expect(result.rooms[0]?.label).toBe("livingRoom");
+    expect(result.rooms[0]?.objects.map((o) => o.category).sort()).toEqual(["Sofa", "Table"]);
+  });
+
+  it("lists what it found without measurements", () => {
+    const structure = inspectRoomPlan(fixture("l-room.glb"));
+    expect(structure.counts).toMatchObject({ wall: 6, door: 1, window: 2, opening: 1, floor: 1 });
+    expect(structure.sections).toEqual(["livingRoom"]);
+    expect(structure.lines.slice(0, 3)).toEqual([
+      "Group Polycam",
+      "  Group Floor_0",
+      "    Group Walls",
+    ]);
+  });
+});
+
+describe("importRoomPlan(open-plan.glb)", () => {
+  const result = importRoomPlan(fixture("open-plan.glb"));
+
+  it("splits an open-plan flat along the floors the app drew, not halfway", () => {
+    const labelled = (label: string) => result.rooms.find((r) => r.label === label);
+    expect(result.rooms.map((r) => r.label).sort()).toEqual(["kitchen", "livingRoom"]);
+    expect(labelled("livingRoom")?.area).toBeCloseTo(20, 0);
+    expect(labelled("kitchen")?.area).toBeCloseTo(12, 0);
+    expect(labelled("kitchen")?.objects.map((o) => o.category)).toEqual(["Refrigerator"]);
+  });
+});
+
 describe("importRoomPlan errors", () => {
   it("rejects files that are not USD", () => {
     const run = () => importRoomPlan(new TextEncoder().encode("hello"));
     expect(run).toThrow(RoomPlanImportError);
     expect(run).toThrow(expect.objectContaining({ code: "not-usd" }) as Error);
+  });
+
+  it("says when a glTF file uses mesh compression, and when glTF has no walls", () => {
+    const gltf = (json: object) => new TextEncoder().encode(JSON.stringify(json));
+    expect(() =>
+      importRoomPlan(
+        gltf({ asset: { version: "2.0" }, extensionsRequired: ["KHR_draco_mesh_compression"] }),
+      ),
+    ).toThrow(expect.objectContaining({ code: "compressed" }) as Error);
+    expect(() =>
+      importRoomPlan(gltf({ asset: { version: "2.0" }, nodes: [{ name: "Cube" }] })),
+    ).toThrow(expect.objectContaining({ code: "no-room" }) as Error);
   });
 
   it("rejects USD files without walls", () => {

@@ -47,9 +47,9 @@
   "settings.highContrast": "Hoher Kontrast",
   "settings.language": "Sprache",
   "scan.title": "Raumscan prüfen",
-  "scan.intro": "Wähle einen Raumscan, den eine iPhone-App mit Apple RoomPlan als USDZ exportiert hat, zum Beispiel Polycam im Raum-Modus. Die Prüfung zeigt, welche Wände, Türen und Fenster DomusVox erkennt.",
+  "scan.intro": "Wähle einen Raumscan aus einer iPhone-App: USDZ aus einer App mit Apple RoomPlan (z. B. RoomPlanner) oder glTF/GLB, auch gezippt, aus Polycam im Raum-Modus. Die Prüfung zeigt, welche Wände, Türen und Fenster DomusVox erkennt.",
   "scan.privacy": "Die Datei wird nur in diesem Browser gelesen. Nichts wird hochgeladen.",
-  "scan.choose": "Raumscan (USDZ-Datei)",
+  "scan.choose": "Raumscan (USDZ- oder glTF-Datei)",
   "scan.reading": "Scan wird gelesen …",
   "scan.found": "{file}: {items}.",
   "scan.walls": {
@@ -72,7 +72,7 @@
     "one": "{count} Möbelstück",
     "other": "{count} Möbelstücke"
   },
-  "scan.errorNotUsd": "Diese Datei ist keine USDZ-Datei. Bitte exportiere den Scan in deiner Scan-App als USDZ.",
+  "scan.errorNotUsd": "Diese Datei ist kein Raumscan, den DomusVox lesen kann. Bitte exportiere den Scan in deiner Scan-App als USDZ oder glTF (GLB).",
   "scan.errorNoRoom": "Die Datei enthält keine Wände. Ist es ein Raumscan (RoomPlan) und kein Objektscan?",
   "scan.errorOther": "Aus dem Scan ließ sich kein Grundriss machen. Die Struktur unten hilft uns, den Grund zu finden.",
   "scan.planHeading": "Grundriss aus dem Scan",
@@ -235,9 +235,9 @@
   "setup.photoUnreadable": "Dieses Foto lässt sich nicht öffnen.",
   "setup.photoUndo": "Vorschlag rückgängig machen",
   "setup.rooms.heading": "Räume",
-  "setup.rooms.intro": "Übernimm einen Raumscan (USDZ) aus einer iPhone-App wie RoomPlanner oder Polycam: eine ganze Wohnung auf einmal oder einen Raum nach dem anderen. Die Datei wird nur auf diesem Gerät gelesen und nie verschickt.",
+  "setup.rooms.intro": "Übernimm einen Raumscan aus einer iPhone-App wie RoomPlanner (USDZ) oder Polycam (glTF): eine ganze Wohnung auf einmal oder einen Raum nach dem anderen. Die Datei wird nur auf diesem Gerät gelesen und nie verschickt.",
   "setup.rooms.floor": "Stockwerk",
-  "setup.rooms.file": "Raumscan wählen (USDZ)",
+  "setup.rooms.file": "Raumscan wählen (USDZ oder glTF)",
   "setup.rooms.fileRescan": "Neuen Scan für {room} wählen",
   "setup.rooms.reading": "Der Scan wird gelesen …",
   "setup.rooms.errorOther": "Aus dem Scan konnten keine Räume werden.",
@@ -341,5 +341,7 @@
   "setup.rooms.save": "Speichern",
   "setup.rooms.renamed": "Umbenannt in {room}.",
   "setup.rooms.remove": "{room} entfernen",
-  "setup.rooms.removed": "{room} entfernt."
+  "setup.rooms.removed": "{room} entfernt.",
+  "scan.errorCompressed": "Diese glTF-Datei ist komprimiert (Draco oder meshopt), das kann DomusVox noch nicht lesen. Bitte exportiere sie noch einmal ohne Komprimierung.",
+  "scan.label.office": "Arbeitszimmer"
 }

@@ -6,7 +6,11 @@
  */
 import { Vector3, type Mesh, type Object3D } from "three";
 import { USDLoader } from "three/examples/jsm/loaders/USDLoader.js";
+import { RoomPlanImportError } from "./errors.ts";
 import { convexHull, type Point } from "./geometry.ts";
+import { loadGltf, looksLikeGltf } from "./gltf.ts";
+
+export { RoomPlanImportError, type ImportErrorCode } from "./errors.ts";
 
 export type ElementKind =
   | "wall"
@@ -41,19 +45,6 @@ export interface RawElement {
   readonly triangles?: readonly (readonly [Point, Point, Point])[];
 }
 
-export type ImportErrorCode = "not-usd" | "no-room";
-
-/** A file that cannot be imported, with a code that the user interface translates. */
-export class RoomPlanImportError extends Error {
-  constructor(
-    readonly code: ImportErrorCode,
-    message: string,
-  ) {
-    super(message);
-    this.name = "RoomPlanImportError";
-  }
-}
-
 /**
  * RoomPlan names parts "Wall0", "Door1", "Storage3". Groups are called "Wall_0_grp",
  * "Storage_grp" or "Floor_grp"; a group with a single part can arrive as one mesh
@@ -63,15 +54,67 @@ const ARCH = new Set(["Wall", "Door", "Window", "Opening", "Floor"]);
 
 /** "Wall_0_grp" → "Wall", "Storage3" → "Storage", "Floor_grp" → "Floor". */
 function baseName(name: string): string | undefined {
-  const word = /^[A-Z][A-Za-z]*/.exec(name)?.[0];
+  const word = /^[A-Za-z]+/.exec(name)?.[0];
   if (!word) return undefined;
   let rest = name.slice(word.length);
   if (rest.endsWith("_grp")) rest = rest.slice(0, -4);
-  if (rest.startsWith("_")) rest = rest.slice(1);
-  return /^\d*$/.test(rest) ? word : undefined;
+  // Other apps write "wall_0", "Wall 1" or "Wall-2" (glTF exports).
+  if (rest.startsWith("_") || rest.startsWith(" ") || rest.startsWith("-")) rest = rest.slice(1);
+  if (!/^\d*$/.test(rest)) return undefined;
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }
-const CONTAINERS = new Set(["Arch_grp", "Object_grp", "Mesh_grp", "Parametric_grp", "Section_grp"]);
+const CONTAINERS = new Set([
+  "Arch_grp",
+  "Object_grp",
+  "Mesh_grp",
+  "Parametric_grp",
+  "Section_grp",
+  // Polycam (glTF): Walls, Openings/Doors, Openings/Windows, Floors, Ceilings,
+  // Objects/Appliances, Objects/Fixtures, Objects/Furniture.
+  "Walls",
+  "Openings",
+  "Doors",
+  "Windows",
+  "Floors",
+  "Ceilings",
+  "Objects",
+  "Appliances",
+  "Fixtures",
+  "Furniture",
+]);
+const OBJECT_CONTAINERS = new Set(["Object_grp", "Objects"]);
+
+/**
+ * Polycam names each room's floor after its type: "Floor_Kitchen",
+ * "Floor_Living_Room", "Floor_Other_2". Returns the RoomPlan label
+ * ("kitchen", "livingRoom", "unidentified"), or undefined for other names.
+ */
+export function floorLabel(name: string): string | undefined {
+  if (!name.startsWith("Floor_") || name.endsWith("_grp")) return undefined;
+  const words = name
+    .slice(6)
+    .split("_")
+    .filter((w) => w !== "" && !/^\d+$/.test(w));
+  if (words.length === 0 || !words.every((w) => /^[A-Za-z]+$/.test(w))) return undefined;
+  if (words.length === 1 && words[0]?.toLowerCase() === "other") return "unidentified";
+  return words
+    .map((w, i) =>
+      i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(),
+    )
+    .join("");
+}
+
+/** "storage_cabinet_mid1_3" → "Storage", "sofa_rect_l_ex_0" → "Sofa". */
+function objectCategory(name: string): string | undefined {
+  const word = /^[A-Za-z]+/.exec(name)?.[0];
+  return word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : undefined;
+}
 const ROOM = /^(Room|Section)_?\d*$/i;
+
+/** Parses a room scan (USDZ, USDA, USDC, GLB or glTF) into a three.js scene graph. */
+export function loadScene(bytes: Uint8Array): Object3D {
+  return looksLikeGltf(bytes) ? loadGltf(bytes) : loadUsd(bytes);
+}
 
 /** Parses USDZ, USDA or USDC bytes into a three.js scene graph. */
 export function loadUsd(bytes: Uint8Array): Object3D {
@@ -107,12 +150,14 @@ function classify(node: Object3D): { kind: ElementKind; category?: string } | un
   if (section?.[1] && node.parent?.name === "Section_grp") {
     return { kind: "section", category: section[1] };
   }
+  if (floorLabel(node.name)) return { kind: "floor" };
+  const inObjects = ancestors(node).some((a) => OBJECT_CONTAINERS.has(a.name));
   const base = baseName(node.name);
-  if (!base) return undefined;
-  if (ARCH.has(base)) return { kind: base.toLowerCase() as ElementKind };
-  const inObjects = ancestors(node).some((a) => a.name === "Object_grp");
-  if (inObjects) return { kind: "object", category: base };
-  return undefined;
+  if (base && ARCH.has(base) && !inObjects) return { kind: base.toLowerCase() as ElementKind };
+  if (!inObjects) return undefined;
+  // Polycam names furniture "sofa_rect_0" or "storage_cabinet_mid1_3".
+  const category = base ?? objectCategory(node.name);
+  return category ? { kind: "object", category } : undefined;
 }
 
 /** True if a part with its own role lies below this node (then the node is only a group). */
@@ -250,6 +295,29 @@ function toElement(node: Object3D, kind: ElementKind, category?: string): RawEle
   };
 }
 
+/** A room label for a labelled floor, placed inside it (at the middle of its largest triangle). */
+function floorSection(floor: RawElement, label: string): RawElement {
+  const area = (t: readonly [Point, Point, Point]) =>
+    Math.abs((t[1].x - t[0].x) * (t[2].y - t[0].y) - (t[2].x - t[0].x) * (t[1].y - t[0].y));
+  const largest = [...(floor.triangles ?? [])].sort((a, b) => area(b) - area(a))[0];
+  const at = largest
+    ? {
+        x: (largest[0].x + largest[1].x + largest[2].x) / 3,
+        y: (largest[0].y + largest[1].y + largest[2].y) / 3,
+      }
+    : { x: (floor.start.x + floor.end.x) / 2, y: (floor.start.y + floor.end.y) / 2 };
+  return {
+    kind: "section",
+    name: floor.name,
+    category: label,
+    start: at,
+    end: at,
+    thickness: 0,
+    bottom: floor.bottom,
+    top: floor.bottom,
+  };
+}
+
 /** All RoomPlan parts in the scene. Nested parts with the same role count once. */
 export function collectElements(scene: Object3D): RawElement[] {
   const found: RawElement[] = [];
@@ -258,6 +326,8 @@ export function collectElements(scene: Object3D): RawElement[] {
     if (role && !hasPartBelow(node)) {
       const element = toElement(node, role.kind, role.category);
       if (element) found.push(element);
+      const label = floorLabel(node.name);
+      if (element && label) found.push(floorSection(element, label));
       return;
     }
     node.children.forEach(visit);

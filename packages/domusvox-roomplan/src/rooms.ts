@@ -21,6 +21,8 @@ export interface RoomSeed {
   /** Room label, e.g. "kitchen". */
   readonly label: string;
   readonly at: Point;
+  /** The room's own floor, when the scan app drew it (Polycam): its cells start in this room. */
+  readonly area?: readonly Triangle[];
 }
 
 export interface FloorArea {
@@ -138,7 +140,20 @@ export function splitFloor(
     return list;
   };
   const queue: number[] = [];
+  // Rooms whose floor the app drew take their own floor first; growth then fills the gaps.
+  if (seeds.some((seed) => seed.area && seed.area.length > 0)) {
+    for (let i = 0; i < grid.length; i++) {
+      if (grid[i] !== FREE) continue;
+      const p = centre(i);
+      const s = seeds.findIndex((seed) => seed.area?.some((t) => inTriangle(p, t)));
+      if (s >= 0) {
+        grid[i] = s;
+        queue.push(i);
+      }
+    }
+  }
   seeds.forEach((seed, s) => {
+    if (seed.area && queue.some((i) => grid[i] === s)) return;
     // The label may sit on furniture or a wall edge: start at the nearest free cell.
     let best = -1;
     let bestGap = Infinity;

@@ -55,8 +55,9 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
       let structure: ScanStructure;
       try {
         structure = inspectRoomPlan(bytes);
-      } catch {
-        setFailure("scan.errorNotUsd");
+      } catch (error) {
+        const compressed = error instanceof RoomPlanImportError && error.code === "compressed";
+        setFailure(compressed ? "scan.errorCompressed" : "scan.errorNotUsd");
         return;
       }
       try {
@@ -112,7 +113,7 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
         <span>{t("scan.choose")}</span>
         <input
           type="file"
-          accept=".usdz,.usda,.usdc,.usd,model/vnd.usdz+zip"
+          accept=".usdz,.usda,.usdc,.usd,.glb,.gltf,.zip,model/vnd.usdz+zip,model/gltf-binary,model/gltf+json,application/zip"
           disabled={busy}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];

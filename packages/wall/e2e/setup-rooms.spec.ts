@@ -48,7 +48,7 @@ test.describe("Setup assistant, rooms", () => {
 
     // A whole flat at once.
     await page
-      .getByLabel("Choose a room scan (USDZ)")
+      .getByLabel("Choose a room scan (USDZ or glTF)")
       .setInputFiles(fixture("flat-multi-room.usdz"));
     await expect(page.getByText("flat-multi-room.usdz: 5 rooms found.")).toBeVisible();
     await page.getByRole("button", { name: "Add to the floor plan" }).click();
@@ -57,7 +57,9 @@ test.describe("Setup assistant, rooms", () => {
     await expect(list.getByRole("listitem")).toHaveCount(5);
 
     // One more room, placed by naming its neighbour and side.
-    await page.getByLabel("Choose a room scan (USDZ)").setInputFiles(fixture("l-room-usdc.usdz"));
+    await page
+      .getByLabel("Choose a room scan (USDZ or glTF)")
+      .setInputFiles(fixture("l-room-usdc.usdz"));
     await expect(page.getByText("l-room-usdc.usdz: one room found.")).toBeVisible();
     await page.getByLabel("Name of the room").fill("Studio");
     await page.getByLabel("Next to which room?").selectOption({ label: "Kitchen" });
@@ -95,7 +97,9 @@ test.describe("Setup assistant, rooms", () => {
       localStorage.setItem("domusvox.setup", state);
     }, JSON.stringify(finished));
     await page.goto("./setup.html");
-    await page.getByLabel("Choose a room scan (USDZ)").setInputFiles(fixture("not-a-room.usdz"));
+    await page
+      .getByLabel("Choose a room scan (USDZ or glTF)")
+      .setInputFiles(fixture("not-a-room.usdz"));
     await expect(page.getByText(/contains no walls/)).toBeVisible();
   });
 
