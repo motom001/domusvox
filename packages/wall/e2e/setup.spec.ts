@@ -41,19 +41,20 @@ test.describe("Setup assistant", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeFocused();
     // The choice is a list that folds away and shows what is chosen.
     const houseList = page.locator("summary", { hasText: "Is this your house?" });
+    const houseRadios = page.locator("details", { has: houseList }).getByRole("radio");
     await expect(houseList).toContainText("1. House number 1 · at the address");
-    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(houseRadios).toHaveCount(0);
     await houseList.click();
     const mine = page.getByRole("radio", { name: /House number 1 · at the address/ });
     await expect(mine).toBeChecked();
-    await expect(page.getByRole("radio")).toHaveCount(3);
+    await expect(houseRadios).toHaveCount(3);
     // Choosing folds the list away again, like a drop-down list.
-    await page.getByRole("radio").nth(1).check();
-    await expect(page.getByRole("radio")).toHaveCount(0);
+    await houseRadios.nth(1).check();
+    await expect(houseRadios).toHaveCount(0);
     await expect(houseList).toContainText(/^.*2\. /);
     await houseList.click();
     await mine.check();
-    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(houseRadios).toHaveCount(0);
     await expect(houseList).toContainText("1. House number 1 · at the address");
     await expect(page.getByRole("img", { name: /Map of the buildings/ })).toBeVisible();
     await expect(page.getByLabel("Floors above ground")).toHaveValue("4");
@@ -70,6 +71,32 @@ test.describe("Setup assistant", () => {
     await expect(page.getByRole("listitem").filter({ hasText: /^Side facing south/ })).toHaveCount(
       1,
     );
+    await expectNoA11yViolations(page);
+
+    // Roof and floors (#101): a suggestion to confirm or correct.
+    const roofList = page.locator("summary", { hasText: "What shape is the roof?" });
+    // The example's map data say "hipped"; a hipped roof has no gables to ask about.
+    await expect(roofList).toContainText("Hipped roof");
+    const gables = page.getByRole("group", { name: "Which way do the gables face?" });
+    await expect(gables).toHaveCount(0);
+    await expect(page.locator("summary", { hasText: "Level 4 (3rd floor)" })).toContainText(
+      "Attic, lived in",
+    );
+    await page.locator("summary", { hasText: "Level 4 (3rd floor)" }).click();
+    await page.getByRole("radio", { name: "Top loft (low, not for living)" }).check();
+    await expect(page.locator("summary", { hasText: "Level 4 (3rd floor)" })).toContainText(
+      "Top loft",
+    );
+    await roofList.click();
+    await page.getByRole("radio", { name: "Gabled roof", exact: true }).check();
+    await expect(gables.getByRole("radio")).toHaveCount(2);
+    await expect(gables.getByRole("radio").first()).toBeChecked();
+    await gables.getByRole("radio").nth(1).check();
+    await roofList.click();
+    await page.getByRole("radio", { name: "Flat roof", exact: true }).check();
+    await expect(gables).toHaveCount(0);
+    await roofList.click();
+    await page.getByRole("radio", { name: "Hipped roof", exact: true }).check();
     await expectNoA11yViolations(page);
 
     // A second building on the same plot (#77), named by the person.
@@ -97,8 +124,9 @@ test.describe("Setup assistant", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Your own area" })).toBeFocused();
     await page.getByRole("radio", { name: "An apartment in the house" }).check();
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+    // The top floor under the hipped roof is suggested as the attic.
     await expect(page.getByRole("checkbox")).toHaveCount(3);
-    await page.getByRole("checkbox", { name: "2nd floor" }).check();
+    await page.getByRole("checkbox", { name: "Attic" }).check();
 
     // Roughly where on the floor (#54): the house runs west to east.
     await expect(
@@ -194,7 +222,7 @@ test.describe("Setup assistant", () => {
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
-    await expect(page.getByText("An apartment: 2nd floor.")).toBeVisible();
+    await expect(page.getByText("An apartment: Attic.")).toBeVisible();
     await expect(page.getByRole("heading", { level: 3, name: "Rooms" })).toBeVisible();
     await expectNoA11yViolations(page);
 
@@ -235,7 +263,7 @@ test.describe("Setup assistant", () => {
     await page.getByLabel("Length of the street side in metres").fill("9");
     await page.getByLabel("Depth from the street side to the back in metres").fill("12");
     await expect(page.getByText(/That is about 108 m² of ground\./)).toBeVisible();
-    await page.getByRole("radio", { name: "Facing east" }).check();
+    await page.getByRole("radio", { name: "Facing east", exact: true }).check();
     await page.getByLabel("Floors above ground").fill("2");
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Continue with this house" }).click();
@@ -276,7 +304,7 @@ test.describe("Setup assistant", () => {
     await page.getByRole("button", { name: "Start from scratch" }).click();
     await expect(page.getByLabel("Length of the street side in metres")).toHaveValue("10");
     await expect(page.getByLabel("Floors above ground")).toHaveValue("2");
-    await expect(page.getByRole("radio", { name: "Facing east" })).not.toBeChecked();
+    await expect(page.getByRole("radio", { name: "Facing east", exact: true })).not.toBeChecked();
     expect(sent).toEqual([]);
   });
 

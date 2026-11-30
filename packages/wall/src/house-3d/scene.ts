@@ -11,6 +11,10 @@
 import {
   boundingRect,
   devicePosition,
+  gableChoices,
+  isRoofFloor,
+  roofShapeOf,
+  sideNormal,
   openingsOnFloor,
   polygonArea,
   roomOutline,
@@ -22,6 +26,8 @@ import {
   type House,
   type OpeningKind,
   type Point,
+  type RoofShape,
+  type Site,
 } from "@domusvox/core";
 
 /** Height of one storey from floor to floor, if the model does not say otherwise. */
@@ -32,6 +38,23 @@ export const ROOM_HEIGHT = 2.5;
 export const ROOM_WALL = 0.1;
 /** Outer walls of the building outline from public data. */
 export const SHELL_WALL = 0.3;
+/** Height of the outer wall on a floor under the roof (knee wall). */
+export const KNEE_WALL = 1;
+/** Pitch of a roof with no floor inside, as rise per metre of half the span. */
+const PITCH = 0.7;
+
+/** A point in 3D: x and z as on the plan, y the height above the ground floor. */
+export interface Vertex {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** The roof as triangles, drawn only when the whole house is shown. */
+export interface RoofMesh {
+  readonly shape: RoofShape;
+  readonly triangles: readonly (readonly [Vertex, Vertex, Vertex])[];
+}
 
 export type WallKind = "wall" | "shell" | OpeningKind;
 
@@ -84,6 +107,8 @@ export interface SceneFloor {
   readonly level: number;
   /** Height of the floor above the ground floor (negative for basements). */
   readonly elevation: number;
+  /** An attic or top loft inside a pitched roof. */
+  readonly underRoof?: boolean;
 }
 
 export interface Bounds {
@@ -104,6 +129,7 @@ export interface HouseScene {
   readonly labels: readonly RoomLabel[];
   /** Whether the building outline comes from public data (otherwise from the rooms). */
   readonly hasShell: boolean;
+  readonly roof?: RoofMesh;
   readonly bounds: Bounds;
 }
 
@@ -184,6 +210,7 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
     id: floor.id,
     level: floor.level,
     elevation: floor.level * STOREY_HEIGHT,
+    underRoof: isRoofFloor(floor) && roofShapeOf(house.building.site?.roof) !== "flat",
   }));
   const shell = house.building.site?.outline;
   const hasShell = !!shell && shell.length >= 3;
@@ -217,7 +244,8 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
           start,
           end,
           bottom: base,
-          height: STOREY_HEIGHT,
+          // Under the roof only a low knee wall; the roof slopes above it.
+          height: floor.underRoof ? KNEE_WALL : STOREY_HEIGHT,
           thickness: SHELL_WALL,
         });
       });
@@ -304,7 +332,21 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
     }
   }
 
-  return { floors, areas, walls, markers, labels, hasShell, bounds: boundsOf(floors, areas) };
+  const site = house.building.site;
+  const roof = hasShell && site ? roofMesh(site, floors) : undefined;
+  const bounds = boundsOf(floors, areas);
+  return {
+    floors,
+    areas,
+    walls,
+    markers,
+    labels,
+    hasShell,
+    ...(roof ? { roof } : {}),
+    bounds: roof
+      ? { ...bounds, maxY: Math.max(bounds.maxY, ...roof.triangles.flat().map((v) => v.y)) }
+      : bounds,
+  };
 }
 
 function boundsOf(floors: readonly SceneFloor[], areas: readonly FloorArea[]): Bounds {
@@ -332,4 +374,109 @@ export function visibleUpTo<T extends { floorId: string }>(
   if (level === null) return [...items];
   const shown = new Set(scene.floors.filter((f) => f.level <= level).map((f) => f.id));
   return items.filter((item) => shown.has(item.floorId));
+}
+
+/**
+ * The roof over the building outline (#101), on the box around the outline
+ * along the house's axes: the ridge runs between the gable ends. Floors under
+ * the roof sit inside it; without them the roof gets a usual pitch.
+ */
+export function roofMesh(site: Site, floors: readonly SceneFloor[]): RoofMesh | undefined {
+  const shape = roofShapeOf(site.roof) ?? "gabled";
+  const outline = site.outline;
+  if (outline.length < 3) return undefined;
+  const above = floors.filter((f) => f.level >= 0);
+  const inRoof = above.filter((f) => f.underRoof);
+  const firstInRoof = inRoof[0];
+  const top = above[above.length - 1];
+  const base = firstInRoof
+    ? firstInRoof.elevation + KNEE_WALL
+    : (top?.elevation ?? 0) + STOREY_HEIGHT;
+
+  // The ridge direction: from one gable end to the other.
+  const sides = (site.facades ?? []).filter((f) => f.length >= 2);
+  const ends = site.gables
+    ? sides.filter((f) => site.gables?.includes(f.index))
+    : (gableChoices(outline, sides)?.[0] ?? []);
+  const endNormal = ends[0] ? sideNormal(outline, ends[0]) : undefined;
+  const u = endNormal ?? longestEdge(outline);
+  const v = { x: -u.y, y: u.x };
+  const us = outline.map((p) => p.x * u.x + p.y * u.y);
+  const vs = outline.map((p) => p.x * v.x + p.y * v.y);
+  const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+  const half = (v1 - v0) / 2;
+  const rise =
+    shape === "flat"
+      ? 0.3
+      : inRoof.length > 0
+        ? inRoof.length * STOREY_HEIGHT - KNEE_WALL + 0.6
+        : Math.max(1.5, half * PITCH);
+  const at = (a: number, b: number, height: number): Vertex => ({
+    x: a * u.x + b * v.x,
+    y: base + height,
+    z: a * u.y + b * v.y,
+  });
+  const vm = (v0 + v1) / 2;
+  const um = (u0 + u1) / 2;
+  const quad = (a: Vertex, b: Vertex, c: Vertex, d: Vertex): [Vertex, Vertex, Vertex][] => [
+    [a, b, c],
+    [a, c, d],
+  ];
+  const corners = [at(u0, v0, 0), at(u1, v0, 0), at(u1, v1, 0), at(u0, v1, 0)] as const;
+  const [a, b, c, d] = corners;
+  let triangles: [Vertex, Vertex, Vertex][];
+  switch (shape) {
+    case "flat":
+      triangles = quad(at(u0, v0, rise), at(u1, v0, rise), at(u1, v1, rise), at(u0, v1, rise));
+      break;
+    case "pyramidal": {
+      const apex = at(um, vm, rise);
+      triangles = [
+        [a, b, apex],
+        [b, c, apex],
+        [c, d, apex],
+        [d, a, apex],
+      ];
+      break;
+    }
+    case "hipped": {
+      const inset = Math.min(half, (u1 - u0) / 2);
+      const r0 = at(u0 + inset, vm, rise);
+      const r1 = at(u1 - inset, vm, rise);
+      triangles = [...quad(a, b, r1, r0), ...quad(c, d, r0, r1), [b, c, r1], [d, a, r0]];
+      break;
+    }
+    case "skillion": {
+      const high0 = at(u0, v0, rise);
+      const high1 = at(u1, v0, rise);
+      triangles = [
+        ...quad(high0, high1, c, d),
+        ...quad(a, b, high1, high0),
+        [a, high0, d],
+        [b, c, high1],
+      ];
+      break;
+    }
+    default: {
+      // Gabled; half-hipped and mansard roofs are drawn like it for now.
+      const r0 = at(u0, vm, rise);
+      const r1 = at(u1, vm, rise);
+      triangles = [...quad(a, b, r1, r0), ...quad(c, d, r0, r1), [d, a, r0], [b, c, r1]];
+    }
+  }
+  return { shape, triangles };
+}
+
+function longestEdge(outline: readonly Point[]): Point {
+  let best = { x: 1, y: 0 };
+  let length = 0;
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % outline.length] ?? p;
+    const l = Math.hypot(q.x - p.x, q.y - p.y);
+    if (l > length) {
+      length = l;
+      best = { x: (q.x - p.x) / l, y: (q.y - p.y) / l };
+    }
+  });
+  return best;
 }

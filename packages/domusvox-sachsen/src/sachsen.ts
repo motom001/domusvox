@@ -1,6 +1,7 @@
 import {
   SiteSourceError,
   pointInPolygon,
+  roofShapeOf,
   requestText,
   toLocalMetres,
   type Attribution,
@@ -138,11 +139,14 @@ export function parseBuildings(xml: string): BuildingCandidate[] {
     if (outline.length < 3) continue;
     // Floors above ground, if the land register has them.
     const levels = Number(tagText(feature, "ave:anzahlgs"));
+    // The roof shape, where the land register has it (word or AX_Dachform code).
+    const roof = roofShapeOf(tagText(feature, "ave:dachform"));
     candidates.push({
       id: `sachsen:${featureId(feature) ?? String(candidates.length)}`,
       outline,
       attribution: GEOSN_ATTRIBUTION,
       ...(Number.isFinite(levels) && levels > 0 ? { levels } : {}),
+      ...(roof ? { roof } : {}),
     });
   }
   return candidates;

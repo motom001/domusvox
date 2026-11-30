@@ -36,4 +36,6 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 - Words before symbols: icons only next to text, never instead of it.
 - Language: the first of the browser's languages that DomusVox speaks, otherwise English. The language buttons on every page override it, and the choice then holds on all pages.
 - Facts DomusVox guesses (the street side, the floors) are shown as a choice list with the guess already chosen, so correcting them is one tap away.
+- Things that look different are shown, not only named: roof shapes with a small picture, the gable direction with a small map; always next to the words.
+- Floors are a list from the bottom up, one choice list per level (full floor, attic lived in or not, top loft), suggested from the data.
 - New elements need an entry here, an accessibility check in the end-to-end tests and both languages.

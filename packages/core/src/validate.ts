@@ -1,4 +1,4 @@
-import { DEVICE_KINDS, HOUSE_SCHEMA, OPENING_KINDS, type House } from "./model.ts";
+import { DEVICE_KINDS, FLOOR_KINDS, HOUSE_SCHEMA, OPENING_KINDS, type House } from "./model.ts";
 import { extentProblems } from "./extent.ts";
 import { siteProblems } from "./site.ts";
 
@@ -81,6 +81,9 @@ export function parseHouse(input: unknown): House {
     if (id) floorIds.add(id);
     if (!isName(floor.name)) problem(`${path}.name is missing`);
     if (!Number.isInteger(floor.level)) problem(`${path}.level must be a whole number`);
+    if (floor.kind !== undefined && !(FLOOR_KINDS as readonly unknown[]).includes(floor.kind)) {
+      problem(`${path}.kind must be one of ${FLOOR_KINDS.join(", ")}`);
+    }
   });
   if (floorIds.size === 0) problem("building.floors needs at least one floor");
 

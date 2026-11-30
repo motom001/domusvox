@@ -14,6 +14,8 @@ import {
   type FetchLike,
   type RankedBuilding,
   type Site,
+  gableChoices,
+  roofShapeOf,
   type SiteFacade,
   type SiteSource,
   type Surroundings,
@@ -30,6 +32,7 @@ import {
   type Translate,
 } from "../i18n/index.ts";
 import { ChoiceList } from "../components/ChoiceList.tsx";
+import { floorKindsOf, gablesOf, RoofFloors, roofOf } from "./RoofFloors.tsx";
 import { AdvancedSources } from "./AdvancedSources.tsx";
 import { BuildingMap } from "./BuildingMap.tsx";
 import {
@@ -57,6 +60,20 @@ import {
 
 /** Every data source package the assistant knows, for names. Each says which regions it covers (D45). */
 const SOURCES: readonly SiteSource[] = buildSources(DEFAULT_SOURCES);
+
+/** The end sides of the roof: the gables, or the short sides of a hipped roof. */
+function roofEnds(site: Site | undefined): number[] {
+  if (!site?.facades) return [];
+  if (site.gables) return [...site.gables];
+  const choices = gableChoices(
+    site.outline,
+    site.facades.filter((f) => f.length >= 2),
+  );
+  return choices ? choices[0].map((f) => f.index) : [];
+}
+
+/** A newly chosen building starts without the roof and floor answers of the last one. */
+const FRESH_HOUSE = { roof: undefined, gables: undefined, floorKinds: undefined } as const;
 
 const STEP_TITLE: Record<SetupState["step"], MessageKey> = {
   address: "setup.step.address",
@@ -160,7 +177,12 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         roads: lookup.roads,
         ...(keep
           ? {}
-          : { chosenId: best?.candidate.id, levels: levels ?? 1, streetSides: undefined }),
+          : {
+              chosenId: best?.candidate.id,
+              levels: levels ?? 1,
+              streetSides: undefined,
+              ...FRESH_HOUSE,
+            }),
       };
     });
   }
@@ -337,7 +359,15 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             onConfirm={() => {
               update({ step: "area", area: state.area ?? "house", garden: state.garden ?? "none" });
             }}
-          />
+          >
+            <RoofFloors
+              t={t}
+              language={language}
+              site={chosenSite(state)}
+              state={state}
+              onChange={update}
+            />
+          </ScratchStep>
         )}
 
         {state.step === "house" && !state.scratch && (
@@ -363,10 +393,14 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               const site = chosenSite(state);
               if (!site) return;
               const extent = chosenExtent(state, site.outline);
+              const roof = roofOf(state, site);
               const house = houseFromSetup({
                 site,
                 levels: state.levels ?? 1,
                 basement: state.basement ?? false,
+                floorKinds: floorKindsOf(state, roof),
+                roof,
+                gables: gablesOf(state, site, roof),
                 area:
                   state.area === "apartment"
                     ? {
@@ -389,6 +423,11 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               t={t}
               language={language}
               facades={state.house.building.site?.facades ?? []}
+              roof={roofShapeOf(state.house.building.site?.roof) ?? "gabled"}
+              ends={roofEnds(state.house.building.site)}
+              kinds={state.house.building.floors
+                .filter((f) => f.level >= 0)
+                .map((f) => f.kind ?? "full")}
               outline={state.house.building.site?.outline ?? []}
               plot={state.house.building.site?.plot?.map((b) => b.outline) ?? []}
               levels={state.house.building.floors.filter((f) => f.level >= 0).length}
@@ -733,6 +772,7 @@ function HouseStep({
               levels: levels ?? 1,
               plot,
               streetSides: undefined,
+              ...FRESH_HOUSE,
             });
           }}
         />
@@ -794,6 +834,7 @@ function HouseStep({
             />
             <span>{t("setup.basement")}</span>
           </label>
+          <RoofFloors t={t} language={language} site={site} state={state} onChange={onChange} />
           <Sides
             t={t}
             language={language}
@@ -1047,8 +1088,11 @@ function AreaStep({
   onChange: (change: Partial<SetupState>) => void;
   onConfirm: () => void;
 }) {
-  const count = state.levels ?? 1;
-  const levels = [...(state.basement ? [-1] : []), ...Array.from({ length: count }, (_, i) => i)];
+  const kinds = floorKindsOf(state, roofOf(state, chosenSite(state)));
+  // Only floors people live on: not the basement, an unused attic or the top loft.
+  const levels = kinds.flatMap((kind, level) =>
+    kind === "full" || kind === "attic" ? [level] : [],
+  );
   const own = state.apartmentLevels ?? [];
   const area: AreaChoice = state.area ?? "house";
   const garden: GardenChoice = state.garden ?? "none";
@@ -1096,7 +1140,7 @@ function AreaStep({
                   onChange({ apartmentLevels: next.sort((x, y) => x - y) });
                 }}
               />
-              <span>{localize(floorName(level), language)}</span>
+              <span>{localize(floorName(level, kinds[level]), language)}</span>
             </label>
           ))}
           {missingFloor && (

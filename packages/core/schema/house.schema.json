@@ -36,6 +36,10 @@
               "level": {
                 "description": "0 is the ground floor, negative numbers are basements.",
                 "type": "integer"
+              },
+              "kind": {
+                "description": "What the floor is; a full floor (or a basement below ground) if missing.",
+                "enum": ["basement", "full", "attic", "attic-unused", "top-loft"]
               }
             }
           }
@@ -90,6 +94,11 @@
             },
             "roof": {
               "type": "string"
+            },
+            "gables": {
+              "description": "The gable ends of the roof, by facade index.",
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0 }
             },
             "sources": {
               "type": "array",
