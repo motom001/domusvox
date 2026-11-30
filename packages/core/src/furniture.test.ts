@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import {
+  furnitureInRoom,
+  HOUSE_SCHEMA,
+  HouseValidationError,
+  parseHouse,
+  type House,
+} from "./index.ts";
+
+const houseProblems = (input: unknown): string[] => {
+  try {
+    parseHouse(input);
+    return [];
+  } catch (error) {
+    return error instanceof HouseValidationError ? [...error.problems] : [String(error)];
+  }
+};
+
+const house = (extra: Record<string, unknown> = {}): House =>
+  ({
+    schema: HOUSE_SCHEMA,
+    building: { name: "Test", floors: [{ id: "ground", name: "Ground", level: 0 }] },
+    apartment: {
+      rooms: [
+        {
+          id: "living",
+          floorId: "ground",
+          name: "Living room",
+          use: "living",
+          area: { x: 0, y: 0, width: 5, depth: 4 },
+        },
+      ],
+      furniture: [
+        {
+          id: "sofa-1",
+          roomId: "living",
+          category: "sofa",
+          footprint: [
+            { x: 1, y: 1 },
+            { x: 3, y: 1 },
+            { x: 3, y: 2 },
+            { x: 1, y: 2 },
+          ],
+          height: 0.8,
+        },
+      ],
+      ...extra,
+    },
+    household: { devices: [] },
+  }) as unknown as House;
+
+describe("room use and furniture (#115)", () => {
+  it("accepts a room use and furniture as blocks", () => {
+    expect(houseProblems(house())).toEqual([]);
+    expect(furnitureInRoom(house(), "living").map((f) => f.category)).toEqual(["sofa"]);
+  });
+
+  it("names wrong uses and broken furniture", () => {
+    const broken = house({
+      rooms: [
+        {
+          id: "living",
+          floorId: "ground",
+          name: "Living room",
+          use: "ballroom",
+          area: { x: 0, y: 0, width: 5, depth: 4 },
+        },
+      ],
+      furniture: [{ id: "x", roomId: "nowhere", category: "Big Sofa", footprint: [], height: 0 }],
+    });
+    const problems = houseProblems(broken).join("\n");
+    expect(problems).toContain("use must be one of");
+    expect(problems).toContain("roomId must name an existing room");
+    expect(problems).toContain("category must be a word");
+    expect(problems).toContain("footprint needs at least three points");
+    expect(problems).toContain("height must be a number > 0");
+  });
+});

@@ -14,6 +14,7 @@ import {
   DirectionalLight,
   DoubleSide,
   EdgesGeometry,
+  ExtrudeGeometry,
   Group,
   HemisphereLight,
   LineBasicMaterial,
@@ -34,7 +35,7 @@ import {
   WebGLRenderer,
 } from "three";
 import type { Look } from "./looks.ts";
-import { visibleUpTo, type HouseScene, type WallKind } from "./scene.ts";
+import { ROOM_HEIGHT, visibleUpTo, type HouseScene, type WallKind } from "./scene.ts";
 
 export interface View {
   /** Rotation around the house in degrees; 0 looks from the bottom edge of the plan. */
@@ -68,6 +69,13 @@ export function webglAvailable(): boolean {
   }
 }
 
+/** Sunlight for the view: where it comes from (plan x east, y south, z up) and how strong. */
+export interface Sunlight {
+  readonly direction: { readonly x: number; readonly y: number; readonly z: number };
+  /** 0 at night, up to 1 in clear midday sun. */
+  readonly strength: number;
+}
+
 export interface ScreenPoint {
   readonly x: number;
   readonly y: number;
@@ -87,6 +95,10 @@ export class HouseRenderer {
   #level: number | null = null;
   #view: View = DEFAULT_VIEW;
   #frame = 0;
+  #sunlight: Sunlight | null = null;
+  readonly #light = new DirectionalLight(0xffffff, 1.4);
+  readonly #sky = new HemisphereLight(0xffffff, 0x8a8070, 1.6);
+  readonly #ambient = new AmbientLight(0xffffff, 0.4);
   readonly #resize: ResizeObserver;
 
   constructor(canvas: HTMLCanvasElement, onRender: () => void = () => undefined) {
@@ -94,11 +106,12 @@ export class HouseRenderer {
     this.#onRender = onRender;
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    this.#scene.add(new HemisphereLight(0xffffff, 0x8a8070, 1.6));
-    this.#scene.add(new AmbientLight(0xffffff, 0.4));
-    const sun = new DirectionalLight(0xffffff, 1.4);
-    sun.position.set(-20, 40, 25);
-    this.#scene.add(sun);
+    // Shadows are drawn only while the sun is shown, into one 1024 px map.
+    this.#renderer.shadowMap.enabled = true;
+    this.#light.shadow.mapSize.set(1024, 1024);
+    this.#light.shadow.bias = -0.0005;
+    this.#light.shadow.normalBias = 0.02;
+    this.#scene.add(this.#sky, this.#ambient, this.#light, this.#light.target);
     this.#scene.add(this.#content);
     this.#resize = new ResizeObserver(() => {
       this.#requestRender();
@@ -113,6 +126,12 @@ export class HouseRenderer {
   setView(view: View): void {
     this.#view = clampView(view);
     this.#requestRender();
+  }
+
+  /** Light from the real sun with shadows, or null for the usual soft light from above. */
+  setSun(sunlight: Sunlight | null): void {
+    this.#sunlight = sunlight;
+    this.#rebuild();
   }
 
   /** Shows or hides the roof. */
@@ -175,7 +194,15 @@ export class HouseRenderer {
       // The shape lies in x/y; turn it so the plan's y becomes z on the ground.
       geometry.rotateX(Math.PI / 2);
       geometry.translate(0, area.top, 0);
-      const colour = area.roomId ? (area.lit ? palette.roomLit : palette.room) : palette.slab;
+      const covering =
+        area.covering && area.covering !== "plain" ? palette.coverings?.[area.covering] : undefined;
+      const colour = area.roomId
+        ? covering
+          ? covering[area.lit ? 1 : 0]
+          : area.lit
+            ? palette.roomLit
+            : palette.room
+        : palette.slab;
       const material = this.#material(colour);
       material.side = DoubleSide;
       if (area.faint) {
@@ -184,8 +211,20 @@ export class HouseRenderer {
         material.depthWrite = false;
       }
       const mesh = new Mesh(geometry, material);
+      mesh.receiveShadow = true;
+      mesh.castShadow = !area.roomId && !area.faint;
       this.#content.add(mesh);
       if (!area.faint) this.#outline(mesh);
+      // An invisible ceiling over each room: it throws shade, so the sun only
+      // comes in through the windows of the open dollhouse.
+      if (area.roomId && this.#sunlight) {
+        const ceiling = new Mesh(
+          geometry.clone().translate(0, ROOM_HEIGHT - 0.02, 0),
+          new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide }),
+        );
+        ceiling.castShadow = true;
+        this.#content.add(ceiling);
+      }
     }
 
     const colours: Record<WallKind, string> = {
@@ -216,6 +255,8 @@ export class HouseRenderer {
         (wall.start.y + wall.end.y) / 2,
       );
       mesh.rotation.y = -Math.atan2(dz, dx);
+      mesh.castShadow = wall.kind !== "window" && wall.kind !== "opening";
+      mesh.receiveShadow = true;
       this.#content.add(mesh);
       if (wall.kind !== "shell") this.#outline(mesh);
     }
@@ -250,7 +291,29 @@ export class HouseRenderer {
         opacity: house.roof.subtle ? 0.18 : 0.55,
         depthWrite: false,
       });
-      this.#content.add(new Mesh(geometry, material));
+      const roof = new Mesh(geometry, material);
+      roof.castShadow = true;
+      this.#content.add(roof);
+    }
+
+    // Furniture as simple blocks on the floor (#115).
+    for (const block of visibleUpTo(house, house.furniture, level)) {
+      const shape = new Shape(block.footprint.map((p) => new Vector2(p.x, p.y)));
+      const geometry = new ExtrudeGeometry(shape, { depth: block.height, bevelEnabled: false });
+      // Extruded along z; turned so the plan's y becomes z and the block grows upwards.
+      geometry.rotateX(Math.PI / 2);
+      geometry.translate(0, block.bottom + block.height, 0);
+      const material = this.#material(palette.furniture[block.group]);
+      if (look.wallOpacity < 1) {
+        material.transparent = true;
+        material.opacity = 0.5;
+        material.depthWrite = false;
+      }
+      const mesh = new Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.#content.add(mesh);
+      this.#outline(mesh);
     }
 
     for (const marker of visibleUpTo(house, house.markers, level)) {
@@ -269,7 +332,41 @@ export class HouseRenderer {
       mesh.position.set(marker.position.x, marker.height, marker.position.y);
       this.#content.add(mesh);
     }
+    this.#placeLight(house);
     this.#requestRender();
+  }
+
+  /** Puts the sun (or the usual light) in place around the house. */
+  #placeLight(house: HouseScene): void {
+    const { minX, maxX, minY, maxY, minZ, maxZ } = house.bounds;
+    const centre = new Vector3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
+    const size = Math.max(maxX - minX, maxZ - minZ, maxY - minY, 4);
+    const sun = this.#sunlight;
+    const light = this.#light;
+    light.target.position.copy(centre);
+    if (!sun) {
+      light.position.set(centre.x - 20, centre.y + 40, centre.z + 25);
+      light.intensity = 1.4;
+      light.castShadow = false;
+      this.#sky.intensity = 1.6;
+      this.#ambient.intensity = 0.4;
+      return;
+    }
+    const d = new Vector3(sun.direction.x, sun.direction.z, sun.direction.y).normalize();
+    light.position.copy(centre).addScaledVector(d, size * 2);
+    light.intensity = 3 * sun.strength;
+    light.castShadow = sun.strength > 0 && sun.direction.z > 0;
+    const camera = light.shadow.camera;
+    camera.left = -size;
+    camera.right = size;
+    camera.top = size;
+    camera.bottom = -size;
+    camera.near = 0.1;
+    camera.far = size * 4;
+    camera.updateProjectionMatrix();
+    // Less light from the sky, so sun and shade stand out; dim at night.
+    this.#sky.intensity = sun.strength > 0 ? 0.9 : 0.35;
+    this.#ambient.intensity = sun.strength > 0 ? 0.25 : 0.2;
   }
 
   /** A surface material in the shading of the current look. */

@@ -5,11 +5,13 @@
 import {
   boundingRect,
   floorExtent,
+  type Furniture,
   type House,
   type LocalizedName,
   type Opening,
   type Point,
   type Room,
+  type RoomUse,
   type Wall,
 } from "@domusvox/core";
 import { mm, rotate } from "./geometry.ts";
@@ -80,6 +82,53 @@ export function scanParts(room: ScanRoom, roomId: string, floorId: string) {
   return { walls, openings };
 }
 
+/** What a room is used for, from the room type RoomPlan recognised (#115). */
+export const ROOM_LABEL_USES: Readonly<Record<string, RoomUse>> = {
+  bathroom: "bathroom",
+  bedroom: "bedroom",
+  diningRoom: "dining",
+  hallway: "hallway",
+  kitchen: "kitchen",
+  livingRoom: "living",
+  office: "office",
+};
+
+/** "Washer dryer", "WasherDryer" or "washer_dryer" → "washerDryer". */
+export function furnitureCategory(category: string): string {
+  const words = category
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => w.toLowerCase());
+  const [first = "object", ...rest] = words;
+  const word = first + rest.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("");
+  return /^[a-z]/.test(word) ? word : `object${word}`;
+}
+
+const slug = (id: string) =>
+  id
+    .replace(/([a-z])([A-Z])/g, "$1-$2")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "object";
+
+/** The furniture of a placed scan as blocks of the house, with ids prefixed by the room id. */
+export function scanFurniture(
+  room: ScanRoom,
+  roomId: string,
+  idFor: (scanId: string) => string = (scanId) => `${roomId}-${slug(scanId)}`,
+): Furniture[] {
+  return room.objects
+    .filter((o) => o.footprint.length >= 3 && o.height > 0)
+    .map((o) => ({
+      id: idFor(o.id),
+      roomId,
+      category: furnitureCategory(o.category),
+      footprint: o.footprint,
+      height: o.height,
+    }));
+}
+
 export interface AddScannedRoom {
   readonly floorId: string;
   readonly roomId: string;
@@ -101,11 +150,13 @@ export function addScannedRoom(house: House, scan: ScanRoom, options: AddScanned
     id: options.roomId,
     floorId: options.floorId,
     name: options.name,
+    ...(scan.label && ROOM_LABEL_USES[scan.label] ? { use: ROOM_LABEL_USES[scan.label] } : {}),
     area: boundingRect(placed.outline),
     outline: placed.outline,
     ...turnAfter(scan.turn, 90 * Math.round(options.quarterTurns ?? 0)),
   };
   const { walls, openings } = scanParts(placed, room.id, room.floorId);
+  const furniture = scanFurniture(placed, room.id);
   return {
     ...house,
     apartment: {
@@ -113,6 +164,9 @@ export function addScannedRoom(house: House, scan: ScanRoom, options: AddScanned
       rooms: [...house.apartment.rooms, room],
       walls: [...(house.apartment.walls ?? []), ...walls],
       openings: [...(house.apartment.openings ?? []), ...openings],
+      ...(furniture.length > 0 || house.apartment.furniture
+        ? { furniture: [...(house.apartment.furniture ?? []), ...furniture] }
+        : {}),
     },
   };
 }
@@ -153,6 +207,7 @@ export function addScan(house: House, scan: RoomPlanImport, options: AddScan): H
     ...(house.apartment.walls ?? []).map((w) => w.id),
     ...(house.apartment.openings ?? []).map((o) => o.id),
     ...house.household.devices.map((d) => d.id),
+    ...(house.apartment.furniture ?? []).map((f) => f.id),
   ]);
   const fresh = (base: string): string => {
     let id = base;
@@ -162,6 +217,7 @@ export function addScan(house: House, scan: RoomPlanImport, options: AddScan): H
   };
   let unnamed = 0;
   const rooms: Room[] = [];
+  const furniture: Furniture[] = [];
   const walls = new Map<string, Wall>();
   const openings = new Map<string, Opening>();
   const partId = new Map<string, string>();
@@ -181,10 +237,14 @@ export function addScan(house: House, scan: RoomPlanImport, options: AddScan): H
       id,
       floorId: options.floorId,
       name: label ?? { en: `Room ${unnamed}`, de: `Raum ${unnamed}` },
+      ...(original.label && ROOM_LABEL_USES[original.label]
+        ? { use: ROOM_LABEL_USES[original.label] }
+        : {}),
       area: boundingRect(placed.outline),
       outline: placed.outline,
       ...turnAfter(original.turn, 90 * Math.round(options.quarterTurns ?? 0)),
     });
+    furniture.push(...scanFurniture(placed, id, (scanId) => fresh(`${id}-${slug(scanId)}`)));
     for (const w of placed.walls) {
       const wallId = idFor(w.id);
       const existing = walls.get(wallId);
@@ -228,6 +288,9 @@ export function addScan(house: House, scan: RoomPlanImport, options: AddScan): H
       rooms: [...house.apartment.rooms, ...rooms],
       walls: [...(house.apartment.walls ?? []), ...walls.values()],
       openings: [...(house.apartment.openings ?? []), ...finalOpenings],
+      ...(furniture.length > 0 || house.apartment.furniture
+        ? { furniture: [...(house.apartment.furniture ?? []), ...furniture] }
+        : {}),
     },
   };
 }

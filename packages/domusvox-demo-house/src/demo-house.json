@@ -34,6 +34,7 @@
           "en": "Living room",
           "de": "Wohnzimmer"
         },
+        "use": "living",
         "area": {
           "x": 0,
           "y": 0,
@@ -48,6 +49,7 @@
           "en": "Kitchen",
           "de": "Küche"
         },
+        "use": "kitchen",
         "area": {
           "x": 6,
           "y": 0,
@@ -62,6 +64,7 @@
           "en": "Hallway",
           "de": "Flur"
         },
+        "use": "hallway",
         "area": {
           "x": 0,
           "y": 5,
@@ -76,6 +79,7 @@
           "en": "Guest toilet",
           "de": "Gäste-WC"
         },
+        "use": "toilet",
         "area": {
           "x": 5,
           "y": 5,
@@ -90,6 +94,7 @@
           "en": "Laundry",
           "de": "Waschküche"
         },
+        "use": "laundry",
         "area": {
           "x": 7,
           "y": 5,
@@ -104,6 +109,7 @@
           "en": "Bedroom",
           "de": "Schlafzimmer"
         },
+        "use": "bedroom",
         "area": {
           "x": 0,
           "y": 0,
@@ -118,6 +124,7 @@
           "en": "Children's room",
           "de": "Kinderzimmer"
         },
+        "use": "children",
         "area": {
           "x": 5,
           "y": 0,
@@ -132,6 +139,7 @@
           "en": "Landing",
           "de": "Flur oben"
         },
+        "use": "hallway",
         "area": {
           "x": 0,
           "y": 5,
@@ -146,6 +154,7 @@
           "en": "Bathroom",
           "de": "Badezimmer"
         },
+        "use": "bathroom",
         "area": {
           "x": 4,
           "y": 5,
@@ -160,12 +169,638 @@
           "en": "Study",
           "de": "Arbeitszimmer"
         },
+        "use": "office",
         "area": {
           "x": 7,
           "y": 5,
           "width": 3,
           "depth": 3
         }
+      }
+    ],
+    "openings": [
+      {
+        "id": "living-room-window-opening",
+        "floorId": "ground-floor",
+        "kind": "window",
+        "roomIds": ["living-room"],
+        "start": {
+          "x": 2.4,
+          "y": 0
+        },
+        "end": {
+          "x": 3.6,
+          "y": 0
+        }
+      },
+      {
+        "id": "kitchen-window-opening",
+        "floorId": "ground-floor",
+        "kind": "window",
+        "roomIds": ["kitchen"],
+        "start": {
+          "x": 7.4,
+          "y": 0
+        },
+        "end": {
+          "x": 8.6,
+          "y": 0
+        }
+      },
+      {
+        "id": "guest-wc-window-opening",
+        "floorId": "ground-floor",
+        "kind": "window",
+        "roomIds": ["guest-wc"],
+        "start": {
+          "x": 5.6,
+          "y": 8
+        },
+        "end": {
+          "x": 6.4,
+          "y": 8
+        }
+      },
+      {
+        "id": "laundry-window-opening",
+        "floorId": "ground-floor",
+        "kind": "window",
+        "roomIds": ["laundry"],
+        "start": {
+          "x": 7.9,
+          "y": 8
+        },
+        "end": {
+          "x": 9.1,
+          "y": 8
+        }
+      },
+      {
+        "id": "bedroom-window-opening",
+        "floorId": "upper-floor",
+        "kind": "window",
+        "roomIds": ["bedroom"],
+        "start": {
+          "x": 1.9,
+          "y": 0
+        },
+        "end": {
+          "x": 3.1,
+          "y": 0
+        }
+      },
+      {
+        "id": "childrens-room-window-opening",
+        "floorId": "upper-floor",
+        "kind": "window",
+        "roomIds": ["childrens-room"],
+        "start": {
+          "x": 6.9,
+          "y": 0
+        },
+        "end": {
+          "x": 8.1,
+          "y": 0
+        }
+      },
+      {
+        "id": "bathroom-window-opening",
+        "floorId": "upper-floor",
+        "kind": "window",
+        "roomIds": ["bathroom"],
+        "start": {
+          "x": 5.1,
+          "y": 8
+        },
+        "end": {
+          "x": 5.9,
+          "y": 8
+        }
+      },
+      {
+        "id": "study-window-opening",
+        "floorId": "upper-floor",
+        "kind": "window",
+        "roomIds": ["study"],
+        "start": {
+          "x": 7.9,
+          "y": 8
+        },
+        "end": {
+          "x": 9.1,
+          "y": 8
+        }
+      },
+      {
+        "id": "front-door-opening",
+        "floorId": "ground-floor",
+        "kind": "door",
+        "roomIds": ["hallway"],
+        "start": {
+          "x": 0,
+          "y": 6.0
+        },
+        "end": {
+          "x": 0,
+          "y": 7.0
+        }
+      },
+      {
+        "id": "terrace-door-opening",
+        "floorId": "ground-floor",
+        "kind": "door",
+        "roomIds": ["living-room"],
+        "start": {
+          "x": 0,
+          "y": 1.5
+        },
+        "end": {
+          "x": 0,
+          "y": 3.5
+        },
+        "height": 2.1
+      }
+    ],
+    "furniture": [
+      {
+        "id": "living-room-sofa",
+        "roomId": "living-room",
+        "category": "sofa",
+        "footprint": [
+          {
+            "x": 0.5,
+            "y": 3.6
+          },
+          {
+            "x": 2.7,
+            "y": 3.6
+          },
+          {
+            "x": 2.7,
+            "y": 4.5
+          },
+          {
+            "x": 0.5,
+            "y": 4.5
+          }
+        ],
+        "height": 0.85
+      },
+      {
+        "id": "living-room-table",
+        "roomId": "living-room",
+        "category": "table",
+        "footprint": [
+          {
+            "x": 3.5,
+            "y": 1.5
+          },
+          {
+            "x": 5,
+            "y": 1.5
+          },
+          {
+            "x": 5,
+            "y": 2.5
+          },
+          {
+            "x": 3.5,
+            "y": 2.5
+          }
+        ],
+        "height": 0.75
+      },
+      {
+        "id": "living-room-storage",
+        "roomId": "living-room",
+        "category": "storage",
+        "footprint": [
+          {
+            "x": 5.5,
+            "y": 2.6
+          },
+          {
+            "x": 5.9,
+            "y": 2.6
+          },
+          {
+            "x": 5.9,
+            "y": 4.6
+          },
+          {
+            "x": 5.5,
+            "y": 4.6
+          }
+        ],
+        "height": 1.8
+      },
+      {
+        "id": "kitchen-storage",
+        "roomId": "kitchen",
+        "category": "storage",
+        "footprint": [
+          {
+            "x": 9.4,
+            "y": 0.4
+          },
+          {
+            "x": 9.9,
+            "y": 0.4
+          },
+          {
+            "x": 9.9,
+            "y": 4.6
+          },
+          {
+            "x": 9.4,
+            "y": 4.6
+          }
+        ],
+        "height": 0.9
+      },
+      {
+        "id": "kitchen-refrigerator",
+        "roomId": "kitchen",
+        "category": "refrigerator",
+        "footprint": [
+          {
+            "x": 6.2,
+            "y": 0.2
+          },
+          {
+            "x": 6.9,
+            "y": 0.2
+          },
+          {
+            "x": 6.9,
+            "y": 0.9
+          },
+          {
+            "x": 6.2,
+            "y": 0.9
+          }
+        ],
+        "height": 1.8
+      },
+      {
+        "id": "kitchen-table",
+        "roomId": "kitchen",
+        "category": "table",
+        "footprint": [
+          {
+            "x": 7,
+            "y": 2.5
+          },
+          {
+            "x": 8.5,
+            "y": 2.5
+          },
+          {
+            "x": 8.5,
+            "y": 3.5
+          },
+          {
+            "x": 7,
+            "y": 3.5
+          }
+        ],
+        "height": 0.75
+      },
+      {
+        "id": "hallway-storage",
+        "roomId": "hallway",
+        "category": "storage",
+        "footprint": [
+          {
+            "x": 4.4,
+            "y": 5.3
+          },
+          {
+            "x": 4.9,
+            "y": 5.3
+          },
+          {
+            "x": 4.9,
+            "y": 6.5
+          },
+          {
+            "x": 4.4,
+            "y": 6.5
+          }
+        ],
+        "height": 1.9
+      },
+      {
+        "id": "guest-wc-toilet",
+        "roomId": "guest-wc",
+        "category": "toilet",
+        "footprint": [
+          {
+            "x": 6.3,
+            "y": 5.2
+          },
+          {
+            "x": 6.8,
+            "y": 5.2
+          },
+          {
+            "x": 6.8,
+            "y": 5.8
+          },
+          {
+            "x": 6.3,
+            "y": 5.8
+          }
+        ],
+        "height": 0.4
+      },
+      {
+        "id": "guest-wc-sink",
+        "roomId": "guest-wc",
+        "category": "sink",
+        "footprint": [
+          {
+            "x": 5.2,
+            "y": 5.2
+          },
+          {
+            "x": 5.6,
+            "y": 5.2
+          },
+          {
+            "x": 5.6,
+            "y": 5.7
+          },
+          {
+            "x": 5.2,
+            "y": 5.7
+          }
+        ],
+        "height": 0.85
+      },
+      {
+        "id": "laundry-washer-dryer",
+        "roomId": "laundry",
+        "category": "washerDryer",
+        "footprint": [
+          {
+            "x": 9.3,
+            "y": 5.2
+          },
+          {
+            "x": 9.9,
+            "y": 5.2
+          },
+          {
+            "x": 9.9,
+            "y": 5.8
+          },
+          {
+            "x": 9.3,
+            "y": 5.8
+          }
+        ],
+        "height": 0.85
+      },
+      {
+        "id": "laundry-storage",
+        "roomId": "laundry",
+        "category": "storage",
+        "footprint": [
+          {
+            "x": 7.2,
+            "y": 5.2
+          },
+          {
+            "x": 7.7,
+            "y": 5.2
+          },
+          {
+            "x": 7.7,
+            "y": 6.6
+          },
+          {
+            "x": 7.2,
+            "y": 6.6
+          }
+        ],
+        "height": 1.9
+      },
+      {
+        "id": "bedroom-bed",
+        "roomId": "bedroom",
+        "category": "bed",
+        "footprint": [
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 4.1
+          },
+          {
+            "x": 1,
+            "y": 4.1
+          }
+        ],
+        "height": 0.5
+      },
+      {
+        "id": "bedroom-storage",
+        "roomId": "bedroom",
+        "category": "storage",
+        "footprint": [
+          {
+            "x": 4.4,
+            "y": 0.5
+          },
+          {
+            "x": 4.9,
+            "y": 0.5
+          },
+          {
+            "x": 4.9,
+            "y": 3
+          },
+          {
+            "x": 4.4,
+            "y": 3
+          }
+        ],
+        "height": 2.1
+      },
+      {
+        "id": "childrens-room-bed",
+        "roomId": "childrens-room",
+        "category": "bed",
+        "footprint": [
+          {
+            "x": 8.9,
+            "y": 2.5
+          },
+          {
+            "x": 9.9,
+            "y": 2.5
+          },
+          {
+            "x": 9.9,
+            "y": 4.5
+          },
+          {
+            "x": 8.9,
+            "y": 4.5
+          }
+        ],
+        "height": 0.45
+      },
+      {
+        "id": "childrens-room-table",
+        "roomId": "childrens-room",
+        "category": "table",
+        "footprint": [
+          {
+            "x": 5.5,
+            "y": 3.8
+          },
+          {
+            "x": 6.7,
+            "y": 3.8
+          },
+          {
+            "x": 6.7,
+            "y": 4.5
+          },
+          {
+            "x": 5.5,
+            "y": 4.5
+          }
+        ],
+        "height": 0.7
+      },
+      {
+        "id": "bathroom-bathtub",
+        "roomId": "bathroom",
+        "category": "bathtub",
+        "footprint": [
+          {
+            "x": 4.2,
+            "y": 7.1
+          },
+          {
+            "x": 5.9,
+            "y": 7.1
+          },
+          {
+            "x": 5.9,
+            "y": 7.8
+          },
+          {
+            "x": 4.2,
+            "y": 7.8
+          }
+        ],
+        "height": 0.55
+      },
+      {
+        "id": "bathroom-sink",
+        "roomId": "bathroom",
+        "category": "sink",
+        "footprint": [
+          {
+            "x": 6.3,
+            "y": 5.2
+          },
+          {
+            "x": 6.8,
+            "y": 5.2
+          },
+          {
+            "x": 6.8,
+            "y": 5.7
+          },
+          {
+            "x": 6.3,
+            "y": 5.7
+          }
+        ],
+        "height": 0.85
+      },
+      {
+        "id": "bathroom-toilet",
+        "roomId": "bathroom",
+        "category": "toilet",
+        "footprint": [
+          {
+            "x": 6.3,
+            "y": 6.5
+          },
+          {
+            "x": 6.8,
+            "y": 6.5
+          },
+          {
+            "x": 6.8,
+            "y": 7
+          },
+          {
+            "x": 6.3,
+            "y": 7
+          }
+        ],
+        "height": 0.4
+      },
+      {
+        "id": "study-table",
+        "roomId": "study",
+        "category": "table",
+        "footprint": [
+          {
+            "x": 8.5,
+            "y": 5.3
+          },
+          {
+            "x": 9.8,
+            "y": 5.3
+          },
+          {
+            "x": 9.8,
+            "y": 6
+          },
+          {
+            "x": 8.5,
+            "y": 6
+          }
+        ],
+        "height": 0.75
+      },
+      {
+        "id": "study-storage",
+        "roomId": "study",
+        "category": "storage",
+        "footprint": [
+          {
+            "x": 7.2,
+            "y": 5.5
+          },
+          {
+            "x": 7.6,
+            "y": 5.5
+          },
+          {
+            "x": 7.6,
+            "y": 7.5
+          },
+          {
+            "x": 7.2,
+            "y": 7.5
+          }
+        ],
+        "height": 1.9
       }
     ]
   },

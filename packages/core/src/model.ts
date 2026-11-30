@@ -58,10 +58,32 @@ export interface Rect {
   readonly depth: number;
 }
 
+/**
+ * What a room is used for (#115), e.g. from the room type a scan app recognised.
+ * It picks the floor (wood, tiles) in the 3D view and helps to describe the home.
+ */
+export const ROOM_USES = [
+  "living",
+  "dining",
+  "kitchen",
+  "bedroom",
+  "children",
+  "office",
+  "bathroom",
+  "toilet",
+  "hallway",
+  "laundry",
+  "storage",
+  "other",
+] as const;
+export type RoomUse = (typeof ROOM_USES)[number];
+
 export interface Room {
   readonly id: string;
   readonly floorId: string;
   readonly name: LocalizedName;
+  /** What the room is used for, if known. */
+  readonly use?: RoomUse;
   /** The room as a rectangle; for other shapes the rectangle around the outline. */
   readonly area: Rect;
   /** The real floor outline, one point per corner (e.g. from a room scan). */
@@ -75,6 +97,25 @@ export interface Room {
 }
 
 /** A wall on the floor plan as its centre line. */
+/**
+ * A piece of furniture or a built-in appliance as a simple block: its footprint
+ * on the floor plan and its height. No product, brand or colour (#115).
+ */
+export interface Furniture {
+  readonly id: string;
+  readonly roomId: string;
+  /** What it is, in RoomPlan's words in lower camel case, e.g. "sofa", "bed", "storage", "washerDryer". */
+  readonly category: string;
+  /** Footprint corners on the floor plan, in metres. */
+  readonly footprint: readonly Point[];
+  /** Height in metres. */
+  readonly height: number;
+}
+
+export function furnitureInRoom(house: House, roomId: string): Furniture[] {
+  return (house.apartment.furniture ?? []).filter((f) => f.roomId === roomId);
+}
+
 export interface Wall {
   readonly id: string;
   readonly floorId: string;
@@ -139,6 +180,8 @@ export interface House {
     /** Walls and openings are optional; without them the plan shows rooms as shapes. */
     readonly walls?: readonly Wall[];
     readonly openings?: readonly Opening[];
+    /** Furniture and built-in appliances, e.g. from a room scan; drawn as simple blocks. */
+    readonly furniture?: readonly Furniture[];
   };
   readonly household: {
     readonly devices: readonly Device[];

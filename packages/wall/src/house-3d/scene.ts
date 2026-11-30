@@ -11,6 +11,7 @@
 import {
   boundingRect,
   devicePosition,
+  furnitureInRoom,
   gableChoices,
   isRoofFloor,
   roofShapeOf,
@@ -24,7 +25,12 @@ import {
   type DeviceStates,
   type Floor,
   type House,
+  type Opening,
   type OpeningKind,
+  pointInPolygon,
+  type Room,
+  type RoomUse,
+  type SunPosition,
   type Point,
   type RoofShape,
   type Site,
@@ -84,6 +90,70 @@ export interface FloorArea {
   readonly lit: boolean;
   /** Drawn faintly: only a guess, such as a basement of unknown size. */
   readonly faint?: boolean;
+  /** The floor covering, from what the room is used for. */
+  readonly covering?: Covering;
+}
+
+/** Floor covering by room use: wood in living rooms, tiles where it gets wet. */
+export type Covering = "wood" | "tiles" | "plain";
+
+export function coveringOf(use: RoomUse | undefined): Covering {
+  switch (use) {
+    case "living":
+    case "dining":
+    case "bedroom":
+    case "children":
+    case "office":
+    case "hallway":
+      return "wood";
+    case "kitchen":
+    case "bathroom":
+    case "toilet":
+    case "laundry":
+      return "tiles";
+    default:
+      return "plain";
+  }
+}
+
+/** Kinds of furniture that share a colour: fabric, wood, appliances, sanitary ware. */
+export type FurnitureGroup = "soft" | "wood" | "appliance" | "sanitary" | "other";
+
+const GROUPS: Readonly<Record<string, FurnitureGroup>> = {
+  sofa: "soft",
+  bed: "soft",
+  chair: "soft",
+  table: "wood",
+  storage: "wood",
+  shelf: "wood",
+  cabinet: "wood",
+  fireplace: "other",
+  stairs: "wood",
+  refrigerator: "appliance",
+  oven: "appliance",
+  stove: "appliance",
+  dishwasher: "appliance",
+  washerDryer: "appliance",
+  television: "appliance",
+  toilet: "sanitary",
+  sink: "sanitary",
+  bathtub: "sanitary",
+  shower: "sanitary",
+};
+
+export function furnitureGroup(category: string): FurnitureGroup {
+  return GROUPS[category] ?? "other";
+}
+
+/** A piece of furniture as a block standing on its floor (#115). */
+export interface FurnitureBlock {
+  readonly id: string;
+  readonly floorId: string;
+  readonly roomId: string;
+  readonly group: FurnitureGroup;
+  readonly footprint: readonly Point[];
+  readonly bottom: number;
+  readonly height: number;
 }
 
 export type MarkerState = "on" | "off" | "open" | "closed" | "down" | "up" | "unknown";
@@ -131,6 +201,8 @@ export interface HouseScene {
   readonly walls: readonly WallBlock[];
   readonly markers: readonly Marker[];
   readonly labels: readonly RoomLabel[];
+  /** Furniture and appliances as blocks. */
+  readonly furniture: readonly FurnitureBlock[];
   /** Whether the building outline comes from public data (otherwise from the rooms). */
   readonly hasShell: boolean;
   readonly roof?: RoofMesh;
@@ -224,6 +296,7 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
   const walls: WallBlock[] = [];
   const markers: Marker[] = [];
   const labels: RoomLabel[] = [];
+  const furniture: FurnitureBlock[] = [];
 
   const lightOn = (roomId: string) =>
     house.household.devices.some(
@@ -280,7 +353,21 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
         outline,
         top: base + 0.02,
         lit: lightOn(room.id),
+        covering: coveringOf(room.use),
       });
+      for (const item of furnitureInRoom(house, room.id)) {
+        if (item.footprint.length < 3) continue;
+        furniture.push({
+          id: item.id,
+          floorId: floor.id,
+          roomId: room.id,
+          group: furnitureGroup(item.category),
+          footprint: item.footprint,
+          bottom: base + 0.02,
+          // Never through the ceiling, whatever the scan measured.
+          height: Math.min(item.height, ROOM_HEIGHT - 0.05),
+        });
+      }
       const box = boundingRect(outline);
       labels.push({
         roomId: room.id,
@@ -352,6 +439,10 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
     }
   }
 
+  const cut = cutOpenings(walls);
+  walls.length = 0;
+  walls.push(...cut);
+
   const roofFloors = new Set(floors.filter((f) => f.underRoof).map((f) => f.id));
   const roomsInRoof = house.apartment.rooms.some((r) => roofFloors.has(r.floorId));
   const mesh = hasShell && site ? roofMesh(site, floors) : undefined;
@@ -365,6 +456,7 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
     walls,
     markers,
     labels,
+    furniture,
     hasShell,
     ...(roof ? { roof } : {}),
     ...(hasShell ? { ground: groundAround(shell) } : {}),
@@ -372,6 +464,120 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
       ? { ...bounds, maxY: Math.max(bounds.maxY, ...roof.triangles.flat().map((v) => v.y)) }
       : bounds,
   };
+}
+
+/** The compass direction a window looks out to (0 north, 90 east), seen from its room. */
+export function windowBearing(opening: Opening, room: Room): number {
+  const dx = opening.end.x - opening.start.x;
+  const dy = opening.end.y - opening.start.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const mid = {
+    x: (opening.start.x + opening.end.x) / 2,
+    y: (opening.start.y + opening.end.y) / 2,
+  };
+  let n = { x: -dy / length, y: dx / length };
+  // Outwards is the side away from the room.
+  if (pointInPolygon({ x: mid.x + n.x * 0.3, y: mid.y + n.y * 0.3 }, roomOutline(room))) {
+    n = { x: -n.x, y: -n.y };
+  }
+  // Plan y grows to the south, so north is -y.
+  return ((Math.atan2(n.x, -n.y) * 180) / Math.PI + 360) % 360;
+}
+
+/**
+ * The rooms the sun shines into right now (#113): a window faces the sun, the
+ * sun is above the horizon, and no shutter in the room is (nearly) down.
+ * The plan is taken as north up, as for outlines from public data.
+ */
+export function sunnyRooms(house: House, states: DeviceStates, sun: SunPosition): string[] {
+  if (sun.altitude <= 2) return [];
+  const shaded = new Set(
+    house.household.devices
+      .filter((d) => {
+        const state = states.get(d.id);
+        return d.kind === "shutter" && state?.kind === "cover" && state.position <= 20;
+      })
+      .map((d) => d.roomId),
+  );
+  const result: string[] = [];
+  for (const room of house.apartment.rooms) {
+    if (shaded.has(room.id)) continue;
+    const lit = (house.apartment.openings ?? []).some((o) => {
+      if (o.kind !== "window" || !o.roomIds.includes(room.id)) return false;
+      const diff = Math.abs(((windowBearing(o, room) - sun.azimuth + 540) % 360) - 180);
+      return diff < 85;
+    });
+    if (lit) result.push(room.id);
+  }
+  return result;
+}
+
+const HOLE_KINDS: ReadonlySet<WallKind> = new Set(["door", "window", "opening"]);
+
+/**
+ * Cuts doors and windows out of the walls they sit in (#113), so light and
+ * the view pass through them. A wall becomes pieces beside, below and above
+ * each opening; the opening itself stays as its own block (glass, door leaf).
+ */
+export function cutOpenings(walls: readonly WallBlock[]): WallBlock[] {
+  const holes = walls.filter((w) => HOLE_KINDS.has(w.kind));
+  const result: WallBlock[] = [];
+  for (const wall of walls) {
+    if (HOLE_KINDS.has(wall.kind)) {
+      result.push(wall);
+      continue;
+    }
+    const dx = wall.end.x - wall.start.x;
+    const dy = wall.end.y - wall.start.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 0.01) continue;
+    const u = { x: dx / length, y: dy / length };
+    const along = (p: Point) => (p.x - wall.start.x) * u.x + (p.y - wall.start.y) * u.y;
+    const across = (p: Point) => Math.abs((p.x - wall.start.x) * -u.y + (p.y - wall.start.y) * u.x);
+    const reach = wall.thickness / 2 + 0.2;
+    const top = wall.bottom + wall.height;
+    const cuts = holes
+      .filter((h) => h.floorId === wall.floorId && across(h.start) < reach && across(h.end) < reach)
+      .map((h) => {
+        const a = Math.max(0, Math.min(along(h.start), along(h.end)));
+        const b = Math.min(length, Math.max(along(h.start), along(h.end)));
+        return {
+          a,
+          b,
+          bottom: Math.max(wall.bottom, h.bottom),
+          top: Math.min(top, h.bottom + h.height),
+        };
+      })
+      .filter((c) => c.b - c.a > 0.05 && c.top > c.bottom)
+      .sort((p, q) => p.a - q.a);
+    if (cuts.length === 0) {
+      result.push(wall);
+      continue;
+    }
+    const at = (t: number): Point => ({ x: wall.start.x + u.x * t, y: wall.start.y + u.y * t });
+    let n = 0;
+    const piece = (a: number, b: number, bottom: number, height: number) => {
+      if (b - a < 0.01 || height < 0.01) return;
+      result.push({
+        ...wall,
+        id: `${wall.id}:${String(n++)}`,
+        start: at(a),
+        end: at(b),
+        bottom,
+        height,
+      });
+    };
+    let from = 0;
+    for (const c of cuts) {
+      if (c.a < from) continue; // overlapping openings: keep the first
+      piece(from, c.a, wall.bottom, wall.height);
+      piece(c.a, c.b, wall.bottom, c.bottom - wall.bottom);
+      piece(c.a, c.b, c.top, top - c.top);
+      from = c.b;
+    }
+    piece(from, length, wall.bottom, wall.height);
+  }
+  return result;
 }
 
 function boundsOf(floors: readonly SceneFloor[], areas: readonly FloorArea[]): Bounds {
