@@ -103,6 +103,8 @@ test.describe("Hallway View in German", () => {
     await page.goto(STILL);
     await page.getByRole("button", { name: "English" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
+    // The setting is saved in the same step that sets the page language; wait for it.
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
   });
