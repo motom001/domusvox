@@ -126,7 +126,6 @@ describe("alignOuterWalls", () => {
       roomIds: ["living"],
       start: { x: x1, y: y1 },
       end: { x: x2, y: y2 },
-      width: Math.hypot(x2 - x1, y2 - y1),
     });
     const house: House = {
       ...demo,
