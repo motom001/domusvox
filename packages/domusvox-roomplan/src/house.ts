@@ -33,6 +33,12 @@ function placement(points: readonly Point[], { at, quarterTurns = 0 }: PlaceOpti
   };
 }
 
+/** The room's turn from its scan frame after `quarterTurns` more, in degrees clockwise. */
+export function turnAfter(turn: number | undefined, degrees: number): { scanTurn?: number } {
+  if (turn === undefined) return {};
+  return { scanTurn: mm((((turn + degrees) % 360) + 360) % 360) };
+}
+
 function mapRoom(room: ScanRoom, move: (p: Point) => Point): ScanRoom {
   return {
     ...room,
@@ -97,6 +103,7 @@ export function addScannedRoom(house: House, scan: ScanRoom, options: AddScanned
     name: options.name,
     area: boundingRect(placed.outline),
     outline: placed.outline,
+    ...turnAfter(scan.turn, 90 * Math.round(options.quarterTurns ?? 0)),
   };
   const { walls, openings } = scanParts(placed, room.id, room.floorId);
   return {
@@ -176,6 +183,7 @@ export function addScan(house: House, scan: RoomPlanImport, options: AddScan): H
       name: label ?? { en: `Room ${unnamed}`, de: `Raum ${unnamed}` },
       area: boundingRect(placed.outline),
       outline: placed.outline,
+      ...turnAfter(original.turn, 90 * Math.round(options.quarterTurns ?? 0)),
     });
     for (const w of placed.walls) {
       const wallId = idFor(w.id);

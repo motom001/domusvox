@@ -154,6 +154,34 @@ test.describe("Setup assistant, rooms", () => {
       "Outside walls aligned with the house outline.",
     );
 
+    // The scan app's report (fictional) is compared with the plan, on the device.
+    const report = page.getByRole("group", { name: "Compare with the scan app" });
+    await report.getByLabel("Report of the scan app").setInputFiles({
+      name: "report.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        [
+          "Room,Key,Value",
+          'Entire Roomplan,Address,"1 Example Road"',
+          "Entire Roomplan,Compass direction [deg],10",
+          "Entire Roomplan,Compass direction uncertainty (1-sigma) [deg],45",
+          "Entire Roomplan,Total livable floor area [m^2],40",
+          "Storage Room,Floor area [m^2],99",
+        ].join("\n"),
+      ),
+    });
+    await expect(report.getByRole("listitem").first()).toHaveText(
+      "The scan app's compass was unsure (±45°), so DomusVox does not use it.",
+    );
+    await expect(report.getByRole("listitem").nth(1)).toContainText("Storage Room (99 m²)");
+    await expectNoA11yViolations(page);
+    await report.getByLabel("Report of the scan app").setInputFiles({
+      name: "notes.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("just,some,text"),
+    });
+    await expect(report.getByRole("status")).toContainText("found no room areas");
+
     // Undo goes back step by step.
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText("Undone.")).toBeVisible();
