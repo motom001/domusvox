@@ -24,6 +24,7 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 | Status message | What just happened or is happening ("Finding your house…", "Suggested: windows 4") | Text in a status region right at the control that started it, read out by screen readers; no pop-ups. While it works, the control says so ("Working …") and cannot be pressed twice | `role=status` next to the control |
 | Problem | Something that needs the person ("Please give every ticked building a name") | Text next to the step it concerns, in words, with what to do | `p.setup__error` |
 | Step | One task per screen in a guided flow | Heading gets the focus, progress "Step 2 of 5", Back and Continue later always there | setup assistant |
+| Step list | Seeing where one is in a guided flow and going back to any step reached | The steps in order; the current one bold, reached ones as links, later ones as plain text until the earlier answers are there; a step to look at again after an earlier change says "please check" | `nav.setup__steps` |
 
 ## Rules
 
@@ -39,4 +40,5 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 - Things that look different are shown, not only named: roof shapes with a small picture, the gable direction with a small map; always next to the words.
 - Floors are a list from the bottom up, one choice list per level (full floor, attic lived in or not, top loft), suggested from the data.
 - A new version announces itself at the top of the page with a "Reload" button, so nobody needs a forced reload. The Hallway View on the wall reloads by itself once nobody has used it for a minute.
+- Assistant and settings are one: the guided flow is the first run; once all steps are done, the same page is called "Your home" and every step opens again from the step list. Changing an earlier step keeps what later steps added (rooms, devices) wherever it still fits.
 - New elements need an entry here, an accessibility check in the end-to-end tests and both languages.

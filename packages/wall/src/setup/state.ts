@@ -22,6 +22,10 @@ export type GardenChoice = OutdoorUse | "none";
  */
 export interface SetupState {
   readonly step: Step;
+  /** The furthest step reached; every step up to it can be opened again from the step list. */
+  readonly reached?: Step;
+  /** Later steps to look at again after an earlier one changed. */
+  readonly toCheck?: readonly Step[] | undefined;
   /** Using the built-in example instead of real map services. */
   readonly example: boolean;
   /** The person's own answers instead of an address (#78); nothing is looked up then. */

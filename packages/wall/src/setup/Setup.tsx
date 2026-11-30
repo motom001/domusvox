@@ -117,6 +117,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const firstRender = useRef(true);
   const otherLanguage: Language = language === "de" ? "en" : "de";
   const stepIndex = STEPS.indexOf(state.step);
+  const reachedIndex = Math.max(stepIndex, STEPS.indexOf(state.reached ?? "address"));
+  /** Set while the person opens a step from the step list, which changes nothing. */
+  const jumping = useRef(false);
+  const lastStep = useRef(state.step);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -126,6 +130,29 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   useEffect(() => {
     saveSetup(state);
   }, [state]);
+
+  // Remember how far the person got. Going on from an earlier step after changing it
+  // marks the later steps already done as "please check".
+  useEffect(() => {
+    const from = STEPS.indexOf(lastStep.current);
+    lastStep.current = state.step;
+    const jumped = jumping.current;
+    jumping.current = false;
+    setState((current) => {
+      const here = STEPS.indexOf(current.step);
+      const reached = Math.max(here, STEPS.indexOf(current.reached ?? "address"));
+      const later =
+        !jumped && here > from && reached > here ? STEPS.slice(here + 1, reached + 1) : [];
+      const toCheck = [...new Set([...(current.toCheck ?? []), ...later])].filter(
+        (s) => s !== current.step,
+      );
+      return {
+        ...current,
+        reached: STEPS[reached] ?? current.step,
+        ...(toCheck.length > 0 ? { toCheck } : { toCheck: undefined }),
+      };
+    });
+  }, [state.step]);
 
   // Moving to another step puts the focus on its heading, so screen readers read it.
   useEffect(() => {
@@ -282,7 +309,8 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     <main class="setup">
       <UpdateNotice t={t} />
       <header class="setup__header">
-        <h1>{t("setup.title")}</h1>
+        {/* Once every step is done, the assistant is where the house is changed later. */}
+        <h1>{t(reachedIndex === STEPS.length - 1 ? "setup.titleDone" : "setup.title")}</h1>
         <button
           type="button"
           class="toggle"
@@ -297,9 +325,48 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
       </header>
 
       <p class="setup__progress">
-        <span>{t("setup.progress", { step: stepIndex + 1, total: STEPS.length })}</span>
-        <progress max={STEPS.length} value={stepIndex + 1} aria-hidden="true" />
+        <span>
+          {reachedIndex === STEPS.length - 1
+            ? t("setup.progressDone")
+            : t("setup.progress", { step: stepIndex + 1, total: STEPS.length })}
+        </span>
+        <progress max={STEPS.length} value={reachedIndex + 1} aria-hidden="true" />
       </p>
+      {/* Steps already reached can be opened again; later ones wait for the earlier answers. */}
+      <nav class="setup__steps" aria-label={t("setup.stepsLabel")}>
+        <ol>
+          {STEPS.map((step, i) => {
+            const title = t(
+              step === "house" && state.scratch ? "setup.step.describe" : STEP_TITLE[step],
+            );
+            const check = state.toCheck?.includes(step) ?? false;
+            return (
+              <li key={step}>
+                {i <= reachedIndex && step !== state.step ? (
+                  <button
+                    type="button"
+                    class="setup__step-link"
+                    onClick={() => {
+                      jumping.current = true;
+                      update({ step });
+                    }}
+                  >
+                    {title}
+                    {check && <span class="setup__check-again"> · {t("setup.checkAgain")}</span>}
+                  </button>
+                ) : (
+                  <span aria-current={step === state.step ? "step" : undefined}>
+                    {title}
+                    {i > reachedIndex && (
+                      <span class="visually-hidden"> ({t("setup.stepLater")})</span>
+                    )}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
       <section class="setup__step" aria-labelledby="setup-step">
         <h2 id="setup-step" ref={heading} tabIndex={-1}>
@@ -416,8 +483,33 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                     : { kind: "house" },
                 garden: state.garden ?? "none",
               });
-              // The buildings around the address are no longer needed: keep only the house.
-              update({ step: "sides", house });
+              // Coming back to change an answer keeps what was added later:
+              // rooms, walls and devices on floors that still exist.
+              const before = state.house;
+              const floorIds = new Set(house.building.floors.map((f) => f.id));
+              const kept = before
+                ? {
+                    ...house,
+                    apartment: {
+                      ...house.apartment,
+                      rooms: before.apartment.rooms.filter((r) => floorIds.has(r.floorId)),
+                      ...(before.apartment.walls
+                        ? {
+                            walls: before.apartment.walls.filter((w) => floorIds.has(w.floorId)),
+                          }
+                        : {}),
+                      ...(before.apartment.openings
+                        ? {
+                            openings: before.apartment.openings.filter((o) =>
+                              floorIds.has(o.floorId),
+                            ),
+                          }
+                        : {}),
+                    },
+                    household: before.household,
+                  }
+                : house;
+              update({ step: "sides", house: kept });
             }}
           />
         )}

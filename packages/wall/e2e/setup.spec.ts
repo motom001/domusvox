@@ -299,6 +299,19 @@ test.describe("Setup assistant", () => {
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
 
+    // Afterwards the assistant is where the house is changed: every step opens again (#110).
+    await expect(page.getByRole("heading", { level: 1, name: "Your home" })).toBeVisible();
+    await expect(page.getByText("All steps done.", { exact: false })).toBeVisible();
+    const steps = page.getByRole("navigation", { name: "Steps" });
+    await steps.getByRole("button", { name: "Your own area" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Your own area" })).toBeFocused();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    // A change further up asks to look at the later steps again.
+    await steps.getByRole("button", { name: "Your rooms · please check" }).click();
+    await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
+    await expect(steps.getByText("please check")).toHaveCount(0);
+    await expectNoA11yViolations(page);
+
     // Start over really starts over, and can be undone instead of asking first.
     await page.getByRole("button", { name: "Start over" }).click();
     await expect(page.getByText("Step 1 of 5")).toBeVisible();

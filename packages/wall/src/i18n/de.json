@@ -419,5 +419,10 @@
   "setup.basementShare.0.75": "Der größte Teil (etwa drei Viertel)",
   "setup.basementShare.0.5": "Etwa die Hälfte",
   "setup.basementShare.0.25": "Ein kleiner Teil (etwa ein Viertel)",
-  "setup.basementShare.unknown": "Weiß ich nicht"
+  "setup.basementShare.unknown": "Weiß ich nicht",
+  "setup.progressDone": "Alle Schritte erledigt. Du kannst jeden Schritt jederzeit wieder öffnen und ändern.",
+  "setup.stepsLabel": "Schritte",
+  "setup.checkAgain": "bitte prüfen",
+  "setup.stepLater": "noch nicht erreicht",
+  "setup.titleDone": "Dein Haus"
 }
