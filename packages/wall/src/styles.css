@@ -245,6 +245,8 @@ button {
 
 .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 0.25rem;
 }
 
@@ -368,11 +370,16 @@ button.device--shutter.is-down {
   margin: 0;
   padding: 0;
   display: grid;
+  /* One column that may shrink below its content, so long names wrap (WCAG 1.4.10). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
 }
 
 .device--list {
   width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   min-height: var(--target);
   padding: 0.4rem 0.75rem;
   border-radius: var(--radius);
