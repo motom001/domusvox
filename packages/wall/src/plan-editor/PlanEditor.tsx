@@ -5,6 +5,8 @@ import {
   localize,
   moveCorner,
   moveWall,
+  openingPlace,
+  placeOpeningInWall,
   openingsOnFloor,
   record,
   redo,
@@ -30,6 +32,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { AppHeader, ViewsNav } from "../components/AppHeader.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
+import { DIRECTION_KEY, direction, distance, endNames } from "./words.ts";
+import { OpeningsPanel, wallDirection } from "./OpeningsPanel.tsx";
 import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 
 /** How far one arrow press moves a wall, in metres; with Shift a tenth of it. */
@@ -47,7 +51,15 @@ interface Draft {
 /** A wall or corner being dragged: the house before, and where the drag began. */
 type Drag =
   | { readonly kind: "wall"; readonly wallId: string; readonly from: Point; readonly origin: House }
-  | { readonly kind: "corner"; readonly corner: Point; readonly origin: House };
+  | { readonly kind: "corner"; readonly corner: Point; readonly origin: House }
+  | {
+      readonly kind: "opening";
+      readonly openingId: string;
+      readonly from: Point;
+      readonly offset: number;
+      readonly along: Point;
+      readonly origin: House;
+    };
 
 export interface PlanEditorProps {
   readonly initialLanguage: Language;
@@ -56,33 +68,6 @@ export interface PlanEditorProps {
   readonly source: "mine" | "demo";
   readonly onSave: (house: House) => void;
 }
-
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-
-/** Which way a wall runs, in words; north is up on the plan. */
-function direction(wall: Wall): "ew" | "ns" | "diagonal" {
-  const dx = Math.abs(wall.end.x - wall.start.x);
-  const dy = Math.abs(wall.end.y - wall.start.y);
-  if (dy <= dx * 0.05) return "ew";
-  if (dx <= dy * 0.05) return "ns";
-  return "diagonal";
-}
-
-/** The compass names of a wall's two ends: west/east, north/south, or start/end. */
-function endNames(wall: Wall): readonly [MessageKey, MessageKey] {
-  const way = direction(wall);
-  if (way === "ew")
-    return wall.start.x <= wall.end.x ? ["edit.west", "edit.east"] : ["edit.east", "edit.west"];
-  if (way === "ns")
-    return wall.start.y <= wall.end.y ? ["edit.north", "edit.south"] : ["edit.south", "edit.north"];
-  return ["edit.start", "edit.end"];
-}
-
-const DIRECTION_KEY = {
-  ew: "edit.runsEw",
-  ns: "edit.runsNs",
-  diagonal: "edit.runsDiagonal",
-} as const;
 
 const SNAP_KEY: Record<Snap["kind"], MessageKey | undefined> = {
   corner: "edit.snapCorner",
@@ -113,7 +98,12 @@ export function PlanEditor({
   const [floorId, setFloorId] = useState(() => floorsTopDown(initialHouse).at(-1)?.id ?? "");
   const [tool, setTool] = useState<Tool>("wall");
   const [snapOn, setSnapOn] = useState(true);
-  const [selected, setSelected] = useState<string | undefined>();
+  const [selected, setSelectedWall] = useState<string | undefined>();
+  const [selectedOpening, setSelectedOpening] = useState<string | undefined>();
+  const setSelected = (wallId: string | undefined) => {
+    setSelectedWall(wallId);
+    setSelectedOpening(undefined);
+  };
   const [draft, setDraft] = useState<Draft | undefined>();
   const [drag, setDrag] = useState<Drag | undefined>();
   const [preview, setPreview] = useState<House | undefined>();
@@ -288,6 +278,21 @@ export function PlanEditor({
       }
       return;
     }
+    const openingId = target.getAttribute("data-opening");
+    const place = openingId ? openingPlace(house, openingId) : undefined;
+    if (openingId && place) {
+      setSelectedWall(place.wall.id);
+      setSelectedOpening(openingId);
+      setDrag({
+        kind: "opening",
+        openingId,
+        from: p,
+        offset: place.offset,
+        along: wallDirection(place.wall),
+        origin: house,
+      });
+      return;
+    }
     const cornerAt = target.getAttribute("data-corner");
     const wallId = target.getAttribute("data-wall");
     if (cornerAt) {
@@ -309,6 +314,9 @@ export function PlanEditor({
       setPreview(
         moveWall(drag.origin, drag.wallId, { x: p.x - drag.from.x, y: p.y - drag.from.y }),
       );
+    } else if (drag?.kind === "opening") {
+      const by = (p.x - drag.from.x) * drag.along.x + (p.y - drag.from.y) * drag.along.y;
+      setPreview(placeOpeningInWall(drag.origin, drag.openingId, { offset: drag.offset + by }));
     } else if (drag?.kind === "corner") {
       const touching = wallCorners(drag.origin, floor.id).find(
         (c) => distance(c.point, drag.corner) < 0.01,
@@ -516,14 +524,27 @@ export function PlanEditor({
                 </g>
               ))}
               {openingsOnFloor(shown, floor.id).map((o) => (
-                <line
-                  key={o.id}
-                  class={`editor__opening editor__opening--${o.kind}`}
-                  x1={o.start.x}
-                  y1={o.start.y}
-                  x2={o.end.x}
-                  y2={o.end.y}
-                />
+                <g key={o.id}>
+                  <line
+                    class={`editor__opening editor__opening--${o.kind}${
+                      o.id === selectedOpening ? " editor__opening--selected" : ""
+                    }`}
+                    x1={o.start.x}
+                    y1={o.start.y}
+                    x2={o.end.x}
+                    y2={o.end.y}
+                  />
+                  {tool === "select" && (
+                    <line
+                      class="editor__hit editor__hit--opening"
+                      data-opening={o.id}
+                      x1={o.start.x}
+                      y1={o.start.y}
+                      x2={o.end.x}
+                      y2={o.end.y}
+                    />
+                  )}
+                </g>
               ))}
               {tool === "select" &&
                 corners.map((c) => (
@@ -609,6 +630,18 @@ export function PlanEditor({
                 }}
                 onSplit={split}
                 onDelete={remove}
+              />
+            )}
+            {selectedWall && (
+              <OpeningsPanel
+                house={house}
+                wall={selectedWall}
+                selected={selectedOpening}
+                t={t}
+                number={number}
+                onSelect={setSelectedOpening}
+                onChange={commit}
+                onSay={setSaid}
               />
             )}
           </aside>

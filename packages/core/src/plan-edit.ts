@@ -1,4 +1,11 @@
-import { roomOutline, type House, type Opening, type Point, type Wall } from "./model.ts";
+import {
+  roomOutline,
+  type House,
+  type Opening,
+  type OpeningKind,
+  type Point,
+  type Wall,
+} from "./model.ts";
 
 /**
  * Editing walls on a floor plan (#139, #140). Every function takes a house and
@@ -449,4 +456,100 @@ export function wallsFromOutline(
     next = addWall(next, { floorId, start: a, end: b, thickness }).house;
   });
   return next;
+}
+
+/** Usual widths of a new door or window, in metres. */
+export const NEW_OPENING_WIDTH: Readonly<Record<OpeningKind, number>> = {
+  door: 0.9,
+  window: 1.2,
+  opening: 1,
+};
+
+/** Smallest door or window, in metres. */
+export const MIN_OPENING = 0.3;
+
+/** Where an opening sits in its wall: from the wall's start to its left edge, and its width, in metres. */
+export function openingPlace(
+  house: House,
+  openingId: string,
+): { offset: number; width: number; wall: Wall } | undefined {
+  const opening = house.apartment.openings?.find((o) => o.id === openingId);
+  const wall = house.apartment.walls?.find((w) => w.id === opening?.wallId);
+  if (!opening || !wall) return undefined;
+  const { from, to } = openingOffsets(opening, wall);
+  return { offset: round(from), width: round(to - from), wall };
+}
+
+/**
+ * Puts a door, window or opening into a wall (#141), centred on `at` (metres
+ * from the wall's start) or in the middle. It is kept inside the wall; a wall
+ * narrower than the smallest opening refuses it. It belongs to the wall's rooms.
+ */
+export function addOpeningToWall(
+  house: House,
+  wallId: string,
+  kind: OpeningKind,
+  options: { at?: number; width?: number } = {},
+): { house: House; openingId?: string } {
+  const wall = house.apartment.walls?.find((w) => w.id === wallId);
+  if (!wall) return { house };
+  const length = wallLength(wall);
+  const width = Math.min(options.width ?? NEW_OPENING_WIDTH[kind], length);
+  if (width < MIN_OPENING) return { house };
+  const centre = options.at ?? length / 2;
+  const id = newId(house, kind);
+  const opening = placeOpening(
+    {
+      id,
+      floorId: wall.floorId,
+      kind,
+      wallId,
+      roomIds: [...wall.roomIds],
+      start: wall.start,
+      end: wall.end,
+    },
+    { from: centre - width / 2, to: centre + width / 2 },
+    wall,
+  );
+  return {
+    house: withWalls(house, house.apartment.walls ?? [], [
+      ...(house.apartment.openings ?? []),
+      opening,
+    ]),
+    openingId: id,
+  };
+}
+
+/**
+ * Moves an opening along its wall and/or changes its width; it stays inside
+ * the wall. `offset` is the distance from the wall's start to its near edge.
+ */
+export function placeOpeningInWall(
+  house: House,
+  openingId: string,
+  place: { offset?: number; width?: number },
+): House {
+  const current = openingPlace(house, openingId);
+  if (!current) return house;
+  const width = place.width ?? current.width;
+  if (
+    !Number.isFinite(width) ||
+    width < MIN_OPENING ||
+    width > wallLength(current.wall) + SAME_POINT
+  )
+    return house;
+  const offset = place.offset ?? current.offset;
+  if (!Number.isFinite(offset)) return house;
+  const openings = (house.apartment.openings ?? []).map((o) =>
+    o.id === openingId ? placeOpening(o, { from: offset, to: offset + width }, current.wall) : o,
+  );
+  return withWalls(house, house.apartment.walls ?? [], openings);
+}
+
+export function deleteOpening(house: House, openingId: string): House {
+  return withWalls(
+    house,
+    house.apartment.walls ?? [],
+    (house.apartment.openings ?? []).filter((o) => o.id !== openingId),
+  );
 }
