@@ -1,4 +1,5 @@
 {
+  "language.name": "English",
   "app.title": "Hallway View",
   "app.settings": "Display settings",
   "app.demoNotice": "Demo house with simulated devices that change by themselves. No real home, no real data.",
@@ -42,8 +43,7 @@
   "device.shutterLower": "Tap to lower",
   "device.inRoom": "{device}, {room}",
   "device.switchFailed": "{device} could not be switched. Please try again.",
-  "settings.otherLanguage": "Deutsch",
-  "settings.otherLanguageCode": "de",
   "settings.largeText": "Larger text",
-  "settings.highContrast": "High contrast"
+  "settings.highContrast": "High contrast",
+  "settings.language": "Language"
 }

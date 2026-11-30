@@ -32,6 +32,12 @@ No real addresses, names, photos, floor plans, scans, device IDs or tokens, not 
 
 `npm run check` runs what the CI runs for code: ESLint (strict TypeScript, security and accessibility rules), Prettier, markdownlint, type check, translations and tests. `npm run format` fixes the formatting. Python scripts are checked with [Ruff](https://docs.astral.sh/ruff/) (`ruff check . && ruff format --check .`).
 
+## Texts and languages
+
+Every text in the Hallway View comes from a message file in [packages/wall/src/i18n](packages/wall/src/i18n): `en.json` is the source, `de.json` must always be complete. In components, write `t("key")` instead of text; `npm run check:i18n` fails on hard-coded text and on missing or broken translations. Use plain words from the [glossary](docs/guides/glossary.md).
+
+**Add a language:** copy `en.json` to a file named by the language code (for example `fr.json`) and translate the values, starting with `language.name` (the language's own name, e.g. "Français"). Nothing else is needed: the Hallway View offers the new language in its language switch.
+
 ## Commits and releases
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` ...). They decide what appears in the release notes: `feat` under "New", `fix` under "Fixed", `perf`, `docs` and `deps` in their own sections; `chore`, `ci`, `refactor` and `test` stay out. Releases are created by release-please; see [registry/README.md](registry/README.md).

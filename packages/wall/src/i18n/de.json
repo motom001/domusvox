@@ -1,4 +1,5 @@
 {
+  "language.name": "Deutsch",
   "app.title": "Flurblick",
   "app.settings": "Anzeige-Einstellungen",
   "app.demoNotice": "Musterhaus mit simulierten Geräten, die sich von selbst ändern. Kein echtes Zuhause, keine echten Daten.",
@@ -42,8 +43,7 @@
   "device.shutterLower": "Zum Runterfahren tippen",
   "device.inRoom": "{device}, {room}",
   "device.switchFailed": "{device} ließ sich nicht schalten. Bitte noch einmal versuchen.",
-  "settings.otherLanguage": "English",
-  "settings.otherLanguageCode": "en",
   "settings.largeText": "Größere Schrift",
-  "settings.highContrast": "Hoher Kontrast"
+  "settings.highContrast": "Hoher Kontrast",
+  "settings.language": "Sprache"
 }

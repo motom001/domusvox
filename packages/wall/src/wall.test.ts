@@ -1,7 +1,7 @@
 import { summarize } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration } from "@domusvox/demo-house";
 import { describe, expect, it } from "vitest";
-import { createTranslator, detectLanguage } from "./i18n/index.ts";
+import { createTranslator, detectLanguage, languageName, LANGUAGES } from "./i18n/index.ts";
 import { statusText } from "./status-text.ts";
 
 describe("i18n", () => {
@@ -9,6 +9,17 @@ describe("i18n", () => {
     expect(detectLanguage(["de-AT", "en"])).toBe("de");
     expect(detectLanguage(["fr-FR", "en-GB"])).toBe("en");
     expect(detectLanguage(["fr-FR"])).toBe("en");
+  });
+
+  it("finds every message file, English first, each named in its own language", () => {
+    expect(LANGUAGES[0]).toBe("en");
+    expect(LANGUAGES).toContain("de");
+    expect(languageName("de")).toBe("Deutsch");
+    expect(languageName("en")).toBe("English");
+  });
+
+  it("falls back to English for a language without a file", () => {
+    expect(createTranslator("xx")("view.list")).toBe("List");
   });
 
   it("fills placeholders and picks plural forms", () => {

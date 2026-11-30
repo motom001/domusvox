@@ -1,22 +1,37 @@
-import de from "./de.json" with { type: "json" };
 import en from "./en.json" with { type: "json" };
 
 /**
- * Translations. English is the source language, German must always be complete
- * (checked in CI by scripts/check-i18n.mjs). More languages: add a JSON file
- * with the same keys and register it here.
+ * Translations. English (en.json) is the source language, German must always
+ * be complete (checked in CI by scripts/check-i18n.mjs). A new language needs
+ * only one new file next to en.json, named by its language code (e.g. fr.json):
+ * it is picked up here automatically and offered in the language switch.
  */
-export const LANGUAGES = ["en", "de"] as const;
-export type Language = (typeof LANGUAGES)[number];
-
 type Plural = { readonly one: string; readonly other: string } & Readonly<Record<string, string>>;
 type Messages = Readonly<Record<string, string | Plural>>;
 export type MessageKey = keyof typeof en;
 
-const catalogs: Record<Language, Messages> = { en, de };
+/** A language code with a message file, e.g. "en" or "de". */
+export type Language = string;
+
+const catalogs: Readonly<Record<Language, Messages>> = Object.fromEntries(
+  Object.entries(import.meta.glob<Messages>("./*.json", { eager: true, import: "default" })).map(
+    ([path, messages]) => [path.replace(/^.*\/|\.json$/g, ""), messages],
+  ),
+);
+
+/** All languages, English first, then by code. */
+export const LANGUAGES: readonly Language[] = Object.keys(catalogs).sort((a, b) =>
+  a === "en" ? -1 : b === "en" ? 1 : a.localeCompare(b),
+);
 
 export function isLanguage(value: unknown): value is Language {
-  return typeof value === "string" && (LANGUAGES as readonly string[]).includes(value);
+  return typeof value === "string" && Object.hasOwn(catalogs, value);
+}
+
+/** The name of a language in that language, e.g. "Deutsch". */
+export function languageName(language: Language): string {
+  const name = catalogs[language]?.["language.name"];
+  return typeof name === "string" ? name : language;
 }
 
 /** Picks German or English from the browser's preferred languages. */
@@ -32,10 +47,11 @@ export type Params = Readonly<Record<string, string | number>>;
 export type Translate = (key: MessageKey, params?: Params) => string;
 
 export function createTranslator(language: Language): Translate {
-  const messages = catalogs[language];
+  const source: Messages = en;
+  const messages: Messages = catalogs[language] ?? source;
   const plurals = new Intl.PluralRules(language);
   return (key, params = {}) => {
-    const entry = messages[key] ?? catalogs.en[key] ?? key;
+    const entry = messages[key] ?? source[key] ?? key;
     let text: string;
     if (typeof entry === "string") {
       text = entry;

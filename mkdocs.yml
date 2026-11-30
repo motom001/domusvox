@@ -50,6 +50,7 @@ plugins:
             Home: Start
             Guides: Anleitungen
             Set up the hallway tablet: Flur-Tablet einrichten
+            Glossary: Glossar
             Concept: Konzept
             1 Overview: 1 Überblick
             2 Personas and use cases: 2 Personas und Anwendungsfälle
@@ -65,6 +66,7 @@ nav:
   - Home: index.md
   - Guides:
       - Set up the hallway tablet: guides/hallway-tablet.md
+      - Glossary: guides/glossary.md
   - Concept:
       - 1 Overview: concept/01-overview.md
       - 2 Personas and use cases: concept/02-personas-use-cases.md
