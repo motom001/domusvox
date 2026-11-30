@@ -488,3 +488,15 @@
 .setup__undo {
   align-self: flex-start;
 }
+
+.setup__findings {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.setup__findings ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}

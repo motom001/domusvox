@@ -29,6 +29,7 @@ import {
 import { BuildingMap } from "./BuildingMap.tsx";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import { RoomsStep } from "./RoomsStep.tsx";
+import { Findings } from "./Findings.tsx";
 import { SidesStep, withOpenings } from "./SidesStep.tsx";
 import {
   INITIAL,
@@ -810,6 +811,7 @@ function DoneStep({ t, language, state }: { t: Translate; language: Language; st
           : t("setup.doneSummaryHouse", { count: aboveGround })}
       </p>
       <p>{t("setup.roomsNext")}</p>
+      <Findings t={t} language={language} house={house} />
     </>
   );
 }

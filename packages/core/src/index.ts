@@ -8,3 +8,4 @@ export * from "./site-source.ts";
 export * from "./onboarding.ts";
 export * from "./extent.ts";
 export * from "./facade.ts";
+export * from "./plausibility.ts";
