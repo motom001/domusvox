@@ -127,8 +127,25 @@ test.describe("Setup assistant", () => {
     if (!frame) throw new Error("no front view");
     // Bottom middle of the drawing: the ground floor.
     await page.mouse.click(frame.x + frame.width * 0.53, frame.y + frame.height * 0.9);
-    await expect(page.getByText("On this side: windows 4, doors 1, balconies 0.")).toBeVisible();
+    await expect(
+      page.getByText(/On this side: windows 4, doors 1, balconies 0\. Chosen: Door/),
+    ).toBeVisible();
+    // A mis-tap is fixed in place: move, resize, undo, delete, by button as well as by finger.
+    const chosen = page.getByText(/Chosen: Door/);
+    const before = await chosen.textContent();
+    await page.getByRole("button", { name: "Move right" }).click();
+    await page.getByRole("button", { name: "Wider" }).click();
+    await expect(chosen).not.toHaveText(before ?? "");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
     await page.mouse.click(frame.x + frame.width * 0.53, frame.y + frame.height * 0.9);
+    await expect(chosen).toHaveText(before ?? "");
+    await page.mouse.move(frame.x + frame.width * 0.53, frame.y + frame.height * 0.9);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + frame.width * 0.3, frame.y + frame.height * 0.9, { steps: 5 });
+    await page.mouse.up();
+    await expect(chosen).not.toHaveText(before ?? "");
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByText("On this side: windows 4, doors 0, balconies 0.")).toBeVisible();
     await page.getByRole("button", { name: "1st floor: same as below" }).click();
     await expect(page.getByRole("spinbutton", { name: "Windows, 1st floor" })).toHaveValue("4");
@@ -172,7 +189,7 @@ test.describe("Setup assistant", () => {
     await page.getByRole("button", { name: "Find windows and doors" }).click();
     await expect(page.getByText(/^Suggested: windows [1-9]\d*, doors 3\./)).toBeVisible();
     await expectNoA11yViolations(page);
-    await page.getByRole("button", { name: "Undo the suggestion" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(page.getByText("On this side: windows 0, doors 0, balconies 0.")).toBeVisible();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
@@ -235,8 +252,31 @@ test.describe("Setup assistant", () => {
     await expect(page.getByRole("heading", { level: 3 })).toHaveText(
       /Side facing east, 9 m · street side$/,
     );
+    // A small map shows which side is meant and where to stand.
+    await expect(
+      page.getByRole("img", { name: /The side facing east is drawn thick/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Stand in front of the side facing east and look at the house.", {
+        exact: false,
+      }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
+
+    // Start over really starts over, and can be undone instead of asking first.
+    await page.getByRole("button", { name: "Start over" }).click();
+    await expect(page.getByText("Step 1 of 5")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Started over" })).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
+    await page.getByRole("button", { name: "Start over" }).click();
+    await page.reload();
+    await expect(page.getByText("Step 1 of 5")).toBeVisible();
+    await page.getByRole("button", { name: "Start from scratch" }).click();
+    await expect(page.getByLabel("Length of the street side in metres")).toHaveValue("10");
+    await expect(page.getByLabel("Floors above ground")).toHaveValue("2");
+    await expect(page.getByRole("radio", { name: "Facing east" })).not.toBeChecked();
     expect(sent).toEqual([]);
   });
 

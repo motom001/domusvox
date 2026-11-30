@@ -18,6 +18,8 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 | Fold-out section | Optional help or detail ("What is sent where?", "Suggest from a photo") | Closed by default, one line saying what is inside | `details`/`summary` |
 | Advanced section | Settings almost nobody needs, for tinkerers ("Advanced: data sources") | A fold-out section at the end of the screen, closed by default, starting with "Advanced:"; the defaults work without ever opening it, and a reset brings them back | `details.setup__advanced` |
 | Drawing | Seeing where things are (map of buildings, front view of a side, floor plan) | Always next to a list or fields that do the same, so nothing needs the drawing | `svg role=img` plus the list |
+| Editable drawing | Placing things by finger (windows and doors on a side) | A tap on empty space adds, a tap on a thing chooses it (thick dashed outline, and the status says what is chosen), dragging moves it; buttons below do the same (move, one floor up or down, wider, narrower, delete, choose next), and every change can be undone | `svg role=img` with pointer events plus `.setup__edit` buttons |
+| Orientation map | Showing which part is meant (which side of the house to look at) | A small map, north up, the part drawn thick, where to stand as a dot with the view towards it; a sentence next to it says the same | `SideMap`, `svg role=img` |
 | Table | Several things of the same kind with a few facts each (the rooms of a floor with area, doors, windows) | One row per thing, its name as row header, numbers right-aligned; one "Change" button per row opens the actions right below that row (rename, scan again, remove); on a phone each row becomes two lines | `table.setup__table` |
 | Status message | What just happened or is happening ("Finding your house…", "Suggested: windows 4") | Text in a status region right at the control that started it, read out by screen readers; no pop-ups. While it works, the control says so ("Working …") and cannot be pressed twice | `role=status` next to the control |
 | Problem | Something that needs the person ("Please give every ticked building a name") | Text next to the step it concerns, in words, with what to do | `p.setup__error` |
@@ -28,6 +30,7 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 - Feedback appears where the person looked last: at the button they pressed, not at the bottom of the page.
 - Show what is there as soon as it is there; slower sources fill in later, with a short note that more is coming.
 - Undo instead of "Are you sure?" dialogs. No pop-up dialogs at all where a step can be undone.
+- "Start over" deletes everything entered, not just the step, says so where it was pressed and offers Undo.
 - Never ask what DomusVox can find out itself; show the assumption and let the person correct it.
 - A drawing is never the only way: every tap target has an equivalent field, list or button.
 - Words before symbols: icons only next to text, never instead of it.
