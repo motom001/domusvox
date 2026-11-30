@@ -56,7 +56,7 @@ test.describe("Header bar (D49)", () => {
       const views = page.getByRole("navigation", { name: "Views" });
       await expect(views.getByRole("link", { name: view })).toHaveAttribute("aria-current", "page");
       await page.locator("summary", { hasText: "Display" }).click();
-      const contrast = page.locator("details.menu").getByRole("button", { name: "High contrast" });
+      const contrast = page.locator("details.menu").getByRole("button", { name: "Deutsch" });
       await expect(contrast).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(contrast).toBeHidden();
@@ -72,5 +72,22 @@ test.describe("Header bar (D49)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Check a room scan" })).toBeVisible();
     await areas.getByRole("link", { name: "Home" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
+  });
+});
+
+test.describe("Same frame on every page (D49)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("the views stay in the same place when switching between them", async ({ page }) => {
+    const place = async (path: string) => {
+      await page.goto(path);
+      const box = await page.getByRole("navigation", { name: "Views" }).boundingBox();
+      return { x: Math.round(box?.x ?? -1), width: Math.round(box?.width ?? -1) };
+    };
+    const hallway = await place("./?demo=still");
+    expect(await place("./house-3d.html?demo=still")).toEqual(hallway);
+    const workbench = await place("./setup.html");
+    expect(await place("./scan-check.html")).toEqual(workbench);
+    expect(workbench).toEqual(hallway);
   });
 });

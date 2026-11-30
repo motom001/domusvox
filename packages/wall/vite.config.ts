@@ -1,19 +1,26 @@
 import preact from "@preact/preset-vite";
+import { createHash } from "node:crypto";
 import { defineConfig, type Plugin } from "vite";
 
-/** Which build this is: the commit on CI, otherwise the time of the build. */
-const BUILD = process.env.GITHUB_SHA ?? new Date().toISOString();
-
-/** Writes version.json next to the pages, so open pages notice a new version (#105). */
+/**
+ * Writes version.json next to the pages, so open pages notice a new version
+ * (#105). It lists the files of this build; their names carry a hash of their
+ * content, so the list only changes when the app itself changes, not when
+ * only the documentation or the website around it was built again.
+ */
 function versionFile(): Plugin {
   return {
     name: "domusvox-version",
     apply: "build",
-    generateBundle() {
+    generateBundle(_options, bundle) {
+      const files = Object.keys(bundle)
+        .filter((name) => name.startsWith("assets/"))
+        .sort();
+      const build = createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 12);
       this.emitFile({
         type: "asset",
         fileName: "version.json",
-        source: `${JSON.stringify({ build: BUILD })}\n`,
+        source: `${JSON.stringify({ build, files })}\n`,
       });
     },
   };
@@ -23,7 +30,6 @@ export default defineConfig({
   // Relative paths, so the build also works below a sub-path such as /domusvox/demo/.
   base: "./",
   plugins: [preact(), versionFile()],
-  define: { __DOMUSVOX_BUILD__: JSON.stringify(BUILD) },
   build: {
     outDir: "dist",
     target: "es2022",
