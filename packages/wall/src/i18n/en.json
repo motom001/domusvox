@@ -45,5 +45,44 @@
   "settings.otherLanguage": "Deutsch",
   "settings.otherLanguageCode": "de",
   "settings.largeText": "Larger text",
-  "settings.highContrast": "High contrast"
+  "settings.highContrast": "High contrast",
+  "scan.title": "Check a room scan",
+  "scan.intro": "Choose a room scan that an iPhone app based on Apple RoomPlan exported as USDZ, for example Polycam in room mode. The check shows which walls, doors and windows DomusVox finds.",
+  "scan.privacy": "The file is read only in this browser. Nothing is uploaded.",
+  "scan.choose": "Room scan (USDZ file)",
+  "scan.reading": "Reading the scan …",
+  "scan.found": "{file}: {items}.",
+  "scan.walls": {
+    "one": "{count} wall",
+    "other": "{count} walls"
+  },
+  "scan.doors": {
+    "one": "{count} door",
+    "other": "{count} doors"
+  },
+  "scan.windows": {
+    "one": "{count} window",
+    "other": "{count} windows"
+  },
+  "scan.openings": {
+    "one": "{count} opening",
+    "other": "{count} openings"
+  },
+  "scan.objects": {
+    "one": "{count} piece of furniture",
+    "other": "{count} pieces of furniture"
+  },
+  "scan.errorNotUsd": "This file is not a USDZ file. Please export the scan as USDZ in your scan app.",
+  "scan.errorNoRoom": "The file contains no walls. Is it a room scan (RoomPlan) and not an object scan?",
+  "scan.errorOther": "The scan could not be turned into a floor plan. The structure below helps us to find out why.",
+  "scan.planHeading": "Floor plan from the scan",
+  "scan.legend": "Dark lines are walls, blue lines doors, light dashed lines windows, gaps openings, dashed boxes furniture.",
+  "scan.roomSummary": "Room with {corners} corners, {area} m² floor area, {height} m high.",
+  "scan.outlineEstimated": "The walls do not close, so the outline is estimated.",
+  "scan.supportHeading": "Structure for support",
+  "scan.supportText": "If something is missing, copy the structure and send it to us. It contains only names and counts, no measurements and no floor plan.",
+  "scan.copy": "Copy structure",
+  "scan.copied": "Copied",
+  "scan.showStructure": "Show structure",
+  "scan.back": "Back to the Hallway View"
 }

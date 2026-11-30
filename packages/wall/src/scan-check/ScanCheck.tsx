@@ -1,0 +1,161 @@
+import type { RoomPlanImport, ScanStructure } from "@domusvox/roomplan";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { createTranslator, formatList, type Language, type MessageKey } from "../i18n/index.ts";
+import { ScanPlan } from "./ScanPlan.tsx";
+
+interface Result {
+  readonly fileName: string;
+  readonly structure: ScanStructure;
+  readonly scan?: RoomPlanImport;
+  readonly error?: MessageKey;
+}
+
+const COUNTED = [
+  ["wall", "scan.walls"],
+  ["door", "scan.doors"],
+  ["window", "scan.windows"],
+  ["opening", "scan.openings"],
+  ["object", "scan.objects"],
+] as const;
+
+/**
+ * Scan check: reads a RoomPlan USDZ file in the browser and shows what it contains.
+ * Nothing is uploaded. The structure text for support contains no measurements.
+ */
+export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
+  const [language, setLanguage] = useState(initialLanguage);
+  const t = useMemo(() => createTranslator(language), [language]);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result | undefined>();
+  const [failure, setFailure] = useState<MessageKey | undefined>();
+  const [copied, setCopied] = useState(false);
+  const otherLanguage: Language = language === "de" ? "en" : "de";
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = `${t("scan.title")} · DomusVox`;
+  }, [language, t]);
+
+  async function read(file: File) {
+    setBusy(true);
+    setFailure(undefined);
+    setResult(undefined);
+    setCopied(false);
+    try {
+      // Loaded on demand: the USD parser is only needed on this page.
+      const { importRoomPlan, inspectRoomPlan, RoomPlanImportError } =
+        await import("@domusvox/roomplan");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let structure: ScanStructure;
+      try {
+        structure = inspectRoomPlan(bytes);
+      } catch {
+        setFailure("scan.errorNotUsd");
+        return;
+      }
+      try {
+        setResult({ fileName: file.name, structure, scan: importRoomPlan(bytes) });
+      } catch (error) {
+        const code = error instanceof RoomPlanImportError ? error.code : undefined;
+        setResult({
+          fileName: file.name,
+          structure,
+          error: code === "no-room" ? "scan.errorNoRoom" : "scan.errorOther",
+        });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const found = result
+    ? COUNTED.map(([kind, key]) => t(key, { count: result.structure.counts[kind] ?? 0 }))
+    : [];
+  const report = result
+    ? [
+        `DomusVox scan check`,
+        `counts: ${JSON.stringify(result.structure.counts)}`,
+        `furniture: ${JSON.stringify(result.structure.categories)}`,
+        `warnings: ${JSON.stringify(result.scan?.warnings ?? [])}`,
+        `error: ${result.error ?? "none"}`,
+        "",
+        ...result.structure.lines,
+      ].join("\n")
+    : "";
+
+  return (
+    <main class="scan">
+      <header class="scan__header">
+        <h1>{t("scan.title")}</h1>
+        <button
+          type="button"
+
+          lang={otherLanguage}
+          onClick={() => {
+            setLanguage(otherLanguage);
+          }}
+        >
+          {t("settings.otherLanguage")}
+        </button>
+      </header>
+      <p>{t("scan.intro")}</p>
+      <p class="scan__privacy">{t("scan.privacy")}</p>
+
+      <label class="scan__file">
+        <span>{t("scan.choose")}</span>
+        <input
+          type="file"
+          accept=".usdz,.usda,.usdc,.usd,model/vnd.usdz+zip"
+          disabled={busy}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) void read(file);
+          }}
+        />
+      </label>
+
+      <div role="status" class="scan__status">
+        {busy && <p>{t("scan.reading")}</p>}
+        {failure && <p class="scan__error">{t(failure)}</p>}
+        {result && (
+          <>
+            <p>{t("scan.found", { file: result.fileName, items: formatList(language, found) })}</p>
+            {result.error && <p class="scan__error">{t(result.error)}</p>}
+          </>
+        )}
+      </div>
+
+      {result?.scan && <ScanPlan scan={result.scan} t={t} language={language} />}
+
+      {result && (
+        <section class="scan__support" aria-labelledby="scan-support">
+          <h2 id="scan-support">{t("scan.supportHeading")}</h2>
+          <p>{t("scan.supportText")}</p>
+          <button
+            type="button"
+
+            onClick={() => {
+              void navigator.clipboard.writeText(report).then(() => {
+                setCopied(true);
+              });
+            }}
+          >
+            {copied ? t("scan.copied") : t("scan.copy")}
+          </button>
+          <details>
+            <summary>{t("scan.showStructure")}</summary>
+            {/* Focusable, so the scrollable text can be scrolled with the keyboard. */}
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+            <pre class="scan__structure" tabIndex={0} aria-label={t("scan.showStructure")}>
+              {report}
+            </pre>
+          </details>
+        </section>
+      )}
+
+      <p class="scan__back">
+        <a href="./">{t("scan.back")}</a>
+      </p>
+    </main>
+  );
+}
