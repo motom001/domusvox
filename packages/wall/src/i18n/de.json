@@ -481,5 +481,32 @@
   "house3d.sky.rain": "Regen",
   "house3d.sky.snow": "Schnee",
   "house3d.sky.storm": "Gewitter",
-  "house3d.devicesLabel": "Geräte im Bild"
+  "house3d.devicesLabel": "Geräte im Bild",
+  "roomWords.use.living": "das Wohnzimmer",
+  "roomWords.use.dining": "das Esszimmer",
+  "roomWords.use.kitchen": "die Küche",
+  "roomWords.use.bedroom": "das Schlafzimmer",
+  "roomWords.use.children": "das Kinderzimmer",
+  "roomWords.use.office": "das Arbeitszimmer",
+  "roomWords.use.bathroom": "das Bad",
+  "roomWords.use.toilet": "das WC",
+  "roomWords.use.hallway": "der Flur",
+  "roomWords.use.laundry": "der Hauswirtschaftsraum",
+  "roomWords.use.storage": "der Abstellraum",
+  "roomWords.use.other": "der Raum",
+  "roomWords.room": "der Raum",
+  "roomWords.downstairs": "unten",
+  "roomWords.upstairs": "oben",
+  "roomWords.onFloor": "im {floor}",
+  "roomWords.windows": {
+    "one": "mit einem Fenster",
+    "other": "mit {count} Fenstern"
+  },
+  "roomWords.noWindows": "ohne Fenster",
+  "roomWords.side.street": "zur Straße",
+  "roomWords.side.back": "nach hinten",
+  "roomWords.side.compass": "nach {direction}",
+  "roomWords.outsideDoor": "mit Tür nach draußen",
+  "roomWords.andOutsideDoor": "und Tür nach draußen",
+  "house3d.roomWhere": "{room}, {area} m², {where}"
 }

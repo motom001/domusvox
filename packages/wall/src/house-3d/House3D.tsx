@@ -1,8 +1,10 @@
 import { DeviceControl } from "../components/DeviceControl.tsx";
+import { clueWords, roomInWords } from "../room-words.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { pickLanguage } from "../settings.ts";
 import {
   compassOf,
+  describeRooms,
   localize,
   roomsOnFloor,
   sunDirection,
@@ -384,6 +386,30 @@ export function House3D({
               : t("house3d.noRain"),
         })
       : undefined;
+  // Each room also in everyday words (#62): its windows, the side they face, a door to the outside.
+  const words = describeRooms(house);
+  const names = house.apartment.rooms.map((r) => localize(r.name, language));
+  const where = (roomId: string, name: string, area: number) => {
+    const room = words.find((w) => w.roomId === roomId);
+    // Two rooms with the same name (two scanned "Bedroom"s) get the words that tell them apart.
+    const shown =
+      room && names.filter((n) => n === name).length > 1
+        ? `${name} (${roomInWords(house, room, language, t)})`
+        : name;
+    const size = area.toLocaleString(language);
+    const clues = room
+      ? clueWords(
+          house,
+          room,
+          room.windows > 0 ? ["windows", "side", "outsideDoor"] : ["outsideDoor"],
+          language,
+          t,
+        )
+      : "";
+    return clues
+      ? t("house3d.roomWhere", { room: shown, area: size, where: clues })
+      : t("house3d.room", { room: shown, area: size });
+  };
   const roomCount = house.apartment.rooms.length;
 
   return (
@@ -719,10 +745,7 @@ export function House3D({
                     const lit = scene.areas.find((a) => a.roomId === room.id)?.lit ?? false;
                     return (
                       <li key={room.id}>
-                        {t("house3d.room", {
-                          room: localize(room.name, language),
-                          area: (label?.area ?? 0).toLocaleString(language),
-                        })}
+                        {where(room.id, localize(room.name, language), label?.area ?? 0)}
                         {lit && ` ${t("house3d.lightOn")}`}
                       </li>
                     );
