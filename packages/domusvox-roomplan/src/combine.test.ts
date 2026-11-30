@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import {
   addRoomNextTo,
   addScannedRoom,
+  describeRescan,
   joinSharedParts,
   moveRoom,
   placeNextTo,
+  rescanRoom,
   snapOffset,
   snapRoom,
   type ScanOpening,
@@ -191,5 +193,90 @@ describe("joinSharedParts and addRoomNextTo", () => {
     const joined = joinSharedParts(apart, "ground-floor");
     expect(ours(joined).walls).toHaveLength(8);
     expect(ours(joined).openings).toHaveLength(2);
+  });
+});
+
+describe("rescanRoom next to other rooms", () => {
+  const joined = addRoomNextTo(withHallway(), kitchen, {
+    floorId: "ground-floor",
+    roomId: "cook",
+    name: { en: "Kitchen", de: "Küche" },
+    neighbourId: "hall",
+    side: "below",
+  });
+  const withLamp: House = {
+    ...joined,
+    household: {
+      ...joined.household,
+      devices: [
+        ...joined.household.devices,
+        { id: "cook-lamp", roomId: "cook", kind: "light", name: "Lamp", position: { x: 1, y: 23 } },
+      ],
+    },
+  };
+  // The kitchen again, 20 cm deeper, with the same door and a new window.
+  const window: ScanOpening = {
+    ...door("wall-2", [2.5, 3.2], [1.5, 3.2]),
+    id: "window-0",
+    kind: "window",
+    sillHeight: 0.9,
+  };
+  const rescan = rectangle(3, 3.2, [door("wall-0", [1, 0], [1.9, 0]), window]);
+
+  it("keeps the shared wall and door once, and moves placed devices with the room", () => {
+    const { house, changes } = rescanRoom(withLamp, "cook", rescan, {
+      at: { x: 0, y: 22 },
+    });
+    const { walls, openings } = ours(house);
+    expect(walls).toHaveLength(7);
+    expect(walls.filter((w) => w.roomIds.includes("cook"))).toHaveLength(4);
+    expect(openings.filter((o) => o.kind === "door")).toEqual([
+      expect.objectContaining({ roomIds: ["hall", "cook"] }),
+    ]);
+    expect(changes).toMatchObject({ areaBefore: 9, areaAfter: 9.6, doors: 0, windows: 1 });
+    expect(house.household.devices.find((d) => d.id === "cook-lamp")?.position).toEqual({
+      x: 1,
+      y: 23.1,
+    });
+    expect(() => parseHouse(JSON.parse(JSON.stringify(house)))).not.toThrow();
+  });
+
+  it("fits the rescan by itself when no position is given", () => {
+    const { changes } = rescanRoom(withLamp, "cook", rescan);
+    expect(changes.fit).toBeLessThan(0.15);
+  });
+});
+
+describe("describeRescan", () => {
+  const changes = {
+    areaBefore: 12.1,
+    areaAfter: 12.4,
+    doors: -2,
+    windows: 1,
+    openings: 0,
+    fit: 0.4,
+  };
+
+  it("says what changed in English", () => {
+    expect(describeRescan(changes, "en-GB")).toEqual([
+      "Floor area 12.4 m² instead of 12.1 m²",
+      "2 doors fewer",
+      "One window more",
+      "The new scan differs from the old room by 40 cm on average. Please check where it sits.",
+    ]);
+  });
+
+  it("says what changed in German", () => {
+    expect(describeRescan({ ...changes, doors: 1, fit: 0.05 }, "de")).toEqual([
+      "Grundfläche 12,4 m² statt 12,1 m²",
+      "Eine Tür mehr",
+      "Ein Fenster mehr",
+    ]);
+  });
+
+  it("says when the floor area did not change", () => {
+    expect(
+      describeRescan({ ...changes, areaAfter: 12.1, doors: 0, windows: 0, fit: 0 }, "fr"),
+    ).toEqual(["Floor area unchanged at 12.1 m²"]);
   });
 });
