@@ -1,109 +1,357 @@
-name: Publish packages
+name: Release
 
-# Builds the registry packages on every change and publishes them on demand.
-# Publishing uses Trusted Publishing (OpenID Connect): no npm or PyPI token is
-# stored in the repository or in GitHub secrets. Setup: registry/README.md.
+# Releases DomusVox (D39, docs/concept/08-operations-roadmap.md#releases-and-versioning).
+#
+# 1. On every push to main, release-please keeps a release pull request up to
+#    date: next version (minor), CHANGELOG.md and release notes from the
+#    Conventional Commits since the last release.
+# 2. Merging that pull request creates the tag and the GitHub release. The jobs
+#    below then build and publish, all from the same commit:
+#      - npm packages domusvox and @domusvox/core, with npm provenance
+#      - container image ghcr.io/motom001/domusvox for amd64 and arm64
+#      - a software bill of materials (SBOM, CycloneDX and SPDX) for both
+#      - signed build provenance (GitHub artifact attestations) for all files
+#
+# npm publishing uses Trusted Publishing (OpenID Connect): no token is stored.
+# npm binds the trusted publisher to this file name (publish.yml) and the
+# environment npm, so keep both names. Setup: registry/README.md.
 on:
-  pull_request:
-    paths: ["registry/**", ".github/workflows/publish.yml"]
   push:
     branches: [main]
-    paths: ["registry/**", ".github/workflows/publish.yml"]
+  pull_request:
+    paths:
+      - "registry/**"
+      - "scripts/build-packages.mjs"
+      - "packages/core/tsconfig.build.json"
+      - "release-please-config.json"
+      - ".syft.yaml"
+      - ".github/workflows/publish.yml"
   workflow_dispatch:
     inputs:
       target:
-        description: "What to publish"
+        description: "Publish the current version again (skips versions that exist)"
         type: choice
-        options: [all, npm, pypi]
-        default: all
+        options: [npm, pypi]
+        default: npm
 
 permissions:
   contents: read
 
 concurrency:
-  group: publish-${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-npm:
-    name: Build npm (${{ matrix.package }})
+  release-please:
+    name: Release pull request
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        package: [domusvox, core]
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+      minor: ${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          # Optional: a fine-grained token lets the checks run on the release pull request.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  npm-build:
+    name: Build npm packages
+    needs: release-please
+    # Always on pull requests (dry run), on main only when a release was created.
+    if: >-
+      always() &&
+      (github.event_name == 'pull_request' ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'npm') ||
+       needs.release-please.outputs.created == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: node scripts/build-packages.mjs
       - name: Pack
-        working-directory: registry/npm/${{ matrix.package }}
-        run: npm pack --dry-run
-
-  build-pypi:
-    name: Build PyPI (domusvox)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+        run: |
+          mkdir -p out
+          npm pack ./registry/npm/domusvox --pack-destination out
+          npm pack ./registry/npm/core --pack-destination out
+          ls -l out
+      - name: Smoke test of the packed command
+        run: |
+          mkdir -p /tmp/try && cd /tmp/try && npm init -y >/dev/null
+          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/out/domusvox-*.tgz
+          npx domusvox --port 4173 & pid=$!
+          for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/healthz && break; sleep 0.5; done
+          curl -fsS http://127.0.0.1:4173/ | grep -q '<div id="app">'
+          kill "$pid"
+      - name: SBOM (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          python-version: "3.12"
-      - run: python -m pip install --upgrade build twine
-      - run: python -m build registry/pypi/domusvox --outdir dist
-      - run: twine check --strict dist/*
-      - uses: actions/upload-artifact@v4
+          path: .
+          config: .syft.yaml
+          format: cyclonedx-json
+          output-file: out/domusvox-npm.sbom.cdx.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - name: SBOM (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          name: pypi-dist
-          path: dist/
-          retention-days: 7
+          path: .
+          config: .syft.yaml
+          format: spdx-json
+          output-file: out/domusvox-npm.sbom.spdx.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - name: Signed build provenance for the packages
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/*.tgz
+      - name: Signed SBOM attestation for the packages
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-path: out/*.tgz
+          sbom-path: out/domusvox-npm.sbom.spdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: out/
+          retention-days: 14
 
-  publish-npm:
-    name: Publish npm (${{ matrix.package }})
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.target == 'all' || inputs.target == 'npm')
-    needs: build-npm
+  npm-publish:
+    name: Publish npm
+    needs: [release-please, npm-build]
+    if: >-
+      always() && needs.npm-build.result == 'success' && github.ref == 'refs/heads/main' &&
+      (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment: npm
     permissions:
       contents: read
       id-token: write
-    strategy:
-      max-parallel: 1
-      matrix:
-        package: [domusvox, core]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: out/
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
       # Trusted Publishing needs npm 11.5.1 or newer.
       - run: npm install -g npm@11
-      - name: Publish unless this version exists
-        working-directory: registry/npm/${{ matrix.package }}
+      - name: Publish unless the version exists
         run: |
-          name=$(node -p "require('./package.json').name")
-          version=$(node -p "require('./package.json').version")
-          if npm view "$name@$version" version >/dev/null 2>&1; then
-            echo "$name@$version is already on npm, skipping."
-          else
-            npm publish --access public --provenance
-          fi
+          for tgz in out/*.tgz; do
+            name=$(tar -xOzf "$tgz" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).name")
+            version=$(tar -xOzf "$tgz" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm, skipping."
+            else
+              npm publish "$tgz" --access public --provenance
+            fi
+          done
         env:
           # Only for the very first publish of a new package, before Trusted
           # Publishing can be configured on npmjs.com. Delete the secret
           # NPM_TOKEN afterwards; publishing then uses OIDC only.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-  publish-pypi:
+  container:
+    name: Container image
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=${{ needs.release-please.outputs.version }}
+            type=raw,value=${{ needs.release-please.outputs.minor }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=DomusVox Wall
+            org.opencontainers.image.description=DomusVox Wall with the demo house. Homes speak human.
+            org.opencontainers.image.licenses=Apache-2.0
+            org.opencontainers.image.version=${{ needs.release-please.outputs.version }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # BuildKit attaches its own SBOM and provenance to the image as well.
+          sbom: true
+          provenance: mode=max
+      - name: Signed build provenance for the image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: SBOM of the image (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: cyclonedx-json
+          output-file: out/domusvox-container.sbom.cdx.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - name: SBOM of the image (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: out/domusvox-container.sbom.spdx.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - name: Signed SBOM attestation for the image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          sbom-path: out/domusvox-container.sbom.spdx.json
+          push-to-registry: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: container-sbom
+          path: out/
+          retention-days: 14
+      - name: Remember the digest
+        run: echo "${{ steps.build.outputs.digest }}" > digest.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: container-digest
+          path: digest.txt
+          retention-days: 14
+
+  release-assets:
+    name: Attach files and notes to the release
+    needs: [release-please, npm-build, container]
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out/
+          merge-multiple: true
+      - name: Upload packages and SBOMs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          cd out
+          sha256sum -- *.tgz *.json > SHA256SUMS.txt
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ./*.tgz ./*.json SHA256SUMS.txt
+      - name: Add install and verification notes (English and German)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          digest=$(cat out/digest.txt)
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          cat >> notes.md <<EOF
+
+          ---
+
+          ### Try it · Ausprobieren
+
+          | Way · Weg | Command · Befehl |
+          | --- | --- |
+          | Browser demo · Demo im Browser | https://motom001.github.io/domusvox/demo/ |
+          | Container (amd64, arm64) | \`docker run -p 8080:8080 ghcr.io/${GITHUB_REPOSITORY}:${VERSION}\` |
+          | npm (Node.js 22+) | \`npx domusvox@${VERSION}\` |
+
+          This is a preview with the demo house; it does not connect to a real home yet. · Dies ist eine Vorschau mit dem Demo-Haus; mit einem echten Zuhause verbindet sie sich noch nicht.
+
+          ### Verify · Prüfen
+
+          Every file and the image were built by GitHub Actions from this tag and carry a signed build provenance and an SBOM (CycloneDX and SPDX, attached below). · Alle Dateien und das Image wurden von GitHub Actions aus diesem Tag gebaut und tragen einen signierten Herkunftsnachweis und eine SBOM (CycloneDX und SPDX, unten angehängt).
+
+          \`\`\`sh
+          gh attestation verify domusvox-${VERSION}.tgz --repo ${GITHUB_REPOSITORY}
+          gh attestation verify oci://ghcr.io/${GITHUB_REPOSITORY}@${digest} --repo ${GITHUB_REPOSITORY}
+          npm audit signatures
+          \`\`\`
+          EOF
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+
+  pypi-build:
+    name: Build PyPI (domusvox)
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade build twine
+      - run: python -m build registry/pypi/domusvox --outdir dist
+      - run: twine check --strict dist/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-dist
+          path: dist/
+          retention-days: 7
+
+  pypi-publish:
     name: Publish PyPI (domusvox)
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.target == 'all' || inputs.target == 'pypi')
-    needs: build-pypi
+    # The PyPI package only reserves the name for now; it is published by hand.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.target == 'pypi'
+    needs: pypi-build
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pypi-dist
           path: dist/

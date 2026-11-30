@@ -186,7 +186,7 @@ Bibliotheken für Paket-Entwickler erscheinen unter dem npm-Scope `@domusvox` (z
 | Betriebsdaten: Ereignisse, eigene Verläufe, Hauschronik-Index, Rollen, Gerätekopplungen | eine SQLite-Datei | schnell, Transaktionen, kein zusätzlicher Dienst |
 | Geheimnisse: API-Schlüssel, Tokens der Plattformen | eigene verschlüsselte Datei | gehören nie ins Modell, in den Export oder ins Repo |
 
-```
+```text
 data/
   building/        Gebäude: Hülle, Bauteile (JSON, glTF)
   apartment/       Wohnung: Räume, Einbauten, Zähler

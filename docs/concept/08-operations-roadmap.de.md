@@ -2,7 +2,7 @@
 
 Zielbild: wie DomusVox entwickelt, geprüft, veröffentlicht und beim Nutzer betrieben wird. Leitprinzipien: **Release early, release often**; alles, was GitHub automatisieren kann, wird automatisiert; keine personenbezogenen Daten im Repo; das Handbuch entsteht nebenbei und ist immer aktuell. Werte mit *(Annahme)* sind Startwerte; offene Punkte stehen am Ende. Die folgenden Details kamen nach dem ersten Export des Konzepts dazu *(D34–D37)*.
 
-```
+```text
 Issue → Branch → Pull Request → Checks (automatisch) → Review → Merge (automatisch: Doku) → Release (automatisch) → Update beim Nutzer (vorher Sicherung)
 ```
 
@@ -57,33 +57,35 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 ## Releases und Versionierung
 
 - **Semantic Versioning.** Bis 1.0 sind Brüche erlaubt, werden aber im Changelog markiert. 1.0 kommt, wenn Mara und Renate laut den Missionen ohne Hilfe zurechtkommen.
-- **Release-Automatik:** release-please sammelt Commits in einem Release-PR. Sein Merge erzeugt Tag, GitHub Release, Changelog und Release-Notizen auf Englisch und Deutsch.
+- **Release-Automatik (D40):** release-please sammelt Commits in einem Release-PR. Sein Merge erzeugt Tag, GitHub Release und Changelog. Die Abschnittsüberschriften der Notizen sind englisch und deutsch („New · Neu“); die Einträge stammen aus den englischen Commit-Nachrichten, und jedes Release bekommt einen zweisprachigen Block zu Installation und Prüfung.
 - **Keine Versions-Roadmap (D39):** Versionen zählen mit jedem Release als Minor-Versionen hoch; geplant wird in zielbasierten [Meilensteinen](#meilensteine).
 - **Rhythmus:** ein Release, sobald ein Anwendungsfall fertig ist; der feste Takt ergibt sich mit der Zeit. Vorabversionen als `-beta.N` für alle, die früh testen wollen.
-- **Je Release:** Container-Image für amd64 und arm64, Home-Assistant-Add-on, npm-Pakete, eingefrorene Doku-Fassung, Software-Stückliste (SBOM) und signierte Artefakte *(Annahme)*.
+- **Je Release (D40):** npm-Pakete `domusvox` (`npx domusvox` startet die Flur-Ansicht mit dem Demo-Haus) und `@domusvox/core`, Container-Image `ghcr.io/motom001/domusvox` für amd64 und arm64, die Browser-Demo auf GitHub Pages, eine Software-Stückliste (SBOM, CycloneDX und SPDX) für die npm-Pakete und das Image sowie signierte Build-Nachweise (GitHub Artifact Attestations, npm Provenance) für jede Datei. Mit `gh attestation verify` kann jeder prüfen, dass eine Datei aus diesem Repository gebaut wurde. Das Home-Assistant-Add-on folgt mit dem Meilenstein „My home“; eine eingefrorene Doku-Fassung je Release kommt später.
+- **Erstes Release:** 0.1.0 als Vorschau mit dem Meilenstein „First look“.
 
 ## GitHub Actions
 
 | Workflow | Auslöser | Was er tut |
 | --- | --- | --- |
-| `ci` | Pull Request, Push | Lint, Typprüfung, Unit- und Komponententests, Build |
+| `ci` | Pull Request, Push | ESLint (strenge, typbasierte TypeScript-Regeln, Sicherheits- und Barrierefreiheitsregeln), Prettier, Typprüfung, Übersetzungen, Unit-Tests, Build, Barrierefreiheitsprüfung; statische Analyse von Doku (markdownlint), Workflows (actionlint mit shellcheck), Dockerfile (Hadolint) und Python (Ruff) |
 | `e2e` | Pull Request | Playwright gegen das Demo-Haus in Tablet-Größen, Performance-Budget |
 | `accessibility` | Pull Request | axe-core, Kontrast, Bedienung per Tastatur |
 | `i18n` | Pull Request | fehlende oder ungenutzte Übersetzungen; Deutsch muss vollständig sein |
 | `privacy` | Pull Request, Push | Secret-Scan (gitleaks), Scan auf personenbezogene Daten, Bild-Metadaten (EXIF, GPS), Session- und Claude-Links |
-| `security` | Pull Request, wöchentlich | CodeQL, Dependency Review, OpenSSF Scorecard |
+| `security` | Pull Request, Push, wöchentlich | CodeQL (TypeScript, Workflows, Python), Dependency Review mit Lizenzprüfung, Container-Scan mit Trivy |
+| `scorecard` | Push, wöchentlich | OpenSSF Scorecard: bewertet die Sicherheitspraxis des Projekts |
 | `docs` | Merge auf `main` | Website bauen, Links prüfen, Screenshots aus dem Demo-Haus erzeugen, auf GitHub Pages veröffentlichen |
-| `release` | Merge auf `main` | release-please, Images bauen, SBOM erzeugen, signieren |
+| `release` (`publish.yml`) | Merge auf `main` | release-please; nach Merge des Release-PRs: npm-Pakete, Container-Image, SBOM, signierte Build-Nachweise |
 | `triage` | neues Issue oder PR | Labels, Board, Begrüßung für Erstbeiträge |
 | `issue-labels` | neues oder geändertes Issue | Persona-, Schicht-, Blickwinkel- und Funktions-Labels aus den Formular-Antworten |
 | `labels` | Änderung an `.github/labels.yml` | Labels mit GitHub abgleichen (Probelauf bei Pull Requests) |
 
-Dependabot aktualisiert wöchentlich und gruppiert Abhängigkeiten, Actions und Container-Images. Actions laufen mit minimalen Rechten und sind auf feste Versionen gepinnt.
+Dependabot aktualisiert wöchentlich und gruppiert npm-Abhängigkeiten, Actions, das Container-Basis-Image und Python-Werkzeuge; Sicherheitsupdates kommen sofort. Laufzeit-Updates erscheinen in den Release-Notizen („deps“), der Rest als Wartung. Wie alle Pull Requests des Blickwinkels Entwicklung dürfen Updates mit grüner CI ohne Warten gemergt werden. Actions laufen mit minimalen Rechten und sind auf Commit-Hashes gepinnt.
 
 ## Sicherheitsprozess
 
 - **`SECURITY.md`:** Lücken werden vertraulich über GitHub Private Vulnerability Reporting gemeldet. Antwort binnen 7 Tagen, Fix kritischer Lücken binnen 30 Tagen *(Annahme)*. Unterstützt wird jeweils das neueste Release.
-- **Automatisch:** Secret Scanning mit Push Protection, Dependabot Alerts und Security Updates, CodeQL.
+- **Automatisch:** Secret Scanning mit Push Protection, Dependabot Alerts und Security Updates, CodeQL, Dependency Review, Container-Scan mit Trivy, OpenSSF Scorecard; die Befunde sammeln sich im Repository unter *Security*.
 - **Menschlich:** rückblickendes Sicherheits-Review vor jedem Minor-Release; ein Bedrohungsmodell liegt unter `docs/` und wird bei neuen Zugängen oder Schnittstellen aktualisiert.
 - **Veröffentlichung:** GitHub Security Advisory, bei Bedarf mit CVE.
 - **Konten:** Zwei-Faktor-Anmeldung Pflicht für alle mit Schreibrechten.

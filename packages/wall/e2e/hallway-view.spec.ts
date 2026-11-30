@@ -21,13 +21,17 @@ test.describe("Hallway View in English", () => {
     await expectNoA11yViolations(page);
   });
 
-  test("switches a light on the floor plan (A2) and updates the status line (A1)", async ({ page }) => {
+  test("switches a light on the floor plan (A2) and updates the status line (A1)", async ({
+    page,
+  }) => {
     await page.goto("./");
     const light = page.getByRole("button", { name: /Ceiling light, Kitchen/ });
     await expect(light).toHaveAttribute("aria-pressed", "false");
     await light.click();
     await expect(light).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("status")).toContainText(/3 lights on: Living room, Kitchen,? and Hallway/);
+    await expect(page.getByRole("status")).toContainText(
+      /3 lights on: Living room, Kitchen,? and Hallway/,
+    );
   });
 
   test("works with the keyboard alone (Z2)", async ({ page }) => {

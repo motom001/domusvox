@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "versioning": "always-bump-minor",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "pull-request-title-pattern": "chore: release ${version}",
+  "pull-request-header": "This pull request prepares the next DomusVox release. Merging it creates the tag, the GitHub release with notes, the npm packages, the container image and their SBOMs.\n\nDieser Pull Request bereitet das nächste DomusVox-Release vor. Das Mergen erzeugt Tag, GitHub-Release mit Notizen, npm-Pakete, Container-Image und deren SBOMs.",
+  "changelog-sections": [
+    { "type": "feat", "section": "New · Neu" },
+    { "type": "fix", "section": "Fixed · Behoben" },
+    { "type": "perf", "section": "Faster · Schneller" },
+    { "type": "revert", "section": "Reverted · Zurückgenommen" },
+    { "type": "docs", "section": "Documentation · Dokumentation" },
+    { "type": "deps", "section": "Dependencies · Abhängigkeiten" },
+    { "type": "chore", "section": "Maintenance · Wartung", "hidden": true },
+    { "type": "ci", "section": "Automation · Automatisierung", "hidden": true },
+    { "type": "build", "section": "Build", "hidden": true },
+    { "type": "refactor", "section": "Code structure · Code-Struktur", "hidden": true },
+    { "type": "test", "section": "Tests", "hidden": true },
+    { "type": "style", "section": "Style", "hidden": true }
+  ],
+  "packages": {
+    ".": {
+      "package-name": "domusvox",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        { "type": "json", "path": "registry/npm/domusvox/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "registry/npm/core/package.json", "jsonpath": "$.version" }
+      ]
+    }
+  }
+}

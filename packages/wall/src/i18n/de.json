@@ -6,10 +6,22 @@
   "status.heading": "Zustand des Zuhauses",
   "status.allGood": "Alle Fenster und Türen sind zu und alle Lichter sind aus.",
   "status.beforeLeaving": "Bevor du gehst:",
-  "status.windowsOpen": { "one": "{count} Fenster offen: {places}", "other": "{count} Fenster offen: {places}" },
-  "status.doorsOpen": { "one": "{count} Tür offen: {places}", "other": "{count} Türen offen: {places}" },
-  "status.lightsOn": { "one": "{count} Licht an: {places}", "other": "{count} Lichter an: {places}" },
-  "status.unavailable": { "one": "{count} Gerät antwortet nicht: {places}", "other": "{count} Geräte antworten nicht: {places}" },
+  "status.windowsOpen": {
+    "one": "{count} Fenster offen: {places}",
+    "other": "{count} Fenster offen: {places}"
+  },
+  "status.doorsOpen": {
+    "one": "{count} Tür offen: {places}",
+    "other": "{count} Türen offen: {places}"
+  },
+  "status.lightsOn": {
+    "one": "{count} Licht an: {places}",
+    "other": "{count} Lichter an: {places}"
+  },
+  "status.unavailable": {
+    "one": "{count} Gerät antwortet nicht: {places}",
+    "other": "{count} Geräte antworten nicht: {places}"
+  },
   "view.label": "Anzeigen als",
   "view.plan": "Grundriss",
   "view.list": "Liste",

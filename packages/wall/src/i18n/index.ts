@@ -40,7 +40,7 @@ export function createTranslator(language: Language): Translate {
     if (typeof entry === "string") {
       text = entry;
     } else {
-      const count = Number(params["count"] ?? 0);
+      const count = Number(params.count ?? 0);
       text = entry[plurals.select(count)] ?? entry.other;
     }
     return text.replace(/\{(\w+)\}/g, (match, name: string) =>

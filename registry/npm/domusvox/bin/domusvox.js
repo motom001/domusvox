@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+// DomusVox Wall with the demo house, served from this package without any
+// dependencies: `npx domusvox` and open the printed address.
+// Options: --port <n> (default 4173), --host <address> (default 127.0.0.1).
+// The environment variables PORT and HOST do the same (used by the container).
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join, normalize, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const { values } = parseArgs({
+  options: {
+    port: { type: "string", default: process.env.PORT ?? "4173" },
+    host: { type: "string", default: process.env.HOST ?? "127.0.0.1" },
+    help: { type: "boolean", short: "h", default: false },
+  },
+});
+
+if (values.help) {
+  console.log("Usage: domusvox [--port 4173] [--host 127.0.0.1]");
+  process.exit(0);
+}
+
+const port = Number(values.port);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  console.error(`✗ Invalid port: ${values.port}`);
+  process.exit(1);
+}
+
+const root = fileURLToPath(new URL("../demo/", import.meta.url));
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
+  ".ico": "image/x-icon",
+};
+const headers = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Content-Security-Policy":
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
+};
+
+/** Maps a URL path to a file inside the demo folder, or null if it leaves the folder. */
+function resolve(urlPath) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath.split("?")[0] ?? "/");
+  } catch {
+    return null;
+  }
+  if (decoded.includes("\0")) return null;
+  const file = normalize(join(root, decoded.endsWith("/") ? `${decoded}index.html` : decoded));
+  return file.startsWith(root.endsWith(sep) ? root : root + sep) ? file : null;
+}
+
+const server = createServer(async (req, res) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
+    return;
+  }
+  if (req.url === "/healthz") {
+    res.writeHead(200, { ...headers, "Content-Type": "text/plain" }).end("ok");
+    return;
+  }
+  const file = resolve(req.url ?? "/");
+  // resolve() keeps every path inside the demo folder.
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  const info = file ? await stat(file).catch(() => null) : null;
+  if (!file || !info?.isFile()) {
+    res.writeHead(404, { ...headers, "Content-Type": "text/plain" }).end("Not found");
+    return;
+  }
+  res.writeHead(200, {
+    ...headers,
+    "Content-Type": types[extname(file)] ?? "application/octet-stream",
+    "Content-Length": info.size,
+    "Cache-Control": file.includes(`${sep}assets${sep}`)
+      ? "public, max-age=31536000, immutable"
+      : "no-cache",
+  });
+  if (req.method === "HEAD") res.end();
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  else createReadStream(file).pipe(res);
+});
+
+server.listen(port, values.host, () => {
+  const shown = values.host === "0.0.0.0" || values.host === "::" ? "localhost" : values.host;
+  console.log(`DomusVox Wall with the demo house: http://${shown}:${port}/`);
+  console.log("Press Ctrl+C to stop.");
+});
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => server.close(() => process.exit(0)));
+}

@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Builds the contents of the published npm packages in registry/npm/:
+//   @domusvox/core  compiled JavaScript and type declarations from packages/core
+//   domusvox        the built Hallway View with the demo house (run `npm run build` first)
+// The output folders are git-ignored; the release workflow runs this before packing.
+// All paths are fixed inside the repository, not user input.
+/* eslint-disable security/detect-non-literal-fs-filename */
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = new URL("..", import.meta.url).pathname;
+const at = (...parts) => join(root, ...parts);
+
+// @domusvox/core
+const coreDist = at("registry/npm/core/dist");
+rmSync(coreDist, { recursive: true, force: true });
+execFileSync(
+  process.execPath,
+  [at("node_modules/typescript/bin/tsc"), "-p", at("packages/core/tsconfig.build.json")],
+  {
+    stdio: "inherit",
+  },
+);
+// The sources import "./x.ts"; published declarations must point at "./x.js".
+for (const file of readdirSync(coreDist).filter((f) => f.endsWith(".d.ts"))) {
+  const path = join(coreDist, file);
+  const text = readFileSync(path, "utf8").replace(
+    /(from\s+["']\.{1,2}\/[^"']+)\.ts(["'])/g,
+    "$1.js$2",
+  );
+  writeFileSync(path, text);
+}
+
+// domusvox: the demo
+const wallDist = at("packages/wall/dist");
+if (!existsSync(join(wallDist, "index.html"))) {
+  console.error("✗ packages/wall/dist is missing. Run `npm run build` first.");
+  process.exit(1);
+}
+const demo = at("registry/npm/domusvox/demo");
+rmSync(demo, { recursive: true, force: true });
+cpSync(wallDist, demo, { recursive: true });
+
+console.log("✓ registry/npm/core/dist and registry/npm/domusvox/demo are ready.");

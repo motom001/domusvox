@@ -1,0 +1,22 @@
+{
+  // Markdown checks for docs, README and templates (npm run lint:md).
+  "config": {
+    "default": true,
+    // Prose is written one paragraph per line; tables are long by nature.
+    "MD013": false,
+    // Small HTML such as <br> and <details> is allowed in the docs.
+    "MD033": false,
+    // Compact and aligned tables are both fine.
+    "MD060": false,
+    // Short bold or italic lead-ins are used on purpose.
+    "MD036": false,
+  },
+  "ignores": [
+    "node_modules/**",
+    "**/node_modules/**",
+    "site/**",
+    "CHANGELOG.md",
+    "**/dist/**",
+    ".github/pull_request_template.md",
+  ],
+}

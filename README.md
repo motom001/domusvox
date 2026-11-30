@@ -15,7 +15,7 @@ npm install
 npm start
 ```
 
-Then open the address shown in the terminal (usually http://localhost:5173) on a computer or tablet. The demo house is fictional and its devices are simulated: switch lights by tapping them, change the language, text size and contrast at the top.
+Then open the address shown in the terminal (usually <http://localhost:5173>) on a computer or tablet. The demo house is fictional and its devices are simulated: switch lights by tapping them, change the language, text size and contrast at the top.
 
 ## Repository layout
 

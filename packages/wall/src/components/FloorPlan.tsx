@@ -35,10 +35,13 @@ export function FloorPlan(props: {
   return (
     <section class="plan" aria-label={t("plan.label", { floor: floorName })}>
       <p class="visually-hidden">{t("plan.hint")}</p>
-      <div class="plan__canvas" style={{
+      <div
+        class="plan__canvas"
+        style={{
           aspectRatio: `${extent.width} / ${extent.depth}`,
           "--aspect": extent.width / extent.depth,
-        }}>
+        }}
+      >
         {roomsOnFloor(house, floor.id).map((room) => {
           const roomName = localize(room.name, language);
           const lit = devicesInRoom(house, room.id).some((d) => {

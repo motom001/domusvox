@@ -2,10 +2,26 @@ name: Docs
 
 on:
   pull_request:
-    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml", "packages/**", "package-lock.json"]
+    paths:
+      [
+        "docs/**",
+        "mkdocs.yml",
+        "requirements-docs.txt",
+        ".github/workflows/docs.yml",
+        "packages/**",
+        "package-lock.json",
+      ]
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml", "packages/**", "package-lock.json"]
+    paths:
+      [
+        "docs/**",
+        "mkdocs.yml",
+        "requirements-docs.txt",
+        ".github/workflows/docs.yml",
+        "packages/**",
+        "package-lock.json",
+      ]
   workflow_dispatch:
 
 permissions:

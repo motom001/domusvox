@@ -1,8 +1,14 @@
 {
   "name": "@domusvox/core",
   "version": "0.0.1",
-  "description": "DomusVox: open-source digital twin of the home. Homes speak human. Placeholder, no functionality yet.",
-  "keywords": ["domusvox", "digital-twin", "smart-home", "home-assistant", "homey"],
+  "description": "DomusVox Core: house model, validation, integration interface and status logic. Homes speak human. Preview.",
+  "keywords": [
+    "domusvox",
+    "digital-twin",
+    "smart-home",
+    "home-assistant",
+    "homey"
+  ],
   "homepage": "https://github.com/motom001/domusvox#readme",
   "bugs": "https://github.com/motom001/domusvox/issues",
   "repository": {
@@ -12,8 +18,23 @@
   },
   "license": "Apache-2.0",
   "author": "DomusVox contributors",
-  "main": "index.js",
-  "files": ["index.js", "README.md", "LICENSE"],
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "publishConfig": {
     "access": "public"
   }

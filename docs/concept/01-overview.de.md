@@ -79,7 +79,7 @@ Die Gliederung entspricht eins zu eins der Ordnerstruktur im Repo. Jeder Teil is
 
 **Geplante Struktur des Repos** *(Vorschlag, D30 und D32)*
 
-```
+```text
 domusvox/                        Repo motom001/domusvox
   apps/
     wall/                        DomusVox Wall: Flurblick auf dem Tablet

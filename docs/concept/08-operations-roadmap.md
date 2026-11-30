@@ -2,7 +2,7 @@
 
 Target picture: how DomusVox is developed, checked, released and run in people's homes. Guiding principles: **release early, release often**; everything GitHub can automate is automated; never personal data in the repo; the manual is a by-product and always up to date. Values marked *(assumption)* are starting values; open points are listed at the end. The details below were added after the first export of the concept *(D34–D37)*.
 
-```
+```text
 Issue → Branch → Pull request → Checks (auto) → Review → Merge (auto: docs) → Release (auto) → Update at home (backup first)
 ```
 
@@ -57,33 +57,35 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 ## Releases and versioning
 
 - **Semantic Versioning.** Until 1.0 breaking changes are allowed but marked in the changelog. 1.0 comes when Mara and Renate manage without help, as defined in the missions.
-- **Release automation:** release-please collects commits in a release PR. Merging it creates tag, GitHub release, changelog and release notes in English and German.
+- **Release automation (D40):** release-please collects commits in a release PR. Merging it creates tag, GitHub release and changelog. The section headings of the notes are in English and German ("New · Neu"); the entries come from the English commit messages, and a bilingual block with installation and verification is added to every release.
 - **No version roadmap (D39):** versions count up as minor versions with every release; planning happens in goal-based [milestones](#milestones).
 - **Rhythm:** a release as soon as a use case is done; a fixed cadence will emerge over time. Pre-releases as `-beta.N` for early testers.
-- **Per release:** container image for amd64 and arm64, Home Assistant add-on, npm packages, frozen docs version, software bill of materials (SBOM) and signed artefacts *(assumption)*.
+- **Per release (D40):** npm packages `domusvox` (`npx domusvox` starts the Hallway View with the demo house) and `@domusvox/core`, container image `ghcr.io/motom001/domusvox` for amd64 and arm64, the browser demo on GitHub Pages, a software bill of materials (SBOM, CycloneDX and SPDX) for the npm packages and the image, and signed build provenance (GitHub artifact attestations, npm provenance) for every file. Everyone can check with `gh attestation verify` that a file was built from this repository. The Home Assistant add-on follows with the milestone "My home"; a frozen docs version per release comes later.
+- **First release:** 0.1.0 as a preview with the milestone "First look".
 
 ## GitHub Actions
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `ci` | pull request, push | lint, type check, unit and component tests, build |
+| `ci` | pull request, push | ESLint (strict, type-aware TypeScript rules, security and accessibility rules), Prettier, type check, translations, unit tests, build, accessibility check; static analysis of docs (markdownlint), workflows (actionlint with shellcheck), Dockerfile (Hadolint) and Python (Ruff) |
 | `e2e` | pull request | Playwright against the demo house in tablet sizes, performance budget |
 | `accessibility` | pull request | axe-core, contrast, keyboard operation |
 | `i18n` | pull request | missing or unused translations; German must be complete |
 | `privacy` | pull request, push | secret scan (gitleaks), personal data scan, image metadata (EXIF, GPS), session and Claude links |
-| `security` | pull request, weekly | CodeQL, dependency review, OpenSSF Scorecard |
+| `security` | pull request, push, weekly | CodeQL (TypeScript, workflows, Python), dependency review with licence check, container scan with Trivy |
+| `scorecard` | push, weekly | OpenSSF Scorecard: rates the project's security practices |
 | `docs` | merge to `main` | build the website, check links, generate screenshots from the demo house, publish to GitHub Pages |
-| `release` | merge to `main` | release-please, build images, create SBOM, sign |
+| `release` (`publish.yml`) | merge to `main` | release-please; after merging the release PR: npm packages, container image, SBOM, signed build provenance |
 | `triage` | new issue or PR | labels, board, welcome message for first contributions |
 | `issue-labels` | new or edited issue | persona, layer, perspective and feature labels from the form answers |
 | `labels` | change to `.github/labels.yml` | sync the labels to GitHub (dry run on pull requests) |
 
-Dependabot updates dependencies, actions and container images weekly and in groups. Actions run with minimal permissions and are pinned to fixed versions.
+Dependabot updates npm dependencies, actions, the container base image and Python tools weekly and in groups; security updates come at once. Runtime updates appear in the release notes ("deps"), the rest as maintenance. Like all pull requests of the development perspective, updates with green CI may be merged without waiting. Actions run with minimal permissions and are pinned to commit hashes.
 
 ## Security process
 
 - **`SECURITY.md`:** vulnerabilities are reported confidentially via GitHub private vulnerability reporting. Answer within 7 days, fix of critical issues within 30 days *(assumption)*. The latest release is supported.
-- **Automated:** secret scanning with push protection, Dependabot alerts and security updates, CodeQL.
+- **Automated:** secret scanning with push protection, Dependabot alerts and security updates, CodeQL, dependency review, Trivy container scan, OpenSSF Scorecard; findings are collected under *Security* in the repository.
 - **Human:** a security review after the fact before every minor release; a threat model lives under `docs/` and is updated with new access paths or interfaces.
 - **Disclosure:** GitHub security advisory, with a CVE where needed.
 - **Accounts:** two-factor authentication required for everyone with write access.

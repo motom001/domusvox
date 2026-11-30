@@ -1,0 +1,13 @@
+# Only what the image build needs; never local house data or secrets.
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages/
+!registry/npm/
+!scripts/build-packages.mjs
+**/node_modules/
+**/dist/
+**/test-results/
+**/playwright-report/
+registry/npm/domusvox/demo/
