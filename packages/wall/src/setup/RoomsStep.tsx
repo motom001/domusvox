@@ -147,9 +147,11 @@ export function RoomsStep({
         setProblem(
           code === "no-room"
             ? "scan.errorNoRoom"
-            : code === "not-usd"
-              ? "scan.errorNotUsd"
-              : "setup.rooms.errorOther",
+            : code === "compressed"
+              ? "scan.errorCompressed"
+              : code === "not-usd"
+                ? "scan.errorNotUsd"
+                : "setup.rooms.errorOther",
         );
         return;
       }
@@ -264,7 +266,7 @@ export function RoomsStep({
         </span>
         <input
           type="file"
-          accept=".usdz,.usda,.usdc,.usd,model/vnd.usdz+zip"
+          accept=".usdz,.usda,.usdc,.usd,.glb,.gltf,.zip,model/vnd.usdz+zip,model/gltf-binary,model/gltf+json,application/zip"
           disabled={busy}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];

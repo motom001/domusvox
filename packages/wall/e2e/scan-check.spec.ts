@@ -22,7 +22,9 @@ test.describe("Scan check", () => {
     });
     await page.goto("./scan-check.html");
     await expect(page.getByRole("heading", { level: 1, name: "Check a room scan" })).toBeVisible();
-    await page.getByLabel("Room scan (USDZ file)").setInputFiles(fixture("l-room-usdc.usdz"));
+    await page
+      .getByLabel("Room scan (USDZ or glTF file)")
+      .setInputFiles(fixture("l-room-usdc.usdz"));
     const status = page.getByRole("status");
     await expect(status).toContainText(
       "6 walls, 1 door, 2 windows, 1 opening, and 2 pieces of furniture",
@@ -36,10 +38,23 @@ test.describe("Scan check", () => {
     expect(uploads).toEqual([]);
   });
 
+  test("reads a Polycam glTF scan of an open-plan flat (B7)", async ({ page }) => {
+    await page.goto("./scan-check.html");
+    await page.getByLabel("Room scan (USDZ or glTF file)").setInputFiles(fixture("open-plan.glb"));
+    await expect(page.getByRole("status")).toContainText("4 walls, 1 door, 2 windows");
+    await expect(page.getByText(/^Kitchen: Room with 4 corners, 1[12](\.\d)? m²/)).toBeVisible();
+    await expect(page.getByText(/^Living room: Room with 4 corners, 20 m²/)).toBeVisible();
+    await page.getByText("Show structure").click();
+    await expect(page.locator("pre")).toContainText("Floor_Kitchen");
+    await expectNoA11yViolations(page);
+  });
+
   test("explains when a file is not a room scan, in German", async ({ page }) => {
     await page.goto("./scan-check.html");
     await page.getByRole("button", { name: "Deutsch" }).click();
-    await page.getByLabel("Raumscan (USDZ-Datei)").setInputFiles(fixture("not-a-room.usdz"));
+    await page
+      .getByLabel("Raumscan (USDZ- oder glTF-Datei)")
+      .setInputFiles(fixture("not-a-room.usdz"));
     await expect(page.getByRole("status")).toContainText("Die Datei enthält keine Wände.");
     await expectNoA11yViolations(page);
   });

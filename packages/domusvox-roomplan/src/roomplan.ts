@@ -17,7 +17,7 @@ import {
   toSegment,
   type Point,
 } from "./geometry.ts";
-import { splitFloor } from "./rooms.ts";
+import { splitFloor, type RoomSeed } from "./rooms.ts";
 import { RoomPlanImportError, type RawElement } from "./scene.ts";
 
 export interface ScanWall {
@@ -156,7 +156,7 @@ export function outlineFromWalls(walls: readonly Segment[]): { outline: Point[];
 /** Splits one scanned floor into its rooms, by the room labels RoomPlan placed. */
 function splitRooms(
   whole: ScanRoom,
-  labels: readonly { label: string; at: Point }[],
+  labels: readonly RoomSeed[],
   floor: readonly (readonly [Point, Point, Point])[],
 ): ScanRoom[] {
   const areas = splitFloor(whole.walls, labels, floor);
@@ -232,10 +232,19 @@ export function buildImport(input: readonly RawElement[]): RoomPlanImport {
   const minY = Math.min(...wallPoints.map((p) => p.y));
   const place = (p: Point): Point => ({ x: mm(p.x - minX), y: mm(p.y - minY) });
   const placed = turned.map((e) => ({ ...e, start: place(e.start), end: place(e.end) }));
-  const labels = sections.map((e) => ({
-    label: e.category ?? "room",
-    at: place(rotate(e.start, -angle)),
-  }));
+  const toPlan = (t: readonly [Point, Point, Point]) =>
+    t.map((p) => place(rotate(p, -angle))) as unknown as readonly [Point, Point, Point];
+  // Polycam draws each room's floor and names it after the room (see floorLabel).
+  const ownFloor = (name: string) =>
+    elements.find((e) => e.kind === "floor" && e.name === name)?.triangles?.map(toPlan);
+  const labels = sections.map((e) => {
+    const area = ownFloor(e.name);
+    return {
+      label: e.category ?? "room",
+      at: place(rotate(e.start, -angle)),
+      ...(area ? { area } : {}),
+    };
+  });
 
   const warnings = new Set<ImportWarning>();
   const roomKeys = [...new Set(placed.map((e) => e.room ?? "room"))];
@@ -341,9 +350,7 @@ export function buildImport(input: readonly RawElement[]): RoomPlanImport {
     const floor = placed
       .filter((e) => e.kind === "floor")
       .flatMap((e) => e.triangles ?? [])
-      .map(
-        (t) => t.map((p) => place(rotate(p, -angle))) as unknown as readonly [Point, Point, Point],
-      );
+      .map(toPlan);
     const split = splitRooms(whole, labels, floor);
     if (split.length > 0) {
       rooms.splice(0, 1, ...split);

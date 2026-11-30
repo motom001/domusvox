@@ -110,13 +110,14 @@ export function addScannedRoom(house: House, scan: ScanRoom, options: AddScanned
   };
 }
 
-/** Names for the room types RoomPlan recognises, in English and German. */
+/** Names for the room types RoomPlan (and Polycam) recognise, in English and German. */
 export const ROOM_LABEL_NAMES: Readonly<Record<string, { en: string; de: string }>> = {
   bathroom: { en: "Bathroom", de: "Bad" },
   bedroom: { en: "Bedroom", de: "Schlafzimmer" },
   diningRoom: { en: "Dining room", de: "Esszimmer" },
   kitchen: { en: "Kitchen", de: "Küche" },
   livingRoom: { en: "Living room", de: "Wohnzimmer" },
+  office: { en: "Office", de: "Arbeitszimmer" },
 };
 
 export interface AddScan {

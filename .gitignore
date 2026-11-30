@@ -18,6 +18,8 @@ secrets.*
 *.pfx
 # Raw scans and exports of a real home (the demo house lives under packages/domusvox-demo-house/)
 *.usdz
+*.glb
+*.gltf
 *.ply
 *.e57
 *.las
@@ -25,6 +27,8 @@ secrets.*
 !packages/domusvox-demo-house/**
 # Fictional, generated test scans (see packages/domusvox-roomplan/fixtures/generate.py)
 !packages/domusvox-roomplan/fixtures/*.usdz
+!packages/domusvox-roomplan/fixtures/*.glb
+!packages/domusvox-roomplan/fixtures/l-room-gltf.zip
 
 # --- Build output ---
 /site/

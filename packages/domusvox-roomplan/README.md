@@ -17,6 +17,13 @@ Polycam in room mode) and turns them into floor plan rooms for DomusVox.
   fine grid, each room grows from the label RoomPlan placed in it (`kitchen`,
   `bedroom`, …) until it meets a wall or a neighbour. Gaps where the scan missed a wall
   are shared fairly; doors between rooms belong to both.
+- Reads glTF as well (GLB, `.gltf` with embedded data, or a zip of `.gltf` and `.bin`),
+  with its own small reader: node names, transforms and vertex positions only.
+  Materials, textures and photos in the file are never read. Polycam's layout is
+  understood: `Walls/Wall_n`, `Openings/Doors/Door_n`, `Openings/Windows/Window_n`,
+  `Floors/Floor_Kitchen` (one floor per room, named after its type, which then sets the
+  room boundaries also where no wall is), furniture under `Objects`. Compressed meshes
+  (Draco, meshopt) are reported as `compressed`.
 
 ```ts
 import { importRoomPlan, inspectRoomPlan } from "@domusvox/roomplan";
@@ -87,5 +94,6 @@ along it; doors in a shared wall connect both rooms.
 ## Privacy
 
 A scan shows the inside of a home. Real scans never go into this repository:
-`*.usdz` is git-ignored, except the fictional scans in `fixtures/`, which
-`fixtures/generate.py` creates with Pixar's USD library (`pip install usd-core`).
+`*.usdz`, `*.glb` and `*.gltf` are git-ignored, except the fictional scans in `fixtures/`,
+which `fixtures/generate.py` creates with Pixar's USD library (`pip install usd-core`)
+and `fixtures/generate_gltf.py` without any library.

@@ -5,15 +5,15 @@
  * is read in memory and never sent anywhere.
  */
 import { buildImport, type RoomPlanImport } from "./roomplan.ts";
-import { collectElements, describeStructure, loadUsd } from "./scene.ts";
+import { collectElements, describeStructure, loadScene } from "./scene.ts";
 
 export * from "./geometry.ts";
 export * from "./roomplan.ts";
 export { RoomPlanImportError, type ImportErrorCode, type RawElement } from "./scene.ts";
 
-/** Imports a RoomPlan scan (USDZ, USDA or USDC bytes). Throws RoomPlanImportError. */
+/** Imports a room scan (USDZ, USDA, USDC, GLB or glTF bytes). Throws RoomPlanImportError. */
 export function importRoomPlan(bytes: Uint8Array): RoomPlanImport {
-  return buildImport(collectElements(loadUsd(bytes)));
+  return buildImport(collectElements(loadScene(bytes)));
 }
 
 export interface ScanStructure {
@@ -32,7 +32,7 @@ export interface ScanStructure {
  * real home can be checked and shared without revealing its floor plan.
  */
 export function inspectRoomPlan(bytes: Uint8Array): ScanStructure {
-  const scene = loadUsd(bytes);
+  const scene = loadScene(bytes);
   const counts: Record<string, number> = {
     wall: 0,
     door: 0,

@@ -2,8 +2,8 @@ import type { Point, RoomPlanImport } from "@domusvox/roomplan";
 import type { Language, Translate } from "../i18n/index.ts";
 
 const MARGIN = 0.4;
-/** Room types that RoomPlan recognises (CapturedRoom.Section.Label). */
-const LABELS = ["bathroom", "bedroom", "diningRoom", "kitchen", "livingRoom"] as const;
+/** Room types that RoomPlan recognises (CapturedRoom.Section.Label), plus Polycam's office. */
+const LABELS = ["bathroom", "bedroom", "diningRoom", "kitchen", "livingRoom", "office"] as const;
 const isKnownLabel = (label: string): label is (typeof LABELS)[number] =>
   (LABELS as readonly string[]).includes(label);
 const pts = (points: readonly Point[]) => points.map((p) => `${p.x},${p.y}`).join(" ");
