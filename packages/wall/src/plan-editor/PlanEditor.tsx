@@ -1,0 +1,722 @@
+import {
+  addWall,
+  deleteWall,
+  floorsTopDown,
+  localize,
+  moveCorner,
+  moveWall,
+  openingsOnFloor,
+  record,
+  redo,
+  roomOutline,
+  roomsOnFloor,
+  setWallLength,
+  snapPoint,
+  splitWall,
+  startHistory,
+  undo,
+  wallCorners,
+  wallLength,
+  wallsFromOutline,
+  wallsFromRooms,
+  wallsOnFloor,
+  MIN_WALL,
+  type History,
+  type House,
+  type Point,
+  type Snap,
+  type Wall,
+} from "@domusvox/core";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { AppHeader, ViewsNav } from "../components/AppHeader.tsx";
+import { UpdateNotice } from "../components/UpdateNotice.tsx";
+import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
+
+/** How far one arrow press moves a wall, in metres; with Shift a tenth of it. */
+const STEP = 0.1;
+
+type Tool = "select" | "wall";
+
+/** A wall being drawn: its first corner, where it ends right now, and whether a finger is down. */
+interface Draft {
+  readonly start: Point;
+  readonly current: Snap;
+  readonly pressed: boolean;
+}
+
+/** A wall or corner being dragged: the house before, and where the drag began. */
+type Drag =
+  | { readonly kind: "wall"; readonly wallId: string; readonly from: Point; readonly origin: House }
+  | { readonly kind: "corner"; readonly corner: Point; readonly origin: House };
+
+export interface PlanEditorProps {
+  readonly initialLanguage: Language;
+  readonly house: House;
+  /** "mine": the person's own house, saved with every step; "demo": the example, not saved. */
+  readonly source: "mine" | "demo";
+  readonly onSave: (house: House) => void;
+}
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Which way a wall runs, in words; north is up on the plan. */
+function direction(wall: Wall): "ew" | "ns" | "diagonal" {
+  const dx = Math.abs(wall.end.x - wall.start.x);
+  const dy = Math.abs(wall.end.y - wall.start.y);
+  if (dy <= dx * 0.05) return "ew";
+  if (dx <= dy * 0.05) return "ns";
+  return "diagonal";
+}
+
+/** The compass names of a wall's two ends: west/east, north/south, or start/end. */
+function endNames(wall: Wall): readonly [MessageKey, MessageKey] {
+  const way = direction(wall);
+  if (way === "ew")
+    return wall.start.x <= wall.end.x ? ["edit.west", "edit.east"] : ["edit.east", "edit.west"];
+  if (way === "ns")
+    return wall.start.y <= wall.end.y ? ["edit.north", "edit.south"] : ["edit.south", "edit.north"];
+  return ["edit.start", "edit.end"];
+}
+
+const DIRECTION_KEY = {
+  ew: "edit.runsEw",
+  ns: "edit.runsNs",
+  diagonal: "edit.runsDiagonal",
+} as const;
+
+const SNAP_KEY: Record<Snap["kind"], MessageKey | undefined> = {
+  corner: "edit.snapCorner",
+  wall: "edit.snapWall",
+  "outline-corner": "edit.snapOutlineCorner",
+  outline: "edit.snapOutline",
+  straight: "edit.snapStraight",
+  none: undefined,
+};
+
+/**
+ * The floor plan editor in the Workbench (#139): draw walls that snap to
+ * corners, walls and the house outline; drag walls and corners; split, delete,
+ * give exact lengths; undo every step. Everything the pointer does can also be
+ * done from the wall list and the panel next to it.
+ */
+export function PlanEditor({
+  initialLanguage,
+  house: initialHouse,
+  source,
+  onSave,
+}: PlanEditorProps) {
+  const [language, setLanguage] = useState(initialLanguage);
+  const t = useMemo(() => createTranslator(language), [language]);
+  const [history, setHistory] = useState<History<House>>(() => startHistory(initialHouse));
+  const house = history.present;
+  const floors = useMemo(() => floorsTopDown(house), [house]);
+  const [floorId, setFloorId] = useState(() => floorsTopDown(initialHouse).at(-1)?.id ?? "");
+  const [tool, setTool] = useState<Tool>("wall");
+  const [snapOn, setSnapOn] = useState(true);
+  const [selected, setSelected] = useState<string | undefined>();
+  const [draft, setDraft] = useState<Draft | undefined>();
+  const [drag, setDrag] = useState<Drag | undefined>();
+  const [preview, setPreview] = useState<House | undefined>();
+  const [said, setSaid] = useState("");
+
+  useEffect(() => {
+    document.title = `${t("edit.title")} · DomusVox`;
+  }, [t]);
+
+  // The own house is kept with every step; the example only lives on this page.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (source === "mine") onSave(house);
+  }, [house, source, onSave]);
+
+  // Ctrl+Z / Ctrl+Y anywhere on the page, Escape stops drawing.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, select, textarea")) return;
+      const mod = event.ctrlKey || event.metaKey;
+      if (mod && event.key.toLowerCase() === "z" && !event.shiftKey) {
+        event.preventDefault();
+        setHistory(undo);
+        setSaid(t("edit.saidUndone"));
+      } else if (
+        mod &&
+        (event.key.toLowerCase() === "y" || (event.key.toLowerCase() === "z" && event.shiftKey))
+      ) {
+        event.preventDefault();
+        setHistory(redo);
+        setSaid(t("edit.saidRedone"));
+      } else if (event.key === "Escape") {
+        setDraft(undefined);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [t]);
+
+  const svg = useRef<SVGSVGElement>(null);
+  const shown = preview ?? house;
+  const floor = floors.find((f) => f.id === floorId) ?? floors[0];
+  const walls = floor ? wallsOnFloor(shown, floor.id) : [];
+  const rooms = floor ? roomsOnFloor(shown, floor.id) : [];
+  const outline = house.building.site?.outline ?? [];
+  const number = (n: number) =>
+    new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(n);
+  const metres = (n: number) => t("edit.metres", { value: number(n) });
+  const wallName = (wall: Wall) => {
+    const index = walls.findIndex((w) => w.id === wall.id) + 1;
+    return t("edit.wallName", {
+      n: index,
+      length: metres(wallLength(wall)),
+      way: t(DIRECTION_KEY[direction(wall)]),
+    });
+  };
+
+  function commit(next: House, message?: string) {
+    setHistory((h) => record(h, next));
+    if (message) setSaid(message);
+  }
+
+  if (!floor) return null;
+  const floorName = localize(floor.name, language);
+
+  // The plan's frame: walls, rooms and the outline, with a margin, fixed while dragging.
+  const frame = (() => {
+    const pts = [
+      ...wallsOnFloor(house, floor.id).flatMap((w) => [w.start, w.end]),
+      ...roomsOnFloor(house, floor.id).flatMap((r) => roomOutline(r)),
+      ...outline,
+    ];
+    if (pts.length === 0) return { x: -1, y: -1, width: 12, depth: 10 };
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const x = Math.min(...xs) - 1;
+    const y = Math.min(...ys) - 1;
+    return { x, y, width: Math.max(...xs) + 1 - x, depth: Math.max(...ys) + 1 - y };
+  })();
+
+  const selectedWall = walls.find((w) => w.id === selected);
+
+  const snap = (p: Point, options: { from?: Point; ignore?: readonly string[] } = {}): Snap =>
+    snapOn ? snapPoint(house, floor.id, p, { outline, ...options }) : { point: p, kind: "none" };
+
+  const finishDraft = (d: Draft) => {
+    const { house: next, wallId } = addWall(house, {
+      floorId: floor.id,
+      start: d.start,
+      end: d.current.point,
+    });
+    setDraft(undefined);
+    if (!wallId) return;
+    const wall = next.apartment.walls?.find((w) => w.id === wallId);
+    commit(next, wall ? t("edit.saidAdded", { length: metres(wallLength(wall)) }) : undefined);
+    setSelected(wallId);
+  };
+
+  function moveSelected(by: Point, words: string) {
+    if (!selectedWall) return;
+    const next = moveWall(house, selectedWall.id, by);
+    if (next === house) {
+      setSaid(t("edit.saidCannotMove"));
+      return;
+    }
+    commit(next, t("edit.saidMoved", { distance: metres(Math.hypot(by.x, by.y)), way: words }));
+  }
+
+  const onWallKey = (event: KeyboardEvent) => {
+    const step = event.shiftKey ? STEP / 10 : STEP;
+    const moves: Record<string, [Point, MessageKey]> = {
+      ArrowUp: [{ x: 0, y: -step }, "edit.north"],
+      ArrowDown: [{ x: 0, y: step }, "edit.south"],
+      ArrowLeft: [{ x: -step, y: 0 }, "edit.west"],
+      ArrowRight: [{ x: step, y: 0 }, "edit.east"],
+    };
+    const move = moves[event.key];
+    if (move) {
+      event.preventDefault();
+      moveSelected(move[0], t(move[1]));
+    } else if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      remove();
+    }
+  };
+
+  function remove() {
+    if (!selectedWall) return;
+    const name = wallName(selectedWall);
+    commit(deleteWall(house, selectedWall.id), t("edit.saidDeleted", { wall: name }));
+    setSelected(undefined);
+  }
+
+  function split() {
+    if (!selectedWall) return;
+    const middle = {
+      x: (selectedWall.start.x + selectedWall.end.x) / 2,
+      y: (selectedWall.start.y + selectedWall.end.y) / 2,
+    };
+    const { house: next, wallIds } = splitWall(house, selectedWall.id, middle);
+    if (!wallIds) {
+      setSaid(t("edit.saidTooShort"));
+      return;
+    }
+    commit(next, t("edit.saidSplit"));
+  }
+
+  const toPlan = (event: PointerEvent): Point => {
+    const matrix = svg.current?.getScreenCTM()?.inverse();
+    if (!matrix) return { x: 0, y: 0 };
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix);
+    return { x: p.x, y: p.y };
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    svg.current?.setPointerCapture(event.pointerId);
+    const p = toPlan(event);
+    const target = event.target as Element;
+    if (tool === "wall") {
+      if (draft) setDraft({ ...draft, current: snap(p, { from: draft.start }), pressed: true });
+      else {
+        const start = snap(p);
+        setDraft({ start: start.point, current: start, pressed: true });
+      }
+      return;
+    }
+    const cornerAt = target.getAttribute("data-corner");
+    const wallId = target.getAttribute("data-wall");
+    if (cornerAt) {
+      const [x = 0, y = 0] = cornerAt.split(",").map(Number);
+      setDrag({ kind: "corner", corner: { x, y }, origin: house });
+    } else if (wallId) {
+      setSelected(wallId);
+      setDrag({ kind: "wall", wallId, from: p, origin: house });
+    } else {
+      setSelected(undefined);
+    }
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    const p = toPlan(event);
+    if (draft) {
+      setDraft({ ...draft, current: snap(p, { from: draft.start }) });
+    } else if (drag?.kind === "wall") {
+      setPreview(
+        moveWall(drag.origin, drag.wallId, { x: p.x - drag.from.x, y: p.y - drag.from.y }),
+      );
+    } else if (drag?.kind === "corner") {
+      const touching = wallCorners(drag.origin, floor.id).find(
+        (c) => distance(c.point, drag.corner) < 0.01,
+      )?.wallIds;
+      const to = snap(p, { ignore: touching ?? [] });
+      setPreview(moveCorner(drag.origin, floor.id, drag.corner, to.point));
+    }
+  };
+
+  const onPointerUp = () => {
+    if (draft) {
+      if (distance(draft.start, draft.current.point) >= MIN_WALL) finishDraft(draft);
+      // A short tap: the first corner is set, the next tap ends the wall.
+      else setDraft({ ...draft, pressed: false });
+      return;
+    }
+    if (drag && preview && preview !== drag.origin) commit(preview, t("edit.saidChanged"));
+    setDrag(undefined);
+    setPreview(undefined);
+  };
+
+  const hint = draft
+    ? t("edit.hintDrawing")
+    : tool === "wall"
+      ? t("edit.hintWall")
+      : t("edit.hintSelect");
+  const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
+  const corners = wallCorners(shown, floor.id);
+  const label = (n: number) => Math.max(frame.width, frame.depth) / n;
+
+  return (
+    <>
+      <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
+      <main class="editor">
+        <UpdateNotice t={t} />
+        <h1>{t("edit.title")}</h1>
+        <ViewsNav area="workbench" current="plan-edit" t={t} />
+        <p class={source === "demo" ? "editor__note editor__note--demo" : "editor__note"}>
+          {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
+        </p>
+
+        {floors.length > 1 && (
+          <div class="segmented" role="group" aria-label={t("edit.floor")}>
+            {floors.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={f.id === floor.id}
+                onClick={() => {
+                  setFloorId(f.id);
+                  setSelected(undefined);
+                  setDraft(undefined);
+                }}
+              >
+                {localize(f.name, language)}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div class="toolbar editor__tools">
+          <div class="segmented" role="group" aria-label={t("edit.tool")}>
+            <button
+              type="button"
+              aria-pressed={tool === "wall"}
+              onClick={() => {
+                setTool("wall");
+              }}
+            >
+              {t("edit.toolWall")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={tool === "select"}
+              onClick={() => {
+                setTool("select");
+                setDraft(undefined);
+              }}
+            >
+              {t("edit.toolSelect")}
+            </button>
+          </div>
+          <button
+            type="button"
+            disabled={history.past.length === 0}
+            onClick={() => {
+              setHistory(undo);
+              setSaid(t("edit.saidUndone"));
+            }}
+          >
+            {t("edit.undo")}
+          </button>
+          <button
+            type="button"
+            disabled={history.future.length === 0}
+            onClick={() => {
+              setHistory(redo);
+              setSaid(t("edit.saidRedone"));
+            }}
+          >
+            {t("edit.redo")}
+          </button>
+          <button
+            type="button"
+            class="toggle"
+            aria-pressed={snapOn}
+            onClick={() => {
+              setSnapOn(!snapOn);
+            }}
+          >
+            {t("edit.snap")}
+          </button>
+        </div>
+
+        {walls.length === 0 && (rooms.length > 0 || outline.length > 2) && (
+          <div class="editor__start">
+            <p>{t("edit.empty")}</p>
+            {rooms.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  commit(wallsFromRooms(house, floor.id), t("edit.saidFromRooms"));
+                }}
+              >
+                {t("edit.fromRooms")}
+              </button>
+            )}
+            {outline.length > 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  commit(wallsFromOutline(house, floor.id, outline), t("edit.saidFromOutline"));
+                }}
+              >
+                {t("edit.fromOutline")}
+              </button>
+            )}
+          </div>
+        )}
+
+        <div class="editor__work">
+          <div class="editor__canvas">
+            <p class="editor__hint" id="editor-hint">
+              {hint}
+              {snapWords && ` ${t(snapWords)}`}
+            </p>
+            <svg
+              ref={svg}
+              class={`editor__plan editor__plan--${tool}`}
+              viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.depth}`}
+              role="img"
+              aria-label={t("edit.planLabel", { floor: floorName, count: walls.length })}
+              aria-describedby="editor-hint"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={() => {
+                setDrag(undefined);
+                setPreview(undefined);
+              }}
+            >
+              {outline.length > 2 && (
+                <polygon
+                  class="editor__outline"
+                  points={outline.map((p) => `${p.x},${p.y}`).join(" ")}
+                />
+              )}
+              {rooms.map((room) => (
+                <g key={room.id}>
+                  <polygon
+                    class="editor__room"
+                    points={roomOutline(room)
+                      .map((p) => `${p.x},${p.y}`)
+                      .join(" ")}
+                  />
+                  <text
+                    class="editor__room-name"
+                    x={room.area.x + room.area.width / 2}
+                    y={room.area.y + room.area.depth / 2}
+                    font-size={label(40)}
+                  >
+                    {localize(room.name, language)}
+                  </text>
+                </g>
+              ))}
+              {walls.map((wall) => (
+                <g key={wall.id}>
+                  <line
+                    class={`editor__wall${wall.id === selected ? " editor__wall--selected" : ""}`}
+                    x1={wall.start.x}
+                    y1={wall.start.y}
+                    x2={wall.end.x}
+                    y2={wall.end.y}
+                    stroke-width={Math.max(wall.thickness ?? 0, 0.08)}
+                  />
+                  {/* A wide, invisible line so a finger finds the wall. */}
+                  <line
+                    class="editor__hit"
+                    data-wall={wall.id}
+                    x1={wall.start.x}
+                    y1={wall.start.y}
+                    x2={wall.end.x}
+                    y2={wall.end.y}
+                  />
+                </g>
+              ))}
+              {openingsOnFloor(shown, floor.id).map((o) => (
+                <line
+                  key={o.id}
+                  class={`editor__opening editor__opening--${o.kind}`}
+                  x1={o.start.x}
+                  y1={o.start.y}
+                  x2={o.end.x}
+                  y2={o.end.y}
+                />
+              ))}
+              {tool === "select" &&
+                corners.map((c) => (
+                  <line
+                    key={`${c.point.x},${c.point.y}`}
+                    class={`editor__corner${
+                      selectedWall && c.wallIds.includes(selectedWall.id)
+                        ? " editor__corner--selected"
+                        : ""
+                    }`}
+                    data-corner={`${c.point.x},${c.point.y}`}
+                    x1={c.point.x}
+                    y1={c.point.y}
+                    x2={c.point.x}
+                    y2={c.point.y}
+                  />
+                ))}
+              {draft && (
+                <>
+                  <line
+                    class="editor__draft"
+                    x1={draft.start.x}
+                    y1={draft.start.y}
+                    x2={draft.current.point.x}
+                    y2={draft.current.point.y}
+                  />
+                  <text
+                    class="editor__measure"
+                    x={(draft.start.x + draft.current.point.x) / 2}
+                    y={(draft.start.y + draft.current.point.y) / 2}
+                    font-size={label(30)}
+                  >
+                    {metres(distance(draft.start, draft.current.point))}
+                  </text>
+                  {draft.current.kind !== "none" && (
+                    <circle
+                      class="editor__snap"
+                      cx={draft.current.point.x}
+                      cy={draft.current.point.y}
+                      r={label(60)}
+                    />
+                  )}
+                </>
+              )}
+            </svg>
+          </div>
+
+          <aside class="editor__side" aria-label={t("edit.side")}>
+            <h2>{t("edit.walls", { count: walls.length })}</h2>
+            {walls.length > 0 && <p class="editor__keys">{t("edit.keys")}</p>}
+            <ul class="editor__list">
+              {walls.map((wall) => (
+                <li key={wall.id}>
+                  <button
+                    type="button"
+                    aria-pressed={wall.id === selected}
+                    onClick={() => {
+                      setSelected(wall.id === selected ? undefined : wall.id);
+                    }}
+                    onKeyDown={(event) => {
+                      if (wall.id === selected) onWallKey(event);
+                    }}
+                  >
+                    {wallName(wall)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {selectedWall && (
+              <WallPanel
+                key={`${selectedWall.id}-${wallLength(selectedWall)}`}
+                wall={selectedWall}
+                name={wallName(selectedWall)}
+                t={t}
+                number={number}
+                onLength={(length, keep) => {
+                  const next = setWallLength(house, selectedWall.id, length, keep);
+                  if (next === house) setSaid(t("edit.saidCannotLength"));
+                  else commit(next, t("edit.saidLength", { length: metres(length) }));
+                }}
+                onMove={(by, words) => {
+                  moveSelected(by, words);
+                }}
+                onSplit={split}
+                onDelete={remove}
+              />
+            )}
+          </aside>
+        </div>
+        <p role="status" class="visually-hidden">
+          {said}
+        </p>
+      </main>
+    </>
+  );
+}
+
+function WallPanel({
+  wall,
+  name,
+  t,
+  number,
+  onLength,
+  onMove,
+  onSplit,
+  onDelete,
+}: {
+  wall: Wall;
+  name: string;
+  t: Translate;
+  number: (n: number) => string;
+  onLength: (length: number, keep: "start" | "end") => void;
+  onMove: (by: Point, words: string) => void;
+  onSplit: () => void;
+  onDelete: () => void;
+}) {
+  const [length, setLength] = useState(number(wallLength(wall)));
+  const [keep, setKeep] = useState<"start" | "end">("start");
+  const [startName, endName] = endNames(wall);
+  const parsed = Number(length.replace(",", ".").trim());
+  const valid = Number.isFinite(parsed) && parsed >= MIN_WALL;
+
+  return (
+    <section class="editor__panel" aria-label={name}>
+      <h3>{name}</h3>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (valid) onLength(parsed, keep);
+        }}
+      >
+        <label>
+          {t("edit.length")}
+          <input
+            inputMode="decimal"
+            value={length}
+            aria-invalid={!valid}
+            onInput={(event) => {
+              setLength(event.currentTarget.value);
+            }}
+          />
+        </label>
+        <fieldset>
+          <legend>{t("edit.keep")}</legend>
+          {(startName === "edit.east" || startName === "edit.south"
+            ? (["end", "start"] as const)
+            : (["start", "end"] as const)
+          ).map((end) => (
+            <label key={end}>
+              <input
+                type="radio"
+                name="keep"
+                checked={keep === end}
+                onChange={() => {
+                  setKeep(end);
+                }}
+              />
+              {t("edit.keepEnd", { end: t(end === "start" ? startName : endName) })}
+            </label>
+          ))}
+        </fieldset>
+        <button type="submit" disabled={!valid}>
+          {t("edit.setLength")}
+        </button>
+      </form>
+      <div class="editor__move" role="group" aria-label={t("edit.move")}>
+        {(
+          [
+            [{ x: 0, y: -STEP }, "edit.north"],
+            [{ x: -STEP, y: 0 }, "edit.west"],
+            [{ x: STEP, y: 0 }, "edit.east"],
+            [{ x: 0, y: STEP }, "edit.south"],
+          ] as const
+        ).map(([by, key]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              onMove(by, t(key));
+            }}
+          >
+            {t("edit.moveTo", { way: t(key) })}
+          </button>
+        ))}
+      </div>
+      <div class="toolbar">
+        <button type="button" onClick={onSplit}>
+          {t("edit.split")}
+        </button>
+        <button type="button" class="editor__delete" onClick={onDelete}>
+          {t("edit.delete")}
+        </button>
+      </div>
+    </section>
+  );
+}

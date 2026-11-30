@@ -1,0 +1,31 @@
+# Edit the floor plan
+
+Room scans are rarely perfect: a wall a little off, a corner that does not meet, a room that does not sit cleanly in the house. In the Workbench, **Edit the floor plan** lets you fix that, or draw a floor plan without any scan. It works by finger on the tablet and by keyboard.
+
+## Start
+
+- With your own home from **Set up the home**, the editor shows its walls. Every change is saved in this browser right away.
+- Without your own home, it shows the demo house. You can try everything; nothing is saved.
+- A floor without walls offers **Walls around the rooms** (from drawn or scanned rooms) and **Walls along the house outline** (from public map data).
+
+## Draw walls
+
+Choose **Draw walls**. Drag from one corner to the other, or tap the start and then the end. The wall snaps to corners first, then to the corners of the house, then onto walls and the outline, and lines up straight with its start. A circle shows where it snaps, and the text above the plan says to what. **Snap to corners and walls** switches this off.
+
+An end that lands in the middle of a wall splits that wall, so both are connected.
+
+## Change walls
+
+Choose **Select and move**:
+
+- Drag a wall to move it. The walls connected to it stretch along.
+- Drag a dot to move a corner. All walls meeting there follow.
+- In the panel: type an exact **length** (a comma works too) and choose which end stays; move the wall by 10 cm in a compass direction; **Split in the middle**; **Delete wall**. Doors and windows stay in their wall.
+
+**Undo** and **Redo** take back every step (also Ctrl+Z and Ctrl+Y).
+
+## Keyboard and screen reader
+
+Every wall is in the list next to the plan, with its length and direction. Choose one, then the arrow keys move it by 10 cm (with Shift 1 cm) and Delete removes it. Each change is announced in words.
+
+Coming next: doors and windows in walls (#141), rooms from closed walls (#142) and drawing walls by keyboard (#144).

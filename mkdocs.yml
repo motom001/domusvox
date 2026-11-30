@@ -53,6 +53,7 @@ plugins:
             Guides: Anleitungen
             Install on a NAS with Docker: Auf einem NAS mit Docker installieren
             Set up the hallway tablet: Flur-Tablet einrichten
+            Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
             Glossary: Glossar
             Concept: Konzept
@@ -73,6 +74,7 @@ nav:
   - Guides:
       - Install on a NAS with Docker: guides/install-nas.md
       - Set up the hallway tablet: guides/hallway-tablet.md
+      - Edit the floor plan: guides/floor-plan-editor.md
       - Test with a screen reader: guides/accessibility-testing.md
       - Glossary: guides/glossary.md
   - Concept:

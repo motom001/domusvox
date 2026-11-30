@@ -1,4 +1,4 @@
-import type { House, Opening, Point, Wall } from "./model.ts";
+import { roomOutline, type House, type Opening, type Point, type Wall } from "./model.ts";
 
 /**
  * Editing walls on a floor plan (#139, #140). Every function takes a house and
@@ -374,4 +374,79 @@ export function redo<T>(history: History<T>): History<T> {
   const [next, ...rest] = history.future;
   if (next === undefined) return history;
   return { past: [...history.past, history.present], present: next, future: rest };
+}
+
+/**
+ * Walls along the room outlines on a floor, for a plan that has rooms but no
+ * walls yet (drawn rooms, the demo house). An edge two rooms share becomes one
+ * wall that bounds both; edges are cut where another room's corner lies on them.
+ */
+export function wallsFromRooms(house: House, floorId: string): House {
+  const rooms = house.apartment.rooms.filter((r) => r.floorId === floorId);
+  const corners = rooms.flatMap((r) => roomOutline(r));
+  const pieces: { start: Point; end: Point; roomIds: string[] }[] = [];
+  for (const room of rooms) {
+    const outline = roomOutline(room);
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length] ?? a;
+      const length = distance(a, b);
+      if (length < MIN_WALL) return;
+      const cuts = corners
+        .map((c) => ({ c, hit: nearestOnSegment(c, a, b) }))
+        .filter(
+          ({ c, hit }) =>
+            distance(hit.point, c) <= SAME_POINT &&
+            hit.t * length > SAME_POINT &&
+            (1 - hit.t) * length > SAME_POINT,
+        )
+        .map(({ hit }) => hit.t)
+        .sort((x, y) => x - y);
+      const stops = [0, ...cuts, 1];
+      for (let k = 0; k + 1 < stops.length; k++) {
+        const t0 = stops[k] ?? 0;
+        const t1 = stops[k + 1] ?? 1;
+        if ((t1 - t0) * length < SAME_POINT) continue;
+        const start = roundPoint({ x: a.x + (b.x - a.x) * t0, y: a.y + (b.y - a.y) * t0 });
+        const end = roundPoint({ x: a.x + (b.x - a.x) * t1, y: a.y + (b.y - a.y) * t1 });
+        const same = pieces.find(
+          (p) =>
+            (samePoint(p.start, start) && samePoint(p.end, end)) ||
+            (samePoint(p.start, end) && samePoint(p.end, start)),
+        );
+        if (same) {
+          if (!same.roomIds.includes(room.id)) same.roomIds.push(room.id);
+        } else pieces.push({ start, end, roomIds: [room.id] });
+      }
+    });
+  }
+  let next = house;
+  const walls = [...(house.apartment.walls ?? [])];
+  for (const piece of pieces) {
+    const id = newId(withWalls(next, walls), "wall");
+    walls.push({
+      id,
+      floorId,
+      roomIds: piece.roomIds,
+      start: piece.start,
+      end: piece.end,
+      thickness: NEW_WALL_THICKNESS,
+    });
+    next = withWalls(house, walls);
+  }
+  return next;
+}
+
+/** Walls along the house outline, e.g. to start a plan from scratch. */
+export function wallsFromOutline(
+  house: House,
+  floorId: string,
+  outline: readonly Point[],
+  thickness = 0.3,
+): House {
+  let next = house;
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length] ?? a;
+    next = addWall(next, { floorId, start: a, end: b, thickness }).house;
+  });
+  return next;
 }
