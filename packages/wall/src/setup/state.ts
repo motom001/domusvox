@@ -30,6 +30,8 @@ export interface SetupState {
   readonly example: boolean;
   /** The person's own answers instead of an address (#78); nothing is looked up then. */
   readonly scratch?: ScratchHouse | undefined;
+  /** The person's own answers while the address is looked up later, to compare (#78). */
+  readonly compareWith?: (ScratchHouse & { readonly levels: number }) | undefined;
   /** Buildings around the address (step 2); dropped once the house is confirmed. */
   readonly buildings?: readonly RankedBuilding[];
   /** Roads around the address, to find the street side; dropped with the buildings. */

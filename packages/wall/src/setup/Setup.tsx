@@ -236,6 +236,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         step: "house",
         example,
         scratch: undefined,
+        // Described by hand before: keep the answers to compare with the map (#78).
+        compareWith: current.scratch
+          ? { ...current.scratch, levels: current.levels ?? 1 }
+          : current.compareWith,
         buildings: lookup.buildings,
         place,
         used: lookup.used,
@@ -442,6 +446,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             matches={matches}
             onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
             onChoose={(match) => void findBuildings(match, state.example)}
+            described={state.scratch !== undefined}
             onScratch={() => {
               setMatches([]);
               update({
@@ -710,6 +715,7 @@ function AddressStep({
   onSearch,
   onChoose,
   onScratch,
+  described = false,
   sends,
   advanced,
 }: {
@@ -725,6 +731,8 @@ function AddressStep({
   onSearch: (example: boolean) => void;
   onChoose: (match: AddressMatch) => void;
   onScratch: () => void;
+  /** The house was described by hand; a search now compares the map with it (#78). */
+  described?: boolean;
   sends: readonly string[];
   /** The "Advanced" section with the data sources (#91). */
   advanced: ComponentChildren;
@@ -733,6 +741,7 @@ function AddressStep({
   return (
     <>
       <p>{t("setup.addressIntro")}</p>
+      {described && <p class="setup__hint">{t("setup.compareIntro")}</p>}
       <form
         class="setup__form"
         onSubmit={(event) => {
@@ -939,6 +948,15 @@ function HouseStep({
           }}
         />
       </div>
+      {state.compareWith && site && (
+        <Comparison
+          t={t}
+          language={language}
+          own={state.compareWith}
+          site={site}
+          onChange={onChange}
+        />
+      )}
       {parcel && (
         <p class="setup__hint">
           {t(
@@ -1035,6 +1053,99 @@ function HouseStep({
         {t("setup.confirmHouse")}
       </button>
     </>
+  );
+}
+
+/**
+ * The person's own answers next to what the map says (#78), after they
+ * described the house by hand and looked up the address later. They decide
+ * which to keep; nothing changes until they do.
+ */
+function Comparison({
+  t,
+  language,
+  own,
+  site,
+  onChange,
+}: {
+  t: Translate;
+  language: Language;
+  own: NonNullable<SetupState["compareWith"]>;
+  site: Site;
+  onChange: (change: Partial<SetupState>) => void;
+}) {
+  const metres = (n: number) => n.toLocaleString(language, { maximumFractionDigits: 1 });
+  const rect = boundingRect(site.outline);
+  const size = (a: number, b: number) =>
+    t("setup.compareSizeValue", { a: metres(a), b: metres(b), area: Math.round(a * b) });
+  const rows = [
+    {
+      what: t("setup.compareSize"),
+      own: size(own.front, own.depth),
+      map: size(rect.width, rect.depth),
+    },
+    {
+      what: t("setup.compareLevels"),
+      own: String(own.levels),
+      map: site.levels !== undefined ? String(site.levels) : t("setup.compareUnknown"),
+    },
+  ];
+  return (
+    <section class="setup__facts" aria-labelledby="setup-compare">
+      <h3 id="setup-compare">{t("setup.compareHeading")}</h3>
+      <table class="setup__table">
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">{t("setup.compareOwn")}</th>
+            <th scope="col">{t("setup.compareMap")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.what}>
+              <th scope="row">{row.what}</th>
+              <td>{row.own}</td>
+              <td>{row.map}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="setup__hint">{t("setup.compareHint")}</p>
+      <p class="setup__actions">
+        <button
+          type="button"
+          class="toggle"
+          onClick={() => {
+            // The outline from the map; the floors as the person knows them.
+            onChange({ compareWith: undefined, levels: own.levels });
+          }}
+        >
+          {t("setup.compareTakeMap")}
+        </button>{" "}
+        <button
+          type="button"
+          class="toggle"
+          onClick={() => {
+            const { levels, ...scratch } = own;
+            onChange({
+              scratch,
+              levels,
+              compareWith: undefined,
+              buildings: [],
+              roads: [],
+              used: [],
+              failed: [],
+              chosenId: undefined,
+              plot: undefined,
+              parcel: undefined,
+            });
+          }}
+        >
+          {t("setup.compareKeepOwn")}
+        </button>
+      </p>
+    </section>
   );
 }
 
