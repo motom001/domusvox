@@ -99,6 +99,18 @@ describe("Saxony source", () => {
     expect(around).toHaveLength(2);
     const far = { lat: townHall.lat + 0.01, lon: townHall.lon };
     expect(await createSachsenSource({ gapMs: 0 }).parcels?.(far, { fetch })).toEqual([]);
+    // A crowded box without the parcel under the house: the small box finds it.
+    const cut = gml.lastIndexOf("<wfs:member>", gml.indexOf("TEST3"));
+    const only = gml.slice(0, cut) + gml.slice(gml.indexOf("</wfs:member>", cut) + 13);
+    const asked: string[] = [];
+    const { fetch: crowded } = fakeFetch((url) => {
+      asked.push(url);
+      return { body: asked.length === 1 ? only : gml };
+    });
+    const found = await createSachsenSource({ gapMs: 0 }).parcels?.(townHall, { fetch: crowded });
+    expect(found?.[0]).toEqual(parcel);
+    expect(found).toHaveLength(2);
+    expect(asked).toHaveLength(2);
   });
 
   it("refines OpenStreetMap in Saxony and is not asked elsewhere", async () => {
