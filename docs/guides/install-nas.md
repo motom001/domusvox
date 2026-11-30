@@ -1,6 +1,6 @@
 # Install on a NAS with Docker
 
-DomusVox runs on any device in your home network that is always on and can run Docker containers: a NAS (Synology, QNAP, Unraid, TrueNAS), a mini PC or a Raspberry Pi. The image is built for both common processor types (amd64 and arm64), so Docker picks the right one by itself. A Homey Pro does not run DomusVox; DomusVox runs next to it and talks to it over the home network.
+DomusVox runs on any device in your home network that is always on and can run Docker containers: a NAS (Synology, QNAP, UGREEN, Unraid, TrueNAS), a mini PC or a Raspberry Pi. The image is built for both common processor types (amd64 and arm64), so Docker picks the right one by itself. A Homey Pro does not run DomusVox; DomusVox runs next to it and talks to it over the home network.
 
 !!! note "What runs today"
     Today the container shows the demo house. Once DomusVox connects to your smart home (milestone "My home"), the same container shows your own house, and its data lives in the folder you set up below.
@@ -17,7 +17,7 @@ DomusVox runs on any device in your home network that is always on and can run D
 
 4. Open `http://<address-of-the-NAS>:8080` in the browser of the hallway tablet, then [install it as an app](hallway-tablet.md).
 
-On a Synology NAS, the same file works in **Container Manager → Project → Create**: choose the folder and paste the file. On QNAP it works in **Container Station → Applications → Create**.
+On a Synology NAS, the same file works in **Container Manager → Project → Create**: choose the folder and paste the file. On QNAP it works in **Container Station → Applications → Create**, on UGREEN (UGOS Pro, e.g. DXP4800 Plus) in the **Docker** app under **Project → Create**. Menu names can differ slightly between system versions.
 
 ## What the file sets up
 
