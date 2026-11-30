@@ -4,6 +4,9 @@ import { describeFacades } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import {
   buildHouseScene,
+  cutOpenings,
+  sunnyRooms,
+  windowBearing,
   KNEE_WALL,
   partOf,
   STOREY_HEIGHT,
@@ -27,8 +30,13 @@ describe("3D preview scene (F23)", () => {
   it("gives every room a floor, a label with its area and four walls", () => {
     expect(scene.labels).toHaveLength(house.apartment.rooms.length);
     expect(scene.labels.find((l) => l.roomId === "living-room")?.area).toBe(30);
-    const livingWalls = scene.walls.filter((w) => w.id.startsWith("living-room:"));
-    expect(livingWalls).toHaveLength(4);
+    // Four walls, cut into pieces around the window and the terrace door.
+    const livingWalls = new Set(
+      scene.walls
+        .filter((w) => w.id.startsWith("living-room:wall-"))
+        .map((w) => w.id.split(":").slice(0, 2).join(":")),
+    );
+    expect(livingWalls.size).toBe(4);
     expect(scene.areas.find((a) => a.roomId === "bedroom")?.top).toBeCloseTo(STOREY_HEIGHT + 0.02);
   });
 
@@ -132,9 +140,12 @@ describe("3D preview scene (F23)", () => {
     };
     const withScan = buildHouseScene(scanned, new Map());
     const ground = withScan.walls.filter((w) => w.floorId === "ground-floor");
-    expect(ground.map((w) => w.id)).toEqual(["w1", "o1"]);
+    // The wall is cut around the window: beside, below, above, beside.
+    expect(ground.map((w) => w.id)).toEqual(["w1:0", "w1:1", "w1:2", "w1:3", "o1"]);
     expect(ground[0]?.thickness).toBeCloseTo(0.2);
-    expect(ground[1]).toMatchObject({ kind: "window", bottom: 0.9, height: 1.3 });
+    expect(ground[1]).toMatchObject({ bottom: 0, height: 0.9 });
+    expect(ground[2]?.bottom).toBeCloseTo(2.2);
+    expect(ground[4]).toMatchObject({ kind: "window", bottom: 0.9, height: 1.3 });
   });
 });
 
@@ -244,5 +255,50 @@ describe("basement and ground (#107)", () => {
     const unknown = buildHouseScene(house(), new Map());
     expect(unknown.areas.find((a) => a.id === "basement-1:slab")?.faint).toBe(true);
     expect(unknown.ground?.hole).toHaveLength(4);
+  });
+});
+
+describe("sun and openings (#113)", () => {
+  const house = createDemoHouse();
+
+  it("finds the rooms the sun shines into, unless the shutter is down (#113)", () => {
+    const states = initialDemoStates(house);
+    const living = house.apartment.rooms.find((r) => r.id === "living-room")!;
+    const window = house.apartment.openings!.find((o) => o.id === "living-room-window-opening")!;
+    expect(windowBearing(window, living)).toBeCloseTo(0); // looks north
+    // Evening sun from the west: the terrace door is a door, the window looks north.
+    const south = sunnyRooms(house, states, { azimuth: 180, altitude: 30 });
+    expect(south).toEqual(expect.arrayContaining(["guest-wc", "laundry", "study"]));
+    expect(south).not.toContain("living-room");
+    // The bedroom shutter is down in the demo, so morning sun from the north-east stays out.
+    const north = sunnyRooms(house, states, { azimuth: 20, altitude: 10 });
+    expect(north).toContain("kitchen");
+    expect(north).not.toContain("bedroom");
+    expect(sunnyRooms(house, states, { azimuth: 180, altitude: -5 })).toEqual([]);
+  });
+
+  it("leaves walls without openings whole", () => {
+    const wall = {
+      id: "w",
+      floorId: "f",
+      kind: "wall" as const,
+      start: { x: 0, y: 0 },
+      end: { x: 4, y: 0 },
+      bottom: 0,
+      height: 2.5,
+      thickness: 0.1,
+    };
+    const door = {
+      ...wall,
+      id: "d",
+      kind: "door" as const,
+      start: { x: 1, y: 0 },
+      end: { x: 2, y: 0 },
+      height: 2,
+    };
+    expect(cutOpenings([wall])).toEqual([wall]);
+    const cut = cutOpenings([wall, door]);
+    // Beside, (nothing below a door,) above, beside, and the door itself.
+    expect(cut.map((w) => w.id)).toEqual(["w:0", "w:1", "w:2", "d"]);
   });
 });

@@ -433,5 +433,13 @@
   "house3d.look.comic": "Comic",
   "house3d.look.blueprint": "Blaupause",
   "house3d.look.pastel": "Pastell",
-  "house3d.look.contrast": "Hoher Kontrast"
+  "house3d.look.contrast": "Hoher Kontrast",
+  "house3d.sun": "Sonne",
+  "house3d.time": "Uhrzeit: {time}",
+  "house3d.now": "Jetzt",
+  "house3d.sunAt": "Sonne aus {direction}, {height}° über dem Horizont.",
+  "house3d.sunDown": "Um {time} steht die Sonne unter dem Horizont.",
+  "house3d.sunnyRooms": "Sonne scheint in: {rooms}.",
+  "house3d.noSunnyRooms": "Gerade zeigt kein Fenster zur Sonne.",
+  "house3d.demoPlace": "Das Musterhaus steht an einem erfundenen Ort in der Mitte Deutschlands."
 }

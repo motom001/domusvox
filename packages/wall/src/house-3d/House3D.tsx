@@ -1,9 +1,18 @@
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { pickLanguage } from "../settings.ts";
-import { localize, roomsOnFloor, type DeviceStates, type House } from "@domusvox/core";
+import {
+  compassOf,
+  localize,
+  roomsOnFloor,
+  sunDirection,
+  sunPosition,
+  type DeviceStates,
+  type GeoPoint,
+  type House,
+} from "@domusvox/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { createTranslator, languageName, type Language } from "../i18n/index.ts";
-import { buildHouseScene, type HouseScene } from "./scene.ts";
+import { createTranslator, formatList, languageName, type Language } from "../i18n/index.ts";
+import { buildHouseScene, sunnyRooms, type HouseScene } from "./scene.ts";
 import { LOOKS, lookOf, saveLook, type LookId } from "./looks.ts";
 import {
   clampView,
@@ -20,6 +29,27 @@ export interface HouseChoice {
   readonly states: () => DeviceStates;
   readonly subscribe: (listener: (states: DeviceStates) => void) => () => void;
 }
+
+/**
+ * A made-up place for the demo house in the middle of Germany (no real home),
+ * so the sun works before anyone set up their own house.
+ */
+const DEMO_PLACE: GeoPoint = { lat: 51, lon: 10 };
+
+/** Today at this many minutes after local midnight. */
+function todayAt(minutes: number): Date {
+  const date = new Date();
+  date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+  return date;
+}
+
+const clock = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+const nowMinutes = () => {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+};
 
 const STEP = { azimuth: 15, elevation: 10, zoom: 1.2 } as const;
 
@@ -50,6 +80,8 @@ export function House3D({
   const [states, setStates] = useState<DeviceStates>(() => choice?.states() ?? new Map());
   const [level, setLevel] = useState<number | null>(null);
   const [roofShown, setRoofShown] = useState(true);
+  const [sunShown, setSunShown] = useState(false);
+  const [minutes, setMinutes] = useState(nowMinutes);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [labels, setLabels] = useState<readonly (ScreenPoint & { id: string; name: string })[]>([]);
   const [supported] = useState(webglAvailable);
@@ -130,6 +162,14 @@ export function House3D({
   useEffect(() => {
     rendererRef.current?.setLevel(level);
   }, [level]);
+
+  const place = house?.building.site?.location ?? DEMO_PLACE;
+  const sun = useMemo(() => sunPosition(place, todayAt(minutes)), [place, minutes]);
+  useEffect(() => {
+    const strength =
+      sun.altitude > 0 ? Math.min(1, 0.25 + Math.sin((sun.altitude * Math.PI) / 180) * 1.2) : 0;
+    rendererRef.current?.setSun(sunShown ? { direction: sunDirection(sun), strength } : null);
+  }, [sunShown, sun, scene]);
 
   useEffect(() => {
     rendererRef.current?.setRoof(roofShown);
@@ -215,6 +255,21 @@ export function House3D({
 
   if (!choice || !house || !scene) return null;
   const floorsBottomUp = [...house.building.floors].sort((a, b) => a.level - b.level);
+  const sunny = sunnyRooms(house, states, sun).map((id) => {
+    const room = house.apartment.rooms.find((r) => r.id === id);
+    return room ? localize(room.name, language) : id;
+  });
+  const sunText =
+    sun.altitude <= 0
+      ? t("house3d.sunDown", { time: clock(minutes) })
+      : `${t("house3d.sunAt", {
+          direction: t(`compass.${compassOf(sun.azimuth)}`),
+          height: Math.round(sun.altitude),
+        })} ${
+          sunny.length > 0
+            ? t("house3d.sunnyRooms", { rooms: formatList(language, sunny) })
+            : t("house3d.noSunnyRooms")
+        }${house.building.site?.location ? "" : ` ${t("house3d.demoPlace")}`}`;
   const roomCount = house.apartment.rooms.length;
 
   return (
@@ -306,7 +361,45 @@ export function House3D({
             {t("house3d.roof")}
           </button>
         )}
+        <button
+          type="button"
+          class="toggle"
+          aria-pressed={sunShown}
+          onClick={() => {
+            setSunShown(!sunShown);
+          }}
+        >
+          {t("house3d.sun")}
+        </button>
       </div>
+
+      {sunShown && (
+        <div class="house3d__sun">
+          <label class="house3d__time">
+            <span>{t("house3d.time", { time: clock(minutes) })}</span>
+            <input
+              type="range"
+              min={0}
+              max={1439}
+              step={15}
+              value={minutes}
+              aria-valuetext={clock(minutes)}
+              onInput={(event) => {
+                setMinutes(Number(event.currentTarget.value));
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setMinutes(nowMinutes());
+            }}
+          >
+            {t("house3d.now")}
+          </button>
+          <p class="house3d__sunText">{sunText}</p>
+        </div>
+      )}
 
       {supported ? (
         <>
@@ -453,6 +546,7 @@ export function House3D({
             </section>
           );
         })}
+        {sunShown && <p>{sunText}</p>}
         <p>{t("house3d.limits")}</p>
       </section>
 

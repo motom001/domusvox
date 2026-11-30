@@ -107,7 +107,8 @@ describe("rescanRoom", () => {
     const { house, changes } = rescanRoom(createDemoHouse(), "kitchen", scan);
     expect(house.apartment.rooms.find((r) => r.id === "kitchen")!.outline).toHaveLength(6);
     expect(changes.areaBefore).toBe(20);
-    expect(changes.windows).toBe(2);
+    // The demo kitchen has one window; the scan has two.
+    expect(changes.windows).toBe(1);
   });
 });
 
