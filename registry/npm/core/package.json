@@ -1,0 +1,20 @@
+{
+  "name": "@domusvox/core",
+  "version": "0.0.1",
+  "description": "DomusVox: open-source digital twin of the home. Homes speak human. Placeholder, no functionality yet.",
+  "keywords": ["domusvox", "digital-twin", "smart-home", "home-assistant", "homey"],
+  "homepage": "https://github.com/motom001/domusvox#readme",
+  "bugs": "https://github.com/motom001/domusvox/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "registry/npm/core"
+  },
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "main": "index.js",
+  "files": ["index.js", "README.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public"
+  }
+}

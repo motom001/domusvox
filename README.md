@@ -9,6 +9,7 @@ DomusVox is an open-source digital twin of the home, shown on a tablet in the ha
 - **Concept:** [docs/concept](docs/concept/01-overview.md) (English, German as `*.de.md`)
 - **Website:** built with MkDocs Material from `docs/` and published via GitHub Actions
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Packages:** name placeholders for npm and PyPI in [registry/](registry/README.md)
 - **Security:** [SECURITY.md](SECURITY.md)
 - **Licence:** [Apache-2.0](LICENSE)
 

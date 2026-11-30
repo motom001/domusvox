@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "domusvox"
+version = "0.0.1"
+description = "DomusVox: open-source digital twin of the home. Homes speak human. Placeholder, no functionality yet."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "DomusVox contributors" }]
+keywords = ["domusvox", "digital twin", "smart home", "home assistant", "homey"]
+classifiers = [
+  "Development Status :: 1 - Planning",
+  "Programming Language :: Python :: 3",
+  "Topic :: Home Automation",
+]
+
+[project.urls]
+Homepage = "https://github.com/motom001/domusvox"
+Source = "https://github.com/motom001/domusvox"
+Issues = "https://github.com/motom001/domusvox/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/domusvox"]
