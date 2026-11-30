@@ -75,11 +75,12 @@ test.describe("Hallway View in English", () => {
     await expectNoA11yViolations(page);
   });
 
-  test("large text and high contrast sit in the header on every page (R3)", async ({ page }) => {
+  test("large text and high contrast are one tap away on the wall (R3)", async ({ page }) => {
     await page.goto(STILL);
-    await openDisplay(page);
-    await page.getByRole("button", { name: "Larger text" }).click();
-    await page.getByRole("button", { name: "High contrast" }).click();
+    // Right in the header bar of the Hallway View, and also in the Display menu.
+    const bar = page.getByRole("banner");
+    await bar.getByRole("button", { name: "Larger text" }).first().click();
+    await bar.getByRole("button", { name: "High contrast" }).first().click();
     await expect(page.locator("html")).toHaveClass(/large-text/);
     await expect(page.locator("html")).toHaveClass(/high-contrast/);
     await expectNoA11yViolations(page);
@@ -218,7 +219,7 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(STILL);
     await openDisplay(page);
-    await page.getByRole("button", { name: "Larger text" }).click();
+    await page.locator("details.menu").getByRole("button", { name: "Larger text" }).click();
     // Measure only after the larger text is applied.
     await expect(page.locator("html")).toHaveClass(/large-text/);
     const overflow = await page.evaluate(

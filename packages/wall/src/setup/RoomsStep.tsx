@@ -10,10 +10,11 @@ import {
   type Point,
   type Rect,
 } from "@domusvox/core";
-import type { Fit, RoomPlanImport, ScanRoom, Side } from "@domusvox/roomplan";
+import type { Fit, NewOpening, RoomPlanImport, ScanRoom, Side } from "@domusvox/roomplan";
 import { Fragment } from "preact";
 import { useState } from "preact/hooks";
 import { Icon } from "../components/Icon.tsx";
+import { AddOpening } from "./AddOpening.tsx";
 import { DrawRooms } from "./DrawRooms.tsx";
 import { formatList, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 
@@ -94,6 +95,9 @@ function withoutRoom(house: House, roomId: string): House {
       rooms: house.apartment.rooms.filter((r) => r.id !== roomId),
       walls: others(house.apartment.walls),
       openings: others(house.apartment.openings),
+      ...(house.apartment.furniture && {
+        furniture: house.apartment.furniture.filter((f) => f.roomId !== roomId),
+      }),
     },
     household: {
       ...house.household,
@@ -307,6 +311,32 @@ export function RoomsStep({
       setReport(undefined);
       apply(fitted, t("setup.rooms.reportTurned"), "report");
     }
+  }
+
+  /** Adds a window, door or opening to a room, by side and width. */
+  async function addOpeningTo(roomId: string, label: string, input: NewOpening) {
+    const { addOpening } = await import("@domusvox/roomplan");
+    const result = addOpening(house, roomId, input);
+    if ("problem" in result) {
+      setNote(undefined);
+      setProblem({
+        key:
+          result.problem === "too-wide"
+            ? "setup.rooms.openingTooWide"
+            : "setup.rooms.openingNoSide",
+        at: { roomId },
+      });
+      return;
+    }
+    setProblem(undefined);
+    const added: Record<NewOpening["kind"], MessageKey> = {
+      window: "setup.rooms.windowAdded",
+      door: "setup.rooms.doorAdded",
+      opening: "setup.rooms.openingAdded",
+    };
+    apply(result.house, t(added[input.kind], { room: label }), { roomId });
+    // The row stays open for the next window or door.
+    setEditing({ id: roomId, name: label });
   }
 
   async function moveFloor(offset: Point) {
@@ -829,6 +859,13 @@ export function RoomsStep({
                               />
                             </label>
                           )}
+                          <AddOpening
+                            t={t}
+                            room={label}
+                            onAdd={(input) => {
+                              void addOpeningTo(room.id, label, input);
+                            }}
+                          />
                           {status({ roomId: room.id })}
                           <p class="setup__actions">
                             <button

@@ -109,7 +109,7 @@ export function App({ homes, initialSettings, initialView }: AppProps) {
     <>
       {/* On the wall: reloads by itself for a new version once nobody is using it. */}
       <UpdateNotice t={t} autoReload />
-      <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} />
+      <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} quickDisplay />
 
       <main class="main">
         <div class="main__title">

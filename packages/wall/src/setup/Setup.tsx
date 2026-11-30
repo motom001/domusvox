@@ -3,9 +3,8 @@ import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   SiteSourceError,
   boundingRect,
-  buildingsOnParcel,
   candidateToSite,
-  findParcel,
+  findParcels,
   facades,
   floorName,
   houseFromSetup,
@@ -37,6 +36,15 @@ import { ChoiceList } from "../components/ChoiceList.tsx";
 import { floorKindsOf, gablesOf, RoofFloors, roofOf } from "./RoofFloors.tsx";
 import { AdvancedSources } from "./AdvancedSources.tsx";
 import { BuildingMap } from "./BuildingMap.tsx";
+import {
+  ParcelChoices,
+  chosenParcels,
+  offeredParcels,
+  orderParcels,
+  othersOnParcels,
+  parcelLetter,
+  plotForParcels,
+} from "./Parcels.tsx";
 import {
   DEFAULT_SOURCES,
   buildSources,
@@ -173,32 +181,32 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const fetchFor = (example: boolean): FetchLike | undefined =>
     example ? exampleFetch : undefined;
 
-  // The parcel of the chosen building (#77), once the buildings are in: drawn
-  // on the map, and the buildings on it are suggested as part of the plot.
+  // The parcels around the chosen building (#77), once the buildings are in:
+  // drawn on the map, and the buildings on the own parcel are suggested as
+  // part of the plot. Bordering parcels can be added.
   const askedParcel = useRef<string | undefined>(undefined);
   useEffect(() => {
     const building = state.buildings?.find((b) => b.candidate.id === state.chosenId);
     if (state.step !== "house" || busy || !building || !state.place) return;
     const id = building.candidate.id;
-    if (state.parcel?.buildingId === id || askedParcel.current === id) return;
+    if (state.parcels?.buildingId === id || askedParcel.current === id) return;
     askedParcel.current = id;
     const fetch = fetchFor(state.example);
-    void findParcel(building.candidate, state.place, active, {
+    void findParcels(building.candidate, state.place, active, {
       language,
       ...(fetch ? { fetch } : {}),
-    }).then((outline) => {
-      if (!outline) return;
+    }).then((found) => {
+      const all = orderParcels(found);
+      const own = all[0];
+      if (!own) return;
       setState((current) => {
         if (current.chosenId !== id) return current;
         const buildings = current.buildings ?? [];
-        const onParcel = buildingsOnParcel(
-          buildings.map((b) => b.candidate),
-          outline,
-        ).filter((other) => other !== id);
+        const onParcel = othersOnParcels(buildings, [own], id);
         const suggest = current.plot === undefined && onParcel.length > 0;
         return {
           ...current,
-          parcel: { buildingId: id, outline },
+          parcels: { buildingId: id, all, chosen: [0] },
           ...(suggest
             ? {
                 plot: Object.fromEntries(
@@ -234,6 +242,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         step: "house",
         example,
         scratch: undefined,
+        // Described by hand before: keep the answers to compare with the map (#78).
+        compareWith: current.scratch
+          ? { ...current.scratch, levels: current.levels ?? 1 }
+          : current.compareWith,
         buildings: lookup.buildings,
         place,
         used: lookup.used,
@@ -253,7 +265,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               chosenId: best?.candidate.id,
               levels: levels ?? 1,
               plot: undefined,
-              parcel: undefined,
+              parcels: undefined,
               streetSides: undefined,
               ...FRESH_HOUSE,
             }),
@@ -432,6 +444,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               matches={matches}
               onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
               onChoose={(match) => void findBuildings(match, state.example)}
+              described={state.scratch !== undefined}
               onScratch={() => {
                 setMatches([]);
                 update({
@@ -708,6 +721,7 @@ function AddressStep({
   onSearch,
   onChoose,
   onScratch,
+  described = false,
   sends,
   advanced,
 }: {
@@ -723,6 +737,8 @@ function AddressStep({
   onSearch: (example: boolean) => void;
   onChoose: (match: AddressMatch) => void;
   onScratch: () => void;
+  /** The house was described by hand; a search now compares the map with it (#78). */
+  described?: boolean;
   sends: readonly string[];
   /** The "Advanced" section with the data sources (#91). */
   advanced: ComponentChildren;
@@ -731,6 +747,7 @@ function AddressStep({
   return (
     <>
       <p>{t("setup.addressIntro")}</p>
+      {described && <p class="setup__hint">{t("setup.compareIntro")}</p>}
       <form
         class="setup__form"
         onSubmit={(event) => {
@@ -881,7 +898,15 @@ function HouseStep({
 
   const rect = site ? boundingRect(site.outline) : undefined;
   const unnamed = Object.values(state.plot ?? {}).some((name) => name.trim() === "");
-  const parcel = state.parcel?.buildingId === state.chosenId ? state.parcel?.outline : undefined;
+  const rings = chosenParcels(state);
+  const parcels = state.parcels;
+  const setParcels = (chosen: number[]) => {
+    if (!parcels) return;
+    onChange({
+      plot: plotForParcels(state, chosen, (n) => t("setup.plotDefaultName", { n })),
+      parcels: { ...parcels, chosen },
+    });
+  };
   const sides = site ? facades(site.outline) : [];
   const [a, b] = sides;
 
@@ -895,7 +920,23 @@ function HouseStep({
           buildings={buildings}
           chosenId={state.chosenId}
           plotIds={Object.keys(state.plot ?? {})}
-          parcel={parcel}
+          parcels={
+            rings && parcels
+              ? offeredParcels(parcels.all, parcels.chosen).map((i) => ({
+                  ring: parcels.all[i] ?? [],
+                  letter: parcelLetter(i),
+                  chosen: parcels.chosen.includes(i),
+                  onTap: () => {
+                    if (i === 0) return;
+                    setParcels(
+                      parcels.chosen.includes(i)
+                        ? parcels.chosen.filter((c) => c !== i)
+                        : [...parcels.chosen, i],
+                    );
+                  },
+                }))
+              : []
+          }
           label={t("setup.mapLabel")}
           north={t("setup.northShort")}
         />
@@ -916,20 +957,17 @@ function HouseStep({
             const building = buildings.find((b) => b.candidate.id === id);
             if (!building) return;
             const levels = candidateToSite(building.candidate).levels;
-            // Still on the same parcel: keep it and the plot; else ask again.
-            const parcel =
-              state.parcel &&
-              buildingsOnParcel([building.candidate], state.parcel.outline).length > 0
-                ? { ...state.parcel, buildingId: building.candidate.id }
+            // Still on the same plot: keep the parcels and the plot; else ask again.
+            const kept =
+              parcels && rings && othersOnParcels([building], rings, undefined).length > 0
+                ? { ...parcels, buildingId: building.candidate.id }
                 : undefined;
             const plot =
-              state.parcel && !parcel
-                ? undefined
-                : without(state.plot ?? {}, building.candidate.id);
+              parcels && !kept ? undefined : without(state.plot ?? {}, building.candidate.id);
             onChange({
               chosenId: building.candidate.id,
               levels: levels ?? 1,
-              parcel,
+              parcels: kept,
               plot,
               streetSides: undefined,
               ...FRESH_HOUSE,
@@ -937,17 +975,26 @@ function HouseStep({
           }}
         />
       </div>
-      {parcel && (
-        <p class="setup__hint">
-          {t(
-            buildingsOnParcel(
-              buildings.map((b) => b.candidate),
-              parcel,
-            ).length > 1
-              ? "setup.parcelHintOthers"
-              : "setup.parcelHint",
-          )}
-        </p>
+      {state.compareWith && site && (
+        <Comparison
+          t={t}
+          language={language}
+          own={state.compareWith}
+          site={site}
+          onChange={onChange}
+        />
+      )}
+      {rings && (
+        <>
+          <p class="setup__hint">
+            {t(
+              othersOnParcels(buildings, rings, state.chosenId).length > 0
+                ? "setup.parcelHintOthers"
+                : "setup.parcelHint",
+            )}
+          </p>
+          <ParcelChoices t={t} language={language} state={state} onToggle={setParcels} />
+        </>
       )}
 
       {buildings.length > 1 && (
@@ -1033,6 +1080,99 @@ function HouseStep({
         {t("setup.confirmHouse")}
       </button>
     </>
+  );
+}
+
+/**
+ * The person's own answers next to what the map says (#78), after they
+ * described the house by hand and looked up the address later. They decide
+ * which to keep; nothing changes until they do.
+ */
+function Comparison({
+  t,
+  language,
+  own,
+  site,
+  onChange,
+}: {
+  t: Translate;
+  language: Language;
+  own: NonNullable<SetupState["compareWith"]>;
+  site: Site;
+  onChange: (change: Partial<SetupState>) => void;
+}) {
+  const metres = (n: number) => n.toLocaleString(language, { maximumFractionDigits: 1 });
+  const rect = boundingRect(site.outline);
+  const size = (a: number, b: number) =>
+    t("setup.compareSizeValue", { a: metres(a), b: metres(b), area: Math.round(a * b) });
+  const rows = [
+    {
+      what: t("setup.compareSize"),
+      own: size(own.front, own.depth),
+      map: size(rect.width, rect.depth),
+    },
+    {
+      what: t("setup.compareLevels"),
+      own: String(own.levels),
+      map: site.levels !== undefined ? String(site.levels) : t("setup.compareUnknown"),
+    },
+  ];
+  return (
+    <section class="setup__facts" aria-labelledby="setup-compare">
+      <h3 id="setup-compare">{t("setup.compareHeading")}</h3>
+      <table class="setup__table">
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">{t("setup.compareOwn")}</th>
+            <th scope="col">{t("setup.compareMap")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.what}>
+              <th scope="row">{row.what}</th>
+              <td>{row.own}</td>
+              <td>{row.map}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="setup__hint">{t("setup.compareHint")}</p>
+      <p class="setup__actions">
+        <button
+          type="button"
+          class="toggle"
+          onClick={() => {
+            // The outline from the map; the floors as the person knows them.
+            onChange({ compareWith: undefined, levels: own.levels });
+          }}
+        >
+          {t("setup.compareTakeMap")}
+        </button>{" "}
+        <button
+          type="button"
+          class="toggle"
+          onClick={() => {
+            const { levels, ...scratch } = own;
+            onChange({
+              scratch,
+              levels,
+              compareWith: undefined,
+              buildings: [],
+              roads: [],
+              used: [],
+              failed: [],
+              chosenId: undefined,
+              plot: undefined,
+              parcels: undefined,
+            });
+          }}
+        >
+          {t("setup.compareKeepOwn")}
+        </button>
+      </p>
+    </section>
   );
 }
 
@@ -1151,6 +1291,7 @@ function chosenSite(state: SetupState): Site | undefined {
 
 /** What is around the chosen building: the other buildings and the roads (#61). */
 function surroundings(state: SetupState): Surroundings {
+  const parcels = chosenParcels(state);
   const buildings = state.buildings ?? [];
   return {
     neighbours: buildings.map((b) => b.candidate),
@@ -1159,9 +1300,7 @@ function surroundings(state: SetupState): Surroundings {
       const building = buildings.find((b) => b.candidate.id === id);
       return building && id !== state.chosenId ? [{ candidate: building.candidate, name }] : [];
     }),
-    ...(state.parcel && state.parcel.buildingId === state.chosenId
-      ? { parcel: state.parcel.outline }
-      : {}),
+    ...(parcels ? { parcels } : {}),
   };
 }
 

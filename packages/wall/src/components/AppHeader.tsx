@@ -13,6 +13,11 @@ export interface AppHeaderProps {
   readonly t: Translate;
   readonly language: Language;
   readonly onLanguage: (language: Language) => void;
+  /**
+   * Also shows larger text and high contrast as buttons right in the bar, so
+   * they are one tap away on the wall (R3); they stay in the Display menu too.
+   */
+  readonly quickDisplay?: boolean;
 }
 
 /**
@@ -20,7 +25,7 @@ export interface AppHeaderProps {
  * (links, the current one marked), and the display options. Larger text and
  * high contrast are kept here, so every page shows them the same way.
  */
-export function AppHeader({ area, t, language, onLanguage }: AppHeaderProps) {
+export function AppHeader({ area, t, language, onLanguage, quickDisplay }: AppHeaderProps) {
   const [display, setDisplay] = useState(() => {
     const { largeText, highContrast } = loadSettings();
     return { largeText, highContrast };
@@ -48,6 +53,30 @@ export function AppHeader({ area, t, language, onLanguage }: AppHeaderProps) {
           {t("nav.workbench")}
         </a>
       </nav>
+      {quickDisplay && (
+        <div class="appbar__quick">
+          <button
+            type="button"
+            class="toggle"
+            aria-pressed={display.largeText}
+            onClick={() => {
+              setDisplay({ ...display, largeText: !display.largeText });
+            }}
+          >
+            {t("settings.largeText")}
+          </button>
+          <button
+            type="button"
+            class="toggle"
+            aria-pressed={display.highContrast}
+            onClick={() => {
+              setDisplay({ ...display, highContrast: !display.highContrast });
+            }}
+          >
+            {t("settings.highContrast")}
+          </button>
+        </div>
+      )}
       <DisplayMenu
         t={t}
         language={language}
@@ -150,6 +179,11 @@ function DisplayMenu(props: DisplayMenuProps) {
   );
 }
 
+/**
+ * The views of each area, in the order shown. A new view (for example the
+ * floor plan editor in the Workbench) gets an id here, a text in VIEW_KEY and
+ * its address in viewHref; every page then shows it in the same place.
+ */
 const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d"],
   workbench: ["setup", "scan"],

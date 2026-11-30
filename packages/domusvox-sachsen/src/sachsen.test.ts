@@ -68,7 +68,7 @@ describe("Saxony source", () => {
   });
 
   it("reads parcels", () => {
-    expect(parseParcels(gml)).toHaveLength(1);
+    expect(parseParcels(gml)).toHaveLength(2);
   });
 
   it("asks only for a small box around the position, in lat/lon order", () => {
@@ -94,6 +94,11 @@ describe("Saxony source", () => {
     const { fetch } = fakeFetch(() => ({ body: gml }));
     const parcel = await createSachsenSource({ gapMs: 0 }).parcel?.(townHall, { fetch });
     expect(parcel).toHaveLength(4);
+    const around = await createSachsenSource({ gapMs: 0 }).parcels?.(townHall, { fetch });
+    expect(around?.[0]).toEqual(parcel);
+    expect(around).toHaveLength(2);
+    const far = { lat: townHall.lat + 0.01, lon: townHall.lon };
+    expect(await createSachsenSource({ gapMs: 0 }).parcels?.(far, { fetch })).toEqual([]);
   });
 
   it("refines OpenStreetMap in Saxony and is not asked elsewhere", async () => {

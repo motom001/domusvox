@@ -101,6 +101,11 @@ export function moveRoom(house: House, roomId: string, offset: Point): House {
           own(o) ? { ...o, start: move(o.start), end: move(o.end) } : o,
         ),
       }),
+      ...(house.apartment.furniture && {
+        furniture: house.apartment.furniture.map((f) =>
+          f.roomId === roomId ? { ...f, footprint: f.footprint.map(move) } : f,
+        ),
+      }),
     },
     household: {
       ...house.household,

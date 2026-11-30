@@ -55,7 +55,7 @@ test.describe("Header bar (D49)", () => {
       const views = page.getByRole("navigation", { name: "Views" });
       await expect(views.getByRole("link", { name: view })).toHaveAttribute("aria-current", "page");
       await page.locator("summary", { hasText: "Display" }).click();
-      const contrast = page.getByRole("banner").getByRole("button", { name: "High contrast" });
+      const contrast = page.locator("details.menu").getByRole("button", { name: "High contrast" });
       await expect(contrast).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(contrast).toBeHidden();

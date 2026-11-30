@@ -321,6 +321,23 @@ test.describe("Setup assistant", () => {
     await expect(steps.getByText("please check")).toHaveCount(0);
     await expectNoA11yViolations(page);
 
+    // The address can be looked up later and compared with the answers (#78).
+    await steps.getByRole("button", { name: "Your address" }).click();
+    await expect(page.getByText(/You described your house yourself\./)).toBeVisible();
+    await page.getByRole("button", { name: "Try with an example address" }).click();
+    const compare = page.getByRole("region", { name: "Your answers and the map" });
+    await expect(compare.getByRole("row", { name: /^Size 9 × 12 m, about 108 m²/ })).toBeVisible();
+    await expect(compare.getByRole("row", { name: /^Floors above ground 2 / })).toBeVisible();
+    await expectNoA11yViolations(page);
+    await compare.getByRole("button", { name: "Keep my answers" }).click();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Describe your house" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Length of the street side in metres")).toHaveValue("9");
+    await expect(page.getByLabel("Floors above ground")).toHaveValue("2");
+    await steps.getByRole("button", { name: /^Your rooms/ }).click();
+    await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
+
     // Start over really starts over, and can be undone instead of asking first.
     await page.getByRole("button", { name: "Start over" }).click();
     await expect(page.getByText("Step 1 of 5")).toBeVisible();
@@ -429,8 +446,16 @@ test.describe("Setup assistant", () => {
     await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);
     // The parcel from the land register is drawn dashed around the house (#77).
-    await expect(page.locator(".setup__parcel")).toHaveCount(1);
-    await expect(page.getByText(/The dashed line is your parcel/)).toBeVisible();
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
+    await expect(page.getByText(/The dashed line is your plot/)).toBeVisible();
+    // A second parcel next door can be added, in the list or on the map.
+    await expect(page.locator(".setup__parcel")).toHaveCount(2);
+    await page.locator("summary", { hasText: "Which parcels belong to your plot?" }).click();
+    await page.getByRole("checkbox", { name: /^Parcel B · next door to the east/ }).check();
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(2);
+    await expectNoA11yViolations(page);
+    await page.locator(".setup__parcel", { hasText: "B" }).click();
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
     expect(asked).toEqual(["/reverse"]);
     await expectNoA11yViolations(page);
   });

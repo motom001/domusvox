@@ -64,8 +64,16 @@ describe("rooms against the outside of the house", () => {
 
   it("notices missing rooms and missing windows", () => {
     const findings = checkPlausibility(house([room("a", 0, 0, 6, 5)], 2));
-    expect(findings.map((f) => f.code)).toEqual(["rooms-much-smaller", "fewer-windows"]);
-    expect(findings[1]).toMatchObject({ rooms: 2, house: 4 });
+    expect(findings.map((f) => f.code)).toEqual([
+      "rooms-much-smaller",
+      "side-not-filled",
+      "side-not-filled",
+      "fewer-windows",
+    ]);
+    // The north side is 9 m long, the room covers 6 m of it; the west side 5 m of 12 m.
+    expect(findings[1]).toMatchObject({ facing: "N", rooms: 6, house: 9 });
+    expect(findings[2]).toMatchObject({ facing: "W", rooms: 5, house: 12 });
+    expect(findings[3]).toMatchObject({ rooms: 2, house: 4 });
   });
 
   it("notices rooms that cannot fit", () => {
@@ -73,13 +81,42 @@ describe("rooms against the outside of the house", () => {
     expect(findings.map((f) => f.code)).toEqual([
       "rooms-larger-than-floor",
       "room-longer-than-house",
+      "room-outside",
+      // The hall covers only 8 m of the 12 m west side.
+      "side-not-filled",
     ]);
     expect(findings[1]?.roomId).toBe("hall");
+    // 7 m beyond the east side of the 9 m wide house.
+    expect(findings[2]).toMatchObject({ roomId: "hall", rooms: 7 });
   });
 
   it("says nothing without a site", () => {
     const h = house([room("a", 0, 0, 1, 1)]);
     const { name, floors } = h.building;
     expect(checkPlausibility({ ...h, building: { name, floors } })).toEqual([]);
+  });
+
+  it("names the side whose rooms leave a gap, also within the apartment's part", () => {
+    // Two rooms on the north side leave 3 m of it empty: a room may be missing there.
+    const rooms = [room("a", 0, 0, 3, 12), room("b", 6, 0, 3, 12)];
+    const all = checkPlausibility(house(rooms, 4));
+    expect(all.filter((f) => f.code === "side-not-filled")).toEqual([
+      { code: "side-not-filled", floorId: "ground", rooms: 6, house: 9, facing: "N" },
+      { code: "side-not-filled", floorId: "ground", rooms: 6, house: 9, facing: "S" },
+    ]);
+    // Only the northern half is the apartment: its cut through the house is not a side.
+    const half: House = {
+      ...house([room("a", 0, 0, 9, 6)], 4),
+      apartment: {
+        ...house([room("a", 0, 0, 9, 6)], 4).apartment,
+        extent: { start: "N", from: 0, to: 6 },
+      },
+    };
+    expect(checkPlausibility(half).filter((f) => f.code === "side-not-filled")).toEqual([]);
+  });
+
+  it("notices a room a little outside only beyond half a metre", () => {
+    const rooms = [room("a", 0, 0, 9.3, 12), room("b", 0, 0, 1, 1)];
+    expect(checkPlausibility(house(rooms, 4)).some((f) => f.code === "room-outside")).toBe(false);
   });
 });

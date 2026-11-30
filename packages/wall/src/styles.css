@@ -202,9 +202,30 @@ button {
   box-shadow: inset 0 -3px 0 var(--accent);
 }
 
+.appbar__quick {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.appbar__quick + .appbar__display {
+  margin-inline-start: 0;
+}
+
 .appbar__display {
   margin-inline-start: auto;
   position: relative;
+}
+
+/* On small screens the quick buttons stay in the Display menu only. */
+@media (max-width: 899px) {
+  .appbar__quick {
+    display: none;
+  }
+
+  .appbar__quick + .appbar__display {
+    margin-inline-start: auto;
+  }
 }
 
 /* A menu: a fold-out line with an arrow pointing down, its panel floats below. */

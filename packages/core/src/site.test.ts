@@ -15,9 +15,10 @@ import {
   type Site,
 } from "./site.ts";
 import {
-  buildingsOnParcel,
+  buildingsOnParcels,
   candidateToSite,
-  findParcel,
+  findParcels,
+  parcelsTouch,
   lookupBuildings,
   sourcesFor,
   type SiteSource,
@@ -335,25 +336,40 @@ describe("several buildings on one plot (#77)", () => {
     outline: garage.outline.map((p) => ({ ...p, lon: p.lon + 0.0006 })),
   };
 
-  it("finds the buildings that stand on the parcel", () => {
-    expect(buildingsOnParcel([house, garage, shed], parcel)).toEqual(["o:1", "o:2"]);
-    expect(buildingsOnParcel([house], [])).toEqual([]);
+  // A second parcel right next to it in the east, with the shed on it; a third one apart.
+  const next = parcel.map((p) => ({ ...p, lon: p.lon + 0.0007 }));
+  const apart = parcel.map((p) => ({ ...p, lon: p.lon + 0.003 }));
+
+  it("finds the buildings that stand on the parcels", () => {
+    expect(buildingsOnParcels([house, garage, shed], [parcel])).toEqual(["o:1", "o:2"]);
+    expect(buildingsOnParcels([house, garage, shed], [parcel, next])).toEqual([
+      "o:1",
+      "o:2",
+      "o:9",
+    ]);
+    expect(buildingsOnParcels([house], [])).toEqual([]);
   });
 
-  it("keeps the parcel in the same metres as the house", () => {
-    const site = candidateToSite(house, { parcel });
+  it("knows which parcels share a border", () => {
+    expect(parcelsTouch(parcel, next)).toBe(true);
+    expect(parcelsTouch(parcel, apart)).toBe(false);
+  });
+
+  it("keeps the parcels in the same metres as the house", () => {
+    const site = candidateToSite(house, { parcels: [parcel, next] });
     expect(siteProblems(site)).toEqual([]);
-    const xs = site.parcel?.map((p) => p.x) ?? [];
-    const ys = site.parcel?.map((p) => p.y) ?? [];
+    expect(site.parcels).toHaveLength(2);
+    const xs = site.parcels?.[0]?.map((p) => p.x) ?? [];
+    const ys = site.parcels?.[0]?.map((p) => p.y) ?? [];
     expect(Math.min(...xs)).toBeCloseTo(-3.5, 0);
     expect(Math.max(...xs)).toBeCloseTo(45.4, 0);
     expect(Math.min(...ys)).toBeCloseTo(-5.6, 0);
-    expect(siteProblems({ outline: rect, sources: [], parcel: rect.slice(0, 2) })).toEqual([
-      "building.site.parcel must be an outline of at least three points",
+    expect(siteProblems({ outline: rect, sources: [], parcels: [rect.slice(0, 2)] })).toEqual([
+      "building.site.parcels must be a list of outlines of at least three points",
     ]);
   });
 
-  it("asks the parcel at the building, from the sources that cover the place", async () => {
+  it("asks the parcels at the building, from the sources that cover the place", async () => {
     const asked: { lat: number; lon: number }[] = [];
     const base = { attribution: osm, sends: "" };
     const sources: SiteSource[] = [
@@ -362,29 +378,34 @@ describe("several buildings on one plot (#77)", () => {
         id: "elsewhere",
         name: "x",
         regions: ["DE-BY"],
-        parcel: () => Promise.resolve(parcel),
+        parcels: () => Promise.resolve([parcel]),
       },
       {
         ...base,
         id: "broken",
         name: "b",
         regions: ["DE-SN"],
-        parcel: () => Promise.reject(new Error("down")),
+        parcels: () => Promise.reject(new Error("down")),
       },
       {
         ...base,
         id: "state",
         name: "s",
         regions: ["DE"],
-        parcel: (at) => {
+        parcels: (at) => {
           asked.push(at);
-          return Promise.resolve(parcel);
+          return Promise.resolve([parcel, next]);
         },
       },
+      { ...base, id: "old", name: "o", regions: ["AT"], parcel: () => Promise.resolve(apart) },
     ];
-    expect(await findParcel(house, { country: "DE", region: "DE-SN" }, sources)).toEqual(parcel);
+    expect(await findParcels(house, { country: "DE", region: "DE-SN" }, sources)).toEqual([
+      parcel,
+      next,
+    ]);
     expect(asked[0]?.lat).toBeCloseTo(51.00005, 6);
     expect(asked[0]?.lon).toBeCloseTo(13.0001, 6);
-    expect(await findParcel(house, { country: "AT" }, sources)).toBeUndefined();
+    expect(await findParcels(house, { country: "AT" }, sources)).toEqual([apart]);
+    expect(await findParcels(house, { country: "FR" }, sources)).toEqual([]);
   });
 });

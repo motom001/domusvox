@@ -20,6 +20,7 @@
     "@domusvox/osm": "0.1.0-dev",
     "@domusvox/roomplan": "0.1.0-dev",
     "@domusvox/sachsen": "0.1.0-dev",
+    "pdfjs-dist": "^6.5.438",
     "preact": "^11.2.0",
     "three": "^0.187.0"
   },

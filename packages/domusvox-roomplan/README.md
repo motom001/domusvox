@@ -105,6 +105,14 @@ moves into the outside wall it lies along, corners are closed, inside walls reac
 the moved outside wall, and a wall seen twice is kept once.
 `describeOuterWalls(changes, "de")` lists the changes for the person to confirm.
 
+## Windows and doors without drawing
+
+`addOpening(house, roomId, { kind, side, width, offset? })` puts a window,
+door or opening on the north, east, south or west side of a room (the plan's
+north is up), centred or `offset` metres from the west or north end. It works
+for drawn rectangles and scanned outlines alike. A door on a wall another room
+shares belongs to both rooms.
+
 ## The scan app's report
 
 Polycam's "Floor Plan" export (a zip) has a CSV with one block per room and
@@ -118,10 +126,10 @@ app to the wall faces), rooms the plan lacks, and checks the compass against
 the house outline; `describeReport` says it in words.
 
 A scanned room keeps `scanTurn`, how far the plan is turned from the scan's
-own frame (degrees clockwise). The compass is read as the direction of the
-scan's forward axis (up on the scan's own plan), so the scan's north lies
-`scanTurn - compass` degrees clockwise from the plan's north. A compass less
-sure than ±20° is not used.
+own frame (degrees clockwise). Polycam's compass is the direction of the
+scan's x axis (right on the scan's own plan; checked with a real export), so
+the scan's north lies `scanTurn + 90 - compass` degrees clockwise from the
+plan's north. A compass less sure than ±20° is not used.
 
 ## Rooms scanned one by one
 

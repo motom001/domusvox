@@ -247,6 +247,46 @@ describe("rescanRoom next to other rooms", () => {
   });
 });
 
+describe("rescanRoom with furniture", () => {
+  it("lists furniture that moved or came in", () => {
+    const sofa = (x: number, y: number) => ({
+      id: "sofa-0",
+      category: "Sofa",
+      footprint: [
+        { x, y },
+        { x: x + 2, y },
+        { x: x + 2, y: y + 0.9 },
+        { x, y: y + 0.9 },
+      ],
+      height: 0.8,
+    });
+    const table = {
+      id: "table-0",
+      category: "Table",
+      footprint: [
+        { x: 2, y: 1 },
+        { x: 3, y: 1 },
+        { x: 3, y: 2 },
+        { x: 2, y: 2 },
+      ],
+      height: 0.75,
+    };
+    const first = { ...rectangle(4, 3), objects: [sofa(0.2, 0.2)] };
+    const house = addScannedRoom(createDemoHouse(), first, {
+      floorId: "ground-floor",
+      roomId: "den",
+      name: "Den",
+      at: { x: 20, y: 0 },
+    });
+    const again = { ...rectangle(4, 3), objects: [sofa(1.8, 1.9), table] };
+    const { changes } = rescanRoom(house, "den", again);
+    expect(changes.furniture).toEqual({ before: 1, after: 2, moved: ["sofa"] });
+    expect(describeRescan(changes, "de")).toEqual(
+      expect.arrayContaining(["2 Möbelstücke statt 1", "Verschoben: Sofa"]),
+    );
+  });
+});
+
 describe("describeRescan", () => {
   const changes = {
     areaBefore: 12.1,
