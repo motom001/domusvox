@@ -4,7 +4,31 @@
 
 DomusVox is an open-source digital twin of the home, shown on a tablet in the hallway: anyone walking past knows within three seconds whether everything is fine. It runs locally, connects to the smart home platform you already have (Home Assistant, Homey and others) and sets itself up from the address, public building data and a phone scan.
 
-> Status: concept stage. There is no software to install yet.
+> Status: early development. The first Hallway View runs in the browser with a fictional demo house; real homes follow with the Home Assistant package.
+
+## Try it
+
+You need [Node.js](https://nodejs.org/) 22 or newer.
+
+```sh
+npm install
+npm start
+```
+
+Then open the address shown in the terminal (usually http://localhost:5173) on a computer or tablet. The demo house is fictional and its devices are simulated: switch lights by tapping them, change the language, text size and contrast at the top.
+
+## Repository layout
+
+| Folder | What it is |
+| --- | --- |
+| [packages/core](packages/core) | DomusVox Core: house model (building, apartment, household), validation, integration interface, status logic |
+| [packages/domusvox-demo-house](packages/domusvox-demo-house) | the fictional demo house with a simulated smart home system |
+| [packages/wall](packages/wall) | DomusVox Wall: the Hallway View web app for a wall tablet, English and German |
+| [docs](docs) | concept and website |
+
+## Checks
+
+`npm run check` runs lint, type check, translation check and unit tests. `npm run build && npm run test:a11y` builds the Hallway View and checks it in a browser with axe-core against WCAG 2.2 AA (install the browser once with `npx playwright install chromium`). All of this also runs on every pull request, together with the secret and personal data scan.
 
 - **Concept:** [docs/concept](docs/concept/01-overview.md) (English, German as `*.de.md`)
 - **Website:** built with MkDocs Material from `docs/` and published via GitHub Actions

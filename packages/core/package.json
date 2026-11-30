@@ -1,0 +1,17 @@
+{
+  "name": "@domusvox/core",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox Core: house model, integration interface and status logic. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/core"
+  }
+}

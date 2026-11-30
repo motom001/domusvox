@@ -2,10 +2,10 @@ name: Docs
 
 on:
   pull_request:
-    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml", "packages/**", "package-lock.json"]
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml", "packages/**", "package-lock.json"]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,15 @@ jobs:
       - run: pip install -r requirements-docs.txt
       - name: Build (strict, fails on broken links and warnings)
         run: mkdocs build --strict
+      # The Hallway View with the demo house, served at /demo/ next to the docs.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Add the demo to the website
+        run: cp -r packages/wall/dist site/demo
       # Always available for download from the run page, also without GitHub Pages.
       - name: Upload website as artifact
         uses: actions/upload-artifact@v4

@@ -1,0 +1,43 @@
+import { localize, type Device, type House, type StatusSummary } from "@domusvox/core";
+import { formatList, type Language, type Translate } from "./i18n/index.ts";
+
+export interface StatusText {
+  readonly headline: string;
+  readonly lines: readonly string[];
+}
+
+/** Turns the status summary into short sentences for the status line. */
+export function statusText(
+  summary: StatusSummary,
+  house: House,
+  t: Translate,
+  language: Language,
+): StatusText {
+  if (summary.level === "ok") return { headline: t("status.allGood"), lines: [] };
+
+  const roomName = (device: Device) => {
+    const room = house.apartment.rooms.find((r) => r.id === device.roomId);
+    return room ? localize(room.name, language) : "";
+  };
+  const deviceName = (device: Device) => localize(device.name, language);
+  const unique = (names: string[]) => [...new Set(names)];
+
+  const lines: string[] = [];
+  const add = (
+    key: "status.windowsOpen" | "status.doorsOpen" | "status.lightsOn" | "status.unavailable",
+    devices: readonly Device[],
+    place: (device: Device) => string,
+  ) => {
+    if (devices.length === 0) return;
+    const places = formatList(language, unique(devices.map(place)));
+    lines.push(t(key, { count: devices.length, places }));
+  };
+
+  add("status.doorsOpen", summary.openDoors, deviceName);
+  add("status.windowsOpen", summary.openWindows, roomName);
+  add("status.lightsOn", summary.lightsOn, roomName);
+  add("status.unavailable", summary.unavailable, (d) =>
+    t("device.inRoom", { device: deviceName(d), room: roomName(d) }),
+  );
+  return { headline: t("status.beforeLeaving"), lines };
+}

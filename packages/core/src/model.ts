@@ -1,0 +1,106 @@
+/**
+ * The DomusVox house model, version 0.1.
+ *
+ * The model has three levels with separate ownership (decision D25):
+ * - building: the structure that stays (floors)
+ * - apartment: the rooms of one home
+ * - household: what belongs to the people living there (devices)
+ *
+ * Coordinates are in metres, measured from the top left corner of a floor
+ * as seen on the floor plan (x to the right, y downwards).
+ */
+
+export const HOUSE_SCHEMA = "domusvox.house/0.1";
+
+/** A plain name, or a name per language code (e.g. { en: "Kitchen", de: "Küche" }). */
+export type LocalizedName = string | Readonly<Record<string, string>>;
+
+export interface Floor {
+  readonly id: string;
+  readonly name: LocalizedName;
+  /** 0 is the ground floor, negative numbers are basements. */
+  readonly level: number;
+}
+
+export interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly depth: number;
+}
+
+export interface Room {
+  readonly id: string;
+  readonly floorId: string;
+  readonly name: LocalizedName;
+  readonly area: Rect;
+}
+
+export const DEVICE_KINDS = ["light", "window", "door", "temperature"] as const;
+export type DeviceKind = (typeof DEVICE_KINDS)[number];
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface Device {
+  readonly id: string;
+  readonly roomId: string;
+  readonly kind: DeviceKind;
+  readonly name: LocalizedName;
+  /** Position on the floor plan in metres. Defaults to the room centre. */
+  readonly position?: Point;
+}
+
+export interface House {
+  readonly schema: typeof HOUSE_SCHEMA;
+  readonly building: {
+    readonly name: LocalizedName;
+    readonly floors: readonly Floor[];
+  };
+  readonly apartment: {
+    readonly rooms: readonly Room[];
+  };
+  readonly household: {
+    readonly devices: readonly Device[];
+  };
+}
+
+/** Returns the name in the requested language, falling back to English, then to any name. */
+export function localize(name: LocalizedName, language: string): string {
+  if (typeof name === "string") return name;
+  return name[language] ?? name["en"] ?? Object.values(name)[0] ?? "";
+}
+
+export function roomsOnFloor(house: House, floorId: string): Room[] {
+  return house.apartment.rooms.filter((room) => room.floorId === floorId);
+}
+
+export function devicesInRoom(house: House, roomId: string): Device[] {
+  return house.household.devices.filter((device) => device.roomId === roomId);
+}
+
+/** Floors sorted from the top down, as people read a house. */
+export function floorsTopDown(house: House): Floor[] {
+  return [...house.building.floors].sort((a, b) => b.level - a.level);
+}
+
+/** The extent of all rooms on a floor, used to scale the floor plan. */
+export function floorExtent(house: House, floorId: string): { width: number; depth: number } {
+  let width = 0;
+  let depth = 0;
+  for (const room of roomsOnFloor(house, floorId)) {
+    width = Math.max(width, room.area.x + room.area.width);
+    depth = Math.max(depth, room.area.y + room.area.depth);
+  }
+  return { width, depth };
+}
+
+/** Position of a device on the floor plan; the room centre if none is set. */
+export function devicePosition(house: House, device: Device): Point {
+  if (device.position) return device.position;
+  const room = house.apartment.rooms.find((r) => r.id === device.roomId);
+  if (!room) return { x: 0, y: 0 };
+  return { x: room.area.x + room.area.width / 2, y: room.area.y + room.area.depth / 2 };
+}
