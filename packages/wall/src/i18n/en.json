@@ -169,6 +169,8 @@
   "setup.sourceFailed": "{source} could not be reached; the other data is used.",
   "setup.confirmHouse": "Yes, this is my house",
   "setup.plotQuestion": "Do other buildings belong to your plot?",
+  "setup.parcelHint": "The dashed line is your parcel from the land register.",
+  "setup.parcelHintOthers": "The dashed line is your parcel from the land register. Buildings on it are suggested below as part of your plot.",
   "setup.plotHint": "For example a garage, a garden house or a second house you let. Tick them and give each a name. You can skip this.",
   "setup.plotDefaultName": "Building {n}",
   "setup.plotName": "Name of building {n}",

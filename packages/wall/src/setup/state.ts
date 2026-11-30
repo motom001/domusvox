@@ -39,8 +39,13 @@ export interface SetupState {
   /** What went wrong per failed source, for support (no address in it). */
   readonly failedDetail?: Readonly<Record<string, string>>;
   readonly chosenId?: string | undefined;
+  /** Country and state of the address, to ask the sources that cover it; no address. */
+  readonly place?: { readonly country?: string; readonly region?: string } | undefined;
+  /** The parcel the chosen building stands on, from the land register (#77). */
+  readonly parcel?:
+    { readonly buildingId: string; readonly outline: readonly GeoPoint[] } | undefined;
   /** Further buildings on the same plot, by id, with the names the person gave them (#77). */
-  readonly plot?: Readonly<Record<string, string>>;
+  readonly plot?: Readonly<Record<string, string>> | undefined;
   /** The street sides as the person corrected them, by outline corner index; overrides the guess. */
   readonly streetSides?: readonly number[] | undefined;
   readonly levels?: number;

@@ -189,6 +189,23 @@
                 }
               }
             },
+            "parcel": {
+              "description": "The parcel the house stands on, from the land register, in the same metres as the outline.",
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "object",
+                "required": ["x", "y"],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
             "facades": {
               "description": "The sides of the house: the wall from outline corner `index` to the next one, the direction it faces, its length and whether it is the street side or a wall shared with a neighbouring building.",
               "type": "array",

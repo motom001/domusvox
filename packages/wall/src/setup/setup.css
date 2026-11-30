@@ -158,6 +158,13 @@
   font-weight: 600;
 }
 
+/* The parcel: a dashed line around the plot, behind the buildings (#77). */
+.setup__parcel {
+  fill: none;
+  stroke: var(--text);
+  opacity: 0.7;
+}
+
 /* The chosen building: filled and with a thick outline, so it does not rely on colour alone. */
 .setup__building.is-chosen polygon {
   fill: var(--active-bg);
