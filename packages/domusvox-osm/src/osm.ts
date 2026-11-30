@@ -19,8 +19,11 @@ export const OSM_ATTRIBUTION: Attribution = {
 export interface OsmOptions {
   /** Nominatim server, e.g. your own. Defaults to the public OpenStreetMap one. */
   readonly nominatimUrl?: string;
-  /** Overpass server. Defaults to the public overpass-api.de. */
-  readonly overpassUrl?: string;
+  /**
+   * Overpass servers, tried in order until one answers. Defaults to the public
+   * overpass-api.de, then the public instance of private.coffee.
+   */
+  readonly overpassUrl?: string | readonly string[];
   /**
    * Sent as User-Agent from servers, as the Nominatim usage policy asks. Browsers
    * send their own and a Referer, so leave it out there.
@@ -33,7 +36,10 @@ export interface OsmOptions {
 }
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
-const OVERPASS = "https://overpass-api.de/api/interpreter";
+const OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+];
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json =>
@@ -108,7 +114,7 @@ function relationOuter(members: unknown): GeoPoint[] {
   return best;
 }
 
-/** Turns an Overpass answer (`out geom tags`) into building candidates. */
+/** Turns an Overpass answer (`out body geom`) into building candidates. */
 export function parseOverpass(data: unknown): BuildingCandidate[] {
   if (!isObject(data) || !Array.isArray(data.elements)) {
     throw new SiteSourceError("bad-response", "osm", "expected elements");
@@ -142,7 +148,7 @@ export function parseOverpass(data: unknown): BuildingCandidate[] {
 export function overpassQuery(location: GeoPoint, radius: number): string {
   const r = Math.round(Math.min(Math.max(radius, 5), 200));
   const at = `${location.lat.toFixed(6)},${location.lon.toFixed(6)}`;
-  return `[out:json][timeout:20];(way["building"](around:${String(r)},${at});relation["building"](around:${String(r)},${at}););out geom tags;`;
+  return `[out:json][timeout:20];(way["building"](around:${String(r)},${at});relation["building"](around:${String(r)},${at}););out body geom;`;
 }
 
 /**
@@ -152,7 +158,10 @@ export function overpassQuery(location: GeoPoint, radius: number): string {
 export function createOsmSource(config: OsmOptions = {}): SiteSource {
   let nominatim = config.nominatimUrl ?? NOMINATIM;
   while (nominatim.endsWith("/")) nominatim = nominatim.slice(0, -1);
-  const overpass = config.overpassUrl ?? OVERPASS;
+  const overpass =
+    typeof config.overpassUrl === "string"
+      ? [config.overpassUrl]
+      : (config.overpassUrl ?? OVERPASS);
   const headers = (extra: Record<string, string> = {}) => ({
     Accept: "application/json",
     ...(config.userAgent ? { "User-Agent": config.userAgent } : {}),
@@ -196,17 +205,27 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
       const body = new URLSearchParams({
         data: overpassQuery(location, config.radius ?? 60),
       }).toString();
-      const data = await requestJson(
-        "osm",
-        overpass,
-        {
-          method: "POST",
-          headers: headers({ "Content-Type": "application/x-www-form-urlencoded" }),
-          body,
-        },
-        polite(options),
-      );
-      return parseOverpass(data);
+      // Public Overpass servers are often busy; the next one is asked if one does not answer.
+      let lastError: unknown = new SiteSourceError("unavailable", "osm", "no Overpass server");
+      for (const url of overpass) {
+        try {
+          const data = await requestJson(
+            "osm",
+            url,
+            {
+              method: "POST",
+              headers: headers({ "Content-Type": "application/x-www-form-urlencoded" }),
+              body,
+            },
+            polite(options),
+          );
+          return parseOverpass(data);
+        } catch (error) {
+          if (!(error instanceof SiteSourceError)) throw error;
+          lastError = error;
+        }
+      }
+      throw lastError;
     },
   };
 }

@@ -117,6 +117,14 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         buildings: lookup.buildings,
         used: lookup.used,
         failed: lookup.failed.map((f) => f.source),
+        failedDetail: Object.fromEntries(
+          lookup.failed.map((f) => [
+            f.source,
+            f.error instanceof SiteSourceError
+              ? `${f.error.code}, ${f.error.message}`
+              : String(f.error),
+          ]),
+        ),
         chosenId: best?.candidate.id,
         levels: levels ?? 1,
       });
@@ -542,6 +550,12 @@ function SourceNotes({ t, state }: { t: Translate; state: SetupState }) {
         return (
           <p key={id} class="setup__note">
             {t("setup.sourceFailed", { source: source ? source.attribution.source : id })}
+            {state.failedDetail?.[id] && (
+              <>
+                {" "}
+                <small>{t("setup.sourceFailedDetail", { detail: state.failedDetail[id] })}</small>
+              </>
+            )}
           </p>
         );
       })}

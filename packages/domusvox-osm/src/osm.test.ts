@@ -108,6 +108,33 @@ describe("OpenStreetMap source", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("asks the next Overpass server when the first one is busy", async () => {
+    const urls: string[] = [];
+    const fetch: FetchLike = (url) => {
+      urls.push(url);
+      const busy = url.includes("first");
+      return Promise.resolve({
+        ok: !busy,
+        status: busy ? 429 : 200,
+        json: () => Promise.resolve(overpass),
+        text: () => Promise.resolve(""),
+      });
+    };
+    const osm = createOsmSource({
+      gapMs: 0,
+      overpassUrl: [
+        "https://first.example/api/interpreter",
+        "https://second.example/api/interpreter",
+      ],
+    });
+    const buildings = await osm.buildings?.({ lat: 51.0466, lon: 13.7424 }, { fetch }); // pii-check: ignore (synthetic)
+    expect(buildings).toHaveLength(3);
+    expect(urls).toEqual([
+      "https://first.example/api/interpreter",
+      "https://second.example/api/interpreter",
+    ]);
+  });
+
   it("says when the service is busy", async () => {
     const { fetch } = fakeFetch({}, 429);
     await expect(
