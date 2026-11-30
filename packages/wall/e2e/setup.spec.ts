@@ -147,7 +147,8 @@ test.describe("Setup assistant", () => {
 
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
     await expect(page.getByText("An apartment: 2nd floor.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Import a room scan" })).toHaveAttribute(
+    await expect(page.getByRole("heading", { level: 3, name: "Rooms" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Check a scan first" })).toHaveAttribute(
       "href",
       "./scan-check.html",
     );

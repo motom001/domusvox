@@ -182,6 +182,8 @@ export function App({ house, integration, initialSettings, initialView, demo }: 
         {demo && <p>{t("app.demoNotice")}</p>}
         <p>
           <a href="./setup.html">{t("app.setup")}</a>
+          {" · "}
+          <a href="./house-3d.html">{t("app.preview3d")}</a>
         </p>
         <p>
           DomusVox · <a href="https://github.com/motom001/domusvox">{t("app.source")}</a> ·

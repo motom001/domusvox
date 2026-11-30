@@ -42,7 +42,7 @@ Which features are needed so that the use cases from [Personas and use cases](02
 | F20 | Speech output of the status, locally on the tablet | Z3 | Core | 0.2 |
 | F21 | Device profile: tap a device, see state, history and documents | R4, G3 | Core; documents via F14 | 0.2 |
 | F22 | Kiosk mode: full screen, screen off when nobody is around | B4 | Core | 0.2 |
-| F23 | 3D view | B6 | Package | later |
+| F23 | 3D view | B6 | Package | early preview page 0.4, full view later |
 | F24 | Multilingual: English and German complete, more languages from the community | all | Core | 0.1 |
 
 ## Operations
