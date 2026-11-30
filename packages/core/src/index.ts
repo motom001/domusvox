@@ -13,3 +13,4 @@ export * from "./scratch.ts";
 export * from "./roof.ts";
 export * from "./sun.ts";
 export * from "./room-words.ts";
+export * from "./plan-edit.ts";
