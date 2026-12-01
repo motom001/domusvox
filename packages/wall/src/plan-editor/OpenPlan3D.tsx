@@ -262,8 +262,7 @@ export function OpenPlan3D({
   return (
     <section class="editor__file" aria-labelledby="editor-openplan">
       <h2 id="editor-openplan">{t("edit.openPlanTitle")}</h2>
-      <p class="editor__keys">{t("edit.openPlanNote")}</p>
-      {embedAvailable && <p class="editor__keys">{t("edit.openPlanHere")}</p>}
+      <p class="editor__keys">{t(embedAvailable ? "edit.openPlanHere" : "edit.openPlanNote")}</p>
       <div class="toolbar">
         {embedAvailable && (
           <button
