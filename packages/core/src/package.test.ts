@@ -514,3 +514,45 @@ describe("moving parts (#213)", () => {
     expect(text).toMatch(/each motion once/);
   });
 });
+
+describe("optional parts (#237)", () => {
+  const base = () => homeElements.elements.find((e) => e.key === "wood_stove")!;
+  const part = (node: string, on: unknown) => ({
+    node,
+    names: { en: "Backrest", de: "Rückenlehne" },
+    on,
+  });
+
+  it("reads parts people switch on or off", () => {
+    const [element] = parseElementTypes({
+      schema: 1,
+      elements: [{ ...base(), optional: [part("backrest", true), part("armrests", false)] }],
+    });
+    expect(element?.optional?.map((o) => [o.node, o.on])).toEqual([
+      ["backrest", true],
+      ["armrests", false],
+    ]);
+  });
+
+  it("refuses a part without on, a repeated node and parts without a model", () => {
+    const noModel = { ...base(), model: undefined };
+    const broken = {
+      schema: 1,
+      elements: [
+        { ...base(), optional: [part("backrest", "yes"), part("seat", true), part("seat", false)] },
+        {
+          ...noModel,
+          key: "no_model",
+          variants: undefined,
+          moving: undefined,
+          colours: undefined,
+          optional: [part("backrest", true)],
+        },
+      ],
+    };
+    const text = problemsOf(() => parseElementTypes(broken)).join("\n");
+    expect(text).toMatch(/on must be true or false/);
+    expect(text).toMatch(/node of the model once/);
+    expect(text).toMatch(/optional needs a model/);
+  });
+});

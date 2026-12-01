@@ -244,6 +244,8 @@ export interface ElementType {
   readonly colours?: readonly ElementColours[];
   /** Parts that open and close, e.g. doors and drawers. */
   readonly moving?: readonly MovingPart[];
+  /** Parts people switch on or off, e.g. the backrest of a stool (#237). */
+  readonly optional?: readonly OptionalPart[];
   readonly scanCategories?: readonly ScanCategory[];
   readonly licence?: ContentLicence;
   readonly attribution?: string;
@@ -654,6 +656,8 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
   const colours = parseColours(item.colours, path, problem);
   const moving = parseMoving(item.moving, path, problem);
   if (moving && item.model === undefined) problem(`${path}.moving needs a model`);
+  const optional = parseOptional(item.optional, path, problem);
+  if (optional && item.model === undefined) problem(`${path}.optional needs a model`);
   if (
     item.scanCategories !== undefined &&
     !(
@@ -698,6 +702,7 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
     ...(variants ? { variants } : {}),
     ...(colours ? { colours } : {}),
     ...(moving && moving.length > 0 ? { moving } : {}),
+    ...(optional && optional.length > 0 ? { optional } : {}),
     ...(Array.isArray(item.scanCategories) && item.scanCategories.length > 0
       ? { scanCategories: item.scanCategories as ScanCategory[] }
       : {}),
@@ -833,6 +838,45 @@ function parseMoving(
     }
     const names = texts(m.names, `${at}.names`, problem);
     return [{ node: m.node, names, motion: m.motion, axis: m.axis, open: m.open }];
+  });
+}
+
+/** A part people switch on or off: a node of the model, shown when placed if `on`. */
+export interface OptionalPart {
+  readonly node: string;
+  readonly names: Texts;
+  readonly on: boolean;
+}
+
+function parseOptional(
+  value: unknown,
+  path: string,
+  problem: (m: string) => void,
+): OptionalPart[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 8) {
+    problem(`${path}.optional must list up to 8 optional parts`);
+    return undefined;
+  }
+  const seen = new Set<string>();
+  return value.flatMap((o, i): OptionalPart[] => {
+    const at = `${path}.optional[${i}]`;
+    if (
+      !isObject(o) ||
+      typeof o.node !== "string" ||
+      !VARIANT_KEY.test(o.node) ||
+      seen.has(o.node)
+    ) {
+      problem(`${at}.node must name a node of the model once, lower-case letters, digits and _`);
+      return [];
+    }
+    seen.add(o.node);
+    if (typeof o.on !== "boolean") {
+      problem(`${at}.on must be true or false`);
+      return [];
+    }
+    const names = texts(o.names, `${at}.names`, problem);
+    return [{ node: o.node, names, on: o.on }];
   });
 }
 
