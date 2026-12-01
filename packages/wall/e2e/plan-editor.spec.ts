@@ -24,6 +24,7 @@ test.describe("Floor plan editor (#139)", () => {
     await expectNoA11yViolations(page);
 
     // Drag across the plan with the wall tool.
+    await page.getByRole("button", { name: "Draw walls" }).click();
     const plan = page.getByRole("img", { name: /Floor plan of/ });
     const box = await plan.boundingBox();
     if (!box) throw new Error("No plan");
@@ -110,6 +111,7 @@ test.describe("Floor plan editor (#139)", () => {
         },
         [x, y] as const,
       );
+    await page.getByRole("button", { name: "Draw walls" }).click();
     const from = await toScreen(0, 2.5);
     const to = await toScreen(6, 2.5);
     await page.mouse.move(from.x, from.y);
@@ -245,5 +247,63 @@ test.describe("Floor plan editor (#139)", () => {
     await box.getByRole("button", { name: "Delete window" }).click();
     await expect(box).toBeHidden();
     await expect(page.getByRole("status")).toContainText(/deleted/i);
+  });
+
+  test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {
+    // An own house with one empty floor, as after the setup assistant.
+    await page.addInitScript(() => {
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: { rooms: [], walls: [] },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    await expect(page.getByRole("button", { name: "Draw rooms" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page
+      .locator(".editor__tools")
+      .getByRole("combobox", { name: "Room", exact: true })
+      .selectOption({ label: "Kitchen" });
+    const plan = page.getByRole("img", { name: /Floor plan of/ });
+    const toScreen = (x: number, y: number) =>
+      plan.evaluate(
+        (svg, [px, py]) => {
+          const m = (svg as SVGSVGElement).getScreenCTM();
+          if (!m) throw new Error("No matrix");
+          const p = new DOMPoint(px, py).matrixTransform(m);
+          return { x: p.x, y: p.y };
+        },
+        [x, y] as const,
+      );
+    const a = await toScreen(0, 0);
+    const b = await toScreen(4, 3);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 5 });
+    await page.mouse.up();
+    const status = page.getByRole("status");
+    await expect(status).toContainText("Kitchen added, 4 × 3 m.");
+    await expect(page.getByRole("heading", { level: 2, name: /walls?$/ })).toHaveText("4 walls");
+
+    // The second room by numbers, next to the first: they share a wall.
+    await page.getByText("Add a room by numbers").click();
+    const form = page.locator(".editor__numbers").first();
+    await form
+      .getByRole("combobox", { name: "Room", exact: true })
+      .selectOption({ label: "Bathroom" });
+    await form
+      .getByLabel("Its north-west corner")
+      .selectOption({ label: "Corner 2: 4 m east, 0 m south of the top left" });
+    await form.getByLabel("Width to the east, in metres").fill("2,5");
+    await form.getByLabel("Depth to the south, in metres").fill("3");
+    await form.getByRole("button", { name: "Add room" }).click();
+    await expect(status).toContainText("Bathroom added, 2.5 × 3 m.");
+    await expect(page.getByRole("heading", { level: 2, name: /walls?$/ })).toHaveText("7 walls");
+    await expectNoA11yViolations(page);
   });
 });

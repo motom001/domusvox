@@ -8,6 +8,10 @@ Room scans are rarely perfect: a wall a little off, a corner that does not meet,
 - Without your own home, it shows the demo house. You can try everything; nothing is saved.
 - A floor without walls offers **Walls around the rooms** (from drawn or scanned rooms) and **Walls along the house outline** (from public map data).
 
+## Draw rooms
+
+The quickest way to the inside of your house: **Draw rooms** is on from the start. Choose what the room is (kitchen, bathroom, hallway …), then drag from one corner of the room to the opposite one, or tap both corners. The walls appear by themselves, and rooms next to each other share their wall. A room drawn inside walls that are already there splits the rest off as a room of its own. Drawn over a room that has no walls yet, that room gets them and keeps its name. **Add a room by numbers** does the same without pointing: a corner, the width to the east and the depth to the south.
+
 ## Draw walls
 
 Choose **Draw walls**. Drag from one corner to the other, or tap the start and then the end. The wall snaps to corners first, then to the corners of the house, then onto walls and the outline, and lines up straight with its start. A circle shows where it snaps, and the text above the plan says to what. **Snap to corners and walls** switches this off.

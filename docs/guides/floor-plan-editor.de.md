@@ -8,6 +8,10 @@ Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht tri
 - Ohne eigenes Zuhause zeigt er das Musterhaus. Du kannst alles ausprobieren; nichts wird gespeichert.
 - Ein Geschoss ohne Wände bietet **Wänden um die Räume** (aus gezeichneten oder gescannten Räumen) und **Wänden entlang des Hausumrisses** (aus öffentlichen Kartendaten) an.
 
+## Räume aufziehen
+
+Der schnellste Weg zum Innenleben deines Hauses: **Räume aufziehen** ist von Anfang an an. Wähl, was der Raum ist (Küche, Bad, Flur …), und zieh dann von einer Ecke des Raums zur gegenüberliegenden, oder tippe auf beide Ecken. Die Wände entstehen von selbst, und nebeneinander liegende Räume teilen sich ihre Wand. Ziehst du einen Raum in schon vorhandene Wände hinein, wird der Rest ein eigener Raum. Ziehst du ihn über einen Raum, der noch keine Wände hat, bekommt dieser die Wände und behält seinen Namen. **Raum mit Zahlen anlegen** geht ohne Zeigen: eine Ecke, die Breite nach Osten und die Tiefe nach Süden.
+
 ## Wände zeichnen
 
 Wähle **Wände zeichnen**. Zieh von einer Ecke zur anderen, oder tippe auf den Anfang und dann auf das Ende. Die Wand rastet zuerst an Ecken ein, dann an Hausecken, dann auf Wänden und dem Umriss, und richtet sich gerade zu ihrem Anfang aus. Ein Kreis zeigt, wo sie einrastet, und der Text über dem Plan sagt, woran. **An Ecken und Wänden einrasten** schaltet das ab.

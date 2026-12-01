@@ -455,3 +455,21 @@
   border: 0;
   font-size: 1.25rem;
 }
+
+.editor__plan--room {
+  cursor: crosshair;
+}
+
+.editor__plan--room .editor__hit {
+  pointer-events: none;
+}
+
+.editor__draft--room {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.editor__use {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

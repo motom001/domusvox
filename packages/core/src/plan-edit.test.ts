@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HOUSE_SCHEMA, type House, type Opening, type Room, type Wall } from "./model.ts";
 import {
   addOpeningToWall,
+  addRoom,
   closeGaps,
   closedAreas,
   removeRoom,
@@ -508,5 +509,69 @@ describe("properties", () => {
     expect(opening).toMatchObject({ kind: "door", height: 2.01, start: { x: 1, y: 0 } });
     expect(opening?.sillHeight).toBeUndefined();
     expect(setOpeningProperties(door, "win", { kind: "door" })).toBe(door);
+  });
+});
+
+describe("rooms drawn as rectangles", () => {
+  const name = (n: number) => ({ en: `Room ${n}`, de: `Raum ${n}` });
+  const empty = (): House => ({
+    ...box(),
+    apartment: { rooms: [], walls: [], openings: [] },
+  });
+
+  it("puts in four walls and a named room", () => {
+    const { house, roomId } = addRoom(
+      empty(),
+      "eg",
+      { x: 0, y: 0, width: 4, depth: 3 },
+      { name: { en: "Kitchen", de: "Küche" }, use: "kitchen" },
+      name,
+    );
+    expect(house.apartment.walls).toHaveLength(4);
+    const room = house.apartment.rooms.find((r) => r.id === roomId);
+    expect(room).toMatchObject({ name: { de: "Küche" }, use: "kitchen" });
+    expect(room?.area).toMatchObject({ x: 0, y: 0, width: 4, depth: 3 });
+    expect(house.apartment.walls?.every((w) => w.roomIds.includes(roomId ?? ""))).toBe(true);
+  });
+
+  it("shares the wall with a neighbour drawn next to it", () => {
+    const first = addRoom(
+      empty(),
+      "eg",
+      { x: 0, y: 0, width: 4, depth: 3 },
+      { name: name(1) },
+      name,
+    );
+    const second = addRoom(
+      first.house,
+      "eg",
+      { x: 4, y: 0, width: 3, depth: 3 },
+      { name: { en: "Bath", de: "Bad" }, use: "bathroom" },
+      name,
+    );
+    expect(second.house.apartment.walls).toHaveLength(7);
+    expect(second.house.apartment.rooms).toHaveLength(2);
+    const shared = second.house.apartment.walls?.find((w) => w.start.x === 4 && w.end.x === 4);
+    expect(shared?.roomIds).toHaveLength(2);
+  });
+
+  it("splits the rest of a hull off as its own room", () => {
+    const { house, roomId, added } = addRoom(
+      box(),
+      "eg",
+      { x: 0, y: 0, width: 2, depth: 4 },
+      { name: { en: "Hall", de: "Flur" }, use: "hallway" },
+      name,
+    );
+    expect(roomId).toBeDefined();
+    expect(added).toHaveLength(1);
+    expect(house.apartment.rooms).toHaveLength(2);
+  });
+
+  it("refuses a room too narrow", () => {
+    const start = empty();
+    expect(
+      addRoom(start, "eg", { x: 0, y: 0, width: 0.2, depth: 3 }, { name: name(1) }, name).roomId,
+    ).toBeUndefined();
   });
 });

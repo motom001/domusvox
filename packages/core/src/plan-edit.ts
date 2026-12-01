@@ -7,6 +7,7 @@ import {
   type OpeningKind,
   type Point,
   type Room,
+  type RoomUse,
   type Wall,
 } from "./model.ts";
 import { pointInPolygon } from "./site.ts";
@@ -795,6 +796,65 @@ export function roomsFromWalls(
     },
     added,
     notClosed: onFloor.filter((r) => !taken.has(r.id)).map((r) => r.id),
+  };
+}
+
+/** Smallest side of a room drawn as a rectangle, in metres. */
+export const MIN_ROOM_SIDE = 0.5;
+
+/**
+ * Adds a room drawn as a rectangle (room first): its four walls are put in,
+ * sharing walls and corners with what is already there, and the rooms of the
+ * floor are found again. The room at the rectangle's middle gets `name` and
+ * `use`; other areas the new walls close in (the rest of a hull, say) become
+ * rooms named by `newName`. Drawn over a room that is there without walls,
+ * that room gets the walls and keeps its name and use. Refused (no `roomId`)
+ * if a side is too short.
+ */
+export function addRoom(
+  house: House,
+  floorId: string,
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly depth: number },
+  room: { readonly name: LocalizedName; readonly use?: RoomUse | undefined },
+  newName: (n: number) => LocalizedName,
+): { house: House; roomId?: string; added: string[] } {
+  const x = Math.min(rect.x, rect.x + rect.width);
+  const y = Math.min(rect.y, rect.y + rect.depth);
+  const width = Math.abs(rect.width);
+  const depth = Math.abs(rect.depth);
+  if (width < MIN_ROOM_SIDE || depth < MIN_ROOM_SIDE) return { house, added: [] };
+  const corners: Point[] = [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + depth },
+    { x, y: y + depth },
+  ];
+  let next = house;
+  corners.forEach((start, i) => {
+    const end = corners[(i + 1) % 4] ?? start;
+    next = addWall(next, { floorId, start, end }).house;
+  });
+  const found = roomsFromWalls(next, floorId, newName);
+  const middle = { x: x + width / 2, y: y + depth / 2 };
+  const ours = found.house.apartment.rooms.find(
+    (r) => r.floorId === floorId && pointInPolygon(middle, roomOutline(r)),
+  );
+  if (!ours) return { house: found.house, added: found.added };
+  // Drawn over a room that had no walls yet: that room keeps its name and use.
+  if (!found.added.includes(ours.id)) {
+    return { house: found.house, roomId: ours.id, added: found.added };
+  }
+  const named: Room = { ...ours, name: room.name, ...(room.use ? { use: room.use } : {}) };
+  return {
+    house: {
+      ...found.house,
+      apartment: {
+        ...found.house.apartment,
+        rooms: found.house.apartment.rooms.map((r) => (r.id === ours.id ? named : r)),
+      },
+    },
+    roomId: ours.id,
+    added: found.added.filter((id) => id !== ours.id),
   };
 }
 
