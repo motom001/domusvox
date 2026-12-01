@@ -26,6 +26,10 @@ Every element type has exactly one placement rule. The rule decides where it sna
 
 Doors and windows know which side the hinge is on (left or right) and which way they open (in or out). The plan draws the leaf and the swing arc, so a door that hits a wall or another door shows up at once. Flip buttons and the properties box change both; the arc is also described in words ("opens into the hallway, hinge on the left").
 
+## Finding an element
+
+Once the palette holds more than a handful of elements, a search field sits on top. It matches names and synonyms in the user's language ("couch" finds the sofa, "Fenster" finds the window), groups results by kind, and shows recently used elements first. With the keyboard, typing in the field and pressing Enter arms the first match, so search is also the fastest way to place an element without a mouse.
+
 ## Accessible by design
 
 - **Keyboard and screen reader**: choose an element in the palette, then choose the target from a list (walls for "in a wall", rooms for "free"). Arrow keys move, a key turns or flips.

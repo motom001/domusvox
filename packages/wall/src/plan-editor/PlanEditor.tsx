@@ -1,5 +1,6 @@
 import {
   addOpeningToWall,
+  shiftOntoPlan,
   cornerAngles,
   RIGHT_ANGLE_TOLERANCE,
   squareCorner,
@@ -53,7 +54,7 @@ import { Workspace } from "../components/Workspace.tsx";
 import { setupSubViews } from "../components/subviews.ts";
 import { loadSetup } from "../setup/state.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
-import { DIRECTION_KEY, direction, distance, endNames } from "./words.ts";
+import { DIRECTION_KEY, direction, distance, endNames, USE_KEY } from "./words.ts";
 import { OpeningsPanel, wallDirection } from "./OpeningsPanel.tsx";
 import {
   createTranslator,
@@ -106,22 +107,6 @@ export interface PlanEditorProps {
   readonly source: "mine" | "demo";
   readonly onSave: (house: House) => void;
 }
-
-/** The word for each room use, also a new room's name. */
-const USE_KEY: Record<RoomUse, MessageKey> = {
-  living: "edit.use.living",
-  dining: "edit.use.dining",
-  kitchen: "edit.use.kitchen",
-  bedroom: "edit.use.bedroom",
-  children: "edit.use.children",
-  office: "edit.use.office",
-  bathroom: "edit.use.bathroom",
-  toilet: "edit.use.toilet",
-  hallway: "edit.use.hallway",
-  laundry: "edit.use.laundry",
-  storage: "edit.use.storage",
-  other: "edit.use.other",
-};
 
 const closedAreasCount = (house: House, floorId: string) => closedAreas(house, floorId).length;
 
@@ -275,7 +260,9 @@ export function PlanEditor({
   };
 
   function commit(next: House, message?: string) {
-    setHistory((h) => record(h, next));
+    // The house model keeps the plan in positive metres; a room drawn past 0 moves all.
+    const { house: placed } = shiftOntoPlan(next);
+    setHistory((h) => record(h, placed));
     if (message) setSaid(message);
   }
 

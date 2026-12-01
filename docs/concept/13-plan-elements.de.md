@@ -26,6 +26,10 @@ Jede Elementart hat genau eine Platzierungsregel. Sie bestimmt, wo das Element e
 
 Türen und Fenster wissen, auf welcher Seite das Band sitzt (links oder rechts) und wohin sie öffnen (nach innen oder außen). Der Plan zeichnet Flügel und Schwenkbogen, sodass eine Tür, die an eine Wand oder eine andere Tür stößt, sofort auffällt. Umschaltknöpfe und der Eigenschaften-Kasten ändern beides; der Bogen wird auch in Worten beschrieben („öffnet in den Flur, Band links“).
 
+## Ein Element finden
+
+Sobald der Vorrat mehr als eine Handvoll Elemente hat, steht oben ein Suchfeld. Es findet Namen und Synonyme in der Sprache der Person („Couch“ findet das Sofa, „window“ das Fenster), ordnet die Treffer nach Art und zeigt zuletzt benutzte Elemente zuerst. Mit der Tastatur genügt Tippen und Enter, um den ersten Treffer zu wählen; die Suche ist damit auch der schnellste Weg, ohne Maus ein Element zu setzen.
+
 ## Barrierefrei von Anfang an
 
 - **Tastatur und Screenreader**: Element im Vorrat wählen, dann das Ziel aus einer Liste (Wände für „in einer Wand“, Räume für „frei“). Pfeiltasten verschieben, eine Taste dreht oder spiegelt.

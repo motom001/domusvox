@@ -1,4 +1,4 @@
-import type { Point, Wall } from "@domusvox/core";
+import type { Point, RoomUse, Wall } from "@domusvox/core";
 import type { MessageKey } from "../i18n/index.ts";
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -27,3 +27,19 @@ export const DIRECTION_KEY = {
   ns: "edit.runsNs",
   diagonal: "edit.runsDiagonal",
 } as const;
+
+/** The word for each room use, also a new room's name. */
+export const USE_KEY: Record<RoomUse, MessageKey> = {
+  living: "edit.use.living",
+  dining: "edit.use.dining",
+  kitchen: "edit.use.kitchen",
+  bedroom: "edit.use.bedroom",
+  children: "edit.use.children",
+  office: "edit.use.office",
+  bathroom: "edit.use.bathroom",
+  toilet: "edit.use.toilet",
+  hallway: "edit.use.hallway",
+  laundry: "edit.use.laundry",
+  storage: "edit.use.storage",
+  other: "edit.use.other",
+};
