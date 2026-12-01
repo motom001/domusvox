@@ -77,20 +77,22 @@ export function newHomeId(index: HomeIndex, name: string, random: () => number =
   const used = new Set([...index.homes, ...(index.removed ?? [])].map((h) => h.id));
   const slug = name
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/ß/g, "ss")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 32)
-    .replace(/-+$/g, "");
-  if (slug && !used.has(slug)) return slug;
+    .slice(0, 33);
+  // After the line above, dashes never come twice in a row: trim one at either end.
+  const trimmed = slug.startsWith("-") ? slug.slice(1) : slug;
+  const cut = trimmed.slice(0, 32);
+  const id = cut.endsWith("-") ? cut.slice(0, -1) : cut;
+  if (id && !used.has(id)) return id;
   for (;;) {
     const suffix = Math.floor(random() * 36 ** 6)
       .toString(36)
       .padStart(6, "0");
-    const id = slug ? `${slug}-${suffix}` : `home-${suffix}`;
-    if (!used.has(id)) return id;
+    const candidate = id ? `${id}-${suffix}` : `home-${suffix}`;
+    if (!used.has(candidate)) return candidate;
   }
 }
 
