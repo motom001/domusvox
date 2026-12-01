@@ -11,7 +11,7 @@ The Hallway View is a web app. Any current tablet with a browser can show it; we
 
 1. In Chrome, tap the menu (three dots) and choose **Add to home screen**, then **Install**.
 2. Open DomusVox from the home screen. It starts in full screen and in landscape, without the address bar, in wall mode: the home fills the screen and the views are folded to the edge (a tap on the grip brings them back).
-3. While the app is open, the screen stays on. Turn the tablet off with its button as usual.
+3. While the app is open, the screen stays on. After a minute without a touch it calms down: time, date, the weather outside (if switched on in the 3D view) and the state of the home on a dark ground, dimmer at night. Something that needs attention stays on it. A tap brings the home back and does nothing else. Turn the tablet off with its button as usual.
 
 ## 3. Make it a wall display
 

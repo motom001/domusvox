@@ -1437,3 +1437,115 @@ input[type="file"]:disabled::file-selector-button {
   padding: 0;
   list-style: none;
 }
+
+/*
+ * The calm screen on the wall (#191): time, date, weather and the state of
+ * the home on a dark ground, dimmer at night. Its own colours, so it is calm
+ * in the light look too; attention keeps its colour and its words.
+ */
+.calm {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 2rem;
+  border: 0;
+  border-radius: 0;
+  background: #0e1218;
+  color: #e5e9ef;
+  font-weight: 400;
+  cursor: default;
+}
+
+button.calm:hover:not(:disabled) {
+  background: #0e1218;
+}
+
+.calm:focus-visible {
+  outline: none;
+}
+
+.calm__content {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.calm__time {
+  font-size: 9rem;
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.calm__date,
+.calm__weather {
+  font-size: 1.6rem;
+  color: #a3adbc;
+}
+
+.calm__status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  max-width: 48rem;
+  text-align: start;
+  font-size: 2rem;
+  line-height: 1.25;
+  color: #8fd6b4;
+}
+
+.calm__status > .icon {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.calm__headline {
+  display: block;
+  font-weight: 700;
+}
+
+.calm__lines {
+  display: block;
+  font-size: 1.5rem;
+}
+
+.calm--attention .calm__status {
+  color: #ecc777;
+}
+
+/* Night: black, the time dimmer; attention still stands out. */
+.calm--night,
+button.calm--night:hover:not(:disabled) {
+  background: #000000;
+}
+
+.calm--night .calm__time,
+.calm--night .calm__date,
+.calm--night .calm__weather {
+  color: #7d8592;
+}
+
+:root.high-contrast .calm,
+:root.high-contrast button.calm:hover:not(:disabled) {
+  background: #000000;
+  color: #ffffff;
+}
+
+:root.high-contrast .calm :is(.calm__date, .calm__weather, .calm__time) {
+  color: #ffffff;
+}
+
+:root.high-contrast .calm--attention .calm__status {
+  color: #ffff00;
+}

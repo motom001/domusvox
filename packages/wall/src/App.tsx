@@ -16,6 +16,7 @@ import { FloorPlan } from "./components/FloorPlan.tsx";
 import { floorFromHash, homeSubViews } from "./components/subviews.ts";
 import { RoomList } from "./components/RoomList.tsx";
 import { RoomPanel } from "./components/RoomPanel.tsx";
+import { CalmScreen } from "./components/CalmScreen.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
@@ -27,6 +28,9 @@ function floorsInReadingOrder(house: House): Floor[] {
   const rank = (f: Floor) => (f.level >= 0 ? f.level : 1000 - f.level);
   return [...house.building.floors].sort((a, b) => rank(a) - rank(b));
 }
+
+/** The made-up place of the demo house, as in the 3D view. */
+const DEMO_PLACE = { lat: 51, lon: 10 };
 
 /** A house the view can show: the person's own from the setup assistant, or the demo house. */
 export interface Home {
@@ -303,6 +307,17 @@ function HomeView({ home, header, t, language, initialView, wall }: HomeViewProp
         </div>
       </Workspace>
       {!wall && <Footer t={t} demo={home.id === "demo"} />}
+      {wall && (
+        <CalmScreen
+          summary={summary}
+          text={text}
+          t={t}
+          language={language}
+          // The demo house stands at a made-up place in the middle of Germany.
+          place={house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)}
+          onCalm={closeRoom}
+        />
+      )}
     </>
   );
 }

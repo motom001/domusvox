@@ -43,6 +43,8 @@
   "roomPanel.close": "Close",
   "roomPanel.allOff": "All lights off",
   "roomPanel.empty": "No devices in this room yet.",
+  "calm.wake": "Show the home",
+  "calm.outside": "Outside {temperature}, {sky}",
   "device.on": "On",
   "device.off": "Off",
   "device.open": "Open",
