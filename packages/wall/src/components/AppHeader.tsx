@@ -7,7 +7,7 @@ import type { SubViews } from "./subviews.ts";
 export type Area = "home" | "workbench";
 
 /** The views of an area, shown as links next to the work area. */
-export type ViewId = "plan" | "list" | "3d" | "setup" | "plan-edit" | "scan";
+export type ViewId = "plan" | "list" | "3d" | "setup" | "plan-edit" | "walk" | "scan";
 
 export interface AppHeaderProps {
   readonly area: Area;
@@ -187,7 +187,7 @@ function DisplayMenu(props: DisplayMenuProps) {
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d"],
-  workbench: ["setup", "plan-edit", "scan"],
+  workbench: ["setup", "walk", "plan-edit", "scan"],
 };
 
 const VIEW_KEY = {
@@ -196,6 +196,7 @@ const VIEW_KEY = {
   "3d": "view.3d",
   setup: "view.setup",
   "plan-edit": "view.planEdit",
+  walk: "view.walk",
   scan: "view.scan",
 } as const;
 
@@ -211,6 +212,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./setup.html";
     case "plan-edit":
       return "./plan-editor.html";
+    case "walk":
+      return "./plan-walk.html";
     case "scan":
       return "./scan-check.html";
   }

@@ -429,6 +429,50 @@ export function squareCorner(house: House, floorId: string, corner: Point): Hous
   return moveCorner(house, floorId, far, to);
 }
 
+/**
+ * Keeps the plan in positive metres, as the house model asks (#178): when a
+ * room, wall or opening lies west or north of 0, everything on the plan (all
+ * floors, the site, device positions) moves east and south by the same amount.
+ * Returns the house and how far it moved (0, 0 if it did not).
+ */
+export function shiftOntoPlan(house: House): { house: House; by: Point } {
+  const points = [
+    ...house.apartment.rooms.flatMap((r) => [{ x: r.area.x, y: r.area.y }, ...roomOutline(r)]),
+    ...(house.apartment.walls ?? []).flatMap((w) => [w.start, w.end]),
+    ...(house.apartment.openings ?? []).flatMap((o) => [o.start, o.end]),
+  ];
+  const minX = Math.min(0, ...points.map((p) => p.x));
+  const minY = Math.min(0, ...points.map((p) => p.y));
+  if (minX >= -1e-9 && minY >= -1e-9) return { house, by: { x: 0, y: 0 } };
+  const by = { x: round(-minX), y: round(-minY) };
+  // Every { x, y } in the plan's parts is a plan position (points and the corners of rectangles).
+  const move = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(move);
+    if (value === null || typeof value !== "object") return value;
+    const entries = Object.entries(value).map(([k, v]) => [k, move(v)] as const);
+    const out: Record<string, unknown> = Object.fromEntries(entries);
+    if (typeof out.x === "number" && typeof out.y === "number") {
+      out.x = round(out.x + by.x);
+      out.y = round(out.y + by.y);
+    }
+    return out;
+  };
+  return {
+    house: {
+      ...house,
+      building: {
+        ...house.building,
+        ...(house.building.site
+          ? { site: move(house.building.site) as typeof house.building.site }
+          : {}),
+      },
+      apartment: move(house.apartment) as House["apartment"],
+      household: move(house.household) as House["household"],
+    },
+    by,
+  };
+}
+
 /** Steps to go back and forward, e.g. for the floor plan editor. */
 export interface History<T> {
   readonly past: readonly T[];

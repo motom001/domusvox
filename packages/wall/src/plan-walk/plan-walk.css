@@ -1,0 +1,110 @@
+/* A walk through the home (#178): one question at a time, made for the phone. */
+.walk {
+  max-width: 34rem;
+}
+
+.walk__preview {
+  display: block;
+  width: 100%;
+  max-height: 32vh;
+  margin: 0.5rem 0 1rem;
+  background: var(--surface);
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+}
+
+.walk__room {
+  fill: var(--room);
+  stroke: none;
+}
+
+.walk__room-name {
+  fill: var(--muted);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.walk__wall {
+  stroke: var(--wall);
+  stroke-width: 4px;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+
+.walk__opening {
+  stroke: var(--surface);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.walk__opening--window {
+  stroke-dasharray: 4 2;
+}
+
+.walk__pending {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.walk__step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.walk__question {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.walk__question:focus {
+  outline: none;
+}
+
+.walk__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.walk__choices--sides {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.walk__choices button,
+.walk__go {
+  min-height: 3.5rem;
+}
+
+.walk__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.walk__field input {
+  min-height: var(--target);
+  font-size: 1.25rem;
+}
+
+.walk__hint {
+  color: var(--muted);
+}
+
+.walk__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.walk__problem {
+  color: var(--open-bg);
+  font-weight: 700;
+}
+
+.walk__back {
+  margin-top: 1.5rem;
+}

@@ -3,6 +3,7 @@ import { HOUSE_SCHEMA, type House, type Opening, type Room, type Wall } from "./
 import {
   addOpeningToWall,
   addRoom,
+  shiftOntoPlan,
   cornerAngles,
   squareCorner,
   openingSwing,
@@ -650,5 +651,24 @@ describe("angles at corners", () => {
     const fixed = squareCorner(skew, "eg", { x: 5, y: 0 });
     const at = cornerAngles(fixed, "eg").find((a) => a.point.x === 5 && a.point.y === 0);
     expect(at?.degrees).toBe(90);
+  });
+});
+
+describe("keeping the plan in positive metres", () => {
+  it("moves everything when a room lies north of 0", () => {
+    const name = (n: number) => ({ en: `Room ${n}` });
+    const empty: House = { ...box(), apartment: { rooms: [], walls: [] } };
+    const drawn = addRoom(
+      empty,
+      "eg",
+      { x: -1, y: -2, width: 3, depth: 3 },
+      { name: name(1) },
+      name,
+    );
+    const { house, by } = shiftOntoPlan(drawn.house);
+    expect(by).toEqual({ x: 1, y: 2 });
+    expect(house.apartment.rooms[0]?.area).toMatchObject({ x: 0, y: 0, width: 3, depth: 3 });
+    expect(house.apartment.walls?.every((w) => w.start.x >= 0 && w.start.y >= 0)).toBe(true);
+    expect(shiftOntoPlan(box()).house).toEqual(box());
   });
 });
