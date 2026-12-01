@@ -337,7 +337,7 @@ function size(s: OpenPlanSurface, i: number, fallback: number): number {
 }
 
 /** Room names that only count rooms: openPlan3D's "unidentified" and "Room 4", say. */
-const PLACEHOLDER = /^\s*(unidentified|unknown|room|raum|zimmer)?\s*\d*\s*$/i;
+const PLACEHOLDER = /^(?:unidentified|unknown|room|raum|zimmer)? ?\d*$/i;
 
 /** RoomPlan's room kind for a name people give a room, in English or German. */
 const NAME_LABEL: readonly (readonly [RegExp, string])[] = [
@@ -357,7 +357,7 @@ function labelFor(name: string): string {
 
 /** A name worth keeping: not empty and not a placeholder. */
 const realName = (name: unknown): string =>
-  typeof name === "string" && !PLACEHOLDER.test(name) ? name.trim() : "";
+  typeof name === "string" && !PLACEHOLDER.test(name.trim()) ? name.trim() : "";
 
 /** Our furniture category for one of openPlan3D's catalogue ids ("bed_queen", "fridge"). */
 export function categoryFor(id: string): string {
