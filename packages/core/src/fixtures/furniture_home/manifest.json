@@ -3,24 +3,20 @@
   "id": "furniture_home",
   "publisher": "domusvox",
   "kind": "furniture",
-  "version": "1.0.0",
+  "version": "2.2.0",
   "name": {
     "en": "Furniture for the home",
     "de": "Möbel fürs Zuhause"
   },
   "description": {
-    "en": "Corner sofa, rocking chair, bar stool, wood stove, modular wardrobes and cabinets with closed, mirror or glass fronts in colours of your choice, a bathroom mirror cabinet, and office furniture.",
-    "de": "Ecksofa, Schaukelstuhl, Barhocker, Kaminofen, Systemschränke und Hängeschränke mit geschlossenen, Spiegel- oder Glasfronten in wählbaren Farben, Spiegelschrank fürs Bad und Büromöbel."
+    "en": "Rocking chair, wood stove, modular wardrobes and cabinets with closed, mirror or glass fronts in colours of your choice, a bathroom mirror cabinet, and office furniture.",
+    "de": "Schaukelstuhl, Kaminofen, Systemschränke und Hängeschränke mit geschlossenen, Spiegel- oder Glasfronten in wählbaren Farben, Spiegelschrank fürs Bad und Büromöbel."
   },
   "licence": "CC0-1.0",
   "authors": [
     {
       "name": "DomusVox contributors",
       "url": "https://github.com/motom001/domusvox"
-    },
-    {
-      "name": "Kenney",
-      "url": "https://kenney.nl/assets/furniture-kit"
     }
   ],
   "source": "https://github.com/motom001/domusvox-registry/tree/main/tools/models",

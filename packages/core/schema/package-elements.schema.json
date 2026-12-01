@@ -275,6 +275,22 @@
             }
           }
         },
+        "moving": {
+          "type": "array",
+          "description": "Parts that open and close: doors, flaps, drawers, sliding panels. node is the name of a node in every model of the element; its origin is the hinge or the point it slides from, and the model shows it closed. open is how far it moves when fully open, in degrees for swing and tilt (a turn about axis, right-handed) and in metres for slide and lift (along axis).",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["node", "names", "motion", "axis", "open"],
+            "properties": {
+              "node": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+              "names": { "$ref": "#/$defs/texts" },
+              "motion": { "enum": ["swing", "tilt", "slide", "lift"] },
+              "axis": { "enum": ["x", "y", "z"] },
+              "open": { "type": "number", "minimum": -180, "maximum": 180, "not": { "const": 0 } }
+            }
+          }
+        },
         "scanCategories": {
           "type": "array",
           "items": {

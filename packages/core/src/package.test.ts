@@ -17,6 +17,9 @@ import {
   clampSize,
   elementLooks,
   modelScale,
+  MOVING_AXES,
+  MOVING_MOTIONS,
+  partPoses,
   elementsForScanCategory,
   findElement,
   fitsWith,
@@ -93,6 +96,8 @@ describe("the JSON Schemas and the core use the same lists", () => {
     expect(defs.placement.properties.rule.enum).toEqual([...PLACEMENT_RULES]);
     expect(defs.scanCategories.items.enum).toEqual([...SCAN_CATEGORIES]);
     expect(defs.licence.enum).toEqual([...CONTENT_LICENCES]);
+    expect(defs.moving.items.properties.motion.enum).toEqual([...MOVING_MOTIONS]);
+    expect(defs.moving.items.properties.axis.enum).toEqual([...MOVING_AXES]);
   });
 });
 
@@ -443,5 +448,69 @@ describe("variants and colours (#203)", () => {
     const problems = problemsOf(() => parseElementTypes(broken));
     expect(problems.join("\n")).toMatch(/variants\[0\] is the default/);
     expect(problems.join("\n")).toMatch(/must be a colour/);
+  });
+});
+
+describe("moving parts (#213)", () => {
+  const stove = () => parseElementTypes(homeElements).find((e) => e.key === "wood_stove")!;
+
+  it("reads doors and drawers from furniture_home", () => {
+    expect(stove().moving?.map((m) => [m.node, m.motion, m.axis, m.open])).toEqual([
+      ["door", "swing", "y", -100],
+      ["ash_drawer", "slide", "z", 0.25],
+    ]);
+    const sideboard = parseElementTypes(homeElements).find((e) => e.key === "sideboard")!;
+    expect(sideboard.moving).toHaveLength(4);
+  });
+
+  it("poses the parts for closed, tilted and open, and by how far a gate is open", () => {
+    const tiltTurn = [
+      {
+        node: "sash",
+        names: { en: "Sash", de: "Flügel" },
+        motion: "swing" as const,
+        axis: "y" as const,
+        open: 90,
+      },
+      {
+        node: "sash",
+        names: { en: "Sash", de: "Flügel" },
+        motion: "tilt" as const,
+        axis: "x" as const,
+        open: -12,
+      },
+    ];
+    const values = (state: Parameters<typeof partPoses>[1]) =>
+      partPoses(tiltTurn, state).map((p) => p.value);
+    expect(values({ kind: "contact", open: false })).toEqual([0, 0]);
+    expect(values({ kind: "contact", open: true, tilted: true })).toEqual([0, -12]);
+    expect(values({ kind: "contact", open: true })).toEqual([90, 0]);
+    expect(values({ kind: "contact", open: true, position: 50 })).toEqual([45, 0]);
+    expect(partPoses(undefined, { kind: "contact", open: true })).toEqual([]);
+  });
+
+  it("refuses unknown motions, zero moves, long slides and repeated motions", () => {
+    const base = homeElements.elements.find((e) => e.key === "wood_stove")!;
+    const part = { node: "door", names: { en: "D", de: "T" }, axis: "y" };
+    const broken = {
+      schema: 1,
+      elements: [
+        {
+          ...base,
+          moving: [
+            { ...part, motion: "spin", open: 10 },
+            { ...part, motion: "swing", open: 0 },
+            { ...part, node: "drawer", motion: "slide", open: 7 },
+            { ...part, motion: "swing", open: 90 },
+            { ...part, motion: "swing", open: -90 },
+          ],
+        },
+      ],
+    };
+    const text = problemsOf(() => parseElementTypes(broken)).join("\n");
+    expect(text).toMatch(/needs a motion/);
+    expect(text).toMatch(/other than 0, up to 180 degrees/);
+    expect(text).toMatch(/up to 5 metres/);
+    expect(text).toMatch(/each motion once/);
   });
 });
