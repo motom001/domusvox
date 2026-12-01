@@ -74,6 +74,7 @@ import { RoomNames, renameRoom } from "./RoomNames.tsx";
 import { WallByNumbers } from "./WallByNumbers.tsx";
 import { RoomByNumbers } from "./RoomByNumbers.tsx";
 import { PlanFile } from "./PlanFile.tsx";
+import { OpenPlan3D } from "./OpenPlan3D.tsx";
 import { Properties, type PropertiesTarget } from "./Properties.tsx";
 
 /** How far the plan can be zoomed in. */
@@ -1786,6 +1787,19 @@ export function PlanEditor({
                   setSelected(undefined);
                   setNotClosed([]);
                   setView({ zoom: 1 });
+                }}
+              />
+              <OpenPlan3D
+                house={house}
+                language={language}
+                t={t}
+                newName={newName}
+                onSay={setSaid}
+                onLoad={(next, said) => {
+                  commit(next, said);
+                  setSelected(undefined);
+                  setSelectedRoom(undefined);
+                  setNotClosed([]);
                 }}
               />
             </aside>

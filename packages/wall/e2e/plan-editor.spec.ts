@@ -137,7 +137,7 @@ test.describe("Floor plan editor (#139)", () => {
     await page.goto("./plan-editor.html");
     await page.getByRole("button", { name: "Walls around the rooms" }).click();
     await page.getByText("Add a wall by numbers").click();
-    const from = page.getByLabel("From");
+    const from = page.getByRole("combobox", { name: /^From/ });
     await from.selectOption({ label: "Corner 1: 0 m east, 0 m south of the top left" });
     await page.getByLabel("Direction").selectOption({ label: "Towards north" });
     const numbers = page.locator(".editor__numbers");
@@ -162,7 +162,7 @@ test.describe("Floor plan editor (#139)", () => {
     // A wall from the west wall that stops 20 cm short of the kitchen wall.
     await page.getByText("Add a wall by numbers").click();
     await page
-      .getByLabel("From")
+      .getByRole("combobox", { name: /^From/ })
       .selectOption({ label: "Corner 1: 0 m east, 0 m south of the top left" });
     await page.getByLabel("Direction").selectOption({ label: "Towards south" });
     const numbers = page.locator(".editor__numbers");
@@ -313,6 +313,51 @@ test.describe("Floor plan editor (#139)", () => {
     await box2.getByRole("button", { name: "10 cm south" }).click();
     await expect(status).toHaveText("Living room moved 0.1 m to the south.");
     await expectNoA11yViolations(page);
+  });
+
+  test("hands the plan to openPlan3D in the link and takes it back (#187)", async ({
+    page,
+    context,
+  }) => {
+    // openPlan3D itself is not reached in the test: an empty page stands in for it.
+    await context.route("https://app.openplan3d.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>openPlan3D</title>" }),
+    );
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    const [tab] = await Promise.all([
+      context.waitForEvent("page"),
+      page.getByRole("button", { name: "Open in openPlan3D" }).click(),
+    ]);
+    await tab.waitForURL(/^https:\/\/app\.openplan3d\.com\/#\/import\/v1\//);
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("The plan is open in openPlan3D in a new tab.");
+
+    // What openPlan3D would save: the same plan, read from the link.
+    const plan = await page.evaluate(async (link) => {
+      const payload = link.split("#/import/v1/")[1] ?? "";
+      const bytes = Uint8Array.from(atob(payload.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+        c.charCodeAt(0),
+      );
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(stream).text();
+    }, tab.url());
+    expect(JSON.parse(plan)).toMatchObject({ openplanHandoffVersion: 1 });
+    await page.getByLabel("Bring back from openPlan3D").setInputFiles({
+      name: "Example-openplan3d.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(plan),
+    });
+    await expect(status).toContainText("Plan from openPlan3D taken in:");
+    await expect(status).toContainText("16 walls");
+    await page.getByLabel("Bring back from openPlan3D").setInputFiles({
+      name: "other.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+    await expect(page.getByRole("alert")).toHaveText(
+      "This file is not a floor plan from openPlan3D, or it uses a newer format.",
+    );
   });
 
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {
