@@ -270,7 +270,7 @@ export function suggestedRoom(house: House, device: BridgedDevice): string | und
     .find((id) => id !== undefined);
 }
 
-/** Where a Homey device is shown: a room, and for contacts and cameras the part it sits on. */
+/** Where a Homey device is shown: a room, and the part it sits on (window, door, lamp …). */
 export interface Placement {
   readonly roomId: string;
   readonly attachedTo?: string | undefined;
@@ -289,11 +289,9 @@ export function placeDevice(
   const others = house.household.devices.filter((d) => d.id !== device.id);
   if (!placement) return { ...house, household: { ...house.household, devices: others } };
   const before = house.household.devices.find((d) => d.id === device.id);
-  const attachable =
-    device.kind === "window" ||
-    device.kind === "door" ||
-    device.kind === "gate" ||
-    device.kind === "camera";
+  // Everything but a loose thermometer can sit on something: a contact on a window,
+  // a lamp in its fitting, a shutter on its window, a camera on a wall or shelf.
+  const attachable = device.kind !== "temperature";
   const attachedTo =
     attachable && placement.attachedTo
       ? placement.attachedTo

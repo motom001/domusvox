@@ -61,7 +61,12 @@ Open **Workbench → Smart home**:
 1. Tick **Show the smart home in “…”** for the home that should show your devices (with several homes, only one does). Until you choose, it is the open home.
 2. **Put … devices into the rooms with the same name** takes the suggestions: a lamp in the Homey zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter; zones above it count too).
 3. Choose the room of every other device in its list, or leave it on **Not shown**.
-4. For window, door and gate sensors, choose under **Sits on** the window or door of the plan. The floor plan then draws it open, tilted or closed.
+4. Under **Sits on**, choose what the device belongs to in the plan:
+    - window, door and gate sensors: the window or door; the floor plan then draws it open, tilted or closed;
+    - lamps: the light fitting you drew in openPlan3D (ceiling lamp, pendant, chandelier …); the glow of the light then starts there;
+    - shutters: their window.
+
+Devices that already have a room leave the list, so it shows what is still to do. Untick **Only show devices without a room** to see them all.
 
 Which device sits where is saved with the home, so going back to an earlier version of the home brings the old assignment back too.
 

@@ -175,10 +175,13 @@ describe("placing one device by hand", () => {
     expect(placeDevice(h, window(), undefined).household.devices).toEqual([]);
   });
 
-  it("never attaches a light", () => {
+  it("puts a lamp into its light fitting, but never a thermometer onto anything", () => {
     const [light] = bridge([byName("Kitchen light")], zones);
     if (!light) throw new Error("no device");
-    const h = placeDevice(house(), light, { roomId: "kitchen", attachedTo: "x" });
-    expect(h.household.devices[0]?.attachedTo).toBeUndefined();
+    const h = placeDevice(house(), light, { roomId: "kitchen", attachedTo: "pendant" });
+    expect(h.household.devices[0]?.attachedTo).toBe("pendant");
+    const thermometer = { ...light, id: "homey-t", kind: "temperature" as const };
+    const t = placeDevice(house(), thermometer, { roomId: "kitchen", attachedTo: "x" });
+    expect(t.household.devices[0]?.attachedTo).toBeUndefined();
   });
 });

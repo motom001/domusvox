@@ -1,36 +1,42 @@
 import type { Device, House } from "@domusvox/core";
 
-/** A window, door or piece of furniture in a room that a sensor or camera can sit on. */
+/** A window, door, light fitting or piece of furniture in a room that a device can sit on. */
 export interface Part {
   readonly id: string;
-  readonly kind: "window" | "door" | "furniture";
-  /** Counts windows and doors per room from 1, for "Window 2". */
+  readonly kind: "window" | "door" | "light" | "furniture";
+  /** Counts windows, doors and lights per room from 1, for "Window 2". */
   readonly number: number;
   /** For furniture: what it is (RoomPlan category or package element). */
   readonly what?: string;
 }
 
+/** A light fitting drawn in openPlan3D or from a package: ceiling lamp, pendant, spot, sconce … */
+export function isLightFitting(what: string): boolean {
+  return /lamp|light|leuchte|chandelier|sconce|spot|pendant/iu.test(what);
+}
+
 /** The parts in a room a device of this kind can sit on, in a stable order. */
 export function partsInRoom(house: House, roomId: string, kind: Device["kind"]): Part[] {
   const parts: Part[] = [];
-  const counts = { window: 0, door: 0 };
-  for (const opening of house.apartment.openings ?? []) {
-    if (!opening.roomIds.includes(roomId)) continue;
-    const k = opening.kind === "window" ? "window" : "door";
-    counts[k] += 1;
-    parts.push({ id: opening.id, kind: k, number: counts[k] });
+  const counts = { window: 0, door: 0, light: 0, furniture: 0 };
+  // Lamps sit in light fittings, shutters on windows, contacts on windows and doors.
+  if (kind !== "light") {
+    for (const opening of house.apartment.openings ?? []) {
+      if (!opening.roomIds.includes(roomId)) continue;
+      const k = opening.kind === "window" ? "window" : "door";
+      if (kind === "shutter" && k !== "window") continue;
+      counts[k] += 1;
+      parts.push({ id: opening.id, kind: k, number: counts[k] });
+    }
   }
-  if (kind === "gate" || kind === "camera") {
-    let n = 0;
+  if (kind === "light" || kind === "gate" || kind === "camera") {
     for (const furniture of house.apartment.furniture ?? []) {
       if (furniture.roomId !== roomId) continue;
-      n += 1;
-      parts.push({
-        id: furniture.id,
-        kind: "furniture",
-        number: n,
-        what: furniture.element?.split(":").pop() ?? furniture.category,
-      });
+      const what = furniture.element?.split(":").pop() ?? furniture.category;
+      const k = isLightFitting(furniture.element ?? furniture.category) ? "light" : "furniture";
+      if (kind === "light" && k !== "light") continue;
+      counts[k] += 1;
+      parts.push({ id: furniture.id, kind: k, number: counts[k], what });
     }
   }
   // Windows first for window sensors, doors first for door sensors.

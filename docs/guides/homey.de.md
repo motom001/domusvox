@@ -61,7 +61,12 @@ Umgebungsvariablen haben Vorrang vor der Werkbank: Homey steht dort dann als ein
 1. Setze den Haken bei **Smart Home in „…“ zeigen** für das Haus, das deine Geräte zeigen soll (bei mehreren Häusern zeigt es nur eines). Solange du nichts wählst, ist es das geöffnete Haus.
 2. **… Geräte in die Räume mit gleichem Namen legen** übernimmt die Vorschläge: Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
 3. Wähle für jedes weitere Gerät in seiner Liste den Raum, oder lass es auf **Nicht anzeigen**.
-4. Bei Fenster-, Tür- und Torkontakten wählst du unter **Sitzt an** das Fenster oder die Tür im Grundriss. Der Grundriss zeigt sie dann offen, gekippt oder zu.
+4. Unter **Sitzt an** wählst du, wozu das Gerät im Grundriss gehört:
+    - Fenster-, Tür- und Torkontakte: das Fenster oder die Tür; der Grundriss zeigt sie dann offen, gekippt oder zu;
+    - Lampen: die Leuchte, die du in openPlan3D eingezeichnet hast (Deckenleuchte, Pendelleuchte, Kronleuchter …); der Lichtschein beginnt dann dort;
+    - Rollläden: ihr Fenster.
+
+Geräte mit Raum verschwinden aus der Liste, so zeigt sie, was noch zu tun ist. Nimm den Haken bei **Nur Geräte ohne Raum zeigen** weg, um alle zu sehen.
 
 Welches Gerät wo sitzt, wird mit dem Haus gespeichert. Springst du zu einer früheren Version des Hauses zurück, kommt auch die alte Zuordnung zurück.
 

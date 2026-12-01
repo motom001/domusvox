@@ -49,6 +49,8 @@ function loadHouse(): House | undefined {
 function partLabel(part: Part, t: Translate): string {
   if (part.kind === "window") return t("smart.part.window", { n: part.number });
   if (part.kind === "door") return t("smart.part.door", { n: part.number });
+  if (part.kind === "light")
+    return t("smart.part.light", { n: part.number, what: part.what ?? "" });
   return t("smart.part.furniture", { n: part.number, what: part.what ?? "" });
 }
 
@@ -68,6 +70,13 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   const [states, setStates] = useState<DeviceStates>(new Map());
   // The systems this DomusVox can connect (D53); null without a server part.
   const [setups, setSetups] = useState<readonly SourceSetupView[] | null | undefined>();
+  // Devices with a room leave the list (D53); the ones placed during this visit stay
+  // until the page is opened again, so nothing jumps away under the finger.
+  const [onlyFree, setOnlyFree] = useState(true);
+  const [placedNow, setPlacedNow] = useState<ReadonlySet<string>>(new Set());
+  const keep = (ids: readonly string[]) => {
+    setPlacedNow((before) => new Set([...before, ...ids]));
+  };
   // Counts up after a system was added or removed, to connect again.
   const [round, setRound] = useState(0);
 
@@ -112,6 +121,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
         .filter((s): s is { device: HubDevice; roomId: string } => s.roomId !== undefined)
     : [];
   const placedCount = devices.filter((d) => placedById.has(d.id)).length;
+  const shown = devices.filter((d) => !onlyFree || !placedById.has(d.id) || placedNow.has(d.id));
   const connectedName = index.homes.find((h) => h.id === connected)?.name;
 
   return (
@@ -190,6 +200,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                         type="button"
                         class="toggle"
                         onClick={() => {
+                          keep(suggestions.map((sug) => sug.device.id));
                           save(
                             suggestions.reduce(
                               (h, s) => placeDevice(h, s.device, { roomId: s.roomId }),
@@ -202,33 +213,50 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                       </button>
                     </div>
                   )}
-                  <div class="homes__table-wrap">
-                    <table class="homes__table smart-home__table">
-                      <caption class="visually-hidden">{t("smart.devices")}</caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">{t("smart.device")}</th>
-                          <th scope="col">{t("smart.state")}</th>
-                          <th scope="col">{t("smart.room")}</th>
-                          <th scope="col">{t("smart.sitsOn")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {devices.map((device) => (
-                          <DeviceRow
-                            key={device.id}
-                            device={device}
-                            house={house}
-                            state={states.get(device.id) ?? device.state}
-                            suggestion={suggestedRoom(house, device)}
-                            t={t}
-                            language={language}
-                            onSave={save}
-                          />
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <label class="smart-home__connect">
+                    <input
+                      type="checkbox"
+                      checked={onlyFree}
+                      onChange={(event) => {
+                        setOnlyFree(event.currentTarget.checked);
+                      }}
+                    />
+                    <span>{t("smart.onlyFree")}</span>
+                  </label>
+                  {shown.length === 0 ? (
+                    <p>{t("smart.allPlaced")}</p>
+                  ) : (
+                    <div class="homes__table-wrap">
+                      <table class="homes__table smart-home__table">
+                        <caption class="visually-hidden">{t("smart.devices")}</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">{t("smart.device")}</th>
+                            <th scope="col">{t("smart.state")}</th>
+                            <th scope="col">{t("smart.room")}</th>
+                            <th scope="col">{t("smart.sitsOn")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shown.map((device) => (
+                            <DeviceRow
+                              key={device.id}
+                              device={device}
+                              house={house}
+                              state={states.get(device.id) ?? device.state}
+                              suggestion={suggestedRoom(house, device)}
+                              t={t}
+                              language={language}
+                              onSave={(next) => {
+                                keep([device.id]);
+                                save(next);
+                              }}
+                            />
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </>
               )}
             </>
@@ -260,7 +288,7 @@ function DeviceRow({
   const placed = house.household.devices.find((d) => d.id === device.id);
   const roomId = placed?.roomId;
   const parts = roomId ? partsInRoom(house, roomId, device.kind) : [];
-  const attachable = ["window", "door", "gate", "camera"].includes(device.kind);
+  const attachable = device.kind !== "temperature";
   const roomSelectId = `room-${device.id}`;
   const partSelectId = `part-${device.id}`;
   const floorName = (floorId: string) => {
@@ -323,7 +351,11 @@ function DeviceRow({
               }}
             >
               <option value="">
-                {parts.length === 0 ? t("smart.noParts") : t("smart.noPart")}
+                {parts.length > 0
+                  ? t("smart.noPart")
+                  : device.kind === "light"
+                    ? t("smart.noLights")
+                    : t("smart.noParts")}
               </option>
               {parts.map((part) => (
                 <option key={part.id} value={part.id}>
