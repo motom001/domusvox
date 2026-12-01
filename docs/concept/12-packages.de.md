@@ -1,6 +1,6 @@
 # Pakete und die Registry
 
-DomusVox bleibt im Kern klein; Möbel, Bauelemente, Materialien, Datenquellen und Smart-Home-Anbindungen kommen als **Pakete**. Dieses Kapitel beschreibt, was ein Paket ist, wie es aufgebaut ist, woher Pakete kommen (die **domusvox-registry**), wie die Werkbank sie installiert und welche offenen Kataloge wir nachnutzen können (Entscheidung D50, Vorschlag).
+DomusVox bleibt im Kern klein; Möbel, Bauelemente, Materialien, Datenquellen und Smart-Home-Anbindungen kommen als **Pakete**. Dieses Kapitel beschreibt, was ein Paket ist, wie es aufgebaut ist, woher Pakete kommen (die **domusvox-registry**), wie die Werkbank sie installiert und welche offenen Kataloge wir nachnutzen können (Entscheidung D50).
 
 Der Plan folgt bewusst dem Paketsystem von Ablago (gleicher Entwickler, dort seit Ablago 0.63 im Einsatz): ein Registry-Repository, ein statischer Katalog mit Prüfsummen je Archiv, ein Herausgeber je Paket und die Installation unter **Werkbank → Pakete**; die Signatur des Katalogs folgt in einem zweiten Schritt, wie bei Ablago. Wo DomusVox abweicht, sagt das Kapitel warum.
 

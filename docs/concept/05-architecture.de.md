@@ -12,7 +12,7 @@ Das System gliedert sich in drei Schichten: Datengrundlage, Integrationen und Pr
 2. **Renate liest nie das Wort „Paket“.** Der Assistent erkennt Systeme im Heimnetz und schlägt passende Pakete mit einem Tipp vor. Ben kann sie gezielt auswählen.
 3. **Systemneutral:** Keine Smart-Home-Plattform steckt im Kern. Home Assistant, Homey und andere sind gleichberechtigte Pakete; die Standard-Installation liefert die häufigsten vorinstalliert mit *(Annahme)*.
 4. **Jedes Paket spricht Englisch und Deutsch** und sagt vor der Installation, welche Daten es nach außen sendet.
-5. **Jedes Paket durchläuft dieselbe CI** mit Tests, Secret- und PII-Scan und Sicherheits-Review. Zum Start leben Kern und offizielle Pakete in einem Repo; Inhaltspakete wie Möbel und Bauelemente kommen aus dem Katalog der `domusvox-registry` (siehe [Pakete und die Registry](12-packages.md), D50, Vorschlag).
+5. **Jedes Paket durchläuft dieselbe CI** mit Tests, Secret- und PII-Scan und Sicherheits-Review. Zum Start leben Kern und offizielle Pakete in einem Repo; Inhaltspakete wie Möbel und Bauelemente kommen aus dem Katalog der `domusvox-registry` (siehe [Pakete und die Registry](12-packages.md), D50).
 
 ## Anwendungsfälle und Clients je Schicht
 
