@@ -13,6 +13,7 @@
     "packages/domusvox-open-meteo",
     "packages/domusvox-facade-photo",
     "packages/domusvox-sachsen",
+    "packages/domusvox-homey",
     "packages/wall"
   ],
   "engines": {
@@ -22,7 +23,7 @@
     "start": "npm run dev -w @domusvox/wall",
     "dev": "npm run dev -w @domusvox/wall",
     "build": "npm run build -w @domusvox/wall",
-    "typecheck": "tsc -p packages/core && tsc -p packages/domusvox-demo-house && tsc -p packages/domusvox-roomplan && tsc -p packages/domusvox-openplan3d && tsc -p packages/domusvox-osm && tsc -p packages/domusvox-open-meteo && tsc -p packages/domusvox-facade-photo && tsc -p packages/domusvox-sachsen && tsc -p packages/wall",
+    "typecheck": "tsc -p packages/core && tsc -p packages/domusvox-demo-house && tsc -p packages/domusvox-roomplan && tsc -p packages/domusvox-openplan3d && tsc -p packages/domusvox-osm && tsc -p packages/domusvox-open-meteo && tsc -p packages/domusvox-facade-photo && tsc -p packages/domusvox-sachsen && tsc -p packages/domusvox-homey && tsc -p packages/wall",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:a11y": "npm run test:e2e -w @domusvox/wall",

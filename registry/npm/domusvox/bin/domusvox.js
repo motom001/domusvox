@@ -3,12 +3,15 @@
 // dependencies: `npx domusvox` and open the printed address.
 // Options: --port <n> (default 4173), --host <address> (default 127.0.0.1).
 // The environment variables PORT and HOST do the same (used by the container).
+// Homey Pro (optional): HOMEY_ADDRESS and HOMEY_API_KEY (or HOMEY_API_KEY_FILE)
+// connect the house to Homey; the key stays on this server (docs/guides/homey.md).
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { handleHomeyRequest, HomeyBridge, homeyConfigFromEnv } from "../lib/homey/server.js";
 
 const { values } = parseArgs({
   options: {
@@ -28,6 +31,15 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error(`✗ Invalid port: ${values.port}`);
   process.exit(1);
 }
+
+let homeyConfig;
+try {
+  homeyConfig = homeyConfigFromEnv();
+} catch (error) {
+  console.error(`✗ Homey: cannot read HOMEY_API_KEY_FILE (${error.code ?? "error"})`);
+  process.exit(1);
+}
+const homey = homeyConfig ? new HomeyBridge(homeyConfig) : undefined;
 
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
 const types = {
@@ -66,6 +78,7 @@ function resolve(urlPath) {
 }
 
 const server = createServer(async (req, res) => {
+  if (await handleHomeyRequest(req, res, homey, headers)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
     return;
@@ -98,9 +111,17 @@ const server = createServer(async (req, res) => {
 server.listen(port, values.host, () => {
   const shown = values.host === "0.0.0.0" || values.host === "::" ? "localhost" : values.host;
   console.log(`DomusVox Wall with the demo house: http://${shown}:${port}/`);
+  if (homey) {
+    homey.start();
+    console.log(`Homey: connecting to ${homeyConfig.address} (the API key stays on this server).`);
+  }
   console.log("Press Ctrl+C to stop.");
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => server.close(() => process.exit(0)));
+  process.on(signal, () => {
+    homey?.stop();
+    server.closeAllConnections();
+    server.close(() => process.exit(0));
+  });
 }
