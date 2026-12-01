@@ -92,9 +92,31 @@ jobs:
           for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 0.5; done
           curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="app">'
           docker rm -f dv
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # same as trivy-action v0.36.0 uses
+        with:
+          version: v0.70.0
+          cache: true
+      # The database mirror fails now and then; a failed download is not a finding.
+      - name: Download the vulnerability database (25 tries, 15 s apart)
+        env:
+          TRIVY_CACHE_DIR: ${{ github.workspace }}/.cache/trivy
+        run: |
+          for try in $(seq 1 25); do
+            if trivy image --download-db-only --no-progress; then exit 0; fi
+            echo "Download $try of 25 failed, next try in 15 s"
+            sleep 15
+          done
+          echo "::error::The Trivy database could not be downloaded in 25 tries"
+          exit 1
       - name: Scan for vulnerabilities and misconfiguration
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_DB_UPDATE: "true"
         with:
+          skip-setup-trivy: true
+          cache: false
+          cache-dir: ${{ github.workspace }}/.cache/trivy
           scan-type: image
           image-ref: domusvox:scan
           scanners: vuln,secret,misconfig
@@ -110,7 +132,11 @@ jobs:
           category: trivy-container
       - name: Fail on critical or high findings that have a fix
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_DB_UPDATE: "true"
         with:
+          cache: false
+          cache-dir: ${{ github.workspace }}/.cache/trivy
           scan-type: image
           image-ref: domusvox:scan
           scanners: vuln,secret

@@ -231,7 +231,17 @@ test.describe("Floor plan editor (#139)", () => {
   test("opens the properties of a wall and a window right where they are", async ({ page }) => {
     await page.goto("./plan-editor.html");
     await page.getByRole("button", { name: "Walls around the rooms" }).click();
-    await page.locator("[data-wall]").first().click({ button: "right", force: true });
+    // Near one end of the wall: the demo house's windows sit in the middle of some walls.
+    const nearEnd = async (n: number) => {
+      const wall = page.locator("[data-wall]").nth(n);
+      const size = await wall.boundingBox();
+      const x =
+        size && size.width > size.height ? Math.min(12, size.width / 2) : (size?.width ?? 0) / 2;
+      const y =
+        size && size.width > size.height ? size.height / 2 : Math.min(12, (size?.height ?? 0) / 2);
+      await wall.click({ button: "right", force: true, position: { x, y } });
+    };
+    await nearEnd(0);
     const box = page.getByRole("dialog");
     await expect(box.getByRole("heading", { name: /^Wall 1/ })).toBeVisible();
     await expect(box.getByLabel("Length in metres")).toBeFocused();
@@ -244,7 +254,7 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(box).toBeHidden();
 
     // A door put in from the box opens its own properties.
-    await page.locator("[data-wall]").nth(1).click({ button: "right", force: true });
+    await nearEnd(1);
     await box.getByRole("button", { name: "Add a door" }).click();
     await expect(box.getByRole("heading", { name: /^Door/ })).toBeVisible();
     await box.getByLabel("Kind").selectOption({ label: "Window" });
@@ -358,6 +368,45 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(page.getByRole("alert")).toHaveText(
       "This file is not a floor plan from openPlan3D, or it uses a newer format.",
     );
+  });
+
+  test("opens openPlan3D in the work area and takes every save over (#187)", async ({ page }) => {
+    // Stands in for openPlan3D under /plan/: says it is ready; on "load" it
+    // saves what it got, and the button saves an edit, as the embed mode does.
+    const fake = `<!doctype html><title>openPlan3D</title><button>Save an edit</button><script>
+      const say = (project) => parent.postMessage(
+        { type: "openplan3d", version: 1, kind: "changed", project }, location.origin);
+      addEventListener("message", (e) => {
+        if (e.data?.kind !== "load") return;
+        const plan = e.data.project ?? e.data.roomPlan;
+        say(plan);
+        document.querySelector("button").onclick = () => say({ ...plan, edited: true });
+      });
+      parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+    </script>`;
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: fake,
+      }),
+    );
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    await page.getByRole("button", { name: "Edit here in openPlan3D" }).click();
+    const editor = page.getByRole("region", { name: "Floor plan in openPlan3D" });
+    await expect(editor).toBeVisible();
+    // The header and the views stay in sight.
+    await expect(page.locator(".appbar")).toBeInViewport();
+    await page.frameLocator("iframe").getByRole("button", { name: "Save an edit" }).click();
+    // Done goes home; the simple editor is one step aside.
+    await expect(page.getByRole("link", { name: "Done" })).toHaveAttribute("href", "./");
+    await page.getByRole("button", { name: "Simple editor" }).click();
+    await expect(editor).toBeHidden();
+    const status = page.getByRole("status");
+    await expect(status).toContainText("Plan from openPlan3D taken in:");
+    await expect(status).toContainText("16 walls");
+    await expect(page.getByRole("button", { name: "Edit here in openPlan3D" })).toBeFocused();
   });
 
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {

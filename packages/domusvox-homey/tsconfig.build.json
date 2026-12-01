@@ -1,0 +1,13 @@
+{
+  // Builds the Homey bridge that the `domusvox` server runs (registry/npm/domusvox/lib/homey).
+  // Only the server side; it imports nothing but types from @domusvox/core.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "../../registry/npm/domusvox/lib/homey"
+  },
+  "include": [],
+  "files": ["src/server.ts"]
+}

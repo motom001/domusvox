@@ -2,6 +2,7 @@
 // Builds the contents of the published npm packages in registry/npm/:
 //   @domusvox/core  compiled JavaScript, type declarations and the JSON Schema from packages/core
 //   domusvox        the built Hallway View with the demo house (run `npm run build` first)
+//                   and the server side: Homey bridge (lib/homey), Overpass cache (lib/osm)
 // The output folders are git-ignored; the release workflow runs this before packing.
 // All paths are fixed inside the repository, not user input.
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -47,6 +48,18 @@ const demo = at("registry/npm/domusvox/demo");
 rmSync(demo, { recursive: true, force: true });
 cpSync(wallDist, demo, { recursive: true });
 
+// domusvox: what the server runs besides the files, the Homey bridge
+// (packages/domusvox-homey/src/server.ts) and the Overpass cache
+// (packages/domusvox-osm/src/cache-server.ts)
+rmSync(at("registry/npm/domusvox/lib"), { recursive: true, force: true });
+for (const pkg of ["domusvox-homey", "domusvox-osm"]) {
+  execFileSync(
+    process.execPath,
+    [at("node_modules/typescript/bin/tsc"), "-p", at(`packages/${pkg}/tsconfig.build.json`)],
+    { stdio: "inherit" },
+  );
+}
+
 console.log(
-  "✓ registry/npm/core/dist, registry/npm/core/schema and registry/npm/domusvox/demo are ready.",
+  "✓ registry/npm/core/dist, registry/npm/core/schema, registry/npm/domusvox/demo and registry/npm/domusvox/lib are ready.",
 );

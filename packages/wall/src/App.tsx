@@ -1,3 +1,4 @@
+import { setPageTitle } from "./homes/store.ts";
 import { AppHeader } from "./components/AppHeader.tsx";
 import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
@@ -73,11 +74,12 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
   const t = useMemo(() => createTranslator(language), [language]);
   const [trying, setTrying] = useState(wantsDemo);
 
-  useEffect(() => {
-    document.title = `${t("app.title")} · DomusVox`;
-  }, [t]);
-
   const home = mine ?? (trying ? demo : undefined);
+  const demoShown = home?.id === "demo";
+
+  useEffect(() => {
+    setPageTitle(t("app.title"), demoShown ? t("homes.demoName") : undefined);
+  }, [t, demoShown]);
   const header = (
     <>
       {/* On the wall: reloads by itself for a new version once nobody is using it. */}
@@ -88,7 +90,7 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
         language={language}
         onLanguage={setLanguage}
         quickDisplay
-        homeName={home?.id === "demo" ? t("homes.demoName") : undefined}
+        homeName={demoShown ? t("homes.demoName") : undefined}
         about={wall ? <About t={t} demo={home?.id === "demo"} /> : undefined}
       />
     </>

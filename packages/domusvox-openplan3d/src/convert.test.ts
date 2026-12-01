@@ -2,7 +2,14 @@ import { addOpeningToWall, addRoom, HOUSE_SCHEMA, parseHouse, type House } from 
 import { createDemoHouse } from "@domusvox/demo-house";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { applyOpenPlan, houseToOpenPlan, OpenPlanError, uuidFor } from "./convert.ts";
+import {
+  applyOpenPlan,
+  houseToOpenPlan,
+  OpenPlanError,
+  parcelRings,
+  PLOT_PREFIX,
+  uuidFor,
+} from "./convert.ts";
 import { openPlanFileName, openPlanLink, planFromLink, trimChar } from "./link.ts";
 
 const newName = (n: number) => ({ en: `Room ${String(n)}`, de: `Raum ${String(n)}` });
@@ -183,5 +190,83 @@ describe("back from openPlan3D", () => {
     expect(back?.kind).toBe("window");
     expect(back?.id).not.toBe(window?.id);
     expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
+  });
+});
+
+describe("the plot in openPlan3D (#77, #187)", () => {
+  /** The small house with a garage beside it and the parcel around both. */
+  function withPlot(): House {
+    const house = small();
+    return {
+      ...house,
+      building: {
+        ...house.building,
+        site: {
+          outline: [
+            { x: 0, y: 0 },
+            { x: 6.5, y: 0 },
+            { x: 6.5, y: 3 },
+            { x: 0, y: 3 },
+          ],
+          sources: [],
+          plot: [
+            {
+              id: "garage",
+              name: "Garage",
+              outline: [
+                { x: 8, y: -1 },
+                { x: 11, y: -1 },
+                { x: 11, y: 5 },
+                { x: 8, y: 5 },
+              ],
+            },
+          ],
+          parcels: [
+            [
+              { x: -3, y: -4 },
+              { x: 14, y: -4 },
+              { x: 14, y: 10 },
+              { x: -3, y: 10 },
+              { x: -3, y: -4 },
+            ],
+          ],
+        },
+      },
+    };
+  }
+
+  it("hands the buildings on the plot over as walls with a room, only when asked", () => {
+    const house = withPlot();
+    expect(houseToOpenPlan(house).walls?.some((w) => w.identifier.startsWith(PLOT_PREFIX))).toBe(
+      false,
+    );
+    const plan = houseToOpenPlan(house, { plot: true });
+    const garage = plan.walls?.filter((w) => w.identifier.startsWith(PLOT_PREFIX)) ?? [];
+    expect(garage).toHaveLength(4);
+    expect(garage[0]?.dimensions).toEqual([3, 2.5, 0.24]);
+    expect(plan.sections?.find((s) => s.displayName === "Garage")?.center).toEqual([9.5, 0, 2]);
+  });
+
+  it("keeps the house as it is when the garage comes back, even left of and above it", () => {
+    const house = withPlot();
+    const back = applyOpenPlan(house, houseToOpenPlan(house, { plot: true }), { newName });
+    const plain = applyOpenPlan(house, houseToOpenPlan(house), { newName });
+    expect(back.house.apartment.walls).toEqual(plain.house.apartment.walls);
+    expect(back.house.apartment.rooms.map((r) => r.name)).toEqual(
+      plain.house.apartment.rooms.map((r) => r.name),
+    );
+    expect(back.house.building.site?.plot).toEqual(house.building.site?.plot);
+  });
+
+  it("gives the parcels as rings on the plan", () => {
+    expect(parcelRings(withPlot())).toEqual([
+      [
+        [-3, -4],
+        [14, -4],
+        [14, 10],
+        [-3, 10],
+      ],
+    ]);
+    expect(parcelRings(small())).toEqual([]);
   });
 });

@@ -573,7 +573,20 @@ export function wallsFromRooms(house: House, floorId: string): House {
     });
     next = withWalls(house, walls);
   }
-  return next;
+  // Doors and windows drawn on the room edges, without a wall yet, sit in the new wall
+  // under them; without one, other plans (openPlan3D) cannot place them.
+  const added = walls.slice((house.apartment.walls ?? []).length);
+  const openings = (house.apartment.openings ?? []).map((o) => {
+    if (o.wallId !== undefined || o.floorId !== floorId) return o;
+    const wall = added.find((w) =>
+      [o.start, o.end].every((p) => {
+        const hit = nearestOnSegment(p, w.start, w.end);
+        return distance(hit.point, p) <= SAME_POINT * 10;
+      }),
+    );
+    return wall ? { ...o, wallId: wall.id } : o;
+  });
+  return house.apartment.openings ? withWalls(next, walls, openings) : next;
 }
 
 /** Walls along the house outline, e.g. to start a plan from scratch. */

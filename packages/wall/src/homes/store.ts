@@ -97,6 +97,8 @@ export function loadHomes(): HomeIndex {
     for (const id of done.gone) {
       try {
         localStorage.removeItem(setupKey(id));
+        // openPlan3D's project of that home (plan-editor/OpenPlan3D.tsx).
+        localStorage.removeItem(`domusvox.openplan3d.project.${id}`);
       } catch {
         // Already gone.
       }
@@ -134,6 +136,14 @@ export function ensureHome(): HomeEntry {
   const added = addHome(index, name, now());
   writeIndex(added.index);
   return added.home;
+}
+
+/**
+ * Sets the browser tab title: the open home first, so the tab says which home
+ * it is (#214), then the page, then DomusVox.
+ */
+export function setPageTitle(page: string, homeName: string | null = currentHome()?.name ?? null) {
+  document.title = [homeName, page, "DomusVox"].filter(Boolean).join(" · ");
 }
 
 /** Notes that the home changed just now. */

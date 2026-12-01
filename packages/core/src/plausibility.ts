@@ -40,6 +40,12 @@ export interface Finding {
 
 /** Usual thickness of outside walls in metres, for the area that is left inside. */
 export const OUTER_WALL = 0.4;
+/**
+ * Rooms drawn along the outer walls can come out a little larger than the
+ * outline (wall thickness, rounding); only beyond this share is a room
+ * probably doubled or overlapping.
+ */
+export const OVER_SHARE = 1.05;
 /** Below this share of the inside area, rooms are probably missing. */
 export const MISSING_SHARE = 0.6;
 
@@ -157,7 +163,7 @@ export function checkPlausibility(house: House): Finding[] {
     const rooms = roomsOnFloor(house, floor.id);
     if (rooms.length === 0) continue;
     const area = rooms.reduce((sum, room) => sum + polygonArea(roomOutline(room)), 0);
-    if (area > outer) {
+    if (area > outer * OVER_SHARE) {
       findings.push({
         code: "rooms-larger-than-floor",
         floorId: floor.id,

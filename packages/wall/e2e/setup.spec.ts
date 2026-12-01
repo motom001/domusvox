@@ -34,7 +34,7 @@ test.describe("Setup assistant", () => {
     const sent = external(page);
     await page.goto("./setup.html");
     await expect(page.getByRole("heading", { level: 1, name: "Set up your home" })).toBeVisible();
-    await expect(page.getByText("Step 1 of 5")).toBeVisible();
+    await expect(page.getByText("Step 1 of 4")).toBeVisible();
     await expectNoA11yViolations(page);
 
     await page.getByRole("button", { name: "Try with an example address" }).click();
@@ -144,95 +144,19 @@ test.describe("Setup assistant", () => {
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
-    // Windows and doors per side (#67): counted, drawn, removed.
-    await expect(page.getByRole("heading", { level: 2, name: "Windows and doors" })).toBeFocused();
-    await expect(page.getByRole("heading", { level: 3, name: /^Side 1 of 4:/ })).toBeVisible();
-    await page.getByRole("spinbutton", { name: "Windows, Ground floor" }).fill("4");
-    await expect(page.getByText("On this side: windows 4, doors 0, balconies 0.")).toBeVisible();
-    await page.getByRole("button", { name: "Door", exact: true }).click();
-    const front = page.getByRole("img", { name: /Front view of the side/ });
-    const frame = await front.boundingBox();
-    if (!frame) throw new Error("no front view");
-    // Bottom middle of the drawing: the ground floor.
-    await page.mouse.click(frame.x + frame.width * 0.53, frame.y + frame.height * 0.9);
+    // The floor plan frame (#206): no windows, doors or rooms here; openPlan3D draws those (#207).
     await expect(
-      page.getByText(/On this side: windows 4, doors 1, balconies 0\. Chosen: Door/),
-    ).toBeVisible();
-    // A mis-tap is fixed in place: move, resize, undo, delete, by button as well as by finger.
-    const chosen = page.getByText(/Chosen: Door/);
-    const before = await chosen.textContent();
-    await page.getByRole("button", { name: "Move right" }).click();
-    await page.getByRole("button", { name: "Wider" }).click();
-    await expect(chosen).not.toHaveText(before ?? "");
-    await page.getByRole("button", { name: "Undo" }).click();
-    await page.getByRole("button", { name: "Undo" }).click();
-    await page.mouse.click(frame.x + frame.width * 0.53, frame.y + frame.height * 0.9);
-    await expect(chosen).toHaveText(before ?? "");
-    await page.mouse.move(frame.x + frame.width * 0.53, frame.y + frame.height * 0.9);
-    await page.mouse.down();
-    await page.mouse.move(frame.x + frame.width * 0.3, frame.y + frame.height * 0.9, { steps: 5 });
-    await page.mouse.up();
-    await expect(chosen).not.toHaveText(before ?? "");
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
-    await expect(page.getByText("On this side: windows 4, doors 0, balconies 0.")).toBeVisible();
-    await page.getByRole("button", { name: "1st floor: same as below" }).click();
-    await expect(page.getByRole("spinbutton", { name: "Windows, 1st floor" })).toHaveValue("4");
-    await expectNoA11yViolations(page);
-    await page.getByRole("button", { name: "Next side" }).click();
-    await expect(page.getByRole("heading", { level: 3, name: /^Side 2 of 4:/ })).toBeVisible();
-
-    // Suggestions from an own photo (#66): a drawn photo with three narrow dark openings
-    // (about 1.7 m on this long side).
-    await page.getByText("Suggest from a photo").click();
-    const photo = await page.evaluate(() => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 400;
-      const context = canvas.getContext("2d");
-      if (!context) return "";
-      context.fillStyle = "#c8c8c8";
-      context.fillRect(0, 0, 800, 400);
-      context.fillStyle = "#303030";
-      for (const x of [120, 370, 620]) context.fillRect(x, 0, 20, 400);
-      return canvas.toDataURL("image/png").split(",")[1] ?? "";
-    });
-    await page.getByLabel("Photo of this side").setInputFiles({
-      name: "side.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(photo, "base64"),
-    });
-    const view = page.locator(".setup__photo-view image");
-    await view.scrollIntoViewIfNeeded();
-    const picture = await view.boundingBox();
-    if (!picture) throw new Error("no photo");
-    for (const [fx, fy] of [
-      [0.01, 0.01],
-      [0.99, 0.01],
-      [0.99, 0.99],
-      [0.01, 0.99],
-    ] as const) {
-      await page.mouse.click(picture.x + picture.width * fx, picture.y + picture.height * fy);
-    }
-    await expect(page.getByText("All four corners are set.")).toBeVisible();
-    await page.getByRole("button", { name: "Find windows and doors" }).click();
-    await expect(page.getByText(/^Suggested: windows [1-9]\d*, doors 3\./)).toBeVisible();
-    await expectNoA11yViolations(page);
-    await page.getByRole("button", { name: "Undo", exact: true }).click();
-    await expect(page.getByText("On this side: windows 0, doors 0, balconies 0.")).toBeVisible();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-
+      page.getByRole("heading", { level: 2, name: "Your floor plan frame" }),
+    ).toBeFocused();
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
     await expect(page.getByText("An apartment: Attic.")).toBeVisible();
-    // The sides in words, for screen readers (#61).
-    const sides = page
-      .getByRole("region", { name: "The sides of your house" })
-      .getByRole("listitem");
-    await expect(sides).toHaveCount(4);
-    await expect(
-      sides.filter({ hasText: /^Street side, facing north, [\d.]+ m: 8 windows$/ }),
-    ).toHaveCount(1);
-    await expect(sides.filter({ hasText: /no windows or doors entered yet$/ })).toHaveCount(3);
-    await expect(page.getByRole("heading", { level: 3, name: "Rooms" })).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Floor plan frame:/ })).toBeVisible();
+    await expect(page.getByText("Outer walls on: Attic")).toBeVisible();
+    await expect(page.getByText("Further buildings with their own walls: Garage")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go on in openPlan3D" })).toHaveAttribute(
+      "href",
+      "./plan-editor.html?openplan3d",
+    );
     await expectNoA11yViolations(page);
 
     // The house is kept in this browser, with a rounded position and no address.
@@ -247,20 +171,25 @@ test.describe("Setup assistant", () => {
     expect(stored).toContain('"kind":"street"');
     expect(stored).toMatch(/"plot":\[\{"id":"garage","name":"Garage","outline":/);
     expect(stored).toContain('"roads":[]');
-    const facades = (
-      JSON.parse(stored) as {
-        house: { building: { site: { facades: { openings?: unknown[] }[] } } };
-      }
-    ).house.building.site.facades;
-    expect(facades.flatMap((f) => f.openings ?? [])).toHaveLength(8);
     const saved = JSON.parse(stored) as {
-      house: { building: { site: { location: { lat: number } } }; apartment: unknown };
+      house: {
+        building: { site: { location: { lat: number } } };
+        apartment: {
+          floorIds: string[];
+          extent: unknown;
+          rooms: unknown[];
+          walls: { floorId: string }[];
+        };
+      };
     };
-    expect(saved.house.apartment).toEqual({
-      floorIds: ["floor-2"],
-      extent: { start: "W", from: 12, to: 30 },
-      rooms: [],
-    });
+    expect(saved.house.apartment.floorIds).toEqual(["floor-2"]);
+    expect(saved.house.apartment.extent).toEqual({ start: "W", from: 12, to: 30 });
+    expect(saved.house.apartment.rooms).toEqual([]);
+    // The outer walls of the apartment's part, on its floor only.
+    expect(saved.house.apartment.walls.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(saved.house.apartment.walls.map((w) => w.floorId))).toEqual(
+      new Set(["floor-2"]),
+    );
     expect(
       String(saved.house.building.site.location.lat).split(".")[1]?.length ?? 0,
     ).toBeLessThanOrEqual(3);
@@ -292,26 +221,8 @@ test.describe("Setup assistant", () => {
 
     await expect(page.getByRole("heading", { level: 2, name: "Your own area" })).toBeFocused();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 2, name: "Windows and doors" })).toBeFocused();
-    // The east side is 9 m long and is the street side.
-    for (let i = 0; i < 4; i++) {
-      const heading = page.getByRole("heading", { level: 3 });
-      if (((await heading.textContent()) ?? "").includes("facing east")) break;
-      await page.getByRole("button", { name: "Next side" }).click();
-    }
-    await expect(page.getByRole("heading", { level: 3 })).toHaveText(
-      /Side facing east, 9 m · street side$/,
-    );
-    // A small map shows which side is meant and where to stand.
-    await expect(
-      page.getByRole("img", { name: /The side facing east is drawn thick/ }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("Stand in front of the side facing east and look at the house.", {
-        exact: false,
-      }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    // The frame (#206): outer walls on all floors, the basement included.
+    await expect(page.getByText("Outer walls on: Basement, Ground floor, and Attic")).toBeVisible();
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
 
     // Afterwards the assistant is where the house is changed: every step opens again (#110).
@@ -322,9 +233,10 @@ test.describe("Setup assistant", () => {
     await steps.getByRole("link", { name: "Your own area" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Your own area" })).toBeFocused();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
-    // A change further up asks to look at the later steps again.
-    await steps.getByRole("link", { name: "Your rooms · please check" }).click();
-    await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
+    // Continuing from there leads straight back to the frame.
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Your floor plan frame" }),
+    ).toBeFocused();
     await expect(steps.getByText("please check")).toHaveCount(0);
     await expectNoA11yViolations(page);
 
@@ -342,18 +254,18 @@ test.describe("Setup assistant", () => {
     ).toBeVisible();
     await expect(page.getByLabel("Length of the street side in metres")).toHaveValue("9");
     await expect(page.getByLabel("Floors above ground")).toHaveValue("2");
-    await steps.getByRole("link", { name: /^Your rooms/ }).click();
+    await steps.getByRole("link", { name: /^Your floor plan frame/ }).click();
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
 
     // Start over really starts over, and can be undone instead of asking first.
     await page.getByRole("button", { name: "Start over" }).click();
-    await expect(page.getByText("Step 1 of 5")).toBeVisible();
+    await expect(page.getByText("Step 1 of 4")).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Started over" })).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
     await page.getByRole("button", { name: "Start over" }).click();
     await page.reload();
-    await expect(page.getByText("Step 1 of 5")).toBeVisible();
+    await expect(page.getByText("Step 1 of 4")).toBeVisible();
     await page.getByRole("button", { name: "Start from scratch" }).click();
     await expect(page.getByLabel("Length of the street side in metres")).toHaveValue("10");
     await expect(page.getByLabel("Floors above ground")).toHaveValue("2");
@@ -415,10 +327,10 @@ test.describe("Setup assistant", () => {
     await expect(page.getByText(/In diesem Browser gespeichert/)).toBeVisible();
     // The step and the language picked by hand both survive a reload.
     await page.reload();
-    await expect(page.getByText("Schritt 2 von 5")).toBeVisible();
+    await expect(page.getByText("Schritt 2 von 4")).toBeVisible();
 
     await page.getByRole("button", { name: "Zurück" }).click();
-    await expect(page.getByText("Schritt 1 von 5")).toBeVisible();
+    await expect(page.getByText("Schritt 1 von 4")).toBeVisible();
   });
 
   test("uses my position, shows the state's buildings first and OpenStreetMap later", async ({
@@ -472,11 +384,28 @@ test.describe("Setup assistant", () => {
     // A second parcel next door can be added, in the list or on the map.
     await expect(page.locator(".setup__parcel")).toHaveCount(2);
     await page.locator("summary", { hasText: "Which parcels belong to your plot?" }).click();
-    await page.getByRole("checkbox", { name: /^Parcel B · next door to the east/ }).check();
+    // Parcels go by their number in the land register (123/4 has the house, 125 is next door).
+    await page.getByRole("checkbox", { name: /^Parcel 125 · next door to the east/ }).check();
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(2);
     await expectNoA11yViolations(page);
-    await page.locator(".setup__parcel", { hasText: "B" }).click();
+    await page.locator(".setup__parcel", { hasText: "125" }).click();
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
+    // The small map zooms and moves, so close neighbours can be told apart.
+    const map = page.locator("svg.setup__map");
+    const whole = await map.getAttribute("viewBox");
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(map).not.toHaveAttribute("viewBox", whole ?? "");
+    const box = await map.boundingBox();
+    if (box) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 20, { steps: 4 });
+      await page.mouse.up();
+    }
+    // Dragging the map is no tap: the parcels stay as they were.
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
+    await page.getByRole("button", { name: "Whole map" }).click();
+    await expect(map).toHaveAttribute("viewBox", whole ?? "");
     expect(asked).toEqual(["/reverse"]);
     await expectNoA11yViolations(page);
   });

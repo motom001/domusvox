@@ -1,0 +1,38 @@
+{
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00001": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00001",
+    "name": "Home",
+    "parent": null,
+    "icon": "home"
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
+    "name": "Ground floor",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00001",
+    "icon": "firstFloor"
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00003": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00003",
+    "name": "Kitchen",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
+    "icon": "kitchen"
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004",
+    "name": "Living room",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
+    "icon": "livingRoom"
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00005": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00005",
+    "name": "Garage",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00001",
+    "icon": "garage"
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00006": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00006",
+    "name": "Hallway",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
+    "icon": "hallway"
+  }
+}

@@ -24,10 +24,14 @@ On a Synology NAS, the same file works in **Container Manager → Project → Cr
 | Setting | Why |
 | --- | --- |
 | Port 8080 | Address for the tablet. If 8080 is taken on the NAS, change the left number, e.g. `"8090:8080"` |
-| Folder `domusvox-data` | Your house data, once connected. Include it in the NAS backup |
+| Folder `domusvox-data` | Answers from OpenStreetMap kept for 30 days (`cache/overpass`, only the rough area, no address), later your house data. Include it in the NAS backup |
 | `restart: unless-stopped` | Starts again after an update or power cut |
 | Health check | The NAS shows whether DomusVox is healthy |
 | Read-only, no extra rights | The container cannot change itself or the NAS |
+
+## Homey Pro
+
+To show your own devices, connect DomusVox to your Homey Pro: [Connect Homey Pro](homey.md).
 
 ## Updates
 

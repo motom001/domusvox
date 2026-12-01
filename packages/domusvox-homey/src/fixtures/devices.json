@@ -1,0 +1,206 @@
+{
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101",
+    "name": "Kitchen light",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00003",
+    "class": "light",
+    "virtualClass": null,
+    "capabilities": ["onoff", "dim"],
+    "capabilitiesObj": {
+      "onoff": {
+        "id": "onoff",
+        "value": true,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      },
+      "dim": {
+        "id": "dim",
+        "value": 0.8,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00102": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00102",
+    "name": "Kitchen window",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00003",
+    "class": "sensor",
+    "virtualClass": null,
+    "capabilities": ["alarm_contact", "measure_battery"],
+    "capabilitiesObj": {
+      "alarm_contact": {
+        "id": "alarm_contact",
+        "value": true,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      },
+      "measure_battery": {
+        "id": "measure_battery",
+        "value": 90,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00103": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00103",
+    "name": "Front door",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00006",
+    "class": "sensor",
+    "virtualClass": null,
+    "capabilities": ["alarm_contact"],
+    "capabilitiesObj": {
+      "alarm_contact": {
+        "id": "alarm_contact",
+        "value": false,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00104": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00104",
+    "name": "Garage door",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00005",
+    "class": "garagedoor",
+    "virtualClass": null,
+    "capabilities": ["garagedoor_closed"],
+    "capabilitiesObj": {
+      "garagedoor_closed": {
+        "id": "garagedoor_closed",
+        "value": true,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00105": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00105",
+    "name": "Living room shutter",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004",
+    "class": "windowcoverings",
+    "virtualClass": null,
+    "capabilities": ["windowcoverings_set", "windowcoverings_state"],
+    "capabilitiesObj": {
+      "windowcoverings_set": {
+        "id": "windowcoverings_set",
+        "value": 0.25,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      },
+      "windowcoverings_state": {
+        "id": "windowcoverings_state",
+        "value": "idle",
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00106": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00106",
+    "name": "Living room climate",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004",
+    "class": "sensor",
+    "virtualClass": null,
+    "capabilities": ["measure_temperature", "measure_humidity"],
+    "capabilitiesObj": {
+      "measure_temperature": {
+        "id": "measure_temperature",
+        "value": 21.4,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      },
+      "measure_humidity": {
+        "id": "measure_humidity",
+        "value": 48,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00107": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00107",
+    "name": "Floor lamp",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004",
+    "class": "socket",
+    "virtualClass": "light",
+    "capabilities": ["onoff", "measure_power"],
+    "capabilitiesObj": {
+      "onoff": {
+        "id": "onoff",
+        "value": false,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      },
+      "measure_power": {
+        "id": "measure_power",
+        "value": 0,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00108": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00108",
+    "name": "Driveway camera",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00005",
+    "class": "camera",
+    "virtualClass": null,
+    "capabilities": [],
+    "capabilitiesObj": {},
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00109": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00109",
+    "name": "Hallway light",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00006",
+    "class": "light",
+    "virtualClass": null,
+    "capabilities": ["onoff"],
+    "capabilitiesObj": {
+      "onoff": {
+        "id": "onoff",
+        "value": null,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": false,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  },
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00110": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00110",
+    "name": "Washing machine plug",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
+    "class": "socket",
+    "virtualClass": null,
+    "capabilities": ["onoff", "measure_power"],
+    "capabilitiesObj": {
+      "onoff": {
+        "id": "onoff",
+        "value": true,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      },
+      "measure_power": {
+        "id": "measure_power",
+        "value": 2.1,
+        "lastUpdated": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "available": true,
+    "driverId": "homey:app:example:driver",
+    "ready": true
+  }
+}

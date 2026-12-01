@@ -38,20 +38,21 @@ test.describe("Header bar (D49)", () => {
   test.use({ locale: "en-GB" });
 
   const pages = [
-    { path: "./?demo=still", area: "Home", view: "Floor plan" },
-    { path: "./house-3d.html?demo=still", area: "Home", view: "3D (early)" },
-    { path: "./setup.html", area: "Workbench", view: "Set up the home" },
-    { path: "./scan-check.html", area: "Workbench", view: "Check a room scan" },
-    { path: "./plan-editor.html", area: "Workbench", view: "Edit the floor plan" },
+    // Home is named after the home shown (#214): the demo house here, "Home" while there is none.
+    { path: "./?demo=still", home: "Demo house", area: "Demo house", view: "Floor plan" },
+    { path: "./house-3d.html?demo=still", home: "Home", area: "Home", view: "3D (early)" },
+    { path: "./setup.html", home: "Home", area: "Workbench", view: "Set up the home" },
+    { path: "./scan-check.html", home: "Home", area: "Workbench", view: "Check a room scan" },
+    { path: "./plan-editor.html", home: "Home", area: "Workbench", view: "Edit the floor plan" },
   ];
 
-  for (const { path, area, view } of pages) {
+  for (const { path, home, area, view } of pages) {
     test(`marks where you are on ${path}, with links to go and the display options`, async ({
       page,
     }) => {
       await page.goto(path);
       const areas = page.getByRole("navigation", { name: "Areas" });
-      await expect(areas.getByRole("link")).toHaveText(["Home", "Workbench"]);
+      await expect(areas.getByRole("link")).toHaveText([home, "Workbench"]);
       await expect(areas.getByRole("link", { name: area })).toHaveAttribute("aria-current", "page");
       const views = page.getByRole("navigation", { name: "Views" });
       await expect(views.getByRole("link", { name: view })).toHaveAttribute("aria-current", "page");
@@ -119,8 +120,8 @@ test.describe("Same frame on every page (D49)", () => {
       "href",
       "./setup.html#address",
     );
-    await expect(views.getByRole("link", { name: "Your rooms" })).toHaveCount(0);
-    await expect(views.getByText("Your rooms")).toBeVisible();
+    await expect(views.getByRole("link", { name: "Your floor plan frame" })).toHaveCount(0);
+    await expect(views.getByText("Your floor plan frame")).toBeVisible();
   });
 
   test("the divider moves with the keyboard, folds away and is remembered", async ({ page }) => {

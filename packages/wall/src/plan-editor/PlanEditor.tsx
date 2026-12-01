@@ -1,3 +1,4 @@
+import { setPageTitle } from "../homes/store.ts";
 import {
   addOpeningToWall,
   shiftOntoPlan,
@@ -132,7 +133,8 @@ export interface PlanEditorProps {
   readonly house: House;
   /** "mine": the person's own house, saved with every step; "demo": the example, not saved. */
   readonly source: "mine" | "demo";
-  readonly onSave: (house: House) => void;
+  /** Saves the house; `from` says where the change was made, for its version (#215). */
+  readonly onSave: (house: House, from?: "editor" | "openplan3d") => void;
 }
 
 const closedAreasCount = (house: House, floorId: string) => closedAreas(house, floorId).length;
@@ -229,17 +231,20 @@ export function PlanEditor({
   };
 
   useEffect(() => {
-    document.title = `${t("edit.title")} · DomusVox`;
+    setPageTitle(t("edit.title"));
   }, [t]);
 
   // The own house is kept with every step; the example only lives on this page.
   const first = useRef(true);
+  /** Where the latest change was made: here, or in openPlan3D. */
+  const changedIn = useRef<"editor" | "openplan3d">("editor");
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    if (source === "mine") onSave(house);
+    if (source === "mine") onSave(house, changedIn.current);
+    changedIn.current = "editor";
   }, [house, source, onSave]);
 
   // Ctrl+Z / Ctrl+Y anywhere on the page, Escape stops drawing.
@@ -1796,6 +1801,7 @@ export function PlanEditor({
                 newName={newName}
                 onSay={setSaid}
                 onLoad={(next, said) => {
+                  changedIn.current = "openplan3d";
                   commit(next, said);
                   setSelected(undefined);
                   setSelectedRoom(undefined);

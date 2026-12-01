@@ -51,13 +51,42 @@ export function isServerUrl(text: string): boolean {
   }
 }
 
-/** Every data source package the assistant knows, with the person's own Overpass server. */
-export function buildSources(settings: SourceSettings): SiteSource[] {
+/** The Overpass cache of the DomusVox server this page came from (#209). */
+export const SERVER_OVERPASS = "./api/overpass";
+
+/**
+ * Every data source package the assistant knows, with the person's own Overpass
+ * server. When the DomusVox server keeps Overpass answers (#209), the assistant
+ * asks it instead of the public servers: the server asks them, keeps the answer
+ * and still has it when they are busy. An own Overpass server is asked directly.
+ */
+export function buildSources(settings: SourceSettings, serverCache = false): SiteSource[] {
   const own = settings.overpassUrl?.trim();
-  return [
-    createOsmSource(own && isServerUrl(own) ? { overpassUrl: own } : {}),
-    createSachsenSource(),
-  ];
+  const osm =
+    own && isServerUrl(own)
+      ? { overpassUrl: own }
+      : serverCache
+        ? // The server tries the public servers in turn, so give it time and do not hedge.
+          { overpassUrl: SERVER_OVERPASS, timeoutMs: 70_000, hedgeMs: 70_000, gapMs: 0 }
+        : {};
+  return [createOsmSource(osm), createSachsenSource()];
+}
+
+/**
+ * True when the DomusVox server this page came from keeps Overpass answers.
+ * A static copy (the demo on GitHub Pages) has no /api, so this is false there.
+ */
+export async function hasServerCache(
+  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<boolean> {
+  try {
+    const response = await fetch(SERVER_OVERPASS, { headers: { Accept: "application/json" } });
+    if (!response.ok) return false;
+    const data = (await response.json()) as { cache?: unknown } | null;
+    return data?.cache === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Asks an Overpass server a tiny question to see whether it answers. */
