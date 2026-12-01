@@ -53,6 +53,8 @@ test.describe("Scan check", () => {
     await page.goto("./scan-check.html");
     await page.locator("summary", { hasText: "Display" }).click();
     await page.getByRole("button", { name: "Deutsch" }).click();
+    // Close the Display menu, as a person would, so it covers nothing below.
+    await page.keyboard.press("Escape");
     await page
       .getByLabel("Raumscan (USDZ- oder glTF-Datei)")
       .setInputFiles(fixture("not-a-room.usdz"));

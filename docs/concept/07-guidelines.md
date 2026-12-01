@@ -10,7 +10,7 @@ Goal: nobody needs a manual. The manual exists anyway, as a by-product, always u
 | --- | --- | --- |
 | The state of the house can be grasped in 3 seconds: one status line, one message | Mara | test with people without prior knowledge *(assumption)* |
 | No jargon in the UI ("Connect" instead of "integration") | Mara, Renate | glossary and review by the quality perspective |
-| Touch targets at least 48 px, contrast according to WCAG 2.2 AA *(assumption)* | Renate | automatic accessibility check in CI |
+| Touch targets at least 44 px on touch screens (36 px with a mouse, as in Ablago), contrast according to WCAG 2.2 AA *(assumption)* | Renate | automatic accessibility check in CI |
 | One step per screen, progress visible, every step reversible and interruptible | Renate | review for every onboarding feature |
 | Every automatic assumption is shown and can be corrected | Renate, Ben | review |
 | Roles limit what is visible and operable | Lio, Greta | tests per role |

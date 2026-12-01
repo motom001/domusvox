@@ -37,6 +37,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
+import { setupSubViews } from "../components/subviews.ts";
+import { loadSetup } from "../setup/state.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { DIRECTION_KEY, direction, distance, endNames } from "./words.ts";
 import { OpeningsPanel, wallDirection } from "./OpeningsPanel.tsx";
@@ -587,11 +589,16 @@ export function PlanEditor({
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace area="workbench" current="plan-edit" t={t}>
+      <Workspace
+        area="workbench"
+        current="plan-edit"
+        t={t}
+        sub={setupSubViews(loadSetup(), t, false)}
+      >
         <div class="editor">
           <UpdateNotice t={t} />
           <h1>{t("edit.title")}</h1>
-          <p class={source === "demo" ? "editor__note editor__note--demo" : "editor__note"}>
+          <p class={source === "demo" ? "editor__note" : "editor__note"}>
             {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
           </p>
 
@@ -720,7 +727,7 @@ export function PlanEditor({
             )}
           </div>
           {notClosed.length > 0 && (
-            <p class="editor__note editor__note--demo">
+            <p class="editor__note">
               {t("edit.notClosed", {
                 rooms: formatList(
                   language,

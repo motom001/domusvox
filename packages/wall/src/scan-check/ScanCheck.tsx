@@ -1,5 +1,7 @@
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
+import { setupSubViews } from "../components/subviews.ts";
+import { loadSetup } from "../setup/state.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import type { RoomPlanImport, ScanStructure } from "@domusvox/roomplan";
 import { useEffect, useMemo, useState } from "preact/hooks";
@@ -90,7 +92,7 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace area="workbench" current="scan" t={t}>
+      <Workspace area="workbench" current="scan" t={t} sub={setupSubViews(loadSetup(), t, false)}>
         <div class="scan">
           <header class="scan__header">
             <h1>{t("scan.title")}</h1>

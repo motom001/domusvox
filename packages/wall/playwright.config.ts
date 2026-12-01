@@ -13,6 +13,9 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173",
     trace: "off",
+    // An action that cannot happen fails with its reason instead of running into the test timeout.
+    actionTimeout: 10_000,
+    navigationTimeout: 15_000,
     ...devices["Galaxy Tab S4 landscape"],
     defaultBrowserType: "chromium",
     // Optional: use a browser that is already installed (e.g. in a dev container).

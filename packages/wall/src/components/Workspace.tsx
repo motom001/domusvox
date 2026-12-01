@@ -1,7 +1,8 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
 import { ViewsNav, type Area, type ViewId } from "./AppHeader.tsx";
+import type { SubViews } from "./subviews.ts";
 
 const WIDTH_KEY = "domusvox.viewsWidth";
 /** Width of the views column in rem: the default, the narrowest and the widest. */
@@ -38,6 +39,8 @@ export interface WorkspaceProps {
   readonly area: Area;
   readonly current: ViewId;
   readonly t: Translate;
+  /** Entries under some views: floors, setup steps. */
+  readonly sub?: SubViews | undefined;
   readonly children: ComponentChildren;
 }
 
@@ -48,13 +51,14 @@ export interface WorkspaceProps {
  * arrow keys; Enter folds the column away and back. The width is remembered on
  * this device. On narrow screens the views are a row above the work area.
  */
-export function Workspace({ area, current, t, children }: WorkspaceProps) {
+export function Workspace({ area, current, t, sub, children }: WorkspaceProps) {
   const [width, setWidth] = useState(() => saved().width);
   const [lastOpen, setLastOpen] = useState(() => saved().open);
   const drag = useRef<{ startX: number; startWidth: number } | null>(null);
   const folded = width === 0;
 
-  useEffect(() => {
+  // Kept right away (not after the next frame), so a page opened next already has it.
+  useLayoutEffect(() => {
     try {
       localStorage.setItem(WIDTH_KEY, String(width > 0 ? width : -lastOpen));
     } catch {
@@ -73,7 +77,7 @@ export function Workspace({ area, current, t, children }: WorkspaceProps) {
       style={{ "--views-width": `${String(width)}rem` }}
     >
       <div class="workspace__side">
-        <ViewsNav area={area} current={current} t={t} />
+        <ViewsNav area={area} current={current} t={t} sub={sub} />
       </div>
       {/* A focusable separator is the WAI-ARIA window splitter, an interactive widget. */}
       {/* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}

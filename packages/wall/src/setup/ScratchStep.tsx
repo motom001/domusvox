@@ -125,7 +125,7 @@ export function ScratchStep({
       {children}
 
       <p class="setup__hint">{t("setup.scratchLater")}</p>
-      <button type="button" class="setup__primary" onClick={onConfirm}>
+      <button type="button" class="primary" onClick={onConfirm}>
         {t("setup.scratchConfirm")}
       </button>
     </>

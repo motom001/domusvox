@@ -9,6 +9,8 @@
   "nav.workbench": "Workbench",
   "nav.display": "Display",
   "nav.views": "Views",
+  "nav.subviews": "Parts of {view}",
+  "nav.later": "not reached yet",
   "status.heading": "State of the home",
   "status.allGood": "All windows and doors are closed and all lights are off.",
   "status.beforeLeaving": "Before you leave:",

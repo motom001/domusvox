@@ -191,6 +191,8 @@ test.describe("Floor plan editor (#139)", () => {
     await page.goto("./plan-editor.html");
     await page.locator("summary", { hasText: "Display" }).click();
     await page.getByRole("button", { name: "Deutsch" }).click();
+    // Close the Display menu, as a person would, so it covers nothing below.
+    await page.keyboard.press("Escape");
     await expect(
       page.getByRole("heading", { level: 1, name: "Grundriss bearbeiten" }),
     ).toBeVisible();
