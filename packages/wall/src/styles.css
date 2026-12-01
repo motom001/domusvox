@@ -42,6 +42,19 @@
   --select-bg: #c9d8e8;
   --select-line: #1f4e79;
 
+  /* The floor plan as a home (#192): floors by room use, furniture, the glow of a light. */
+  --floor-wood: #f4ead9;
+  --floor-wood-line: rgb(150 105 55 / 9%);
+  --floor-tiles: #f1f3f5;
+  --floor-tiles-line: rgb(60 75 95 / 8%);
+  --glow: rgb(255 198 70 / 58%);
+  --furniture-soft: #d5dbe4;
+  --furniture-wood: #dfcbb0;
+  --furniture-appliance: #f7f8fa;
+  --furniture-sanitary: #ffffff;
+  --furniture-other: #e2e4e8;
+  --furniture-line: rgb(58 66 80 / 35%);
+
   color-scheme: light dark;
   /* Text as in Ablago: 14 px, headings 24/17/15 px. */
   font-size: 87.5%;
@@ -74,6 +87,17 @@
     --select-line: #8db8e0;
     --border: #7a8494;
     --focus: #8db8e0;
+    --floor-wood: #2a251f;
+    --floor-wood-line: rgb(255 220 170 / 5%);
+    --floor-tiles: #1f262f;
+    --floor-tiles-line: rgb(200 215 235 / 6%);
+    --glow: rgb(255 190 80 / 38%);
+    --furniture-soft: #3a4352;
+    --furniture-wood: #4a3e31;
+    --furniture-appliance: #4a5260;
+    --furniture-sanitary: #5a6270;
+    --furniture-other: #3c434e;
+    --furniture-line: rgb(220 228 238 / 30%);
   }
 }
 
@@ -648,8 +672,94 @@ button:disabled {
   box-shadow: inset 0 0 0 3px var(--wall);
 }
 
-.room--lit {
+/* Floors by room use: faint planks for wood, a faint grid for tiles. */
+.room--wood {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 1.4rem,
+      var(--floor-wood-line) 1.4rem calc(1.4rem + 1px)
+    ),
+    var(--floor-wood);
+}
+
+.room--tiles {
+  background:
+    linear-gradient(var(--floor-tiles-line) 1px, transparent 1px) 0 0 / 1.1rem 1.1rem,
+    linear-gradient(90deg, var(--floor-tiles-line) 1px, transparent 1px) 0 0 / 1.1rem 1.1rem,
+    var(--floor-tiles);
+}
+
+/* A light that is on: a warm glow from where the light is, fading towards the walls. */
+.room::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: radial-gradient(
+    circle at var(--glow-x, 50%) var(--glow-y, 50%),
+    var(--glow) 0,
+    transparent 75%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.room--lit::before {
+  opacity: 1;
+}
+
+.room__furniture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.furniture {
+  stroke: var(--furniture-line);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.furniture--soft {
+  fill: var(--furniture-soft);
+}
+
+.furniture--wood {
+  fill: var(--furniture-wood);
+}
+
+.furniture--appliance {
+  fill: var(--furniture-appliance);
+}
+
+.furniture--sanitary {
+  fill: var(--furniture-sanitary);
+}
+
+.furniture--other {
+  fill: var(--furniture-other);
+}
+
+/* High contrast: plain floors, the full light colour, furniture only as outlines. */
+:root.high-contrast .room {
+  background: var(--room);
+}
+
+:root.high-contrast .room--lit {
   background: var(--room-lit);
+}
+
+:root.high-contrast .room::before {
+  display: none;
+}
+
+:root.high-contrast .furniture {
+  fill: none;
+  stroke: var(--muted);
 }
 
 /* A room with a real shape: the shape is drawn below, the box only holds name and devices. */
@@ -673,6 +783,14 @@ button:disabled {
   stroke: var(--wall);
   stroke-width: 3px;
   vector-effect: non-scaling-stroke;
+}
+
+.plan__shape--wood {
+  fill: var(--floor-wood);
+}
+
+.plan__shape--tiles {
+  fill: var(--floor-tiles);
 }
 
 .plan__shape--lit {
@@ -700,12 +818,16 @@ button:disabled {
 
 .room__name {
   position: absolute;
-  top: 0.4rem;
-  left: 0.55rem;
-  right: 0.55rem;
-  font-size: 0.8rem;
+  top: 0.3rem;
+  left: 0.35rem;
+  max-width: calc(100% - 0.7rem);
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  /* Stays readable over furniture and the glow. */
+  background: color-mix(in srgb, var(--room) 75%, transparent);
+  font-size: 0.9rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -956,6 +1078,11 @@ button.device--list {
     transition:
       background-color 150ms ease,
       color 150ms ease;
+  }
+
+  /* The glow fades in and out like a dimmed light. */
+  .room::before {
+    transition: opacity 450ms ease;
   }
 }
 

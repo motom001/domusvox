@@ -2,6 +2,7 @@ import {
   devicePosition,
   devicesInRoom,
   boundingRect,
+  furnitureInRoom,
   localize,
   openingsOnFloor,
   roomsOnFloor,
@@ -12,6 +13,7 @@ import {
   type Floor,
   type House,
 } from "@domusvox/core";
+import { coveringOf, furnitureGroup } from "../house-3d/scene.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
 
@@ -47,11 +49,11 @@ export function FloorPlan(props: {
         )
       : { x: 0, y: 0, width: 1, depth: 1 };
   const floorName = localize(floor.name, language);
-  const isLit = (roomId: string) =>
-    devicesInRoom(house, roomId).some((d) => {
-      const s = states.get(d.id);
-      return s?.kind === "light" && s.on;
-    });
+  const isOn = (d: Device) => {
+    const s = states.get(d.id);
+    return s?.kind === "light" && s.on;
+  };
+  const isLit = (roomId: string) => devicesInRoom(house, roomId).some(isOn);
 
   return (
     <section class="plan" aria-label={t("plan.label", { floor: floorName })}>
@@ -77,7 +79,7 @@ export function FloorPlan(props: {
               <polygon
                 key={room.id}
                 points={points(room.outline ?? [])}
-                class={`plan__shape${isLit(room.id) ? " plan__shape--lit" : ""}`}
+                class={`plan__shape plan__shape--${coveringOf(room.use)}${isLit(room.id) ? " plan__shape--lit" : ""}`}
               />
             ))}
           {wallsOnFloor(house, floor.id).map((wall) => (
@@ -104,19 +106,46 @@ export function FloorPlan(props: {
         {roomsOnFloor(house, floor.id).map((room) => {
           const roomName = localize(room.name, language);
           const lit = isLit(room.id);
+          // The warm glow of a light that is on starts where the light is (#192).
+          const lights = devicesInRoom(house, room.id).filter((d) => d.kind === "light");
+          const glowAt = lights.find(isOn) ?? lights[0];
+          const glow = glowAt ? devicePosition(house, glowAt) : undefined;
+          const furniture = furnitureInRoom(house, room.id);
+          const { x, y, width, depth } = room.area;
           return (
             <div
               key={room.id}
               role="group"
               aria-label={roomName}
-              class={`room${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}`}
+              class={`room room--${coveringOf(room.use)}${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}`}
               style={{
-                left: percent(room.area.x - extent.x, extent.width),
-                top: percent(room.area.y - extent.y, extent.depth),
-                width: percent(room.area.width, extent.width),
-                height: percent(room.area.depth, extent.depth),
+                left: percent(x - extent.x, extent.width),
+                top: percent(y - extent.y, extent.depth),
+                width: percent(width, extent.width),
+                height: percent(depth, extent.depth),
+                ...(glow && {
+                  "--glow-x": percent(glow.x - x, width),
+                  "--glow-y": percent(glow.y - y, depth),
+                }),
               }}
             >
+              {/* Furniture as soft shapes, only a picture; names and states are in the list view. */}
+              {furniture.length > 0 && (
+                <svg
+                  class="room__furniture"
+                  viewBox={`${x} ${y} ${width} ${depth}`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  {furniture.map((f) => (
+                    <polygon
+                      key={f.id}
+                      points={points(f.footprint)}
+                      class={`furniture furniture--${furnitureGroup(f.category)}`}
+                    />
+                  ))}
+                </svg>
+              )}
               <span class="room__name" aria-hidden="true">
                 {roomName}
               </span>

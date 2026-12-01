@@ -83,3 +83,21 @@ test("stays on for later visits and turns off with ?wall=0", async ({ page }) =>
   await expect(page.locator("html")).not.toHaveClass(/\bwall\b/);
   await expect(page.locator("footer")).toBeVisible();
 });
+
+test("the floor plan looks like a home: floors, furniture and the glow of lights (#192)", async ({
+  page,
+}) => {
+  await page.goto(WALL);
+  const living = page.getByRole("group", { name: "Living room" });
+  await expect(living).toHaveClass(/room--wood/);
+  await expect(living).toHaveClass(/room--lit/);
+  await expect(page.getByRole("group", { name: "Kitchen" })).toHaveClass(/room--tiles/);
+  // Furniture is only a picture: drawn, but hidden from screen readers.
+  await expect(living.locator(".room__furniture polygon")).not.toHaveCount(0);
+  await expect(living.locator(".room__furniture")).toHaveAttribute("aria-hidden", "true");
+  // The glow follows the light, and the state stays in words.
+  const light = page.getByRole("button", { name: /Ceiling light, Living room/ });
+  await light.click();
+  await expect(living).not.toHaveClass(/room--lit/);
+  await expect(light).toContainText("Off");
+});
