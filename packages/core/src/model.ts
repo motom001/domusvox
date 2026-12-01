@@ -164,8 +164,17 @@ export interface Opening {
 /**
  * What a device is. Windows, doors and gates stand for their contact sensors
  * (a garage door is a door), shutters for roller shutters or blinds that move up and down.
+ * Cameras show where they look; their live picture opens from their stream address.
  */
-export const DEVICE_KINDS = ["light", "window", "door", "gate", "shutter", "temperature"] as const;
+export const DEVICE_KINDS = [
+  "light",
+  "window",
+  "door",
+  "gate",
+  "shutter",
+  "temperature",
+  "camera",
+] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
 export interface Device {
@@ -179,8 +188,14 @@ export interface Device {
    * Windows, doors and gates: the part the sensor sits on, as the id of an
    * opening or of a piece of furniture (a garden gate placed as furniture).
    * The plan then draws that part open, tilted or closed.
+   * Cameras: the camera placed as furniture, which shows where it looks.
    */
   readonly attachedTo?: string;
+  /**
+   * Cameras: where the live picture is, as an http(s) or rtsp address.
+   * It stays in the home's own data; tapping the camera opens it.
+   */
+  readonly stream?: string;
 }
 
 export interface House {

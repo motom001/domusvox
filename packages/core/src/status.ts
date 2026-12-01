@@ -28,6 +28,8 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
   const unavailable: Device[] = [];
 
   for (const device of house.household.devices) {
+    // A camera only shows where it looks; it has nothing to report before leaving.
+    if (device.kind === "camera") continue;
     const state = states.get(device.id);
     if (!state || state.kind === "unavailable") {
       unavailable.push(device);

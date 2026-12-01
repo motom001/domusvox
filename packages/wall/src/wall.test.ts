@@ -9,6 +9,7 @@ import {
   type MessageKey,
 } from "./i18n/index.ts";
 import { planLeaves } from "./components/leaves.ts";
+import { liveLink } from "./components/DeviceControl.tsx";
 import { statusText } from "./status-text.ts";
 
 describe("i18n", () => {
@@ -110,5 +111,16 @@ describe("open and tilted on the plan (#211)", () => {
     const upper = planLeaves(house, "upper-floor", integration.states());
     expect(upper.map((l) => [l.key, l.state])).toEqual([["bathroom-window-0", "tilted"]]);
     expect(upper[0]?.arc).toBeUndefined();
+  });
+});
+
+describe("cameras", () => {
+  const camera = { id: "cam", roomId: "hall", kind: "camera" as const, name: "Yard" };
+  it("opens a live picture the browser can show", () => {
+    expect(liveLink({ ...camera, stream: "https://nvr.local/yard" })).toBe(
+      "https://nvr.local/yard",
+    );
+    expect(liveLink({ ...camera, stream: "rtsp://nvr.local/yard" })).toBeUndefined();
+    expect(liveLink(camera)).toBeUndefined();
   });
 });

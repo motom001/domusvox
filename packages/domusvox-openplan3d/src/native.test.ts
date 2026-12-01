@@ -269,6 +269,7 @@ describe("openPlan3D's own files", () => {
     const xs = bed?.footprint.map((p) => p.x) ?? [];
     expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2);
     expect(categoryFor("sink_b")).toBe("sink");
+    expect(categoryFor("security_camera")).toBe("camera");
     expect(categoryFor("_odd")).toBe("storage");
   });
 

@@ -34,6 +34,13 @@ const isFiniteNumber = (value: unknown): value is number =>
 const isPoint = (value: unknown): boolean =>
   isObject(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y);
 
+/** Devices that can sit on a part of the house: contact sensors and cameras. */
+const ATTACHABLE: ReadonlySet<unknown> = new Set(["window", "door", "gate", "camera"]);
+
+/** A camera's live picture: an http, https or rtsp address with a host. */
+const isStreamAddress = (value: unknown): boolean =>
+  typeof value === "string" && /^(https?|rtsps?):\/\/[^\s/?#]+[^\s]*$/i.test(value);
+
 /**
  * Checks untrusted input (e.g. a JSON file) and returns it as a House.
  * Collects all problems instead of stopping at the first one, so a person
@@ -268,10 +275,16 @@ export function parseHouse(input: unknown): House {
       problem(`${path}.position needs x and y in metres`);
     }
     if (device.attachedTo !== undefined) {
-      if (device.kind !== "window" && device.kind !== "door" && device.kind !== "gate") {
-        problem(`${path}.attachedTo is only for windows, doors and gates`);
+      if (!ATTACHABLE.has(device.kind)) {
+        problem(`${path}.attachedTo is only for windows, doors, gates and cameras`);
       } else if (typeof device.attachedTo !== "string" || !partIds.has(device.attachedTo)) {
         problem(`${path}.attachedTo must name an existing opening or piece of furniture`);
+      }
+    }
+    if (device.stream !== undefined) {
+      if (device.kind !== "camera") problem(`${path}.stream is only for cameras`);
+      else if (!isStreamAddress(device.stream)) {
+        problem(`${path}.stream must be an http, https or rtsp address`);
       }
     }
   });
