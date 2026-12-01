@@ -12,17 +12,22 @@ export function renameRoom(house: House, roomId: string, name: string): House {
   };
 }
 
-/** The rooms on the floor with their names to change (#142); a name is kept when the field is left. */
+/**
+ * The rooms on the floor with their names to change (#142) and a button to
+ * remove each (#155); a name is kept when the field is left.
+ */
 export function RoomNames({
   rooms,
   language,
   t,
   onRename,
+  onRemove,
 }: {
   rooms: readonly Room[];
   language: Language;
   t: Translate;
   onRename: (roomId: string, name: string) => void;
+  onRemove: (roomId: string) => void;
 }) {
   return (
     <section class="editor__rooms" aria-labelledby="editor-rooms">
@@ -42,6 +47,16 @@ export function RoomNames({
                   }}
                 />
               </label>
+              <button
+                type="button"
+                class="editor__delete"
+                aria-label={t("edit.removeRoomNamed", { name })}
+                onClick={() => {
+                  onRemove(room.id);
+                }}
+              >
+                {t("edit.removeRoom")}
+              </button>
             </li>
           );
         })}

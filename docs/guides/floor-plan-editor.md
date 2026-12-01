@@ -32,6 +32,12 @@ Choose a wall, then **Add a door** or **Add a window**: it goes into the middle 
 
 **Find rooms from walls** turns every area the walls close in into a room. A room that was already there keeps its name, devices and furniture and takes the shape of its walls; a new area becomes "Room 6" and so on, which you rename in the list of rooms. A room the walls do not close in all around is named above the plan, so you can close the gap. Every wall and door then knows the rooms on its sides.
 
+## Gaps and removing rooms
+
+Rooms are only found where walls close all around. A wall end that meets no other wall is marked with a red ring and a number, and the box above the plan says how many there are; **Where are the gaps?** lists each with the distance to the next wall. **Close gaps** fixes what room scans typically leave: walls that cross are cut where they cross, ends a few centimetres apart meet, a wall that stops short (up to 30 cm) is carried onto the next wall, a short stub that runs past a wall is trimmed, and a gap of up to 2 m between two walls in line becomes a wall with a passage. A wall drawn over part of another counts as one wall.
+
+Each room in the room list has **Remove**. Its furniture goes with it; a room that still has devices stays until they are moved. Undo brings it back.
+
 ## Keyboard and screen reader
 
 Every wall is in the list next to the plan, with its length and direction. Choose one, then the arrow keys move it by 10 cm (with Shift 1 cm) and Delete removes it. Each change is announced in words.

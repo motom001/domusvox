@@ -32,6 +32,12 @@ Wähl eine Wand, dann **Tür einsetzen** oder **Fenster einsetzen**: sie kommen 
 
 **Räume aus Wänden finden** macht aus jeder Fläche, die Wände umschließen, einen Raum. Ein Raum, den es schon gab, behält Namen, Geräte und Möbel und nimmt die Form seiner Wände an; eine neue Fläche wird „Raum 6“ usw., den du in der Raumliste umbenennst. Ein Raum, den die Wände nicht ringsum umschließen, wird über dem Plan genannt, damit du die Lücke schließen kannst. Jede Wand und Tür kennt danach die Räume auf ihren Seiten.
 
+## Lücken und Räume entfernen
+
+Räume werden nur gefunden, wo Wände ringsum schließen. Ein Wandende, das auf keine andere Wand trifft, ist mit rotem Ring und Nummer markiert, und der Kasten über dem Plan nennt die Anzahl; **Wo sind die Lücken?** listet jede mit dem Abstand zur nächsten Wand. **Lücken schließen** richtet, was Raumscans typischerweise hinterlassen: Wände, die sich kreuzen, werden dort geteilt, Enden wenige Zentimeter auseinander treffen sich, eine zu kurze Wand (bis 30 cm) wird bis zur nächsten Wand verlängert, ein kurzer Überstand wird abgeschnitten, und eine Lücke bis 2 m zwischen zwei Wänden in einer Flucht wird eine Wand mit Durchgang. Eine Wand, die über einer anderen gezeichnet ist, zählt als eine Wand.
+
+Jeder Raum in der Raumliste hat **Entfernen**. Seine Möbel gehen mit; ein Raum mit Geräten bleibt, bis sie verschoben sind. „Rückgängig“ holt ihn zurück.
+
 ## Tastatur und Screenreader
 
 Jede Wand steht mit Länge und Richtung in der Liste neben dem Plan. Wähl eine aus, dann verschieben die Pfeiltasten sie um 10 cm (mit Umschalt 1 cm) und Entf löscht sie. Jede Änderung wird in Worten angesagt.

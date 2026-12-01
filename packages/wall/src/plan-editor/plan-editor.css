@@ -304,6 +304,16 @@
   list-style: none;
 }
 
+.editor__room-list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.editor__room-list label {
+  flex: 1;
+}
+
 .editor__room-list input {
   width: 100%;
   min-height: var(--target);
@@ -332,4 +342,43 @@
 .editor__numbers input {
   min-height: var(--target);
   font: inherit;
+}
+
+.editor__gaps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.editor__gaps p {
+  margin: 0;
+}
+
+.editor__gaps details {
+  flex-basis: 100%;
+}
+
+.editor__gaps ol {
+  margin: 0.5rem 0 0;
+}
+
+/* A loose wall end: a ring and its number, so it is not shown by colour alone. */
+.editor__gap circle {
+  fill: none;
+  stroke: var(--open-bg);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.editor__gap text {
+  fill: var(--open-bg);
+  font-weight: 700;
+  pointer-events: none;
 }
