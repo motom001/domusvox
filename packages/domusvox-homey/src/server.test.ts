@@ -12,7 +12,7 @@ import {
 } from "./server.ts";
 
 const KEY = "test-key-not-real";
-const LIGHT = "00000000-0000-4000-8000-000000000101";
+const LIGHT = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101";
 
 /** A fake Homey Pro: answers like the local Web API and records writes. */
 function fakeHomey() {

@@ -1,38 +1,38 @@
 {
-  "00000000-0000-4000-8000-000000000001": {
-    "id": "00000000-0000-4000-8000-000000000001",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00001": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00001",
     "name": "Home",
     "parent": null,
     "icon": "home"
   },
-  "00000000-0000-4000-8000-000000000002": {
-    "id": "00000000-0000-4000-8000-000000000002",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
     "name": "Ground floor",
-    "parent": "00000000-0000-4000-8000-000000000001",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00001",
     "icon": "firstFloor"
   },
-  "00000000-0000-4000-8000-000000000003": {
-    "id": "00000000-0000-4000-8000-000000000003",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00003": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00003",
     "name": "Kitchen",
-    "parent": "00000000-0000-4000-8000-000000000002",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
     "icon": "kitchen"
   },
-  "00000000-0000-4000-8000-000000000004": {
-    "id": "00000000-0000-4000-8000-000000000004",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004",
     "name": "Living room",
-    "parent": "00000000-0000-4000-8000-000000000002",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
     "icon": "livingRoom"
   },
-  "00000000-0000-4000-8000-000000000005": {
-    "id": "00000000-0000-4000-8000-000000000005",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00005": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00005",
     "name": "Garage",
-    "parent": "00000000-0000-4000-8000-000000000001",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00001",
     "icon": "garage"
   },
-  "00000000-0000-4000-8000-000000000006": {
-    "id": "00000000-0000-4000-8000-000000000006",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00006": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00006",
     "name": "Hallway",
-    "parent": "00000000-0000-4000-8000-000000000002",
+    "parent": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
     "icon": "hallway"
   }
 }

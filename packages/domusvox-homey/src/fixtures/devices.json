@@ -1,8 +1,8 @@
 {
-  "00000000-0000-4000-8000-000000000101": {
-    "id": "00000000-0000-4000-8000-000000000101",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101",
     "name": "Kitchen light",
-    "zone": "00000000-0000-4000-8000-000000000003",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00003",
     "class": "light",
     "virtualClass": null,
     "capabilities": ["onoff", "dim"],
@@ -22,10 +22,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000102": {
-    "id": "00000000-0000-4000-8000-000000000102",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00102": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00102",
     "name": "Kitchen window",
-    "zone": "00000000-0000-4000-8000-000000000003",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00003",
     "class": "sensor",
     "virtualClass": null,
     "capabilities": ["alarm_contact", "measure_battery"],
@@ -45,10 +45,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000103": {
-    "id": "00000000-0000-4000-8000-000000000103",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00103": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00103",
     "name": "Front door",
-    "zone": "00000000-0000-4000-8000-000000000006",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00006",
     "class": "sensor",
     "virtualClass": null,
     "capabilities": ["alarm_contact"],
@@ -63,10 +63,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000104": {
-    "id": "00000000-0000-4000-8000-000000000104",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00104": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00104",
     "name": "Garage door",
-    "zone": "00000000-0000-4000-8000-000000000005",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00005",
     "class": "garagedoor",
     "virtualClass": null,
     "capabilities": ["garagedoor_closed"],
@@ -81,10 +81,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000105": {
-    "id": "00000000-0000-4000-8000-000000000105",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00105": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00105",
     "name": "Living room shutter",
-    "zone": "00000000-0000-4000-8000-000000000004",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004",
     "class": "windowcoverings",
     "virtualClass": null,
     "capabilities": ["windowcoverings_set", "windowcoverings_state"],
@@ -104,10 +104,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000106": {
-    "id": "00000000-0000-4000-8000-000000000106",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00106": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00106",
     "name": "Living room climate",
-    "zone": "00000000-0000-4000-8000-000000000004",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004",
     "class": "sensor",
     "virtualClass": null,
     "capabilities": ["measure_temperature", "measure_humidity"],
@@ -127,10 +127,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000107": {
-    "id": "00000000-0000-4000-8000-000000000107",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00107": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00107",
     "name": "Floor lamp",
-    "zone": "00000000-0000-4000-8000-000000000004",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00004",
     "class": "socket",
     "virtualClass": "light",
     "capabilities": ["onoff", "measure_power"],
@@ -150,10 +150,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000108": {
-    "id": "00000000-0000-4000-8000-000000000108",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00108": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00108",
     "name": "Driveway camera",
-    "zone": "00000000-0000-4000-8000-000000000005",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00005",
     "class": "camera",
     "virtualClass": null,
     "capabilities": [],
@@ -162,10 +162,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000109": {
-    "id": "00000000-0000-4000-8000-000000000109",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00109": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00109",
     "name": "Hallway light",
-    "zone": "00000000-0000-4000-8000-000000000006",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00006",
     "class": "light",
     "virtualClass": null,
     "capabilities": ["onoff"],
@@ -180,10 +180,10 @@
     "driverId": "homey:app:example:driver",
     "ready": true
   },
-  "00000000-0000-4000-8000-000000000110": {
-    "id": "00000000-0000-4000-8000-000000000110",
+  "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00110": {
+    "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00110",
     "name": "Washing machine plug",
-    "zone": "00000000-0000-4000-8000-000000000002",
+    "zone": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00002",
     "class": "socket",
     "virtualClass": null,
     "capabilities": ["onoff", "measure_power"],
