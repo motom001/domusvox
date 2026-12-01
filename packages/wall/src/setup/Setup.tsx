@@ -635,7 +635,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 />
                 <button
                   type="button"
-                  class="setup__primary"
+                  class="primary"
                   onClick={() => {
                     const house = state.house;
                     const site = house?.building.site;
@@ -807,7 +807,7 @@ function AddressStep({
             setQuery(event.currentTarget.value);
           }}
         />
-        <button type="submit" class="setup__primary" disabled={busy} aria-busy={busy}>
+        <button type="submit" class="primary" disabled={busy} aria-busy={busy}>
           {busy ? t("setup.working") : t("setup.find")}
         </button>
         <p class="setup__or">{t("setup.or")}</p>
@@ -839,7 +839,7 @@ function AddressStep({
           ))}
           <button
             type="button"
-            class="setup__primary"
+            class="primary"
             disabled={busy}
             onClick={() => {
               const match = matches[picked];
@@ -1131,12 +1131,7 @@ function HouseStep({
       <SourceNotes t={t} state={state} />
 
       {unnamed && <p class="setup__error">{t("setup.plotNameMissing")}</p>}
-      <button
-        type="button"
-        class="setup__primary"
-        disabled={!chosen || unnamed}
-        onClick={onConfirm}
-      >
+      <button type="button" class="primary" disabled={!chosen || unnamed} onClick={onConfirm}>
         {t("setup.confirmHouse")}
       </button>
     </>
@@ -1563,7 +1558,7 @@ function AreaStep({
 
       <button
         type="button"
-        class="setup__primary"
+        class="primary"
         disabled={missingFloor || badExtent}
         onClick={onConfirm}
       >

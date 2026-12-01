@@ -393,7 +393,7 @@ export function PlanEditor({
         <div class="editor">
           <UpdateNotice t={t} />
           <h1>{t("edit.title")}</h1>
-          <p class={source === "demo" ? "editor__note editor__note--demo" : "editor__note"}>
+          <p class={source === "demo" ? "editor__note" : "editor__note"}>
             {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
           </p>
 
@@ -480,7 +480,7 @@ export function PlanEditor({
             )}
           </div>
           {notClosed.length > 0 && (
-            <p class="editor__note editor__note--demo">
+            <p class="editor__note">
               {t("edit.notClosed", {
                 rooms: formatList(
                   language,

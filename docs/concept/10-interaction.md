@@ -71,6 +71,10 @@ Calm by default: the house and its states stand out, the frame around them does 
 
 - Only one filled button in the accent per screen (the main action); pressed toggles get the soft fill with an accent frame, not the full accent.
 - States are told by words as well as colour; colour only helps to find them.
+- One button for everything: white with a fine frame, bold text. Only the main action of a screen is filled in the accent (`.primary`). Pressed choices get the soft accent fill. Deleting looks like every button and turns red on hover and focus. Status colours never colour a button; a light that is on shows the soft light colour of its room and says "On".
+- Cards and panels that cannot be pressed get a fine `--line`, not the control frame.
+- Selections on maps and drawings (the chosen building, band or room) use `--select-bg` and `--select-line`, not a status colour.
+- Text as in Ablago: 14 px body, headings 24, 17 and 15 px; "Larger text" raises it to 18 px. Targets stay 48 px for fingers.
 - Light, dark and high contrast use the same tokens with their own values. High contrast keeps 2px frames and the full fill for pressed buttons.
 
 The values follow Ablago's tokens (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), adapted to the larger targets on the wall.

@@ -71,6 +71,10 @@ Ruhig als Grundsatz: Das Haus und seine Zustände fallen auf, der Rahmen darum n
 
 - Nur ein gefüllter Knopf in der Akzentfarbe je Bildschirm (die Hauptaktion); gedrückte Umschalter bekommen die zarte Fläche mit Akzentrahmen, nicht die volle Akzentfarbe.
 - Zustände stehen auch in Worten; die Farbe hilft nur beim Finden.
+- Ein Knopf für alles: weiß mit feinem Rahmen, fette Schrift. Nur die Hauptaktion eines Bildschirms ist in der Akzentfarbe gefüllt (`.primary`). Gedrückte Wahlknöpfe bekommen die zarte Akzentfläche. Löschen sieht aus wie jeder Knopf und wird bei Hover und Fokus rot. Statusfarben färben nie einen Knopf; ein eingeschaltetes Licht zeigt die zarte Lichtfarbe seines Raums und sagt „An“.
+- Karten und Flächen, die man nicht drücken kann, bekommen eine feine `--line`, nicht den Rahmen der Bedienelemente.
+- Auswahl in Karten und Zeichnungen (das gewählte Gebäude, der Streifen, der Raum) nutzt `--select-bg` und `--select-line`, keine Statusfarbe.
+- Schrift wie in Ablago: 14 px Fließtext, Überschriften 24, 17 und 15 px; „Größere Schrift“ hebt sie auf 18 px. Tippflächen bleiben 48 px für Finger.
 - Hell, dunkel und hoher Kontrast nutzen dieselben Tokens mit eigenen Werten. Der hohe Kontrast behält 2px-Rahmen und die volle Fläche für gedrückte Knöpfe.
 
 Die Werte folgen den Tokens von Ablago (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), angepasst an die größeren Tippflächen an der Wand.
