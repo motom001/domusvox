@@ -1,0 +1,24 @@
+{
+  "name": "@domusvox/homey",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox and Homey Pro: device states and switching through Homey's local Web API, without a cloud account. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-homey"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  },
+  "devDependencies": {
+    "@domusvox/demo-house": "0.1.0-dev"
+  }
+}

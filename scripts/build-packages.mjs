@@ -2,6 +2,7 @@
 // Builds the contents of the published npm packages in registry/npm/:
 //   @domusvox/core  compiled JavaScript, type declarations and the JSON Schema from packages/core
 //   domusvox        the built Hallway View with the demo house (run `npm run build` first)
+//                   and the server side of the Homey bridge (lib/homey)
 // The output folders are git-ignored; the release workflow runs this before packing.
 // All paths are fixed inside the repository, not user input.
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -47,6 +48,15 @@ const demo = at("registry/npm/domusvox/demo");
 rmSync(demo, { recursive: true, force: true });
 cpSync(wallDist, demo, { recursive: true });
 
+// domusvox: the Homey bridge the server runs (packages/domusvox-homey/src/server.ts)
+const homeyLib = at("registry/npm/domusvox/lib/homey");
+rmSync(homeyLib, { recursive: true, force: true });
+execFileSync(
+  process.execPath,
+  [at("node_modules/typescript/bin/tsc"), "-p", at("packages/domusvox-homey/tsconfig.build.json")],
+  { stdio: "inherit" },
+);
+
 console.log(
-  "✓ registry/npm/core/dist, registry/npm/core/schema and registry/npm/domusvox/demo are ready.",
+  "✓ registry/npm/core/dist, registry/npm/core/schema, registry/npm/domusvox/demo and registry/npm/domusvox/lib are ready.",
 );

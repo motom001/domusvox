@@ -16,6 +16,7 @@
     "@domusvox/core": "0.1.0-dev",
     "@domusvox/demo-house": "0.1.0-dev",
     "@domusvox/facade-photo": "0.1.0-dev",
+    "@domusvox/homey": "0.1.0-dev",
     "@domusvox/open-meteo": "0.1.0-dev",
     "@domusvox/openplan3d": "0.1.0-dev",
     "@domusvox/osm": "0.1.0-dev",

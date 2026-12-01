@@ -5,6 +5,8 @@
 // The environment variables PORT and HOST do the same (used by the container).
 // --openplan3d <dir|url> (or OPENPLAN3D): serves the openPlan3D editor under /plan/,
 // either by starting its built server from <dir> on 127.0.0.1 or by forwarding to <url>.
+// Homey Pro (optional): HOMEY_ADDRESS and HOMEY_API_KEY (or HOMEY_API_KEY_FILE)
+// connect the house to Homey; the key stays on this server (docs/guides/homey.md).
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
@@ -12,6 +14,7 @@ import { createServer, request as httpRequest } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { handleHomeyRequest, HomeyBridge, homeyConfigFromEnv } from "../lib/homey/server.js";
 
 const { values } = parseArgs({
   options: {
@@ -89,6 +92,14 @@ function forwardToPlan(req, res) {
   });
   req.pipe(upstream);
 }
+let homeyConfig;
+try {
+  homeyConfig = homeyConfigFromEnv();
+} catch (error) {
+  console.error(`✗ Homey: cannot read HOMEY_API_KEY_FILE (${error.code ?? "error"})`);
+  process.exit(1);
+}
+const homey = homeyConfig ? new HomeyBridge(homeyConfig) : undefined;
 
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
 const types = {
@@ -134,6 +145,7 @@ const server = createServer(async (req, res) => {
     forwardToPlan(req, res);
     return;
   }
+  if (await handleHomeyRequest(req, res, homey, headers)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
     return;
@@ -166,12 +178,18 @@ const server = createServer(async (req, res) => {
 server.listen(port, values.host, () => {
   const shown = values.host === "0.0.0.0" || values.host === "::" ? "localhost" : values.host;
   console.log(`DomusVox Wall with the demo house: http://${shown}:${port}/`);
+  if (homey) {
+    homey.start();
+    console.log(`Homey: connecting to ${homeyConfig.address} (the API key stays on this server).`);
+  }
   console.log("Press Ctrl+C to stop.");
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     planServer?.kill(signal);
+    homey?.stop();
+    server.closeAllConnections();
     server.close(() => process.exit(0));
   });
 }
