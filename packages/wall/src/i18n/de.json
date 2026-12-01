@@ -671,5 +671,22 @@
   "edit.cornerOrigin": "Oben links im Plan",
   "edit.cornerName": "Ecke {n}: {east} m östlich, {south} m südlich von oben links",
   "edit.direction": "Richtung",
-  "edit.addWall": "Wand anlegen"
+  "edit.addWall": "Wand anlegen",
+  "edit.gaps": {
+    "one": "1 Wandende trifft auf keine andere Wand (im Plan mit rotem Ring und Nummer markiert). Räume werden nur gefunden, wo Wände ringsum schließen.",
+    "other": "{count} Wandenden treffen auf keine andere Wand (im Plan mit roten Ringen und Nummern markiert). Räume werden nur gefunden, wo Wände ringsum schließen."
+  },
+  "edit.closeGaps": "Lücken schließen",
+  "edit.gapList": "Wo sind die Lücken?",
+  "edit.gapItem": "Lücke {n}: Ende von {wall}, {distance} bis zur nächsten Wand",
+  "edit.gapItemAlone": "Lücke {n}: Ende von {wall}, keine Wand in der Nähe",
+  "edit.saidGaps": "{closed} Lücken geschlossen, {passages} Durchgänge eingesetzt, {left} Wandenden noch offen.",
+  "edit.saidGapsNone": "Keine Lücke ließ sich von selbst schließen. {left} Wandenden sind offen: zieh sie auf die nächste Wand oder zeichne die fehlende Wand.",
+  "edit.removeRoom": "Entfernen",
+  "edit.removeRoomNamed": "Raum {name} entfernen",
+  "edit.saidRoomRemoved": "Raum {name} entfernt. „Rückgängig“ holt ihn zurück.",
+  "edit.saidRoomHasDevices": {
+    "one": "{name} hat noch 1 Gerät. Verschieb es zuerst in einen anderen Raum.",
+    "other": "{name} hat noch {count} Geräte. Verschieb sie zuerst in einen anderen Raum."
+  }
 }

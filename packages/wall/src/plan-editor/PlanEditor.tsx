@@ -7,6 +7,9 @@ import {
   moveWall,
   closedAreas,
   roomsFromWalls,
+  closeGaps,
+  removeRoom,
+  wallGaps,
   openingPlace,
   placeOpeningInWall,
   openingsOnFloor,
@@ -275,6 +278,19 @@ export function PlanEditor({
     );
   };
 
+  const closeAllGaps = () => {
+    const result = closeGaps(house, floor.id);
+    const left = wallGaps(result.house, floor.id).length;
+    if (result.house === house || (result.closed === 0 && result.passages === 0)) {
+      setSaid(t("edit.saidGapsNone", { left }));
+      return;
+    }
+    commit(
+      result.house,
+      t("edit.saidGaps", { closed: result.closed, passages: result.passages, left }),
+    );
+  };
+
   function remove() {
     if (!selectedWall) return;
     const name = wallName(selectedWall);
@@ -383,6 +399,11 @@ export function PlanEditor({
       : t("edit.hintSelect");
   const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
   const corners = wallCorners(shown, floor.id);
+  const gaps = wallGaps(shown, floor.id);
+  const wallNameById = (id: string) => {
+    const wall = walls.find((w) => w.id === id);
+    return wall ? wallName(wall) : id;
+  };
   const cornerPoints = corners.map((c) => c.point);
   const label = (n: number) => Math.max(frame.width, frame.depth) / n;
 
@@ -490,6 +511,31 @@ export function PlanEditor({
                 ),
               })}
             </p>
+          )}
+
+          {gaps.length > 0 && (
+            <div class="editor__gaps">
+              <p>{t("edit.gaps", { count: gaps.length })}</p>
+              <button type="button" onClick={closeAllGaps}>
+                {t("edit.closeGaps")}
+              </button>
+              <details>
+                <summary>{t("edit.gapList")}</summary>
+                <ol>
+                  {gaps.map((g, i) => (
+                    <li key={`${g.wallId}-${g.point.x},${g.point.y}`}>
+                      {Number.isFinite(g.distance)
+                        ? t("edit.gapItem", {
+                            n: i + 1,
+                            wall: wallNameById(g.wallId),
+                            distance: metres(g.distance),
+                          })
+                        : t("edit.gapItemAlone", { n: i + 1, wall: wallNameById(g.wallId) })}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </div>
           )}
 
           {walls.length === 0 && (rooms.length > 0 || outline.length > 2) && (
@@ -646,6 +692,14 @@ export function PlanEditor({
                     )}
                   </>
                 )}
+                {gaps.map((g, i) => (
+                  <g key={`gap-${g.wallId}-${g.point.x},${g.point.y}`} class="editor__gap">
+                    <circle cx={g.point.x} cy={g.point.y} r={label(40)} />
+                    <text x={g.point.x + label(30)} y={g.point.y - label(30)} font-size={label(40)}>
+                      {i + 1}
+                    </text>
+                  </g>
+                ))}
               </svg>
               <p class="editor__hint" id="editor-hint">
                 {hint}
@@ -734,6 +788,17 @@ export function PlanEditor({
                   rooms={rooms}
                   language={language}
                   t={t}
+                  onRemove={(roomId) => {
+                    const room = rooms.find((r) => r.id === roomId);
+                    const name = room ? localize(room.name, language) : roomId;
+                    const result = removeRoom(house, roomId);
+                    if (result.devices.length > 0) {
+                      setSaid(t("edit.saidRoomHasDevices", { name, count: result.devices.length }));
+                      return;
+                    }
+                    setNotClosed(notClosed.filter((id) => id !== roomId));
+                    commit(result.house, t("edit.saidRoomRemoved", { name }));
+                  }}
                   onRename={(roomId, name) => {
                     commit(renameRoom(house, roomId, name), t("edit.saidRenamed", { name }));
                   }}

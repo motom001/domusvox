@@ -671,5 +671,22 @@
   "edit.cornerOrigin": "The top left of the plan",
   "edit.cornerName": "Corner {n}: {east} m east, {south} m south of the top left",
   "edit.direction": "Direction",
-  "edit.addWall": "Add wall"
+  "edit.addWall": "Add wall",
+  "edit.gaps": {
+    "one": "1 wall end meets no other wall (marked with a red ring and its number on the plan). Rooms are only found where walls close all around.",
+    "other": "{count} wall ends meet no other wall (marked with red rings and numbers on the plan). Rooms are only found where walls close all around."
+  },
+  "edit.closeGaps": "Close gaps",
+  "edit.gapList": "Where are the gaps?",
+  "edit.gapItem": "Gap {n}: end of {wall}, {distance} from the next wall",
+  "edit.gapItemAlone": "Gap {n}: end of {wall}, no other wall near",
+  "edit.saidGaps": "{closed} gaps closed, {passages} passages added, {left} wall ends still open.",
+  "edit.saidGapsNone": "No gap could be closed by itself. {left} wall ends are open: drag them onto the next wall, or draw the missing wall.",
+  "edit.removeRoom": "Remove",
+  "edit.removeRoomNamed": "Remove room {name}",
+  "edit.saidRoomRemoved": "Room {name} removed. Undo brings it back.",
+  "edit.saidRoomHasDevices": {
+    "one": "{name} still has 1 device. Move it to another room first.",
+    "other": "{name} still has {count} devices. Move them to another room first."
+  }
 }

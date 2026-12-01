@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { HOUSE_SCHEMA, type House, type Opening, type Room, type Wall } from "./model.ts";
 import {
   addOpeningToWall,
+  closeGaps,
   closedAreas,
+  removeRoom,
+  wallGaps,
   roomsFromWalls,
   signedArea,
   addWall,
@@ -362,5 +365,122 @@ describe("rooms from walls", () => {
     expect([...(middle?.roomIds ?? [])].sort()).toEqual([added[0], "living"].sort());
     // The window in the north wall belongs to the living room now.
     expect(next.apartment.openings?.[0]?.roomIds).toEqual(["living"]);
+  });
+});
+
+describe("gaps between walls", () => {
+  /** The box with the north-east corner 8 cm apart and the east wall stopping 10 cm short. */
+  function gappy(): House {
+    const base = box();
+    return {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        walls: [
+          wall("n", 0, 0, 4.92, 0),
+          wall("e", 5, 0.1, 5, 4),
+          wall("s", 5, 4, 0, 4),
+          wall("w", 0, 4, 0, 0),
+        ],
+      },
+    };
+  }
+
+  it("names the loose wall ends", () => {
+    const gaps = wallGaps(gappy(), "eg");
+    expect(gaps.map((g) => g.wallId).sort()).toEqual(["e", "n"]);
+    expect(wallGaps(box(), "eg")).toEqual([]);
+  });
+
+  it("closes small gaps so the room is found", () => {
+    expect(closedAreas(gappy(), "eg")).toHaveLength(0);
+    const { house, closed, passages } = closeGaps(gappy(), "eg");
+    expect(closed).toBe(1);
+    expect(passages).toBe(0);
+    expect(wallGaps(house, "eg")).toEqual([]);
+    expect(closedAreas(house, "eg")).toHaveLength(1);
+  });
+
+  it("carries a wall that stops short onto the wall it nearly touches", () => {
+    const base = box();
+    // A wall from the west wall towards the east wall, stopping 20 cm short.
+    const house = addWall(base, {
+      floorId: "eg",
+      start: { x: 0, y: 2 },
+      end: { x: 4.8, y: 2 },
+    }).house;
+    const result = closeGaps(house, "eg");
+    expect(result.closed).toBe(1);
+    expect(closedAreas(result.house, "eg")).toHaveLength(2);
+  });
+
+  it("cuts walls that cross and makes a passage of a wider gap in line", () => {
+    const base = box();
+    const house: House = {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        openings: [],
+        walls: [
+          wall("n1", 0, 0, 2, 0),
+          wall("n2", 2.9, 0, 5, 0),
+          wall("e", 5, 0, 5, 4),
+          wall("s", 5, 4, 0, 4),
+          wall("w", 0, 4, 0, 0),
+          // Overshoots the south wall by 15 cm.
+          wall("x", 4, 0, 4, 4.15),
+        ],
+      },
+    };
+    const result = closeGaps(house, "eg");
+    expect(result.closed).toBe(1);
+    expect(result.passages).toBe(1);
+    expect(wallGaps(result.house, "eg")).toEqual([]);
+    const passage = result.house.apartment.openings?.find((o) => o.kind === "opening");
+    expect(passage).toMatchObject({ start: { x: 2, y: 0 }, end: { x: 2.9, y: 0 } });
+    expect(closedAreas(result.house, "eg")).toHaveLength(2);
+  });
+
+  it("treats a wall drawn over part of another as one wall when finding rooms", () => {
+    let house = addWall(box(), { floorId: "eg", start: { x: 0, y: 0 }, end: { x: 0, y: 2 } }).house;
+    house = addWall(house, { floorId: "eg", start: { x: 0, y: 2 }, end: { x: 5, y: 2 } }).house;
+    const { house: next, added } = roomsFromWalls(house, "eg", (n) => `Room ${n}`);
+    expect(added).toHaveLength(2);
+    expect(next.apartment.walls?.filter((w) => w.start.x === 0 && w.end.x === 0)).toHaveLength(2);
+  });
+});
+
+describe("removing rooms", () => {
+  it("removes a room with its furniture and forgets it on walls", () => {
+    const base = box();
+    const house: House = {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        rooms: [{ id: "a", floorId: "eg", name: "A", area: { x: 0, y: 0, width: 5, depth: 4 } }],
+        walls: (base.apartment.walls ?? []).map((w) => ({ ...w, roomIds: ["a"] })),
+        furniture: [{ id: "f", roomId: "a", category: "sofa", footprint: [], height: 1 }],
+      },
+    };
+    const { house: next, devices } = removeRoom(house, "a");
+    expect(devices).toEqual([]);
+    expect(next.apartment.rooms).toEqual([]);
+    expect(next.apartment.furniture).toEqual([]);
+    expect(next.apartment.walls?.every((w) => w.roomIds.length === 0)).toBe(true);
+  });
+
+  it("keeps a room that still has devices", () => {
+    const base = box();
+    const house: House = {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        rooms: [{ id: "a", floorId: "eg", name: "A", area: { x: 0, y: 0, width: 5, depth: 4 } }],
+      },
+      household: { devices: [{ id: "lamp", roomId: "a", kind: "light", name: "Lamp" }] },
+    };
+    const result = removeRoom(house, "a");
+    expect(result.house).toBe(house);
+    expect(result.devices).toEqual(["lamp"]);
   });
 });

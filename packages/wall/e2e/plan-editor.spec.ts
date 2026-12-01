@@ -146,6 +146,47 @@ test.describe("Floor plan editor (#139)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("shows loose wall ends, closes gaps and removes rooms (#155, #156)", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    const status = page.getByRole("status");
+
+    // A wall from the west wall that stops 20 cm short of the kitchen wall.
+    await page.getByText("Add a wall by numbers").click();
+    await page
+      .getByLabel("From")
+      .selectOption({ label: "Corner 1: 0 m east, 0 m south of the top left" });
+    await page.getByLabel("Direction").selectOption({ label: "Towards south" });
+    const numbers = page.locator(".editor__numbers");
+    await numbers.getByLabel("Length in metres").fill("2");
+    await numbers.getByRole("button", { name: "Add wall" }).click();
+    await expect(status).toHaveText("Wall added, 2 m.");
+    await page.getByLabel("Direction").selectOption({ label: "Towards east" });
+    await numbers.getByLabel("Length in metres").fill("5,8");
+    await numbers.getByRole("button", { name: "Add wall" }).click();
+    await expect(page.getByText(/^1 wall end meets no other wall/)).toBeVisible();
+    await page.getByText("Where are the gaps?").click();
+    await expect(
+      page.getByText(/Gap 1: end of Wall \d+, 5\.8 m, west to east, 0\.2 m from the next wall/),
+    ).toBeVisible();
+    await expect(page.locator(".editor__gap")).toHaveCount(1);
+
+    await page.getByRole("button", { name: "Close gaps" }).click();
+    await expect(status).toHaveText("1 gaps closed, 0 passages added, 0 wall ends still open.");
+    await expect(page.locator(".editor__gap")).toHaveCount(0);
+    await page.getByRole("button", { name: "Find rooms from walls" }).click();
+    await expect(status).toHaveText("6 rooms found, 1 of them new, 0 not closed in.");
+
+    await page.getByRole("button", { name: "Remove room Kitchen" }).click();
+    await expect(status).toHaveText(
+      "Kitchen still has 3 devices. Move them to another room first.",
+    );
+    await page.getByRole("button", { name: "Remove room Room 6" }).click();
+    await expect(status).toHaveText("Room Room 6 removed. Undo brings it back.");
+    await expect(page.getByRole("heading", { name: "5 rooms" })).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
   test("speaks German", async ({ page }) => {
     await page.goto("./plan-editor.html");
     await page.locator("summary", { hasText: "Display" }).click();
