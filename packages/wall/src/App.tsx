@@ -88,6 +88,7 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
         language={language}
         onLanguage={setLanguage}
         quickDisplay
+        homeName={home?.id === "demo" ? t("homes.demoName") : undefined}
         about={wall ? <About t={t} demo={home?.id === "demo"} /> : undefined}
       />
     </>

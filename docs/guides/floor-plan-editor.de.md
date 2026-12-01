@@ -74,6 +74,10 @@ Klick mit der rechten Maustaste auf eine Wand, Tür oder ein Fenster, oder halte
 
 Unter **Datei** sichert **Als DomusVox-Datei sichern** das ganze Haus als JSON-Datei, und **DomusVox-Datei laden** liest sie wieder ein (Rückgängig holt den vorigen Grundriss zurück). **Geschoss als 3D-Modell sichern (GLB)** schreibt das gezeigte Geschoss als Wände, Türen, Fenster und Raumböden, benannt wie bei Raumscans („Wall0“, „Door1“, „Floor_Kitchen“); andere 3D-Programme öffnen es, und die Raumscan-Prüfung liest es wieder ein. Alles passiert im Browser; nichts wird hochgeladen.
 
+## Frühere Stände und andere Häuser
+
+Jede Änderung hier wird als Version des geöffneten Hauses aufgehoben. Unter **Werkbank → Häuser** zeigt **Ändern** neben einem Haus seine Versionen mit Uhrzeit und Herkunft; **Auf diesen Stand zurück** macht diesen Stand wieder zum neuesten, nichts dazwischen geht verloren. In derselben Ansicht bleiben mehrere Häuser getrennt, zum Beispiel dein eigenes und ein schneller Versuch mit einer anderen Adresse.
+
 ## Möbel und 3D in openPlan3D
 
 [openPlan3D](https://openplan3d.com) ist ein freier Grundriss-Editor (MIT-Lizenz) mit Möbeln aus einem Katalog, 3D-Ansicht, Materialien, DXF und PDF. **In openPlan3D öffnen** übergibt ihm den Plan des ganzen Hauses: Wände, Türen, Fenster, Durchgänge, Möbel und die Räume mit ihren Namen, jedes Stockwerk als eigene Ebene. Der Plan steckt im Link hinter dem `#`, den der Browser nie an einen Server schickt, und openPlan3D behält ihn im Browser; Adresse und Geräte gehen nicht mit.

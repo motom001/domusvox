@@ -17,7 +17,7 @@ try {
 
 /** Keeps the house in the setup progress, in this browser only. */
 function save(house: House) {
-  saveSetup({ ...loadSetup(), house });
+  saveSetup({ ...loadSetup(), house }, "walk");
 }
 
 const root = document.getElementById("app");
