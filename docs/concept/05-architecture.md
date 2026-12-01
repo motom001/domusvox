@@ -12,7 +12,7 @@ The system is divided into three layers: data foundation, integrations and prese
 2. **Renate never reads the word "package".** The assistant detects systems in the home network and suggests matching packages with one tap. Ben can choose them deliberately.
 3. **Platform-neutral:** No smart home platform is built into the core. Home Assistant, Homey and others are equal packages; the standard installation ships the most common ones pre-installed *(assumption)*.
 4. **Every package speaks English and German** and states before installation which data it sends outside.
-5. **Every package goes through the same CI** with tests, secret and PII scan and security review. At the start, core and official packages live in one repo; content packages such as furniture and building elements come from the signed catalogue of the `domusvox-registry` (see [Packages and the registry](12-packages.md), D50, proposal).
+5. **Every package goes through the same CI** with tests, secret and PII scan and security review. At the start, core and official packages live in one repo; content packages such as furniture and building elements come from the catalogue of the `domusvox-registry` (see [Packages and the registry](12-packages.md), D50, proposal).
 
 ## Use cases and clients per layer
 

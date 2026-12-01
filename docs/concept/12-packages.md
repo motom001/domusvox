@@ -2,7 +2,7 @@
 
 DomusVox stays small in its core; furniture, building elements, materials, data sources and smart home connections come as **packages**. This chapter describes what a package is, how it is built, where packages come from (the **domusvox-registry**), how the Workbench installs them, and which existing open catalogues we can reuse (decision D50, proposal).
 
-The plan deliberately follows Ablago's package system (same developer, in use since Ablago 0.63): a registry repository, a signed static catalogue, a publisher per package, checksums per archive, and installation in **Workbench → Packages**. Where DomusVox differs, this chapter says why.
+The plan deliberately follows Ablago's package system (same developer, in use since Ablago 0.63): a registry repository, a static catalogue with checksums per archive, a publisher per package, and installation in **Workbench → Packages**; signing the catalogue follows in a second step, as it did in Ablago. Where DomusVox differs, this chapter says why.
 
 ## What goes into packages
 
@@ -113,23 +113,34 @@ DomusVox uses JSON (with a published JSON Schema, like the house model) rather t
 | Variant | How it works | For | Against |
 | --- | --- | --- | --- |
 | **A: npm scope `@domusvox`** | every package is an npm package; DomusVox installs from npm | already set up with Trusted Publishing and provenance; developers know it | needs Node and a server to install, not possible from the browser demo or tablet; install scripts are a known supply chain risk; no single signature over "what the project approved"; furniture models do not belong on npm |
-| **B: static catalogue `domusvox-registry`** *(recommended)* | a repository `motom001/domusvox-registry` with one folder per package; CI checks every pull request, builds `<id>-<version>.zip`, writes `catalog.json` with SHA-256 per archive, signs it and publishes it on GitHub Pages | works from the browser and the server; one signature proves the whole catalogue; offline bundles possible; same model as Ablago's dms-registry, proven there | one more repository and signing keys to keep |
+| **B: static catalogue `domusvox-registry`** *(recommended)* | a repository `motom001/domusvox-registry` with one folder per package; CI checks every pull request, builds `<id>-<version>.zip`, writes `catalog.json` with SHA-256 per archive and publishes it on GitHub Pages (signed later) | works from the browser and the server; once signed, one signature proves the whole catalogue; offline bundles possible; same model as Ablago's dms-registry, proven there | one more repository and signing keys to keep |
 | **C: own index repo pointing to npm** | a signed index lists npm tarballs and their checksums | npm stays the storage | still no browser install for content; two systems to understand |
 | **D: OCI artefacts on ghcr.io** | packages as container registry artefacts | signing with Sigstore built in | not readable from the browser without a proxy; unfamiliar for contributors |
 
 **Recommendation: B**, with npm alongside for developers. The Workbench installs only from catalogues; function packages are additionally published to npm so server builds and other projects can use them.
 
 - **Repository:** `motom001/domusvox-registry` (Apache-2.0 for the tooling, each package with its own licence), with `RULES.md` (licences, what is forbidden, naming), JSON Schemas, a template and a check script that runs in CI on every pull request.
-- **Catalogue:** `catalog.json` lists per package id, publisher, kind, versions, licence, sizes, required DomusVox version, dependencies, `network`, `regions`, the archive URL (a GitHub release asset) and its SHA-256. Next to it `catalog.sig`.
+- **Catalogue:** `catalog.json` lists per package id, publisher, kind, versions, licence, sizes, required DomusVox version, dependencies, `network`, `regions`, the archive URL (a GitHub release asset) and its SHA-256. In step 2 a `catalog.sig` comes next to it.
 - **Where it lives:** GitHub Pages of the registry repository (later a domain of its own). GitHub Pages serves CORS headers, so the browser demo and the tablet can read it directly.
 - **First packages:** official packages that already exist in this repository (`osm`, `sachsen`, `open_meteo`, `demo_house`) stay here and ship with DomusVox; they move into the catalogue once function packages can be installed (see "Code in packages").
 
 ## Security
 
+The registry starts **without signatures** (step 1) and gets them before anything riskier than content can be installed (step 2). Step 1 is acceptable because content packages contain no code, the catalogue address is fixed in DomusVox and only fetched over HTTPS, and every archive is checked against its checksum in the catalogue. Step 2 comes at the latest before code packages or further catalogues (expert mode) can be installed.
+
+**Step 1, from the start:**
+
+- **Checksums:** every archive must match its SHA-256 in the catalogue; otherwise nothing is installed.
+- **Fixed address:** DomusVox only reads the official catalogue from its built-in HTTPS address and follows redirects only to `https://`.
+
+**Step 2, later (signing):**
+
 - **Signed catalogue:** Ed25519 over the exact bytes of `catalog.json`, two project keys (one in the registry's CI secret, a reserve key offline with the maintainer), both public keys built into DomusVox. The browser checks with WebCrypto (Ed25519 is supported in current Chrome, Safari and Firefox), the server with Node's `crypto.verify`, without further dependencies. Same file format as Ablago's `katalog.sig`.
 - **Never older:** DomusVox remembers the creation time of the last valid catalogue and rejects an older one, so nobody can slip back a corrected package.
-- **Checksums:** every archive must match its SHA-256 in the signed catalogue; otherwise nothing is installed.
 - **Publisher binding:** only the signed official catalogue can deliver publisher `domusvox`. Other catalogues (expert mode, later) are trusted like SSH on first contact: the person confirms the key's fingerprint once.
+
+**In both steps:**
+
 - **Content packages contain no code.** The registry check and DomusVox both enforce it: only the listed file types, SVG reduced to shapes and paths (no scripts, no links, no external references, no `foreignObject`), glTF checked with the Khronos glTF Validator, no external URIs in models, no file names with `..`, limits against ZIP bombs (e.g. 64 MB per archive, 128 MB unpacked).
 - **Size budget for the tablet:** at most about 3,000 triangles per piece at the light level, textures at most 512 × 512 px, about 300 KB per piece; the registry check measures it (gltf-transform) and rejects heavier models. A heavier level for desktop is optional.
 - **Privacy:** the catalogue is only fetched when someone presses "Look for packages", never in the background; DomusVox sends nothing but the request (no identifier, no house data). Links to the catalogue website carry the DomusVox version only in the fragment after `#`, as in Ablago.
@@ -189,6 +200,6 @@ A room scan delivers furniture as blocks with a RoomPlan category (`sofa`, `bed`
 ## Open questions
 
 - Domain for the registry and the publisher name (until then `motom001.github.io/domusvox-registry` and `domusvox`).
-- Who signs: the registry CI alone, or also Sigstore provenance per archive as in our releases (D40).
+- When signing starts (step 2), and who signs: the registry CI alone, or also Sigstore provenance per archive as in our releases (D40).
 - The sandbox for function packages from catalogues (Web Worker or WebAssembly) and their permission list.
 - Whether looks (#112) become packages already now or later.

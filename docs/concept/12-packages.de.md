@@ -2,7 +2,7 @@
 
 DomusVox bleibt im Kern klein; Möbel, Bauelemente, Materialien, Datenquellen und Smart-Home-Anbindungen kommen als **Pakete**. Dieses Kapitel beschreibt, was ein Paket ist, wie es aufgebaut ist, woher Pakete kommen (die **domusvox-registry**), wie die Werkbank sie installiert und welche offenen Kataloge wir nachnutzen können (Entscheidung D50, Vorschlag).
 
-Der Plan folgt bewusst dem Paketsystem von Ablago (gleicher Entwickler, dort seit Ablago 0.63 im Einsatz): ein Registry-Repository, ein signierter statischer Katalog, ein Herausgeber je Paket, Prüfsummen je Archiv und die Installation unter **Werkbank → Pakete**. Wo DomusVox abweicht, sagt das Kapitel warum.
+Der Plan folgt bewusst dem Paketsystem von Ablago (gleicher Entwickler, dort seit Ablago 0.63 im Einsatz): ein Registry-Repository, ein statischer Katalog mit Prüfsummen je Archiv, ein Herausgeber je Paket und die Installation unter **Werkbank → Pakete**; die Signatur des Katalogs folgt in einem zweiten Schritt, wie bei Ablago. Wo DomusVox abweicht, sagt das Kapitel warum.
 
 ## Was in Pakete gehört
 
@@ -113,23 +113,34 @@ DomusVox nutzt JSON (mit veröffentlichtem JSON-Schema, wie das Hausmodell) stat
 | Variante | So funktioniert es | Dafür | Dagegen |
 | --- | --- | --- | --- |
 | **A: npm-Scope `@domusvox`** | jedes Paket ist ein npm-Paket; DomusVox installiert von npm | mit Trusted Publishing und Provenance schon eingerichtet; Entwickler kennen es | braucht Node und einen Server zum Installieren, nicht aus der Browser-Demo oder vom Tablet; Install-Skripte sind ein bekanntes Lieferkettenrisiko; keine gemeinsame Signatur über „was das Projekt freigegeben hat“; Möbelmodelle gehören nicht auf npm |
-| **B: statischer Katalog `domusvox-registry`** *(empfohlen)* | ein Repository `motom001/domusvox-registry` mit einem Ordner je Paket; die CI prüft jeden Pull Request, baut `<id>-<version>.zip`, schreibt `catalog.json` mit SHA-256 je Archiv, signiert ihn und veröffentlicht ihn auf GitHub Pages | funktioniert aus dem Browser und vom Server; eine Signatur belegt den ganzen Katalog; Sammeldateien ohne Internet möglich; gleiches Modell wie Ablagos dms-registry, dort bewährt | ein Repository mehr und Signaturschlüssel zu hüten |
+| **B: statischer Katalog `domusvox-registry`** *(empfohlen)* | ein Repository `motom001/domusvox-registry` mit einem Ordner je Paket; die CI prüft jeden Pull Request, baut `<id>-<version>.zip`, schreibt `catalog.json` mit SHA-256 je Archiv und veröffentlicht ihn auf GitHub Pages (Signatur später) | funktioniert aus dem Browser und vom Server; einmal signiert, belegt eine Signatur den ganzen Katalog; Sammeldateien ohne Internet möglich; gleiches Modell wie Ablagos dms-registry, dort bewährt | ein Repository mehr und Signaturschlüssel zu hüten |
 | **C: eigenes Index-Repo mit Verweis auf npm** | ein signierter Index listet npm-Tarballs und ihre Prüfsummen | npm bleibt der Speicher | trotzdem keine Browser-Installation für Inhalte; zwei Systeme zu verstehen |
 | **D: OCI-Artefakte auf ghcr.io** | Pakete als Artefakte in der Container-Registry | Signatur mit Sigstore eingebaut | ohne Proxy nicht aus dem Browser lesbar; für Beitragende ungewohnt |
 
 **Empfehlung: B**, mit npm daneben für Entwickler. Die Werkbank installiert nur aus Katalogen; Funktionspakete erscheinen zusätzlich auf npm, damit Server-Builds und andere Projekte sie nutzen können.
 
 - **Repository:** `motom001/domusvox-registry` (Apache-2.0 für das Werkzeug, jedes Paket mit eigener Lizenz), mit `RULES.md` (Lizenzen, was verboten ist, Namen), JSON-Schemas, einer Vorlage und einem Prüfskript, das bei jedem Pull Request in der CI läuft.
-- **Katalog:** `catalog.json` nennt je Paket id, Herausgeber, Art, Versionen, Lizenz, Größen, nötige DomusVox-Version, Abhängigkeiten, `network`, `regions`, die Archiv-Adresse (ein GitHub-Release-Asset) und ihre SHA-256. Daneben `catalog.sig`.
+- **Katalog:** `catalog.json` nennt je Paket id, Herausgeber, Art, Versionen, Lizenz, Größen, nötige DomusVox-Version, Abhängigkeiten, `network`, `regions`, die Archiv-Adresse (ein GitHub-Release-Asset) und ihre SHA-256. In Schritt 2 kommt `catalog.sig` daneben.
 - **Wo er liegt:** GitHub Pages des Registry-Repositorys (später eine eigene Domain). GitHub Pages liefert CORS-Header, daher können Browser-Demo und Tablet ihn direkt lesen.
 - **Erste Pakete:** Offizielle Pakete, die es in diesem Repository schon gibt (`osm`, `sachsen`, `open_meteo`, `demo_house`), bleiben hier und kommen mit DomusVox; sie wandern in den Katalog, sobald Funktionspakete installierbar sind (siehe „Code in Paketen“).
 
 ## Sicherheit
 
+Die Registry startet **ohne Signatur** (Schritt 1) und bekommt sie, bevor etwas Riskanteres als Inhalte installierbar wird (Schritt 2). Schritt 1 ist vertretbar, weil Inhaltspakete keinen Code enthalten, die Katalogadresse fest in DomusVox steht und nur über HTTPS abgerufen wird und jedes Archiv gegen seine Prüfsumme im Katalog geprüft wird. Schritt 2 kommt spätestens, bevor Code-Pakete oder weitere Kataloge (Expertenmodus) installierbar werden.
+
+**Schritt 1, von Anfang an:**
+
+- **Prüfsummen:** Jedes Archiv muss zu seiner SHA-256 im Katalog passen, sonst wird nichts installiert.
+- **Feste Adresse:** DomusVox liest den offiziellen Katalog nur von seiner eingebauten HTTPS-Adresse und folgt Umleitungen nur zu `https://`.
+
+**Schritt 2, später (Signatur):**
+
 - **Signierter Katalog:** Ed25519 über die genauen Bytes von `catalog.json`, zwei Projektschlüssel (einer als Secret in der CI der Registry, ein Reserveschlüssel offline beim Maintainer), beide öffentlichen Schlüssel in DomusVox eingebaut. Der Browser prüft mit WebCrypto (Ed25519 können aktuelle Chrome-, Safari- und Firefox-Versionen), der Server mit `crypto.verify` aus Node, ohne weitere Abhängigkeit. Gleiches Dateiformat wie Ablagos `katalog.sig`.
 - **Nie älter:** DomusVox merkt sich den Zeitpunkt des letzten gültigen Katalogs und lehnt einen älteren ab, damit niemand ein korrigiertes Paket zurückschmuggeln kann.
-- **Prüfsummen:** Jedes Archiv muss zu seiner SHA-256 im signierten Katalog passen, sonst wird nichts installiert.
 - **Herausgeber-Bindung:** Nur der signierte offizielle Katalog darf den Herausgeber `domusvox` liefern. Anderen Katalogen (Expertenmodus, später) wird wie bei SSH beim ersten Kontakt vertraut: Die Person bestätigt einmal den Fingerabdruck des Schlüssels.
+
+**In beiden Schritten:**
+
 - **Inhaltspakete enthalten keinen Code.** Die Registry-Prüfung und DomusVox setzen das beide durch: nur die genannten Dateiarten, SVG auf Formen und Pfade beschränkt (keine Skripte, keine Links, keine externen Verweise, kein `foreignObject`), glTF mit dem Khronos glTF Validator geprüft, keine externen URIs in Modellen, keine Dateinamen mit `..`, Grenzen gegen ZIP-Bomben (z. B. 64 MB je Archiv, 128 MB entpackt).
 - **Größenbudget fürs Tablet:** höchstens etwa 3.000 Dreiecke je Stück in der leichten Stufe, Texturen höchstens 512 × 512 px, etwa 300 KB je Stück; die Registry-Prüfung misst das (gltf-transform) und lehnt schwerere Modelle ab. Eine schwerere Stufe für den Desktop ist optional.
 - **Datenschutz:** Der Katalog wird nur abgerufen, wenn jemand „Pakete suchen“ drückt, nie im Hintergrund; DomusVox sendet nur die Anfrage selbst (keine Kennung, keine Hausdaten). Links zur Katalog-Webseite tragen die DomusVox-Version nur im Fragment nach `#`, wie bei Ablago.
@@ -189,6 +200,6 @@ Ein Raumscan liefert Möbel als Blöcke mit RoomPlan-Kategorie (`sofa`, `bed`, `
 ## Offene Fragen
 
 - Domain für die Registry und der Herausgebername (bis dahin `motom001.github.io/domusvox-registry` und `domusvox`).
-- Wer signiert: nur die CI der Registry, oder zusätzlich Sigstore-Provenance je Archiv wie bei unseren Releases (D40).
+- Wann die Signatur kommt (Schritt 2) und wer signiert: nur die CI der Registry, oder zusätzlich Sigstore-Provenance je Archiv wie bei unseren Releases (D40).
 - Die Sandbox für Funktionspakete aus Katalogen (Web Worker oder WebAssembly) und ihre Rechteliste.
 - Ob Stile (#112) schon jetzt oder später Pakete werden.
