@@ -14,7 +14,11 @@ Zuerst zeigt der Editor nur, was die meisten brauchen: Räume aufziehen und teil
 
 ## Räume aufziehen
 
-Der schnellste Weg zum Innenleben deines Hauses: **Räume aufziehen** ist von Anfang an an. Wähl, was der Raum ist (Küche, Bad, Flur …), und zieh dann von einer Ecke des Raums zur gegenüberliegenden, oder tippe auf beide Ecken. Die Wände entstehen von selbst, und nebeneinander liegende Räume teilen sich ihre Wand. Ziehst du einen Raum in schon vorhandene Wände hinein, wird der Rest ein eigener Raum. Ziehst du ihn über einen Raum, der noch keine Wände hat, bekommt dieser die Wände und behält seinen Namen. **Raum mit Zahlen anlegen** geht ohne Zeigen: eine Ecke, die Breite nach Osten und die Tiefe nach Süden.
+Der schnellste Weg zum Innenleben deines Hauses: **Räume aufziehen** ist von Anfang an an. Wähl, was der Raum ist (Küche, Bad, Flur …), und zieh dann von einer Ecke des Raums zur gegenüberliegenden, oder tippe auf eine freie Stelle für einen Raum in typischer Größe für seine Nutzung. Er richtet sich an Wänden und der Hausumrandung in der Nähe aus, und du passt ihn danach an. Die Wände entstehen von selbst, und nebeneinander liegende Räume teilen sich ihre Wand. Ziehst du einen Raum in schon vorhandene Wände hinein, wird der Rest ein eigener Raum. Ziehst du ihn über einen Raum, der noch keine Wände hat, bekommt dieser die Wände und behält seinen Namen. **Raum mit Zahlen anlegen** geht ohne Zeigen: eine Ecke, die Breite nach Osten und die Tiefe nach Süden (leer gelassen die typische Größe). Räume sind nach ihrer Nutzung leicht eingefärbt; der Name sagt es immer auch.
+
+## Einen Raum als Ganzes ändern
+
+Tippe auf einen Raum, um ihn zu wählen: Er zeigt seine Größe und an jeder Seite einen Griff. Zieh an einem Griff, um den Raum größer oder kleiner zu machen; ein Nachbarraum, der diese Wand teilt, ändert sich mit. Eine Wand, die über die Ecke des Raums hinaus weiterläuft, bleibt, wo sie ist, und bekommt eine kurze Wand zur verschobenen Seite. Zieh den Raum selbst (mit **Auswählen und verschieben**), um ihn als Ganzes zu verschieben. **Größe und Lage** in der Raumliste, langes Drücken oder ein Rechtsklick auf den Raum öffnet Breite und Tiefe als Zahlen und Knöpfe, die ihn um je 10 cm verschieben. Jeder Schritt lässt sich rückgängig machen.
 
 ## Räume teilen
 

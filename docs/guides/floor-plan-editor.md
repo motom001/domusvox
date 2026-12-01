@@ -14,7 +14,11 @@ At first the editor shows only what most people need: draw and divide rooms, put
 
 ## Draw rooms
 
-The quickest way to the inside of your house: **Draw rooms** is on from the start. Choose what the room is (kitchen, bathroom, hallway …), then drag from one corner of the room to the opposite one, or tap both corners. The walls appear by themselves, and rooms next to each other share their wall. A room drawn inside walls that are already there splits the rest off as a room of its own. Drawn over a room that has no walls yet, that room gets them and keeps its name. **Add a room by numbers** does the same without pointing: a corner, the width to the east and the depth to the south.
+The quickest way to the inside of your house: **Draw rooms** is on from the start. Choose what the room is (kitchen, bathroom, hallway …), then drag from one corner of the room to the opposite one, or tap an empty spot for a room of a typical size for its use. It lines up with the walls and the house outline nearby, and you fit it afterwards. The walls appear by themselves, and rooms next to each other share their wall. A room drawn inside walls that are already there splits the rest off as a room of its own. Drawn over a room that has no walls yet, that room gets them and keeps its name. **Add a room by numbers** does the same without pointing: a corner, the width to the east and the depth to the south (left empty, the typical size). Rooms are tinted by their use; the name always says it too.
+
+## Change a room as a whole
+
+Tap a room to choose it: it shows its size, and a handle on each side. Drag a handle to make the room bigger or smaller; a room next door that shares that wall changes along. A wall that carries on past the room's corner stays where it is and gets a short wall to the moved side. Drag the room itself (with **Select and move**) to move it as a whole. **Size and place** in the room list, or a long press or right click on the room, opens its width and depth as numbers, and buttons that move it 10 cm at a time. Every step can be undone.
 
 ## Divide rooms
 

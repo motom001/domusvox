@@ -6,6 +6,7 @@ import {
   type Opening,
   type OpeningKind,
   type Point,
+  type Rect,
   type Room,
   type RoomUse,
   type Wall,
@@ -911,11 +912,15 @@ export function roomsFromWalls(
   const wallRooms = new Map<string, string[]>();
   let count = onFloor.length;
   for (const area of areas) {
-    const existing = onFloor.find((r) => {
-      if (taken.has(r.id)) return false;
-      const { x, y, width, depth } = r.area;
-      return pointInPolygon({ x: x + width / 2, y: y + depth / 2 }, area.outline);
-    });
+    // Of the rooms whose middle lies inside, the one that covers most of the area.
+    const box = boundingRect(area.outline);
+    const existing = onFloor
+      .filter((r) => {
+        if (taken.has(r.id)) return false;
+        const { x, y, width, depth } = r.area;
+        return pointInPolygon({ x: x + width / 2, y: y + depth / 2 }, area.outline);
+      })
+      .sort((a, b) => overlap(b.area, box) - overlap(a.area, box))[0];
     const outline = area.outline.map(roundPoint);
     let room: Room;
     if (existing) {
@@ -954,6 +959,13 @@ export function roomsFromWalls(
     added,
     notClosed: onFloor.filter((r) => !taken.has(r.id)).map((r) => r.id),
   };
+}
+
+/** How much two rectangles overlap, in square metres. */
+function overlap(a: Rect, b: Rect): number {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const d = Math.min(a.y + a.depth, b.y + b.depth) - Math.max(a.y, b.y);
+  return w > 0 && d > 0 ? w * d : 0;
 }
 
 /** Smallest side of a room drawn as a rectangle, in metres. */
@@ -1089,6 +1101,334 @@ export function removeRoom(house: House, roomId: string): { house: House; device
     },
     devices: [],
   };
+}
+
+/** A side of a room's rectangle on the plan, north up. */
+export type RoomEdge = "north" | "east" | "south" | "west";
+export const ROOM_EDGES: readonly RoomEdge[] = ["north", "east", "south", "west"];
+
+/** Which way each side faces, out of the room. */
+const SIDE_OUT: Readonly<Record<RoomEdge, Point>> = {
+  north: { x: 0, y: -1 },
+  east: { x: 1, y: 0 },
+  south: { x: 0, y: 1 },
+  west: { x: -1, y: 0 },
+};
+
+/** The walls along one side of a room's rectangle (#179). */
+export function roomSideWalls(house: House, roomId: string, side: RoomEdge): Wall[] {
+  const room = house.apartment.rooms.find((r) => r.id === roomId);
+  if (!room) return [];
+  const { x, y, width, depth } = room.area;
+  const tolerance = 0.01;
+  const across = side === "north" || side === "south";
+  const line = { north: y, south: y + depth, west: x, east: x + width }[side];
+  const [from, to] = across ? [x, x + width] : [y, y + depth];
+  const on = (p: Point) => {
+    const [at, along] = across ? [p.y, p.x] : [p.x, p.y];
+    return Math.abs(at - line) <= tolerance && along >= from - tolerance && along <= to + tolerance;
+  };
+  return floorWalls(house, room.floorId).filter(
+    (w) => wallLength(w) > SAME_POINT && on(w.start) && on(w.end),
+  );
+}
+
+/** Whether two segments cross or lie on each other, more than touching at an end. */
+function segmentsClash(a: Point, b: Point, c: Point, d: Point): boolean {
+  const r = { x: b.x - a.x, y: b.y - a.y };
+  const s = { x: d.x - c.x, y: d.y - c.y };
+  const q = { x: c.x - a.x, y: c.y - a.y };
+  const denominator = r.x * s.y - r.y * s.x;
+  const lengthR = Math.hypot(r.x, r.y) || 1;
+  if (Math.abs(denominator) < 1e-9) {
+    // Parallel: a clash only if on the same line and overlapping.
+    if (Math.abs(q.x * r.y - q.y * r.x) / lengthR > SAME_POINT) return false;
+    const along = (p: Point) => ((p.x - a.x) * r.x + (p.y - a.y) * r.y) / lengthR;
+    const [lo, hi] = [along(c), along(d)].sort((m, n) => m - n) as [number, number];
+    return Math.min(hi, lengthR) - Math.max(lo, 0) > SAME_POINT;
+  }
+  const t = (q.x * s.y - q.y * s.x) / denominator;
+  const u = (q.x * r.y - q.y * r.x) / denominator;
+  const inner = (k: number, length: number) =>
+    k * length > SAME_POINT && (1 - k) * length > SAME_POINT;
+  return inner(t, lengthR) && inner(u, Math.hypot(s.x, s.y));
+}
+
+/** The house with one room changed. */
+function withRoom(house: House, room: Room): House {
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      rooms: house.apartment.rooms.map((r) => (r.id === room.id ? room : r)),
+    },
+  };
+}
+
+/**
+ * Moves one side of a room out (positive `by`) or in (#179). The walls on that
+ * side move with it, so a room next door that shares one grows or shrinks too;
+ * walls meeting the side stretch along. A wall that carries on past the room's
+ * corner stays where it is and a short wall joins it to the moved side. Then the
+ * rooms are found again. Refused (the same house back) if the room or a wall
+ * would get too small, a door or window would fall off its wall, or the side
+ * would run into another wall.
+ */
+export function moveRoomSide(
+  house: House,
+  roomId: string,
+  side: RoomEdge,
+  by: number,
+  newName: (n: number) => LocalizedName,
+): House {
+  const room = house.apartment.rooms.find((r) => r.id === roomId);
+  if (!room || !Number.isFinite(by) || Math.abs(by) < SAME_POINT) return house;
+  const { x, y, width, depth } = room.area;
+  const area = {
+    north: { x, y: y - by, width, depth: depth + by },
+    south: { x, y, width, depth: depth + by },
+    west: { x: x - by, y, width: width + by, depth },
+    east: { x, y, width: width + by, depth },
+  }[side];
+  if (area.width < MIN_ROOM_SIDE || area.depth < MIN_ROOM_SIDE) return house;
+  const rect = (r: Rect): Room => {
+    const moved: Room = { ...room, area: r };
+    // A free outline becomes the new rectangle's corners.
+    return room.outline ? { ...moved, outline: roomOutline({ ...moved, outline: [] }) } : moved;
+  };
+
+  const sideWalls = roomSideWalls(house, roomId, side);
+  if (sideWalls.length === 0) {
+    // A room without walls (yet): only its rectangle changes, if it is one.
+    if (room.outline && room.outline.length !== 4) return house;
+    return withRoom(house, rect(area));
+  }
+  const out = SIDE_OUT[side];
+  const v = { x: out.x * by, y: out.y * by };
+  const shift = (p: Point) => roundPoint({ x: p.x + v.x, y: p.y + v.y });
+  const ids = new Set(sideWalls.map((w) => w.id));
+  const moving = sideWalls.flatMap((w) => [w.start, w.end]);
+  const isMoving = (p: Point) => moving.some((m) => samePoint(m, p));
+  const changed = new Map<string, Wall | null>();
+  const added: Wall[] = [];
+  const joined: Point[] = [];
+  const thickness = sideWalls[0]?.thickness;
+  let next = house;
+  for (const w of floorWalls(house, room.floorId)) {
+    const s = isMoving(w.start);
+    const e = isMoving(w.end);
+    if (ids.has(w.id) || (s && e)) {
+      changed.set(w.id, { ...w, start: shift(w.start), end: shift(w.end) });
+      continue;
+    }
+    if (!s && !e) continue;
+    const [p, other] = s ? [w.start, w.end] : [w.end, w.start];
+    const length = distance(p, other) || 1;
+    const sideways = Math.abs(((other.x - p.x) * out.y - (other.y - p.y) * out.x) / length);
+    if (sideways < 0.01) {
+      // Along the move: the wall stretches; a short joining wall that shrinks to nothing goes.
+      const to = shift(p);
+      const left = distance(to, other);
+      if (left <= SAME_POINT) changed.set(w.id, null);
+      else if (left < MIN_WALL) return house;
+      else changed.set(w.id, s ? { ...w, start: to } : { ...w, end: to });
+    } else if (!joined.some((j) => samePoint(j, p))) {
+      // Across the move (it carries on past the corner): it stays, a short wall joins it.
+      if (Math.abs(by) < MIN_WALL) return house;
+      joined.push(p);
+      const id = newId(next, "wall");
+      const join: Wall = {
+        id,
+        floorId: room.floorId,
+        roomIds: [],
+        start: p,
+        end: shift(p),
+        ...(thickness !== undefined ? { thickness } : {}),
+      };
+      added.push(join);
+      next = withWalls(next, [...(next.apartment.walls ?? []), join]);
+    }
+  }
+  // The moved side must not run into a wall that stays.
+  const staying = floorWalls(house, room.floorId).filter((w) => !changed.has(w.id));
+  for (const w of sideWalls) {
+    const moved = changed.get(w.id);
+    if (!moved) continue;
+    if (staying.some((o) => segmentsClash(moved.start, moved.end, o.start, o.end))) return house;
+  }
+  // Doors and windows move with their wall, and must stay inside it.
+  const openings: Opening[] = [];
+  for (const o of house.apartment.openings ?? []) {
+    const wall = o.wallId ? changed.get(o.wallId) : undefined;
+    if (wall === undefined) {
+      openings.push(o);
+      continue;
+    }
+    if (wall === null) continue;
+    if (o.wallId && ids.has(o.wallId)) {
+      openings.push({ ...o, start: shift(o.start), end: shift(o.end) });
+      continue;
+    }
+    const inside = (p: Point) =>
+      distance(nearestOnSegment(p, wall.start, wall.end).point, p) <= SAME_POINT;
+    if (!inside(o.start) || !inside(o.end)) return house;
+    openings.push(o);
+  }
+  const walls = [
+    ...(house.apartment.walls ?? []).flatMap((w) => {
+      const c = changed.get(w.id);
+      return c === undefined ? [w] : c === null ? [] : [c];
+    }),
+    ...added,
+  ];
+  const moved = withRoom(withWalls(house, walls, openings), rect(area));
+  return roomsFromWalls(moved, room.floorId, newName).house;
+}
+
+/** Moves a room as a whole (#179): its sides one after the other, so the walls it shares follow. */
+export function moveRoom(
+  house: House,
+  roomId: string,
+  by: Point,
+  newName: (n: number) => LocalizedName,
+): House {
+  const steps: (readonly [RoomEdge, number])[] = [];
+  // Grow first, then shrink, so the room never gets too small on the way.
+  if (Math.abs(by.x) >= SAME_POINT)
+    steps.push(
+      ...(by.x > 0
+        ? ([
+            ["east", by.x],
+            ["west", -by.x],
+          ] as const)
+        : ([
+            ["west", -by.x],
+            ["east", by.x],
+          ] as const)),
+    );
+  if (Math.abs(by.y) >= SAME_POINT)
+    steps.push(
+      ...(by.y > 0
+        ? ([
+            ["south", by.y],
+            ["north", -by.y],
+          ] as const)
+        : ([
+            ["north", -by.y],
+            ["south", by.y],
+          ] as const)),
+    );
+  let next = house;
+  for (const [side, distance] of steps) {
+    const after = moveRoomSide(next, roomId, side, distance, newName);
+    if (after === next) return house;
+    next = after;
+  }
+  return next;
+}
+
+/** Gives a room a width (west–east) and depth (north–south); its north-west corner stays (#179). */
+export function setRoomSize(
+  house: House,
+  roomId: string,
+  size: { readonly width: number; readonly depth: number },
+  newName: (n: number) => LocalizedName,
+): House {
+  const room = house.apartment.rooms.find((r) => r.id === roomId);
+  if (!room) return house;
+  let next = house;
+  const dw = size.width - room.area.width;
+  if (Math.abs(dw) >= SAME_POINT) {
+    next = moveRoomSide(next, roomId, "east", dw, newName);
+    if (next === house) return house;
+  }
+  const current = next.apartment.rooms.find((r) => r.id === roomId)?.area.depth ?? room.area.depth;
+  const dd = size.depth - current;
+  if (Math.abs(dd) >= SAME_POINT) {
+    const after = moveRoomSide(next, roomId, "south", dd, newName);
+    if (after === next) return house;
+    next = after;
+  }
+  return next;
+}
+
+/** A room of a typical size for its use, in metres (#180): a start that is then adjusted. */
+export const TYPICAL_ROOM_SIZE: Readonly<
+  Record<RoomUse, { readonly width: number; readonly depth: number }>
+> = {
+  living: { width: 5, depth: 4 },
+  dining: { width: 4, depth: 3.5 },
+  kitchen: { width: 3.5, depth: 3 },
+  bedroom: { width: 4, depth: 3.5 },
+  children: { width: 3.5, depth: 3 },
+  office: { width: 3, depth: 3 },
+  bathroom: { width: 2.5, depth: 2 },
+  toilet: { width: 1.5, depth: 1.2 },
+  hallway: { width: 4, depth: 1.5 },
+  laundry: { width: 2, depth: 2 },
+  storage: { width: 2, depth: 1.5 },
+  other: { width: 3, depth: 3 },
+};
+
+/** How far a room of a typical size moves to sit on a wall nearby, in metres. */
+export const TYPICAL_ROOM_SNAP = 0.6;
+
+/**
+ * Where a room of a typical size for `use` goes when someone taps at `at`
+ * (#180): centred there, inside the room tapped in (made smaller to fit), and
+ * moved onto the walls and the house outline nearby, so it shares them.
+ */
+export function typicalRoomRect(house: House, floorId: string, at: Point, use: RoomUse): Rect {
+  const size = TYPICAL_ROOM_SIZE[use];
+  let width = size.width;
+  let depth = size.depth;
+  let x = at.x - width / 2;
+  let y = at.y - depth / 2;
+  const around = house.apartment.rooms.find(
+    (r) => r.floorId === floorId && pointInPolygon(at, roomOutline(r)),
+  );
+  if (around) {
+    const b = around.area;
+    width = Math.min(width, b.width);
+    depth = Math.min(depth, b.depth);
+    x = Math.min(Math.max(x, b.x), b.x + b.width - width);
+    y = Math.min(Math.max(y, b.y), b.y + b.depth - depth);
+  }
+  // The walls, and the outline of the house, which rooms fill from the inside.
+  const outline = house.building.site?.outline ?? [];
+  const walls: { start: Point; end: Point }[] = [
+    ...floorWalls(house, floorId),
+    ...outline.map((start, i) => ({ start, end: outline[(i + 1) % outline.length] ?? start })),
+  ];
+  /** The smallest move that puts an edge on a wall line running the same way. */
+  const nudge = (low: number, size: number, lines: number[]) => {
+    let best = 0;
+    for (const line of lines) {
+      for (const d of [line - low, line - (low + size)]) {
+        if (Math.abs(d) <= TYPICAL_ROOM_SNAP && (best === 0 || Math.abs(d) < Math.abs(best)))
+          best = d;
+      }
+    }
+    return best;
+  };
+  // Walls just past a corner count too, so a room lines up with the one beside it.
+  const overlaps = (a1: number, a2: number, lo: number, hi: number) =>
+    Math.min(Math.max(a1, a2), hi + TYPICAL_ROOM_SNAP) -
+      Math.max(Math.min(a1, a2), lo - TYPICAL_ROOM_SNAP) >
+    SAME_POINT;
+  const northSouth = walls
+    .filter(
+      (w) => Math.abs(w.start.x - w.end.x) < 0.01 && overlaps(w.start.y, w.end.y, y, y + depth),
+    )
+    .map((w) => w.start.x);
+  x += nudge(x, width, northSouth);
+  const eastWest = walls
+    .filter(
+      (w) => Math.abs(w.start.y - w.end.y) < 0.01 && overlaps(w.start.x, w.end.x, x, x + width),
+    )
+    .map((w) => w.start.y);
+  y += nudge(y, depth, eastWest);
+  return { x: round(x), y: round(y), width: round(width), depth: round(depth) };
 }
 
 /** A wall end that meets no other wall: where a room is not closed (#156). */

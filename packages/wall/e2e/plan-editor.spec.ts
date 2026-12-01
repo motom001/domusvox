@@ -257,6 +257,64 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(page.getByRole("status")).toContainText(/deleted/i);
   });
 
+  test("adds a room of a typical size by a tap and changes it as a whole (#179, #180)", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: { rooms: [], walls: [] },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    const plan = page.getByRole("img", { name: /Floor plan of/ });
+    const toScreen = (x: number, y: number) =>
+      plan.evaluate(
+        (svg, [px, py]) => {
+          const m = (svg as SVGSVGElement).getScreenCTM();
+          if (!m) throw new Error("No matrix");
+          const p = new DOMPoint(px, py).matrixTransform(m);
+          return { x: p.x, y: p.y };
+        },
+        [x, y] as const,
+      );
+    const status = page.getByRole("status");
+
+    // One tap on the empty plan: a living room of a typical size, chosen at once.
+    const tap = await toScreen(5, 4);
+    await page.mouse.click(tap.x, tap.y);
+    await expect(status).toHaveText(
+      "Living room added with a typical size, 5 × 4 m. Drag its sides to fit it.",
+    );
+    await expect(page.locator(".editor__edge")).toHaveCount(4);
+
+    // Drag its east handle one metre further east.
+    const box = await page.locator('[data-edge="east"]').boundingBox();
+    if (!box) throw new Error("No handle");
+    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const one = (await toScreen(1, 0)).x - (await toScreen(0, 0)).x;
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + one, from.y, { steps: 6 });
+    await page.mouse.up();
+    await expect(status).toHaveText("Living room is now 6 × 4 m.");
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveText("Undone.");
+
+    // The same by numbers, from the room list.
+    await page.getByRole("button", { name: "Size and place of Living room" }).click();
+    const box2 = page.getByRole("dialog");
+    await box2.getByLabel("Width to the east, in metres").fill("4,5");
+    await box2.getByRole("button", { name: "Apply" }).click();
+    await expect(status).toHaveText("Living room is now 4.5 × 4 m.");
+    await box2.getByRole("button", { name: "10 cm south" }).click();
+    await expect(status).toHaveText("Living room moved 0.1 m to the south.");
+    await expectNoA11yViolations(page);
+  });
+
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {
     // An own house with one empty floor, as after the setup assistant.
     await page.addInitScript(() => {

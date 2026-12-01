@@ -24,6 +24,8 @@ export function RoomNames({
   onUse,
   onRename,
   onRemove,
+  selected,
+  onChoose,
 }: {
   rooms: readonly Room[];
   language: Language;
@@ -32,6 +34,9 @@ export function RoomNames({
   onUse: (roomId: string, use: RoomUse) => void;
   onRename: (roomId: string, name: string) => void;
   onRemove: (roomId: string) => void;
+  selected?: string | undefined;
+  /** Opens the room's size and place, also from the keyboard (#179). */
+  onChoose: (roomId: string) => void;
 }) {
   return (
     <section class="editor__rooms" aria-labelledby="editor-rooms">
@@ -68,6 +73,16 @@ export function RoomNames({
                   ))}
                 </select>
               </label>
+              <button
+                type="button"
+                aria-pressed={room.id === selected}
+                aria-label={t("edit.roomChangeNamed", { name })}
+                onClick={() => {
+                  onChoose(room.id);
+                }}
+              >
+                {t("edit.roomChange")}
+              </button>
               <button
                 type="button"
                 class="editor__delete"
