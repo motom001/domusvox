@@ -32,14 +32,22 @@ test.describe("Homes (#214, #215)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Homes" })).toBeVisible();
     const homeRow = page.getByRole("row", { name: /^Home open/ });
     await expect(homeRow).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open home: Home" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Areas" })
+        .getByRole("link", { name: "Home", exact: true }),
+    ).toBeVisible();
     await expectNoA11yViolations(page);
 
     // A new home starts with the setup assistant, empty, and its name is in the header.
     await page.getByLabel("Name of the new home").fill("Haus 48");
     await page.getByRole("button", { name: "Add and set up" }).click();
     await expect(page).toHaveURL(/setup\.html/);
-    await expect(page.getByRole("link", { name: "Open home: Haus 48" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Areas" })
+        .getByRole("link", { name: "Haus 48", exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("Step 1 of")).toBeVisible();
 
     // Back to the list: rename, then open the first home again.
@@ -48,7 +56,11 @@ test.describe("Homes (#214, #215)", () => {
     await page.getByLabel("Name", { exact: true }).fill("Office building");
     await page.getByRole("button", { name: "Rename" }).click();
     await expect(page.locator(".homes__status")).toHaveText("Renamed to Office building.");
-    await expect(page.getByRole("link", { name: "Open home: Office building" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Areas" })
+        .getByRole("link", { name: "Office building", exact: true }),
+    ).toBeVisible();
     await expectNoA11yViolations(page);
 
     await page.getByRole("button", { name: "Delete Office building" }).click();
@@ -57,9 +69,18 @@ test.describe("Homes (#214, #215)", () => {
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByRole("row", { name: /^Office building open/ })).toBeVisible();
 
+    // Opening stays on the list and says so, with the ways on.
     await page.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(page.locator(".homes__status")).toContainText("Home is open now.");
+    await expect(page).toHaveTitle("Home · Homes · DomusVox");
+    await page.getByRole("link", { name: "Show Home" }).click();
     await page.waitForURL((url) => url.pathname.endsWith("/"));
-    await expect(page.getByRole("link", { name: "Open home: Home" })).toBeVisible();
+    await expect(page).toHaveTitle(/^Home · /);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Areas" })
+        .getByRole("link", { name: "Home", exact: true }),
+    ).toBeVisible();
 
     // Deleted for good: gone after the next visit as well.
     await page.goto("./homes.html");

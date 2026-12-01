@@ -1,3 +1,4 @@
+import { setPageTitle } from "../homes/store.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { setupSubViews, stepFromHash } from "../components/subviews.ts";
@@ -135,7 +136,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = `${t("setup.title")} · DomusVox`;
+    setPageTitle(t("setup.title"));
   }, [language, t]);
 
   useEffect(() => {

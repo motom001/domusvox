@@ -24,8 +24,8 @@ export interface AppHeaderProps {
   /** Small print that has no place on the wall (demo notice, source code), shown in the Display menu. */
   readonly about?: ComponentChildren;
   /**
-   * The name of the home shown, next to DomusVox (#214). Without it, the name
-   * of the open home; null shows none.
+   * The name of the home shown, as the name of the Home area (#214). Without
+   * it, the name of the open home; null shows "Home".
    */
   readonly homeName?: string | null | undefined;
 }
@@ -63,16 +63,11 @@ export function AppHeader({
       <p class="appbar__brand">
         <img src="./icon.svg" alt="" width={32} height={32} />
         <span>DomusVox</span>
-        {name && (
-          <a class="appbar__home" href="./homes.html" title={t("homes.switch")}>
-            <span class="visually-hidden">{t("homes.current")} </span>
-            {name}
-          </a>
-        )}
       </p>
       <nav class="appbar__areas" aria-label={t("nav.areas")}>
+        {/* Home is named after the open home (#214), so the bar says which home one is in. */}
         <a href="./" aria-current={area === "home" ? "page" : undefined}>
-          {t("nav.home")}
+          {name ?? t("nav.home")}
         </a>
         <a href="./setup.html" aria-current={area === "workbench" ? "page" : undefined}>
           {t("nav.workbench")}

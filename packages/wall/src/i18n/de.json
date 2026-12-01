@@ -886,12 +886,12 @@
   "homes.newDefaultName": "Neues Haus",
   "homes.defaultName": "Zuhause",
   "homes.demoName": "Musterhaus",
-  "homes.current": "Geöffnetes Haus:",
-  "homes.switch": "Zwischen Häusern wechseln",
   "homes.source.setup": "eingerichtet",
   "homes.source.editor": "Grundriss bearbeitet",
   "homes.source.walk": "Rundgang",
   "homes.source.openplan3d": "in openPlan3D gespeichert",
   "homes.source.restore": "zurückgeholt",
-  "homes.source.import": "importiert"
+  "homes.source.import": "importiert",
+  "homes.opened": "{name} ist jetzt geöffnet.",
+  "homes.goHome": "{name} ansehen"
 }

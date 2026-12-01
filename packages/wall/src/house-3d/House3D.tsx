@@ -1,3 +1,4 @@
+import { setPageTitle } from "../homes/store.ts";
 import { DeviceControl } from "../components/DeviceControl.tsx";
 import { clueWords, roomInWords } from "../room-words.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
@@ -136,7 +137,7 @@ export function House3D({
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = `${t("house3d.title")} · DomusVox`;
+    setPageTitle(t("house3d.title"));
   }, [language, t]);
 
   // The floor shown is part of the address (#floor=<id>), so the views tree can lead to it.

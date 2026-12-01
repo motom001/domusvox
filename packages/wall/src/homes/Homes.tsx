@@ -15,7 +15,15 @@ import { AppHeader } from "../components/AppHeader.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
-import { loadHomes, saveHomes, setupKey, touch, versionStore, type HomeSnapshot } from "./store.ts";
+import {
+  loadHomes,
+  saveHomes,
+  setPageTitle,
+  setupKey,
+  touch,
+  versionStore,
+  type HomeSnapshot,
+} from "./store.ts";
 
 const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   setup: "homes.source.setup",
@@ -43,7 +51,8 @@ function now(): string {
 
 type Notice =
   | { readonly kind: "removed"; readonly home: HomeEntry }
-  | { readonly kind: "renamed"; readonly home: HomeEntry };
+  | { readonly kind: "renamed"; readonly home: HomeEntry }
+  | { readonly kind: "opened"; readonly home: HomeEntry };
 
 /**
  * The homes in this browser (#214): add, rename, open, delete with undo, and
@@ -57,16 +66,17 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
   const [notice, setNotice] = useState<Notice | undefined>();
   const [newName, setNewName] = useState("");
 
-  useEffect(() => {
-    document.documentElement.lang = language;
-    document.title = `${t("homes.title")} · DomusVox`;
-  }, [language, t]);
-
   const setIndex = (next: HomeIndex) => {
     saveHomes(next);
     setIndexState(next);
   };
   const open = activeHome(index);
+  const openName = open?.name ?? null;
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    setPageTitle(t("homes.title"), openName);
+  }, [language, t, openName]);
 
   const add = (event: Event) => {
     event.preventDefault();
@@ -126,8 +136,10 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
                         setChanging(changing === home.id ? undefined : home.id);
                       }}
                       onOpen={() => {
+                        // Stays here, so it is clear what happened; the way on is right in the message.
                         setIndex(openHome(index, home.id));
-                        window.location.href = "./";
+                        setChanging(undefined);
+                        setNotice({ kind: "opened", home });
                       }}
                       onRename={(name) => {
                         const next = renameHome(index, home.id, name);
@@ -167,6 +179,16 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
               </>
             )}
             {notice?.kind === "renamed" && t("homes.renamed", { name: notice.home.name })}
+            {notice?.kind === "opened" && (
+              <>
+                {t("homes.opened", { name: notice.home.name })}{" "}
+                <a href="./">{t("homes.goHome", { name: notice.home.name })}</a>
+                {" · "}
+                <a href="./setup.html">{t("view.setup")}</a>
+                {" · "}
+                <a href="./plan-editor.html">{t("view.planEdit")}</a>
+              </>
+            )}
           </p>
 
           <form class="homes__new" onSubmit={add}>
