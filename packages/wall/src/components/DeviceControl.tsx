@@ -29,7 +29,11 @@ export function liveLink(device: Device): string | undefined {
     : undefined;
 }
 
-function stateLabel(state: DeviceState | undefined, language: Language, t: Translate): string {
+export function stateLabel(
+  state: DeviceState | undefined,
+  language: Language,
+  t: Translate,
+): string {
   if (!state || state.kind === "unavailable") return t("device.unavailable");
   switch (state.kind) {
     case "light":

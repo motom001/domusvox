@@ -253,14 +253,30 @@ export function floorExtent(house: House, floorId: string): { width: number; dep
   return { width, depth };
 }
 
-/** Position of a device on the floor plan; the room centre if none is set. */
+/**
+ * Position of a device on the floor plan: its own, else the middle of the part
+ * it sits on, else the room centre. Several devices without a place in one
+ * room stand one below the other around the centre, so none hides another.
+ */
 export function devicePosition(house: House, device: Device): Point {
   if (device.position) return device.position;
   const part = device.attachedTo ? partById(house, device.attachedTo) : undefined;
   if (part) return middleOf(part);
   const room = house.apartment.rooms.find((r) => r.id === device.roomId);
   if (!room) return { x: 0, y: 0 };
-  return { x: room.area.x + room.area.width / 2, y: room.area.y + room.area.depth / 2 };
+  const loose = house.household.devices.filter(
+    (d) =>
+      d.roomId === device.roomId && !d.position && !(d.attachedTo && partById(house, d.attachedTo)),
+  );
+  const i = Math.max(
+    0,
+    loose.findIndex((d) => d.id === device.id),
+  );
+  const step = Math.min(0.8, room.area.depth / (loose.length + 1));
+  return {
+    x: room.area.x + room.area.width / 2,
+    y: room.area.y + room.area.depth / 2 + (i - (loose.length - 1) / 2) * step,
+  };
 }
 
 /** The outline of a room: its real shape, or the corners of its rectangle. */

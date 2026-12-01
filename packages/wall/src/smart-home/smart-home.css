@@ -1,0 +1,28 @@
+/* Smart home devices in the Workbench (#47). */
+.smart-home {
+  max-width: 64rem;
+}
+
+.smart-home__connect {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+.smart-home__table select {
+  max-width: 14rem;
+}
+
+.smart-home__zone {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.smart-home__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+}

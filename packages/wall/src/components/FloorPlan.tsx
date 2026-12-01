@@ -17,6 +17,7 @@ import { coveringOf, furnitureGroup } from "../house-3d/scene.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
 import { planLeaves } from "./leaves.ts";
+import { nameSpot, roomClip } from "./room-shape.ts";
 
 const percent = (value: number, total: number) => `${(value / total) * 100}%`;
 const points = (list: readonly { x: number; y: number }[]) =>
@@ -84,7 +85,7 @@ export function FloorPlan(props: {
               <polygon
                 key={room.id}
                 points={points(room.outline ?? [])}
-                class={`plan__shape plan__shape--${coveringOf(room.use)}${isLit(room.id) ? " plan__shape--lit" : ""}`}
+                class={`plan__shape plan__shape--${coveringOf(room.use)}${isLit(room.id) ? " plan__shape--lit" : ""}${room.id === openRoomId ? " plan__shape--open" : ""}`}
               />
             ))}
           {wallsOnFloor(house, floor.id).map((wall) => (
@@ -117,6 +118,9 @@ export function FloorPlan(props: {
           const glow = glowAt ? devicePosition(house, glowAt) : undefined;
           const furniture = furnitureInRoom(house, room.id);
           const { x, y, width, depth } = room.area;
+          // A turned or odd-shaped room: glow and tap area stay inside its walls.
+          const clip = roomClip(room);
+          const spot = nameSpot(room);
           return (
             <div
               key={room.id}
@@ -132,6 +136,7 @@ export function FloorPlan(props: {
                   "--glow-x": percent(glow.x - x, width),
                   "--glow-y": percent(glow.y - y, depth),
                 }),
+                ...(clip && { "--room-clip": clip }),
               }}
             >
               {/* Furniture as soft shapes, only a picture; names and states are in the list view. */}
@@ -164,7 +169,11 @@ export function FloorPlan(props: {
                   }}
                 />
               )}
-              <span class="room__name" aria-hidden="true">
+              <span
+                class={`room__name${spot ? " room__name--inside" : ""}`}
+                aria-hidden="true"
+                style={spot && { left: spot.x, top: spot.y }}
+              >
                 {roomName}
               </span>
               {devicesInRoom(house, room.id).map((device) => {

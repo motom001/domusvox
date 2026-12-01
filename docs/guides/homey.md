@@ -17,6 +17,13 @@ The API key stays on the device that runs DomusVox (your NAS, say). The hallway 
 
 In the Homey app under **Settings → General** (or in your router's device list) you see Homey's IP address, for example `192.168.1.20`. Give Homey a fixed address in your router, so it does not change.
 
+**Homey Self-Hosted Server** (Homey in a Docker container) listens on port **4859**. Add the port: `192.168.1.20:4859`. If it runs on the same NAS as DomusVox:
+
+- Usually the NAS's own address with port 4859 works.
+- If not (for example with a macvlan network), run DomusVox with `network_mode: host` as well and use `127.0.0.1:4859`, or add `extra_hosts: ["host.docker.internal:host-gateway"]` and use `host.docker.internal:4859`.
+
+Do not use a public internet address: Homey and DomusVox sit side by side, and the key would travel over the internet every second. `https://` works only when Homey's certificate matches the address, which a plain IP address never does.
+
 ## 3. Tell DomusVox
 
 With Docker Compose ([Install on a NAS](install-nas.md)), create a file `homey.env` next to `docker-compose.yml`:
@@ -37,9 +44,16 @@ Without Docker: `HOMEY_ADDRESS=192.168.1.20 HOMEY_API_KEY=... npx domusvox --hos
 | `HOMEY_API_KEY_FILE` | Instead of the key itself: a file holding it (Docker secrets) |
 | `HOMEY_POLL_MS` | How often DomusVox reads the states, in milliseconds (default 1000) |
 
-## 4. Rooms
+## 4. Put the devices into rooms
 
-DomusVox puts each Homey device into the room whose name matches its Homey zone: a lamp in the zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter). If the zone has no such room, DomusVox tries the zone above it. Devices whose zones match no room are not shown yet; rename the zone or the room so they match.
+Open **Workbench → Smart home**:
+
+1. Tick **Show the smart home in “…”** for the home that should show your devices (with several homes, only one does). Until you choose, it is the open home.
+2. **Put … devices into the rooms with the same name** takes the suggestions: a lamp in the Homey zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter; zones above it count too).
+3. Choose the room of every other device in its list, or leave it on **Not shown**.
+4. For window, door and gate sensors, choose under **Sits on** the window or door of the plan. The floor plan then draws it open, tilted or closed.
+
+Which device sits where is saved with the home, so going back to an earlier version of the home brings the old assignment back too.
 
 Contact sensors count as windows, unless the name says door or gate ("Front door", "Haustür", "Garagentor"). Homey devices of the class garage door are gates.
 

@@ -43,6 +43,7 @@ export default defineConfig({
         house3d: new URL("house-3d.html", import.meta.url).pathname,
         planEditor: new URL("plan-editor.html", import.meta.url).pathname,
         planWalk: new URL("plan-walk.html", import.meta.url).pathname,
+        smartHome: new URL("smart-home.html", import.meta.url).pathname,
       },
     },
   },

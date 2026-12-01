@@ -9,7 +9,8 @@ import { currentHome } from "../homes/store.ts";
 export type Area = "home" | "workbench";
 
 /** The views of an area, shown as links next to the work area. */
-export type ViewId = "plan" | "list" | "3d" | "homes" | "setup" | "plan-edit" | "walk" | "scan";
+export type ViewId =
+  "plan" | "list" | "3d" | "homes" | "setup" | "plan-edit" | "walk" | "devices" | "scan";
 
 export interface AppHeaderProps {
   readonly area: Area;
@@ -209,7 +210,7 @@ function DisplayMenu(props: DisplayMenuProps) {
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d"],
-  workbench: ["homes", "setup", "walk", "plan-edit", "scan"],
+  workbench: ["homes", "setup", "walk", "plan-edit", "devices", "scan"],
 };
 
 const VIEW_KEY = {
@@ -220,6 +221,7 @@ const VIEW_KEY = {
   setup: "view.setup",
   "plan-edit": "view.planEdit",
   walk: "view.walk",
+  devices: "view.smartHome",
   scan: "view.scan",
 } as const;
 
@@ -239,6 +241,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./plan-editor.html";
     case "walk":
       return "./plan-walk.html";
+    case "devices":
+      return "./smart-home.html";
     case "scan":
       return "./scan-check.html";
   }

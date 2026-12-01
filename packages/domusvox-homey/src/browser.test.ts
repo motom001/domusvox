@@ -4,7 +4,7 @@ import { homeyStatus, HomeyIntegration, type EventSourceLike } from "./browser.t
 import type { BridgedDevice } from "./homey.ts";
 
 const lamp: BridgedDevice = {
-  id: "homey:lamp",
+  id: "homey-lamp",
   name: "Lamp",
   kind: "light",
   zones: ["Kitchen"],
@@ -42,9 +42,9 @@ describe("HomeyIntegration in the Hallway View", () => {
         devices: [{ ...lamp, state: { kind: "light", on: true } }],
       }),
     });
-    expect(homey.states().get("homey:lamp")).toEqual({ kind: "light", on: true });
+    expect(homey.states().get("homey-lamp")).toEqual({ kind: "light", on: true });
     source.onerror?.();
-    expect(homey.states().get("homey:lamp")).toEqual({ kind: "unavailable" });
+    expect(homey.states().get("homey-lamp")).toEqual({ kind: "unavailable" });
     expect(connection).toEqual([false]);
     expect(seen).toHaveLength(3);
     homey.stop();
@@ -62,7 +62,7 @@ describe("HomeyIntegration in the Hallway View", () => {
         },
       },
     );
-    await homey.execute({ deviceId: "homey:lamp", action: "turn_on" });
+    await homey.execute({ deviceId: "homey-lamp", action: "turn_on" });
     expect(calls[0]?.url).toBe("/api/homey/command");
     expect(calls[0]?.init?.method).toBe("POST");
   });
