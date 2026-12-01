@@ -196,4 +196,25 @@ test.describe("Floor plan editor (#139)", () => {
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Wände zeichnen" })).toBeVisible();
   });
+  test("shows wall lengths and zooms in and out", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    const lengths = page.locator(".editor__length");
+    await expect(lengths.first()).toHaveText(/^[\d.]+$/);
+    await page.getByRole("button", { name: "Lengths" }).click();
+    await expect(lengths).toHaveCount(0);
+    await page.getByRole("button", { name: "Lengths" }).click();
+    await expect(lengths.first()).toBeVisible();
+
+    const plan = page.getByRole("img", { name: /Floor plan of/ });
+    const before = await plan.getAttribute("viewBox");
+    const showAll = page.getByRole("button", { name: "Show all" });
+    await expect(showAll).toBeDisabled();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(plan).not.toHaveAttribute("viewBox", before ?? "");
+    await expect(showAll).toBeEnabled();
+    await expectNoA11yViolations(page);
+    await showAll.click();
+    await expect(plan).toHaveAttribute("viewBox", before ?? "");
+  });
 });

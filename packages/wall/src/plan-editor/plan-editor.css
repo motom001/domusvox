@@ -382,3 +382,12 @@
   font-weight: 700;
   pointer-events: none;
 }
+
+.editor__length {
+  fill: var(--muted);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--surface);
+}
