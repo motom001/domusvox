@@ -2,6 +2,7 @@ import { HOUSE_SCHEMA, parseHouse, type House } from "@domusvox/core";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { applyOpenPlan, categoryFor } from "./convert.ts";
+import { ELEMENTS_IN_OPENPLAN3D, elementForCatalogId } from "./elements.ts";
 import { readOpenPlanFile, readZip } from "./zip.ts";
 
 // Made-up plans in the shapes openPlan3D saves: a 4 × 3 room and a 2 × 3 room
@@ -296,5 +297,22 @@ describe("openPlan3D's own files", () => {
     expect(await readOpenPlanFile(new TextEncoder().encode('{"walls":[]}'))).toEqual({ walls: [] });
     await expect(readOpenPlanFile(zip({ "a.txt": "x" }))).rejects.toThrow(/no openPlan3D plan/);
     expect((await readZip(both, ["nothing.json"])).size).toBe(0);
+  });
+});
+
+describe("openPlan3D pieces that are elements of our packages", () => {
+  it("names a socket a socket and keeps which element it is", () => {
+    expect(categoryFor("sym_outlet")).toBe("socket");
+    expect(categoryFor("sym_switch")).toBe("lightSwitch");
+    expect(elementForCatalogId("sym_outlet")).toBe("electrical:socket");
+    expect(elementForCatalogId("chandelier")).toBe("electrical:chandelier_5");
+    expect(elementForCatalogId("bookshelf")).toBeUndefined();
+    expect(elementForCatalogId("toString")).toBeUndefined();
+  });
+
+  it("does not offer elements again that openPlan3D draws itself", () => {
+    expect(ELEMENTS_IN_OPENPLAN3D.has("electrical:socket")).toBe(true);
+    expect(ELEMENTS_IN_OPENPLAN3D.has("electrical:chandelier_7")).toBe(false);
+    expect(ELEMENTS_IN_OPENPLAN3D.has("furniture_home:wardrobe")).toBe(false);
   });
 });
