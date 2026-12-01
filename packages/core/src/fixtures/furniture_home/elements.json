@@ -2,74 +2,6 @@
   "schema": 1,
   "elements": [
     {
-      "key": "corner_sofa_left",
-      "category": "seating",
-      "names": {
-        "en": "Corner sofa, corner on the left",
-        "de": "Ecksofa, Ecke links"
-      },
-      "spoken": {
-        "en": "L-shaped corner sofa, 2.6 by 1.8 metres, the short side on the left as you face it",
-        "de": "Ecksofa in L-Form, 2,6 mal 1,8 Meter, die kurze Seite links, wenn man davor steht"
-      },
-      "size": {
-        "width": 2.6,
-        "depth": 1.8,
-        "height": 0.85
-      },
-      "resize": {
-        "width": [1.8, 3.6],
-        "depth": [1.4, 2.8]
-      },
-      "placement": {
-        "rule": "free"
-      },
-      "clearance": [
-        {
-          "side": "front",
-          "depth": 0.5
-        }
-      ],
-      "scanCategories": ["sofa"],
-      "model": "models/corner-sofa-left.glb",
-      "attribution": "Model: loungeSofaCorner from the Furniture Kit by Kenney (kenney.nl), CC0, mirrored",
-      "symbol": "symbols/corner-sofa-left.svg"
-    },
-    {
-      "key": "corner_sofa_right",
-      "category": "seating",
-      "names": {
-        "en": "Corner sofa, corner on the right",
-        "de": "Ecksofa, Ecke rechts"
-      },
-      "spoken": {
-        "en": "L-shaped corner sofa, 2.6 by 1.8 metres, the short side on the right as you face it",
-        "de": "Ecksofa in L-Form, 2,6 mal 1,8 Meter, die kurze Seite rechts, wenn man davor steht"
-      },
-      "size": {
-        "width": 2.6,
-        "depth": 1.8,
-        "height": 0.85
-      },
-      "resize": {
-        "width": [1.8, 3.6],
-        "depth": [1.4, 2.8]
-      },
-      "placement": {
-        "rule": "free"
-      },
-      "clearance": [
-        {
-          "side": "front",
-          "depth": 0.5
-        }
-      ],
-      "scanCategories": ["sofa"],
-      "model": "models/corner-sofa-right.glb",
-      "attribution": "Model: loungeSofaCorner from the Furniture Kit by Kenney (kenney.nl), CC0",
-      "symbol": "symbols/corner-sofa-right.svg"
-    },
-    {
       "key": "rocking_chair",
       "category": "seating",
       "names": {
@@ -104,34 +36,6 @@
       "symbol": "symbols/rocking-chair.svg"
     },
     {
-      "key": "bar_stool",
-      "category": "seating",
-      "names": {
-        "en": "Bar stool",
-        "de": "Barhocker"
-      },
-      "spoken": {
-        "en": "Bar stool, seat at 75 centimetres",
-        "de": "Barhocker, Sitz auf 75 Zentimetern"
-      },
-      "size": {
-        "width": 0.4,
-        "depth": 0.4,
-        "height": 0.75
-      },
-      "resize": {
-        "height": [0.6, 0.85]
-      },
-      "placement": {
-        "rule": "under",
-        "categories": ["table", "kitchen"]
-      },
-      "scanCategories": ["chair"],
-      "model": "models/bar-stool.glb",
-      "attribution": "Model: stoolBar from the Furniture Kit by Kenney (kenney.nl), CC0",
-      "symbol": "symbols/bar-stool.svg"
-    },
-    {
       "key": "wood_stove",
       "category": "fireplace",
       "names": {
@@ -139,18 +43,40 @@
         "de": "Kaminofen"
       },
       "spoken": {
-        "en": "Free-standing wood stove in front of the wall, with a flue pipe into the chimney",
-        "de": "Freistehender Kaminofen vor der Wand, mit Ofenrohr in den Schornstein"
+        "en": "Free-standing wood stove with stone sides and a log compartment, its flue pipe rising to the chimney in the wall",
+        "de": "Freistehender Kaminofen mit Steinseiten und Holzfach, das Ofenrohr steigt senkrecht zum Schornstein in der Wand"
       },
       "size": {
         "width": 0.55,
-        "depth": 0.65,
-        "height": 1.45
+        "depth": 0.6,
+        "height": 2.2
       },
       "resize": {
-        "width": [0.4, 1],
-        "height": [1.1, 2.4]
+        "width": [0.45, 1],
+        "height": [1.4, 3]
       },
+      "moving": [
+        {
+          "node": "door",
+          "names": {
+            "en": "Glass door",
+            "de": "Glastür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "ash_drawer",
+          "names": {
+            "en": "Ash drawer",
+            "de": "Aschekasten"
+          },
+          "motion": "slide",
+          "axis": "z",
+          "open": 0.25
+        }
+      ],
       "placement": {
         "rule": "at-wall"
       },
@@ -193,6 +119,28 @@
         "depth": [0.35, 0.7],
         "height": [1, 2.6]
       },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Left door",
+            "de": "Linke Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Right door",
+            "de": "Rechte Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
       "placement": {
         "rule": "at-wall"
       },
@@ -432,6 +380,28 @@
         "width": [1, 3.5],
         "height": [1.8, 2.6]
       },
+      "moving": [
+        {
+          "node": "panel_right",
+          "names": {
+            "en": "Front panel",
+            "de": "Vordere Tür"
+          },
+          "motion": "slide",
+          "axis": "x",
+          "open": -0.7
+        },
+        {
+          "node": "panel_left",
+          "names": {
+            "en": "Back panel",
+            "de": "Hintere Tür"
+          },
+          "motion": "slide",
+          "axis": "x",
+          "open": 0.7
+        }
+      ],
       "placement": {
         "rule": "at-wall"
       },
@@ -636,148 +606,6 @@
       "symbol": "symbols/wardrobe-sliding.svg"
     },
     {
-      "key": "desk",
-      "category": "table",
-      "names": {
-        "en": "Desk",
-        "de": "Schreibtisch"
-      },
-      "spoken": {
-        "en": "Desk, 1.6 metres wide",
-        "de": "Schreibtisch, 1,6 Meter breit"
-      },
-      "size": {
-        "width": 1.6,
-        "depth": 0.8,
-        "height": 0.74
-      },
-      "resize": {
-        "width": [0.8, 2.4],
-        "depth": [0.6, 1],
-        "height": [0.65, 1.25]
-      },
-      "placement": {
-        "rule": "free"
-      },
-      "clearance": [
-        {
-          "side": "front",
-          "depth": 0.8
-        }
-      ],
-      "scanCategories": ["table"],
-      "colours": [
-        {
-          "slot": "front",
-          "names": {
-            "en": "Top",
-            "de": "Platte"
-          },
-          "options": [
-            {
-              "key": "white",
-              "names": {
-                "en": "White",
-                "de": "Weiß"
-              },
-              "value": "#f2f1ed"
-            },
-            {
-              "key": "light_grey",
-              "names": {
-                "en": "Light grey",
-                "de": "Hellgrau"
-              },
-              "value": "#c9c9c4"
-            },
-            {
-              "key": "dark_grey",
-              "names": {
-                "en": "Dark grey",
-                "de": "Dunkelgrau"
-              },
-              "value": "#55575a"
-            },
-            {
-              "key": "black_brown",
-              "names": {
-                "en": "Black-brown",
-                "de": "Schwarzbraun"
-              },
-              "value": "#3a3330"
-            },
-            {
-              "key": "oak",
-              "names": {
-                "en": "Oak",
-                "de": "Eiche"
-              },
-              "value": "#c8a57a"
-            },
-            {
-              "key": "white_oak",
-              "names": {
-                "en": "White-stained oak",
-                "de": "Eiche weiß lasiert"
-              },
-              "value": "#ddd0bd"
-            },
-            {
-              "key": "walnut",
-              "names": {
-                "en": "Walnut",
-                "de": "Nussbaum"
-              },
-              "value": "#7a5640"
-            },
-            {
-              "key": "beige",
-              "names": {
-                "en": "Beige",
-                "de": "Beige"
-              },
-              "value": "#ddd3c2"
-            },
-            {
-              "key": "sage",
-              "names": {
-                "en": "Sage green",
-                "de": "Salbeigrün"
-              },
-              "value": "#9fae98"
-            }
-          ]
-        }
-      ],
-      "model": "models/desk.glb",
-      "symbol": "symbols/desk.svg"
-    },
-    {
-      "key": "office_chair",
-      "category": "seating",
-      "names": {
-        "en": "Office chair",
-        "de": "Bürostuhl"
-      },
-      "spoken": {
-        "en": "Swivel office chair with armrests",
-        "de": "Drehbarer Bürostuhl mit Armlehnen"
-      },
-      "size": {
-        "width": 0.65,
-        "depth": 0.65,
-        "height": 1.1
-      },
-      "placement": {
-        "rule": "under",
-        "categories": ["table"]
-      },
-      "scanCategories": ["chair"],
-      "model": "models/office-chair.glb",
-      "attribution": "Model: chairDesk from the Furniture Kit by Kenney (kenney.nl), CC0",
-      "symbol": "symbols/office-chair.svg"
-    },
-    {
       "key": "drawer_pedestal",
       "category": "storage",
       "names": {
@@ -796,6 +624,38 @@
       "resize": {
         "height": [0.5, 0.75]
       },
+      "moving": [
+        {
+          "node": "drawer_1",
+          "names": {
+            "en": "Drawer 1 from the top",
+            "de": "Schublade 1 von oben"
+          },
+          "motion": "slide",
+          "axis": "z",
+          "open": 0.35
+        },
+        {
+          "node": "drawer_2",
+          "names": {
+            "en": "Drawer 2 from the top",
+            "de": "Schublade 2 von oben"
+          },
+          "motion": "slide",
+          "axis": "z",
+          "open": 0.35
+        },
+        {
+          "node": "drawer_3",
+          "names": {
+            "en": "Drawer 3 from the top",
+            "de": "Schublade 3 von oben"
+          },
+          "motion": "slide",
+          "axis": "z",
+          "open": 0.35
+        }
+      ],
       "placement": {
         "rule": "under",
         "categories": ["table"]
@@ -993,6 +853,28 @@
         "width": [0.4, 1.2],
         "height": [0.75, 2.2]
       },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Left door",
+            "de": "Linke Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Right door",
+            "de": "Rechte Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
       "placement": {
         "rule": "at-wall"
       },
@@ -1190,6 +1072,48 @@
         "width": [0.8, 2.4],
         "height": [0.4, 1.1]
       },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Door 1",
+            "de": "Tür 1"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Door 2",
+            "de": "Tür 2"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        },
+        {
+          "node": "door_3",
+          "names": {
+            "en": "Door 3",
+            "de": "Tür 3"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_4",
+          "names": {
+            "en": "Door 4",
+            "de": "Tür 4"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
       "placement": {
         "rule": "at-wall"
       },
@@ -1389,6 +1313,28 @@
         "depth": [0.2, 0.6],
         "height": [0.3, 1.2]
       },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Left door",
+            "de": "Linke Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Right door",
+            "de": "Rechte Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
       "placement": {
         "rule": "at-wall"
       },
@@ -1606,6 +1552,28 @@
         "width": [0.4, 1.6],
         "height": [0.5, 0.9]
       },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Left door",
+            "de": "Linke Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Right door",
+            "de": "Rechte Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
       "placement": {
         "rule": "at-wall"
       },

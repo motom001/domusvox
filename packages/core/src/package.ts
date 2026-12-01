@@ -6,6 +6,8 @@
  * rejected, so new optional fields never break older DomusVox versions.
  */
 
+import { openness, type DeviceState } from "./integration.ts";
+
 /** The package format this DomusVox understands. */
 export const PACKAGE_SCHEMA = 1;
 
@@ -61,6 +63,15 @@ export type Swing = (typeof SWINGS)[number];
 
 export const MODEL_FITS = ["stretch", "uniform"] as const;
 export type ModelFit = (typeof MODEL_FITS)[number];
+
+/**
+ * How a moving part moves: "swing" and "tilt" turn about an axis (degrees),
+ * "slide" and "lift" move along it (metres).
+ */
+export const MOVING_MOTIONS = ["swing", "tilt", "slide", "lift"] as const;
+export type MovingMotion = (typeof MOVING_MOTIONS)[number];
+export const MOVING_AXES = ["x", "y", "z"] as const;
+export type MovingAxis = (typeof MOVING_AXES)[number];
 
 export const CLEARANCE_SIDES = ["front", "back", "left", "right", "swing"] as const;
 export type ClearanceSide = (typeof CLEARANCE_SIDES)[number];
@@ -183,6 +194,21 @@ export interface ElementColours {
   readonly options: readonly ElementColourOption[];
 }
 
+/**
+ * A part of an element's model that opens and closes (#213): a door, flap,
+ * drawer or sliding panel. `node` names a node in every model of the element;
+ * its origin is the hinge or the point it slides from, and the model shows it
+ * closed. `open` is how far it moves when fully open: degrees for "swing" and
+ * "tilt" (a right-handed turn about `axis`), metres for "slide" and "lift".
+ */
+export interface MovingPart {
+  readonly node: string;
+  readonly names: Texts;
+  readonly motion: MovingMotion;
+  readonly axis: MovingAxis;
+  readonly open: number;
+}
+
 /** One element type of a package: a building element or a piece of furniture. */
 export interface ElementType {
   /** Stable within the package, never renamed (use the manifest's `replaces`). */
@@ -216,6 +242,8 @@ export interface ElementType {
   readonly variants?: readonly ElementVariant[];
   /** Parts whose colour people choose (slots named after materials of the models). */
   readonly colours?: readonly ElementColours[];
+  /** Parts that open and close, e.g. doors and drawers. */
+  readonly moving?: readonly MovingPart[];
   readonly scanCategories?: readonly ScanCategory[];
   readonly licence?: ContentLicence;
   readonly attribution?: string;
@@ -624,6 +652,8 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
   }
   const variants = parseVariants(item.variants, item.model, path, problem);
   const colours = parseColours(item.colours, path, problem);
+  const moving = parseMoving(item.moving, path, problem);
+  if (moving && item.model === undefined) problem(`${path}.moving needs a model`);
   if (
     item.scanCategories !== undefined &&
     !(
@@ -667,6 +697,7 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
     ...(oneOf(MODEL_FITS, item.modelFit) ? { modelFit: item.modelFit } : {}),
     ...(variants ? { variants } : {}),
     ...(colours ? { colours } : {}),
+    ...(moving && moving.length > 0 ? { moving } : {}),
     ...(Array.isArray(item.scanCategories) && item.scanCategories.length > 0
       ? { scanCategories: item.scanCategories as ScanCategory[] }
       : {}),
@@ -761,6 +792,74 @@ function parseColours(
       return [{ key: o.key, names: texts(o.names, `${oat}.names`, problem), value: o.value }];
     });
     return [{ slot: c.slot, names, options }];
+  });
+}
+
+function parseMoving(
+  value: unknown,
+  path: string,
+  problem: (m: string) => void,
+): MovingPart[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 12) {
+    problem(`${path}.moving must list up to 12 moving parts`);
+    return undefined;
+  }
+  const seen = new Set<string>();
+  return value.flatMap((m, i): MovingPart[] => {
+    const at = `${path}.moving[${i}]`;
+    if (!isObject(m) || typeof m.node !== "string" || !VARIANT_KEY.test(m.node)) {
+      problem(`${at}.node must name a node of the model, lower-case letters, digits and _`);
+      return [];
+    }
+    if (!oneOf(MOVING_MOTIONS, m.motion) || !oneOf(MOVING_AXES, m.axis)) {
+      problem(
+        `${at} needs a motion (${MOVING_MOTIONS.join(", ")}) and an axis (${MOVING_AXES.join(", ")})`,
+      );
+      return [];
+    }
+    if (seen.has(`${m.node}:${m.motion}`)) {
+      problem(`${at}: a node may have each motion once`);
+      return [];
+    }
+    seen.add(`${m.node}:${m.motion}`);
+    const turns = m.motion === "swing" || m.motion === "tilt";
+    const limit = turns ? 180 : 5;
+    if (!isFiniteNumber(m.open) || m.open === 0 || Math.abs(m.open) > limit) {
+      problem(
+        `${at}.open must be a number other than 0, up to ${String(limit)} ${turns ? "degrees" : "metres"}`,
+      );
+      return [];
+    }
+    const names = texts(m.names, `${at}.names`, problem);
+    return [{ node: m.node, names, motion: m.motion, axis: m.axis, open: m.open }];
+  });
+}
+
+/** Where one moving part stands: turned by `value` degrees or moved by `value` metres. */
+export interface PartPose {
+  readonly node: string;
+  readonly motion: MovingMotion;
+  readonly axis: MovingAxis;
+  readonly value: number;
+}
+
+/**
+ * Where an element's moving parts stand for a contact sensor's state: closed
+ * leaves everything at rest; tilted tilts the parts that tilt; open swings,
+ * slides and lifts the rest, by the sensor's position (0 to 100) if it has one.
+ * A part that both swings and tilts (a tilt-and-turn sash) only does one at a time.
+ */
+export function partPoses(
+  moving: readonly MovingPart[] | undefined,
+  state: Extract<DeviceState, { kind: "contact" }>,
+): PartPose[] {
+  const how = openness(state);
+  const share = Math.max(0, Math.min(100, state.position ?? 100)) / 100;
+  return (moving ?? []).map((part) => {
+    const on = how === "tilted" ? part.motion === "tilt" : how === "open" && part.motion !== "tilt";
+    const value = on ? (how === "tilted" ? part.open : part.open * share) : 0;
+    return { node: part.node, motion: part.motion, axis: part.axis, value };
   });
 }
 
