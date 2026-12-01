@@ -36,6 +36,10 @@ Choose **Select and move**:
 
 Choose a wall, then **Add a door** or **Add a window**: it goes into the middle of the wall. Drag it along the wall, or choose it in the list and type its width and its distance from one end of the wall. **Towards …** slides it by 10 cm; the arrow keys do the same on the chosen door or window. It always stays inside its wall and belongs to the rooms on both sides.
 
+## Put in doors, windows and passages
+
+Above the plan, **Door**, **Window** and **Passage** can be dragged onto a wall; they snap into the nearest one. Or choose one and tap the wall (or choose the wall in the list, with the keyboard). Doors and windows show their leaf and the arc it sweeps: a door opens towards the side you put it from, a window into the room. In the properties box, **Hinge on the other end** and **Open to the other side** flip it, and a sentence says how it opens.
+
 ## Rooms from walls
 
 **Find rooms from walls** turns every area the walls close in into a room. A room that was already there keeps its name, devices and furniture and takes the shape of its walls; a new area becomes "Room 6" and so on, which you rename in the list of rooms. A room the walls do not close in all around is named above the plan, so you can close the gap. Every wall and door then knows the rooms on its sides.

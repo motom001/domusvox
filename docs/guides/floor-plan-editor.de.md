@@ -36,6 +36,10 @@ Wähle **Auswählen und verschieben**:
 
 Wähl eine Wand, dann **Tür einsetzen** oder **Fenster einsetzen**: sie kommen in die Mitte der Wand. Zieh sie an der Wand entlang, oder wähl sie in der Liste und gib Breite und Abstand von einem Ende der Wand ein. **Richtung …** schiebt sie um 10 cm; die Pfeiltasten machen das Gleiche bei der gewählten Tür oder dem gewählten Fenster. Sie bleiben immer in ihrer Wand und gehören zu den Räumen auf beiden Seiten.
 
+## Türen, Fenster und Durchgänge einsetzen
+
+Über dem Plan lassen sich **Tür**, **Fenster** und **Durchgang** auf eine Wand ziehen; sie rasten in die nächste ein. Oder du wählst eins und tippst auf die Wand (oder wählst die Wand mit der Tastatur in der Liste). Türen und Fenster zeigen ihren Flügel und den Schwenkbogen: Eine Tür öffnet zu der Seite, von der du sie gesetzt hast, ein Fenster in den Raum. Im Eigenschaften-Kasten drehen **Band ans andere Ende** und **Zur anderen Seite öffnen** sie um, und ein Satz sagt, wie sie aufgeht.
+
 ## Räume aus Wänden
 
 **Räume aus Wänden finden** macht aus jeder Fläche, die Wände umschließen, einen Raum. Ein Raum, den es schon gab, behält Namen, Geräte und Möbel und nimmt die Form seiner Wände an; eine neue Fläche wird „Raum 6“ usw., den du in der Raumliste umbenennst. Ein Raum, den die Wände nicht ringsum umschließen, wird über dem Plan genannt, damit du die Lücke schließen kannst. Jede Wand und Tür kennt danach die Räume auf ihren Seiten.

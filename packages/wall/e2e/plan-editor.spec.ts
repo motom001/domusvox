@@ -327,4 +327,45 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(status).toHaveText("Storeroom is now: Storeroom.");
     await expectNoA11yViolations(page);
   });
+
+  test("puts doors in from the palette and shows how they open (#165)", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    const status = page.getByRole("status");
+    const palette = page.getByRole("group", { name: "Put in" });
+
+    const doors = await page.locator(".editor__swing--door").count();
+    // Choose, then tap a wall.
+    await palette.getByRole("button", { name: "Door" }).click();
+    await expect(page.locator("#editor-hint")).toContainText("Tap the wall for: Door.");
+    const wall = page.locator("[data-wall]").first();
+    const box = await wall.boundingBox();
+    if (!box) throw new Error("No wall");
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(status).toContainText("Door put into Wall 1");
+    await expect(page.locator(".editor__swing--door")).toHaveCount(doors + 1);
+
+    // Flip the door in its properties.
+    await page
+      .locator("g:has(.editor__opening--selected) [data-opening]")
+      .click({ button: "right", force: true });
+    const props = page.getByRole("dialog");
+    await expect(props.getByText(/Hinge at the .* end, opens to the/)).toBeVisible();
+    await props.getByRole("button", { name: "Open to the other side" }).click();
+    await expect(status).toHaveText("Now opens to the other side.");
+    await page.keyboard.press("Escape");
+    // Drag a window onto the same wall, a bit further along.
+    const item = palette.getByRole("button", { name: "Window" });
+    await item.scrollIntoViewIfNeeded();
+    const from = await item.boundingBox();
+    const to = await wall.boundingBox();
+    if (!from || !to) throw new Error("No palette");
+    await page.mouse.move(from.x + 10, from.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width * 0.2, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(status).toContainText("Window put into Wall 1");
+
+    await expectNoA11yViolations(page);
+  });
 });

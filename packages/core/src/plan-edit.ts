@@ -598,11 +598,14 @@ export interface OpeningProperties {
   readonly height?: number | undefined;
   /** Height of the lower edge above the floor; 0 is allowed. */
   readonly sillHeight?: number | undefined;
+  readonly hinge?: "start" | "end" | undefined;
+  readonly swing?: "left" | "right" | undefined;
 }
 
 /**
- * Changes what an opening is (door, window, passage) and its heights. A door
- * or passage has no sill, so turning a window into one drops it.
+ * Changes what an opening is (door, window, passage), its heights, and for
+ * doors and windows the hinge end and the side it opens to. A door or passage
+ * has no sill and a passage no leaf, so those are dropped when they change.
  */
 export function setOpeningProperties(
   house: House,
@@ -626,10 +629,19 @@ export function setOpeningProperties(
     next.sillHeight = props.sillHeight;
   }
   if (next.kind !== "window") delete next.sillHeight;
+  if (props.hinge) next.hinge = props.hinge;
+  if (props.swing) next.swing = props.swing;
+  // A passage has no leaf.
+  if (next.kind === "opening") {
+    delete next.hinge;
+    delete next.swing;
+  }
   if (
     next.kind === opening.kind &&
     next.height === opening.height &&
-    next.sillHeight === opening.sillHeight
+    next.sillHeight === opening.sillHeight &&
+    next.hinge === opening.hinge &&
+    next.swing === opening.swing
   ) {
     return house;
   }
@@ -638,6 +650,33 @@ export function setOpeningProperties(
     house.apartment.walls ?? [],
     openings.map((o) => (o.id === openingId ? next : o)),
   );
+}
+
+/**
+ * How a door or window opens, for drawing its leaf and swing arc: the hinge,
+ * the far end of the opening the leaf closes onto, and where the leaf's tip
+ * is when it stands open at a right angle. Passages have none.
+ */
+export function openingSwing(
+  opening: Opening,
+): { hinge: Point; closed: Point; open: Point; side: Point } | undefined {
+  if (opening.kind === "opening") return undefined;
+  const [hinge, closed] =
+    opening.hinge === "end" ? [opening.end, opening.start] : [opening.start, opening.end];
+  const width = Math.hypot(opening.end.x - opening.start.x, opening.end.y - opening.start.y);
+  if (width === 0) return undefined;
+  const d = {
+    x: (opening.end.x - opening.start.x) / width,
+    y: (opening.end.y - opening.start.y) / width,
+  };
+  // Left of start→end with y pointing south: east-running walls open north.
+  const side = opening.swing === "right" ? { x: -d.y, y: d.x } : { x: d.y, y: -d.x };
+  return {
+    hinge,
+    closed,
+    open: { x: hinge.x + side.x * width, y: hinge.y + side.y * width },
+    side,
+  };
 }
 
 /** Smallest area walls must close in to become a room, in square metres. */

@@ -4,6 +4,7 @@ import {
   MIN_OPENING,
   MIN_WALL,
   openingPlace,
+  openingSwing,
   OPENING_KINDS,
   placeOpeningInWall,
   setOpeningProperties,
@@ -221,7 +222,16 @@ function OpeningPropertiesForm(props: Parameters<typeof Properties>[0]) {
     opening?.sillHeight !== undefined ? number(opening.sillHeight) : "",
   );
   if (!opening || !place) return null;
-  const [startName] = endNames(place.wall);
+  const [startName, endName] = endNames(place.wall);
+  const swing = openingSwing(opening);
+  const compass = (v: { x: number; y: number }): MessageKey =>
+    Math.abs(v.x) > Math.abs(v.y)
+      ? v.x > 0
+        ? "edit.east"
+        : "edit.west"
+      : v.y > 0
+        ? "edit.south"
+        : "edit.north";
   const total = wallLength(place.wall);
   const w = parse(width);
   const o = parse(offset);
@@ -327,6 +337,44 @@ function OpeningPropertiesForm(props: Parameters<typeof Properties>[0]) {
           {t("edit.apply")}
         </button>
       </form>
+      {swing && (
+        <div class="editor__swing-choice" role="group" aria-label={t("edit.swingGroup")}>
+          <p class="editor__properties-note">
+            {t("edit.swingSays", {
+              hinge: t(opening.hinge === "end" ? endName : startName),
+              side: t(compass(swing.side)),
+            })}
+          </p>
+          <div class="toolbar">
+            <button
+              type="button"
+              onClick={() => {
+                onChange(
+                  setOpeningProperties(house, opening.id, {
+                    hinge: opening.hinge === "end" ? "start" : "end",
+                  }),
+                  t("edit.saidHinge"),
+                );
+              }}
+            >
+              {t("edit.flipHinge")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onChange(
+                  setOpeningProperties(house, opening.id, {
+                    swing: opening.swing === "right" ? "left" : "right",
+                  }),
+                  t("edit.saidSwing"),
+                );
+              }}
+            >
+              {t("edit.flipSwing")}
+            </button>
+          </div>
+        </div>
+      )}
       <div class="toolbar">
         <button
           type="button"

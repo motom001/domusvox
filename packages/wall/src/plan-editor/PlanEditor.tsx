@@ -1,5 +1,9 @@
 import {
+  addOpeningToWall,
+  pointInPolygon,
+  setOpeningProperties,
   addRoom,
+  openingSwing,
   divideRoom,
   addWall,
   MIN_ROOM_SIDE,
@@ -37,6 +41,7 @@ import {
   type House,
   type Point,
   type Snap,
+  type OpeningKind,
   type Wall,
 } from "@domusvox/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -167,6 +172,13 @@ export function PlanEditor({
   const pan = useRef<{ x: number; y: number; centre: Point } | undefined>(undefined);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ distance: number; zoom: number } | undefined>(undefined);
+  /** An element chosen in the palette, waiting for a tap on a wall (#165). */
+  const [armed, setArmed] = useState<OpeningKind | undefined>();
+  /** An element being dragged out of the palette. */
+  const carry = useRef<{ kind: OpeningKind; x: number; y: number; moved: boolean } | undefined>(
+    undefined,
+  );
+  const justCarried = useRef(false);
   /** The properties box, opened by right click, long press or the menu key. */
   const [properties, setProperties] = useState<PropertiesTarget | undefined>();
   const canvas = useRef<HTMLDivElement>(null);
@@ -211,6 +223,7 @@ export function PlanEditor({
       } else if (event.key === "Escape") {
         setDraft(undefined);
         setProperties(undefined);
+        setArmed(undefined);
       }
     };
     document.addEventListener("keydown", onKey);
@@ -527,6 +540,69 @@ export function PlanEditor({
       .sort((x, y) => x.d - y.d)[0]?.w;
     return wall ? { kind: "wall" as const, id: wall.id } : undefined;
   };
+  /** Puts a door, window or passage into the wall nearest to a plan point, centred there. */
+  const placeAt = (kind: OpeningKind, p: Point) => {
+    const reach = Math.max(0.6, 24 * metresPerPixel());
+    let best: { wall: Wall; d: number; at: number } | undefined;
+    for (const wall of wallsOnFloor(house, floor.id)) {
+      const length = wallLength(wall);
+      if (length === 0) continue;
+      const dir = {
+        x: (wall.end.x - wall.start.x) / length,
+        y: (wall.end.y - wall.start.y) / length,
+      };
+      const along = (p.x - wall.start.x) * dir.x + (p.y - wall.start.y) * dir.y;
+      const at = Math.max(0, Math.min(length, along));
+      const d = Math.hypot(wall.start.x + dir.x * at - p.x, wall.start.y + dir.y * at - p.y);
+      if (d <= reach && (!best || d < best.d)) best = { wall, d, at };
+    }
+    if (!best) return undefined;
+    const result = addOpeningToWall(house, best.wall.id, kind, { at: best.at });
+    if (!result.openingId) return undefined;
+    // A door opens towards where it was put; a window into the room.
+    const { wall } = best;
+    const length = wallLength(wall);
+    const left = {
+      x: (wall.end.y - wall.start.y) / length,
+      y: -(wall.end.x - wall.start.x) / length,
+    };
+    const centre = {
+      x: wall.start.x + ((wall.end.x - wall.start.x) / length) * best.at,
+      y: wall.start.y + ((wall.end.y - wall.start.y) / length) * best.at,
+    };
+    const inRoom = (k: number) =>
+      roomsOnFloor(house, floor.id).some((r) =>
+        pointInPolygon({ x: centre.x + left.x * k, y: centre.y + left.y * k }, roomOutline(r)),
+      );
+    const tapped = (p.x - centre.x) * left.x + (p.y - centre.y) * left.y >= 0 ? "left" : "right";
+    const swing =
+      kind === "window" && inRoom(0.5) !== inRoom(-0.5) ? (inRoom(0.5) ? "left" : "right") : tapped;
+    return {
+      house: setOpeningProperties(result.house, result.openingId, { swing }),
+      openingId: result.openingId,
+      wall,
+    };
+  };
+  const KIND_WORD: Record<OpeningKind, MessageKey> = {
+    door: "edit.door",
+    window: "edit.window",
+    opening: "edit.opening",
+  };
+  /** Takes a placed element into the plan and chooses it. */
+  const placed = (result: ReturnType<typeof placeAt>, kind: OpeningKind) => {
+    setPreview(undefined);
+    setArmed(undefined);
+    if (!result?.openingId) {
+      setSaid(t("edit.saidNoWallHere"));
+      return;
+    }
+    commit(
+      result.house,
+      t("edit.saidPlaced", { kind: t(KIND_WORD[kind]), wall: wallName(result.wall) }),
+    );
+    setSelectedWall(result.wall.id);
+    setSelectedOpening(result.openingId);
+  };
   /** Where a plan point is on the screen. */
   const toScreen = (p: Point) => {
     const matrix = svg.current?.getScreenCTM();
@@ -537,6 +613,10 @@ export function PlanEditor({
 
   const onPointerDown = (event: PointerEvent) => {
     stopPress();
+    if (armed && event.button === 0) {
+      placed(placeAt(armed, toPlan(event)), armed);
+      return;
+    }
     if (event.button === 0) setProperties(undefined);
     fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.current.size === 2) {
@@ -696,21 +776,23 @@ export function PlanEditor({
     setPreview(undefined);
   };
 
-  const hint = draft
-    ? t(
-        tool === "room"
-          ? "edit.hintDrawingRoom"
-          : tool === "divide"
-            ? "edit.hintDrawingDivide"
-            : "edit.hintDrawing",
-      )
-    : tool === "room"
-      ? t("edit.hintRoom")
-      : tool === "divide"
-        ? t("edit.hintDivide")
-        : tool === "wall"
-          ? t("edit.hintWall")
-          : t("edit.hintSelect");
+  const hint = armed
+    ? t("edit.hintPlace", { kind: t(KIND_WORD[armed]) })
+    : draft
+      ? t(
+          tool === "room"
+            ? "edit.hintDrawingRoom"
+            : tool === "divide"
+              ? "edit.hintDrawingDivide"
+              : "edit.hintDrawing",
+        )
+      : tool === "room"
+        ? t("edit.hintRoom")
+        : tool === "divide"
+          ? t("edit.hintDivide")
+          : tool === "wall"
+            ? t("edit.hintWall")
+            : t("edit.hintSelect");
   const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
   const corners = wallCorners(shown, floor.id);
   const gaps = wallGaps(shown, floor.id);
@@ -795,6 +877,50 @@ export function PlanEditor({
               >
                 {t("edit.toolSelect")}
               </button>
+            </div>
+            <div class="segmented editor__palette" role="group" aria-label={t("edit.palette")}>
+              {(["door", "window", "opening"] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={armed === kind}
+                  title={t("edit.paletteHint")}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    carry.current = { kind, x: event.clientX, y: event.clientY, moved: false };
+                  }}
+                  onPointerMove={(event) => {
+                    const c = carry.current;
+                    if (!c) return;
+                    if (!c.moved && Math.hypot(event.clientX - c.x, event.clientY - c.y) < 6)
+                      return;
+                    c.moved = true;
+                    setPreview(placeAt(kind, toPlan(event))?.house);
+                  }}
+                  onPointerUp={(event) => {
+                    const c = carry.current;
+                    carry.current = undefined;
+                    if (!c?.moved) return;
+                    justCarried.current = true;
+                    placed(placeAt(kind, toPlan(event)), kind);
+                  }}
+                  onPointerCancel={() => {
+                    carry.current = undefined;
+                    setPreview(undefined);
+                  }}
+                  onClick={() => {
+                    if (justCarried.current) {
+                      justCarried.current = false;
+                      return;
+                    }
+                    setArmed(armed === kind ? undefined : kind);
+                    setDraft(undefined);
+                  }}
+                >
+                  {t(KIND_WORD[kind])}
+                </button>
+              ))}
             </div>
             {(tool === "room" || tool === "divide") && (
               <label class="editor__use">
@@ -1038,6 +1164,7 @@ export function PlanEditor({
                 ))}
                 {openingsOnFloor(shown, floor.id).map((o) => (
                   <g key={o.id}>
+                    <Swing opening={o} />
                     <line
                       class={`editor__opening editor__opening--${o.kind}${
                         o.id === selectedOpening ? " editor__opening--selected" : ""
@@ -1243,6 +1370,15 @@ export function PlanEditor({
                       type="button"
                       aria-pressed={wall.id === selected}
                       onClick={() => {
+                        if (armed) {
+                          const { house: next, openingId } = addOpeningToWall(
+                            house,
+                            wall.id,
+                            armed,
+                          );
+                          placed(openingId ? { house: next, openingId, wall } : undefined, armed);
+                          return;
+                        }
                         setSelected(wall.id === selected ? undefined : wall.id);
                       }}
                       onKeyDown={(event) => {
@@ -1428,5 +1564,22 @@ function WallPanel({
         </button>
       </div>
     </section>
+  );
+}
+
+/** The leaf of a door or window standing open, and the arc it sweeps (#165). */
+function Swing({ opening }: { opening: Parameters<typeof openingSwing>[0] }) {
+  const swing = openingSwing(opening);
+  if (!swing) return null;
+  const { hinge, closed, open } = swing;
+  const r = Math.hypot(open.x - hinge.x, open.y - hinge.y);
+  const v1 = { x: open.x - hinge.x, y: open.y - hinge.y };
+  const v2 = { x: closed.x - hinge.x, y: closed.y - hinge.y };
+  const sweep = v1.x * v2.y - v1.y * v2.x > 0 ? 1 : 0;
+  return (
+    <g class={`editor__swing editor__swing--${opening.kind}`}>
+      <line x1={hinge.x} y1={hinge.y} x2={open.x} y2={open.y} />
+      <path d={`M ${open.x} ${open.y} A ${r} ${r} 0 0 ${sweep} ${closed.x} ${closed.y}`} />
+    </g>
   );
 }

@@ -3,6 +3,7 @@ import { HOUSE_SCHEMA, type House, type Opening, type Room, type Wall } from "./
 import {
   addOpeningToWall,
   addRoom,
+  openingSwing,
   divideRoom,
   closeGaps,
   closedAreas,
@@ -607,5 +608,28 @@ describe("dividing rooms", () => {
     expect(
       divideRoom(one, "eg", { x: 1, y: 1 }, { x: 1, y: 1.05 }, { name: name(2) }, name).added,
     ).toEqual([]);
+  });
+});
+
+describe("swing of doors and windows", () => {
+  it("opens to the left of its run by default, with the hinge at the start", () => {
+    const window = box().apartment.openings?.[0];
+    if (!window) throw new Error("No window");
+    // The window runs east from (1,0) to (2,0); left of that is north.
+    expect(openingSwing(window)).toMatchObject({
+      hinge: { x: 1, y: 0 },
+      closed: { x: 2, y: 0 },
+      open: { x: 1, y: -1 },
+    });
+    const flipped = setOpeningProperties(box(), "win", { hinge: "end", swing: "right" });
+    const swung = openingSwing(flipped.apartment.openings?.[0] ?? window);
+    expect(swung).toMatchObject({ hinge: { x: 2, y: 0 }, open: { x: 2, y: 1 } });
+  });
+
+  it("gives a passage no leaf", () => {
+    const passage = setOpeningProperties(box(), "win", { kind: "opening", swing: "right" });
+    const opening = passage.apartment.openings?.[0];
+    expect(opening?.swing).toBeUndefined();
+    expect(opening && openingSwing(opening)).toBeUndefined();
   });
 });
