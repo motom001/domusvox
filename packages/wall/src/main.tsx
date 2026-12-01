@@ -5,7 +5,7 @@ import { App, type Home } from "./App.tsx";
 import { initialView, loadSettings } from "./settings.ts";
 import { loadSetup } from "./setup/state.ts";
 import "./styles.css";
-import { isInstalledApp, keepScreenOn } from "./wall-tablet.ts";
+import { isInstalledApp, isWallMode, keepScreenOn } from "./wall-tablet.ts";
 
 // The demo house, always there to look around. Real homes connect through an
 // integration package (Homey first, then Home Assistant; decision D43) in a later step.
@@ -18,7 +18,9 @@ if (new URLSearchParams(window.location.search).get("demo") !== "still") {
   playDemoDay(integration);
 }
 
-if (isInstalledApp()) keepScreenOn();
+const wall = isWallMode();
+if (wall) document.documentElement.classList.add("wall");
+if (isInstalledApp() || wall) keepScreenOn();
 
 // The person's own house from the setup assistant, if they went through it. It
 // stays in this browser. Devices come with an integration later (Homey first).
@@ -49,6 +51,7 @@ if (root) {
       demo={{ id: "demo", house, integration }}
       initialSettings={loadSettings()}
       initialView={initialView()}
+      wall={wall}
     />,
     root,
   );

@@ -41,6 +41,8 @@ export interface WorkspaceProps {
   readonly t: Translate;
   /** Entries under some views: floors, setup steps. */
   readonly sub?: SubViews | undefined;
+  /** Starts with the views column folded away (the wall tablet), keeping its width for later. */
+  readonly startFolded?: boolean;
   readonly children: ComponentChildren;
 }
 
@@ -51,8 +53,8 @@ export interface WorkspaceProps {
  * arrow keys; Enter folds the column away and back. The width is remembered on
  * this device. On narrow screens the views are a row above the work area.
  */
-export function Workspace({ area, current, t, sub, children }: WorkspaceProps) {
-  const [width, setWidth] = useState(() => saved().width);
+export function Workspace({ area, current, t, sub, startFolded, children }: WorkspaceProps) {
+  const [width, setWidth] = useState(() => (startFolded ? 0 : saved().width));
   const [lastOpen, setLastOpen] = useState(() => saved().open);
   const drag = useRef<{ startX: number; startWidth: number } | null>(null);
   const folded = width === 0;

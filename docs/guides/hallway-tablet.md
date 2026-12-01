@@ -10,8 +10,8 @@ The Hallway View is a web app. Any current tablet with a browser can show it; we
 ## 2. Install it as an app
 
 1. In Chrome, tap the menu (three dots) and choose **Add to home screen**, then **Install**.
-2. Open DomusVox from the home screen. It starts in full screen and in landscape, without the address bar.
-3. While the app is open, the screen stays on. Turn the tablet off with its button as usual.
+2. Open DomusVox from the home screen. It starts in full screen and in landscape, without the address bar, in wall mode: the home fills the screen and the views are folded to the edge (a tap on the grip brings them back).
+3. While the app is open, the screen stays on. After a minute without a touch it calms down: time, date, the weather outside (if switched on in the 3D view) and the state of the home on a dark ground, dimmer at night. Something that needs attention stays on it. A tap brings the home back and does nothing else. Turn the tablet off with its button as usual.
 
 ## 3. Make it a wall display
 
@@ -25,7 +25,7 @@ The menu names below are those of Samsung tablets; other makers name them slight
 | Bigger text or high contrast | the "Display" menu at the top right, no system settings needed |
 
 !!! tip "Dedicated kiosk apps"
-    A kiosk browser such as *Fully Kiosk Browser* can also turn the screen on when someone walks past (motion detection with the camera) and restart the page after a power cut. DomusVox works in it without changes.
+    A kiosk browser such as *Fully Kiosk Browser* can also turn the screen on when someone walks past (motion detection with the camera) and restart the page after a power cut. DomusVox works in it without changes. Open it there once with `?wall` at the end of the address: it then shows wall mode as the installed app does (the home fills the screen, the small print sits in the Display menu) and remembers that; `?wall=0` turns it off again.
 
 ## Privacy
 
