@@ -92,11 +92,11 @@ test.describe("Hallway View in English", () => {
     await expectNoA11yViolations(page);
   });
 
-  test("every control is at least 48 px tall", async ({ page }) => {
+  test("every control is at least 44 px tall on the touch tablet", async ({ page }) => {
     await page.goto(STILL);
     for (const button of await page.getByRole("button").all()) {
       const box = await button.boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
   });
 });

@@ -10,7 +10,7 @@ Ziel: Niemand braucht ein Handbuch. Das Handbuch gibt es trotzdem, als Nebenprod
 | --- | --- | --- |
 | Der Zustand des Hauses ist in 3 Sekunden erfassbar: eine Statuszeile, eine Botschaft | Mara | Test mit Personen ohne Vorwissen *(Annahme)* |
 | Keine Fachbegriffe in der Oberfläche („Verbinden“ statt „Integration“) | Mara, Renate | Glossar und Review beim Blickwinkel Qualität |
-| Tippflächen mindestens 48 px, Kontrast nach WCAG 2.2 AA *(Annahme)* | Renate | automatischer Accessibility-Check in der CI |
+| Tippflächen mindestens 44 px auf Touchbildschirmen (36 px mit Maus, wie Ablago), Kontrast nach WCAG 2.2 AA *(Annahme)* | Renate | automatischer Accessibility-Check in der CI |
 | Ein Schritt pro Bildschirm, Fortschritt sichtbar, jeder Schritt umkehrbar und unterbrechbar | Renate | Review bei jedem Onboarding-Feature |
 | Jede automatische Annahme wird gezeigt und lässt sich korrigieren | Renate, Ben | Review |
 | Rollen begrenzen, was sichtbar und bedienbar ist | Lio, Greta | Tests je Rolle |

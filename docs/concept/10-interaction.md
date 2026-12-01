@@ -2,7 +2,7 @@
 
 DomusVox uses a small, fixed set of controls, and each one always looks and behaves the same, in the setup assistant, the Hallway View and every package. When a new screen needs a choice, pick the element from this table instead of inventing a new one. If none fits, add it here first (decision D46).
 
-Every element works with touch, mouse, keyboard and screen reader, has a visible label, a touch target of at least 48 px and does not rely on colour alone.
+Every element works with touch, mouse, keyboard and screen reader, has a visible label, a touch target of at least 44 px on touch screens (36 px with a mouse) and does not rely on colour alone.
 
 | Element | Use it for | How it looks and behaves | Built from |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ Calm by default: the house and its states stand out, the frame around them does 
 - One button for everything: white with a fine frame, bold text. Only the main action of a screen is filled in the accent (`.primary`). Pressed choices get the soft accent fill. Deleting looks like every button and turns red on hover and focus. Status colours never colour a button; a light that is on shows the soft light colour of its room and says "On".
 - Cards and panels that cannot be pressed get a fine `--line`, not the control frame.
 - Selections on maps and drawings (the chosen building, band or room) use `--select-bg` and `--select-line`, not a status colour.
-- Text as in Ablago: 14 px body, headings 24, 17 and 15 px; "Larger text" raises it to 18 px. Targets stay 48 px for fingers.
+- Text as in Ablago: 14 px body, headings 24, 17 and 15 px; "Larger text" raises it to 18 px. Buttons and fields are 36 px high with a mouse and 44 px on touch screens.
 - Light, dark and high contrast use the same tokens with their own values. High contrast keeps 2px frames and the full fill for pressed buttons.
 
 The values follow Ablago's tokens (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), adapted to the larger targets on the wall.

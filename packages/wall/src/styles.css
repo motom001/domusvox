@@ -1,6 +1,6 @@
 /*
  * Hallway View styles. Rules from docs/concept/07-guidelines.md:
- * touch targets at least 48 px, contrast WCAG 2.2 AA, never colour only,
+ * targets 44 px on touch screens (36 px with a mouse), contrast WCAG 2.2 AA, never colour only,
  * reduced motion respected, no zoom lock.
  */
 :root {
@@ -35,14 +35,15 @@
   --frame: 1px;
   --focus: #1f4e79;
   --radius: 0.4rem;
-  --target: 48px;
+  /* Height of buttons and fields, as in Ablago: compact with a mouse, larger for fingers (below). */
+  --target: 36px;
 
   /* Selection on maps and drawings: the chosen building, band or room. */
   --select-bg: #c9d8e8;
   --select-line: #1f4e79;
 
   color-scheme: light dark;
-  /* Text as in Ablago: 14 px, headings 24/17/15 px; the targets stay 48 px for fingers. */
+  /* Text as in Ablago: 14 px, headings 24/17/15 px. */
   font-size: 87.5%;
 }
 
@@ -103,6 +104,13 @@
   --select-bg: #3d3300;
   --select-line: #ffff00;
   --focus: #00ffff;
+}
+
+/* Fingers on a touch screen (the wall tablet, phones): 44 px targets (WCAG 2.5.5, Apple's guidelines). */
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+  }
 }
 
 :root.large-text {
@@ -1065,7 +1073,7 @@ details[open]:not(.choice-list__box, .menu) > summary::before {
 
 /*
  * File choice: the browser's own button looks like every other secondary
- * button (framed, 48 px); the file name stays next to it.
+ * button (framed, as high as every button); the file name stays next to it.
  */
 input[type="file"] {
   max-width: 100%;

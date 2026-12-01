@@ -2,7 +2,7 @@
 
 DomusVox nutzt eine kleine, feste Menge an Bedienelementen, und jedes sieht immer gleich aus und verhält sich gleich, im Einrichtungsassistenten, im Flurblick und in jedem Paket. Braucht eine neue Oberfläche eine Auswahl, kommt das Element aus dieser Tabelle, statt ein neues zu erfinden. Passt keines, wird es zuerst hier ergänzt (Entscheidung D46).
 
-Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine sichtbare Beschriftung, eine Tippfläche von mindestens 48 px und verlässt sich nicht allein auf Farbe.
+Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine sichtbare Beschriftung, eine Tippfläche von mindestens 44 px auf Touchbildschirmen (36 px mit Maus) und verlässt sich nicht allein auf Farbe.
 
 | Element | Wofür | Wie es aussieht und sich verhält | Gebaut aus |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ Ruhig als Grundsatz: Das Haus und seine Zustände fallen auf, der Rahmen darum n
 - Ein Knopf für alles: weiß mit feinem Rahmen, fette Schrift. Nur die Hauptaktion eines Bildschirms ist in der Akzentfarbe gefüllt (`.primary`). Gedrückte Wahlknöpfe bekommen die zarte Akzentfläche. Löschen sieht aus wie jeder Knopf und wird bei Hover und Fokus rot. Statusfarben färben nie einen Knopf; ein eingeschaltetes Licht zeigt die zarte Lichtfarbe seines Raums und sagt „An“.
 - Karten und Flächen, die man nicht drücken kann, bekommen eine feine `--line`, nicht den Rahmen der Bedienelemente.
 - Auswahl in Karten und Zeichnungen (das gewählte Gebäude, der Streifen, der Raum) nutzt `--select-bg` und `--select-line`, keine Statusfarbe.
-- Schrift wie in Ablago: 14 px Fließtext, Überschriften 24, 17 und 15 px; „Größere Schrift“ hebt sie auf 18 px. Tippflächen bleiben 48 px für Finger.
+- Schrift wie in Ablago: 14 px Fließtext, Überschriften 24, 17 und 15 px; „Größere Schrift“ hebt sie auf 18 px. Knöpfe und Felder sind mit Maus 36 px hoch, auf Touchbildschirmen 44 px.
 - Hell, dunkel und hoher Kontrast nutzen dieselben Tokens mit eigenen Werten. Der hohe Kontrast behält 2px-Rahmen und die volle Fläche für gedrückte Knöpfe.
 
 Die Werte folgen den Tokens von Ablago (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), angepasst an die größeren Tippflächen an der Wand.
