@@ -36,7 +36,7 @@
   gap: 1rem;
   padding: 1rem;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
 }
 
@@ -67,26 +67,6 @@
 .setup__field input {
   flex: 0 0 6rem;
   max-width: 6rem;
-}
-
-.setup__primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--target);
-  padding: 0.35rem 1.2rem;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--accent-text);
-  background: var(--accent);
-  border: var(--frame) solid var(--accent);
-  border-radius: var(--radius);
-  align-self: flex-start;
-}
-
-.setup__primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .setup__choices {
@@ -180,13 +160,13 @@
 
 /* The chosen building: filled and with a thick outline, so it does not rely on colour alone. */
 .setup__building.is-chosen polygon {
-  fill: var(--active-bg);
+  fill: var(--select-bg);
   stroke: var(--text);
   stroke-width: 1.2;
 }
 
 .setup__building.is-chosen text {
-  fill: var(--active-text);
+  fill: var(--text);
 }
 
 /* Further buildings on the plot: hatched by a dashed thick outline, not by colour alone. */
@@ -276,11 +256,6 @@
   gap: 0.5rem;
 }
 
-.toggle:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .setup__extent {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -317,7 +292,7 @@
 
 /* The apartment: filled and with a thick outline, not by colour alone. */
 .setup__extent-band {
-  fill: var(--active-bg);
+  fill: var(--select-bg);
   stroke: var(--text);
   stroke-width: 0.5;
 }
@@ -378,7 +353,7 @@
 
 /* Doors and balconies differ by shape and pattern, not only by colour. */
 .setup__front-door {
-  fill: var(--active-bg);
+  fill: var(--select-bg);
   stroke: var(--text);
   stroke-width: 0.1;
 }
@@ -579,7 +554,7 @@
 }
 
 .setup__image-room {
-  fill: var(--active-bg);
+  fill: var(--select-bg);
   fill-opacity: 0.5;
   stroke: var(--accent);
   stroke-width: 2px;
@@ -859,7 +834,7 @@
 }
 
 .setup__sidemap-view {
-  fill: var(--active-bg);
+  fill: var(--select-bg);
   opacity: 0.35;
 }
 
@@ -868,7 +843,7 @@
 }
 
 .setup__sidemap-you {
-  fill: var(--active-bg);
+  fill: var(--select-bg);
   stroke: var(--text);
   stroke-width: 0.3;
 }

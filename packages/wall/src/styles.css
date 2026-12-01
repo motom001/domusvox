@@ -1,6 +1,6 @@
 /*
  * Hallway View styles. Rules from docs/concept/07-guidelines.md:
- * touch targets at least 48 px, contrast WCAG 2.2 AA, never colour only,
+ * targets 44 px on touch screens (36 px with a mouse), contrast WCAG 2.2 AA, never colour only,
  * reduced motion respected, no zoom lock.
  */
 :root {
@@ -27,6 +27,7 @@
   --attention-text: #6b4700;
   --active-bg: #f7dc8a;
   --active-text: #17202b;
+  --active-line: #9a7410;
   --open-bg: #b42318;
   --open-text: #ffffff;
   /* Frames of controls: at least 3:1 against the surface (WCAG 1.4.11). */
@@ -34,10 +35,16 @@
   --frame: 1px;
   --focus: #1f4e79;
   --radius: 0.4rem;
-  --target: 48px;
+  /* Height of buttons and fields, as in Ablago: compact with a mouse, larger for fingers (below). */
+  --target: 36px;
+
+  /* Selection on maps and drawings: the chosen building, band or room. */
+  --select-bg: #c9d8e8;
+  --select-line: #1f4e79;
 
   color-scheme: light dark;
-  font-size: 125%;
+  /* Text as in Ablago: 14 px, headings 24/17/15 px. */
+  font-size: 87.5%;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -59,9 +66,12 @@
     --attention-bg: #34291a;
     --attention-text: #ecc777;
     --active-bg: #e3b655;
-    --active-text: #111111;
+    --active-text: #f5ead0;
+    --active-line: #e3b655;
     --open-bg: #f28b82;
     --open-text: #111111;
+    --select-bg: #2a4560;
+    --select-line: #8db8e0;
     --border: #7a8494;
     --focus: #8db8e0;
   }
@@ -83,18 +93,28 @@
   --attention-bg: #000000;
   --attention-text: #ffff00;
   --active-bg: #ffff00;
-  --active-text: #000000;
+  --active-text: #ffffff;
+  --active-line: #ffff00;
   --open-bg: #ffffff;
   --open-text: #000000;
   --border: #ffffff;
   --line: #ffffff;
   --sink: #000000;
   --frame: 2px;
+  --select-bg: #3d3300;
+  --select-line: #ffff00;
   --focus: #00ffff;
 }
 
+/* Fingers on a touch screen (the wall tablet, phones): 44 px targets (WCAG 2.5.5, Apple's guidelines). */
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+  }
+}
+
 :root.large-text {
-  font-size: 156.25%;
+  font-size: 112.5%;
 }
 
 *,
@@ -113,7 +133,7 @@ body {
     "Segoe UI",
     Roboto,
     sans-serif;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 #app {
@@ -129,16 +149,112 @@ p {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 1.7rem;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: 1.2rem;
+}
+
+h3 {
+  font-size: 1.07rem;
+}
+
 a {
   color: var(--accent);
 }
 
-button {
-  font: inherit;
-  color: inherit;
+/*
+ * One button for everything (D48, after Ablago's "Knopf"): white with a fine
+ * frame. Only the main action of a screen is filled (.primary). Pressed
+ * choices get the soft accent fill. Status colours never colour a button;
+ * devices show their state with words and, for lights, the soft light colour.
+ */
+button,
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   min-height: var(--target);
   min-width: var(--target);
+  padding: 0 0.95rem;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface);
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
   cursor: pointer;
+}
+
+button:hover:not(:disabled, [aria-pressed="true"], .primary),
+.secondary:hover {
+  background: var(--sink);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.primary {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.primary:hover:not(:disabled) {
+  filter: brightness(0.88);
+}
+
+/* Fields: white, a fine frame of at least 3:1, the same height as buttons. */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  select,
+  textarea
+) {
+  min-height: var(--target);
+  padding: 0 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+}
+
+:where(textarea) {
+  padding: 0.5rem 0.75rem;
+}
+
+/* A label in a row of buttons that names the row, or a small tag like "early". */
+.tag {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--line);
+}
+
+/* A note that informs (demo house, saved); problems use the attention colours. */
+.note {
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--accent-soft);
 }
 
 :focus-visible {
@@ -288,7 +404,7 @@ button {
   padding: 0.75rem;
   min-width: 15rem;
   background: var(--surface);
-  border: var(--frame) solid var(--border);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
 }
@@ -297,6 +413,91 @@ button {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.views__row {
+  display: flex;
+  align-items: center;
+}
+
+/* On narrow screens only the views show, as a row; the pages show floors and steps themselves. */
+.views :is(.views__title, .views__toggle, .views__spacer, .views__sub) {
+  display: none;
+}
+
+.views__spacer {
+  flex: none;
+  width: 2rem;
+}
+
+.views__toggle {
+  flex: none;
+  justify-content: center;
+  width: 2rem;
+  min-width: 0;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+.views__toggle::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.views__toggle[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+
+.views__toggle:hover {
+  color: var(--accent);
+}
+
+.views .views__sub {
+  flex-direction: column;
+  margin: 0 0 0.25rem 0.8rem;
+  padding-left: 0.8rem;
+  border-left: 1px solid var(--line);
+}
+
+.views .views__sub a {
+  font-weight: 400;
+}
+
+/* A view whose floor or step is shown: the entry below carries the mark, the view only its colour. */
+.views .views__sub a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.views a.is-within[aria-current="page"] {
+  background: none;
+  box-shadow: none;
+}
+
+.views__note {
+  color: var(--attention-text);
+  font-weight: 600;
+}
+
+.views__later {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.6rem;
+  color: var(--muted);
+}
+
+/* Floors and steps stand in the views tree on wide screens; the pages show them only on narrow ones. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .only-narrow {
+    display: none !important;
+  }
 }
 
 /* Phone: name and display options on the first line, the areas below. */
@@ -343,32 +544,6 @@ button {
   gap: 0.75rem;
 }
 
-/* The one main action of a view, and a quieter one beside it (D48). */
-.primary,
-.secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--target);
-  padding: 0.35rem 1.2rem;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  border: var(--frame) solid var(--accent);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.primary {
-  color: var(--accent-text);
-  background: var(--accent);
-}
-
-.secondary {
-  color: var(--accent);
-  background: var(--surface);
-}
-
 .main__house {
   color: var(--muted);
 }
@@ -379,21 +554,12 @@ button {
   gap: 0.5rem;
 }
 
-.toggle,
-.segmented button {
-  background: var(--surface);
-  border: var(--frame) solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.35rem 0.9rem;
-}
-
 /* Pressed: a soft fill with the accent for words and frame; the full accent stays for the main action. */
 .toggle[aria-pressed="true"],
 .segmented button[aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--accent);
   border-color: var(--accent);
-  font-weight: 600;
 }
 
 /* Status line */
@@ -556,7 +722,7 @@ button {
   align-items: center;
   gap: 0.35rem;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   line-height: 1.1;
 }
 
@@ -575,14 +741,16 @@ button {
   min-height: 0;
   min-width: 0;
   padding: 0.1rem 0.45rem;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 400;
   border-width: 1px;
 }
 
+/* A light that is on: the soft light colour of its room, a darker frame and the state in words. */
 button.device.is-active {
-  background: var(--active-bg);
+  background: var(--room-lit);
   color: var(--active-text);
-  border-color: var(--active-text);
+  border-color: var(--active-line);
   font-weight: 700;
 }
 
@@ -620,20 +788,18 @@ button.device--shutter.is-down {
 }
 
 .list__floor > h2 {
-  font-size: 1.3rem;
   margin-bottom: 0.5rem;
 }
 
 .list__room {
   background: var(--surface);
-  border: var(--frame) solid var(--border);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 0.75rem 1rem;
   margin-bottom: 0.75rem;
 }
 
 .list__room h3 {
-  font-size: 1.1rem;
   margin-bottom: 0.35rem;
 }
 
@@ -656,9 +822,11 @@ button.device--shutter.is-down {
   padding: 0.4rem 0.75rem;
   border-radius: var(--radius);
   font-size: 1rem;
+  font-weight: 400;
   border: var(--frame) solid transparent;
   background: transparent;
   text-align: left;
+  justify-content: flex-start;
 }
 
 button.device--list {
@@ -698,6 +866,37 @@ button.device--list {
 
   .workspace__side .views ul {
     flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.1rem;
+  }
+
+  /* The views tree (after Ablago): a small title, views with their entries indented under a line. */
+  .workspace__side .views .views__title {
+    display: block;
+    margin: 0 0 0.4rem 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .workspace__side .views :is(.views__toggle, .views__spacer) {
+    display: inline-flex;
+  }
+
+  .workspace__side .views .views__sub:not([hidden]) {
+    display: flex;
+  }
+
+  .workspace__side .views a {
+    flex: 1;
+    min-width: 0;
+    padding: 0 0.6rem;
+  }
+
+  .workspace__side .views a[aria-current]:not(.is-within) {
+    box-shadow: inset 3px 0 0 var(--accent);
   }
 
   /* The divider: a thin line with a grip in the middle, wide enough to grab. */
@@ -874,7 +1073,7 @@ details[open]:not(.choice-list__box, .menu) > summary::before {
 
 /*
  * File choice: the browser's own button looks like every other secondary
- * button (framed, 48 px); the file name stays next to it.
+ * button (framed, as high as every button); the file name stays next to it.
  */
 input[type="file"] {
   max-width: 100%;
@@ -884,8 +1083,9 @@ input[type="file"] {
 input[type="file"]::file-selector-button {
   min-height: var(--target);
   margin-inline-end: 0.75rem;
-  padding: 0.35rem 0.9rem;
+  padding: 0.35rem 0.95rem;
   font: inherit;
+  font-weight: 600;
   color: var(--text);
   background: var(--surface);
   border: var(--frame) solid var(--border);

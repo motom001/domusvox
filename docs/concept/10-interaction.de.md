@@ -2,7 +2,7 @@
 
 DomusVox nutzt eine kleine, feste Menge an Bedienelementen, und jedes sieht immer gleich aus und verhält sich gleich, im Einrichtungsassistenten, im Flurblick und in jedem Paket. Braucht eine neue Oberfläche eine Auswahl, kommt das Element aus dieser Tabelle, statt ein neues zu erfinden. Passt keines, wird es zuerst hier ergänzt (Entscheidung D46).
 
-Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine sichtbare Beschriftung, eine Tippfläche von mindestens 48 px und verlässt sich nicht allein auf Farbe.
+Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine sichtbare Beschriftung, eine Tippfläche von mindestens 44 px auf Touchbildschirmen (36 px mit Maus) und verlässt sich nicht allein auf Farbe.
 
 | Element | Wofür | Wie es aussieht und sich verhält | Gebaut aus |
 | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 | Link | Irgendwohin gehen: eine andere Seite, ein Schritt des Assistenten, eine Website außerhalb | Unterstrichener Text in der Akzentfarbe, nie ein Rahmen; ein Link, der DomusVox verlässt, sagt, wohin er führt | `a href` |
 | Kopfleiste | Wissen, wo man ist, und überallhin kommen ([Aufbau](11-layout.md)) | Auf jeder Seite: Name, Zuhause · Werkbank als Links, der aktuelle auf zarter Fläche mit Linie darunter, rechts das Menü Darstellung | `AppHeader` |
 | Ansichten | Die Ansichten eines Bereichs (Grundriss, Liste, 3D; einrichten, Scan prüfen) | Links in einer Spalte neben der Arbeitsfläche, am Handy als Reihe darüber; die aktuelle markiert wie in der Kopfleiste | `ViewsNav` |
+| Ansichtenbaum | Direkt zu einem Teil einer Ansicht: ein Geschoss im Grundriss oder in 3D, ein Schritt der Einrichtung | Unter einem kleinen Titel „Ansichten“; die Teile einer Ansicht eingerückt darunter, mit einer Linie zusammengehalten; ein Pfeilknopf (`aria-expanded`, Enter oder Leertaste) klappt sie weg und wieder auf, das Gerät merkt es sich; Teile sind Links (`aria-current="location"`, bei Schritten `"step"`), noch nicht erreichte Teile sind schlichter Text; auf schmalen Bildschirmen stehen nur die Ansichten, die Seite behält ihre eigene Geschoss- oder Schrittwahl | `ViewsNav` mit `sub` |
 | Menü | Wenige zusammengehörige, selten geänderte Einstellungen (Darstellung: Sprache, größere Schrift, hoher Kontrast) | Umrahmte Zeile mit Pfeil nach unten; die Fläche öffnet sich darunter, schließt mit Escape oder einem Tipp daneben | `details.menu` |
 | Etikett | Etwas kennzeichnen, das man nicht drücken kann („früh“, „aus dem Scan“, der Zustand eines Fensters) | Klein, zarte Fläche, kein Rahmen, damit es nie wie ein Knopf aussieht | `span` mit zartem Hintergrund |
 | Sichtbare Auswahl | Eine Wahl aus bis zu vier kurzen Möglichkeiten, die auf dieser Seite zählen („Das ganze Haus“ oder „Eine Wohnung“) | Optionsfelder in einem Rahmen mit der Frage als Titel | `fieldset.setup__choices` mit Optionsfeldern |
@@ -71,6 +72,10 @@ Ruhig als Grundsatz: Das Haus und seine Zustände fallen auf, der Rahmen darum n
 
 - Nur ein gefüllter Knopf in der Akzentfarbe je Bildschirm (die Hauptaktion); gedrückte Umschalter bekommen die zarte Fläche mit Akzentrahmen, nicht die volle Akzentfarbe.
 - Zustände stehen auch in Worten; die Farbe hilft nur beim Finden.
+- Ein Knopf für alles: weiß mit feinem Rahmen, fette Schrift. Nur die Hauptaktion eines Bildschirms ist in der Akzentfarbe gefüllt (`.primary`). Gedrückte Wahlknöpfe bekommen die zarte Akzentfläche. Löschen sieht aus wie jeder Knopf und wird bei Hover und Fokus rot. Statusfarben färben nie einen Knopf; ein eingeschaltetes Licht zeigt die zarte Lichtfarbe seines Raums und sagt „An“.
+- Karten und Flächen, die man nicht drücken kann, bekommen eine feine `--line`, nicht den Rahmen der Bedienelemente.
+- Auswahl in Karten und Zeichnungen (das gewählte Gebäude, der Streifen, der Raum) nutzt `--select-bg` und `--select-line`, keine Statusfarbe.
+- Schrift wie in Ablago: 14 px Fließtext, Überschriften 24, 17 und 15 px; „Größere Schrift“ hebt sie auf 18 px. Knöpfe und Felder sind mit Maus 36 px hoch, auf Touchbildschirmen 44 px.
 - Hell, dunkel und hoher Kontrast nutzen dieselben Tokens mit eigenen Werten. Der hohe Kontrast behält 2px-Rahmen und die volle Fläche für gedrückte Knöpfe.
 
 Die Werte folgen den Tokens von Ablago (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), angepasst an die größeren Tippflächen an der Wand.

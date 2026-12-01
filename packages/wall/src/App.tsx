@@ -13,6 +13,7 @@ import {
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
+import { floorFromHash, homeSubViews } from "./components/subviews.ts";
 import { RoomList } from "./components/RoomList.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
@@ -47,6 +48,7 @@ function wantsDemo(): boolean {
 
 function viewFromHash(): View | undefined {
   const hash = window.location.hash.slice(1);
+  if (hash.startsWith("plan/")) return "plan";
   return hash === "plan" || hash === "list" ? hash : undefined;
 }
 
@@ -152,17 +154,22 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
   const { house, integration } = home;
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
+  const readingOrder = useMemo(() => floorsInReadingOrder(house), [house]);
+  // The floor is part of the address too (#plan/<floor>), so the views tree can lead to it.
+  const [floorId, setFloorId] = useState(
+    () => floorFromHash(window.location.hash) ?? readingOrder[0]?.id ?? "",
+  );
   useEffect(() => {
     const follow = () => {
       setView(viewFromHash() ?? initialView);
+      const fromHash = floorFromHash(window.location.hash);
+      if (fromHash) setFloorId(fromHash);
     };
     window.addEventListener("hashchange", follow);
     return () => {
       window.removeEventListener("hashchange", follow);
     };
   }, [initialView]);
-  const readingOrder = useMemo(() => floorsInReadingOrder(house), [house]);
-  const [floorId, setFloorId] = useState(readingOrder[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const states = useStates(integration);
 
@@ -180,7 +187,16 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
   return (
     <>
       {header}
-      <Workspace area="home" current={view} t={t}>
+      <Workspace
+        area="home"
+        current={view}
+        t={t}
+        sub={homeSubViews(house, language, t, {
+          page: "hallway",
+          floorId: floor?.id,
+          planShown: view === "plan",
+        })}
+      >
         <div class="hallway">
           <div class="main__title">
             <h1>{t("app.title")}</h1>
@@ -193,7 +209,7 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
           </div>
 
           {view === "plan" && readingOrder.length > 1 && (
-            <div class="controls">
+            <div class="controls only-narrow">
               <div class="segmented" role="group" aria-label={t("floor.label")}>
                 {[...readingOrder].reverse().map((f) => (
                   <button
@@ -202,6 +218,7 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
                     aria-pressed={f.id === floor?.id}
                     onClick={() => {
                       setFloorId(f.id);
+                      window.history.replaceState(null, "", `#plan/${encodeURIComponent(f.id)}`);
                     }}
                   >
                     {localize(f.name, language)}

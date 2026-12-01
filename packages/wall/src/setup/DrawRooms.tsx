@@ -292,7 +292,7 @@ export function DrawRooms({
               <p class="setup__actions">
                 <button
                   type="button"
-                  class="setup__primary"
+                  class="primary"
                   onClick={() => {
                     onAdd(drawnName.trim(), drawn);
                     setDrawn(undefined);
@@ -352,7 +352,7 @@ export function DrawRooms({
         </label>
         <button
           type="button"
-          class="setup__primary"
+          class="primary"
           disabled={!sizeWidth || !sizeDepth}
           onClick={addBySize}
         >

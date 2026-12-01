@@ -16,14 +16,14 @@ Alle DomusVox-Seiten teilen einen Rahmen: oben eine Kopfleiste, links die Ansich
 
 Der Alltag, für den Flurblick an der Wand und das Handy auf dem Sofa.
 
-- **Ansichten links:** „Bevor du gehst“, Grundriss, Liste, 3D und „Weitere Informationen“. Eine Ansicht ändert, was die Arbeitsfläche zeigt; sie ist ein Link, damit „Zurück“ im Browser funktioniert.
+- **Ansichten links:** „Bevor du gehst“, Grundriss, Liste, 3D und „Weitere Informationen“. Eine Ansicht ändert, was die Arbeitsfläche zeigt; sie ist ein Link, damit „Zurück“ im Browser funktioniert. Ansichten mit Teilen zeigen sie als Baum, nach dem Vorbild von Ablago: Grundriss und 3D listen die Geschosse (oberstes zuerst), so braucht die Arbeitsfläche auf breiten Bildschirmen keine eigene Geschosswahl mehr.
 - **Arbeitsfläche rechts:** das Zuhause selbst, als Grundriss oder in 3D; dieselben Räume, Zustände und Knöpfe in jeder Ansicht. Titel, Status („Bevor du gehst“) und Geschosswahl gehören ebenfalls zur Arbeitsfläche; links steht nur die Liste der Ansichten.
 - **Immer das eigene Zuhause:** Zuhause zeigt das in der Werkbank eingerichtete Zuhause; einen Umschalter zum Musterhaus gibt es nicht. Ohne eigenes Zuhause bietet Zuhause „Zuhause einrichten“ (ein Link in die Werkbank) und „Mit Musterhaus ausprobieren“ an.
 - **Weitere Informationen** legt eine Fläche über den Grundriss, in der man Ebenen wählt: Strom (wo gerade Strom fließt), Wasser, Wetter, Sonne und was Pakete später ergänzen. Die Fläche nennt jede Ebene in Worten; das Haus bleibt darunter sichtbar.
 
 ## Werkbank
 
-Das Zuhause einrichten und ändern: der Einrichtungsassistent (Adresse, Haus, Fenster und Türen, Räume), Geräte und Anbindungen, Datenquellen und die Prüfung eines Raumscans. Links die Ansichten der Werkbank (Zuhause einrichten, Grundriss bearbeiten, Raumscan prüfen, später Einstellungen und Musterdaten laden oder entfernen), rechts die Arbeit daran, an derselben Stelle und im selben Aussehen wie in Zuhause. Der erste Durchgang ist ein geführter Ablauf; danach öffnet sich jeder Teil wieder (Regel „Assistent und Einstellungen sind eins“ unter [Bedienelemente](10-interaction.md)).
+Das Zuhause einrichten und ändern: der Einrichtungsassistent (Adresse, Haus, Fenster und Türen, Räume), Geräte und Anbindungen, Datenquellen und die Prüfung eines Raumscans. Links die Ansichten der Werkbank (Zuhause einrichten mit seinen Schritten als Baum: Adresse, Haus, eigener Bereich, Fenster und Türen, Räume; Grundriss bearbeiten, Raumscan prüfen, später Einstellungen und Musterdaten laden oder entfernen), rechts die Arbeit daran, an derselben Stelle und im selben Aussehen wie in Zuhause. Der erste Durchgang ist ein geführter Ablauf; danach öffnet sich jeder Teil wieder (Regel „Assistent und Einstellungen sind eins“ unter [Bedienelemente](10-interaction.md)).
 
 ## Trennlinie
 

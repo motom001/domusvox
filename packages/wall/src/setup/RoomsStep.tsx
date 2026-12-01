@@ -508,7 +508,7 @@ export function RoomsStep({
               </p>
               <button
                 type="button"
-                class="setup__primary"
+                class="primary"
                 disabled={!neighbour}
                 onClick={() => {
                   if (neighbour) void addNextTo(scanRoom, neighbour);
@@ -520,7 +520,7 @@ export function RoomsStep({
           ) : (
             <button
               type="button"
-              class="setup__primary"
+              class="primary"
               onClick={() => {
                 void addAll(pending.scan);
               }}
@@ -605,7 +605,7 @@ export function RoomsStep({
                 {proposal.changed && (
                   <button
                     type="button"
-                    class="setup__primary"
+                    class="primary"
                     onClick={() => {
                       apply(proposal.house, t("setup.rooms.outerApplied"), "fit");
                     }}
@@ -819,7 +819,7 @@ export function RoomsStep({
                               <p class="setup__actions">
                                 <button
                                   type="button"
-                                  class="setup__primary"
+                                  class="primary"
                                   onClick={() => {
                                     const rescan = pending.rescan;
                                     if (rescan) {

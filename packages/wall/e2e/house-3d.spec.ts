@@ -21,11 +21,14 @@ test.describe("3D preview (F23)", () => {
           "Living room, 30 m², with one window facing north and a door to the outside (light on)",
       }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Ground floor" }).click();
-    await expect(page.getByRole("button", { name: "Ground floor" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    // On a wide screen the floors stand in the views tree, under "3D".
+    const ground = page
+      .getByRole("navigation", { name: "Views" })
+      .getByRole("listitem")
+      .filter({ hasText: "3D" })
+      .getByRole("link", { name: "Ground floor" });
+    await ground.click();
+    await expect(ground).toHaveAttribute("aria-current", "location");
     await expectNoA11yViolations(page);
   });
 
@@ -73,6 +76,8 @@ test.describe("3D preview (F23)", () => {
     await page.reload();
     await page.locator("summary", { hasText: "Display" }).click();
     await page.getByRole("button", { name: "Deutsch" }).click();
+    // Close the Display menu, as a person would, so it covers nothing below.
+    await page.keyboard.press("Escape");
     // Home always shows the own house: no switch to the demo house.
     await expect(page.getByRole("group", { name: "Haus" })).toHaveCount(0);
     await expect(
@@ -171,7 +176,12 @@ test.describe("3D preview (F23)", () => {
 
   test("switches a light by tapping it in the picture (#115)", async ({ page }) => {
     await page.goto("./house-3d.html?demo=still");
-    await page.getByRole("button", { name: "Ground floor" }).click();
+    await page
+      .getByRole("navigation", { name: "Views" })
+      .getByRole("listitem")
+      .filter({ hasText: "3D" })
+      .getByRole("link", { name: "Ground floor" })
+      .click();
     const devices = page.getByRole("group", { name: "Devices in the picture" });
     const light = devices.getByRole("button", { name: /Ceiling light, Kitchen/ });
     await expect(light).toHaveAttribute("aria-pressed", "false");
