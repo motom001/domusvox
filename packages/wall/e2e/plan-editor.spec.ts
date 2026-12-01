@@ -231,7 +231,17 @@ test.describe("Floor plan editor (#139)", () => {
   test("opens the properties of a wall and a window right where they are", async ({ page }) => {
     await page.goto("./plan-editor.html");
     await page.getByRole("button", { name: "Walls around the rooms" }).click();
-    await page.locator("[data-wall]").first().click({ button: "right", force: true });
+    // Near one end of the wall: the demo house's windows sit in the middle of some walls.
+    const nearEnd = async (n: number) => {
+      const wall = page.locator("[data-wall]").nth(n);
+      const size = await wall.boundingBox();
+      const x =
+        size && size.width > size.height ? Math.min(12, size.width / 2) : (size?.width ?? 0) / 2;
+      const y =
+        size && size.width > size.height ? size.height / 2 : Math.min(12, (size?.height ?? 0) / 2);
+      await wall.click({ button: "right", force: true, position: { x, y } });
+    };
+    await nearEnd(0);
     const box = page.getByRole("dialog");
     await expect(box.getByRole("heading", { name: /^Wall 1/ })).toBeVisible();
     await expect(box.getByLabel("Length in metres")).toBeFocused();
@@ -244,7 +254,7 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(box).toBeHidden();
 
     // A door put in from the box opens its own properties.
-    await page.locator("[data-wall]").nth(1).click({ button: "right", force: true });
+    await nearEnd(1);
     await box.getByRole("button", { name: "Add a door" }).click();
     await expect(box.getByRole("heading", { name: /^Door/ })).toBeVisible();
     await box.getByLabel("Kind").selectOption({ label: "Window" });
