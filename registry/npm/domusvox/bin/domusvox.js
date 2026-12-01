@@ -3,11 +3,14 @@
 // dependencies: `npx domusvox` and open the printed address.
 // Options: --port <n> (default 4173), --host <address> (default 127.0.0.1).
 // The environment variables PORT and HOST do the same (used by the container).
+// --openplan3d <dir|url> (or OPENPLAN3D): serves the openPlan3D editor under /plan/,
+// either by starting its built server from <dir> on 127.0.0.1 or by forwarding to <url>.
 // Homey Pro (optional): HOMEY_ADDRESS and HOMEY_API_KEY (or HOMEY_API_KEY_FILE)
 // connect the house to Homey; the key stays on this server (docs/guides/homey.md).
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { createServer, request as httpRequest } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -17,12 +20,13 @@ const { values } = parseArgs({
   options: {
     port: { type: "string", default: process.env.PORT ?? "4173" },
     host: { type: "string", default: process.env.HOST ?? "127.0.0.1" },
+    openplan3d: { type: "string", default: process.env.OPENPLAN3D ?? "" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
 
 if (values.help) {
-  console.log("Usage: domusvox [--port 4173] [--host 127.0.0.1]");
+  console.log("Usage: domusvox [--port 4173] [--host 127.0.0.1] [--openplan3d <dir|url>]");
   process.exit(0);
 }
 
@@ -32,6 +36,62 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(1);
 }
 
+/**
+ * openPlan3D under /plan/ (#187): the editor is shipped next to DomusVox and opened inside it,
+ * so a plan never has to be downloaded and uploaded again. A folder holds openPlan3D's built
+ * server (built with OPENPLAN3D_BASE_PATH=/plan), which is started on the loopback address only;
+ * a URL names one that already runs.
+ */
+const OPENPLAN3D_PORT = 4190;
+let planTarget = null;
+let planServer = null;
+if (values.openplan3d) {
+  if (/^https?:\/\//.test(values.openplan3d)) {
+    planTarget = new URL(values.openplan3d);
+  } else {
+    planTarget = new URL(`http://127.0.0.1:${OPENPLAN3D_PORT}`);
+    planServer = spawn(process.execPath, [join(values.openplan3d, "build", "index.js")], {
+      env: {
+        PATH: process.env.PATH ?? "",
+        NODE_ENV: "production",
+        HOST: "127.0.0.1",
+        PORT: String(OPENPLAN3D_PORT),
+        BODY_SIZE_LIMIT: "0",
+      },
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    planServer.on("exit", (code) => {
+      console.error(`✗ openPlan3D stopped (${code ?? "signal"}); /plan/ is unavailable.`);
+      planServer = null;
+    });
+  }
+}
+
+/** Forwards a request under /plan/ to openPlan3D, keeping its own answer headers. */
+function forwardToPlan(req, res) {
+  const upstream = httpRequest(
+    {
+      host: planTarget.hostname,
+      port: planTarget.port,
+      method: req.method,
+      path: req.url,
+      headers: { ...req.headers, host: planTarget.host },
+    },
+    (answer) => {
+      res.writeHead(answer.statusCode ?? 502, {
+        ...answer.headers,
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+      });
+      answer.pipe(res);
+    },
+  );
+  upstream.on("error", () => {
+    if (!res.headersSent) res.writeHead(502, { ...headers, "Content-Type": "text/plain" });
+    res.end("openPlan3D is not running.");
+  });
+  req.pipe(upstream);
+}
 let homeyConfig;
 try {
   homeyConfig = homeyConfigFromEnv();
@@ -78,6 +138,13 @@ function resolve(urlPath) {
 }
 
 const server = createServer(async (req, res) => {
+  if (
+    planTarget &&
+    (req.url === "/plan" || req.url?.startsWith("/plan/") || req.url?.startsWith("/plan?"))
+  ) {
+    forwardToPlan(req, res);
+    return;
+  }
   if (await handleHomeyRequest(req, res, homey, headers)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
@@ -120,6 +187,7 @@ server.listen(port, values.host, () => {
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
+    planServer?.kill(signal);
     homey?.stop();
     server.closeAllConnections();
     server.close(() => process.exit(0));

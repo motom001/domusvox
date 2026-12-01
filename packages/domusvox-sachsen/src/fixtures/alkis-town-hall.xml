@@ -35,6 +35,8 @@
   </wfs:member>
   <wfs:member>
     <ave:Flurstueck gml:id="DESNALK0000TEST3">
+      <ave:flstnrzae>00123</ave:flstnrzae>
+      <ave:flstnrnen>4</ave:flstnrnen>
       <ave:geometrie>
         <gml:Polygon gml:id="p3" srsName="urn:ogc:def:crs:EPSG::4258">
           <gml:exterior>
@@ -48,6 +50,7 @@
   </wfs:member>
   <wfs:member>
     <ave:Flurstueck gml:id="DESNALK0000TEST4">
+      <ave:flstnrzae>125</ave:flstnrzae>
       <ave:geometrie>
         <gml:Polygon gml:id="p4" srsName="urn:ogc:def:crs:EPSG::4258">
           <gml:exterior>

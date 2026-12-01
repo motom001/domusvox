@@ -23,7 +23,7 @@ Der Alltag, für den Flurblick an der Wand und das Handy auf dem Sofa.
 
 ## Werkbank
 
-Das Zuhause einrichten und ändern: der Einrichtungsassistent (Adresse, Haus, Fenster und Türen, Räume), Geräte und Anbindungen, Datenquellen und die Prüfung eines Raumscans. Links die Ansichten der Werkbank (Zuhause einrichten mit seinen Schritten als Baum: Adresse, Haus, eigener Bereich, Fenster und Türen, Räume; Grundriss bearbeiten, Raumscan prüfen, später Einstellungen und Musterdaten laden oder entfernen), rechts die Arbeit daran, an derselben Stelle und im selben Aussehen wie in Zuhause. Der erste Durchgang ist ein geführter Ablauf; danach öffnet sich jeder Teil wieder (Regel „Assistent und Einstellungen sind eins“ unter [Bedienelemente](10-interaction.md)).
+Das Zuhause einrichten und ändern: der Einrichtungsassistent (Adresse, Haus, eigener Bereich, Grundrissrahmen; Fenster, Türen und Räume entstehen in openPlan3D, #206, #207), Geräte und Anbindungen, Datenquellen und die Prüfung eines Raumscans. Links die Ansichten der Werkbank (Zuhause einrichten mit seinen Schritten als Baum: Adresse, Haus, eigener Bereich, Grundrissrahmen; Grundriss bearbeiten, Raumscan prüfen, später Einstellungen und Musterdaten laden oder entfernen), rechts die Arbeit daran, an derselben Stelle und im selben Aussehen wie in Zuhause. Der erste Durchgang ist ein geführter Ablauf; danach öffnet sich jeder Teil wieder (Regel „Assistent und Einstellungen sind eins“ unter [Bedienelemente](10-interaction.md)).
 
 ## Trennlinie
 

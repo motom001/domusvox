@@ -7,6 +7,7 @@ import {
   createSachsenSource,
   getFeatureUrl,
   parseBuildings,
+  parseNumberedParcels,
   parseParcels,
   parseRoadAreas,
 } from "./sachsen.ts";
@@ -67,8 +68,9 @@ describe("Saxony source", () => {
     expect(site.facades?.filter((f) => f.kind === "street").map((f) => f.facing)).toEqual(["N"]);
   });
 
-  it("reads parcels", () => {
+  it("reads parcels with their numbers, as the land register writes them", () => {
     expect(parseParcels(gml)).toHaveLength(2);
+    expect(parseNumberedParcels(gml).map((p) => p.number)).toEqual(["123/4", "125"]);
   });
 
   it("asks only for a small box around the position, in lat/lon order", () => {

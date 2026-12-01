@@ -7,6 +7,7 @@ import {
   type Attribution,
   type BuildingCandidate,
   type GeoPoint,
+  type NumberedParcel,
   type SiteSource,
   type SourceOptions,
 } from "@domusvox/core";
@@ -154,11 +155,29 @@ export function parseBuildings(xml: string): BuildingCandidate[] {
 
 /** Reads parcel outlines (ave:Flurstueck) from a GML answer of the ALKIS WFS. */
 export function parseParcels(xml: string): GeoPoint[][] {
+  return parseNumberedParcels(xml).map((p) => p.ring);
+}
+
+/**
+ * Reads parcels (ave:Flurstueck) with their numbers, as the land register
+ * writes them: numerator and denominator (flstnrzae, flstnrnen), e.g. "123/4".
+ */
+export function parseNumberedParcels(xml: string): NumberedParcel[] {
   checkAnswer(xml);
   return members(xml)
     .filter((feature) => feature.includes("Flurstueck"))
-    .map(exteriorRing)
-    .filter((ring) => ring.length >= 3);
+    .flatMap((feature) => {
+      const ring = exteriorRing(feature);
+      if (ring.length < 3) return [];
+      const numerator = tagText(feature, "ave:flstnrzae")?.replace(/^0+(?=\d)/, "");
+      const denominator = tagText(feature, "ave:flstnrnen")?.replace(/^0+(?=\d)/, "");
+      const number = numerator
+        ? denominator
+          ? `${numerator}/${denominator}`
+          : numerator
+        : undefined;
+      return [number ? { ring, number } : { ring }];
+    });
 }
 
 /** A box of ± radius metres around a point, as the WFS BBOX parameter (lat/lon order). */
@@ -203,6 +222,21 @@ const contains = (ring: readonly GeoPoint[], location: GeoPoint) =>
 /** Saxony (DE-SN) as a site source: official outlines and parcels, no address search. */
 export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
   const wfs = config.wfsUrl ?? ALKIS_WFS;
+  /** The parcels around a location with their numbers, the one at the location first. */
+  const numbered = async (
+    location: GeoPoint,
+    options: SourceOptions = {},
+  ): Promise<NumberedParcel[]> => {
+    const xml = await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 40), options);
+    const all = parseNumberedParcels(xml);
+    // A crowded box may leave out the parcel under the house: ask a small box then.
+    const own =
+      all.find((p) => contains(p.ring, location)) ??
+      parseNumberedParcels(
+        await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 10), options),
+      ).find((p) => contains(p.ring, location));
+    return own ? [own, ...all.filter((p) => !contains(p.ring, location))] : [];
+  };
   const polite = (options: SourceOptions) => ({
     ...options,
     ...(config.gapMs !== undefined ? { gapMs: config.gapMs } : {}),
@@ -247,15 +281,9 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
     },
 
     async parcels(location: GeoPoint, options: SourceOptions = {}) {
-      const xml = await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 40), options);
-      const all = parseParcels(xml);
-      // A crowded box may leave out the parcel under the house: ask a small box then.
-      const own =
-        all.find((ring) => contains(ring, location)) ??
-        parseParcels(await get(getFeatureUrl(wfs, "ave:Flurstueck", location, 10), options)).find(
-          (ring) => contains(ring, location),
-        );
-      return own ? [own, ...all.filter((ring) => !contains(ring, location))] : [];
+      return (await numbered(location, options)).map((p) => p.ring);
     },
+
+    numberedParcels: numbered,
   };
 }

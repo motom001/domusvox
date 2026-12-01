@@ -1,5 +1,6 @@
 import {
   localize,
+  openRing,
   pointInPolygon,
   reattachSensors,
   roomOutline,
@@ -16,6 +17,15 @@ import {
   type Wall,
 } from "@domusvox/core";
 import { elementForCatalogId } from "./elements.ts";
+
+/**
+ * Identifiers of the walls of further buildings on the plot (a garage, a shed):
+ * they go to openPlan3D beside the house and never come back as house walls.
+ */
+export const PLOT_PREFIX = "domusvox-plot-";
+/** Walls of a further building on the plot: as thick as an outer wall, one storey per level. */
+const PLOT_WALL_THICKNESS = 0.24;
+const PLOT_STOREY = 2.5;
 
 /** Where openPlan3D runs, unless it is hosted elsewhere (at home, say). */
 export const OPENPLAN3D_APP = "https://app.openplan3d.com";
@@ -52,6 +62,8 @@ export interface OpenPlanSection {
   readonly displayName?: string;
   /** The walls around the room, when the plan knows them (openPlan3D's projects do). */
   readonly wallIdentifiers?: readonly string[];
+  /** True when `center` is a point the plan states lies inside the room, not a guess. */
+  readonly inside?: boolean;
 }
 
 /** openPlan3D's handoff format, version 1 (RoomPlan JSON with additions). */
@@ -180,7 +192,11 @@ const mostCommon = (values: readonly number[], fallback: number) => {
  */
 export function houseToOpenPlan(
   house: House,
-  options: { readonly language?: string } = {},
+  options: {
+    readonly language?: string;
+    /** Also the further buildings on the plot (garage, shed), as walls with a room each. */
+    readonly plot?: boolean;
+  } = {},
 ): OpenPlan {
   const language = options.language ?? "en";
   const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
@@ -287,6 +303,41 @@ export function houseToOpenPlan(
     };
   });
 
+  // Further buildings on the plot, on the ground floor beside the house.
+  const ground = house.building.floors.some((f) => f.level === 0)
+    ? 0
+    : Math.min(0, ...house.building.floors.map((f) => f.level));
+  const plotWalls: OpenPlanSurface[] = [];
+  for (const building of options.plot ? (house.building.site?.plot ?? []) : []) {
+    const ring = openRing(building.outline);
+    if (ring.length < 3) continue;
+    const height = (building.levels ?? 1) * PLOT_STOREY;
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length] ?? a;
+      const length = round(Math.hypot(b.x - a.x, b.y - a.y));
+      if (length < 0.01) return;
+      plotWalls.push({
+        ...base,
+        identifier: `${PLOT_PREFIX}${building.id}-${String(i + 1)}`,
+        category: { wall: {} },
+        dimensions: [length, height, PLOT_WALL_THICKNESS],
+        transform: along(a, b, height / 2),
+        story: ground,
+        parentIdentifier: null,
+      });
+    });
+    const middle = {
+      x: ring.reduce((sum, p) => sum + p.x, 0) / ring.length,
+      y: ring.reduce((sum, p) => sum + p.y, 0) / ring.length,
+    };
+    sections.push({
+      label: "unidentified",
+      center: [round(middle.x), 0, round(middle.y)],
+      story: ground,
+      displayName: building.name,
+    });
+  }
+
   const thicknesses = walls.map((w) => w.thickness ?? WALL_THICKNESS);
   return {
     openplanPrepared: true,
@@ -294,7 +345,7 @@ export function houseToOpenPlan(
     version: 2,
     identifier: uuidFor(`house:${localize(house.building.name, "en")}`),
     story: 0,
-    walls: wallBlocks,
+    walls: [...wallBlocks, ...plotWalls],
     doors,
     windows,
     openings,
@@ -507,6 +558,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         story,
         ...(name ? { displayName: name } : {}),
         wallIdentifiers: r.wallIds,
+        ...(r.center ? { inside: true } : {}),
       });
     }
     for (const f of floor.furniture) {
@@ -639,18 +691,74 @@ function fromWebProject(project: Rec): OpenPlan {
       rooms: list(floor.rooms).map((r) => ({
         name: str(r.name),
         wallIds: Array.isArray(r.walls) ? r.walls.map(str) : [],
+        // A point inside, as openPlan3D tells it beside the project (withEditorExtras).
+        ...(isRec(r.inside) ? { center: pt(r.inside, cm) } : {}),
       })),
-      furniture: list(floor.furniture).map((f) => ({
-        id: str(f.id),
-        category: str(f.catalogId),
-        center: pt(f.position, cm),
-        angle: (num(f.rotation) * Math.PI) / 180,
-        width: num(f.width, 50) * cm,
-        depth: num(f.depth, 50) * cm,
-        height: num(f.height, 80) * cm,
-      })),
+      furniture: list(floor.furniture).map((f) => {
+        // The size openPlan3D tells beside the project, or the item's own, scaled.
+        const told = isRec(f.size) ? f.size : undefined;
+        const scale = isRec(f.scale) ? f.scale : {};
+        const sized = (
+          key: "width" | "depth" | "height",
+          axis: "x" | "y" | "z",
+          fallback: number,
+        ) =>
+          told ? num(told[key], fallback) : num(f[key], fallback) * Math.abs(num(scale[axis], 1));
+        return {
+          id: str(f.id),
+          category: str(f.catalogId),
+          center: pt(f.position, cm),
+          angle: (num(f.rotation) * Math.PI) / 180,
+          width: sized("width", "x", 50) * cm,
+          depth: sized("depth", "y", 50) * cm,
+          height: sized("height", "z", 80) * cm,
+        };
+      }),
     })),
   );
+}
+
+/**
+ * What openPlan3D sends beside its project when embedded (its `rooms` and
+ * `furniture`): each room's outline and a point inside it, and each piece's
+ * real size, all in cm.
+ */
+export interface EditorExtras {
+  readonly rooms?: readonly { readonly id: string; readonly inside: { x: number; y: number } }[];
+  readonly furniture?: readonly {
+    readonly id: string;
+    readonly width: number;
+    readonly depth: number;
+    readonly height: number;
+  }[];
+}
+
+/**
+ * A copy of openPlan3D's project with what it told beside it put in, for
+ * reading: rooms get the point inside them, furniture its real size. The
+ * project itself, kept to hand back to openPlan3D, stays as it was.
+ */
+export function withEditorExtras(project: unknown, extras: EditorExtras): unknown {
+  if (!isRec(project)) return project;
+  const inside = new Map((extras.rooms ?? []).map((r) => [r.id, r.inside]));
+  const sizes = new Map((extras.furniture ?? []).map((f) => [f.id, f]));
+  if (inside.size === 0 && sizes.size === 0) return project;
+  return {
+    ...project,
+    floors: list(project.floors).map((floor) => ({
+      ...floor,
+      rooms: list(floor.rooms).map((r) => {
+        const point = inside.get(str(r.id));
+        return point ? { ...r, inside: point } : r;
+      }),
+      furniture: list(floor.furniture).map((f) => {
+        const size = sizes.get(str(f.id));
+        return size
+          ? { ...f, size: { width: size.width, depth: size.depth, height: size.height } }
+          : f;
+      }),
+    })),
+  };
 }
 
 /** Which of openPlan3D's formats a value is in, if any. */
@@ -742,8 +850,10 @@ export function applyOpenPlan(
   const replaced = new Set(floorOf.values());
   const floorFor = (s: { story?: number }) => floorOf.get(s.story ?? plan.story ?? 0) ?? "";
 
+  // Walls of further buildings on the plot stay in openPlan3D; the house keeps its own.
+  const houseWalls = (plan.walls ?? []).filter((s) => !s.identifier.startsWith(PLOT_PREFIX));
   // Our plans start at 0,0; a scan made in openPlan3D sits around the scanner, so move it over.
-  const ends = (plan.walls ?? []).flatMap((s) => {
+  const ends = houseWalls.flatMap((s) => {
     const { middle, dir } = placeOf(s);
     const half = size(s, 0, 0) / 2;
     return [
@@ -763,7 +873,7 @@ export function applyOpenPlan(
 
   const walls: Wall[] = [];
   const wallOf = new Map<string, Wall>();
-  (plan.walls ?? []).forEach((s, i) => {
+  houseWalls.forEach((s, i) => {
     const { middle, dir } = place(s);
     const half = size(s, 0, 0) / 2;
     if (half === 0) return;
@@ -843,7 +953,13 @@ export function applyOpenPlan(
       ],
     },
   };
-  for (const floorId of replaced) next = roomsFromWalls(next, floorId, options.newName).house;
+  const stale = new Set<string>();
+  for (const floorId of replaced) {
+    const found = roomsFromWalls(next, floorId, options.newName);
+    next = found.house;
+    for (const id of found.notClosed) stale.add(id);
+  }
+  next = dropStaleRooms(next, stale);
 
   // Rooms the plan names: the room around each section's point.
   const named = new Map<string, Room>();
@@ -862,6 +978,9 @@ export function applyOpenPlan(
     const around = onFloor.find((r) => pointInPolygon(p, roomOutline(r)));
     const best = Math.max(0, ...votes.values());
     const voted = onFloor.filter((r) => (votes.get(r.id) ?? 0) === best && best > 0);
+    // A point the plan states lies inside its room: trust it over the walls, which are
+    // often long and run past several rooms.
+    if (section.inside && around) return around;
     if (voted.length === 1) return voted[0];
     return around && (voted.length === 0 || voted.includes(around)) ? around : voted[0];
   };
@@ -928,4 +1047,58 @@ export function applyOpenPlan(
     rooms: next.apartment.rooms.filter((r) => replaced.has(r.floorId)).length,
     furniture: furniture.length,
   };
+}
+
+/**
+ * Rooms on a floor the plan replaced that no walls close in any more are gone
+ * in openPlan3D too, so they go here: otherwise an old room stays behind,
+ * drawn over the new ones. Their devices move to the room they now stand in,
+ * or the one around the old room's middle, or the largest on the floor.
+ */
+function dropStaleRooms(house: House, stale: ReadonlySet<string>): House {
+  if (stale.size === 0) return house;
+  const gone = house.apartment.rooms.filter((r) => stale.has(r.id));
+  const rooms = house.apartment.rooms.filter((r) => !stale.has(r.id));
+  const keep = new Set<string>();
+  const home = new Map<string, Room>();
+  for (const old of gone) {
+    const onFloor = rooms.filter((r) => r.floorId === old.floorId);
+    if (onFloor.length === 0) {
+      keep.add(old.id);
+      continue;
+    }
+    const middle = { x: old.area.x + old.area.width / 2, y: old.area.y + old.area.depth / 2 };
+    const largest = [...onFloor].sort(
+      (a, b) => b.area.width * b.area.depth - a.area.width * a.area.depth,
+    )[0];
+    const target = onFloor.find((r) => pointInPolygon(middle, roomOutline(r))) ?? largest;
+    if (target) home.set(old.id, target);
+  }
+  const devices = house.household.devices.map((d) => {
+    const target = home.get(d.roomId);
+    if (!target) return d;
+    const floorRooms = rooms.filter((r) => r.floorId === target.floorId);
+    const at = d.position
+      ? floorRooms.find((r) => d.position && pointInPolygon(d.position, roomOutline(r)))
+      : undefined;
+    return { ...d, roomId: (at ?? target).id };
+  });
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      rooms: house.apartment.rooms.filter((r) => !stale.has(r.id) || keep.has(r.id)),
+    },
+    household: { ...house.household, devices },
+  };
+}
+
+/**
+ * The parcels the house stands on (#77), each as a ring of points on the plan
+ * in metres, for openPlan3D to draw around the plan. Empty when none were chosen.
+ */
+export function parcelRings(house: House): [number, number][][] {
+  return (house.building.site?.parcels ?? [])
+    .map((parcel) => openRing(parcel).map((p): [number, number] => [round(p.x), round(p.y)]))
+    .filter((ring) => ring.length >= 3);
 }

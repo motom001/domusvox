@@ -1,0 +1,131 @@
+name: Preview image
+
+# Builds a container image for every pull request from this repository, so a
+# change can be tried on a NAS or any Docker host before it is merged:
+#   docker run --rm -p 8080:8080 ghcr.io/motom001/domusvox:pr-<number>
+# The pull request gets one comment with the exact commands; it is updated on
+# every push. When the pull request is closed or merged, the tag is removed.
+#
+# Pull requests from forks and from Dependabot get no image: their token may
+# not write packages, and an image built from someone else's branch should not
+# appear under this project's name.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions: {}
+
+concurrency:
+  group: preview-image-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: Build preview image
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      pull-requests: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      TAG: pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          # amd64 for PCs and most NAS, arm64 for Raspberry Pi and ARM NAS.
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          labels: |
+            org.opencontainers.image.title=DomusVox Wall (preview of pull request ${{ github.event.pull_request.number }})
+            org.opencontainers.image.description=Preview build, not a release. Homes speak human.
+            org.opencontainers.image.licenses=Apache-2.0
+            org.opencontainers.image.revision=${{ github.event.pull_request.head.sha }}
+          provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Comment how to try it
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const marker = "<!-- domusvox-preview-image -->";
+            const image = `${process.env.IMAGE}:${process.env.TAG}`;
+            const body = [
+              marker,
+              "### Try this pull request",
+              "",
+              `A preview image of commit ${process.env.SHA.slice(0, 7)} is ready (amd64 and arm64):`,
+              "",
+              "```sh",
+              `docker pull ${image}`,
+              `docker run --rm -p 8080:8080 ${image}`,
+              "```",
+              "",
+              "Then open http://localhost:8080/ (or the address of your NAS, port 8080).",
+              `On a NAS, choose the image \`${image}\` in its container app and map port 8080.`,
+              "Pull again after new pushes; this comment always names the latest build.",
+              "",
+              `Digest: \`${process.env.DIGEST}\`. Preview only, not a release; the tag is removed when this pull request is closed.`,
+            ].join("\n");
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const mine = comments.find((c) => c.body?.startsWith(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+  cleanup:
+    name: Remove preview image
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - name: Delete the pr-<number> tag
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const tag = `pr-${context.payload.pull_request.number}`;
+            const owner = context.repo.owner;
+            const package_name = context.repo.repo;
+            const versions = await github.paginate(
+              github.rest.packages.getAllPackageVersionsForPackageOwnedByUser,
+              { package_type: "container", package_name, username: owner, per_page: 100 },
+            );
+            const version = versions.find((v) => v.metadata?.container?.tags?.includes(tag));
+            if (!version) {
+              core.info(`No image tagged ${tag}.`);
+              return;
+            }
+            if (version.metadata.container.tags.length > 1) {
+              core.info(`${tag} shares its image with ${version.metadata.container.tags.join(", ")}; kept.`);
+              return;
+            }
+            await github.rest.packages.deletePackageVersionForUser({
+              package_type: "container", package_name, username: owner, package_version_id: version.id,
+            });
+            core.info(`Removed ${tag}.`);

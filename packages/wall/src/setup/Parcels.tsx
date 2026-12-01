@@ -37,6 +37,28 @@ export function orderParcels(found: readonly Ring[]): Ring[] {
   return [own, ...[...rest].sort((a, b) => distance(a) - distance(b))];
 }
 
+/** The parcels' numbers from the land register in the order of `orderParcels` ("" where unknown). */
+export function orderNumbers(
+  found: readonly Ring[],
+  numbers: readonly string[] | undefined,
+): string[] | undefined {
+  if (!numbers?.some(Boolean)) return undefined;
+  const ordered = orderParcels(found);
+  return ordered.map((ring) => numbers[found.indexOf(ring)] ?? "");
+}
+
+/**
+ * The name of a parcel on the map and in the list: its number in the land
+ * register (e.g. "123/4") where the source gives it, otherwise a letter.
+ */
+export function parcelLabel(
+  parcels: { readonly numbers?: readonly string[] | undefined },
+  index: number,
+): string {
+  const number = parcels.numbers?.[index];
+  return number !== undefined && number !== "" ? number : parcelLetter(index);
+}
+
 /** A letter for a parcel: A, B, …, Z, AA, AB, … */
 export function parcelLetter(index: number): string {
   const letter = String.fromCharCode(65 + (index % 26));
@@ -125,14 +147,14 @@ export function ParcelChoices({
             direction: t(`compass.${compassOf(bearing)}` as MessageKey),
           });
     return t("setup.parcelName", {
-      letter: parcelLetter(i),
+      letter: parcelLabel(parcels, i),
       where,
       area: area.toLocaleString(language),
     });
   };
   const summary = formatList(
     language,
-    parcels.chosen.map((i) => t("setup.parcelLetter", { letter: parcelLetter(i) })),
+    parcels.chosen.map((i) => t("setup.parcelLetter", { letter: parcelLabel(parcels, i) })),
   );
   return (
     <section class="setup__plot" aria-describedby="setup-parcels-hint">
