@@ -172,3 +172,71 @@ export async function coreStatus(
     return undefined;
   }
 }
+
+/** One kind of smart home system and how it is set up (GET /api/sources). */
+export interface SourceSetupView {
+  readonly id: string;
+  readonly name: string;
+  readonly fields: readonly string[];
+  readonly set: boolean;
+  readonly locked: boolean;
+  readonly values: Readonly<Record<string, string>>;
+  readonly kept: "disk" | "memory";
+  readonly status?: {
+    readonly connected: boolean;
+    readonly problem?: "unauthorized" | "unreachable" | "error";
+  };
+}
+
+interface FetchOptions {
+  readonly base?: string;
+  readonly fetch?: typeof fetch;
+}
+
+/** The smart home systems this DomusVox server can connect; undefined without a server part. */
+export async function sourceSetups(
+  options: FetchOptions = {},
+): Promise<SourceSetupView[] | undefined> {
+  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  try {
+    const response = await doFetch(`${options.base ?? ""}/api/sources`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(3000),
+    });
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || !type.includes("json")) return undefined;
+    const setups = (await response.json()) as unknown;
+    return Array.isArray(setups) ? (setups as SourceSetupView[]) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Sets a system up on the server, or changes it, and resolves with how it
+ * answered. A secret left empty keeps the one the server already has.
+ */
+export async function saveSource(
+  id: string,
+  values: Readonly<Record<string, string>>,
+  options: FetchOptions = {},
+): Promise<SourceSetupView> {
+  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const response = await doFetch(`${options.base ?? ""}/api/sources/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ values }),
+  });
+  if (!response.ok) throw new Error(`Not saved (${response.status})`);
+  return (await response.json()) as SourceSetupView;
+}
+
+/** Takes a system away from the server. */
+export async function removeSource(id: string, options: FetchOptions = {}): Promise<void> {
+  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const response = await doFetch(`${options.base ?? ""}/api/sources/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!response.ok) throw new Error(`Not removed (${response.status})`);
+}

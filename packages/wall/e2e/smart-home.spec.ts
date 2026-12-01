@@ -150,4 +150,42 @@ test.describe("Smart home in the Workbench (#47)", () => {
     );
     await expect(lamp).toContainText("Off");
   });
+
+  test("adds Homey with its address and key in the Workbench (D53)", async ({ page }) => {
+    let setup = {
+      id: "homey",
+      name: "Homey",
+      fields: ["address", "apiKey"],
+      set: false,
+      locked: false,
+      values: {},
+      kept: "disk",
+    };
+    const sent: unknown[] = [];
+    await page.route("**/api/sources", (route) => route.fulfill({ json: [setup] }));
+    await page.route("**/api/sources/homey", (route) => {
+      sent.push(route.request().postDataJSON());
+      setup = {
+        ...setup,
+        set: true,
+        values: { address: "192.168.1.20:4859" },
+        status: { connected: true },
+      } as typeof setup;
+      return route.fulfill({ json: setup });
+    });
+
+    await page.goto("./smart-home.html");
+    await expect(page.getByRole("heading", { name: "Smart home systems" })).toBeVisible();
+    await expect(page.getByText("Homey · not connected yet")).toBeVisible();
+    await page.getByRole("button", { name: "Add Homey" }).click();
+    await page.getByLabel("Address on the home network").fill("192.168.1.20:4859");
+    await page.getByLabel("API key").fill("made-up-key");
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Connect" }).click();
+
+    expect(sent).toEqual([{ values: { address: "192.168.1.20:4859", apiKey: "made-up-key" } }]);
+    await expect(page.getByText("Homey · 192.168.1.20:4859 · connected")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove" })).toBeVisible();
+    await expect(page.getByLabel("API key")).toHaveCount(0);
+  });
 });

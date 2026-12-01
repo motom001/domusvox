@@ -26,7 +26,15 @@ Nimm keine öffentliche Internetadresse: Homey und DomusVox stehen nebeneinander
 
 ## 3. DomusVox Bescheid geben
 
-Mit Docker Compose ([Auf einem NAS installieren](install-nas.md)) legst du neben `docker-compose.yml` eine Datei `homey.env` an:
+Öffne **Werkbank → Smart Home**, wähle **Homey hinzufügen**, trag Adresse und Schlüssel ein und drück **Verbinden**. DomusVox probiert die Verbindung sofort und sagt, ob Homey den Schlüssel annimmt.
+
+Adresse und Schlüssel liegen dann auf dem Server im Datenordner (`/data/integrations/homey.json`, nur für DomusVox lesbar); der Schlüssel wird nie wieder angezeigt. Um später die Adresse zu ändern, wählst du **Ändern** und lässt den Schlüssel leer, dann bleibt er. Ohne Datenordner (kein Volume auf `/data`) gilt die Verbindung nur bis zum Neustart des Containers.
+
+Solange DomusVox keine Benutzerkonten hat, kann das jeder ändern, der DomusVox in deinem Heimnetz öffnen kann.
+
+### Oder mit Umgebungsvariablen
+
+Mit Docker Compose ([Auf einem NAS installieren](install-nas.md)) kannst du Homey stattdessen in einer Datei einrichten. Leg neben `docker-compose.yml` eine Datei `homey.env` an:
 
 ```sh
 HOMEY_ADDRESS=192.168.1.20
@@ -36,6 +44,8 @@ HOMEY_API_KEY=hier-den-Schlüssel-einfügen
 Dann entfernst du in `docker-compose.yml` das `#` vor den beiden `env_file`-Zeilen und startest neu mit `docker compose up -d`. Im Protokoll steht `Homey: connecting to http://192.168.1.20`. Den Schlüssel schreibt DomusVox nie ins Protokoll.
 
 Ohne Docker: `HOMEY_ADDRESS=192.168.1.20 HOMEY_API_KEY=... npx domusvox --host 0.0.0.0`.
+
+Umgebungsvariablen haben Vorrang vor der Werkbank: Homey steht dort dann als eingerichtet und lässt sich nur in der Datei ändern.
 
 | Einstellung | Wirkung |
 | --- | --- |

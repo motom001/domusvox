@@ -18,6 +18,7 @@
 import { readFileSync } from "node:fs";
 import type { Command } from "@domusvox/core";
 import type { Source, SourceStatus } from "@domusvox/hub/server";
+import type { SourceKind } from "@domusvox/hub/settings";
 import { bridge, domusvoxId, writeFor, type HomeyDevice, type HomeyZone } from "./homey.ts";
 
 export interface HomeyConfig {
@@ -44,6 +45,25 @@ export function homeyConfigFromEnv(env: NodeJS.ProcessEnv = process.env): HomeyC
     address: normalizeAddress(address),
     apiKey,
     ...(Number.isFinite(pollMs) && pollMs >= 250 ? { pollMs } : {}),
+  };
+}
+
+/**
+ * Homey as a system that can be added in the Workbench (D53): the address on
+ * the home network and an API key, kept on the server.
+ */
+export function homeySourceKind(pollMs?: number): SourceKind {
+  return {
+    id: "homey",
+    name: "Homey",
+    fields: ["address", "apiKey"],
+    secret: ["apiKey"],
+    create: (values) =>
+      new HomeyBridge({
+        address: normalizeAddress(values.address ?? ""),
+        apiKey: values.apiKey ?? "",
+        ...(pollMs ? { pollMs } : {}),
+      }),
   };
 }
 

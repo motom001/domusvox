@@ -1,0 +1,207 @@
+import { removeSource, saveSource, type SourceSetupView } from "@domusvox/hub";
+import { useState } from "preact/hooks";
+import type { MessageKey, Translate } from "../i18n/index.ts";
+
+const PROBLEM_KEY: Record<"unauthorized" | "unreachable" | "error", MessageKey> = {
+  unauthorized: "smart.problem.unauthorized",
+  unreachable: "smart.problem.unreachable",
+  error: "smart.problem.error",
+};
+
+const FIELD_KEY: Record<string, MessageKey> = {
+  address: "smart.address",
+  apiKey: "smart.apiKey",
+};
+
+const HINT_KEY: Record<string, MessageKey> = {
+  address: "smart.addressHint",
+};
+
+const GUIDE = "https://motom001.github.io/domusvox/guides/homey/";
+
+/**
+ * The smart home systems of this DomusVox (D53): add Homey with its address
+ * and API key, change or remove it. The key goes to the server and never comes
+ * back to a browser.
+ */
+export function SourcesPanel({
+  setups,
+  t,
+  onChanged,
+}: {
+  readonly setups: readonly SourceSetupView[];
+  readonly t: Translate;
+  /** Called after a system was added, changed or removed. */
+  readonly onChanged: () => void;
+}) {
+  return (
+    <section class="smart-home__systems" aria-labelledby="smart-systems">
+      <h2 id="smart-systems">{t("smart.systems")}</h2>
+      {setups.map((setup) => (
+        <SourceCard key={setup.id} setup={setup} t={t} onChanged={onChanged} />
+      ))}
+    </section>
+  );
+}
+
+function SourceCard({
+  setup,
+  t,
+  onChanged,
+}: {
+  readonly setup: SourceSetupView;
+  readonly t: Translate;
+  readonly onChanged: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [values, setValues] = useState<Record<string, string>>({ ...setup.values });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const source = setup.name;
+  const formId = `source-${setup.id}`;
+
+  const submit = async (event: Event) => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    try {
+      const saved = await saveSource(setup.id, values, { base: "." });
+      const status = saved.status;
+      // A problem shows in the line above; the form stays open to try again.
+      if (status?.connected) {
+        setEditing(false);
+        setValues({ ...saved.values });
+      }
+      onChanged();
+    } catch {
+      setMessage(t("smart.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await removeSource(setup.id, { base: "." });
+      setValues({});
+      setEditing(false);
+      onChanged();
+    } catch {
+      setMessage(t("smart.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const statusText = !setup.set
+    ? t("smart.notAdded", { source })
+    : setup.status?.connected
+      ? t("smart.isConnected", { source })
+      : t(PROBLEM_KEY[setup.status?.problem ?? "unreachable"], { source });
+
+  return (
+    <div class="smart-home__system">
+      <p>
+        <strong>{source}</strong>
+        {setup.values.address ? ` · ${setup.values.address}` : ""} · {statusText}
+      </p>
+      {setup.locked && <p class="note">{t("smart.locked")}</p>}
+      {!setup.locked && !editing && (
+        <div class="smart-home__actions">
+          <button
+            type="button"
+            class="toggle"
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            {setup.set ? t("smart.change") : t("smart.add", { source })}
+          </button>
+          {setup.set && (
+            <button type="button" class="toggle" disabled={busy} onClick={() => void remove()}>
+              {t("smart.remove")}
+            </button>
+          )}
+        </div>
+      )}
+      {!setup.locked && editing && (
+        <form id={formId} class="smart-home__form" onSubmit={(event) => void submit(event)}>
+          {setup.fields.map((field) => {
+            const id = `${formId}-${field}`;
+            const secret = field === "apiKey";
+            const hint = HINT_KEY[field];
+            return (
+              <div key={field} class="smart-home__field">
+                <label for={id}>{t(FIELD_KEY[field] ?? "smart.address")}</label>
+                {secret ? (
+                  <input
+                    id={id}
+                    type="password"
+                    autoComplete="off"
+                    required={!setup.set}
+                    value={values[field] ?? ""}
+                    aria-describedby={`${id}-hint`}
+                    onInput={(event) => {
+                      const value = event.currentTarget.value;
+                      setValues((v) => ({ ...v, [field]: value }));
+                    }}
+                  />
+                ) : (
+                  <input
+                    id={id}
+                    type="text"
+                    autoComplete="off"
+                    spellcheck={false}
+                    required
+                    value={values[field] ?? ""}
+                    aria-describedby={hint ? `${id}-hint` : undefined}
+                    onInput={(event) => {
+                      const value = event.currentTarget.value;
+                      setValues((v) => ({ ...v, [field]: value }));
+                    }}
+                  />
+                )}
+                {hint && (
+                  <p id={`${id}-hint`} class="note">
+                    {t(hint)}
+                  </p>
+                )}
+                {secret && (
+                  <p id={`${id}-hint`} class="note">
+                    {setup.set ? t("smart.apiKeyKeep") : t("smart.apiKeyHint")}{" "}
+                    <a href={GUIDE}>{t("smart.guide")}</a>
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          <div class="smart-home__actions">
+            <button type="submit" class="toggle" disabled={busy}>
+              {busy ? t("smart.connecting") : t("smart.connect")}
+            </button>
+            <button
+              type="button"
+              class="toggle"
+              disabled={busy}
+              onClick={() => {
+                setEditing(false);
+                setMessage(null);
+                setValues({ ...setup.values });
+              }}
+            >
+              {t("smart.cancel")}
+            </button>
+          </div>
+          <p class="note">{t("smart.keyStays")}</p>
+        </form>
+      )}
+      {setup.set && setup.kept === "memory" && !setup.locked && (
+        <p class="note">{t("smart.keptMemory")}</p>
+      )}
+      <p role="status" class={message ? "note" : "visually-hidden"}>
+        {message}
+      </p>
+    </div>
+  );
+}

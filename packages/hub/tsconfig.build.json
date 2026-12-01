@@ -9,5 +9,5 @@
     "outDir": "../../registry/npm/domusvox/lib/hub"
   },
   "include": [],
-  "files": ["src/server.ts"]
+  "files": ["src/server.ts", "src/settings.ts"]
 }

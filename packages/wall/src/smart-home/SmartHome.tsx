@@ -3,9 +3,11 @@ import { placeDevice, suggestedRoom, type BridgedDevice } from "@domusvox/homey"
 import {
   CoreLink,
   coreStatus,
+  sourceSetups,
   type HubDevice,
   type HubStatus,
   type SourceProblem,
+  type SourceSetupView,
 } from "@domusvox/hub";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
@@ -17,6 +19,7 @@ import { createTranslator, type Language, type MessageKey, type Translate } from
 import { loadSetup, saveSetup } from "../setup/state.ts";
 import { connectedHomeId, setConnectedHome } from "./connection.ts";
 import { partsInRoom, type Part } from "./parts.ts";
+import { SourcesPanel } from "./SourcesPanel.tsx";
 
 const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   light: "smart.kind.light",
@@ -63,6 +66,10 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   const [house, setHouse] = useState(loadHouse);
   const [status, setStatus] = useState<HubStatus | null | undefined>();
   const [states, setStates] = useState<DeviceStates>(new Map());
+  // The systems this DomusVox can connect (D53); null without a server part.
+  const [setups, setSetups] = useState<readonly SourceSetupView[] | null | undefined>();
+  // Counts up after a system was added or removed, to connect again.
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -71,7 +78,12 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
 
   useEffect(() => {
     let link: CoreLink | undefined;
+    let gone = false;
+    void sourceSetups({ base: "." }).then((found) => {
+      if (!gone) setSetups(found ?? null);
+    });
     void coreStatus({ base: "." }).then((found) => {
+      if (gone) return;
       setStatus(found ?? null);
       if (!found) return;
       link = new CoreLink(found, { base: "." });
@@ -79,8 +91,11 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
       link.onStatus(setStatus);
       link.start();
     });
-    return () => link?.stop();
-  }, []);
+    return () => {
+      gone = true;
+      link?.stop();
+    };
+  }, [round]);
 
   const save = (next: House) => {
     saveSetup({ ...loadSetup(), house: next }, "devices");
@@ -115,22 +130,34 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
           <p>{t("smart.intro")}</p>
 
           {status === undefined && <p role="status">{t("smart.checking")}</p>}
-          {status === null && (
+          {setups === null && status === null && (
             <p class="note">
-              {t("smart.notSetUp")}{" "}
+              {t("smart.noServer")}{" "}
               <a href="https://motom001.github.io/domusvox/guides/homey/">{t("smart.guide")}</a>
             </p>
           )}
-          {status?.sources.map((source) => (
-            <p key={source.id} role="status" class="note">
-              {source.connected
-                ? t("smart.connected", {
-                    source: source.name,
-                    count: devices.filter((d) => d.source === source.id).length,
-                  })
-                : t(PROBLEM_KEY[source.problem ?? "error"], { source: source.name })}
-            </p>
-          ))}
+          {setups && (
+            <SourcesPanel
+              setups={setups}
+              t={t}
+              onChanged={() => {
+                setRound((n) => n + 1);
+              }}
+            />
+          )}
+          {/* With the systems shown above, only the device count is new here. */}
+          {status?.sources
+            .filter((source) => source.connected || !setups)
+            .map((source) => (
+              <p key={source.id} role="status" class="note">
+                {source.connected
+                  ? t("smart.connected", {
+                      source: source.name,
+                      count: devices.filter((d) => d.source === source.id).length,
+                    })
+                  : t(PROBLEM_KEY[source.problem ?? "error"], { source: source.name })}
+              </p>
+            ))}
 
           {!open || !house ? (
             <p>

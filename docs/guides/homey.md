@@ -26,7 +26,15 @@ Do not use a public internet address: Homey and DomusVox sit side by side, and t
 
 ## 3. Tell DomusVox
 
-With Docker Compose ([Install on a NAS](install-nas.md)), create a file `homey.env` next to `docker-compose.yml`:
+Open **Workbench → Smart home**, choose **Add Homey**, enter the address and the key, and press **Connect**. DomusVox tries the connection at once and says whether Homey accepted the key.
+
+The address and the key are kept on the server in the data folder (`/data/integrations/homey.json`, readable only by DomusVox) and the key is never shown again. To change the address later, choose **Change** and leave the key empty to keep it. Without a data folder (no volume at `/data`) the connection lasts only until the container restarts.
+
+Anyone who can open DomusVox in your home network can change this, until DomusVox has user accounts.
+
+### Or with environment variables
+
+With Docker Compose ([Install on a NAS](install-nas.md)), you can set Homey up in a file instead. Create a file `homey.env` next to `docker-compose.yml`:
 
 ```sh
 HOMEY_ADDRESS=192.168.1.20
@@ -36,6 +44,8 @@ HOMEY_API_KEY=paste-the-key-here
 Then uncomment the two `env_file` lines in `docker-compose.yml` and start again with `docker compose up -d`. The log says `Homey: connecting to http://192.168.1.20`. It never prints the key.
 
 Without Docker: `HOMEY_ADDRESS=192.168.1.20 HOMEY_API_KEY=... npx domusvox --host 0.0.0.0`.
+
+Environment variables win over the Workbench: Homey then shows as set up there, and can only be changed in the file.
 
 | Setting | What it does |
 | --- | --- |
