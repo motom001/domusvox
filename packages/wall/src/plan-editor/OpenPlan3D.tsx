@@ -212,6 +212,8 @@ function EmbeddedOpenPlan({
             name: localize(house.building.name, language),
             language,
             theme: dark ? "dark" : "light",
+            // Walls, doors and windows measured face to face, as with a tape measure inside.
+            wallMeasure: "edge",
             // The way back is DomusVox's own button above.
             done: false,
           },
