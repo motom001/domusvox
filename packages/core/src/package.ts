@@ -45,6 +45,7 @@ export const ELEMENT_CATEGORIES = [
   "heating",
   "fireplace",
   "lighting",
+  "electrical",
   "media",
   "plant",
   "decor",
