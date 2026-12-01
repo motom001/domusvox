@@ -333,6 +333,20 @@ describe("plan symbols", () => {
   ])("refuses %s", (svg, part) => {
     expect(symbolProblems(svg).join(" ")).toContain(part);
   });
+
+  it("stays fast on hostile input", () => {
+    const start = Date.now();
+    symbolProblems("<svg " + "a".repeat(30000));
+    symbolProblems("<" + " ".repeat(30000));
+    symbolProblems(":".repeat(30000));
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
+  it("skips comments and the XML declaration", () => {
+    expect(
+      symbolProblems('<?xml version="1.0"?><!-- a <script> --><svg><rect width="1"/></svg>'),
+    ).toEqual([]);
+  });
 });
 
 describe("3D models", () => {

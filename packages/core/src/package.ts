@@ -977,26 +977,109 @@ export const SYMBOL_LIMIT = 32 * 1024;
  * recognise is a problem.
  */
 export function symbolProblems(svg: string): string[] {
+  if (utf8Length(svg) > SYMBOL_LIMIT) return ["larger than 32 KB"];
   const problems: string[] = [];
-  if (utf8Length(svg) > SYMBOL_LIMIT) problems.push("larger than 32 KB");
   if (/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet|<!\[CDATA\[/i.test(svg)) {
     problems.push("no DOCTYPE, entities, style sheets or CDATA allowed");
   }
-  const tags = [...svg.matchAll(/<\s*\/?\s*([A-Za-z][\w:.-]*)([^>]*)>/g)];
-  if (!tags.some((t) => t[1]?.toLowerCase() === "svg")) problems.push("not an SVG");
-  for (const [, rawName = "", attributes = ""] of tags) {
-    const name = rawName.toLowerCase();
-    if (!SVG_ELEMENTS.has(name)) problems.push(`<${rawName}> is not allowed`);
-    for (const [, attr = "", value = ""] of attributes.matchAll(
-      /([A-Za-z_:][\w:.-]*)\s*=\s*("[^"]*"|'[^']*')/g,
-    )) {
-      const a = attr.toLowerCase();
-      if (a.startsWith("on")) problems.push(`${attr} is not allowed`);
+  const tags = readTags(svg, problems);
+  if (!tags.some((t) => t.name.toLowerCase() === "svg")) problems.push("not an SVG");
+  for (const tag of tags) {
+    if (!SVG_ELEMENTS.has(tag.name.toLowerCase())) problems.push(`<${tag.name}> is not allowed`);
+    for (const { name, value } of tag.attributes) {
+      const a = name.toLowerCase();
+      if (a.startsWith("on")) problems.push(`${name} is not allowed`);
       else if (a === "href" || a.endsWith(":href") || a === "style")
-        problems.push(`${attr} is not allowed`);
+        problems.push(`${name} is not allowed`);
       else if (/url\s*\(|javascript:|data:/i.test(value))
-        problems.push(`${attr} must not refer to anything`);
+        problems.push(`${name} must not refer to anything`);
     }
   }
   return [...new Set(problems)];
+}
+
+interface Tag {
+  readonly name: string;
+  readonly attributes: { readonly name: string; readonly value: string }[];
+}
+
+const isNameChar = (c: string | undefined): boolean => c !== undefined && /[\w:.-]/.test(c);
+const isSpace = (c: string | undefined): boolean => c !== undefined && /\s/.test(c);
+
+/**
+ * Reads the tags of an XML text in one pass (no backtracking regular
+ * expressions, so hostile input cannot make it slow). Comments and the XML
+ * declaration are skipped; anything it cannot read is a problem.
+ */
+function readTags(text: string, problems: string[]): Tag[] {
+  const tags: Tag[] = [];
+  let i = 0;
+  const skipSpace = () => {
+    while (isSpace(text[i])) i++;
+  };
+  const readName = (): string => {
+    const start = i;
+    while (isNameChar(text[i])) i++;
+    return text.slice(start, i);
+  };
+  while (i < text.length) {
+    const open = text.indexOf("<", i);
+    if (open < 0) break;
+    i = open + 1;
+    if (text.startsWith("!--", i)) {
+      const end = text.indexOf("-->", i + 3);
+      i = end < 0 ? text.length : end + 3;
+      continue;
+    }
+    if (text[i] === "?" || text[i] === "!") {
+      const end = text.indexOf(">", i);
+      i = end < 0 ? text.length : end + 1;
+      continue;
+    }
+    skipSpace();
+    if (text[i] === "/") i++;
+    skipSpace();
+    const name = readName();
+    if (name === "") {
+      problems.push("a tag without a name");
+      continue;
+    }
+    const attributes: { name: string; value: string }[] = [];
+    while (i < text.length && text[i] !== ">") {
+      skipSpace();
+      if (text[i] === "/" || text[i] === ">") {
+        if (text[i] === "/") i++;
+        continue;
+      }
+      const attr = readName();
+      if (attr === "") {
+        problems.push(`<${name}> cannot be read`);
+        i++;
+        continue;
+      }
+      skipSpace();
+      if (text[i] !== "=") {
+        problems.push(`${attr} needs a value in quotes`);
+        continue;
+      }
+      i++;
+      skipSpace();
+      const quote = text[i];
+      if (quote !== '"' && quote !== "'") {
+        problems.push(`${attr} needs a value in quotes`);
+        continue;
+      }
+      const end = text.indexOf(quote, i + 1);
+      if (end < 0) {
+        problems.push(`${attr} is not closed`);
+        i = text.length;
+        break;
+      }
+      attributes.push({ name: attr, value: text.slice(i + 1, end) });
+      i = end + 1;
+    }
+    i++;
+    tags.push({ name, attributes });
+  }
+  return tags;
 }
