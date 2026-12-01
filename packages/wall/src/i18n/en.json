@@ -565,6 +565,14 @@
   "edit.toolWall": "Draw walls",
   "edit.toolSelect": "Select and move",
   "edit.toolRoom": "Draw rooms",
+  "edit.angles": "Angles",
+  "edit.nearlyRight": {
+    "one": "1 corner is nearly, but not quite, a right angle.",
+    "other": "{count} corners are nearly, but not quite, right angles."
+  },
+  "edit.squareAll": "Make them 90°",
+  "edit.saidSquared": "{count} corners set to 90°. {left} left.",
+  "edit.saidSquaredNone": "No corner changed.",
   "edit.palette": "Put in",
   "edit.paletteHint": "Drag onto a wall, or choose and then tap a wall",
   "edit.hintPlace": "Tap the wall for: {kind}. Or choose the wall in the list. Escape stops.",

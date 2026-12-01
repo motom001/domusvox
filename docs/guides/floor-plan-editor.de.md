@@ -54,6 +54,10 @@ Jeder Raum in der Raumliste hat **Entfernen**. Seine Möbel gehen mit; ein Raum 
 
 Jede Wand zeigt ihre Länge daneben; **Längen** schaltet die Zahlen aus. Vergrößern geht mit dem Mausrad, zwei Fingern oder **−**, **Alles zeigen** und **+**. Vergrößert schiebst du den Plan, indem du eine leere Stelle ziehst (oder mit der mittleren Maustaste).
 
+## Winkel
+
+Jede Ecke, an der zwei Wände zusammentreffen, zeigt ihren Winkel: ein kleines Quadrat für einen rechten Winkel, sonst einen Bogen mit Gradzahl. Eine Ecke, die fast, aber nicht genau 90° hat, ist rot markiert, und ein Kasten über dem Plan bietet **Auf 90° ausrichten** an: Die kürzere Wand jeder solchen Ecke dreht sich um sie und behält ihre Länge. **Winkel** schaltet die Markierungen aus.
+
 ## Eigenschaften direkt an der Wand
 
 Klick mit der rechten Maustaste auf eine Wand, Tür oder ein Fenster, oder halte den Finger darauf: Die Eigenschaften öffnen sich genau dort. Bei einer Wand Länge, Dicke und Höhe, bei Türen und Fenstern Art, Breite, Abstand vom Ende, Höhe und Brüstungshöhe. **Übernehmen** setzt alles auf einmal und lässt sich rückgängig machen. Aus dem Kasten heraus kannst du auch eine Tür oder ein Fenster einsetzen, die Wand teilen oder löschen. Mit der Tastatur drückst du auf einer Wand in der Liste die Menütaste (oder Umschalt+F10). Escape schließt den Kasten.

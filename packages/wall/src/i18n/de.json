@@ -565,6 +565,14 @@
   "edit.toolWall": "Wände zeichnen",
   "edit.toolSelect": "Auswählen und verschieben",
   "edit.toolRoom": "Räume aufziehen",
+  "edit.angles": "Winkel",
+  "edit.nearlyRight": {
+    "one": "1 Ecke ist fast, aber nicht genau rechtwinklig.",
+    "other": "{count} Ecken sind fast, aber nicht genau rechtwinklig."
+  },
+  "edit.squareAll": "Auf 90° ausrichten",
+  "edit.saidSquared": "{count} Ecken auf 90° gesetzt. Übrig: {left}.",
+  "edit.saidSquaredNone": "Keine Ecke geändert.",
   "edit.palette": "Einsetzen",
   "edit.paletteHint": "Auf eine Wand ziehen, oder wählen und dann auf eine Wand tippen",
   "edit.hintPlace": "Tippe auf die Wand für: {kind}. Oder wähl die Wand in der Liste. Escape bricht ab.",

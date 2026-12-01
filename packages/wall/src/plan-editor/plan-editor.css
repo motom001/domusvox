@@ -496,3 +496,30 @@
 .editor__swing--window path {
   stroke-dasharray: 4 3;
 }
+
+/* Angles at corners: a small square when right, else an arc with degrees. */
+.editor__angle,
+.editor__angle path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.editor__angle text {
+  fill: var(--muted);
+  stroke: none;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.editor__angle--off path {
+  stroke: var(--open-bg);
+  stroke-width: 2.5px;
+}
+
+.editor__angle--off text {
+  fill: var(--open-bg);
+  font-weight: 700;
+}

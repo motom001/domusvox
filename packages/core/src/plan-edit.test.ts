@@ -3,6 +3,8 @@ import { HOUSE_SCHEMA, type House, type Opening, type Room, type Wall } from "./
 import {
   addOpeningToWall,
   addRoom,
+  cornerAngles,
+  squareCorner,
   openingSwing,
   divideRoom,
   closeGaps,
@@ -631,5 +633,22 @@ describe("swing of doors and windows", () => {
     const opening = passage.apartment.openings?.[0];
     expect(opening?.swing).toBeUndefined();
     expect(opening && openingSwing(opening)).toBeUndefined();
+  });
+});
+
+describe("angles at corners", () => {
+  it("finds the four right angles of a box", () => {
+    const angles = cornerAngles(box(), "eg");
+    expect(angles).toHaveLength(4);
+    expect(angles.every((a) => a.degrees === 90)).toBe(true);
+  });
+
+  it("finds a corner that is off and squares it", () => {
+    const skew = moveCorner(box(), "eg", { x: 5, y: 4 }, { x: 5.2, y: 4 });
+    const off = cornerAngles(skew, "eg").filter((a) => Math.abs(a.degrees - 90) > 0.5);
+    expect(off.length).toBeGreaterThan(0);
+    const fixed = squareCorner(skew, "eg", { x: 5, y: 0 });
+    const at = cornerAngles(fixed, "eg").find((a) => a.point.x === 5 && a.point.y === 0);
+    expect(at?.degrees).toBe(90);
   });
 });

@@ -1,5 +1,8 @@
 import {
   addOpeningToWall,
+  cornerAngles,
+  RIGHT_ANGLE_TOLERANCE,
+  squareCorner,
   pointInPolygon,
   setOpeningProperties,
   addRoom,
@@ -168,6 +171,8 @@ export function PlanEditor({
   const [view, setView] = useState<{ zoom: number; centre?: Point }>({ zoom: 1 });
   /** Lengths written at the walls. */
   const [showLengths, setShowLengths] = useState(true);
+  /** Angles drawn at the corners, right ones marked (#139). */
+  const [showAngles, setShowAngles] = useState(true);
   /** Moving the view with a finger or the mouse on an empty spot, or two fingers pinching. */
   const pan = useRef<{ x: number; y: number; centre: Point } | undefined>(undefined);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
@@ -796,6 +801,26 @@ export function PlanEditor({
   const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
   const corners = wallCorners(shown, floor.id);
   const gaps = wallGaps(shown, floor.id);
+  const angles = cornerAngles(shown, floor.id);
+  /** Corners that look meant as right angles but are not quite. */
+  const nearlyRight = angles.filter(
+    (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
+  );
+  const squareAll = () => {
+    let next = house;
+    for (let round = 0; round < 4; round++) {
+      const off = cornerAngles(next, floor.id).filter(
+        (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
+      );
+      if (off.length === 0) break;
+      for (const a of off) next = squareCorner(next, floor.id, a.point);
+    }
+    const left = cornerAngles(next, floor.id).filter(
+      (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
+    ).length;
+    if (next === house) setSaid(t("edit.saidSquaredNone"));
+    else commit(next, t("edit.saidSquared", { count: nearlyRight.length - left, left }));
+  };
   const wallNameById = (id: string) => {
     const wall = walls.find((w) => w.id === id);
     return wall ? wallName(wall) : id;
@@ -972,6 +997,16 @@ export function PlanEditor({
             <button
               type="button"
               class="toggle"
+              aria-pressed={showAngles}
+              onClick={() => {
+                setShowAngles(!showAngles);
+              }}
+            >
+              {t("edit.angles")}
+            </button>
+            <button
+              type="button"
+              class="toggle"
               aria-pressed={showLengths}
               onClick={() => {
                 setShowLengths(!showLengths);
@@ -1032,6 +1067,15 @@ export function PlanEditor({
                 ),
               })}
             </p>
+          )}
+
+          {nearlyRight.length > 0 && (
+            <div class="editor__gaps">
+              <p>{t("edit.nearlyRight", { count: nearlyRight.length })}</p>
+              <button type="button" onClick={squareAll}>
+                {t("edit.squareAll")}
+              </button>
+            </div>
           )}
 
           {gaps.length > 0 && (
@@ -1186,6 +1230,23 @@ export function PlanEditor({
                     )}
                   </g>
                 ))}
+                {showAngles &&
+                  angles.map((a) => (
+                    <Angle
+                      key={`angle-${a.point.x},${a.point.y}`}
+                      angle={a}
+                      size={
+                        label(45) +
+                        Math.max(
+                          ...a.wallIds.map(
+                            (id) => (walls.find((w) => w.id === id)?.thickness ?? 0) / 2,
+                          ),
+                        )
+                      }
+                      font={label(55)}
+                      number={number}
+                    />
+                  ))}
                 {showLengths &&
                   walls.map((wall) => {
                     const length = wallLength(wall);
@@ -1580,6 +1641,51 @@ function Swing({ opening }: { opening: Parameters<typeof openingSwing>[0] }) {
     <g class={`editor__swing editor__swing--${opening.kind}`}>
       <line x1={hinge.x} y1={hinge.y} x2={open.x} y2={open.y} />
       <path d={`M ${open.x} ${open.y} A ${r} ${r} 0 0 ${sweep} ${closed.x} ${closed.y}`} />
+    </g>
+  );
+}
+
+/**
+ * The angle at a corner: a small square for a right angle, else an arc with
+ * its degrees, marked when it is nearly but not quite right.
+ */
+function Angle({
+  angle,
+  size,
+  font,
+  number,
+}: {
+  angle: ReturnType<typeof cornerAngles>[number];
+  size: number;
+  font: number;
+  number: (n: number) => string;
+}) {
+  const { point: c, along, degrees } = angle;
+  const [a, b] = along;
+  const off = Math.abs(degrees - 90);
+  if (off <= RIGHT_ANGLE_TOLERANCE) {
+    const p = (k: number, m: number) =>
+      `${c.x + (a.x * k + b.x * m) * size},${c.y + (a.y * k + b.y * m) * size}`;
+    return (
+      <polyline
+        class="editor__angle editor__angle--right"
+        points={`${p(1, 0)} ${p(1, 1)} ${p(0, 1)}`}
+      />
+    );
+  }
+  const r = size * 1.3;
+  const sweep = a.x * b.y - a.y * b.x > 0 ? 1 : 0;
+  const mid = { x: a.x + b.x, y: a.y + b.y };
+  const m = Math.hypot(mid.x, mid.y) || 1;
+  const nearly = off <= 15;
+  return (
+    <g class={`editor__angle${nearly ? " editor__angle--off" : ""}`}>
+      <path
+        d={`M ${c.x + a.x * r} ${c.y + a.y * r} A ${r} ${r} 0 0 ${sweep} ${c.x + b.x * r} ${c.y + b.y * r}`}
+      />
+      <text x={c.x + (mid.x / m) * r * 2} y={c.y + (mid.y / m) * r * 2} font-size={font}>
+        {`${number(degrees)}°`}
+      </text>
     </g>
   );
 }

@@ -54,6 +54,10 @@ Each room in the room list has **Remove**. Its furniture goes with it; a room th
 
 Each wall shows its length beside it; **Lengths** switches the numbers off. Zoom with the mouse wheel, two fingers, or **−**, **Show all** and **+**. When zoomed in, drag an empty spot (or use the middle mouse button) to move the plan.
 
+## Angles
+
+Every corner where two walls meet shows its angle: a small square for a right angle, else an arc with the degrees. A corner that is nearly but not quite 90° is marked in red, and a box above the plan offers **Make them 90°**: the shorter wall of each such corner turns about it and keeps its length. **Angles** switches the marks off.
+
 ## Properties right at the wall
 
 Right-click a wall, door or window, or hold a finger on it, and its properties open right there: length, thickness and height of a wall, or kind, width, distance from the end, height and sill height of an opening. **Apply** takes all changes at once and can be undone. From the box you can also put in a door or window, split the wall or delete it. With the keyboard, press the menu key (or Shift+F10) on a wall in the list. Escape closes the box.

@@ -356,6 +356,79 @@ export function wallCorners(house: House, floorId: string): { point: Point; wall
   return corners;
 }
 
+/** Angles up to this far from a right angle count as right, in degrees. */
+export const RIGHT_ANGLE_TOLERANCE = 0.5;
+
+/** The angle where two walls meet at a corner. */
+export interface CornerAngle {
+  readonly point: Point;
+  /** The two walls, by id, in the order their directions are measured. */
+  readonly wallIds: readonly [string, string];
+  /** Unit directions from the corner along each wall. */
+  readonly along: readonly [Point, Point];
+  /** The angle between them, 0 to 180 degrees. */
+  readonly degrees: number;
+}
+
+/**
+ * The angles at the corners of a floor where exactly two walls meet and do
+ * not run on in a straight line. For checking right angles (#139).
+ */
+export function cornerAngles(house: House, floorId: string): CornerAngle[] {
+  const walls = new Map(floorWalls(house, floorId).map((w) => [w.id, w]));
+  const result: CornerAngle[] = [];
+  for (const corner of wallCorners(house, floorId)) {
+    if (corner.wallIds.length !== 2) continue;
+    const [a, b] = corner.wallIds.map((id) => walls.get(id));
+    if (!a || !b) continue;
+    const away = (w: Wall): Point => {
+      const far = samePoint(w.start, corner.point) ? w.end : w.start;
+      const length = Math.hypot(far.x - corner.point.x, far.y - corner.point.y) || 1;
+      return { x: (far.x - corner.point.x) / length, y: (far.y - corner.point.y) / length };
+    };
+    const da = away(a);
+    const db = away(b);
+    const cos = Math.max(-1, Math.min(1, da.x * db.x + da.y * db.y));
+    const degrees = (Math.acos(cos) * 180) / Math.PI;
+    if (degrees > 179) continue;
+    result.push({
+      point: corner.point,
+      wallIds: [a.id, b.id],
+      along: [da, db],
+      degrees: Math.round(degrees * 10) / 10,
+    });
+  }
+  return result;
+}
+
+/**
+ * Makes the angle at a corner a right angle: the shorter of the two walls
+ * turns about the corner, keeping its length; walls at its far end follow.
+ * Unchanged if the corner has not exactly two walls.
+ */
+export function squareCorner(house: House, floorId: string, corner: Point): House {
+  const angle = cornerAngles(house, floorId).find((c) => samePoint(c.point, corner));
+  if (!angle) return house;
+  const walls = angle.wallIds.map((id) => house.apartment.walls?.find((w) => w.id === id));
+  const [a, b] = walls;
+  if (!a || !b) return house;
+  const [turning, dir] = wallLength(a) <= wallLength(b) ? [a, angle.along[1]] : [b, angle.along[0]];
+  const far = samePoint(turning.start, corner) ? turning.end : turning.start;
+  const length = wallLength(turning);
+  // The two right angles to the staying wall; take the one nearer to now.
+  const options = [
+    { x: corner.x - dir.y * length, y: corner.y + dir.x * length },
+    { x: corner.x + dir.y * length, y: corner.y - dir.x * length },
+  ];
+  const [first, second] = options;
+  if (!first || !second) return house;
+  const to =
+    Math.hypot(first.x - far.x, first.y - far.y) <= Math.hypot(second.x - far.x, second.y - far.y)
+      ? first
+      : second;
+  return moveCorner(house, floorId, far, to);
+}
+
 /** Steps to go back and forward, e.g. for the floor plan editor. */
 export interface History<T> {
   readonly past: readonly T[];

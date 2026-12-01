@@ -368,4 +368,44 @@ test.describe("Floor plan editor (#139)", () => {
 
     await expectNoA11yViolations(page);
   });
+
+  test("marks right angles and squares corners that are nearly right", async ({ page }) => {
+    await page.addInitScript(() => {
+      const wall = (id: string, x1: number, y1: number, x2: number, y2: number) => ({
+        id,
+        floorId: "ground",
+        roomIds: [],
+        start: { x: x1, y: y1 },
+        end: { x: x2, y: y2 },
+        thickness: 0.2,
+      });
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: {
+          rooms: [],
+          walls: [
+            wall("n", 0, 0, 5, 0),
+            wall("e", 5, 0, 5.2, 4),
+            wall("s", 5.2, 4, 0, 4),
+            wall("w", 0, 4, 0, 0),
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    await expect(page.locator(".editor__angle--right")).toHaveCount(2);
+    await expect(page.locator(".editor__angle--off")).toHaveCount(2);
+    await expect(
+      page.getByText("2 corners are nearly, but not quite, right angles."),
+    ).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Make them 90°" }).click();
+    await expect(page.getByRole("status")).toContainText("corners set to 90°. 0 left.");
+    await expect(page.locator(".editor__angle--right")).toHaveCount(4);
+    await page.getByRole("button", { name: "Angles" }).click();
+    await expect(page.locator(".editor__angle--right")).toHaveCount(0);
+  });
 });
