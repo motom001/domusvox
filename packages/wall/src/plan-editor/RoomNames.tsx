@@ -1,5 +1,5 @@
-import { localize, type House, type Room } from "@domusvox/core";
-import type { Language, Translate } from "../i18n/index.ts";
+import { localize, ROOM_USES, type House, type Room, type RoomUse } from "@domusvox/core";
+import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 
 /** Gives a room a new name, in every language at once (the person's own word). */
 export function renameRoom(house: House, roomId: string, name: string): House {
@@ -13,19 +13,23 @@ export function renameRoom(house: House, roomId: string, name: string): House {
 }
 
 /**
- * The rooms on the floor with their names to change (#142) and a button to
- * remove each (#155); a name is kept when the field is left.
+ * The rooms on the floor with their names and uses to change (#142, #163) and
+ * a button to remove each (#155); a name is kept when the field is left.
  */
 export function RoomNames({
   rooms,
   language,
   t,
+  useKey,
+  onUse,
   onRename,
   onRemove,
 }: {
   rooms: readonly Room[];
   language: Language;
   t: Translate;
+  useKey: Record<RoomUse, MessageKey>;
+  onUse: (roomId: string, use: RoomUse) => void;
   onRename: (roomId: string, name: string) => void;
   onRemove: (roomId: string) => void;
 }) {
@@ -46,6 +50,23 @@ export function RoomNames({
                     if (value && value !== name) onRename(room.id, value);
                   }}
                 />
+              </label>
+              <label>
+                <span class="visually-hidden">{t("edit.roomUseOf", { name })}</span>
+                <select
+                  value={room.use ?? ""}
+                  onChange={(event) => {
+                    const use = event.currentTarget.value;
+                    if (use) onUse(room.id, use as RoomUse);
+                  }}
+                >
+                  {!room.use && <option value="">{t("edit.useUnknown")}</option>}
+                  {ROOM_USES.map((use) => (
+                    <option key={use} value={use}>
+                      {t(useKey[use])}
+                    </option>
+                  ))}
+                </select>
               </label>
               <button
                 type="button"

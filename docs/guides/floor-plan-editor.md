@@ -12,6 +12,10 @@ Room scans are rarely perfect: a wall a little off, a corner that does not meet,
 
 The quickest way to the inside of your house: **Draw rooms** is on from the start. Choose what the room is (kitchen, bathroom, hallway …), then drag from one corner of the room to the opposite one, or tap both corners. The walls appear by themselves, and rooms next to each other share their wall. A room drawn inside walls that are already there splits the rest off as a room of its own. Drawn over a room that has no walls yet, that room gets them and keeps its name. **Add a room by numbers** does the same without pointing: a corner, the width to the east and the depth to the south.
 
+## Divide rooms
+
+**Divide rooms** splits a room with a wall: choose what the new part is, then draw a line across the room. It need not touch the walls; it is carried on to them. In the room list you can give every room its use; a room whose name only said what it was ("Room 3", "Kitchen") takes the new word as its name.
+
 ## Draw walls
 
 Choose **Draw walls**. Drag from one corner to the other, or tap the start and then the end. The wall snaps to corners first, then to the corners of the house, then onto walls and the outline, and lines up straight with its start. A circle shows where it snaps, and the text above the plan says to what. **Snap to corners and walls** switches this off.

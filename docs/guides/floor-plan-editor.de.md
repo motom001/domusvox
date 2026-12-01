@@ -12,6 +12,10 @@ Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht tri
 
 Der schnellste Weg zum Innenleben deines Hauses: **Räume aufziehen** ist von Anfang an an. Wähl, was der Raum ist (Küche, Bad, Flur …), und zieh dann von einer Ecke des Raums zur gegenüberliegenden, oder tippe auf beide Ecken. Die Wände entstehen von selbst, und nebeneinander liegende Räume teilen sich ihre Wand. Ziehst du einen Raum in schon vorhandene Wände hinein, wird der Rest ein eigener Raum. Ziehst du ihn über einen Raum, der noch keine Wände hat, bekommt dieser die Wände und behält seinen Namen. **Raum mit Zahlen anlegen** geht ohne Zeigen: eine Ecke, die Breite nach Osten und die Tiefe nach Süden.
 
+## Räume teilen
+
+**Räume teilen** trennt einen Raum mit einer Wand: Wähl, was der neue Teil ist, und zieh eine Linie quer durch den Raum. Sie muss die Wände nicht treffen; sie wird bis zu ihnen verlängert. In der Raumliste gibst du jedem Raum seine Nutzung; ein Raum, dessen Name nur sagte, was er ist („Raum 3“, „Küche“), bekommt das neue Wort als Namen.
+
 ## Wände zeichnen
 
 Wähle **Wände zeichnen**. Zieh von einer Ecke zur anderen, oder tippe auf den Anfang und dann auf das Ende. Die Wand rastet zuerst an Ecken ein, dann an Hausecken, dann auf Wänden und dem Umriss, und richtet sich gerade zu ihrem Anfang aus. Ein Kreis zeigt, wo sie einrastet, und der Text über dem Plan sagt, woran. **An Ecken und Wänden einrasten** schaltet das ab.

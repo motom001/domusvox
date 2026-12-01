@@ -1,5 +1,6 @@
 import {
   addRoom,
+  divideRoom,
   addWall,
   MIN_ROOM_SIDE,
   ROOM_USES,
@@ -65,7 +66,7 @@ const MIN_ZOOM = 0.4;
 /** How far one arrow press moves a wall, in metres; with Shift a tenth of it. */
 const STEP = 0.1;
 
-type Tool = "room" | "wall" | "select";
+type Tool = "room" | "divide" | "wall" | "select";
 
 /** A wall being drawn: its first corner, where it ends right now, and whether a finger is down. */
 interface Draft {
@@ -349,6 +350,47 @@ export function PlanEditor({
     );
   };
 
+  /** Divides a room with a wall drawn across it; the new part gets the chosen use. */
+  const finishDivide = (a: Point, b: Point) => {
+    setDraft(undefined);
+    const newName = (n: number) =>
+      Object.fromEntries(LANGUAGES.map((l) => [l, createTranslator(l)("edit.newRoom", { n })]));
+    const name = roomName(roomUse);
+    const result = divideRoom(house, floor.id, a, b, { name, use: roomUse }, newName);
+    if (result.added.length === 0) {
+      if (result.house !== house) commit(result.house, t("edit.saidDividedNothing"));
+      else setSaid(t("edit.saidDividedNothing"));
+      return;
+    }
+    setNotClosed([]);
+    commit(result.house, t("edit.saidDivided", { name: localize(name, language) }));
+  };
+
+  /** Gives a room a use; a name that was only a placeholder follows it. */
+  const setRoomUseOf = (roomId: string, use: RoomUse) => {
+    const room = house.apartment.rooms.find((r) => r.id === roomId);
+    if (!room) return;
+    const current = localize(room.name, language);
+    // "Room 3", or the word of the old use ("Kitchen", "Kitchen 2"), is only a placeholder.
+    const numbered = (word: string) =>
+      current === word ||
+      (current.startsWith(`${word} `) && /^\d+$/.test(current.slice(word.length + 1)));
+    const placeholder =
+      numbered(t("edit.newRoom", { n: 0 }).replace(/ ?0$/, "")) ||
+      (room.use !== undefined && numbered(t(USE_KEY[room.use])));
+    const name = placeholder ? roomName(use) : room.name;
+    commit(
+      {
+        ...house,
+        apartment: {
+          ...house.apartment,
+          rooms: house.apartment.rooms.map((r) => (r.id === roomId ? { ...r, use, name } : r)),
+        },
+      },
+      t("edit.saidRoomUse", { name: localize(name, language), use: t(USE_KEY[use]) }),
+    );
+  };
+
   function moveSelected(by: Point, words: string) {
     if (!selectedWall) return;
     const next = moveWall(house, selectedWall.id, by);
@@ -532,8 +574,8 @@ export function PlanEditor({
     svg.current?.setPointerCapture(event.pointerId);
     const p = toPlan(event);
     const target = event.target as Element;
-    if (tool === "wall" || tool === "room") {
-      const from = tool === "wall" && draft ? { from: draft.start } : {};
+    if (tool === "wall" || tool === "room" || tool === "divide") {
+      const from = tool !== "room" && draft ? { from: draft.start } : {};
       if (draft) setDraft({ ...draft, current: snap(p, from), pressed: true });
       else {
         const start = snap(p);
@@ -602,7 +644,7 @@ export function PlanEditor({
     }
     const p = toPlan(event);
     if (draft) {
-      setDraft({ ...draft, current: snap(p, tool === "wall" ? { from: draft.start } : {}) });
+      setDraft({ ...draft, current: snap(p, tool === "room" ? {} : { from: draft.start }) });
     } else if (drag?.kind === "wall") {
       setPreview(
         moveWall(drag.origin, drag.wallId, { x: p.x - drag.from.x, y: p.y - drag.from.y }),
@@ -637,6 +679,12 @@ export function PlanEditor({
       } else setDraft({ ...draft, pressed: false });
       return;
     }
+    if (draft && tool === "divide") {
+      if (distance(draft.start, draft.current.point) >= MIN_WALL) {
+        finishDivide(draft.start, draft.current.point);
+      } else setDraft({ ...draft, pressed: false });
+      return;
+    }
     if (draft) {
       if (distance(draft.start, draft.current.point) >= MIN_WALL) finishDraft(draft);
       // A short tap: the first corner is set, the next tap ends the wall.
@@ -649,12 +697,20 @@ export function PlanEditor({
   };
 
   const hint = draft
-    ? t(tool === "room" ? "edit.hintDrawingRoom" : "edit.hintDrawing")
+    ? t(
+        tool === "room"
+          ? "edit.hintDrawingRoom"
+          : tool === "divide"
+            ? "edit.hintDrawingDivide"
+            : "edit.hintDrawing",
+      )
     : tool === "room"
       ? t("edit.hintRoom")
-      : tool === "wall"
-        ? t("edit.hintWall")
-        : t("edit.hintSelect");
+      : tool === "divide"
+        ? t("edit.hintDivide")
+        : tool === "wall"
+          ? t("edit.hintWall")
+          : t("edit.hintSelect");
   const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
   const corners = wallCorners(shown, floor.id);
   const gaps = wallGaps(shown, floor.id);
@@ -711,6 +767,16 @@ export function PlanEditor({
               </button>
               <button
                 type="button"
+                aria-pressed={tool === "divide"}
+                onClick={() => {
+                  setTool("divide");
+                  setDraft(undefined);
+                }}
+              >
+                {t("edit.toolDivide")}
+              </button>
+              <button
+                type="button"
                 aria-pressed={tool === "wall"}
                 onClick={() => {
                   setTool("wall");
@@ -730,9 +796,9 @@ export function PlanEditor({
                 {t("edit.toolSelect")}
               </button>
             </div>
-            {tool === "room" && (
+            {(tool === "room" || tool === "divide") && (
               <label class="editor__use">
-                {t("edit.roomUse")}
+                {t(tool === "room" ? "edit.roomUse" : "edit.newPartUse")}
                 <select
                   value={roomUse}
                   onChange={(event) => {
@@ -1066,7 +1132,7 @@ export function PlanEditor({
                     )}
                   </>
                 )}
-                {draft && tool === "wall" && (
+                {draft && tool !== "room" && (
                   <>
                     <line
                       class="editor__draft"
@@ -1234,6 +1300,8 @@ export function PlanEditor({
               {rooms.length > 0 && (
                 <RoomNames
                   rooms={rooms}
+                  useKey={USE_KEY}
+                  onUse={setRoomUseOf}
                   language={language}
                   t={t}
                   onRemove={(roomId) => {

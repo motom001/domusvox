@@ -9,6 +9,7 @@ import {
   type Room,
   type RoomUse,
   type Wall,
+  wallsOnFloor,
 } from "./model.ts";
 import { pointInPolygon } from "./site.ts";
 
@@ -855,6 +856,55 @@ export function addRoom(
     },
     roomId: ours.id,
     added: found.added.filter((id) => id !== ours.id),
+  };
+}
+
+/**
+ * Divides a room with a wall (#163): the line from `a` to `b` is carried on
+ * to the nearest walls on both sides of its middle, so it need not be drawn
+ * exactly; then the rooms are found again. The new area that comes off gets
+ * `room`'s name and use. Returns the new room ids in `added`.
+ */
+export function divideRoom(
+  house: House,
+  floorId: string,
+  a: Point,
+  b: Point,
+  room: { readonly name: LocalizedName; readonly use?: RoomUse | undefined },
+  newName: (n: number) => LocalizedName,
+): { house: House; added: string[] } {
+  const d = { x: b.x - a.x, y: b.y - a.y };
+  const length = Math.hypot(d.x, d.y);
+  if (length < MIN_WALL) return { house, added: [] };
+  // Where the line meets each wall, as a share of a→b (0 at a, 1 at b).
+  const hits: number[] = [];
+  for (const wall of wallsOnFloor(house, floorId)) {
+    const s = { x: wall.end.x - wall.start.x, y: wall.end.y - wall.start.y };
+    const denominator = d.x * s.y - d.y * s.x;
+    if (Math.abs(denominator) < 1e-9) continue;
+    const q = { x: wall.start.x - a.x, y: wall.start.y - a.y };
+    const t = (q.x * s.y - q.y * s.x) / denominator;
+    const u = (q.x * d.y - q.y * d.x) / denominator;
+    if (u >= -1e-6 && u <= 1 + 1e-6) hits.push(t);
+  }
+  const before = Math.max(...hits.filter((t) => t < 0.5), -Infinity);
+  const after = Math.min(...hits.filter((t) => t > 0.5), Infinity);
+  const at = (t: number, fallback: Point) =>
+    Number.isFinite(t) ? roundPoint({ x: a.x + t * d.x, y: a.y + t * d.y }) : fallback;
+  const start = at(before, a);
+  const end = at(after, b);
+  const { house: walled, wallId } = addWall(house, { floorId, start, end });
+  if (!wallId) return { house, added: [] };
+  const found = roomsFromWalls(walled, floorId, newName);
+  if (found.added.length === 0) return { house: found.house, added: [] };
+  const rooms = found.house.apartment.rooms.map((r) =>
+    found.added.includes(r.id)
+      ? { ...r, name: room.name, ...(room.use ? { use: room.use } : {}) }
+      : r,
+  );
+  return {
+    house: { ...found.house, apartment: { ...found.house.apartment, rooms } },
+    added: found.added,
   };
 }
 

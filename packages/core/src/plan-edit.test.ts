@@ -3,6 +3,7 @@ import { HOUSE_SCHEMA, type House, type Opening, type Room, type Wall } from "./
 import {
   addOpeningToWall,
   addRoom,
+  divideRoom,
   closeGaps,
   closedAreas,
   removeRoom,
@@ -573,5 +574,38 @@ describe("rooms drawn as rectangles", () => {
     expect(
       addRoom(start, "eg", { x: 0, y: 0, width: 0.2, depth: 3 }, { name: name(1) }, name).roomId,
     ).toBeUndefined();
+  });
+});
+
+describe("dividing rooms", () => {
+  const name = (n: number) => ({ en: `Room ${n}`, de: `Raum ${n}` });
+
+  it("carries a rough line on to the walls and makes two rooms", () => {
+    const one = roomsFromWalls(box(), "eg", name).house;
+    expect(one.apartment.rooms).toHaveLength(1);
+    // Drawn short of both walls and a little slanted.
+    const { house, added } = divideRoom(
+      one,
+      "eg",
+      { x: 3, y: 0.4 },
+      { x: 3, y: 3.5 },
+      { name: { en: "Hall", de: "Flur" }, use: "hallway" },
+      name,
+    );
+    expect(added).toHaveLength(1);
+    expect(house.apartment.rooms).toHaveLength(2);
+    const wall = house.apartment.walls?.find((w) => w.start.x === 3 && w.end.x === 3);
+    expect(wall).toMatchObject({ start: { y: 0 }, end: { y: 4 } });
+    expect(house.apartment.rooms.find((r) => r.id === added[0])).toMatchObject({
+      name: { de: "Flur" },
+      use: "hallway",
+    });
+  });
+
+  it("does nothing for a line too short", () => {
+    const one = roomsFromWalls(box(), "eg", name).house;
+    expect(
+      divideRoom(one, "eg", { x: 1, y: 1 }, { x: 1, y: 1.05 }, { name: name(2) }, name).added,
+    ).toEqual([]);
   });
 });

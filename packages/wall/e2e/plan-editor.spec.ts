@@ -304,6 +304,27 @@ test.describe("Floor plan editor (#139)", () => {
     await form.getByRole("button", { name: "Add room" }).click();
     await expect(status).toContainText("Bathroom added, 2.5 × 3 m.");
     await expect(page.getByRole("heading", { level: 2, name: /walls?$/ })).toHaveText("7 walls");
+
+    // Divide the kitchen with a rough line; the new part is a hallway (#163).
+    await page.getByRole("button", { name: "Divide rooms" }).click();
+    await page
+      .locator(".editor__tools")
+      .getByRole("combobox", { name: "New part" })
+      .selectOption({ label: "Hallway" });
+    const c = await toScreen(2, 0.4);
+    const d = await toScreen(2, 2.6);
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(d.x, d.y, { steps: 5 });
+    await page.mouse.up();
+    await expect(status).toHaveText("Room divided. The new part is Hallway.");
+    await expect(page.locator("#editor-rooms")).toHaveText("3 rooms");
+
+    // A use given later renames a room whose name only said what it was.
+    await page
+      .getByRole("combobox", { name: "What Hallway is" })
+      .selectOption({ label: "Storeroom" });
+    await expect(status).toHaveText("Storeroom is now: Storeroom.");
     await expectNoA11yViolations(page);
   });
 });

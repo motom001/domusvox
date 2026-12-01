@@ -473,3 +473,11 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+.editor__plan--divide {
+  cursor: crosshair;
+}
+
+.editor__plan--divide .editor__hit {
+  pointer-events: none;
+}
