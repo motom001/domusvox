@@ -35,6 +35,7 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
         break;
       case "window":
       case "door":
+      case "gate":
         states.set(device.id, { kind: "contact", open: open.has(device.id) });
         break;
       case "shutter":

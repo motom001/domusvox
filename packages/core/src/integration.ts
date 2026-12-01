@@ -7,7 +7,15 @@
 
 export type DeviceState =
   | { readonly kind: "light"; readonly on: boolean }
-  | { readonly kind: "contact"; readonly open: boolean }
+  | {
+      readonly kind: "contact";
+      /** Anything but fully closed; a tilted window is open too. */
+      readonly open: boolean;
+      /** Windows: open only at the top (tilt and turn), e.g. from a window handle sensor. */
+      readonly tilted?: boolean;
+      /** Gates and garage doors: how far open, 0 (closed) to 100 (fully open), if the sensor knows. */
+      readonly position?: number;
+    }
   | {
       readonly kind: "cover";
       /** 0 is fully closed (shutter down), 100 is fully open (shutter up). */
@@ -41,4 +49,13 @@ export interface Integration {
   subscribe(listener: StatesListener): () => void;
   /** Asks the smart home system to do something. Resolves when the system accepted it. */
   execute(command: Command): Promise<void>;
+}
+
+/** How open a window, door or gate is, in the three steps people use. */
+export type Openness = "closed" | "tilted" | "open";
+
+/** Closed, tilted or open; sensors that only know open or closed give "open" or "closed". */
+export function openness(state: Extract<DeviceState, { kind: "contact" }>): Openness {
+  if (!state.open) return "closed";
+  return state.tilted ? "tilted" : "open";
 }

@@ -241,6 +241,15 @@ export function parseHouse(input: unknown): House {
     });
   }
 
+  // What a window, door or gate sensor can be attached to.
+  const partIds = new Set<unknown>([
+    ...(Array.isArray(apartment.openings) ? apartment.openings : []).map((o: unknown) =>
+      isObject(o) ? o.id : undefined,
+    ),
+    ...(Array.isArray(apartment.furniture) ? apartment.furniture : []).map((f: unknown) =>
+      isObject(f) ? f.id : undefined,
+    ),
+  ]);
   list(household, "devices", "household.devices").forEach((device, i) => {
     const path = `household.devices[${i}]`;
     checkId(device, path);
@@ -257,6 +266,13 @@ export function parseHouse(input: unknown): House {
       (!isObject(position) || !isFiniteNumber(position.x) || !isFiniteNumber(position.y))
     ) {
       problem(`${path}.position needs x and y in metres`);
+    }
+    if (device.attachedTo !== undefined) {
+      if (device.kind !== "window" && device.kind !== "door" && device.kind !== "gate") {
+        problem(`${path}.attachedTo is only for windows, doors and gates`);
+      } else if (typeof device.attachedTo !== "string" || !partIds.has(device.attachedTo)) {
+        problem(`${path}.attachedTo must name an existing opening or piece of furniture`);
+      }
     }
   });
 

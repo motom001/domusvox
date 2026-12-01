@@ -16,6 +16,7 @@ import {
 import { coveringOf, furnitureGroup } from "../house-3d/scene.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
+import { planLeaves } from "./leaves.ts";
 
 const percent = (value: number, total: number) => `${(value / total) * 100}%`;
 const points = (list: readonly { x: number; y: number }[]) =>
@@ -192,6 +193,22 @@ export function FloorPlan(props: {
             </div>
           );
         })}
+        {/* Windows, doors and gates a sensor reports open swing into the room, tilted ones
+            stand off their frame (#211). Over the rooms, under the device labels; only a
+            picture, the state is written on the device. */}
+        <svg
+          class="plan__shapes plan__leaves"
+          viewBox={`${extent.x} ${extent.y} ${extent.width} ${extent.depth}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {planLeaves(house, floor.id, states).map((leaf) => (
+            <g key={leaf.key} class={`plan__leaf plan__leaf--${leaf.state}`}>
+              {leaf.arc && <path d={leaf.arc} class="plan__leaf-arc" />}
+              <path d={leaf.leaf} class="plan__leaf-line" />
+            </g>
+          ))}
+        </svg>
       </div>
     </section>
   );

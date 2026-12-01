@@ -113,7 +113,11 @@ describe("demo day", () => {
     try {
       const stop = playDemoDay(integration, { intervalMs: 1000 });
       vi.advanceTimersByTime(1000);
-      expect(integration.states().get("bathroom-window")).toEqual({ kind: "contact", open: true });
+      expect(integration.states().get("bathroom-window")).toEqual({
+        kind: "contact",
+        open: true,
+        tilted: true,
+      });
       stop();
       vi.advanceTimersByTime(5000);
       expect(listener).toHaveBeenCalledTimes(1);

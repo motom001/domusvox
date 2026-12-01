@@ -22,6 +22,11 @@
     "one": "{count} Tür offen: {places}",
     "other": "{count} Türen offen: {places}"
   },
+  "status.gatesOpen": {
+    "one": "{count} Tor offen: {places}",
+    "other": "{count} Tore offen: {places}"
+  },
+  "status.tilted": "{place} (gekippt)",
   "status.lightsOn": {
     "one": "{count} Licht an: {places}",
     "other": "{count} Lichter an: {places}"
@@ -49,6 +54,8 @@
   "device.off": "Aus",
   "device.open": "Offen",
   "device.closed": "Zu",
+  "device.tilted": "Gekippt",
+  "device.openPartly": "{percent} % offen",
   "device.unavailable": "Antwortet nicht",
   "device.shutterUp": "Oben",
   "device.shutterDown": "Unten",

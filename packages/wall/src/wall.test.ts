@@ -8,6 +8,7 @@ import {
   LANGUAGES,
   type MessageKey,
 } from "./i18n/index.ts";
+import { planLeaves } from "./components/leaves.ts";
 import { statusText } from "./status-text.ts";
 
 describe("i18n", () => {
@@ -85,5 +86,29 @@ describe("setup texts", () => {
         expect(t(key)).not.toBe(key);
       }
     }
+  });
+});
+
+describe("open and tilted on the plan (#211)", () => {
+  it("says when a window is only tilted", () => {
+    const house = createDemoHouse();
+    const integration = new DemoIntegration(house);
+    integration.set("bathroom-window", { kind: "contact", open: true, tilted: true });
+    const summary = summarize(house, integration.states());
+    expect(statusText(summary, house, createTranslator("de"), "de").lines[0]).toBe(
+      "2 Fenster offen: Küche und Badezimmer (gekippt)",
+    );
+  });
+
+  it("swings open leaves out and stands tilted ones off, closed ones stay", () => {
+    const house = createDemoHouse();
+    const integration = new DemoIntegration(house);
+    integration.set("bathroom-window", { kind: "contact", open: true, tilted: true });
+    const ground = planLeaves(house, "ground-floor", integration.states());
+    expect(ground.map((l) => [l.key, l.state])).toEqual([["kitchen-window-0", "open"]]);
+    expect(ground[0]?.arc).toMatch(/^M .* A /);
+    const upper = planLeaves(house, "upper-floor", integration.states());
+    expect(upper.map((l) => [l.key, l.state])).toEqual([["bathroom-window-0", "tilted"]]);
+    expect(upper[0]?.arc).toBeUndefined();
   });
 });

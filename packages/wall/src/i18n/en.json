@@ -22,6 +22,11 @@
     "one": "{count} door open: {places}",
     "other": "{count} doors open: {places}"
   },
+  "status.gatesOpen": {
+    "one": "{count} gate open: {places}",
+    "other": "{count} gates open: {places}"
+  },
+  "status.tilted": "{place} (tilted)",
   "status.lightsOn": {
     "one": "{count} light on: {places}",
     "other": "{count} lights on: {places}"
@@ -49,6 +54,8 @@
   "device.off": "Off",
   "device.open": "Open",
   "device.closed": "Closed",
+  "device.tilted": "Tilted",
+  "device.openPartly": "{percent}% open",
   "device.unavailable": "Not responding",
   "device.shutterUp": "Up",
   "device.shutterDown": "Down",
