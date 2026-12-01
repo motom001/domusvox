@@ -305,7 +305,7 @@ describe("openPlan3D pieces that are elements of our packages", () => {
     expect(categoryFor("sym_outlet")).toBe("socket");
     expect(categoryFor("sym_switch")).toBe("lightSwitch");
     expect(elementForCatalogId("sym_outlet")).toBe("electrical:socket");
-    expect(elementForCatalogId("chandelier")).toBe("electrical:chandelier_5");
+    expect(elementForCatalogId("chandelier")).toBe("electrical:chandelier");
     expect(elementForCatalogId("bookshelf")).toBeUndefined();
     expect(elementForCatalogId("toString")).toBeUndefined();
   });

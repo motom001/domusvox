@@ -16,7 +16,7 @@ export const OPENPLAN3D_ELEMENTS: Readonly<Record<string, string>> = {
   ceiling_light: "basis:ceiling_lamp",
   recessed_light: "electrical:recessed_spot",
   pendant_light: "electrical:pendant_light",
-  chandelier: "electrical:chandelier_5",
+  chandelier: "electrical:chandelier",
   wall_sconce: "electrical:wall_light",
   // Furniture where openPlan3D's piece is the same thing
   stove: "basis:stove",
@@ -28,8 +28,11 @@ export const OPENPLAN3D_ELEMENTS: Readonly<Record<string, string>> = {
   washer_dryer: "basis:washer_dryer",
   television: "basis:television",
   fireplace: "basis:fireplace",
-  office_chair: "furniture_home:office_chair",
-  desk: "furniture_home:desk",
+  // openPlan3D brings these models; our packages have only the general element
+  corner_sofa: "basis:sofa",
+  bar_stool: "basis:chair",
+  office_chair: "basis:chair",
+  desk: "basis:table",
 };
 
 /** Package elements openPlan3D brings itself, so DomusVox does not offer them there. */
