@@ -12,6 +12,14 @@ export const OPENPLAN3D_ELEMENTS: Readonly<Record<string, string>> = {
   sym_recessed_light: "electrical:recessed_spot",
   sym_pendant: "electrical:pendant_light",
   sym_smoke: "electrical:smoke_alarm",
+  sym_ceiling_fan: "electrical:ceiling_fan",
+  sym_junction: "electrical:junction_box",
+  // Plumbing: openPlan3D's plan symbols
+  sym_water_supply: "building_services:water_valve",
+  sym_drain: "building_services:floor_drain",
+  sym_water_heater: "building_services:hot_water_tank",
+  sym_washer_hookup: "building_services:washer_tap",
+  sym_gas_line: "building_services:gas_valve",
   // Lighting with a 3D model in openPlan3D
   ceiling_light: "basis:ceiling_lamp",
   recessed_light: "electrical:recessed_spot",

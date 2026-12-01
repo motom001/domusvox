@@ -307,12 +307,14 @@ describe("openPlan3D pieces that are elements of our packages", () => {
     expect(categoryFor("sym_switch")).toBe("lightSwitch");
     expect(elementForCatalogId("sym_outlet")).toBe("electrical:socket");
     expect(elementForCatalogId("chandelier")).toBe("electrical:chandelier");
+    expect(elementForCatalogId("sym_gas_line")).toBe("building_services:gas_valve");
     expect(elementForCatalogId("bookshelf")).toBeUndefined();
     expect(elementForCatalogId("toString")).toBeUndefined();
   });
 
   it("does not offer elements again that openPlan3D draws itself", () => {
     expect(ELEMENTS_IN_OPENPLAN3D.has("electrical:socket")).toBe(true);
+    expect(ELEMENTS_IN_OPENPLAN3D.has("building_services:hot_water_tank")).toBe(true);
     expect(ELEMENTS_IN_OPENPLAN3D.has("electrical:chandelier_7")).toBe(false);
     expect(ELEMENTS_IN_OPENPLAN3D.has("furniture_home:wardrobe")).toBe(false);
   });
