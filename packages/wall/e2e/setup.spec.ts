@@ -160,7 +160,13 @@ test.describe("Setup assistant", () => {
     await expectNoA11yViolations(page);
 
     // The house is kept in this browser, with a rounded position and no address.
-    const stored = await page.evaluate(() => localStorage.getItem("domusvox.setup") ?? "");
+    // Kept for the open home (#214), under its own key.
+    const stored = await page.evaluate(() => {
+      const index = JSON.parse(localStorage.getItem("domusvox.homes") ?? "{}") as {
+        active?: string;
+      };
+      return localStorage.getItem(`domusvox.setup.${index.active ?? ""}`) ?? "";
+    });
     expect(stored).not.toContain("Example Square");
     expect(stored).toContain('"kind":"street"');
     expect(stored).toMatch(/"plot":\[\{"id":"garage","name":"Garage","outline":/);

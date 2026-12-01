@@ -39,6 +39,8 @@ Every element in a content package is described the same way, so the element pal
 | `symbol` | 2D plan symbol as a restricted SVG (paths and shapes only, no scripts, no links, no text) |
 | `model`, `modelDetailed`, `modelFit` | optional 3D model as glTF binary (`.glb`), light enough for the tablet, optionally a detailed one for desktops, and whether it stretches to the chosen size or keeps its proportions; metres, Y up, origin at the centre of the footprint on the floor, front towards +Z. Without a model the 3D view draws a block of `size` |
 | `scanCategories` | RoomPlan categories this element can stand in for, e.g. `sofa`, so a scanned block can become a model (see "swapping blocks") |
+| `variants` | versions that differ in looks only, one model each, e.g. a wardrobe with closed, mirror or glass fronts; the first is the default. A placed piece keeps its `variant` |
+| `colours` | parts whose colour people choose, e.g. `body` and `front`; the slot names a material in the models, the first option is the default. A placed piece keeps its `colours` (slot → option) |
 | `licence`, `attribution` | SPDX identifier and the credit line, per element where it differs from the package |
 | `products` | optional: GTIN/EAN numbers and product names this element stands for (#46) |
 

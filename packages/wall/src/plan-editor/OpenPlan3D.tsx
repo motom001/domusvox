@@ -19,6 +19,7 @@ import {
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
+import { currentHome } from "../homes/store.ts";
 import { findingTexts } from "../setup/Findings.tsx";
 
 const ADDRESS_KEY = "domusvox.openplan3d.origin";
@@ -27,10 +28,18 @@ const PROJECT_KEY = "domusvox.openplan3d.project";
 /** Where the container serves openPlan3D (bin/domusvox.js --openplan3d). */
 const EMBED_PATH = "/plan/editor?embed=1";
 /**
- * The id openPlan3D keeps this house under. Always the same, so its version
- * history (the clock) holds the earlier states even after leaving and coming back.
+ * The id openPlan3D keeps the open home under (#214). Always the same for a
+ * home, so its version history (the clock) holds the earlier states even after
+ * leaving and coming back. The example house, which belongs to no home, has its own.
  */
-const EMBED_PROJECT_ID = "domusvox-house";
+export function embedProjectId(homeId = currentHome()?.id): string {
+  return homeId ? `domusvox-${homeId}`.slice(0, 64) : "domusvox-house";
+}
+
+/** Where openPlan3D's project of the open home is kept. */
+function projectKey(homeId = currentHome()?.id): string {
+  return homeId ? `${PROJECT_KEY}.${homeId}` : PROJECT_KEY;
+}
 
 /** A short fingerprint of the plan DomusVox would hand over: has the house changed since? */
 function fingerprint(text: string): string {
@@ -49,7 +58,8 @@ interface KeptProject {
 
 function loadKept(): KeptProject | undefined {
   try {
-    const text = localStorage.getItem(PROJECT_KEY);
+    // Kept before there were several homes: then under one key for all.
+    const text = localStorage.getItem(projectKey()) ?? localStorage.getItem(PROJECT_KEY);
     return text ? (JSON.parse(text) as KeptProject) : undefined;
   } catch {
     return undefined;
@@ -58,7 +68,7 @@ function loadKept(): KeptProject | undefined {
 
 function keep(kept: KeptProject): void {
   try {
-    localStorage.setItem(PROJECT_KEY, JSON.stringify(kept));
+    localStorage.setItem(projectKey(), JSON.stringify(kept));
   } catch {
     // Storage full or blocked: next time openPlan3D starts from the plan alone.
   }
@@ -198,7 +208,7 @@ function EmbeddedOpenPlan({
                   // Where north is once the plan is laid straight (degrees clockwise from up).
                   north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
                 }),
-            id: EMBED_PROJECT_ID,
+            id: embedProjectId(),
             name: localize(house.building.name, language),
             language,
             theme: dark ? "dark" : "light",

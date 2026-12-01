@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   devicePosition,
   floorExtent,
+  leafTip,
+  leavesOf,
+  openness,
+  partById,
   HOUSE_SCHEMA,
   HouseValidationError,
   localize,
@@ -86,7 +90,7 @@ describe("parseHouse", () => {
       expect(problems).toEqual([
         "apartment.rooms[0].floorId must name an existing floor",
         "apartment.rooms[1].area needs x, y >= 0 and width, depth > 0 in metres",
-        "household.devices[1].kind must be one of light, window, door, shutter, temperature",
+        "household.devices[1].kind must be one of light, window, door, gate, shutter, temperature",
         'household.devices[2].id "kitchen-light" is used more than once',
         "household.devices[2].roomId must name an existing room",
       ]);
@@ -201,5 +205,129 @@ describe("summarize", () => {
     expect(s.openWindows.map((d) => d.id)).toEqual(["kitchen-window"]);
     expect(s.openDoors).toEqual([]);
     expect(s.unavailable.map((d) => d.id)).toEqual(["front-door"]);
+  });
+});
+
+describe("windows, doors and gates that stand open (#210)", () => {
+  const withParts = (): House => {
+    const h = house();
+    return {
+      ...h,
+      apartment: {
+        ...h.apartment,
+        openings: [
+          {
+            id: "kitchen-window-opening",
+            floorId: "ground",
+            kind: "window",
+            roomIds: ["kitchen"],
+            start: { x: 1, y: 0 },
+            end: { x: 2, y: 0 },
+            hinge: "start",
+            swing: "right",
+          },
+        ],
+        furniture: [
+          {
+            id: "drive-gate",
+            roomId: "hall",
+            category: "gate",
+            footprint: [
+              { x: 0, y: 5 },
+              { x: 3.6, y: 5 },
+              { x: 3.6, y: 5.1 },
+              { x: 0, y: 5.1 },
+            ],
+            height: 1.2,
+          },
+        ],
+      },
+      household: {
+        devices: [
+          ...h.household.devices.map((d) =>
+            d.id === "kitchen-window"
+              ? {
+                  id: d.id,
+                  roomId: d.roomId,
+                  kind: d.kind,
+                  name: d.name,
+                  attachedTo: "kitchen-window-opening",
+                }
+              : d,
+          ),
+          {
+            id: "gate",
+            roomId: "hall",
+            kind: "gate",
+            name: "Drive gate",
+            attachedTo: "drive-gate",
+          },
+        ],
+      },
+    };
+  };
+
+  it("checks what a sensor is attached to", () => {
+    expect(() => parseHouse(withParts())).not.toThrow();
+    const wrong = withParts();
+    const devices = wrong.household.devices.map((d) =>
+      d.id === "gate" ? { ...d, attachedTo: "nowhere" } : d,
+    );
+    expect(() => parseHouse({ ...wrong, household: { devices } })).toThrow(
+      /attachedTo must name an existing opening or piece of furniture/,
+    );
+    const light = wrong.household.devices.map((d) =>
+      d.id === "kitchen-light" ? { ...d, attachedTo: "drive-gate" } : d,
+    );
+    expect(() => parseHouse({ ...wrong, household: { devices: light } })).toThrow(
+      /only for windows, doors and gates/,
+    );
+  });
+
+  it("puts a sensor in the middle of its part unless it has a position", () => {
+    const h = withParts();
+    const window = h.household.devices.find((d) => d.id === "kitchen-window");
+    expect(window && devicePosition(h, window)).toEqual({ x: 1.5, y: 0 });
+  });
+
+  it("tells closed, tilted and open apart", () => {
+    expect(openness({ kind: "contact", open: false })).toBe("closed");
+    expect(openness({ kind: "contact", open: true, tilted: true })).toBe("tilted");
+    expect(openness({ kind: "contact", open: true })).toBe("open");
+  });
+
+  it("finds the leaves and swings them about the hinge", () => {
+    const h = withParts();
+    const window = partById(h, "kitchen-window-opening");
+    if (!window) throw new Error("missing");
+    const [leaf] = leavesOf(window);
+    // Swinging "right" of start to end is the normal (-dy, dx), here +y.
+    expect(leaf).toEqual({ hinge: { x: 1, y: 0 }, tip: { x: 2, y: 0 }, towards: { x: -0, y: 1 } });
+    const open = leaf && leafTip(leaf, 90);
+    expect(open?.x).toBeCloseTo(1);
+    expect(open?.y).toBeCloseTo(1);
+    const gate = partById(h, "drive-gate");
+    if (!gate) throw new Error("missing");
+    // 3.6 m wide: two leaves meeting in the middle.
+    expect(leavesOf(gate).map((l) => [l.hinge.x, l.tip.x])).toEqual([
+      [0, 1.8],
+      [3.6, 1.8],
+    ]);
+  });
+
+  it("lists open gates and tilted windows", () => {
+    const s = summarize(
+      withParts(),
+      states({
+        "kitchen-light": { kind: "light", on: false },
+        "kitchen-window": { kind: "contact", open: true, tilted: true },
+        "front-door": { kind: "contact", open: false },
+        gate: { kind: "contact", open: true, position: 40 },
+      }),
+    );
+    expect(s.level).toBe("attention");
+    expect(s.openWindows.map((d) => d.id)).toEqual(["kitchen-window"]);
+    expect(s.tilted.map((d) => d.id)).toEqual(["kitchen-window"]);
+    expect(s.openGates.map((d) => d.id)).toEqual(["gate"]);
   });
 });

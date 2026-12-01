@@ -6,7 +6,16 @@ import type {
   RankedBuilding,
   RoofShape,
   ScratchHouse,
+  VersionSource,
 } from "@domusvox/core";
+import {
+  currentHome,
+  ensureHome,
+  setupKey,
+  touch,
+  versionStore,
+  type HomeSnapshot,
+} from "../homes/store.ts";
 
 /**
  * The steps of the setup assistant. "done" is the floor plan frame (#206), from
@@ -84,11 +93,15 @@ export interface SetupState {
 
 export const INITIAL: SetupState = { step: "address", example: false };
 
-const KEY = "domusvox.setup";
+/** The house last kept as a version on this page, per home, so moving between steps adds none. */
+const lastHouse = new Map<string, string>();
 
+/** The setup progress of the open home (#214); a fresh start if there is none. */
 export function loadSetup(): SetupState {
+  const home = currentHome();
+  if (!home) return INITIAL;
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const stored: unknown = JSON.parse(localStorage.getItem(setupKey(home.id)) ?? "null");
     if (typeof stored !== "object" || stored === null) return INITIAL;
     // The step "sides" (windows and doors) is gone (#207): it continues at the frame.
     const known = (step: unknown) => (step === "sides" ? "done" : step);
@@ -97,30 +110,65 @@ export function loadSetup(): SetupState {
     const valid = (s: unknown): s is SetupState["step"] =>
       (STEPS as readonly unknown[]).includes(s);
     const checks = Array.isArray(toCheck) ? toCheck.map(known).filter(valid) : [];
-    return {
+    const state: SetupState = {
       ...INITIAL,
       ...(rest as Partial<SetupState>),
       step: known(step) as SetupState["step"],
       ...(valid(known(reached)) ? { reached: known(reached) as SetupState["step"] } : {}),
       ...(checks.length > 0 ? { toCheck: [...new Set(checks)] } : {}),
     };
+    if (!lastHouse.has(home.id)) {
+      lastHouse.set(home.id, JSON.stringify(state.house ?? null));
+      if (state.house) keepFirstVersion(home.id, state);
+    }
+    return state;
   } catch {
     return INITIAL;
   }
 }
 
-export function saveSetup(state: SetupState): void {
+/**
+ * Keeps the progress of the open home, creating a home first if there is
+ * none. Whenever the house itself changed, a version is kept too (#215), with
+ * where it came from; quick saves from the same place make one version.
+ */
+export function saveSetup(state: SetupState, source: VersionSource = "setup"): void {
+  const home = ensureHome();
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(setupKey(home.id), JSON.stringify(state));
   } catch {
     // Private mode or storage blocked: progress then lasts for this visit only.
   }
+  const house = JSON.stringify(state.house ?? null);
+  if (state.house === undefined || lastHouse.get(home.id) === house) return;
+  lastHouse.set(home.id, house);
+  touch(home.id);
+  void versionStore()
+    .save(home.id, state as unknown as HomeSnapshot, { source })
+    .catch(() => undefined);
 }
 
+/** A house saved before there were versions gets one, so there is a state to go back to. */
+function keepFirstVersion(homeId: string, state: SetupState): void {
+  const versions = versionStore();
+  void versions
+    .list(homeId)
+    .then((list) =>
+      list.length === 0
+        ? versions.save(homeId, state as unknown as HomeSnapshot, { source: "setup" })
+        : undefined,
+    )
+    .catch(() => undefined);
+}
+
+/** Starts the open home over; its versions stay, so the old state can come back. */
 export function clearSetup(): void {
+  const home = currentHome();
+  if (!home) return;
   try {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(setupKey(home.id));
   } catch {
     // Nothing stored.
   }
+  lastHouse.delete(home.id);
 }

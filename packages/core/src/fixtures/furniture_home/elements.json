@@ -1,0 +1,1748 @@
+{
+  "schema": 1,
+  "elements": [
+    {
+      "key": "rocking_chair",
+      "category": "seating",
+      "names": {
+        "en": "Rocking chair",
+        "de": "Schaukelstuhl"
+      },
+      "spoken": {
+        "en": "Rocking chair, 65 centimetres wide",
+        "de": "Schaukelstuhl, 65 Zentimeter breit"
+      },
+      "size": {
+        "width": 0.65,
+        "depth": 0.95,
+        "height": 1.05
+      },
+      "placement": {
+        "rule": "free"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.4
+        },
+        {
+          "side": "back",
+          "depth": 0.3
+        }
+      ],
+      "scanCategories": ["chair"],
+      "modelFit": "uniform",
+      "model": "models/rocking-chair.glb",
+      "symbol": "symbols/rocking-chair.svg"
+    },
+    {
+      "key": "wood_stove",
+      "category": "fireplace",
+      "names": {
+        "en": "Wood stove",
+        "de": "Kaminofen"
+      },
+      "spoken": {
+        "en": "Free-standing wood stove with stone sides and a log compartment, its flue pipe rising to the chimney in the wall",
+        "de": "Freistehender Kaminofen mit Steinseiten und Holzfach, das Ofenrohr steigt senkrecht zum Schornstein in der Wand"
+      },
+      "size": {
+        "width": 0.55,
+        "depth": 0.6,
+        "height": 2.2
+      },
+      "resize": {
+        "width": [0.45, 1],
+        "height": [1.4, 3]
+      },
+      "moving": [
+        {
+          "node": "door",
+          "names": {
+            "en": "Glass door",
+            "de": "Glastür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "ash_drawer",
+          "names": {
+            "en": "Ash drawer",
+            "de": "Aschekasten"
+          },
+          "motion": "slide",
+          "axis": "z",
+          "open": 0.25
+        }
+      ],
+      "placement": {
+        "rule": "at-wall"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.8
+        },
+        {
+          "side": "left",
+          "depth": 0.2
+        },
+        {
+          "side": "right",
+          "depth": 0.2
+        }
+      ],
+      "scanCategories": ["fireplace"],
+      "model": "models/wood-stove.glb",
+      "symbol": "symbols/wood-stove.svg"
+    },
+    {
+      "key": "wardrobe",
+      "category": "storage",
+      "names": {
+        "en": "Modular wardrobe",
+        "de": "Systemkleiderschrank"
+      },
+      "spoken": {
+        "en": "Wardrobe with two doors, 1 metre wide, 2.36 metres high; fronts closed, mirror or glass",
+        "de": "Kleiderschrank mit zwei Türen, 1 Meter breit, 2,36 Meter hoch; Fronten geschlossen, Spiegel oder Glas"
+      },
+      "size": {
+        "width": 1,
+        "depth": 0.58,
+        "height": 2.36
+      },
+      "resize": {
+        "width": [0.5, 3],
+        "depth": [0.35, 0.7],
+        "height": [1, 2.6]
+      },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Left door",
+            "de": "Linke Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Right door",
+            "de": "Rechte Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
+      "placement": {
+        "rule": "at-wall"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.6
+        }
+      ],
+      "scanCategories": ["storage"],
+      "variants": [
+        {
+          "key": "closed",
+          "names": {
+            "en": "Closed doors",
+            "de": "Geschlossene Türen"
+          },
+          "model": "models/wardrobe-closed.glb"
+        },
+        {
+          "key": "mirror",
+          "names": {
+            "en": "Mirror doors",
+            "de": "Spiegeltüren"
+          },
+          "model": "models/wardrobe-mirror.glb"
+        },
+        {
+          "key": "mirror_top",
+          "names": {
+            "en": "Mirror at the top",
+            "de": "Oben Spiegel"
+          },
+          "model": "models/wardrobe-mirror-top.glb"
+        },
+        {
+          "key": "glass",
+          "names": {
+            "en": "Glass doors",
+            "de": "Glastüren"
+          },
+          "model": "models/wardrobe-glass.glb"
+        },
+        {
+          "key": "glass_top",
+          "names": {
+            "en": "Glass at the top",
+            "de": "Oben Glas"
+          },
+          "model": "models/wardrobe-glass-top.glb"
+        }
+      ],
+      "colours": [
+        {
+          "slot": "body",
+          "names": {
+            "en": "Body",
+            "de": "Korpus"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        },
+        {
+          "slot": "front",
+          "names": {
+            "en": "Fronts",
+            "de": "Fronten"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        }
+      ],
+      "model": "models/wardrobe-closed.glb",
+      "symbol": "symbols/wardrobe.svg"
+    },
+    {
+      "key": "wardrobe_sliding",
+      "category": "storage",
+      "names": {
+        "en": "Wardrobe with sliding doors",
+        "de": "Kleiderschrank mit Schiebetüren"
+      },
+      "spoken": {
+        "en": "Wardrobe with two sliding doors, one with a mirror, 1.5 metres wide",
+        "de": "Kleiderschrank mit zwei Schiebetüren, eine mit Spiegel, 1,5 Meter breit"
+      },
+      "size": {
+        "width": 1.5,
+        "depth": 0.66,
+        "height": 2.36
+      },
+      "resize": {
+        "width": [1, 3.5],
+        "height": [1.8, 2.6]
+      },
+      "moving": [
+        {
+          "node": "panel_right",
+          "names": {
+            "en": "Front panel",
+            "de": "Vordere Tür"
+          },
+          "motion": "slide",
+          "axis": "x",
+          "open": -0.7
+        },
+        {
+          "node": "panel_left",
+          "names": {
+            "en": "Back panel",
+            "de": "Hintere Tür"
+          },
+          "motion": "slide",
+          "axis": "x",
+          "open": 0.7
+        }
+      ],
+      "placement": {
+        "rule": "at-wall"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.4
+        }
+      ],
+      "scanCategories": ["storage"],
+      "variants": [
+        {
+          "key": "one_mirror",
+          "names": {
+            "en": "One mirror door",
+            "de": "Eine Spiegeltür"
+          },
+          "model": "models/wardrobe-sliding-one-mirror.glb"
+        },
+        {
+          "key": "closed",
+          "names": {
+            "en": "Closed doors",
+            "de": "Geschlossene Türen"
+          },
+          "model": "models/wardrobe-sliding-closed.glb"
+        },
+        {
+          "key": "mirror",
+          "names": {
+            "en": "Both doors with mirrors",
+            "de": "Beide Türen mit Spiegel"
+          },
+          "model": "models/wardrobe-sliding-mirror.glb"
+        }
+      ],
+      "colours": [
+        {
+          "slot": "body",
+          "names": {
+            "en": "Body",
+            "de": "Korpus"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        },
+        {
+          "slot": "front",
+          "names": {
+            "en": "Fronts",
+            "de": "Fronten"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        }
+      ],
+      "model": "models/wardrobe-sliding-one-mirror.glb",
+      "symbol": "symbols/wardrobe-sliding.svg"
+    },
+    {
+      "key": "drawer_pedestal",
+      "category": "storage",
+      "names": {
+        "en": "Drawer pedestal on castors",
+        "de": "Rollcontainer"
+      },
+      "spoken": {
+        "en": "Drawer pedestal on castors with three drawers, fits under a desk",
+        "de": "Rollcontainer mit drei Schubladen, passt unter den Schreibtisch"
+      },
+      "size": {
+        "width": 0.43,
+        "depth": 0.58,
+        "height": 0.6
+      },
+      "resize": {
+        "height": [0.5, 0.75]
+      },
+      "moving": [
+        {
+          "node": "drawer_1",
+          "names": {
+            "en": "Drawer 1 from the top",
+            "de": "Schublade 1 von oben"
+          },
+          "motion": "slide",
+          "axis": "z",
+          "open": 0.35
+        },
+        {
+          "node": "drawer_2",
+          "names": {
+            "en": "Drawer 2 from the top",
+            "de": "Schublade 2 von oben"
+          },
+          "motion": "slide",
+          "axis": "z",
+          "open": 0.35
+        },
+        {
+          "node": "drawer_3",
+          "names": {
+            "en": "Drawer 3 from the top",
+            "de": "Schublade 3 von oben"
+          },
+          "motion": "slide",
+          "axis": "z",
+          "open": 0.35
+        }
+      ],
+      "placement": {
+        "rule": "under",
+        "categories": ["table"]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.5
+        }
+      ],
+      "colours": [
+        {
+          "slot": "body",
+          "names": {
+            "en": "Body",
+            "de": "Korpus"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        },
+        {
+          "slot": "front",
+          "names": {
+            "en": "Fronts",
+            "de": "Fronten"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        }
+      ],
+      "model": "models/drawer-pedestal.glb",
+      "symbol": "symbols/drawer-pedestal.svg"
+    },
+    {
+      "key": "filing_cabinet",
+      "category": "storage",
+      "names": {
+        "en": "Filing cabinet",
+        "de": "Aktenschrank"
+      },
+      "spoken": {
+        "en": "Filing cabinet with two doors for four rows of binders, 80 centimetres wide",
+        "de": "Aktenschrank mit zwei Türen für vier Ordnerreihen, 80 Zentimeter breit"
+      },
+      "size": {
+        "width": 0.8,
+        "depth": 0.42,
+        "height": 1.5
+      },
+      "resize": {
+        "width": [0.4, 1.2],
+        "height": [0.75, 2.2]
+      },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Left door",
+            "de": "Linke Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Right door",
+            "de": "Rechte Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
+      "placement": {
+        "rule": "at-wall"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.6
+        }
+      ],
+      "scanCategories": ["storage"],
+      "colours": [
+        {
+          "slot": "body",
+          "names": {
+            "en": "Body",
+            "de": "Korpus"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        },
+        {
+          "slot": "front",
+          "names": {
+            "en": "Fronts",
+            "de": "Fronten"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        }
+      ],
+      "model": "models/filing-cabinet.glb",
+      "symbol": "symbols/filing-cabinet.svg"
+    },
+    {
+      "key": "sideboard",
+      "category": "storage",
+      "names": {
+        "en": "Sideboard with doors",
+        "de": "Sideboard mit Türen"
+      },
+      "spoken": {
+        "en": "Low sideboard with four doors, 1.6 metres wide",
+        "de": "Niedriges Sideboard mit vier Türen, 1,6 Meter breit"
+      },
+      "size": {
+        "width": 1.6,
+        "depth": 0.45,
+        "height": 0.75
+      },
+      "resize": {
+        "width": [0.8, 2.4],
+        "height": [0.4, 1.1]
+      },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Door 1",
+            "de": "Tür 1"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Door 2",
+            "de": "Tür 2"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        },
+        {
+          "node": "door_3",
+          "names": {
+            "en": "Door 3",
+            "de": "Tür 3"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_4",
+          "names": {
+            "en": "Door 4",
+            "de": "Tür 4"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
+      "placement": {
+        "rule": "at-wall"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.5
+        }
+      ],
+      "scanCategories": ["storage"],
+      "colours": [
+        {
+          "slot": "body",
+          "names": {
+            "en": "Body",
+            "de": "Korpus"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        },
+        {
+          "slot": "front",
+          "names": {
+            "en": "Fronts",
+            "de": "Fronten"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        }
+      ],
+      "model": "models/sideboard.glb",
+      "symbol": "symbols/sideboard.svg"
+    },
+    {
+      "key": "wall_cabinet",
+      "category": "storage",
+      "names": {
+        "en": "Wall cabinet",
+        "de": "Hängeschrank"
+      },
+      "spoken": {
+        "en": "Wall cabinet with two doors, 80 centimetres wide, hung at 1.4 metres",
+        "de": "Hängeschrank mit zwei Türen, 80 Zentimeter breit, auf 1,4 Metern aufgehängt"
+      },
+      "size": {
+        "width": 0.8,
+        "depth": 0.35,
+        "height": 0.6,
+        "elevation": 1.4
+      },
+      "resize": {
+        "width": [0.3, 2.4],
+        "depth": [0.2, 0.6],
+        "height": [0.3, 1.2]
+      },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Left door",
+            "de": "Linke Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Right door",
+            "de": "Rechte Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
+      "placement": {
+        "rule": "at-wall"
+      },
+      "variants": [
+        {
+          "key": "closed",
+          "names": {
+            "en": "Closed doors",
+            "de": "Geschlossene Türen"
+          },
+          "model": "models/wall-cabinet-closed.glb"
+        },
+        {
+          "key": "glass",
+          "names": {
+            "en": "Glass doors",
+            "de": "Glastüren"
+          },
+          "model": "models/wall-cabinet-glass.glb"
+        },
+        {
+          "key": "mirror",
+          "names": {
+            "en": "Mirror doors",
+            "de": "Spiegeltüren"
+          },
+          "model": "models/wall-cabinet-mirror.glb"
+        }
+      ],
+      "colours": [
+        {
+          "slot": "body",
+          "names": {
+            "en": "Body",
+            "de": "Korpus"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        },
+        {
+          "slot": "front",
+          "names": {
+            "en": "Fronts",
+            "de": "Fronten"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        }
+      ],
+      "model": "models/wall-cabinet-closed.glb",
+      "symbol": "symbols/wall-cabinet.svg"
+    },
+    {
+      "key": "mirror_cabinet",
+      "category": "bath",
+      "names": {
+        "en": "Mirror cabinet",
+        "de": "Spiegelschrank"
+      },
+      "spoken": {
+        "en": "Bathroom mirror cabinet with two mirror doors and a light on top, 80 centimetres wide",
+        "de": "Spiegelschrank fürs Bad mit zwei Spiegeltüren und Licht oben, 80 Zentimeter breit"
+      },
+      "size": {
+        "width": 0.8,
+        "depth": 0.16,
+        "height": 0.7,
+        "elevation": 1.2
+      },
+      "resize": {
+        "width": [0.4, 1.6],
+        "height": [0.5, 0.9]
+      },
+      "moving": [
+        {
+          "node": "door_1",
+          "names": {
+            "en": "Left door",
+            "de": "Linke Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": -100
+        },
+        {
+          "node": "door_2",
+          "names": {
+            "en": "Right door",
+            "de": "Rechte Tür"
+          },
+          "motion": "swing",
+          "axis": "y",
+          "open": 100
+        }
+      ],
+      "placement": {
+        "rule": "at-wall"
+      },
+      "colours": [
+        {
+          "slot": "body",
+          "names": {
+            "en": "Body",
+            "de": "Korpus"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        },
+        {
+          "slot": "front",
+          "names": {
+            "en": "Fronts",
+            "de": "Fronten"
+          },
+          "options": [
+            {
+              "key": "white",
+              "names": {
+                "en": "White",
+                "de": "Weiß"
+              },
+              "value": "#f2f1ed"
+            },
+            {
+              "key": "light_grey",
+              "names": {
+                "en": "Light grey",
+                "de": "Hellgrau"
+              },
+              "value": "#c9c9c4"
+            },
+            {
+              "key": "dark_grey",
+              "names": {
+                "en": "Dark grey",
+                "de": "Dunkelgrau"
+              },
+              "value": "#55575a"
+            },
+            {
+              "key": "black_brown",
+              "names": {
+                "en": "Black-brown",
+                "de": "Schwarzbraun"
+              },
+              "value": "#3a3330"
+            },
+            {
+              "key": "oak",
+              "names": {
+                "en": "Oak",
+                "de": "Eiche"
+              },
+              "value": "#c8a57a"
+            },
+            {
+              "key": "white_oak",
+              "names": {
+                "en": "White-stained oak",
+                "de": "Eiche weiß lasiert"
+              },
+              "value": "#ddd0bd"
+            },
+            {
+              "key": "walnut",
+              "names": {
+                "en": "Walnut",
+                "de": "Nussbaum"
+              },
+              "value": "#7a5640"
+            },
+            {
+              "key": "beige",
+              "names": {
+                "en": "Beige",
+                "de": "Beige"
+              },
+              "value": "#ddd3c2"
+            },
+            {
+              "key": "sage",
+              "names": {
+                "en": "Sage green",
+                "de": "Salbeigrün"
+              },
+              "value": "#9fae98"
+            }
+          ]
+        }
+      ],
+      "model": "models/mirror-cabinet.glb",
+      "symbol": "symbols/mirror-cabinet.svg"
+    }
+  ]
+}

@@ -6,6 +6,8 @@
  * rejected, so new optional fields never break older DomusVox versions.
  */
 
+import { openness, type DeviceState } from "./integration.ts";
+
 /** The package format this DomusVox understands. */
 export const PACKAGE_SCHEMA = 1;
 
@@ -45,6 +47,7 @@ export const ELEMENT_CATEGORIES = [
   "heating",
   "fireplace",
   "lighting",
+  "electrical",
   "media",
   "plant",
   "decor",
@@ -60,6 +63,15 @@ export type Swing = (typeof SWINGS)[number];
 
 export const MODEL_FITS = ["stretch", "uniform"] as const;
 export type ModelFit = (typeof MODEL_FITS)[number];
+
+/**
+ * How a moving part moves: "swing" and "tilt" turn about an axis (degrees),
+ * "slide" and "lift" move along it (metres).
+ */
+export const MOVING_MOTIONS = ["swing", "tilt", "slide", "lift"] as const;
+export type MovingMotion = (typeof MOVING_MOTIONS)[number];
+export const MOVING_AXES = ["x", "y", "z"] as const;
+export type MovingAxis = (typeof MOVING_AXES)[number];
 
 export const CLEARANCE_SIDES = ["front", "back", "left", "right", "swing"] as const;
 export type ClearanceSide = (typeof CLEARANCE_SIDES)[number];
@@ -154,6 +166,49 @@ export interface ElementClearance {
   readonly depth: number;
 }
 
+/** A version of an element that differs in looks only, e.g. mirror fronts (#203). */
+export interface ElementVariant {
+  readonly key: string;
+  readonly names: Texts;
+  /** Its own model (.glb) inside the package. */
+  readonly model: string;
+  readonly symbol?: string;
+}
+
+/** One colour people can pick for a colour slot. */
+export interface ElementColourOption {
+  readonly key: string;
+  readonly names: Texts;
+  /** sRGB, "#rrggbb". */
+  readonly value: string;
+}
+
+/**
+ * A part whose colour people choose, e.g. the body or the fronts of a cupboard.
+ * `slot` is the name of a material in the element's models; the 3D view
+ * recolours only that material. The first option is the default.
+ */
+export interface ElementColours {
+  readonly slot: string;
+  readonly names: Texts;
+  readonly options: readonly ElementColourOption[];
+}
+
+/**
+ * A part of an element's model that opens and closes (#213): a door, flap,
+ * drawer or sliding panel. `node` names a node in every model of the element;
+ * its origin is the hinge or the point it slides from, and the model shows it
+ * closed. `open` is how far it moves when fully open: degrees for "swing" and
+ * "tilt" (a right-handed turn about `axis`), metres for "slide" and "lift".
+ */
+export interface MovingPart {
+  readonly node: string;
+  readonly names: Texts;
+  readonly motion: MovingMotion;
+  readonly axis: MovingAxis;
+  readonly open: number;
+}
+
 /** One element type of a package: a building element or a piece of furniture. */
 export interface ElementType {
   /** Stable within the package, never renamed (use the manifest's `replaces`). */
@@ -183,6 +238,12 @@ export interface ElementType {
    * the proportions and fits inside (right for chairs, lamps, plants).
    */
   readonly modelFit?: ModelFit;
+  /** Versions that differ in looks only; the first is the default and has `model`. */
+  readonly variants?: readonly ElementVariant[];
+  /** Parts whose colour people choose (slots named after materials of the models). */
+  readonly colours?: readonly ElementColours[];
+  /** Parts that open and close, e.g. doors and drawers. */
+  readonly moving?: readonly MovingPart[];
   readonly scanCategories?: readonly ScanCategory[];
   readonly licence?: ContentLicence;
   readonly attribution?: string;
@@ -589,6 +650,10 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
   if (item.modelFit !== undefined && !oneOf(MODEL_FITS, item.modelFit)) {
     problem(`${path}.modelFit must be one of ${MODEL_FITS.join(", ")}`);
   }
+  const variants = parseVariants(item.variants, item.model, path, problem);
+  const colours = parseColours(item.colours, path, problem);
+  const moving = parseMoving(item.moving, path, problem);
+  if (moving && item.model === undefined) problem(`${path}.moving needs a model`);
   if (
     item.scanCategories !== undefined &&
     !(
@@ -630,6 +695,9 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
     ...(typeof item.model === "string" ? { model: item.model } : {}),
     ...(typeof item.modelDetailed === "string" ? { modelDetailed: item.modelDetailed } : {}),
     ...(oneOf(MODEL_FITS, item.modelFit) ? { modelFit: item.modelFit } : {}),
+    ...(variants ? { variants } : {}),
+    ...(colours ? { colours } : {}),
+    ...(moving && moving.length > 0 ? { moving } : {}),
     ...(Array.isArray(item.scanCategories) && item.scanCategories.length > 0
       ? { scanCategories: item.scanCategories as ScanCategory[] }
       : {}),
@@ -639,6 +707,180 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
       ? { products: item.products as string[] }
       : {}),
   };
+}
+
+const VARIANT_KEY = /^[a-z][a-z0-9_]{0,39}$/;
+const SLOT = /^[a-z][a-z0-9_]{0,19}$/;
+const COLOUR = /^#[0-9a-f]{6}$/;
+
+function parseVariants(
+  value: unknown,
+  model: unknown,
+  path: string,
+  problem: (m: string) => void,
+): ElementVariant[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length < 2 || value.length > 12) {
+    problem(`${path}.variants must list 2 to 12 variants`);
+    return undefined;
+  }
+  const keys = new Set<string>();
+  const list: ElementVariant[] = [];
+  value.forEach((v, i) => {
+    const at = `${path}.variants[${i}]`;
+    if (!isObject(v) || typeof v.key !== "string" || !VARIANT_KEY.test(v.key) || keys.has(v.key)) {
+      problem(`${at}.key must be a new word of lower-case letters, digits and _`);
+      return;
+    }
+    keys.add(v.key);
+    const names = texts(v.names, `${at}.names`, problem);
+    if (!insidePath(v.model, ".glb")) problem(`${at}.model must be a .glb file inside the package`);
+    if (v.symbol !== undefined && !insidePath(v.symbol, ".svg"))
+      problem(`${at}.symbol must be an .svg file inside the package`);
+    list.push({
+      key: v.key,
+      names,
+      model: v.model as string,
+      ...(typeof v.symbol === "string" ? { symbol: v.symbol } : {}),
+    });
+  });
+  if (list[0] && list[0].model !== model)
+    problem(`${path}.variants[0] is the default; its model must be the element's model`);
+  return list;
+}
+
+function parseColours(
+  value: unknown,
+  path: string,
+  problem: (m: string) => void,
+): ElementColours[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 4) {
+    problem(`${path}.colours must list up to 4 colour slots`);
+    return undefined;
+  }
+  const slots = new Set<string>();
+  return value.flatMap((c, i): ElementColours[] => {
+    const at = `${path}.colours[${i}]`;
+    if (!isObject(c) || typeof c.slot !== "string" || !SLOT.test(c.slot) || slots.has(c.slot)) {
+      problem(`${at}.slot must name a material, lower-case letters, digits and _`);
+      return [];
+    }
+    slots.add(c.slot);
+    const names = texts(c.names, `${at}.names`, problem);
+    if (!Array.isArray(c.options) || c.options.length < 1 || c.options.length > 24) {
+      problem(`${at}.options must list 1 to 24 colours`);
+      return [];
+    }
+    const keys = new Set<string>();
+    const options = c.options.flatMap((o, j): ElementColourOption[] => {
+      const oat = `${at}.options[${j}]`;
+      if (
+        !isObject(o) ||
+        typeof o.key !== "string" ||
+        !VARIANT_KEY.test(o.key) ||
+        keys.has(o.key)
+      ) {
+        problem(`${oat}.key must be a new word of lower-case letters, digits and _`);
+        return [];
+      }
+      keys.add(o.key);
+      if (typeof o.value !== "string" || !COLOUR.test(o.value)) {
+        problem(`${oat}.value must be a colour like "#f2f1ed"`);
+        return [];
+      }
+      return [{ key: o.key, names: texts(o.names, `${oat}.names`, problem), value: o.value }];
+    });
+    return [{ slot: c.slot, names, options }];
+  });
+}
+
+function parseMoving(
+  value: unknown,
+  path: string,
+  problem: (m: string) => void,
+): MovingPart[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 12) {
+    problem(`${path}.moving must list up to 12 moving parts`);
+    return undefined;
+  }
+  const seen = new Set<string>();
+  return value.flatMap((m, i): MovingPart[] => {
+    const at = `${path}.moving[${i}]`;
+    if (!isObject(m) || typeof m.node !== "string" || !VARIANT_KEY.test(m.node)) {
+      problem(`${at}.node must name a node of the model, lower-case letters, digits and _`);
+      return [];
+    }
+    if (!oneOf(MOVING_MOTIONS, m.motion) || !oneOf(MOVING_AXES, m.axis)) {
+      problem(
+        `${at} needs a motion (${MOVING_MOTIONS.join(", ")}) and an axis (${MOVING_AXES.join(", ")})`,
+      );
+      return [];
+    }
+    if (seen.has(`${m.node}:${m.motion}`)) {
+      problem(`${at}: a node may have each motion once`);
+      return [];
+    }
+    seen.add(`${m.node}:${m.motion}`);
+    const turns = m.motion === "swing" || m.motion === "tilt";
+    const limit = turns ? 180 : 5;
+    if (!isFiniteNumber(m.open) || m.open === 0 || Math.abs(m.open) > limit) {
+      problem(
+        `${at}.open must be a number other than 0, up to ${String(limit)} ${turns ? "degrees" : "metres"}`,
+      );
+      return [];
+    }
+    const names = texts(m.names, `${at}.names`, problem);
+    return [{ node: m.node, names, motion: m.motion, axis: m.axis, open: m.open }];
+  });
+}
+
+/** Where one moving part stands: turned by `value` degrees or moved by `value` metres. */
+export interface PartPose {
+  readonly node: string;
+  readonly motion: MovingMotion;
+  readonly axis: MovingAxis;
+  readonly value: number;
+}
+
+/**
+ * Where an element's moving parts stand for a contact sensor's state: closed
+ * leaves everything at rest; tilted tilts the parts that tilt; open swings,
+ * slides and lifts the rest, by the sensor's position (0 to 100) if it has one.
+ * A part that both swings and tilts (a tilt-and-turn sash) only does one at a time.
+ */
+export function partPoses(
+  moving: readonly MovingPart[] | undefined,
+  state: Extract<DeviceState, { kind: "contact" }>,
+): PartPose[] {
+  const how = openness(state);
+  const share = Math.max(0, Math.min(100, state.position ?? 100)) / 100;
+  return (moving ?? []).map((part) => {
+    const on = how === "tilted" ? part.motion === "tilt" : how === "open" && part.motion !== "tilt";
+    const value = on ? (how === "tilted" ? part.open : part.open * share) : 0;
+    return { node: part.node, motion: part.motion, axis: part.axis, value };
+  });
+}
+
+/**
+ * The model, symbol and colours (slot → "#rrggbb") a placed piece shows,
+ * from its chosen variant and colour keys. Unknown or missing choices fall
+ * back to the defaults, so a house stays drawable when a package changes.
+ */
+export function elementLooks(
+  element: Pick<ElementType, "model" | "symbol" | "variants" | "colours">,
+  choice: { readonly variant?: string; readonly colours?: Readonly<Record<string, string>> } = {},
+): { model?: string; symbol?: string; colours: Record<string, string> } {
+  const variant = element.variants?.find((v) => v.key === choice.variant) ?? element.variants?.[0];
+  const colours: Record<string, string> = {};
+  for (const c of element.colours ?? []) {
+    const option = c.options.find((o) => o.key === choice.colours?.[c.slot]) ?? c.options[0];
+    if (option) colours[c.slot] = option.value;
+  }
+  const model = variant?.model ?? element.model;
+  const symbol = variant?.symbol ?? element.symbol;
+  return { ...(model ? { model } : {}), ...(symbol ? { symbol } : {}), colours };
 }
 
 /** Checks a package's elements file (untrusted) and returns its element types. */

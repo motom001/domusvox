@@ -14,7 +14,7 @@ export interface DemoEvent {
  * Shutters are moved through the integration, so they travel like real ones.
  */
 export const DEMO_DAY: readonly DemoEvent[] = [
-  { deviceId: "bathroom-window", state: { kind: "contact", open: true } },
+  { deviceId: "bathroom-window", state: { kind: "contact", open: true, tilted: true } },
   { deviceId: "study-light", state: { kind: "light", on: true } },
   { deviceId: "front-door", state: { kind: "contact", open: true } },
   { deviceId: "front-door", state: { kind: "contact", open: false } },

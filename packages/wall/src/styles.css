@@ -324,6 +324,14 @@ button:disabled {
   font-size: 1.15rem;
 }
 
+/* The open home's name next to DomusVox; leads to the list of homes (#214). */
+.appbar__home {
+  padding-left: 0.6rem;
+  font-weight: 400;
+  color: var(--text);
+  border-left: 1px solid var(--line);
+}
+
 .appbar__areas,
 .views ul {
   display: flex;
@@ -816,6 +824,25 @@ button:disabled {
   stroke-dasharray: 6 3;
 }
 
+/* An open or tilted window, door or gate: the leaf in the attention colour, its swing dashed. */
+.plan__leaf path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plan__leaf-line {
+  stroke: var(--attention-text);
+  stroke-width: 3px;
+}
+
+.plan__leaf-arc {
+  stroke: var(--attention-text);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+}
+
 .room__name {
   position: absolute;
   top: 0.3rem;
@@ -858,7 +885,8 @@ button:disabled {
 }
 
 .device--plan.device--window:not(.is-active),
-.device--plan.device--door:not(.is-active) {
+.device--plan.device--door:not(.is-active),
+.device--plan.device--gate:not(.is-active) {
   /* Closed windows and doors stay quiet on the plan; the state is still written. */
   min-height: 0;
   min-width: 0;
@@ -887,7 +915,8 @@ span.device--plan {
 }
 
 .device--window.is-active,
-.device--door.is-active {
+.device--door.is-active,
+.device--gate.is-active {
   background: var(--attention-bg);
   color: var(--attention-text);
   font-weight: 700;

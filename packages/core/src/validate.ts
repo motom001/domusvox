@@ -216,9 +216,40 @@ export function parseHouse(input: unknown): House {
       if (item.element !== undefined && !isElementRef(item.element)) {
         problem(`${path}.element must name a package element as "package:key", e.g. "basis:sofa"`);
       }
+      if (
+        item.variant !== undefined &&
+        (typeof item.variant !== "string" || !/^[a-z][a-z0-9_]{0,39}$/.test(item.variant))
+      ) {
+        problem(`${path}.variant must be a variant key, e.g. "mirror"`);
+      }
+      if (
+        item.colours !== undefined &&
+        !(
+          item.colours !== null &&
+          typeof item.colours === "object" &&
+          !Array.isArray(item.colours) &&
+          Object.entries(item.colours).every(
+            ([slot, key]) =>
+              /^[a-z][a-z0-9_]{0,19}$/.test(slot) &&
+              typeof key === "string" &&
+              /^[a-z][a-z0-9_]{0,39}$/.test(key),
+          )
+        )
+      ) {
+        problem(`${path}.colours must map colour slots to colour keys, e.g. { "front": "oak" }`);
+      }
     });
   }
 
+  // What a window, door or gate sensor can be attached to.
+  const partIds = new Set<unknown>([
+    ...(Array.isArray(apartment.openings) ? apartment.openings : []).map((o: unknown) =>
+      isObject(o) ? o.id : undefined,
+    ),
+    ...(Array.isArray(apartment.furniture) ? apartment.furniture : []).map((f: unknown) =>
+      isObject(f) ? f.id : undefined,
+    ),
+  ]);
   list(household, "devices", "household.devices").forEach((device, i) => {
     const path = `household.devices[${i}]`;
     checkId(device, path);
@@ -235,6 +266,13 @@ export function parseHouse(input: unknown): House {
       (!isObject(position) || !isFiniteNumber(position.x) || !isFiniteNumber(position.y))
     ) {
       problem(`${path}.position needs x and y in metres`);
+    }
+    if (device.attachedTo !== undefined) {
+      if (device.kind !== "window" && device.kind !== "door" && device.kind !== "gate") {
+        problem(`${path}.attachedTo is only for windows, doors and gates`);
+      } else if (typeof device.attachedTo !== "string" || !partIds.has(device.attachedTo)) {
+        problem(`${path}.attachedTo must name an existing opening or piece of furniture`);
+      }
     }
   });
 

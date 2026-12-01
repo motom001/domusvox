@@ -76,3 +76,28 @@ describe("room use and furniture (#115)", () => {
     expect(problems).toContain("height must be a number > 0");
   });
 });
+
+describe("chosen variant and colours of a piece (#203)", () => {
+  const piece = (extra: Record<string, unknown>) => {
+    const h = house() as unknown as { apartment: { furniture: Record<string, unknown>[] } };
+    Object.assign(h.apartment.furniture[0]!, { element: "furniture_home:wardrobe", ...extra });
+    return h;
+  };
+
+  it("keeps a variant and colour keys", () => {
+    const h = piece({ variant: "mirror_top", colours: { body: "white", front: "oak" } });
+    expect(houseProblems(h)).toEqual([]);
+    expect(parseHouse(h).apartment.furniture?.[0]).toMatchObject({
+      variant: "mirror_top",
+      colours: { front: "oak" },
+    });
+  });
+
+  it("names a broken variant and colours", () => {
+    const problems = houseProblems(
+      piece({ variant: "Mirror!", colours: { front: "#ff0000" } }),
+    ).join("\n");
+    expect(problems).toContain("variant must be a variant key");
+    expect(problems).toContain("colours must map colour slots");
+  });
+});

@@ -1,5 +1,6 @@
 import {
   boundingRect,
+  reattachSensors,
   roomOutline,
   type House,
   type LocalizedName,
@@ -150,7 +151,8 @@ function newId(house: House, prefix: string): string {
 }
 
 function withWalls(house: House, walls: readonly Wall[], openings?: readonly Opening[]): House {
-  return {
+  // Sensors follow their windows and doors, or keep their place without them.
+  return reattachSensors(house, {
     ...house,
     apartment: {
       ...house.apartment,
@@ -159,7 +161,7 @@ function withWalls(house: House, walls: readonly Wall[], openings?: readonly Ope
         ? { openings: openings ?? house.apartment.openings ?? [] }
         : {}),
     },
-  };
+  });
 }
 
 /**

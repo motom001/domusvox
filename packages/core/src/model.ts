@@ -116,6 +116,10 @@ export interface Furniture {
    * package it is still drawn as a block.
    */
   readonly element?: string;
+  /** Optional: the chosen variant of that element, e.g. "mirror" fronts (#203). */
+  readonly variant?: string;
+  /** Optional: chosen colour per slot of that element, slot → option key, e.g. { front: "oak" }. */
+  readonly colours?: Readonly<Record<string, string>>;
 }
 
 export function furnitureInRoom(house: House, roomId: string): Furniture[] {
@@ -158,10 +162,10 @@ export interface Opening {
 }
 
 /**
- * What a device is. Windows and doors stand for their contact sensors,
- * shutters for roller shutters or blinds that move up and down.
+ * What a device is. Windows, doors and gates stand for their contact sensors
+ * (a garage door is a door), shutters for roller shutters or blinds that move up and down.
  */
-export const DEVICE_KINDS = ["light", "window", "door", "shutter", "temperature"] as const;
+export const DEVICE_KINDS = ["light", "window", "door", "gate", "shutter", "temperature"] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
 export interface Device {
@@ -169,8 +173,14 @@ export interface Device {
   readonly roomId: string;
   readonly kind: DeviceKind;
   readonly name: LocalizedName;
-  /** Position on the floor plan in metres. Defaults to the room centre. */
+  /** Position on the floor plan in metres. Defaults to the middle of what it is attached to, else the room centre. */
   readonly position?: Point;
+  /**
+   * Windows, doors and gates: the part the sensor sits on, as the id of an
+   * opening or of a piece of furniture (a garden gate placed as furniture).
+   * The plan then draws that part open, tilted or closed.
+   */
+  readonly attachedTo?: string;
 }
 
 export interface House {
@@ -231,6 +241,8 @@ export function floorExtent(house: House, floorId: string): { width: number; dep
 /** Position of a device on the floor plan; the room centre if none is set. */
 export function devicePosition(house: House, device: Device): Point {
   if (device.position) return device.position;
+  const part = device.attachedTo ? partById(house, device.attachedTo) : undefined;
+  if (part) return middleOf(part);
   const room = house.apartment.rooms.find((r) => r.id === device.roomId);
   if (!room) return { x: 0, y: 0 };
   return { x: room.area.x + room.area.width / 2, y: room.area.y + room.area.depth / 2 };
@@ -263,4 +275,139 @@ export function wallsOnFloor(house: House, floorId: string): Wall[] {
 
 export function openingsOnFloor(house: House, floorId: string): Opening[] {
   return (house.apartment.openings ?? []).filter((opening) => opening.floorId === floorId);
+}
+
+/** A window, door or gate that can stand open: an opening in a wall or a gate placed as furniture. */
+export type MovablePart =
+  | { readonly type: "opening"; readonly opening: Opening }
+  | { readonly type: "furniture"; readonly furniture: Furniture };
+
+/** The opening or piece of furniture with this id, if there is one. */
+export function partById(house: House, id: string): MovablePart | undefined {
+  const opening = house.apartment.openings?.find((o) => o.id === id);
+  if (opening) return { type: "opening", opening };
+  const furniture = house.apartment.furniture?.find((f) => f.id === id);
+  return furniture ? { type: "furniture", furniture } : undefined;
+}
+
+function middleOf(part: MovablePart): Point {
+  if (part.type === "opening") {
+    const { start, end } = part.opening;
+    return { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+  }
+  const f = part.furniture.footprint;
+  return {
+    x: f.reduce((sum, p) => sum + p.x, 0) / f.length,
+    y: f.reduce((sum, p) => sum + p.y, 0) / f.length,
+  };
+}
+
+/**
+ * One leaf of a door, window or gate on the plan: it turns about `hinge`,
+ * reaches `tip` when closed and swings towards `towards` (a unit vector).
+ */
+export interface Leaf {
+  readonly hinge: Point;
+  readonly tip: Point;
+  readonly towards: Point;
+}
+
+/** Gates wider than this have two leaves that meet in the middle. */
+const DOUBLE_GATE = 2;
+
+/**
+ * The leaves of a window, door or gate. An opening has one, on its hinge and
+ * swing side; a gate placed as furniture lies along its footprint's first
+ * edge and gets two leaves when it is wider than 2 m. An opening that does
+ * not say its swing side opens towards `inside` when given (e.g. its room's
+ * middle), as windows and most doors do.
+ */
+export function leavesOf(part: MovablePart, inside?: Point): Leaf[] {
+  const unit = (v: Point) => {
+    const l = Math.hypot(v.x, v.y) || 1;
+    return { x: v.x / l, y: v.y / l };
+  };
+  if (part.type === "opening") {
+    const { start, end, hinge, swing } = part.opening;
+    const d = unit({ x: end.x - start.x, y: end.y - start.y });
+    // "right" is the wall normal (-dy, dx), as openPlan3D's "opens inward".
+    const right = { x: -d.y, y: d.x };
+    const inward =
+      inside !== undefined && (inside.x - start.x) * right.x + (inside.y - start.y) * right.y > 0;
+    const opensRight = swing === undefined ? inward : swing === "right";
+    const towards = opensRight ? right : { x: d.y, y: -d.x };
+    return hinge === "end"
+      ? [{ hinge: end, tip: start, towards }]
+      : [{ hinge: start, tip: end, towards }];
+  }
+  const [p0, p1, p2, p3] = part.furniture.footprint;
+  if (!p0 || !p1 || !p2 || !p3) return [];
+  const a = { x: (p0.x + p3.x) / 2, y: (p0.y + p3.y) / 2 };
+  const b = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+  const towards = unit({ x: p3.x - p0.x, y: p3.y - p0.y });
+  if (Math.hypot(b.x - a.x, b.y - a.y) <= DOUBLE_GATE) return [{ hinge: a, tip: b, towards }];
+  const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return [
+    { hinge: a, tip: middle, towards },
+    { hinge: b, tip: middle, towards },
+  ];
+}
+
+/**
+ * Where a leaf's tip is when it stands open by `degrees` (0 closed, 90 square
+ * to the wall), turned about its hinge towards its swing side.
+ */
+export function leafTip(leaf: Leaf, degrees: number): Point {
+  const rad = (Math.max(0, Math.min(180, degrees)) * Math.PI) / 180;
+  const along = { x: leaf.tip.x - leaf.hinge.x, y: leaf.tip.y - leaf.hinge.y };
+  const length = Math.hypot(along.x, along.y);
+  const ux = along.x / (length || 1);
+  const uy = along.y / (length || 1);
+  return {
+    x: leaf.hinge.x + length * (ux * Math.cos(rad) + leaf.towards.x * Math.sin(rad)),
+    y: leaf.hinge.y + length * (uy * Math.cos(rad) + leaf.towards.y * Math.sin(rad)),
+  };
+}
+
+/** How far a window, door or gate may have moved for its sensor to follow it. */
+const REATTACH_DISTANCE = 1;
+
+/**
+ * Keeps sensors on their windows, doors and gates when the plan changes: a
+ * sensor whose part is gone moves to the nearest part of the same kind within
+ * 1 m (an opening read in again gets a new id), or else stays where its part
+ * was, without the link. `before` is the house the links were made in.
+ */
+export function reattachSensors(before: House, after: House): House {
+  const devices = after.household.devices.map((device) => {
+    if (!device.attachedTo || partById(after, device.attachedTo)) return device;
+    const { attachedTo, ...rest } = device;
+    const old = partById(before, attachedTo);
+    if (!old) return rest;
+    const at = middleOf(old);
+    const kindOf = (p: MovablePart) => (p.type === "opening" ? p.opening.kind : "furniture");
+    const floorOf = (house: House, p: MovablePart) =>
+      p.type === "opening"
+        ? p.opening.floorId
+        : house.apartment.rooms.find((r) => r.id === p.furniture.roomId)?.floorId;
+    const candidates: MovablePart[] = [
+      ...(after.apartment.openings ?? []).map((opening) => ({ type: "opening" as const, opening })),
+      ...(after.apartment.furniture ?? []).map((furniture) => ({
+        type: "furniture" as const,
+        furniture,
+      })),
+    ].filter((p) => kindOf(p) === kindOf(old) && floorOf(after, p) === floorOf(before, old));
+    let best: { id: string; distance: number } | undefined;
+    for (const p of candidates) {
+      const m = middleOf(p);
+      const distance = Math.hypot(m.x - at.x, m.y - at.y);
+      const id = p.type === "opening" ? p.opening.id : p.furniture.id;
+      if (distance <= REATTACH_DISTANCE && (!best || distance < best.distance))
+        best = { id, distance };
+    }
+    if (best) return { ...rest, attachedTo: best.id };
+    return rest.position ? rest : { ...rest, position: at };
+  });
+  const changed = devices.some((d, i) => d !== after.household.devices[i]);
+  return changed ? { ...after, household: { ...after.household, devices } } : after;
 }
