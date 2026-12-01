@@ -1,6 +1,6 @@
 # Packages and the registry
 
-DomusVox stays small in its core; furniture, building elements, materials, data sources and smart home connections come as **packages**. This chapter describes what a package is, how it is built, where packages come from (the **domusvox-registry**), how the Workbench installs them, and which existing open catalogues we can reuse (decision D50, proposal).
+DomusVox stays small in its core; furniture, building elements, materials, data sources and smart home connections come as **packages**. This chapter describes what a package is, how it is built, where packages come from (the **domusvox-registry**), how the Workbench installs them, and which existing open catalogues we can reuse (decision D50).
 
 The plan deliberately follows Ablago's package system (same developer, in use since Ablago 0.63): a registry repository, a static catalogue with checksums per archive, a publisher per package, and installation in **Workbench → Packages**; signing the catalogue follows in a second step, as it did in Ablago. Where DomusVox differs, this chapter says why.
 
