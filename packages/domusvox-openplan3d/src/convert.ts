@@ -1,5 +1,6 @@
 import {
   localize,
+  openRing,
   pointInPolygon,
   roomOutline,
   roomsFromWalls,
@@ -14,6 +15,15 @@ import {
   type RoomUse,
   type Wall,
 } from "@domusvox/core";
+
+/**
+ * Identifiers of the walls of further buildings on the plot (a garage, a shed):
+ * they go to openPlan3D beside the house and never come back as house walls.
+ */
+export const PLOT_PREFIX = "domusvox-plot-";
+/** Walls of a further building on the plot: as thick as an outer wall, one storey per level. */
+const PLOT_WALL_THICKNESS = 0.24;
+const PLOT_STOREY = 2.5;
 
 /** Where openPlan3D runs, unless it is hosted elsewhere (at home, say). */
 export const OPENPLAN3D_APP = "https://app.openplan3d.com";
@@ -178,7 +188,11 @@ const mostCommon = (values: readonly number[], fallback: number) => {
  */
 export function houseToOpenPlan(
   house: House,
-  options: { readonly language?: string } = {},
+  options: {
+    readonly language?: string;
+    /** Also the further buildings on the plot (garage, shed), as walls with a room each. */
+    readonly plot?: boolean;
+  } = {},
 ): OpenPlan {
   const language = options.language ?? "en";
   const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
@@ -285,6 +299,41 @@ export function houseToOpenPlan(
     };
   });
 
+  // Further buildings on the plot, on the ground floor beside the house.
+  const ground = house.building.floors.some((f) => f.level === 0)
+    ? 0
+    : Math.min(0, ...house.building.floors.map((f) => f.level));
+  const plotWalls: OpenPlanSurface[] = [];
+  for (const building of options.plot ? (house.building.site?.plot ?? []) : []) {
+    const ring = openRing(building.outline);
+    if (ring.length < 3) continue;
+    const height = (building.levels ?? 1) * PLOT_STOREY;
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length] ?? a;
+      const length = round(Math.hypot(b.x - a.x, b.y - a.y));
+      if (length < 0.01) return;
+      plotWalls.push({
+        ...base,
+        identifier: `${PLOT_PREFIX}${building.id}-${String(i + 1)}`,
+        category: { wall: {} },
+        dimensions: [length, height, PLOT_WALL_THICKNESS],
+        transform: along(a, b, height / 2),
+        story: ground,
+        parentIdentifier: null,
+      });
+    });
+    const middle = {
+      x: ring.reduce((sum, p) => sum + p.x, 0) / ring.length,
+      y: ring.reduce((sum, p) => sum + p.y, 0) / ring.length,
+    };
+    sections.push({
+      label: "unidentified",
+      center: [round(middle.x), 0, round(middle.y)],
+      story: ground,
+      displayName: building.name,
+    });
+  }
+
   const thicknesses = walls.map((w) => w.thickness ?? WALL_THICKNESS);
   return {
     openplanPrepared: true,
@@ -292,7 +341,7 @@ export function houseToOpenPlan(
     version: 2,
     identifier: uuidFor(`house:${localize(house.building.name, "en")}`),
     story: 0,
-    walls: wallBlocks,
+    walls: [...wallBlocks, ...plotWalls],
     doors,
     windows,
     openings,
@@ -732,8 +781,10 @@ export function applyOpenPlan(
   const replaced = new Set(floorOf.values());
   const floorFor = (s: { story?: number }) => floorOf.get(s.story ?? plan.story ?? 0) ?? "";
 
+  // Walls of further buildings on the plot stay in openPlan3D; the house keeps its own.
+  const houseWalls = (plan.walls ?? []).filter((s) => !s.identifier.startsWith(PLOT_PREFIX));
   // Our plans start at 0,0; a scan made in openPlan3D sits around the scanner, so move it over.
-  const ends = (plan.walls ?? []).flatMap((s) => {
+  const ends = houseWalls.flatMap((s) => {
     const { middle, dir } = placeOf(s);
     const half = size(s, 0, 0) / 2;
     return [
@@ -753,7 +804,7 @@ export function applyOpenPlan(
 
   const walls: Wall[] = [];
   const wallOf = new Map<string, Wall>();
-  (plan.walls ?? []).forEach((s, i) => {
+  houseWalls.forEach((s, i) => {
     const { middle, dir } = place(s);
     const half = size(s, 0, 0) / 2;
     if (half === 0) return;
@@ -915,4 +966,14 @@ export function applyOpenPlan(
     rooms: next.apartment.rooms.filter((r) => replaced.has(r.floorId)).length,
     furniture: furniture.length,
   };
+}
+
+/**
+ * The parcels the house stands on (#77), each as a ring of points on the plan
+ * in metres, for openPlan3D to draw around the plan. Empty when none were chosen.
+ */
+export function parcelRings(house: House): [number, number][][] {
+  return (house.building.site?.parcels ?? [])
+    .map((parcel) => openRing(parcel).map((p): [number, number] => [round(p.x), round(p.y)]))
+    .filter((ring) => ring.length >= 3);
 }

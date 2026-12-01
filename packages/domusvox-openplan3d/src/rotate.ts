@@ -1,4 +1,9 @@
-import type { OpenPlan, OpenPlanSection, OpenPlanSurface } from "./convert.ts";
+import {
+  PLOT_PREFIX,
+  type OpenPlan,
+  type OpenPlanSection,
+  type OpenPlanSurface,
+} from "./convert.ts";
 
 /** A turn of the plan about a point, in radians, counter-clockwise on the plan (x east, y south). */
 export interface PlanTurn {
@@ -14,8 +19,9 @@ const STRAIGHT = 0.002;
  * map stands at the angle of its street; openPlan3D draws and snaps along x
  * and y, so the plan goes over straightened and comes back turned again. The
  * main direction is the length-weighted mean of the wall directions modulo
- * 90°, so walls at right angles to each other agree. Undefined when the plan
- * has no walls or is straight already.
+ * 90°, so walls at right angles to each other agree; only the house's own
+ * walls count, not those of a garage beside it. Undefined when the plan has no
+ * walls or is straight already.
  */
 export function straighteningTurn(plan: OpenPlan): PlanTurn | undefined {
   let c = 0;
@@ -24,6 +30,7 @@ export function straighteningTurn(plan: OpenPlan): PlanTurn | undefined {
   let y = 0;
   let total = 0;
   for (const w of plan.walls ?? []) {
+    if (w.identifier.startsWith(PLOT_PREFIX)) continue;
     const t = w.transform;
     const dx = t[0] ?? 0;
     const dz = t[2] ?? 0;
@@ -48,6 +55,21 @@ export function reverseTurn(turn: PlanTurn): PlanTurn {
 }
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
+
+/** Points on the plan (x, y in metres) turned the same way as the plan. */
+export function turnPoints(
+  points: readonly (readonly [number, number])[],
+  turn: PlanTurn | undefined,
+): [number, number][] {
+  if (!turn) return points.map(([x, y]) => [x, y]);
+  const cos = Math.cos(turn.angle);
+  const sin = Math.sin(turn.angle);
+  const { x: px, y: py } = turn.pivot;
+  return points.map(([x, y]) => [
+    round((x - px) * cos - (y - py) * sin + px),
+    round((x - px) * sin + (y - py) * cos + py),
+  ]);
+}
 
 /** The plan turned: every block's direction and place, and each room's point. */
 export function turnPlan(plan: OpenPlan, turn: PlanTurn | undefined): OpenPlan {

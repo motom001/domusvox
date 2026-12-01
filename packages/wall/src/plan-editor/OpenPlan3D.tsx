@@ -2,6 +2,7 @@ import { localize, type House, type LocalizedName } from "@domusvox/core";
 import {
   applyOpenPlan,
   houseToOpenPlan,
+  parcelRings,
   OPENPLAN3D_APP,
   openPlanFileName,
   openPlanLink,
@@ -12,6 +13,7 @@ import {
   sortedJson,
   straighteningTurn,
   turnPlan,
+  turnPoints,
   type PlanTurn,
   trimChar,
 } from "@domusvox/openplan3d";
@@ -139,8 +141,11 @@ function EmbeddedOpenPlan({
   }, []);
 
   useEffect(() => {
-    const unturned = houseToOpenPlan(start.current, { language });
-    const handedOver = fingerprint(sortedJson(unturned));
+    const unturned = houseToOpenPlan(start.current, { language, plot: true });
+    // What goes over: the plan with the plot's buildings, and the parcels around it.
+    const handover = (h: House, plan = houseToOpenPlan(h, { language, plot: true })) =>
+      fingerprint(sortedJson({ plan, parcels: parcelRings(h) }));
+    const handedOver = handover(start.current, unturned);
     const kept = loadKept();
     // openPlan3D's own project while the house is as it was then: furniture and materials stay.
     const resume = kept?.plan === handedOver ? kept : undefined;
@@ -150,7 +155,7 @@ function EmbeddedOpenPlan({
       const back = turnPlan(readOpenPlan(project), turn && reverseTurn(turn));
       const result = applyOpenPlan(start.current, back, { newName, language });
       keep({
-        plan: fingerprint(sortedJson(houseToOpenPlan(result.house, { language }))),
+        plan: handover(result.house),
         project,
         turn,
       });
@@ -175,7 +180,16 @@ function EmbeddedOpenPlan({
             type: "openplan3d",
             version: 1,
             kind: "load",
-            ...(resume ? { project: resume.project } : { roomPlan: turnPlan(unturned, turn) }),
+            ...(resume
+              ? { project: resume.project }
+              : {
+                  roomPlan: turnPlan(unturned, turn),
+                  // The parcels the plot stands on, drawn around the plan.
+                  outlines: parcelRings(start.current).map((ring) => ({
+                    label: t("edit.openPlanParcel"),
+                    points: turnPoints(ring, turn),
+                  })),
+                }),
             name: localize(house.building.name, language),
             language,
             theme: dark ? "dark" : "light",

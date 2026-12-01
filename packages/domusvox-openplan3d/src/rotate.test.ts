@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OpenPlan, OpenPlanSurface } from "./convert.ts";
-import { reverseTurn, straighteningTurn, turnPlan } from "./rotate.ts";
+import { reverseTurn, straighteningTurn, turnPlan, turnPoints } from "./rotate.ts";
 
 /** A wall of `length` metres from its middle (x, y) along `deg` degrees. */
 function wall(id: string, x: number, y: number, deg: number, length: number): OpenPlanSurface {
@@ -58,5 +58,14 @@ describe("straightening a plan turned like its street", () => {
     const straight: OpenPlan = { walls: [wall("a", 5, 0, 0, 10), wall("b", 10, 3, 90, 6)] };
     expect(straighteningTurn(straight)).toBeUndefined();
     expect(turnPlan(straight, undefined)).toBe(straight);
+  });
+});
+
+describe("turnPoints", () => {
+  it("turns points like the plan and back", () => {
+    const turn = { angle: Math.PI / 2, pivot: { x: 1, y: 1 } };
+    expect(turnPoints([[2, 1]], turn)).toEqual([[1, 2]]);
+    expect(turnPoints(turnPoints([[2, 1]], turn), reverseTurn(turn))).toEqual([[2, 1]]);
+    expect(turnPoints([[2, 1]], undefined)).toEqual([[2, 1]]);
   });
 });

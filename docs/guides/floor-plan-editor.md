@@ -76,7 +76,7 @@ Under **File**, **Save as DomusVox file** keeps the whole house as a JSON file, 
 
 ## Furniture and 3D in openPlan3D
 
-In the DomusVox container openPlan3D comes along and opens right here: **Edit here in openPlan3D** shows it in the work area, with your plan, in your language; the header and the views stay. A plan turned to the compass is laid straight for openPlan3D and turned back on the way home. Every save there comes back here at once, without any file; **Back to the floor plan editor** closes it. openPlan3D's own project is kept, so furniture and materials are there again next time, as long as the walls have not been changed here since. Nothing leaves your DomusVox server.
+In the DomusVox container openPlan3D comes along and opens right here: **Edit here in openPlan3D** shows it in the work area, with your plan, in your language; the header and the views stay. A plan turned to the compass is laid straight for openPlan3D and turned back on the way home. Further buildings on your plot, such as a garage, come along as their own walls, and the parcels you chose show as an outline with its lengths; both stay in openPlan3D and do not change the house here. Every save there comes back here at once, without any file; **Back to the floor plan editor** closes it. openPlan3D's own project is kept, so furniture and materials are there again next time, as long as the walls have not been changed here since. Nothing leaves your DomusVox server.
 
 Without the container, for example in the demo on the website, openPlan3D opens in a new tab instead:
 
