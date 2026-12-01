@@ -87,7 +87,7 @@ describe("chosen variant and colours of a piece (#203)", () => {
   it("keeps a variant and colour keys", () => {
     const h = piece({ variant: "mirror_top", colours: { body: "white", front: "oak" } });
     expect(houseProblems(h)).toEqual([]);
-    expect(parseHouse(h).apartment?.furniture?.[0]).toMatchObject({
+    expect(parseHouse(h).apartment.furniture?.[0]).toMatchObject({
       variant: "mirror_top",
       colours: { front: "oak" },
     });
