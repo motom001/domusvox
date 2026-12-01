@@ -38,6 +38,14 @@ Räume werden nur gefunden, wo Wände ringsum schließen. Ein Wandende, das auf 
 
 Jeder Raum in der Raumliste hat **Entfernen**. Seine Möbel gehen mit; ein Raum mit Geräten bleibt, bis sie verschoben sind. „Rückgängig“ holt ihn zurück.
 
+## Genau hinsehen
+
+Jede Wand zeigt ihre Länge daneben; **Längen** schaltet die Zahlen aus. Vergrößern geht mit dem Mausrad, zwei Fingern oder **−**, **Alles zeigen** und **+**. Vergrößert schiebst du den Plan, indem du eine leere Stelle ziehst (oder mit der mittleren Maustaste).
+
+## Eigenschaften direkt an der Wand
+
+Klick mit der rechten Maustaste auf eine Wand, Tür oder ein Fenster, oder halte den Finger darauf: Die Eigenschaften öffnen sich genau dort. Bei einer Wand Länge, Dicke und Höhe, bei Türen und Fenstern Art, Breite, Abstand vom Ende, Höhe und Brüstungshöhe. **Übernehmen** setzt alles auf einmal und lässt sich rückgängig machen. Aus dem Kasten heraus kannst du auch eine Tür oder ein Fenster einsetzen, die Wand teilen oder löschen. Mit der Tastatur drückst du auf einer Wand in der Liste die Menütaste (oder Umschalt+F10). Escape schließt den Kasten.
+
 ## Tastatur und Screenreader
 
 Jede Wand steht mit Länge und Richtung in der Liste neben dem Plan. Wähl eine aus, dann verschieben die Pfeiltasten sie um 10 cm (mit Umschalt 1 cm) und Entf löscht sie. Jede Änderung wird in Worten angesagt.

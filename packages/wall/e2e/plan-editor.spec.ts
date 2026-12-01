@@ -196,4 +196,54 @@ test.describe("Floor plan editor (#139)", () => {
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Wände zeichnen" })).toBeVisible();
   });
+  test("shows wall lengths and zooms in and out", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    const lengths = page.locator(".editor__length");
+    await expect(lengths.first()).toHaveText(/^[\d.]+$/);
+    await page.getByRole("button", { name: "Lengths" }).click();
+    await expect(lengths).toHaveCount(0);
+    await page.getByRole("button", { name: "Lengths" }).click();
+    await expect(lengths.first()).toBeVisible();
+
+    const plan = page.getByRole("img", { name: /Floor plan of/ });
+    const before = await plan.getAttribute("viewBox");
+    const showAll = page.getByRole("button", { name: "Show all" });
+    await expect(showAll).toBeDisabled();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(plan).not.toHaveAttribute("viewBox", before ?? "");
+    await expect(showAll).toBeEnabled();
+    await expectNoA11yViolations(page);
+    await showAll.click();
+    await expect(plan).toHaveAttribute("viewBox", before ?? "");
+  });
+
+  test("opens the properties of a wall and a window right where they are", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    await page.locator("[data-wall]").first().click({ button: "right", force: true });
+    const box = page.getByRole("dialog");
+    await expect(box.getByRole("heading", { name: /^Wall 1/ })).toBeVisible();
+    await expect(box.getByLabel("Length in metres")).toBeFocused();
+    await box.getByLabel("Thickness in metres").fill("0,36");
+    await box.getByLabel("Height in metres").fill("2,6");
+    await box.getByRole("button", { name: "Apply" }).click();
+    await expect(page.getByRole("status")).toHaveText("Changes applied.");
+    await expectNoA11yViolations(page);
+    await page.keyboard.press("Escape");
+    await expect(box).toBeHidden();
+
+    // A door put in from the box opens its own properties.
+    await page.locator("[data-wall]").nth(1).click({ button: "right", force: true });
+    await box.getByRole("button", { name: "Add a door" }).click();
+    await expect(box.getByRole("heading", { name: /^Door/ })).toBeVisible();
+    await box.getByLabel("Kind").selectOption({ label: "Window" });
+    await expect(box.getByLabel("Sill height in metres")).toBeVisible();
+    await box.getByLabel("Sill height in metres").fill("0,9");
+    await box.getByRole("button", { name: "Apply" }).click();
+    await expect(box.getByRole("heading", { name: /^Window/ })).toBeVisible();
+    await box.getByRole("button", { name: "Delete window" }).click();
+    await expect(box).toBeHidden();
+    await expect(page.getByRole("status")).toContainText(/deleted/i);
+  });
 });
