@@ -1,3 +1,4 @@
+import { setPageTitle } from "../homes/store.ts";
 import {
   addOpeningToWall,
   shiftOntoPlan,
@@ -229,7 +230,7 @@ export function PlanEditor({
   };
 
   useEffect(() => {
-    document.title = `${t("edit.title")} · DomusVox`;
+    setPageTitle(t("edit.title"));
   }, [t]);
 
   // The own house is kept with every step; the example only lives on this page.

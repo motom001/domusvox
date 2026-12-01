@@ -1,3 +1,4 @@
+import { setPageTitle } from "../homes/store.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { setupSubViews } from "../components/subviews.ts";
@@ -37,7 +38,7 @@ export function ScanCheck({ initialLanguage }: { initialLanguage: Language }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = `${t("scan.title")} · DomusVox`;
+    setPageTitle(t("scan.title"));
   }, [language, t]);
 
   async function read(file: File) {

@@ -886,12 +886,12 @@
   "homes.newDefaultName": "New home",
   "homes.defaultName": "Home",
   "homes.demoName": "Demo house",
-  "homes.current": "Open home:",
-  "homes.switch": "Switch between homes",
   "homes.source.setup": "set up",
   "homes.source.editor": "floor plan edited",
   "homes.source.walk": "walked through",
   "homes.source.openplan3d": "saved in openPlan3D",
   "homes.source.restore": "brought back",
-  "homes.source.import": "imported"
+  "homes.source.import": "imported",
+  "homes.opened": "{name} is open now.",
+  "homes.goHome": "Show {name}"
 }
