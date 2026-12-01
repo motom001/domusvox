@@ -1,6 +1,4 @@
 import type {
-  FacadeOpening,
-  FacadeOpeningKind,
   FloorKind,
   GeoPoint,
   House,
@@ -10,7 +8,11 @@ import type {
   ScratchHouse,
 } from "@domusvox/core";
 
-export const STEPS = ["address", "house", "area", "sides", "done"] as const;
+/**
+ * The steps of the setup assistant. "done" is the floor plan frame (#206), from
+ * where openPlan3D takes over windows, doors and rooms (#207).
+ */
+export const STEPS = ["address", "house", "area", "done"] as const;
 export type Step = (typeof STEPS)[number];
 
 export type AreaChoice = "house" | "apartment";
@@ -74,11 +76,6 @@ export interface SetupState {
   readonly extentFrom?: number;
   readonly extentTo?: number;
   readonly garden?: GardenChoice;
-  /** Windows, doors and balconies per side, by outline corner index (#67). */
-  readonly openings?: Readonly<Record<string, readonly FacadeOpening[]>>;
-  /** Which side is shown, and what a tap adds. */
-  readonly sideIndex?: number;
-  readonly drawKind?: FacadeOpeningKind;
   /** The first house model, once the house is confirmed. */
   readonly house?: House;
 }
@@ -91,9 +88,20 @@ export function loadSetup(): SetupState {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (typeof stored !== "object" || stored === null) return INITIAL;
-    const step = (stored as { step?: unknown }).step;
-    if (!(STEPS as readonly unknown[]).includes(step)) return INITIAL;
-    return { ...INITIAL, ...(stored as Partial<SetupState>) };
+    // The step "sides" (windows and doors) is gone (#207): it continues at the frame.
+    const known = (step: unknown) => (step === "sides" ? "done" : step);
+    const { step, reached, toCheck, ...rest } = stored as Record<string, unknown>;
+    if (!(STEPS as readonly unknown[]).includes(known(step))) return INITIAL;
+    const valid = (s: unknown): s is SetupState["step"] =>
+      (STEPS as readonly unknown[]).includes(s);
+    const checks = Array.isArray(toCheck) ? toCheck.map(known).filter(valid) : [];
+    return {
+      ...INITIAL,
+      ...(rest as Partial<SetupState>),
+      step: known(step) as SetupState["step"],
+      ...(valid(known(reached)) ? { reached: known(reached) as SetupState["step"] } : {}),
+      ...(checks.length > 0 ? { toCheck: [...new Set(checks)] } : {}),
+    };
   } catch {
     return INITIAL;
   }

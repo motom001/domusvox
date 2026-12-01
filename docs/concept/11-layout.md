@@ -23,7 +23,7 @@ The everyday area, for the Hallway View on the wall and the phone on the sofa.
 
 ## Workbench
 
-Setting up and changing the home: the setup assistant (address, house, windows and doors, rooms), devices and integrations, data sources, and checking a room scan. On the left the views of the Workbench (set up the home with its steps as a tree: address, house, own area, windows and doors, rooms; edit the floor plan, check a room scan, later settings and loading or removing demo data), on the right the work on them, in the same place and look as in Home. The first run is a guided flow; afterwards every part opens again (rule "assistant and settings are one" in [Interaction elements](10-interaction.md)).
+Setting up and changing the home: the setup assistant (address, house, own area, floor plan frame; windows, doors and rooms are drawn in openPlan3D, #206, #207), devices and integrations, data sources, and checking a room scan. On the left the views of the Workbench (set up the home with its steps as a tree: address, house, own area, floor plan frame; edit the floor plan, check a room scan, later settings and loading or removing demo data), on the right the work on them, in the same place and look as in Home. The first run is a guided flow; afterwards every part opens again (rule "assistant and settings are one" in [Interaction elements](10-interaction.md)).
 
 ## Divider
 

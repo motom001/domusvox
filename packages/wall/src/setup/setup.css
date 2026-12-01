@@ -936,3 +936,18 @@
 .setup__check-again {
   font-weight: 700;
 }
+
+/* The floor plan frame (#206): as wide as the plan, never taller than the screen. */
+.setup__map.setup__frame {
+  aspect-ratio: auto;
+  max-height: 60vh;
+}
+
+.setup__frame .setup__building polygon {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 3;
+}
+
+.setup__frame .setup__building.is-plot polygon {
+  stroke-width: 2;
+}

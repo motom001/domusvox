@@ -189,6 +189,8 @@ function EmbeddedOpenPlan({
                     label: t("edit.openPlanParcel"),
                     points: turnPoints(ring, turn),
                   })),
+                  // Where north is once the plan is laid straight (degrees clockwise from up).
+                  north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
                 }),
             name: localize(house.building.name, language),
             language,
@@ -297,6 +299,15 @@ export function OpenPlan3D({
   const embedAvailable = useEmbedAvailable();
   const [embedded, setEmbedded] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
+  // Straight on from the setup's floor plan frame (#206): "?openplan3d" opens it at once.
+  useEffect(() => {
+    if (!embedAvailable) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("openplan3d")) return;
+    url.searchParams.delete("openplan3d");
+    window.history.replaceState(null, "", url);
+    setEmbedded(true);
+  }, [embedAvailable]);
   const [address, setAddress] = useState(loadAddress);
   const [draft, setDraft] = useState(address);
   const draftOk = validAddress(draft) !== undefined;

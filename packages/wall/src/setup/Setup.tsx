@@ -11,6 +11,7 @@ import {
   facades,
   floorName,
   houseFromSetup,
+  withOuterWalls,
   localize,
   lookupBuildings,
   siteFromScratch,
@@ -19,8 +20,6 @@ import {
   type FetchLike,
   type RankedBuilding,
   type Site,
-  gableChoices,
-  roofShapeOf,
   type SiteFacade,
   type SiteSource,
   type Surroundings,
@@ -56,10 +55,9 @@ import {
   type SourceSettings,
 } from "./sources.ts";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
-import { RoomsStep } from "./RoomsStep.tsx";
 import { ScratchStep } from "./ScratchStep.tsx";
 import { Findings } from "./Findings.tsx";
-import { SidesStep, withOpenings } from "./SidesStep.tsx";
+import { FrameStep } from "./FrameStep.tsx";
 import {
   INITIAL,
   STEPS,
@@ -74,17 +72,6 @@ import {
 /** Every data source package the assistant knows, for names. Each says which regions it covers (D45). */
 const SOURCES: readonly SiteSource[] = buildSources(DEFAULT_SOURCES);
 
-/** The end sides of the roof: the gables, or the short sides of a hipped roof. */
-function roofEnds(site: Site | undefined): number[] {
-  if (!site?.facades) return [];
-  if (site.gables) return [...site.gables];
-  const choices = gableChoices(
-    site.outline,
-    site.facades.filter((f) => f.length >= 2),
-  );
-  return choices ? choices[0].map((f) => f.index) : [];
-}
-
 /** A newly chosen building starts without the roof and floor answers of the last one. */
 const FRESH_HOUSE = { roof: undefined, gables: undefined, floorKinds: undefined } as const;
 
@@ -92,8 +79,7 @@ const STEP_TITLE: Record<SetupState["step"], MessageKey> = {
   address: "setup.step.address",
   house: "setup.step.house",
   area: "setup.step.area",
-  sides: "setup.step.sides",
-  done: "setup.step.rooms",
+  done: "setup.step.frame",
 };
 
 function errorMessage(error: unknown): MessageKey {
@@ -640,70 +626,23 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                         household: before.household,
                       }
                     : house;
-                  update({ step: "sides", house: kept });
+                  const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
+                  // The frame: outer walls on every own floor (#206). Windows, doors and rooms
+                  // are drawn in openPlan3D (#207). The buildings and roads around are no longer needed.
+                  update({
+                    step: "done",
+                    house: withOuterWalls(kept),
+                    buildings: chosen ? [chosen] : [],
+                    roads: [],
+                  });
                 }}
               />
-            )}
-
-            {state.step === "sides" && state.house && (
-              <>
-                <SidesStep
-                  t={t}
-                  language={language}
-                  facades={state.house.building.site?.facades ?? []}
-                  roof={roofShapeOf(state.house.building.site?.roof) ?? "gabled"}
-                  ends={roofEnds(state.house.building.site)}
-                  kinds={state.house.building.floors
-                    .filter((f) => f.level >= 0)
-                    .map((f) => f.kind ?? "full")}
-                  outline={state.house.building.site?.outline ?? []}
-                  plot={state.house.building.site?.plot?.map((b) => b.outline) ?? []}
-                  levels={state.house.building.floors.filter((f) => f.level >= 0).length}
-                  state={state}
-                  onChange={update}
-                />
-                <button
-                  type="button"
-                  class="primary"
-                  onClick={() => {
-                    const house = state.house;
-                    const site = house?.building.site;
-                    if (!house || !site) return;
-                    const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
-                    // Keep only the house: the buildings and roads around it are no longer needed.
-                    update({
-                      step: "done",
-                      house: {
-                        ...house,
-                        building: {
-                          ...house.building,
-                          site: {
-                            ...site,
-                            facades: withOpenings(site.facades ?? [], state.openings),
-                          },
-                        },
-                      },
-                      buildings: chosen ? [chosen] : [],
-                      roads: [],
-                    });
-                  }}
-                >
-                  {t("setup.continue")}
-                </button>
-              </>
             )}
 
             {state.step === "done" && state.house && (
               <>
                 <DoneStep t={t} language={language} state={state} />
-                <RoomsStep
-                  t={t}
-                  language={language}
-                  house={state.house}
-                  onChange={(house) => {
-                    update({ house });
-                  }}
-                />
+                <FrameStep t={t} language={language} house={state.house} />
               </>
             )}
 
@@ -1616,63 +1555,7 @@ function DoneStep({ t, language, state }: { t: Translate; language: Language; st
             })
           : t("setup.doneSummaryHouse", { count: aboveGround })}
       </p>
-      <p>{t("setup.roomsNext")}</p>
-      <SidesSummary t={t} language={language} facades={house.building.site?.facades ?? []} />
       <Findings t={t} language={language} house={house} />
     </>
-  );
-}
-
-/**
- * The sides of the house in words (#61), e.g. "Street side, facing north-east,
- * 12.4 m: 4 windows, 1 door". The same as the drawings, for screen readers
- * and for everyone who prefers a list.
- */
-function SidesSummary({
-  t,
-  language,
-  facades,
-}: {
-  t: Translate;
-  language: Language;
-  facades: readonly SiteFacade[];
-}) {
-  if (facades.length === 0) return null;
-  const counts = (side: SiteFacade) => {
-    const list = side.openings ?? [];
-    const parts = (
-      [
-        ["window", "setup.doneWindows"],
-        ["door", "setup.doneDoors"],
-        ["balcony", "setup.doneBalconies"],
-      ] as const
-    ).flatMap(([kind, key]) => {
-      const count = list.filter((o) => o.kind === kind).length;
-      return count > 0 ? [t(key, { count })] : [];
-    });
-    return parts.length > 0 ? formatList(language, parts) : t("setup.doneNoOpenings");
-  };
-  return (
-    <section class="setup__facts" aria-labelledby="setup-done-sides">
-      <h3 id="setup-done-sides">{t("setup.doneSidesHeading")}</h3>
-      <ul>
-        {facades.map((side) => {
-          const parts = [
-            ...(side.kind === "street"
-              ? [t("setup.sideStreet")]
-              : side.kind === "shared"
-                ? [t("setup.sideShared")]
-                : []),
-            t("setup.doneSideFacing", { direction: t(`compass.${side.facing}` as MessageKey) }),
-            `${side.length.toLocaleString(language, { maximumFractionDigits: 1 })} m`,
-          ].join(", ");
-          return (
-            <li key={side.index}>
-              {parts.charAt(0).toLocaleUpperCase(language) + parts.slice(1)}: {counts(side)}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }
