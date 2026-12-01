@@ -34,7 +34,7 @@ DomusVox prüft dieselben Regeln noch einmal beim Laden (`parseElementPackage` i
   "clearance": [{ "side": "front", "depth": 0.6 }],
   "symbol": "symbols/sofa.svg",
   "model": "models/sofa.glb",
-  "modelDetailed": "models/sofa-detailed.glb",
+  "modelDetailed": "models/detailed/sofa.glb",
   "modelFit": "stretch",
   "scanCategories": ["sofa"]
 }
@@ -49,7 +49,7 @@ DomusVox prüft dieselben Regeln noch einmal beim Laden (`parseElementPackage` i
 Jedes Element hat in 3D einen Körper, auch ohne Modell: DomusVox zeichnet dann einen Block in der Größe `size`. Mit Modell sieht es aus wie das echte Ding.
 
 - **`model`**: ein glTF-Binary (`.glb`), leicht genug fürs Flur-Tablet (etwa 3.000 Dreiecke, Texturen bis 512 × 512 px, etwa 300 KB).
-- **`modelDetailed`** (optional): ein schwereres Modell für den Desktop.
+- **`modelDetailed`** (optional): ein schwereres Modell für den Desktop, unter `models/detailed/` (bis 50.000 Dreiecke, 4 MB).
 - **Ausrichtung**: Meter, Y nach oben, Ursprung in der Mitte der Grundfläche auf dem Boden, Vorderseite Richtung +Z. Bei Elementen an der Wand ist die Vorderseite die Seite zum Raum.
 - **`modelFit`**: `stretch` (Standard) bringt jede Seite einzeln auf die gewählte Größe, passend für Schränke und Küchenzeilen; `uniform` behält die Proportionen und passt das Modell ein, passend für Stühle, Lampen und Pflanzen.
 

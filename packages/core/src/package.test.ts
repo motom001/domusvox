@@ -344,14 +344,14 @@ describe("3D models", () => {
         {
           ...sofa,
           model: "models/sofa.glb",
-          modelDetailed: "models/sofa-hd.glb",
+          modelDetailed: "models/detailed/sofa.glb",
           modelFit: "uniform",
         },
       ],
     });
     expect(element).toMatchObject({
       model: "models/sofa.glb",
-      modelDetailed: "models/sofa-hd.glb",
+      modelDetailed: "models/detailed/sofa.glb",
       modelFit: "uniform",
     });
     expect(

@@ -148,8 +148,8 @@
         },
         "modelDetailed": {
           "type": "string",
-          "pattern": "^[a-z0-9_/.-]+\\.glb$",
-          "description": "Optional heavier model with more detail for desktops; same convention as model."
+          "pattern": "^models/detailed/[a-z0-9_/.-]+\\.glb$",
+          "description": "Optional heavier model with more detail for desktops, under models/detailed/; same convention as model."
         },
         "modelFit": {
           "enum": ["stretch", "uniform"],

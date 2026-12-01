@@ -175,7 +175,7 @@ export interface ElementType {
    * Without a model the 3D view draws a block of `size`.
    */
   readonly model?: string;
-  /** Optional heavier .glb with more detail for desktops; same convention. */
+  /** Optional heavier .glb under models/detailed/ for desktops; same convention. */
   readonly modelDetailed?: string;
   /**
    * How a model is brought to the chosen size: "stretch" scales each side on
@@ -577,8 +577,14 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
   if (item.model !== undefined && !insidePath(item.model, ".glb")) {
     problem(`${path}.model must be a .glb file inside the package`);
   }
-  if (item.modelDetailed !== undefined && !insidePath(item.modelDetailed, ".glb")) {
-    problem(`${path}.modelDetailed must be a .glb file inside the package`);
+  if (
+    item.modelDetailed !== undefined &&
+    !(insidePath(item.modelDetailed, ".glb") && item.modelDetailed.startsWith("models/detailed/"))
+  ) {
+    problem(`${path}.modelDetailed must be a .glb file under models/detailed/`);
+  }
+  if (item.modelDetailed !== undefined && item.model === undefined) {
+    problem(`${path}.modelDetailed needs a light model for the tablet too`);
   }
   if (item.modelFit !== undefined && !oneOf(MODEL_FITS, item.modelFit)) {
     problem(`${path}.modelFit must be one of ${MODEL_FITS.join(", ")}`);

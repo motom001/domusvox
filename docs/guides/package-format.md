@@ -34,7 +34,7 @@ DomusVox checks the same rules again when it loads a package (`parseElementPacka
   "clearance": [{ "side": "front", "depth": 0.6 }],
   "symbol": "symbols/sofa.svg",
   "model": "models/sofa.glb",
-  "modelDetailed": "models/sofa-detailed.glb",
+  "modelDetailed": "models/detailed/sofa.glb",
   "modelFit": "stretch",
   "scanCategories": ["sofa"]
 }
@@ -49,7 +49,7 @@ DomusVox checks the same rules again when it loads a package (`parseElementPacka
 Every element has a body in 3D, even without a model: DomusVox draws a block of `size`. With a model it looks like the real thing.
 
 - **`model`**: a glTF binary (`.glb`), light enough for the hallway tablet (about 3,000 triangles, textures up to 512 × 512 px, about 300 KB).
-- **`modelDetailed`** (optional): a heavier model for desktops.
+- **`modelDetailed`** (optional): a heavier model for desktops, under `models/detailed/` (up to 50,000 triangles, 4 MB).
 - **Orientation**: metres, Y up, the origin at the centre of the footprint on the floor, the front towards +Z. For elements at a wall, the front is the side facing into the room.
 - **`modelFit`**: `stretch` (default) scales each side to the chosen size, right for cupboards and kitchen rows; `uniform` keeps the proportions and fits inside, right for chairs, lamps and plants.
 
