@@ -3,6 +3,7 @@ import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-ho
 import { render } from "preact";
 import { loadSettings } from "../settings.ts";
 import { loadSetup } from "../setup/state.ts";
+import { connectSmartHome } from "../smart-home/connection.ts";
 import { House3D, type HouseChoice } from "./House3D.tsx";
 import { loadLook } from "./looks.ts";
 import "../styles.css";
@@ -29,8 +30,20 @@ try {
   mine = undefined;
 }
 if (mine) {
+  // Live states from the smart home (Workbench → Smart home), as in the Hallway View.
+  const smartHome = await connectSmartHome();
   const none: DeviceStates = new Map();
-  choices.push({ id: "mine", house: mine, states: () => none, subscribe: () => () => undefined });
+  choices.push(
+    smartHome
+      ? {
+          id: "mine",
+          house: mine,
+          execute: (command) => smartHome.execute(command),
+          states: () => smartHome.states(),
+          subscribe: (listener) => smartHome.subscribe(listener),
+        }
+      : { id: "mine", house: mine, states: () => none, subscribe: () => () => undefined },
+  );
 }
 // Home always shows the own house once there is one (D49); the demo house is for trying out.
 if (!mine)

@@ -1,4 +1,6 @@
 import type { HomeIndex } from "@domusvox/core";
+import { homeyStatus, HomeyIntegration } from "@domusvox/homey";
+import { loadHomes } from "../homes/store.ts";
 
 /**
  * Which home in this browser shows the devices of the smart home (#47). Until
@@ -30,4 +32,19 @@ export function setConnectedHome(id: string | null): void {
   } catch {
     // Storage blocked: the choice lasts for this visit only.
   }
+}
+
+/**
+ * The smart home of the open home, if it is the connected one and the DomusVox
+ * server this page came from talks to Homey; started and ready to subscribe.
+ * A static copy of DomusVox (the demo on GitHub Pages) has no /api: undefined.
+ */
+export async function connectSmartHome(): Promise<HomeyIntegration | undefined> {
+  const index = loadHomes();
+  if (connectedHomeId(index) !== index.active) return undefined;
+  const status = await homeyStatus({ base: "." });
+  if (!status) return undefined;
+  const integration = new HomeyIntegration(status, { base: "." });
+  integration.start();
+  return integration;
 }

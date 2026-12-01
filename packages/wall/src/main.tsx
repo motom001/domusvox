@@ -1,12 +1,10 @@
 import { parseHouse, type DeviceStates, type House } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
-import { homeyStatus, HomeyIntegration } from "@domusvox/homey";
 import { render } from "preact";
 import { App, type Home } from "./App.tsx";
 import { initialView, loadSettings } from "./settings.ts";
-import { loadHomes } from "./homes/store.ts";
 import { loadSetup } from "./setup/state.ts";
-import { connectedHomeId } from "./smart-home/connection.ts";
+import { connectSmartHome } from "./smart-home/connection.ts";
 import "./styles.css";
 import { isInstalledApp, isWallMode, keepScreenOn } from "./wall-tablet.ts";
 
@@ -48,16 +46,9 @@ let own: Home | undefined = mine && {
 };
 
 // The smart home shows in the home chosen for it in Workbench → Smart home
-// (the open home until chosen). A static copy of DomusVox (the demo on
-// GitHub Pages) has no /api: no Homey then.
-const index = loadHomes();
-const connected = mine !== undefined && connectedHomeId(index) === index.active;
-const homey = connected ? await homeyStatus({ base: "." }) : undefined;
-if (mine && homey) {
-  const integration = new HomeyIntegration(homey, { base: "." });
-  integration.start();
-  own = { id: "mine", house: mine, integration };
-}
+// (the open home until chosen).
+const smartHome = mine ? await connectSmartHome() : undefined;
+if (mine && smartHome) own = { id: "mine", house: mine, integration: smartHome };
 
 const root = document.getElementById("app");
 if (root) {
