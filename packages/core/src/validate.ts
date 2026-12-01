@@ -39,7 +39,7 @@ const ATTACHABLE: ReadonlySet<unknown> = new Set(["window", "door", "gate", "cam
 
 /** A camera's live picture: an http, https or rtsp address with a host. */
 const isStreamAddress = (value: unknown): boolean =>
-  typeof value === "string" && /^(https?|rtsps?):\/\/[^\s/?#]+[^\s]*$/i.test(value);
+  typeof value === "string" && /^(?:https?|rtsps?):\/\/[^\s/?#]/i.test(value) && !/\s/.test(value);
 
 /**
  * Checks untrusted input (e.g. a JSON file) and returns it as a House.
