@@ -45,8 +45,11 @@ const headers = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Cross-Origin-Opener-Policy": "same-origin",
+  // connect-src: the setup assistant asks the map and land register services
+  // itself, from the browser (address search, buildings, parcels; an own
+  // Overpass server may run on plain http at home). Scripts stay 'self'.
   "Content-Security-Policy":
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
+    "default-src 'self'; connect-src 'self' https: http:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
 };
 
 /** Maps a URL path to a file inside the demo folder, or null if it leaves the folder. */
