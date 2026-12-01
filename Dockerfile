@@ -1,6 +1,7 @@
 # DomusVox Wall with the demo house as a container image (ghcr.io/motom001/domusvox).
 # Build: docker build -t domusvox .   Run: docker run -p 8080:8080 domusvox
-# The image only serves static files; it holds no house data and no secrets.
+# The image serves the app and, when set up, talks to Homey and keeps OpenStreetMap
+# answers in /data (#47, #209). It holds no house data and no secrets.
 
 # --- Build stage: runs on the build machine's own platform, output is platform-neutral ---
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
@@ -27,9 +28,12 @@ RUN apk upgrade --no-cache \
     /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=8080
+    PORT=8080 \
+    DOMUSVOX_DATA=/data
 WORKDIR /app
 COPY --from=build --chown=root:root /src/registry/npm/domusvox/ ./
+# The data folder belongs to the app user, so a fresh Docker volume is writable.
+RUN mkdir -p /data && chown 1000:1000 /data
 # 1000 is the unprivileged user "node" of the official Node.js images.
 USER 1000:1000
 EXPOSE 8080

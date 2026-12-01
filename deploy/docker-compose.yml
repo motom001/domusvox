@@ -22,8 +22,9 @@ services:
       # HOMEY_API_KEY: ...
     # env_file:
     #   - homey.env
-    # Your house will live here once DomusVox connects to your smart home
-    # (milestone "My home"). Back up this folder with the rest of the NAS.
+    # DomusVox keeps answers from OpenStreetMap here (cache/overpass), so the
+    # setup assistant still finds your house when the map servers are busy.
+    # Your house will live here later too. Back up this folder with the NAS.
     volumes:
       - ./domusvox-data:/data
     # The image runs as an unprivileged user and needs no write access to itself.

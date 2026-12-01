@@ -5,24 +5,28 @@
 // The environment variables PORT and HOST do the same (used by the container).
 // Homey Pro (optional): HOMEY_ADDRESS and HOMEY_API_KEY (or HOMEY_API_KEY_FILE)
 // connect the house to Homey; the key stays on this server (docs/guides/homey.md).
-import { createReadStream } from "node:fs";
+// --data <folder> or DOMUSVOX_DATA: where the server keeps what it caches
+// (answers from OpenStreetMap's Overpass, #209); without it, in memory only.
+import { createReadStream, readFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { handleHomeyRequest, HomeyBridge, homeyConfigFromEnv } from "../lib/homey/server.js";
+import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
 
 const { values } = parseArgs({
   options: {
     port: { type: "string", default: process.env.PORT ?? "4173" },
     host: { type: "string", default: process.env.HOST ?? "127.0.0.1" },
+    data: { type: "string", default: process.env.DOMUSVOX_DATA },
     help: { type: "boolean", short: "h", default: false },
   },
 });
 
 if (values.help) {
-  console.log("Usage: domusvox [--port 4173] [--host 127.0.0.1]");
+  console.log("Usage: domusvox [--port 4173] [--host 127.0.0.1] [--data <folder>]");
   process.exit(0);
 }
 
@@ -40,6 +44,15 @@ try {
   process.exit(1);
 }
 const homey = homeyConfig ? new HomeyBridge(homeyConfig) : undefined;
+const version = JSON.parse(
+  // The package's own package.json, a fixed path.
+  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+).version;
+const overpass = new OverpassCache({
+  dir: values.data ? join(values.data, "cache", "overpass") : undefined,
+  userAgent: `DomusVox/${version} (+https://github.com/motom001/domusvox)`,
+});
 
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
 const types = {
@@ -79,6 +92,7 @@ function resolve(urlPath) {
 
 const server = createServer(async (req, res) => {
   if (await handleHomeyRequest(req, res, homey, headers)) return;
+  if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
     return;
@@ -111,6 +125,13 @@ const server = createServer(async (req, res) => {
 server.listen(port, values.host, () => {
   const shown = values.host === "0.0.0.0" || values.host === "::" ? "localhost" : values.host;
   console.log(`DomusVox Wall with the demo house: http://${shown}:${port}/`);
+  void overpass.keptOn().then((where) => {
+    console.log(
+      where === "disk"
+        ? "OpenStreetMap answers are kept in the data folder."
+        : "OpenStreetMap answers are kept in memory only (no writable data folder).",
+    );
+  });
   if (homey) {
     homey.start();
     console.log(`Homey: connecting to ${homeyConfig.address} (the API key stays on this server).`);
