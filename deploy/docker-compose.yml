@@ -14,6 +14,14 @@ services:
       - "8080:8080"
     environment:
       TZ: Europe/Berlin
+      # Homey Pro (optional, docs/guides/homey.md): its address in the home
+      # network and an API key made in Homey under Settings → API Keys.
+      # Better keep the key out of this file: put both lines into a file
+      # "homey.env" next to it and uncomment env_file below.
+      # HOMEY_ADDRESS: 192.168.1.20
+      # HOMEY_API_KEY: ...
+    # env_file:
+    #   - homey.env
     # Your house will live here once DomusVox connects to your smart home
     # (milestone "My home"). Back up this folder with the rest of the NAS.
     volumes:

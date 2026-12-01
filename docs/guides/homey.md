@@ -1,0 +1,63 @@
+# Connect Homey Pro
+
+DomusVox shows what your Homey Pro knows: lights, window and door contacts, garage doors, shutters and temperatures. You can switch lights and move shutters from the hallway tablet. DomusVox talks to Homey only inside your home network, through Homey's local Web API. No Athom cloud account is involved in the connection.
+
+The API key stays on the device that runs DomusVox (your NAS, say). The hallway tablet never sees it; it only talks to DomusVox.
+
+## 1. Make an API key in Homey
+
+1. Open the Homey web app or the Homey app and go to **Settings → API Keys**.
+2. Create a new key, name it `DomusVox`.
+3. Allow only what DomusVox needs:
+    - **View devices** and **Control devices**
+    - **View zones**
+4. Copy the key. Homey shows it only once.
+
+## 2. Find Homey's address
+
+In the Homey app under **Settings → General** (or in your router's device list) you see Homey's IP address, for example `192.168.1.20`. Give Homey a fixed address in your router, so it does not change.
+
+## 3. Tell DomusVox
+
+With Docker Compose ([Install on a NAS](install-nas.md)), create a file `homey.env` next to `docker-compose.yml`:
+
+```sh
+HOMEY_ADDRESS=192.168.1.20
+HOMEY_API_KEY=paste-the-key-here
+```
+
+Then uncomment the two `env_file` lines in `docker-compose.yml` and start again with `docker compose up -d`. The log says `Homey: connecting to http://192.168.1.20`. It never prints the key.
+
+Without Docker: `HOMEY_ADDRESS=192.168.1.20 HOMEY_API_KEY=... npx domusvox --host 0.0.0.0`.
+
+| Setting | What it does |
+| --- | --- |
+| `HOMEY_ADDRESS` | Homey's address in the home network (`http://` is added if missing) |
+| `HOMEY_API_KEY` | The key from step 1 |
+| `HOMEY_API_KEY_FILE` | Instead of the key itself: a file holding it (Docker secrets) |
+| `HOMEY_POLL_MS` | How often DomusVox reads the states, in milliseconds (default 1000) |
+
+## 4. Rooms
+
+DomusVox puts each Homey device into the room whose name matches its Homey zone: a lamp in the zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter). If the zone has no such room, DomusVox tries the zone above it. Devices whose zones match no room are not shown yet; rename the zone or the room so they match.
+
+Contact sensors count as windows, unless the name says door or gate ("Front door", "Haustür", "Garagentor"). Homey devices of the class garage door are gates.
+
+## What DomusVox reads
+
+| Homey | DomusVox |
+| --- | --- |
+| Class light, or a socket shown as light, with `onoff` | Light, can be switched |
+| `alarm_contact` | Window, door or gate: open or closed |
+| Class garage door, `garagedoor_closed` | Gate: open or closed |
+| Class window coverings with `windowcoverings_set` | Shutter, can be moved |
+| Sensor or thermostat with `measure_temperature` | Temperature |
+| Class camera | Camera (the live picture comes later) |
+
+When Homey does not answer, every device shows as "not answering", never as a guessed state, and DomusVox keeps trying by itself.
+
+## Privacy and safety
+
+- DomusVox only talks to Homey and to the browsers in your home network. Do not forward its port on your internet router.
+- Anyone in your home network who can open DomusVox can switch the lights it shows, as with the Homey app on a shared tablet. User accounts come later.
+- Device and zone names go to the hallway tablet so it can show them. They are not stored by DomusVox and never leave your home network.

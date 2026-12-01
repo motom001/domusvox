@@ -29,6 +29,10 @@ On a Synology NAS, the same file works in **Container Manager → Project → Cr
 | Health check | The NAS shows whether DomusVox is healthy |
 | Read-only, no extra rights | The container cannot change itself or the NAS |
 
+## Homey Pro
+
+To show your own devices, connect DomusVox to your Homey Pro: [Connect Homey Pro](homey.md).
+
 ## Updates
 
 ```sh

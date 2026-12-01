@@ -29,6 +29,10 @@ Auf einem Synology-NAS funktioniert dieselbe Datei im **Container Manager → Pr
 | Gesundheitsprüfung | Das NAS zeigt, ob DomusVox läuft |
 | Nur lesen, keine Zusatzrechte | Der Container kann weder sich selbst noch das NAS verändern |
 
+## Homey Pro
+
+Damit DomusVox deine eigenen Geräte zeigt, verbinde es mit deinem Homey Pro: [Homey Pro verbinden](homey.md).
+
 ## Updates
 
 ```sh
