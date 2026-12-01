@@ -606,3 +606,18 @@
   color: var(--open-bg);
   font-weight: 700;
 }
+
+/* openPlan3D inside DomusVox (#187): the whole screen, above everything else. */
+.openplan {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--surface, #fff);
+}
+
+.openplan__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

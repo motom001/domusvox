@@ -16,6 +16,21 @@ COPY registry/npm/ registry/npm/
 COPY scripts/build-packages.mjs scripts/
 RUN npm run build && node scripts/build-packages.mjs
 
+# --- openPlan3D (#187): the floor plan editor, opened inside DomusVox under /plan/ ---
+# A fixed commit of the fork motom001/openplan3d (branch embed-mode, which adds the
+# embed mode). Never "the newest": a new commit comes as a pull request the CI checks.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS openplan3d
+ARG OPENPLAN3D_COMMIT=a6edb8426d2f738fd69e720c6ddd53cba5d0f607
+WORKDIR /src
+ADD --keep-git-dir=false https://github.com/motom001/openplan3d.git#${OPENPLAN3D_COMMIT} ./
+# No Firebase, no analytics, served under /plan; then only what its server needs at run time.
+RUN NPM_CONFIG_INCLUDE=dev npm ci --no-audit --no-fund --ignore-scripts \
+ && npx svelte-kit sync \
+ && NODE_ENV=production OPENPLAN3D_BASE_PATH=/plan PUBLIC_ENABLE_ANALYTICS=false npm run build \
+ && rm -rf node_modules \
+ && npm ci --omit=dev --no-audit --no-fund --ignore-scripts \
+ && mkdir /out && cp -r build node_modules package.json LICENSE /out/
+
 # --- Runtime stage: Node.js only, no npm dependencies, runs as an unprivileged user ---
 FROM node:26-alpine
 # The app needs only the node binary: remove npm, npx, Yarn and Corepack, which
@@ -28,6 +43,9 @@ ENV NODE_ENV=production \
     PORT=8080
 WORKDIR /app
 COPY --from=build --chown=root:root /src/registry/npm/domusvox/ ./
+COPY --from=openplan3d --chown=root:root /out/ ./openplan3d/
+# bin/domusvox.js starts it on 127.0.0.1 and forwards /plan/ to it.
+ENV OPENPLAN3D=/app/openplan3d
 # 1000 is the unprivileged user "node" of the official Node.js images.
 USER 1000:1000
 EXPOSE 8080

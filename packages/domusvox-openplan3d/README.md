@@ -55,3 +55,13 @@ No address, position or device is in the plan; only rooms, walls, openings, furn
 and the names of rooms and floors.
 
 openPlan3D can also be hosted at home; `openPlanLink` takes its address.
+
+## Inside DomusVox
+
+The container ships openPlan3D next to DomusVox (`bin/domusvox.js --openplan3d <dir|url>`,
+set in the Dockerfile) and serves it under `/plan/`. The floor plan editor then opens it as a
+layer on the same page: the plan goes in as a message, and openPlan3D's embed mode hands it
+back when the user taps Done. Nothing is downloaded, uploaded or sent outside this server.
+openPlan3D's own project is kept next to the house, so furniture and materials are there again
+next time, as long as the walls have not been changed in DomusVox since. The embed mode lives
+on the `embed-mode` branch of the fork `motom001/openplan3d` and is pinned to one commit.

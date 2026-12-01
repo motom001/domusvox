@@ -360,6 +360,40 @@ test.describe("Floor plan editor (#139)", () => {
     );
   });
 
+  test("opens openPlan3D inside DomusVox and takes the plan back on Done (#187)", async ({
+    page,
+  }) => {
+    // Stands in for openPlan3D under /plan/: says it is ready, and on "load"
+    // answers "done" with the plan it got, as openPlan3D's embed mode does.
+    const fake = `<!doctype html><title>openPlan3D</title><button>Done</button><script>
+      addEventListener("message", (e) => {
+        if (e.data?.kind !== "load") return;
+        document.querySelector("button").onclick = () => parent.postMessage(
+          { type: "openplan3d", version: 1, kind: "done", project: e.data.project ?? e.data.roomPlan },
+          location.origin);
+      });
+      parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+    </script>`;
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: fake,
+      }),
+    );
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    await page.getByRole("button", { name: "Edit here in openPlan3D" }).click();
+    const editor = page.getByRole("dialog", { name: "Furniture and 3D in openPlan3D" });
+    await expect(editor).toBeVisible();
+    await page.frameLocator("iframe").getByRole("button", { name: "Done" }).click();
+    await expect(editor).toBeHidden();
+    const status = page.getByRole("status");
+    await expect(status).toContainText("Plan from openPlan3D taken in:");
+    await expect(status).toContainText("16 walls");
+    await expect(page.getByRole("button", { name: "Edit here in openPlan3D" })).toBeFocused();
+  });
+
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {
     // An own house with one empty floor, as after the setup assistant.
     await page.addInitScript(() => {
