@@ -1,10 +1,12 @@
 import { parseHouse, type DeviceStates, type House } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
-import { homeyStatus, HomeyIntegration, placeInHouse } from "@domusvox/homey";
+import { homeyStatus, HomeyIntegration } from "@domusvox/homey";
 import { render } from "preact";
 import { App, type Home } from "./App.tsx";
 import { initialView, loadSettings } from "./settings.ts";
+import { loadHomes } from "./homes/store.ts";
 import { loadSetup } from "./setup/state.ts";
+import { connectedHomeId } from "./smart-home/connection.ts";
 import "./styles.css";
 import { isInstalledApp, isWallMode, keepScreenOn } from "./wall-tablet.ts";
 
@@ -45,28 +47,16 @@ let own: Home | undefined = mine && {
   },
 };
 
-// A static copy of DomusVox (the demo on GitHub Pages) has no /api: no Homey then.
-const homey = mine ? await homeyStatus({ base: "." }) : undefined;
+// The smart home shows in the home chosen for it in Workbench → Smart home
+// (the open home until chosen). A static copy of DomusVox (the demo on
+// GitHub Pages) has no /api: no Homey then.
+const index = loadHomes();
+const connected = mine !== undefined && connectedHomeId(index) === index.active;
+const homey = connected ? await homeyStatus({ base: "." }) : undefined;
 if (mine && homey) {
-  // Homey zones name the rooms: a device in the zone "Kitchen" goes into the
-  // room "Kitchen" (or "Küche"). Devices in zones without such a room wait.
-  const { placed, unplaced } = placeInHouse(mine, homey.devices);
-  if (unplaced.length > 0) {
-    console.info(
-      `Homey: ${unplaced.length} device(s) are in zones without a room of the same name:`,
-      [...new Set(unplaced.map((d) => d.zones[0] ?? "?"))].join(", "),
-    );
-  }
   const integration = new HomeyIntegration(homey, { base: "." });
   integration.start();
-  own = {
-    id: "mine",
-    house: {
-      ...mine,
-      household: { devices: [...mine.household.devices, ...placed] },
-    },
-    integration,
-  };
+  own = { id: "mine", house: mine, integration };
 }
 
 const root = document.getElementById("app");

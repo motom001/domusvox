@@ -20,7 +20,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Command } from "@domusvox/core";
 import {
   bridge,
-  homeyId,
+  domusvoxId,
   writeFor,
   type BridgedDevice,
   type HomeyDevice,
@@ -217,8 +217,9 @@ export class HomeyBridge {
 
   /** Asks Homey to carry out a command for one of its devices. */
   async execute(command: Command): Promise<void> {
-    const id = homeyId(command.deviceId);
-    const device = id === undefined ? undefined : this.homeyDevices.get(id);
+    const device = [...this.homeyDevices.values()].find(
+      (d) => domusvoxId(d.id) === command.deviceId,
+    );
     const write = device && writeFor(command, device);
     if (!write) throw new Error("This device cannot do that.");
     await this.client.setCapability(write.homeyId, write.capability, write.value);

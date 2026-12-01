@@ -41,11 +41,14 @@ export interface HomeyZone {
   readonly parent?: string | null;
 }
 
-/** DomusVox device ids for Homey devices: "homey:" and Homey's device id. */
-export const ID_PREFIX = "homey:";
+/**
+ * DomusVox device ids for Homey devices: "homey-" and Homey's device id in
+ * lower case (house ids are lowercase letters, digits and dashes).
+ */
+export const ID_PREFIX = "homey-";
 
 export function domusvoxId(homeyId: string): string {
-  return ID_PREFIX + homeyId;
+  return ID_PREFIX + homeyId.toLowerCase().replace(/[^a-z0-9-]/gu, "-");
 }
 
 export function homeyId(domusvoxDeviceId: string): string | undefined {
@@ -143,8 +146,8 @@ export interface HomeyWrite {
 
 /** Turns a DomusVox command into a capability write, or undefined if Homey cannot do it. */
 export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | undefined {
-  const id = homeyId(command.deviceId);
-  if (id !== device.id) return undefined;
+  if (command.deviceId !== domusvoxId(device.id)) return undefined;
+  const id = device.id;
   switch (command.action) {
     case "turn_on":
     case "turn_off":
@@ -165,7 +168,7 @@ export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | un
 
 /** One Homey device as the DomusVox server hands it to the Hallway View. */
 export interface BridgedDevice {
-  /** DomusVox device id ("homey:" and Homey's id). */
+  /** DomusVox device id ("homey-" and Homey's id). */
   readonly id: string;
   readonly name: string;
   readonly kind: DeviceKind;
@@ -251,4 +254,65 @@ export function placeInHouse(
     else unplaced.push(device);
   }
   return { placed, unplaced };
+}
+
+/** The room a Homey device would go into by its zone names, if one matches. */
+export function suggestedRoom(house: House, device: BridgedDevice): string | undefined {
+  const roomByName = new Map<string, string>();
+  for (const room of house.apartment.rooms) {
+    for (const name of namesOf(room.name)) {
+      const key = normalizeName(name);
+      if (key && !roomByName.has(key)) roomByName.set(key, room.id);
+    }
+  }
+  return device.zones
+    .map((zone) => roomByName.get(normalizeName(zone)))
+    .find((id) => id !== undefined);
+}
+
+/** Where a Homey device is shown: a room, and for contacts and cameras the part it sits on. */
+export interface Placement {
+  readonly roomId: string;
+  readonly attachedTo?: string | undefined;
+}
+
+/**
+ * The house with one Homey device placed (or taken out with `undefined`).
+ * The device keeps what the person set before (a camera's stream, say);
+ * a part it sat on goes when the device moves to another room.
+ */
+export function placeDevice(
+  house: House,
+  device: BridgedDevice,
+  placement: Placement | undefined,
+): House {
+  const others = house.household.devices.filter((d) => d.id !== device.id);
+  if (!placement) return { ...house, household: { ...house.household, devices: others } };
+  const before = house.household.devices.find((d) => d.id === device.id);
+  const attachable =
+    device.kind === "window" ||
+    device.kind === "door" ||
+    device.kind === "gate" ||
+    device.kind === "camera";
+  const attachedTo =
+    attachable && placement.attachedTo
+      ? placement.attachedTo
+      : before?.roomId === placement.roomId && attachable
+        ? before.attachedTo
+        : undefined;
+  const next: Device = {
+    id: device.id,
+    kind: device.kind,
+    name: before?.name ?? device.name,
+    roomId: placement.roomId,
+    ...(before?.position && before.roomId === placement.roomId
+      ? { position: before.position }
+      : {}),
+    ...(attachedTo ? { attachedTo } : {}),
+    ...(before?.stream && device.kind === "camera" ? { stream: before.stream } : {}),
+  };
+  const at = house.household.devices.findIndex((d) => d.id === device.id);
+  const devices = [...others];
+  devices.splice(at < 0 ? devices.length : at, 0, next);
+  return { ...house, household: { ...house.household, devices } };
 }

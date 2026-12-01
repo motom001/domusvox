@@ -1,0 +1,107 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectNoA11yViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+}
+
+// A made-up house with a kitchen and its window, and a made-up Homey behind
+// the DomusVox server (the preview server has no /api, so it is answered here).
+const status = {
+  configured: true,
+  connected: true,
+  devices: [
+    {
+      id: "homey-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00102",
+      name: "Kitchen window",
+      kind: "window",
+      zones: ["Kitchen", "Home"],
+      state: { kind: "contact", open: true },
+    },
+    {
+      id: "homey-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101",
+      name: "Desk lamp",
+      kind: "light",
+      zones: ["Office"],
+      state: { kind: "light", on: false },
+    },
+  ],
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/homey/status", (route) => route.fulfill({ json: status }));
+  await page.route("**/api/homey/events", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: `data: ${JSON.stringify(status)}\n\n`,
+    }),
+  );
+  await page.addInitScript(() => {
+    if (localStorage.getItem("domusvox.homes") !== null) return;
+    const house = {
+      schema: "domusvox.house/0.1",
+      building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+      apartment: {
+        rooms: [
+          {
+            id: "kitchen",
+            floorId: "ground",
+            name: "Kitchen",
+            area: { x: 0, y: 0, width: 4, depth: 3 },
+          },
+          {
+            id: "study",
+            floorId: "ground",
+            name: "Study",
+            area: { x: 4, y: 0, width: 3, depth: 3 },
+          },
+        ],
+        openings: [
+          {
+            id: "kitchen-window",
+            floorId: "ground",
+            kind: "window",
+            roomIds: ["kitchen"],
+            start: { x: 1, y: 0 },
+            end: { x: 2.2, y: 0 },
+          },
+        ],
+      },
+      household: { devices: [] },
+    };
+    localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+  });
+});
+
+test.describe("Smart home in the Workbench (#47)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("puts Homey devices into rooms and onto the window, and the Hallway View shows them", async ({
+    page,
+  }) => {
+    await page.goto("./smart-home.html");
+    await expect(page.getByRole("heading", { level: 1, name: "Smart home" })).toBeVisible();
+    await expect(page.getByText("Homey is connected and knows 2 devices")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /Show the smart home in/ })).toBeChecked();
+    await expectNoA11yViolations(page);
+
+    await page
+      .getByRole("button", { name: "Put 1 devices into the rooms with the same name" })
+      .click();
+    await expect(page.getByLabel("Room for Kitchen window")).toHaveValue("kitchen");
+    await page
+      .getByLabel("Window, door or object Kitchen window sits on")
+      .selectOption("kitchen-window");
+    await page.getByLabel("Room for Desk lamp").selectOption("study");
+    await expect(page.getByText("2 of 2 devices are in a room.")).toBeVisible();
+
+    await page.goto("./#list");
+    // The preview server cannot keep the event stream open, so the states may
+    // read "not responding" here; what counts is that the devices are in their rooms.
+    await expect(page.getByText("Kitchen window", { exact: true })).toBeVisible();
+    await expect(page.getByText("Desk lamp", { exact: true })).toBeVisible();
+  });
+});
