@@ -1,11 +1,12 @@
 export type IconName =
-  "light" | "window" | "door" | "shutter" | "temperature" | "warning" | "check" | "edit";
+  "light" | "window" | "door" | "gate" | "shutter" | "temperature" | "warning" | "check" | "edit";
 
 const paths: Record<IconName, string> = {
   light:
     "M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z",
   window: "M4 3h16v18H4zm2 2v6h5V5zm7 0v6h5V5zm-7 8v6h5v-6zm7 0v6h5v-6z",
   door: "M6 2h12v20H6zm2 2v16h8V4zm5 7h2v2h-2z",
+  gate: "M3 6h18v2H3zm0 9h18v2H3zM4 4h2v16H4zm5 2h2v14H9zm4 0h2v14h-2zm5-2h2v16h-2z",
   shutter: "M3 3h18v2H3zm1 3h16v3H4zm0 4h16v3H4zm0 4h16v3H4zm7 4h2v3h-2z",
   temperature:
     "M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.7V11h2v5.3A2 2 0 0 1 12 20z",

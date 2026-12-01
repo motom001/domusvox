@@ -318,6 +318,28 @@ describe("doors and windows", () => {
   it("deletes an opening", () => {
     expect(deleteOpening(box(), "win").apartment.openings).toEqual([]);
   });
+
+  it("keeps a window sensor where its window was when the window goes (#210)", () => {
+    const sensor = {
+      id: "s",
+      roomId: "r",
+      kind: "window" as const,
+      name: "Window",
+      attachedTo: "win",
+    };
+    const house = { ...box(), household: { devices: [sensor] } };
+    const [after] = deleteOpening(house, "win").household.devices;
+    expect(after).toEqual({
+      id: "s",
+      roomId: "r",
+      kind: "window",
+      name: "Window",
+      position: { x: 1.5, y: 0 },
+    });
+    // Moving the window keeps the link.
+    const moved = placeOpeningInWall(house, "win", { offset: 3 });
+    expect(moved.household.devices[0]?.attachedTo).toBe("win");
+  });
 });
 
 describe("rooms from walls", () => {

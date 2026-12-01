@@ -524,14 +524,18 @@
                 "$ref": "#/$defs/id"
               },
               "kind": {
-                "description": "Windows and doors stand for their contact sensors, shutters for roller shutters or blinds.",
-                "enum": ["light", "window", "door", "shutter", "temperature"]
+                "description": "Windows, doors and gates stand for their contact sensors (a garage door is a door), shutters for roller shutters or blinds.",
+                "enum": ["light", "window", "door", "gate", "shutter", "temperature"]
+              },
+              "attachedTo": {
+                "description": "Windows, doors and gates: the id of the opening or piece of furniture (a garden gate) the sensor sits on.",
+                "$ref": "#/$defs/id"
               },
               "name": {
                 "$ref": "#/$defs/name"
               },
               "position": {
-                "description": "Position on the floor plan in metres. Defaults to the room centre.",
+                "description": "Position on the floor plan in metres. Defaults to the middle of what it is attached to, else the room centre.",
                 "type": "object",
                 "required": ["x", "y"],
                 "properties": {

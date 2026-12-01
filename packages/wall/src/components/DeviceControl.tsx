@@ -1,4 +1,4 @@
-import { localize, type Command, type Device, type DeviceState } from "@domusvox/core";
+import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
 import { formatTemperature, type Language, type Translate } from "../i18n/index.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
@@ -16,6 +16,7 @@ const icons: Record<Device["kind"], IconName> = {
   light: "light",
   window: "window",
   door: "door",
+  gate: "gate",
   shutter: "shutter",
   temperature: "temperature",
 };
@@ -26,6 +27,9 @@ function stateLabel(state: DeviceState | undefined, language: Language, t: Trans
     case "light":
       return state.on ? t("device.on") : t("device.off");
     case "contact":
+      if (openness(state) === "tilted") return t("device.tilted");
+      if (state.open && state.position !== undefined && state.position < 100)
+        return t("device.openPartly", { percent: Math.round(state.position) });
       return state.open ? t("device.open") : t("device.closed");
     case "cover":
       if (state.moving === "opening") return t("device.shutterOpening");

@@ -11,6 +11,9 @@ export interface StatusSummary {
   readonly level: "ok" | "attention";
   readonly openWindows: readonly Device[];
   readonly openDoors: readonly Device[];
+  readonly openGates: readonly Device[];
+  /** The windows among openWindows that are only tilted. */
+  readonly tilted: readonly Device[];
   readonly lightsOn: readonly Device[];
   /** Devices that do not answer; never shown as a guessed state. */
   readonly unavailable: readonly Device[];
@@ -19,6 +22,8 @@ export interface StatusSummary {
 export function summarize(house: House, states: DeviceStates): StatusSummary {
   const openWindows: Device[] = [];
   const openDoors: Device[] = [];
+  const openGates: Device[] = [];
+  const tilted: Device[] = [];
   const lightsOn: Device[] = [];
   const unavailable: Device[] = [];
 
@@ -31,13 +36,20 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
     if (state.kind === "contact" && state.open) {
       if (device.kind === "window") openWindows.push(device);
       if (device.kind === "door") openDoors.push(device);
+      if (device.kind === "gate") openGates.push(device);
+      if (device.kind === "window" && state.tilted) tilted.push(device);
     }
     if (state.kind === "light" && state.on) lightsOn.push(device);
   }
 
   const level =
-    openWindows.length + openDoors.length + lightsOn.length + unavailable.length === 0
+    openWindows.length +
+      openDoors.length +
+      openGates.length +
+      lightsOn.length +
+      unavailable.length ===
+    0
       ? "ok"
       : "attention";
-  return { level, openWindows, openDoors, lightsOn, unavailable };
+  return { level, openWindows, openDoors, openGates, tilted, lightsOn, unavailable };
 }

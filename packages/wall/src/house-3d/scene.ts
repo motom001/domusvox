@@ -215,6 +215,7 @@ const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
   light: 2.3,
   window: 1.4,
   door: 1.1,
+  gate: 0.9,
   shutter: 2.1,
   temperature: 1.5,
 };

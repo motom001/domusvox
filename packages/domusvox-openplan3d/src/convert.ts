@@ -1,6 +1,7 @@
 import {
   localize,
   pointInPolygon,
+  reattachSensors,
   roomOutline,
   roomsFromWalls,
   type Floor,
@@ -366,6 +367,8 @@ export function categoryFor(id: string): string {
   const element = elementForCatalogId(id);
   if (element)
     return (element.split(":")[1] ?? "").replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+  // Gates and garage doors can carry a contact sensor; "metal_gate" is a gate, not "metal".
+  if (/(^|_)gate(_|$)/.test(id)) return "gate";
   const word = id.split(/[^A-Za-z0-9]/)[0] ?? "";
   const known: Readonly<Record<string, string>> = { fridge: "refrigerator", tv: "television" };
   const category = known[word] ?? word;
@@ -916,7 +919,8 @@ export function applyOpenPlan(
     },
   };
   return {
-    house: next,
+    // Window, door and gate sensors follow their parts, which come back with new ids.
+    house: reattachSensors(house, next),
     walls: walls.length,
     openings: openings.length,
     rooms: next.apartment.rooms.filter((r) => replaced.has(r.floorId)).length,

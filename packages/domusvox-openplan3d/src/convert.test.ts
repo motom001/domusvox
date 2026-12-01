@@ -151,5 +151,37 @@ describe("back from openPlan3D", () => {
       newName,
     });
     expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
+    // Openings without a wall do not go to openPlan3D; their sensors keep their place.
+    const kitchen = result.house.household.devices.find((d) => d.id === "kitchen-window");
+    expect(kitchen).toMatchObject({ position: { x: 8, y: 0 } });
+    expect(kitchen?.attachedTo).toBeUndefined();
+  });
+
+  it("keeps window and door sensors on their openings, which come back with new ids (#210)", () => {
+    const plain = small();
+    const window = plain.apartment.openings?.find((o) => o.kind === "window");
+    const kitchen = plain.apartment.rooms.find((r) => r.use === "kitchen");
+    const house: House = {
+      ...plain,
+      household: {
+        devices: [
+          {
+            id: "kitchen-window",
+            roomId: kitchen?.id ?? "",
+            kind: "window",
+            name: "Window",
+            attachedTo: window?.id ?? "",
+          },
+        ],
+      },
+    };
+    const result = applyOpenPlan(house, JSON.parse(JSON.stringify(houseToOpenPlan(house))), {
+      newName,
+    });
+    const sensor = result.house.household.devices[0];
+    const back = result.house.apartment.openings?.find((o) => o.id === sensor?.attachedTo);
+    expect(back?.kind).toBe("window");
+    expect(back?.id).not.toBe(window?.id);
+    expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
   });
 });
