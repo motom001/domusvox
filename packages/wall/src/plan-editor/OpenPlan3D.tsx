@@ -6,6 +6,7 @@ import {
   openPlanFileName,
   openPlanLink,
   OpenPlanLinkError,
+  readOpenPlanFile,
   sortedJson,
   trimChar,
 } from "@domusvox/openplan3d";
@@ -108,15 +109,17 @@ export function OpenPlan3D({
           {t("edit.openPlanBack")}
           <input
             type="file"
-            accept=".json,application/json"
+            accept=".json,.zip,application/json,application/zip"
             onChange={(event) => {
               const input = event.currentTarget;
               const file = input.files?.[0];
               input.value = "";
               if (!file) return;
-              void file.text().then((text) => {
-                try {
-                  const result = applyOpenPlan(house, JSON.parse(text), { newName, language });
+              void file
+                .arrayBuffer()
+                .then((buffer) => readOpenPlanFile(new Uint8Array(buffer)))
+                .then((plan) => {
+                  const result = applyOpenPlan(house, plan, { newName, language });
                   setProblem("");
                   onLoad(
                     result.house,
@@ -127,11 +130,11 @@ export function OpenPlan3D({
                       furniture: result.furniture,
                     }),
                   );
-                } catch {
+                })
+                .catch(() => {
                   setProblem(t("edit.openPlanProblem"));
                   onSay(t("edit.openPlanProblem"));
-                }
-              });
+                });
             }}
           />
         </label>

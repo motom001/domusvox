@@ -5,3 +5,4 @@
  */
 export * from "./convert.ts";
 export * from "./link.ts";
+export * from "./zip.ts";

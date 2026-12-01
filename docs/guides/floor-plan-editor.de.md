@@ -78,7 +78,7 @@ Unter **Datei** sichert **Als DomusVox-Datei sichern** das ganze Haus als JSON-D
 
 [openPlan3D](https://openplan3d.com) ist ein freier Grundriss-Editor (MIT-Lizenz) mit Möbeln aus einem Katalog, 3D-Ansicht, Materialien, DXF und PDF. **In openPlan3D öffnen** übergibt ihm den Plan des ganzen Hauses: Wände, Türen, Fenster, Durchgänge, Möbel und die Räume mit ihren Namen, jedes Stockwerk als eigene Ebene. Der Plan steckt im Link hinter dem `#`, den der Browser nie an einen Server schickt, und openPlan3D behält ihn im Browser; Adresse und Geräte gehen nicht mit.
 
-Zurück kommt er so: in openPlan3D mit **Export → Download interchange JSON** sichern und die Datei bei **Aus openPlan3D zurückholen** wählen. Auf den Stockwerken in der Datei ersetzen ihre Wände, Türen, Fenster und Möbel die hiesigen, und die Räume werden neu gefunden: Ein Raum, der bleibt, wo er war, behält Namen und Geräte, und Namen aus openPlan3D kommen mit. Rückgängig nimmt alles zurück. Unter **Wo openPlan3D läuft** trägst du die Adresse eines openPlan3D ein, das du zu Hause betreibst.
+Zurück kommt er so: in openPlan3D als JSON oder Projekt-ZIP exportieren und die Datei bei **Aus openPlan3D zurückholen** wählen. Auf den Stockwerken in der Datei ersetzen ihre Wände, Türen, Fenster und Möbel die hiesigen, und die Räume werden neu gefunden: Ein Raum, der bleibt, wo er war, behält Namen und Geräte, und Namen aus openPlan3D kommen mit. Rückgängig nimmt alles zurück. Unter **Wo openPlan3D läuft** trägst du die Adresse eines openPlan3D ein, das du zu Hause betreibst.
 
 ## Tastatur und Screenreader
 

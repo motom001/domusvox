@@ -615,7 +615,7 @@
   "edit.saidLoaded": "Grundriss geladen. Rückgängig holt den vorigen zurück.",
   "edit.loadProblem": "Diese Datei ist keine DomusVox-Hausdatei.",
   "edit.openPlanTitle": "Möbel und 3D in openPlan3D",
-  "edit.openPlanNote": "openPlan3D ist ein freier Grundriss-Editor mit Möbeln, 3D und DXF oder PDF. Der Plan geht im Link dorthin, von Browser zu Browser; nichts wird hochgeladen. Sichere ihn dort mit Export → Download interchange JSON und hol ihn dann hierher zurück.",
+  "edit.openPlanNote": "openPlan3D ist ein freier Grundriss-Editor mit Möbeln, 3D und DXF oder PDF. Der Plan geht im Link dorthin, von Browser zu Browser; nichts wird hochgeladen. Exportiere ihn dort als JSON oder Projekt-ZIP und hol diese Datei dann hierher zurück.",
   "edit.openPlanOpen": "In openPlan3D öffnen",
   "edit.openPlanBack": "Aus openPlan3D zurückholen",
   "edit.openPlanWhere": "Wo openPlan3D läuft",

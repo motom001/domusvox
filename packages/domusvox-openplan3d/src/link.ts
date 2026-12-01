@@ -27,7 +27,8 @@ export function sortedJson(value: unknown): string {
   return JSON.stringify(sort(value));
 }
 
-async function pipe(
+/** `bytes` through a compression or decompression stream. */
+export async function pipe(
   bytes: Uint8Array,
   stream: TransformStream<Uint8Array, Uint8Array>,
 ): Promise<Uint8Array> {

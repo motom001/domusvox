@@ -48,6 +48,8 @@ export interface OpenPlanSection {
   readonly center: readonly number[];
   readonly story?: number;
   readonly displayName?: string;
+  /** The walls around the room, when the plan knows them (openPlan3D's projects do). */
+  readonly wallIdentifiers?: readonly string[];
 }
 
 /** openPlan3D's handoff format, version 1 (RoomPlan JSON with additions). */
@@ -90,6 +92,8 @@ const WALL_THICKNESS = 0.12;
 const DOOR_HEIGHT = 2.0;
 const WINDOW_HEIGHT = 1.2;
 const WINDOW_SILL = 0.9;
+/** Room left around a plan moved over to start at 0,0, in metres. */
+const PLAN_MARGIN = 0.5;
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 const roundCm = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -332,8 +336,328 @@ function size(s: OpenPlanSurface, i: number, fallback: number): number {
   return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback;
 }
 
+/** Room names that only count rooms: openPlan3D's "unidentified" and "Room 4", say. */
+const PLACEHOLDER = /^(?:unidentified|unknown|room|raum|zimmer)? ?\d*$/i;
+
+/** RoomPlan's room kind for a name people give a room, in English or German. */
+const NAME_LABEL: readonly (readonly [RegExp, string])[] = [
+  [/wohn|living|lounge|stube/i, "livingRoom"],
+  [/ess(zimmer|raum)|dining/i, "diningRoom"],
+  [/k(ü|ue)che|kitchen/i, "kitchen"],
+  [/schlaf|bed|kinder|g(ä|ae)ste(zimmer)?$|guest/i, "bedroom"],
+  [/arbeit|b(ü|ue)ro|office|study/i, "office"],
+  [/bad|bath|wc|toilet|dusche|shower/i, "bathroom"],
+  [/flur|diele|gang|hall|corridor|eingang|entr(y|ance)/i, "hallway"],
+];
+
+function labelFor(name: string): string {
+  if (LABEL_USE[name]) return name;
+  return NAME_LABEL.find(([pattern]) => pattern.test(name))?.[1] ?? "unidentified";
+}
+
+/** A name worth keeping: not empty and not a placeholder. */
+const realName = (name: unknown): string =>
+  typeof name === "string" && !PLACEHOLDER.test(name.trim()) ? name.trim() : "";
+
+/** Our furniture category for one of openPlan3D's catalogue ids ("bed_queen", "fridge"). */
+export function categoryFor(id: string): string {
+  const word = id.split(/[^A-Za-z0-9]/)[0] ?? "";
+  const known: Readonly<Record<string, string>> = { fridge: "refrigerator", tv: "television" };
+  const category = known[word] ?? word;
+  return /^[a-z][A-Za-z0-9]*$/.test(category) ? category : "storage";
+}
+
+type Rec = Readonly<Record<string, unknown>>;
+const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
+const list = (v: unknown): Rec[] => (Array.isArray(v) ? v.filter(isRec) : []);
+const num = (v: unknown, fallback = 0): number =>
+  typeof v === "number" && Number.isFinite(v) ? v : fallback;
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+const pt = (v: unknown, scale: number): Point =>
+  isRec(v) ? { x: num(v.x) * scale, y: num(v.y) * scale } : { x: Number.NaN, y: Number.NaN };
+
+/** One floor's elements in plan terms, as openPlan3D's projects keep them. */
+interface NativeFloor {
+  readonly level: number;
+  readonly name: string;
+  readonly walls: readonly {
+    id: string;
+    start: Point;
+    end: Point;
+    height: number;
+    thickness: number;
+  }[];
+  readonly openings: readonly {
+    id: string;
+    wallId: string;
+    kind: "door" | "window" | "opening";
+    position: number;
+    width: number;
+    height: number;
+    sill?: number;
+    hingeLeft?: boolean;
+    opensInward?: boolean;
+  }[];
+  readonly rooms: readonly { name: string; wallIds: readonly string[]; center?: Point }[];
+  readonly furniture: readonly {
+    id: string;
+    category: string;
+    center: Point;
+    angle: number;
+    width: number;
+    depth: number;
+    height: number;
+  }[];
+}
+
+/** The handoff format for floors read from one of openPlan3D's own formats. */
+function fromNative(floors: readonly NativeFloor[]): OpenPlan {
+  const base = { confidence: { high: {} }, polygonCorners: [], completedEdges: [] };
+  const walls: OpenPlanSurface[] = [];
+  const doors: OpenPlanSurface[] = [];
+  const windows: OpenPlanSurface[] = [];
+  const openings: OpenPlanSurface[] = [];
+  const objects: OpenPlanSurface[] = [];
+  const sections: OpenPlanSection[] = [];
+  for (const floor of floors) {
+    const story = floor.level;
+    const byId = new Map(floor.walls.map((w) => [w.id, w]));
+    for (const w of floor.walls) {
+      walls.push({
+        ...base,
+        identifier: w.id,
+        category: { wall: {} },
+        dimensions: [
+          round(Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y)),
+          round(w.height),
+          round(w.thickness),
+        ],
+        transform: along(w.start, w.end, w.height / 2),
+        story,
+        parentIdentifier: null,
+      });
+    }
+    for (const o of floor.openings) {
+      const wall = byId.get(o.wallId);
+      if (!wall) continue;
+      // `position` is where the opening's middle sits, as a share of the wall's length.
+      const at = (k: number) => ({
+        x: wall.start.x + (wall.end.x - wall.start.x) * k,
+        y: wall.start.y + (wall.end.y - wall.start.y) * k,
+      });
+      const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y) || 1;
+      const half = o.width / 2 / length;
+      const a = at(o.position - half);
+      const b = at(o.position + half);
+      const bottom = o.kind === "window" ? (o.sill ?? WINDOW_SILL) : 0;
+      const block = {
+        ...base,
+        identifier: o.id,
+        dimensions: [round(o.width), round(o.height), round(wall.thickness)],
+        transform: along(a, b, bottom + o.height / 2),
+        story,
+        parentIdentifier: wall.id,
+      };
+      if (o.kind === "window")
+        windows.push({
+          ...block,
+          category: { window: {} },
+          style: "fixed",
+          sillHeight: round(bottom),
+        });
+      else if (o.kind === "opening") openings.push({ ...block, category: { opening: {} } });
+      else
+        doors.push({
+          ...block,
+          category: { door: { isOpen: false } },
+          style: "single",
+          ...(o.hingeLeft === undefined ? {} : { hingeLeft: o.hingeLeft }),
+          ...(o.opensInward === undefined ? {} : { opensInward: o.opensInward }),
+        });
+    }
+    for (const r of floor.rooms) {
+      // A point inside, for plans whose walls do not tell: the middle of its walls.
+      const around = r.wallIds.flatMap((id) => {
+        const w = byId.get(id);
+        return w ? [w.start, w.end] : [];
+      });
+      const center =
+        r.center ??
+        (around.length
+          ? {
+              x: around.reduce((s, p) => s + p.x, 0) / around.length,
+              y: around.reduce((s, p) => s + p.y, 0) / around.length,
+            }
+          : undefined);
+      if (!center || !Number.isFinite(center.x) || !Number.isFinite(center.y)) continue;
+      const name = realName(r.name);
+      sections.push({
+        label: name ? labelFor(name) : "unidentified",
+        center: [round(center.x), 0, round(center.y)],
+        story,
+        ...(name ? { displayName: name } : {}),
+        wallIdentifiers: r.wallIds,
+      });
+    }
+    for (const f of floor.furniture) {
+      const dir = { x: Math.cos(f.angle), y: Math.sin(f.angle) };
+      const t = along(
+        { x: f.center.x - dir.x, y: f.center.y - dir.y },
+        { x: f.center.x + dir.x, y: f.center.y + dir.y },
+        f.height / 2,
+      );
+      objects.push({
+        ...base,
+        identifier: f.id,
+        category: { [f.category]: {} },
+        dimensions: [round(f.width), round(f.height), round(f.depth)],
+        transform: t,
+        story,
+        parentIdentifier: null,
+      });
+    }
+  }
+  return {
+    openplanPrepared: true,
+    openplanHandoffVersion: 1,
+    version: 2,
+    walls,
+    doors,
+    windows,
+    openings,
+    objects,
+    floors: [],
+    sections,
+    stories: floors.map((f) => ({ index: f.level, ...(f.name ? { name: f.name } : {}) })),
+  };
+}
+
+/** openPlan3D's plan (plan.json in its project ZIP): metres, levels by index. */
+function fromPlanFile(plan: Rec): OpenPlan {
+  const levels = list(plan.levels);
+  const indexOf = (v: unknown) => {
+    const level = levels.find((l) => l.id === v);
+    return level ? num(level.index) : num(v);
+  };
+  const used = new Set<number>([
+    ...levels.map((l) => num(l.index)),
+    ...list(plan.walls).map((w) => indexOf(w.level)),
+  ]);
+  const on = (items: Rec[], level: number) => items.filter((i) => indexOf(i.level) === level);
+  const walls = list(plan.walls);
+  const levelOfWall = new Map(walls.map((w) => [str(w.id), indexOf(w.level)]));
+  return fromNative(
+    [...used]
+      .sort((a, b) => a - b)
+      .map((level) => ({
+        level,
+        name: str(levels.find((l) => num(l.index) === level)?.name),
+        walls: on(walls, level).map((w) => ({
+          id: str(w.id),
+          start: pt(w.start, 1),
+          end: pt(w.end, 1),
+          height: num(w.height, WALL_HEIGHT),
+          thickness: num(w.thickness, WALL_THICKNESS),
+        })),
+        openings: list(plan.openings)
+          .filter((o) => levelOfWall.get(str(o.wallID)) === level)
+          .map((o) => ({
+            id: str(o.id),
+            wallId: str(o.wallID),
+            kind: o.kind === "window" ? "window" : o.kind === "opening" ? "opening" : "door",
+            position: num(o.position, 0.5),
+            width: num(o.width, 0.9),
+            height: num(o.height, o.kind === "window" ? WINDOW_HEIGHT : DOOR_HEIGHT),
+            ...(typeof o.sillHeight === "number" ? { sill: o.sillHeight } : {}),
+            ...(typeof o.hingeLeft === "boolean" ? { hingeLeft: o.hingeLeft } : {}),
+            ...(typeof o.opensInward === "boolean" ? { opensInward: o.opensInward } : {}),
+          })),
+        rooms: on(list(plan.rooms), level).map((r) => ({
+          name: str(r.name),
+          wallIds: Array.isArray(r.boundaryWallIDs) ? r.boundaryWallIDs.map(str) : [],
+          ...(isRec(r.center) ? { center: pt(r.center, 1) } : {}),
+        })),
+        furniture: on(list(plan.furniture), level).map((f) => ({
+          id: str(f.id),
+          category: str(f.category),
+          center: pt(f.center, 1),
+          angle: num(f.angle),
+          width: num(f.width, 0.5),
+          depth: num(f.depth, 0.5),
+          height: num(f.height, 0.8),
+        })),
+      })),
+  );
+}
+
+/** openPlan3D's web project (its JSON export, web.json in its ZIP): centimetres, floors. */
+function fromWebProject(project: Rec): OpenPlan {
+  const cm = 0.01;
+  return fromNative(
+    list(project.floors).map((floor) => ({
+      level: num(floor.level),
+      name: str(floor.name),
+      walls: list(floor.walls).map((w) => ({
+        id: str(w.id),
+        start: pt(w.start, cm),
+        end: pt(w.end, cm),
+        height: num(w.height, WALL_HEIGHT / cm) * cm,
+        thickness: num(w.thickness, WALL_THICKNESS / cm) * cm,
+      })),
+      openings: [
+        ...list(floor.doors).map((d) => ({
+          id: str(d.id),
+          wallId: str(d.wallId),
+          kind: d.type === "opening" ? ("opening" as const) : ("door" as const),
+          position: num(d.position, 0.5),
+          width: num(d.width, 90) * cm,
+          height: num(d.height, DOOR_HEIGHT / cm) * cm,
+          // Hinged on the right seen from the wall's start is our hinge at its start.
+          hingeLeft: d.swingDirection !== "left",
+          opensInward: d.flipSide !== true,
+        })),
+        ...list(floor.windows).map((w) => ({
+          id: str(w.id),
+          wallId: str(w.wallId),
+          kind: "window" as const,
+          position: num(w.position, 0.5),
+          width: num(w.width, 100) * cm,
+          height: num(w.height, WINDOW_HEIGHT / cm) * cm,
+          sill: num(w.sillHeight, WINDOW_SILL / cm) * cm,
+        })),
+      ],
+      rooms: list(floor.rooms).map((r) => ({
+        name: str(r.name),
+        wallIds: Array.isArray(r.walls) ? r.walls.map(str) : [],
+      })),
+      furniture: list(floor.furniture).map((f) => ({
+        id: str(f.id),
+        category: str(f.catalogId),
+        center: pt(f.position, cm),
+        angle: (num(f.rotation) * Math.PI) / 180,
+        width: num(f.width, 50) * cm,
+        depth: num(f.depth, 50) * cm,
+        height: num(f.height, 80) * cm,
+      })),
+    })),
+  );
+}
+
+/** Which of openPlan3D's formats a value is in, if any. */
+function nativeShape(value: Rec): "plan" | "web" | undefined {
+  const first = list(value.walls)[0];
+  if (first && isRec(first.start) && !Array.isArray(first.transform)) return "plan";
+  if (list(value.floors).some((f) => Array.isArray(f.walls))) return "web";
+  return undefined;
+}
+
 /** Checks that a value looks like a plan openPlan3D wrote. */
 export function readOpenPlan(value: unknown): OpenPlan {
+  if (isRec(value)) {
+    const shape = nativeShape(value);
+    if (shape === "plan") value = fromPlanFile(value);
+    else if (shape === "web") value = fromWebProject(value);
+  }
   if (typeof value !== "object" || value === null || !Array.isArray((value as OpenPlan).walls))
     throw new OpenPlanError("not-a-plan", "This file is not a floor plan from openPlan3D.");
   const plan = value as OpenPlan;
@@ -408,10 +732,29 @@ export function applyOpenPlan(
   const replaced = new Set(floorOf.values());
   const floorFor = (s: { story?: number }) => floorOf.get(s.story ?? plan.story ?? 0) ?? "";
 
+  // Our plans start at 0,0; a scan made in openPlan3D sits around the scanner, so move it over.
+  const ends = (plan.walls ?? []).flatMap((s) => {
+    const { middle, dir } = placeOf(s);
+    const half = size(s, 0, 0) / 2;
+    return [
+      { x: middle.x - dir.x * half, y: middle.y - dir.y * half },
+      { x: middle.x + dir.x * half, y: middle.y + dir.y * half },
+    ];
+  });
+  const lowest = (pick: (p: Point) => number) => Math.min(0, ...ends.map(pick));
+  const by = {
+    x: lowest((p) => p.x) < 0 ? PLAN_MARGIN - lowest((p) => p.x) : 0,
+    y: lowest((p) => p.y) < 0 ? PLAN_MARGIN - lowest((p) => p.y) : 0,
+  };
+  const place = (s: OpenPlanSurface) => {
+    const at = placeOf(s);
+    return { ...at, middle: { x: at.middle.x + by.x, y: at.middle.y + by.y } };
+  };
+
   const walls: Wall[] = [];
   const wallOf = new Map<string, Wall>();
   (plan.walls ?? []).forEach((s, i) => {
-    const { middle, dir } = placeOf(s);
+    const { middle, dir } = place(s);
     const half = size(s, 0, 0) / 2;
     if (half === 0) return;
     const wall: Wall = {
@@ -432,7 +775,7 @@ export function applyOpenPlan(
     for (const s of list ?? []) {
       const wall = s.parentIdentifier ? wallOf.get(s.parentIdentifier) : undefined;
       if (!wall) continue;
-      const { middle, dir: own, y } = placeOf(s);
+      const { middle, dir: own, y } = place(s);
       const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y) || 1;
       const dir = {
         x: (wall.end.x - wall.start.x) / length,
@@ -494,22 +837,37 @@ export function applyOpenPlan(
 
   // Rooms the plan names: the room around each section's point.
   const named = new Map<string, Room>();
-  for (const section of plan.sections ?? []) {
+  const roomsOfWall = new Map((next.apartment.walls ?? []).map((w) => [w.id, w.roomIds]));
+  const roomFor = (section: OpenPlanSection): Room | undefined => {
     const floorId = floorFor(section);
-    const p = { x: section.center[0] ?? 0, y: section.center[2] ?? 0 };
-    const room = next.apartment.rooms.find(
-      (r) => r.floorId === floorId && pointInPolygon(p, roomOutline(r)),
-    );
+    const onFloor = next.apartment.rooms.filter((r) => r.floorId === floorId);
+    // The room most of the section's walls run along, if the plan says which walls.
+    const votes = new Map<string, number>();
+    for (const id of section.wallIdentifiers ?? []) {
+      const wall = wallOf.get(id);
+      for (const roomId of wall ? (roomsOfWall.get(wall.id) ?? []) : [])
+        votes.set(roomId, (votes.get(roomId) ?? 0) + 1);
+    }
+    const p = { x: (section.center[0] ?? 0) + by.x, y: (section.center[2] ?? 0) + by.y };
+    const around = onFloor.find((r) => pointInPolygon(p, roomOutline(r)));
+    const best = Math.max(0, ...votes.values());
+    const voted = onFloor.filter((r) => (votes.get(r.id) ?? 0) === best && best > 0);
+    if (voted.length === 1) return voted[0];
+    return around && (voted.length === 0 || voted.includes(around)) ? around : voted[0];
+  };
+  for (const section of plan.sections ?? []) {
+    const room = roomFor(section);
     if (!room) continue;
-    const use = LABEL_USE[section.label];
-    const keepUse = room.use && use && USE_LABEL[room.use] === section.label;
+    const name = realName(section.displayName);
+    const label = section.label in LABEL_USE ? section.label : name ? labelFor(name) : "";
+    const use = LABEL_USE[label];
+    // A room a placeholder section lands in keeps what another section gave it.
+    if (!name && !use) continue;
+    const before = named.get(room.id) ?? room;
+    const keepUse = before.use && use && USE_LABEL[before.use] === label;
     named.set(room.id, {
-      ...room,
-      ...(section.displayName?.trim()
-        ? localize(room.name, language) === section.displayName.trim()
-          ? {}
-          : { name: section.displayName.trim() }
-        : {}),
+      ...before,
+      ...(name && localize(before.name, language) !== name ? { name } : {}),
       ...(use && !keepUse ? { use } : {}),
     });
   }
@@ -518,7 +876,7 @@ export function applyOpenPlan(
   const furniture: Furniture[] = [];
   (plan.objects ?? []).forEach((s, i) => {
     const floorId = floorFor(s);
-    const { middle, dir } = placeOf(s);
+    const { middle, dir } = place(s);
     const room = next.apartment.rooms.find(
       (r) => r.floorId === floorId && pointInPolygon(middle, roomOutline(r)),
     );
@@ -533,7 +891,7 @@ export function applyOpenPlan(
     furniture.push({
       id: `op-object-${String(i + 1)}`,
       roomId: room.id,
-      category: Object.keys(s.category)[0] ?? "storage",
+      category: categoryFor(Object.keys(s.category)[0] ?? "storage"),
       footprint: [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)],
       height: size(s, 1, 0.8),
     });
