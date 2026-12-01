@@ -64,6 +64,7 @@ import {
 import { RoomNames, renameRoom } from "./RoomNames.tsx";
 import { WallByNumbers } from "./WallByNumbers.tsx";
 import { RoomByNumbers } from "./RoomByNumbers.tsx";
+import { PlanFile } from "./PlanFile.tsx";
 import { Properties, type PropertiesTarget } from "./Properties.tsx";
 
 /** How far the plan can be zoomed in. */
@@ -1517,6 +1518,19 @@ export function PlanEditor({
                   }}
                 />
               )}
+              <PlanFile
+                house={house}
+                floorId={floor.id}
+                t={t}
+                onSay={setSaid}
+                onLoad={(next) => {
+                  commit(next, t("edit.saidLoaded"));
+                  setFloorId(floorsTopDown(next).at(-1)?.id ?? "");
+                  setSelected(undefined);
+                  setNotClosed([]);
+                  setView({ zoom: 1 });
+                }}
+              />
             </aside>
           </div>
           <p role="status" class="visually-hidden">

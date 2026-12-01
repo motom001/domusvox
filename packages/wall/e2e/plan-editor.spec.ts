@@ -408,4 +408,40 @@ test.describe("Floor plan editor (#139)", () => {
     await page.getByRole("button", { name: "Angles" }).click();
     await expect(page.locator(".editor__angle--right")).toHaveCount(0);
   });
+
+  test("saves the plan as files and loads its own file again (#157)", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    const heading = page.getByRole("heading", { level: 2, name: /walls?$/ });
+    const walls = await heading.textContent();
+
+    const [json] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Save as DomusVox file" }).click(),
+    ]);
+    expect(json.suggestedFilename()).toBe("domusvox-plan.json");
+    const [glb] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Save floor as 3D model (GLB)" }).click(),
+    ]);
+    expect(glb.suggestedFilename()).toBe("domusvox-plan.glb");
+
+    // Change something, then load the saved file: the walls are back.
+    await page.locator(".editor__list button").first().click();
+    await page.keyboard.press("Delete");
+    await expect(heading).not.toHaveText(walls ?? "");
+    await page.getByLabel("Load a DomusVox file").setInputFiles(await json.path());
+    await expect(page.getByRole("status")).toHaveText(
+      "Plan loaded. Undo brings back the one before.",
+    );
+    await expect(heading).toHaveText(walls ?? "");
+
+    await page.getByLabel("Load a DomusVox file").setInputFiles({
+      name: "nonsense.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+    await expect(page.getByRole("alert")).toHaveText("This file is not a DomusVox house file.");
+    await expectNoA11yViolations(page);
+  });
 });

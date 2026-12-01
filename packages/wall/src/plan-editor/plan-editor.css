@@ -523,3 +523,37 @@
   fill: var(--open-bg);
   font-weight: 700;
 }
+
+.editor__file {
+  margin-top: 1.5rem;
+}
+
+/* The file field looks like the other buttons; the label is the target. */
+.editor__load {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 1rem;
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.editor__load input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.editor__load:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.editor__problem {
+  color: var(--open-bg);
+  font-weight: 700;
+}

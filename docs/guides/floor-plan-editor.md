@@ -62,6 +62,10 @@ Every corner where two walls meet shows its angle: a small square for a right an
 
 Right-click a wall, door or window, or hold a finger on it, and its properties open right there: length, thickness and height of a wall, or kind, width, distance from the end, height and sill height of an opening. **Apply** takes all changes at once and can be undone. From the box you can also put in a door or window, split the wall or delete it. With the keyboard, press the menu key (or Shift+F10) on a wall in the list. Escape closes the box.
 
+## Save and load
+
+Under **File**, **Save as DomusVox file** keeps the whole house as a JSON file, and **Load a DomusVox file** reads it again (undo brings back the plan before). **Save floor as 3D model (GLB)** writes the floor shown as walls, doors, windows and room floors, named the way room scans name them ("Wall0", "Door1", "Floor_Kitchen"); other 3D tools open it, and the room scan check reads it again. Everything happens in the browser; nothing is uploaded.
+
 ## Keyboard and screen reader
 
 Every wall is in the list next to the plan, with its length and direction. Choose one, then the arrow keys move it by 10 cm (with Shift 1 cm) and Delete removes it. Each change is announced in words.
