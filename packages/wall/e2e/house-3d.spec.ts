@@ -76,6 +76,8 @@ test.describe("3D preview (F23)", () => {
     await page.reload();
     await page.locator("summary", { hasText: "Display" }).click();
     await page.getByRole("button", { name: "Deutsch" }).click();
+    // Close the Display menu, as a person would, so it covers nothing below.
+    await page.keyboard.press("Escape");
     // Home always shows the own house: no switch to the demo house.
     await expect(page.getByRole("group", { name: "Haus" })).toHaveCount(0);
     await expect(
