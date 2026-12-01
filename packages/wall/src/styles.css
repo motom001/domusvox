@@ -407,6 +407,91 @@ button:disabled {
   list-style: none;
 }
 
+.views__row {
+  display: flex;
+  align-items: center;
+}
+
+/* On narrow screens only the views show, as a row; the pages show floors and steps themselves. */
+.views :is(.views__title, .views__toggle, .views__spacer, .views__sub) {
+  display: none;
+}
+
+.views__spacer {
+  flex: none;
+  width: 2rem;
+}
+
+.views__toggle {
+  flex: none;
+  justify-content: center;
+  width: 2rem;
+  min-width: 0;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+.views__toggle::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.views__toggle[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+
+.views__toggle:hover {
+  color: var(--accent);
+}
+
+.views .views__sub {
+  flex-direction: column;
+  margin: 0 0 0.25rem 0.8rem;
+  padding-left: 0.8rem;
+  border-left: 1px solid var(--line);
+}
+
+.views .views__sub a {
+  font-weight: 400;
+}
+
+/* A view whose floor or step is shown: the entry below carries the mark, the view only its colour. */
+.views .views__sub a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.views a.is-within[aria-current="page"] {
+  background: none;
+  box-shadow: none;
+}
+
+.views__note {
+  color: var(--attention-text);
+  font-weight: 600;
+}
+
+.views__later {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.6rem;
+  color: var(--muted);
+}
+
+/* Floors and steps stand in the views tree on wide screens; the pages show them only on narrow ones. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .only-narrow {
+    display: none !important;
+  }
+}
+
 /* Phone: name and display options on the first line, the areas below. */
 @media (max-width: 599px) {
   .appbar {
@@ -773,6 +858,37 @@ button.device--list {
 
   .workspace__side .views ul {
     flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.1rem;
+  }
+
+  /* The views tree (after Ablago): a small title, views with their entries indented under a line. */
+  .workspace__side .views .views__title {
+    display: block;
+    margin: 0 0 0.4rem 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .workspace__side .views :is(.views__toggle, .views__spacer) {
+    display: inline-flex;
+  }
+
+  .workspace__side .views .views__sub:not([hidden]) {
+    display: flex;
+  }
+
+  .workspace__side .views a {
+    flex: 1;
+    min-width: 0;
+    padding: 0 0.6rem;
+  }
+
+  .workspace__side .views a[aria-current]:not(.is-within) {
+    box-shadow: inset 3px 0 0 var(--accent);
   }
 
   /* The divider: a thin line with a grip in the middle, wide enough to grab. */

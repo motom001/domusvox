@@ -311,18 +311,19 @@ test.describe("Setup assistant", () => {
     // Afterwards the assistant is where the house is changed: every step opens again (#110).
     await expect(page.getByRole("heading", { level: 1, name: "Your home" })).toBeVisible();
     await expect(page.getByText("All steps done.", { exact: false })).toBeVisible();
-    const steps = page.getByRole("navigation", { name: "Steps" });
-    await steps.getByRole("button", { name: "Your own area" }).click();
+    // On a wide screen the steps stand in the views tree, under "Set up the home".
+    const steps = page.getByRole("navigation", { name: "Views" });
+    await steps.getByRole("link", { name: "Your own area" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Your own area" })).toBeFocused();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     // A change further up asks to look at the later steps again.
-    await steps.getByRole("button", { name: "Your rooms · please check" }).click();
+    await steps.getByRole("link", { name: "Your rooms · please check" }).click();
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
     await expect(steps.getByText("please check")).toHaveCount(0);
     await expectNoA11yViolations(page);
 
     // The address can be looked up later and compared with the answers (#78).
-    await steps.getByRole("button", { name: "Your address" }).click();
+    await steps.getByRole("link", { name: "Your address" }).click();
     await expect(page.getByText(/You described your house yourself\./)).toBeVisible();
     await page.getByRole("button", { name: "Try with an example address" }).click();
     const compare = page.getByRole("region", { name: "Your answers and the map" });
@@ -335,7 +336,7 @@ test.describe("Setup assistant", () => {
     ).toBeVisible();
     await expect(page.getByLabel("Length of the street side in metres")).toHaveValue("9");
     await expect(page.getByLabel("Floors above ground")).toHaveValue("2");
-    await steps.getByRole("button", { name: /^Your rooms/ }).click();
+    await steps.getByRole("link", { name: /^Your rooms/ }).click();
     await expect(page.getByText("Your house is in DomusVox")).toBeVisible();
 
     // Start over really starts over, and can be undone instead of asking first.

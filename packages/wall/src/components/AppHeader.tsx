@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { languageName, LANGUAGES, type Language, type Translate } from "../i18n/index.ts";
 import { loadSettings, pickLanguage, saveSettings } from "../settings.ts";
+import type { SubViews } from "./subviews.ts";
 
 /** The two areas of DomusVox (decision D49): everyday life and setting the home up. */
 export type Area = "home" | "workbench";
@@ -219,24 +220,103 @@ export interface ViewsNavProps {
   readonly area: Area;
   readonly current: ViewId;
   readonly t: Translate;
+  /** Entries under some views (floors, setup steps), shown as a tree on wide screens. */
+  readonly sub?: SubViews | undefined;
 }
 
-/** The views of an area as links, the current one marked. */
-export function ViewsNav({ area, current, t }: ViewsNavProps) {
+const OPEN_KEY = "domusvox.viewsClosed";
+
+function closedViews(): readonly string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]") as unknown;
+    return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The views of an area as links, the current one marked (D49). Views with
+ * entries of their own (the floors of the floor plan, the steps of the setup)
+ * show them indented below, with a line that holds them together; an arrow
+ * folds them away and back, and the choice is kept on this device. On narrow
+ * screens only the views show, as a row; the pages keep their own choice there.
+ */
+export function ViewsNav({ area, current, t, sub }: ViewsNavProps) {
   const onHallway = current === "plan" || current === "list";
+  const [closed, setClosed] = useState(closedViews);
+  const toggle = (view: string) => {
+    const next = closed.includes(view) ? closed.filter((v) => v !== view) : [...closed, view];
+    setClosed(next);
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next));
+    } catch {
+      // Not kept; the choice holds for this visit.
+    }
+  };
   return (
     <nav class="views" aria-label={t("nav.views")}>
+      <p class="views__title" aria-hidden="true">
+        {t("nav.views")}
+      </p>
       <ul>
-        {VIEWS[area].map((view) => (
-          <li key={view}>
-            <a
-              href={viewHref(view, onHallway)}
-              aria-current={view === current ? "page" : undefined}
-            >
-              {t(VIEW_KEY[view])}
-            </a>
-          </li>
-        ))}
+        {VIEWS[area].map((view) => {
+          const label = t(VIEW_KEY[view]);
+          const kids = sub?.[view as keyof SubViews] ?? [];
+          const open = !closed.includes(view);
+          const childCurrent = kids.some((k) => k.current);
+          return (
+            <li key={view} class={kids.length > 0 ? "views__group" : undefined}>
+              <div class="views__row">
+                {kids.length > 0 ? (
+                  <button
+                    type="button"
+                    class="views__toggle"
+                    aria-expanded={open}
+                    aria-controls={`views-${view}`}
+                    aria-label={t("nav.subviews", { view: label })}
+                    onClick={() => {
+                      toggle(view);
+                    }}
+                  />
+                ) : (
+                  <span class="views__spacer" aria-hidden="true" />
+                )}
+                <a
+                  href={viewHref(view, onHallway)}
+                  aria-current={view === current ? "page" : undefined}
+                  class={view === current && childCurrent ? "is-within" : undefined}
+                >
+                  {label}
+                </a>
+              </div>
+              {kids.length > 0 && (
+                <ul id={`views-${view}`} class="views__sub" hidden={!open}>
+                  {kids.map((k) => (
+                    <li key={k.id}>
+                      {k.href ? (
+                        <a
+                          href={k.href}
+                          aria-current={
+                            k.current ? (view === "setup" ? "step" : "location") : undefined
+                          }
+                        >
+                          {k.label}
+                          {k.note && <span class="views__note"> · {k.note}</span>}
+                        </a>
+                      ) : (
+                        <span class="views__later">
+                          {k.label}
+                          <span class="visually-hidden"> ({t("nav.later")})</span>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

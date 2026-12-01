@@ -1,5 +1,6 @@
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
+import { setupSubViews, stepFromHash } from "../components/subviews.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   SiteSourceError,
@@ -163,6 +164,34 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
       };
     });
   }, [state.step]);
+
+  // The step is part of the address (#house), so the views tree can lead to any step reached.
+  useEffect(() => {
+    if (stepFromHash(window.location.hash) !== state.step) {
+      window.history.replaceState(null, "", `#${state.step}`);
+    }
+  }, [state.step]);
+
+  useEffect(() => {
+    const follow = () => {
+      const step = stepFromHash(window.location.hash);
+      if (!step) return;
+      setState((current) => {
+        const reached = Math.max(
+          STEPS.indexOf(current.step),
+          STEPS.indexOf(current.reached ?? "address"),
+        );
+        if (step === current.step || STEPS.indexOf(step) > reached) return current;
+        jumping.current = true;
+        return { ...current, step };
+      });
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => {
+      window.removeEventListener("hashchange", follow);
+    };
+  }, []);
 
   // Moving to another step puts the focus on its heading, so screen readers read it.
   useEffect(() => {
@@ -399,7 +428,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace area="workbench" current="setup" t={t}>
+      <Workspace area="workbench" current="setup" t={t} sub={setupSubViews(state, t, true)}>
         <div class="setup">
           <header class="setup__header">
             {/* Once every step is done, the assistant is where the house is changed later. */}
@@ -416,7 +445,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             <progress max={STEPS.length} value={reachedIndex + 1} aria-hidden="true" />
           </p>
           {/* Steps already reached can be opened again; later ones wait for the earlier answers. */}
-          <nav class="setup__steps" aria-label={t("setup.stepsLabel")}>
+          <nav class="setup__steps only-narrow" aria-label={t("setup.stepsLabel")}>
             <ol>
               {STEPS.map((step, i) => {
                 const title = t(

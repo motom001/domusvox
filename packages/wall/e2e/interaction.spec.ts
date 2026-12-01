@@ -92,6 +92,37 @@ test.describe("Same frame on every page (D49)", () => {
     expect(workbench).toEqual(hallway);
   });
 
+  test("the views tree folds its floors away and back, and keeps that", async ({ page }) => {
+    await page.goto("./?demo=still");
+    const views = page.getByRole("navigation", { name: "Views" });
+    const toggle = views.getByRole("button", { name: "Parts of Floor plan" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(views.getByRole("link", { name: "Ground floor" }).first()).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
+    await toggle.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(views.getByRole("link", { name: "Upper floor" })).toHaveCount(1);
+    await page.reload();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.press("Space");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("the setup steps stand in the views tree; later ones are not links yet", async ({
+    page,
+  }) => {
+    await page.goto("./plan-editor.html");
+    const views = page.getByRole("navigation", { name: "Views" });
+    await expect(views.getByRole("link", { name: "Your address" })).toHaveAttribute(
+      "href",
+      "./setup.html#address",
+    );
+    await expect(views.getByRole("link", { name: "Your rooms" })).toHaveCount(0);
+    await expect(views.getByText("Your rooms")).toBeVisible();
+  });
+
   test("the divider moves with the keyboard, folds away and is remembered", async ({ page }) => {
     await page.goto("./setup.html");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

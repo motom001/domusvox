@@ -2,6 +2,7 @@ import { DeviceControl } from "../components/DeviceControl.tsx";
 import { clueWords, roomInWords } from "../room-words.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
+import { floor3dFromHash, homeSubViews } from "../components/subviews.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   compassOf,
@@ -138,12 +139,28 @@ export function House3D({
     document.title = `${t("house3d.title")} · DomusVox`;
   }, [language, t]);
 
+  // The floor shown is part of the address (#floor=<id>), so the views tree can lead to it.
+  const levelFromHash = (): number | null => {
+    const id = floor3dFromHash(window.location.hash);
+    return house?.building.floors.find((f) => f.id === id)?.level ?? null;
+  };
+
   useEffect(() => {
     if (!choice) return;
     setStates(choice.states());
-    setLevel(null);
+    setLevel(levelFromHash());
     return choice.subscribe(setStates);
   }, [choice]);
+
+  useEffect(() => {
+    const follow = () => {
+      setLevel(levelFromHash());
+    };
+    window.addEventListener("hashchange", follow);
+    return () => {
+      window.removeEventListener("hashchange", follow);
+    };
+  });
 
   const nameOf = (roomId: string) => {
     const room = house?.apartment.rooms.find((r) => r.id === roomId);
@@ -415,7 +432,16 @@ export function House3D({
   return (
     <>
       <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace area="home" current="3d" t={t}>
+      <Workspace
+        area="home"
+        current="3d"
+        t={t}
+        sub={homeSubViews(house, language, t, {
+          page: "3d",
+          floorId:
+            level === null ? undefined : house.building.floors.find((f) => f.level === level)?.id,
+        })}
+      >
         <div class="house3d">
           <header class="house3d__header">
             <h1>
@@ -447,7 +473,7 @@ export function House3D({
               </div>
             )}
             {floorsBottomUp.length > 1 && (
-              <div class="segmented" role="group" aria-label={t("house3d.floorLabel")}>
+              <div class="segmented only-narrow" role="group" aria-label={t("house3d.floorLabel")}>
                 {/* The title is shown as well, so the rows can be told apart at a glance. */}
                 <span class="segmented__title" aria-hidden="true">
                   {t("house3d.floorLabel")}
@@ -457,6 +483,7 @@ export function House3D({
                   aria-pressed={level === null}
                   onClick={() => {
                     setLevel(null);
+                    window.history.replaceState(null, "", "#floor=all");
                   }}
                 >
                   {t("house3d.allFloors")}
@@ -468,6 +495,7 @@ export function House3D({
                     aria-pressed={level === f.level}
                     onClick={() => {
                       setLevel(f.level);
+                      window.history.replaceState(null, "", `#floor=${encodeURIComponent(f.id)}`);
                     }}
                   >
                     {localize(f.name, language)}
