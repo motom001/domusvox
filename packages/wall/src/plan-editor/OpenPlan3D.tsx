@@ -16,6 +16,8 @@ import {
   turnPoints,
   type PlanTurn,
   trimChar,
+  withEditorExtras,
+  type EditorExtras,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
@@ -79,6 +81,9 @@ interface EditorMessage {
   version: number;
   kind: "ready" | "changed" | "done";
   project?: unknown;
+  /** Room outlines and furniture sizes openPlan3D tells beside its project. */
+  rooms?: EditorExtras["rooms"];
+  furniture?: EditorExtras["furniture"];
 }
 
 function editorMessage(data: unknown): EditorMessage | undefined {
@@ -167,8 +172,11 @@ function EmbeddedOpenPlan({
     const resume = kept?.plan === handedOver ? kept : undefined;
     const turn = resume ? resume.turn : straighteningTurn(unturned);
     let baseline: string | undefined;
-    const take = (project: unknown) => {
-      const back = turnPlan(readOpenPlan(project), turn && reverseTurn(turn));
+    const take = (project: unknown, extras: EditorExtras = {}) => {
+      const back = turnPlan(
+        readOpenPlan(withEditorExtras(project, extras)),
+        turn && reverseTurn(turn),
+      );
       const result = applyOpenPlan(start.current, back, { newName, language });
       keep({
         plan: handover(result.house),
@@ -230,7 +238,10 @@ function EmbeddedOpenPlan({
       if (text === baseline) return;
       baseline = text;
       try {
-        take(message.project);
+        take(message.project, {
+          ...(Array.isArray(message.rooms) ? { rooms: message.rooms } : {}),
+          ...(Array.isArray(message.furniture) ? { furniture: message.furniture } : {}),
+        });
       } catch {
         // A plan that cannot be read stays in openPlan3D; nothing in the house changes.
       }
