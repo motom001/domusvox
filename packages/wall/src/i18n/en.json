@@ -565,6 +565,7 @@
   "edit.toolWall": "Draw walls",
   "edit.toolSelect": "Select and move",
   "edit.toolRoom": "Draw rooms",
+  "edit.moreTools": "More tools",
   "edit.file": "File",
   "edit.saveJson": "Save as DomusVox file",
   "edit.saveGlb": "Save floor as 3D model (GLB)",

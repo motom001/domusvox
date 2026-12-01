@@ -10,6 +10,12 @@ async function expectNoA11yViolations(page: Page) {
 
 test.describe("Floor plan editor (#139)", () => {
   test.use({ locale: "en-GB" });
+  // These tests use every tool; the simple view has its own test below.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("domusvox.editor.more", "1");
+    });
+  });
 
   test("starts from the rooms, draws a wall by finger and undoes it", async ({ page }) => {
     await page.goto("./plan-editor.html");
@@ -443,5 +449,27 @@ test.describe("Floor plan editor (#139)", () => {
     });
     await expect(page.getByRole("alert")).toHaveText("This file is not a DomusVox house file.");
     await expectNoA11yViolations(page);
+  });
+});
+
+test.describe("Floor plan editor, simple view", () => {
+  test.use({ locale: "en-GB" });
+
+  test("shows only the few tools most people need, the rest on request", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    await expect(page.getByRole("button", { name: "Draw rooms" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Divide rooms" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Door", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Draw walls" })).toHaveCount(0);
+    await expect(page.getByText("Add a wall by numbers")).toHaveCount(0);
+    await expectNoA11yViolations(page);
+
+    const more = page.getByRole("button", { name: "More tools" });
+    await more.click();
+    await expect(more).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Draw walls" })).toBeVisible();
+    // The choice is kept.
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Draw walls" })).toBeVisible();
   });
 });

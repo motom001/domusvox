@@ -172,6 +172,22 @@ export function PlanEditor({
   const [view, setView] = useState<{ zoom: number; centre?: Point }>({ zoom: 1 });
   /** Lengths written at the walls. */
   const [showLengths, setShowLengths] = useState(true);
+  /** All tools, or only the few most people need (rooms, doors, undo). */
+  const [more, setMoreState] = useState(() => {
+    try {
+      return localStorage.getItem("domusvox.editor.more") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setMore = (on: boolean) => {
+    setMoreState(on);
+    try {
+      localStorage.setItem("domusvox.editor.more", on ? "1" : "0");
+    } catch {
+      // Storage blocked: the choice lasts for this visit.
+    }
+  };
   /** Angles drawn at the corners, right ones marked (#139). */
   const [showAngles, setShowAngles] = useState(true);
   /** Moving the view with a finger or the mouse on an empty spot, or two fingers pinching. */
@@ -883,16 +899,18 @@ export function PlanEditor({
               >
                 {t("edit.toolDivide")}
               </button>
-              <button
-                type="button"
-                aria-pressed={tool === "wall"}
-                onClick={() => {
-                  setTool("wall");
-                  setDraft(undefined);
-                }}
-              >
-                {t("edit.toolWall")}
-              </button>
+              {more && (
+                <button
+                  type="button"
+                  aria-pressed={tool === "wall"}
+                  onClick={() => {
+                    setTool("wall");
+                    setDraft(undefined);
+                  }}
+                >
+                  {t("edit.toolWall")}
+                </button>
+              )}
               <button
                 type="button"
                 aria-pressed={tool === "select"}
@@ -985,36 +1003,40 @@ export function PlanEditor({
             >
               {t("edit.redo")}
             </button>
-            <button
-              type="button"
-              class="toggle"
-              aria-pressed={snapOn}
-              onClick={() => {
-                setSnapOn(!snapOn);
-              }}
-            >
-              {t("edit.snap")}
-            </button>
-            <button
-              type="button"
-              class="toggle"
-              aria-pressed={showAngles}
-              onClick={() => {
-                setShowAngles(!showAngles);
-              }}
-            >
-              {t("edit.angles")}
-            </button>
-            <button
-              type="button"
-              class="toggle"
-              aria-pressed={showLengths}
-              onClick={() => {
-                setShowLengths(!showLengths);
-              }}
-            >
-              {t("edit.lengths")}
-            </button>
+            {more && (
+              <>
+                <button
+                  type="button"
+                  class="toggle"
+                  aria-pressed={snapOn}
+                  onClick={() => {
+                    setSnapOn(!snapOn);
+                  }}
+                >
+                  {t("edit.snap")}
+                </button>
+                <button
+                  type="button"
+                  class="toggle"
+                  aria-pressed={showAngles}
+                  onClick={() => {
+                    setShowAngles(!showAngles);
+                  }}
+                >
+                  {t("edit.angles")}
+                </button>
+                <button
+                  type="button"
+                  class="toggle"
+                  aria-pressed={showLengths}
+                  onClick={() => {
+                    setShowLengths(!showLengths);
+                  }}
+                >
+                  {t("edit.lengths")}
+                </button>
+              </>
+            )}
             <div class="segmented" role="group" aria-label={t("edit.zoom")}>
               <button
                 type="button"
@@ -1046,7 +1068,7 @@ export function PlanEditor({
                 +
               </button>
             </div>
-            {walls.length > 2 && (
+            {more && walls.length > 2 && (
               <button
                 type="button"
                 onClick={() => {
@@ -1056,6 +1078,20 @@ export function PlanEditor({
                 {t("edit.findRooms")}
               </button>
             )}
+            <button
+              type="button"
+              class="toggle"
+              aria-pressed={more}
+              onClick={() => {
+                setMore(!more);
+                if (more && tool === "wall") {
+                  setTool("room");
+                  setDraft(undefined);
+                }
+              }}
+            >
+              {t("edit.moreTools")}
+            </button>
           </div>
           {notClosed.length > 0 && (
             <p class="editor__note editor__note--demo">
@@ -1400,30 +1436,32 @@ export function PlanEditor({
                 onUse={setRoomUse}
                 onAdd={finishRoom}
               />
-              <WallByNumbers
-                corners={cornerPoints}
-                start={startCorner}
-                t={t}
-                number={number}
-                onStart={setStartCorner}
-                onAdd={(from, to) => {
-                  const { house: next, wallId } = addWall(house, {
-                    floorId: floor.id,
-                    start: from,
-                    end: to,
-                  });
-                  if (!wallId) {
-                    setSaid(t("edit.saidTooShort"));
-                    return;
-                  }
-                  commit(next, t("edit.saidAdded", { length: metres(distance(from, to)) }));
-                  setSelected(wallId);
-                  const after = wallCorners(next, floor.id).findIndex(
-                    (c) => distance(c.point, to) < 0.01,
-                  );
-                  setStartCorner(Math.max(0, after));
-                }}
-              />
+              {more && (
+                <WallByNumbers
+                  corners={cornerPoints}
+                  start={startCorner}
+                  t={t}
+                  number={number}
+                  onStart={setStartCorner}
+                  onAdd={(from, to) => {
+                    const { house: next, wallId } = addWall(house, {
+                      floorId: floor.id,
+                      start: from,
+                      end: to,
+                    });
+                    if (!wallId) {
+                      setSaid(t("edit.saidTooShort"));
+                      return;
+                    }
+                    commit(next, t("edit.saidAdded", { length: metres(distance(from, to)) }));
+                    setSelected(wallId);
+                    const after = wallCorners(next, floor.id).findIndex(
+                      (c) => distance(c.point, to) < 0.01,
+                    );
+                    setStartCorner(Math.max(0, after));
+                  }}
+                />
+              )}
               {walls.length > 0 && <p class="editor__keys">{t("edit.keys")}</p>}
               <ul class="editor__list">
                 {walls.map((wall) => (

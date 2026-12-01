@@ -565,6 +565,7 @@
   "edit.toolWall": "Wände zeichnen",
   "edit.toolSelect": "Auswählen und verschieben",
   "edit.toolRoom": "Räume aufziehen",
+  "edit.moreTools": "Mehr Werkzeuge",
   "edit.file": "Datei",
   "edit.saveJson": "Als DomusVox-Datei sichern",
   "edit.saveGlb": "Geschoss als 3D-Modell sichern (GLB)",
