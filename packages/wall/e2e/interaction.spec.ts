@@ -120,8 +120,8 @@ test.describe("Same frame on every page (D49)", () => {
       "href",
       "./setup.html#address",
     );
-    await expect(views.getByRole("link", { name: "Your rooms" })).toHaveCount(0);
-    await expect(views.getByText("Your rooms")).toBeVisible();
+    await expect(views.getByRole("link", { name: "Your floor plan frame" })).toHaveCount(0);
+    await expect(views.getByText("Your floor plan frame")).toBeVisible();
   });
 
   test("the divider moves with the keyboard, folds away and is remembered", async ({ page }) => {

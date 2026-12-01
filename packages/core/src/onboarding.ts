@@ -12,8 +12,9 @@ import {
   type LocalizedName,
 } from "./model.ts";
 import type { RoofShape } from "./roof.ts";
-import type { ApartmentExtent } from "./extent.ts";
-import type { OutdoorUse, Site } from "./site.ts";
+import { extentOutline, type ApartmentExtent } from "./extent.ts";
+import { wallsFromOutline } from "./plan-edit.ts";
+import { openRing, type OutdoorUse, type Site } from "./site.ts";
 
 export type OwnArea =
   | { readonly kind: "house" }
@@ -103,4 +104,29 @@ export function houseFromSetup(
     },
     household: { devices: [] },
   };
+}
+
+/**
+ * The floor plan frame (#206): the outer walls along the outline found for
+ * the address, on every floor that is the person's own (all floors of a
+ * house; for an apartment only its floors and its part of the outline).
+ * Floors that already have walls keep them as they are.
+ */
+export function withOuterWalls(house: House): House {
+  const site = house.building.site;
+  const outline = site ? openRing(site.outline) : [];
+  if (outline.length < 3) return house;
+  const extent = house.apartment.extent;
+  const ring = extent ? openRing(extentOutline(outline, extent)) : outline;
+  if (ring.length < 3) return house;
+  const own = house.apartment.floorIds;
+  const floors = own
+    ? house.building.floors.filter((f) => own.includes(f.id))
+    : house.building.floors;
+  let next = house;
+  for (const floor of floors) {
+    if ((next.apartment.walls ?? []).some((w) => w.floorId === floor.id)) continue;
+    next = wallsFromOutline(next, floor.id, ring);
+  }
+  return next;
 }

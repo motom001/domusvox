@@ -97,6 +97,8 @@ export function loadHomes(): HomeIndex {
     for (const id of done.gone) {
       try {
         localStorage.removeItem(setupKey(id));
+        // openPlan3D's project of that home (plan-editor/OpenPlan3D.tsx).
+        localStorage.removeItem(`domusvox.openplan3d.project.${id}`);
       } catch {
         // Already gone.
       }

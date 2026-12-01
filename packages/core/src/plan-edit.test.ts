@@ -253,6 +253,53 @@ describe("starting points", () => {
     expect(new Set(walls.map((w) => w.id)).size).toBe(8);
   });
 
+  it("puts doors and windows on the room edges into the new walls", () => {
+    const base = box();
+    const house: House = {
+      ...base,
+      apartment: {
+        rooms: [
+          { id: "a", floorId: "eg", name: "A", area: { x: 0, y: 0, width: 4, depth: 3 } },
+          { id: "b", floorId: "eg", name: "B", area: { x: 4, y: 0, width: 3, depth: 5 } },
+        ],
+        openings: [
+          {
+            id: "d",
+            floorId: "eg",
+            kind: "door",
+            roomIds: ["a", "b"],
+            start: { x: 4, y: 1 },
+            end: { x: 4, y: 1.9 },
+          },
+          {
+            id: "w",
+            floorId: "eg",
+            kind: "window",
+            roomIds: ["a"],
+            start: { x: 1, y: 0 },
+            end: { x: 2.2, y: 0 },
+          },
+          {
+            id: "x",
+            floorId: "og",
+            kind: "window",
+            roomIds: [],
+            start: { x: 1, y: 0 },
+            end: { x: 2, y: 0 },
+          },
+        ],
+      },
+    };
+    const next = wallsFromRooms(house, "eg");
+    const walls = next.apartment.walls ?? [];
+    const wallOf = (id: string) =>
+      walls.find((w) => w.id === next.apartment.openings?.find((o) => o.id === id)?.wallId);
+    expect(wallOf("d")).toMatchObject({ start: { x: 4, y: 0 }, end: { x: 4, y: 3 } });
+    expect(wallOf("w")).toMatchObject({ start: { x: 0, y: 0 }, end: { x: 4, y: 0 } });
+    // Another floor stays as it was.
+    expect(next.apartment.openings?.find((o) => o.id === "x")?.wallId).toBeUndefined();
+  });
+
   it("draws walls along the house outline", () => {
     const empty: House = { ...box(), apartment: { rooms: [] } };
     const outline = [

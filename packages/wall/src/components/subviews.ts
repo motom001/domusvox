@@ -82,8 +82,7 @@ const STEP_TITLE: Record<Step, MessageKey> = {
   address: "setup.step.address",
   house: "setup.step.house",
   area: "setup.step.area",
-  sides: "setup.step.sides",
-  done: "setup.step.rooms",
+  done: "setup.step.frame",
 };
 
 /** The setup step a "#<step>" address names, if any. */

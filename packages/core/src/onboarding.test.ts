@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { floorName, houseFromSetup } from "./onboarding.ts";
+import { floorName, houseFromSetup, withOuterWalls } from "./onboarding.ts";
 import { parseHouse } from "./validate.ts";
 
 const site = {
@@ -53,5 +53,27 @@ describe("house from the setup assistant", () => {
     expect(() => parseHouse({ ...house, apartment: { floorIds: ["attic"], rooms: [] } })).toThrow(
       /floorIds must list existing floors/,
     );
+  });
+});
+
+describe("the floor plan frame (#206)", () => {
+  it("puts the outer walls on every floor of a house", () => {
+    const house = withOuterWalls(
+      houseFromSetup({ site, levels: 2, basement: true, area: { kind: "house" } }),
+    );
+    for (const floor of house.building.floors) {
+      expect(house.apartment.walls?.filter((w) => w.floorId === floor.id)).toHaveLength(4);
+    }
+    expect(parseHouse(JSON.parse(JSON.stringify(house)))).toEqual(house);
+    // Floors with walls keep them: a second frame adds nothing.
+    expect(withOuterWalls(house)).toEqual(house);
+  });
+
+  it("only on the apartment's own floors", () => {
+    const house = withOuterWalls(
+      houseFromSetup({ site, levels: 3, area: { kind: "apartment", levels: [1] } }),
+    );
+    const floors = new Set(house.apartment.walls?.map((w) => w.floorId));
+    expect([...floors]).toEqual(["floor-1"]);
   });
 });

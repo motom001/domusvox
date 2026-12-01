@@ -1,7 +1,8 @@
 # @domusvox/facade-photo
 
 Suggests the windows and doors of one side of the house from your own photo of it,
-locally and without AI. Used by the setup assistant in "Windows and doors".
+locally and without AI. The setup assistant used it in "Windows and doors" until windows and
+doors moved to openPlan3D (#207); kept for later use.
 
 1. You tap the four corners of the wall in the photo: top left, top right, bottom
    right, bottom left, seen from outside.
