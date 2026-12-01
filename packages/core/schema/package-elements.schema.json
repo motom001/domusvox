@@ -291,6 +291,20 @@
             }
           }
         },
+        "optional": {
+          "type": "array",
+          "description": "Parts people switch on or off, e.g. the backrest of a stool. node is the name of a node in every model of the element; on says whether it is shown when the element is placed.",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["node", "names", "on"],
+            "properties": {
+              "node": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+              "names": { "$ref": "#/$defs/texts" },
+              "on": { "type": "boolean" }
+            }
+          }
+        },
         "scanCategories": {
           "type": "array",
           "items": {

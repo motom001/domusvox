@@ -32,6 +32,7 @@ const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   openplan3d: "homes.source.openplan3d",
   restore: "homes.source.restore",
   import: "homes.source.import",
+  devices: "homes.source.devices",
 };
 
 /** Remembers that the person chose the demo house; a new home should start empty instead. */

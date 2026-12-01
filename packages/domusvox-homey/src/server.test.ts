@@ -81,7 +81,7 @@ describe("HomeyBridge", () => {
     await bridge.refresh();
     const status = bridge.status();
     expect(status.connected).toBe(true);
-    expect(status.devices.find((d) => d.id === `homey:${LIGHT}`)?.state).toEqual({
+    expect(status.devices.find((d) => d.id === `homey-${LIGHT}`)?.state).toEqual({
       kind: "light",
       on: true,
     });
@@ -119,7 +119,7 @@ describe("HomeyBridge", () => {
     const homey = fakeHomey();
     const bridge = new HomeyBridge({ address: "http://homey", apiKey: KEY, fetch: homey.fetch });
     await bridge.refresh();
-    await bridge.execute({ deviceId: `homey:${LIGHT}`, action: "turn_off" });
+    await bridge.execute({ deviceId: `homey-${LIGHT}`, action: "turn_off" });
     expect(homey.writes).toEqual([
       { path: `/api/manager/devices/device/${LIGHT}/capability/onoff`, body: { value: false } },
     ]);
@@ -183,7 +183,7 @@ describe("/api/homey/ on the DomusVox server", () => {
     const bridge = new HomeyBridge({ address: "http://homey", apiKey: KEY, fetch: homey.fetch });
     await bridge.refresh();
     const base = await serve(bridge);
-    const body = JSON.stringify({ deviceId: `homey:${LIGHT}`, action: "turn_off" });
+    const body = JSON.stringify({ deviceId: `homey-${LIGHT}`, action: "turn_off" });
     const post = (headers: Record<string, string>, data = body) =>
       fetch(`${base}/api/homey/command`, { method: "POST", headers, body: data });
 

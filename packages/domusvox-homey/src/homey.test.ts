@@ -1,5 +1,5 @@
 import { createDemoHouse } from "@domusvox/demo-house";
-import type { House } from "@domusvox/core";
+import { parseHouse, type House } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import devicesJson from "./fixtures/devices.json" with { type: "json" };
 import zonesJson from "./fixtures/zones.json" with { type: "json" };
@@ -8,8 +8,10 @@ import {
   domusvoxId,
   kindOf,
   normalizeName,
+  placeDevice,
   placeInHouse,
   stateOf,
+  suggestedRoom,
   writeFor,
   zonePath,
   type HomeyDevice,
@@ -105,7 +107,7 @@ describe("Homey devices in DomusVox terms", () => {
   it("bridges only what DomusVox shows, with prefixed ids", () => {
     const bridged = bridge(devices, zones);
     expect(bridged).toHaveLength(9);
-    expect(bridged.every((d) => d.id.startsWith("homey:"))).toBe(true);
+    expect(bridged.every((d) => d.id.startsWith("homey-"))).toBe(true);
   });
 });
 
@@ -136,5 +138,47 @@ describe("placing Homey devices in the house", () => {
     if (!first) throw new Error("no device");
     const same = { ...first, id: "kitchen-light" };
     expect(placeInHouse(house, [same]).placed).toEqual([]);
+  });
+});
+
+describe("placing one device by hand", () => {
+  const house = (): House => ({ ...createDemoHouse(), household: { devices: [] } });
+  const window = () => {
+    const [d] = bridge([byName("Kitchen window")], zones);
+    if (!d) throw new Error("no device");
+    return d;
+  };
+
+  it("suggests the room with the zone's name", () => {
+    expect(suggestedRoom(house(), window())).toBe("kitchen");
+  });
+
+  it("puts a device into a room, onto a part, and takes it out again", () => {
+    const opening = createDemoHouse().apartment.openings?.find((o) =>
+      o.roomIds.includes("kitchen"),
+    );
+    if (!opening) throw new Error("no opening");
+    let h = placeDevice(house(), window(), { roomId: "kitchen" });
+    expect(h.household.devices).toEqual([
+      { id: window().id, kind: "window", name: "Kitchen window", roomId: "kitchen" },
+    ]);
+    h = placeDevice(h, window(), { roomId: "kitchen", attachedTo: opening.id });
+    expect(h.household.devices[0]?.attachedTo).toBe(opening.id);
+    // Same room again keeps the part; another room drops it.
+    expect(placeDevice(h, window(), { roomId: "kitchen" }).household.devices[0]?.attachedTo).toBe(
+      opening.id,
+    );
+    expect(
+      placeDevice(h, window(), { roomId: "hallway" }).household.devices[0]?.attachedTo,
+    ).toBeUndefined();
+    expect(() => parseHouse(h)).not.toThrow();
+    expect(placeDevice(h, window(), undefined).household.devices).toEqual([]);
+  });
+
+  it("never attaches a light", () => {
+    const [light] = bridge([byName("Kitchen light")], zones);
+    if (!light) throw new Error("no device");
+    const h = placeDevice(house(), light, { roomId: "kitchen", attachedTo: "x" });
+    expect(h.household.devices[0]?.attachedTo).toBeUndefined();
   });
 });

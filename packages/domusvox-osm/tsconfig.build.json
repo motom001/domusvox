@@ -1,0 +1,12 @@
+{
+  // Builds the Overpass cache that the `domusvox` server runs (registry/npm/domusvox/lib/osm).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "../../registry/npm/domusvox/lib/osm"
+  },
+  "include": [],
+  "files": ["src/cache-server.ts"]
+}

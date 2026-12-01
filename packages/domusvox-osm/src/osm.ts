@@ -8,6 +8,9 @@ import {
   type SiteSource,
   type SourceOptions,
 } from "@domusvox/core";
+import { overpassQuery } from "./query.ts";
+
+export { overpassQuery } from "./query.ts";
 
 export const OSM_ATTRIBUTION: Attribution = {
   source: "OpenStreetMap",
@@ -177,15 +180,6 @@ export function parseOverpass(data: unknown): BuildingCandidate[] {
     });
   }
   return candidates;
-}
-
-/** The Overpass query for all buildings within a radius around a point. */
-export function overpassQuery(location: GeoPoint, radius: number): string {
-  const r = Math.round(Math.min(Math.max(radius, 5), 200));
-  const at = `${location.lat.toFixed(6)},${location.lon.toFixed(6)}`;
-  const around = `(around:${String(r)},${at})`;
-  // Buildings, and the roads people live on, to tell the street side of the house.
-  return `[out:json][timeout:20];(way["building"]${around};relation["building"]${around};way["highway"~"^(residential|living_street|unclassified|tertiary|secondary|primary|pedestrian|service)$"]${around};);out body geom;`;
 }
 
 /** Roads in an Overpass answer, as lines of positions. */

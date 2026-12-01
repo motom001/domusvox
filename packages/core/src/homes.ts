@@ -208,7 +208,8 @@ export function parseHomeIndex(raw: unknown): HomeIndex {
 }
 
 /** Where a version came from, shown next to its time. */
-export type VersionSource = "setup" | "editor" | "walk" | "openplan3d" | "restore" | "import";
+export type VersionSource =
+  "setup" | "editor" | "walk" | "openplan3d" | "restore" | "import" | "devices";
 
 /** One saved version of a home, without its content. */
 export interface VersionInfo {

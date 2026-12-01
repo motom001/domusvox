@@ -17,6 +17,13 @@ Der API-Schlüssel bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel 
 
 In der Homey-App unter **Einstellungen → Allgemein** (oder in der Geräteliste deines Routers) steht Homeys IP-Adresse, zum Beispiel `192.168.1.20`. Gib Homey im Router eine feste Adresse, damit sie sich nicht ändert.
 
+**Homey Self-Hosted Server** (Homey im Docker-Container) hört auf Port **4859**. Gib den Port mit an: `192.168.1.20:4859`. Läuft er auf demselben NAS wie DomusVox:
+
+- Meist klappt die eigene Adresse des NAS mit Port 4859.
+- Wenn nicht (zum Beispiel bei einem macvlan-Netz), starte DomusVox ebenfalls mit `network_mode: host` und nimm `127.0.0.1:4859`, oder ergänze `extra_hosts: ["host.docker.internal:host-gateway"]` und nimm `host.docker.internal:4859`.
+
+Nimm keine öffentliche Internetadresse: Homey und DomusVox stehen nebeneinander, und der Schlüssel ginge jede Sekunde über das Internet. `https://` klappt nur, wenn Homeys Zertifikat zur Adresse passt, und bei einer reinen IP-Adresse passt es nie.
+
 ## 3. DomusVox Bescheid geben
 
 Mit Docker Compose ([Auf einem NAS installieren](install-nas.md)) legst du neben `docker-compose.yml` eine Datei `homey.env` an:
@@ -37,9 +44,16 @@ Ohne Docker: `HOMEY_ADDRESS=192.168.1.20 HOMEY_API_KEY=... npx domusvox --host 0
 | `HOMEY_API_KEY_FILE` | Statt des Schlüssels selbst: eine Datei, die ihn enthält (Docker Secrets) |
 | `HOMEY_POLL_MS` | Wie oft DomusVox die Zustände liest, in Millisekunden (Standard 1000) |
 
-## 4. Räume
+## 4. Geräte in Räume legen
 
-DomusVox legt jedes Homey-Gerät in den Raum, dessen Name zu seiner Homey-Zone passt: Eine Lampe in der Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle). Gibt es keinen solchen Raum, versucht DomusVox die Zone darüber. Geräte, deren Zonen zu keinem Raum passen, werden noch nicht angezeigt; benenne dann die Zone oder den Raum passend um.
+Öffne **Werkbank → Smart Home**:
+
+1. Setze den Haken bei **Smart Home in „…“ zeigen** für das Haus, das deine Geräte zeigen soll (bei mehreren Häusern zeigt es nur eines). Solange du nichts wählst, ist es das geöffnete Haus.
+2. **… Geräte in die Räume mit gleichem Namen legen** übernimmt die Vorschläge: Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
+3. Wähle für jedes weitere Gerät in seiner Liste den Raum, oder lass es auf **Nicht anzeigen**.
+4. Bei Fenster-, Tür- und Torkontakten wählst du unter **Sitzt an** das Fenster oder die Tür im Grundriss. Der Grundriss zeigt sie dann offen, gekippt oder zu.
+
+Welches Gerät wo sitzt, wird mit dem Haus gespeichert. Springst du zu einer früheren Version des Hauses zurück, kommt auch die alte Zuordnung zurück.
 
 Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haustür“, „Front door“, „Garagentor“). Homey-Geräte der Klasse Garagentor sind Tore.
 

@@ -1430,6 +1430,42 @@ input[type="file"]:disabled::file-selector-button {
     inset 0 0 0 7px var(--select-line);
 }
 
+/* A room with a real shape (e.g. turned against the plan): the glow, the tap area and its
+   marks stay inside the walls; the shape below shows that the room is open. */
+.room--shaped::before {
+  inset: 0;
+  clip-path: var(--room-clip, none);
+}
+
+.room--shaped > button.room__open {
+  clip-path: var(--room-clip, none);
+}
+
+.room--shaped > button.room__open:hover {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--select-line) 16%, transparent);
+}
+
+.room--shaped > .room__open:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--focus) 30%, transparent);
+}
+
+.room--shaped.room--open {
+  box-shadow: none;
+}
+
+.plan__shape--open {
+  stroke: var(--select-line);
+  stroke-width: 5px;
+}
+
+.room__name--inside {
+  max-width: none;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
 .room-panel {
   display: grid;
   gap: 0.75rem;
