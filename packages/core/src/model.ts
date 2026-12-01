@@ -116,6 +116,10 @@ export interface Furniture {
    * package it is still drawn as a block.
    */
   readonly element?: string;
+  /** Optional: the chosen variant of that element, e.g. "mirror" fronts (#203). */
+  readonly variant?: string;
+  /** Optional: chosen colour per slot of that element, slot → option key, e.g. { front: "oak" }. */
+  readonly colours?: Readonly<Record<string, string>>;
 }
 
 export function furnitureInRoom(house: House, roomId: string): Furniture[] {
