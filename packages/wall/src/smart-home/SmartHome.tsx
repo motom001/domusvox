@@ -1,12 +1,12 @@
 import { activeHome, localize, parseHouse, type DeviceStates, type House } from "@domusvox/core";
+import { placeDevice, suggestedRoom, type BridgedDevice } from "@domusvox/homey";
 import {
-  homeyStatus,
-  HomeyIntegration,
-  placeDevice,
-  suggestedRoom,
-  type BridgedDevice,
-  type HomeyStatusMessage,
-} from "@domusvox/homey";
+  CoreLink,
+  coreStatus,
+  type HubDevice,
+  type HubStatus,
+  type SourceProblem,
+} from "@domusvox/hub";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { stateLabel } from "../components/DeviceControl.tsx";
@@ -18,8 +18,6 @@ import { loadSetup, saveSetup } from "../setup/state.ts";
 import { connectedHomeId, setConnectedHome } from "./connection.ts";
 import { partsInRoom, type Part } from "./parts.ts";
 
-type Status = Extract<HomeyStatusMessage, { configured: true }>;
-
 const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   light: "smart.kind.light",
   window: "smart.kind.window",
@@ -30,7 +28,7 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   camera: "smart.kind.camera",
 };
 
-const PROBLEM_KEY: Record<NonNullable<Status["problem"]>, MessageKey> = {
+const PROBLEM_KEY: Record<SourceProblem, MessageKey> = {
   unauthorized: "smart.problem.unauthorized",
   unreachable: "smart.problem.unreachable",
   error: "smart.problem.error",
@@ -63,7 +61,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   const open = activeHome(index);
   const [connected, setConnected] = useState(() => connectedHomeId(index));
   const [house, setHouse] = useState(loadHouse);
-  const [status, setStatus] = useState<Status | null | undefined>();
+  const [status, setStatus] = useState<HubStatus | null | undefined>();
   const [states, setStates] = useState<DeviceStates>(new Map());
 
   useEffect(() => {
@@ -72,20 +70,16 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   }, [language, t, open?.name]);
 
   useEffect(() => {
-    let integration: HomeyIntegration | undefined;
-    void homeyStatus({ base: "." }).then((found) => {
+    let link: CoreLink | undefined;
+    void coreStatus({ base: "." }).then((found) => {
       setStatus(found ?? null);
       if (!found) return;
-      integration = new HomeyIntegration(found, { base: "." });
-      integration.subscribe(setStates);
-      integration.onConnection(() => {
-        void homeyStatus({ base: "." }).then((again) => {
-          if (again) setStatus(again);
-        });
-      });
-      integration.start();
+      link = new CoreLink(found, { base: "." });
+      link.subscribe(setStates);
+      link.onStatus(setStatus);
+      link.start();
     });
-    return () => integration?.stop();
+    return () => link?.stop();
   }, []);
 
   const save = (next: House) => {
@@ -100,7 +94,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
     ? devices
         .filter((d) => !placedById.has(d.id))
         .map((d) => ({ device: d, roomId: suggestedRoom(house, d) }))
-        .filter((s): s is { device: BridgedDevice; roomId: string } => s.roomId !== undefined)
+        .filter((s): s is { device: HubDevice; roomId: string } => s.roomId !== undefined)
     : [];
   const placedCount = devices.filter((d) => placedById.has(d.id)).length;
   const connectedName = index.homes.find((h) => h.id === connected)?.name;
@@ -127,13 +121,16 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
               <a href="https://motom001.github.io/domusvox/guides/homey/">{t("smart.guide")}</a>
             </p>
           )}
-          {status && (
-            <p role="status" class="note">
-              {status.connected
-                ? t("smart.connected", { count: devices.length })
-                : t(status.problem ? PROBLEM_KEY[status.problem] : "smart.problem.error")}
+          {status?.sources.map((source) => (
+            <p key={source.id} role="status" class="note">
+              {source.connected
+                ? t("smart.connected", {
+                    source: source.name,
+                    count: devices.filter((d) => d.source === source.id).length,
+                  })
+                : t(PROBLEM_KEY[source.problem ?? "error"], { source: source.name })}
             </p>
-          )}
+          ))}
 
           {!open || !house ? (
             <p>

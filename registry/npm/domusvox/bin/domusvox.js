@@ -16,7 +16,8 @@ import { createServer, request as httpRequest } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { handleHomeyRequest, HomeyBridge, homeyConfigFromEnv } from "../lib/homey/server.js";
+import { HomeyBridge, homeyConfigFromEnv } from "../lib/homey/server.js";
+import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
 
 const { values } = parseArgs({
@@ -105,7 +106,8 @@ try {
   console.error(`✗ Homey: cannot read HOMEY_API_KEY_FILE (${error.code ?? "error"})`);
   process.exit(1);
 }
-const homey = homeyConfig ? new HomeyBridge(homeyConfig) : undefined;
+// Every smart home system feeds the device hub; the views only talk to the hub (D53).
+const hub = new DeviceHub();
 const version = JSON.parse(
   // The package's own package.json, a fixed path.
   // eslint-disable-next-line security/detect-non-literal-fs-filename
@@ -160,7 +162,7 @@ const server = createServer(async (req, res) => {
     forwardToPlan(req, res);
     return;
   }
-  if (await handleHomeyRequest(req, res, homey, headers)) return;
+  if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
@@ -201,8 +203,8 @@ server.listen(port, values.host, () => {
         : "OpenStreetMap answers are kept in memory only (no writable data folder).",
     );
   });
-  if (homey) {
-    homey.start();
+  if (homeyConfig) {
+    hub.add(new HomeyBridge(homeyConfig));
     console.log(`Homey: connecting to ${homeyConfig.address} (the API key stays on this server).`);
   }
   console.log("Press Ctrl+C to stop.");
@@ -211,7 +213,7 @@ server.listen(port, values.host, () => {
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     planServer?.kill(signal);
-    homey?.stop();
+    hub.stop();
     server.closeAllConnections();
     server.close(() => process.exit(0));
   });

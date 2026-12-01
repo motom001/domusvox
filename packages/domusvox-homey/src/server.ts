@@ -3,8 +3,8 @@
  *
  * The server on the home network (container on a NAS, mini PC, `npx domusvox`)
  * talks to the Homey Pro through its local Web API with an API key. The key
- * stays on that server: the Hallway View on the wall tablet only talks to the
- * DomusVox server, under /api/homey/.
+ * stays on that server. The bridge feeds the device hub (D53); the views only
+ * talk to the hub, under /api/devices.
  *
  * Configuration, deliberately simple until DomusVox has its own settings store:
  *   HOMEY_ADDRESS       address of the Homey Pro on the home network, e.g. 192.168.1.20
@@ -16,16 +16,9 @@
  * (socket.io) can replace that later without changing what the view sees.
  */
 import { readFileSync } from "node:fs";
-import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Command } from "@domusvox/core";
-import {
-  bridge,
-  domusvoxId,
-  writeFor,
-  type BridgedDevice,
-  type HomeyDevice,
-  type HomeyZone,
-} from "./homey.ts";
+import type { Source, SourceStatus } from "@domusvox/hub/server";
+import { bridge, domusvoxId, writeFor, type HomeyDevice, type HomeyZone } from "./homey.ts";
 
 export interface HomeyConfig {
   /** Base URL of the Homey Pro, e.g. "http://192.168.1.20". */
@@ -61,14 +54,8 @@ export function normalizeAddress(address: string): string {
   return `${url.protocol}//${url.host}`;
 }
 
-/** What the Hallway View learns about the connection; never the key or the address. */
-export interface HomeyStatus {
-  readonly configured: true;
-  readonly connected: boolean;
-  /** A plain reason when not connected: "unauthorized", "unreachable" or "error". */
-  readonly problem?: "unauthorized" | "unreachable" | "error";
-  readonly devices: readonly BridgedDevice[];
-}
+/** What the hub learns about the connection; never the key or the address. */
+export type HomeyStatus = SourceStatus;
 
 class HomeyHttpError extends Error {
   constructor(readonly status: number) {
@@ -151,13 +138,15 @@ type Listener = (status: HomeyStatus) => void;
  * device becomes "unavailable" and the bridge keeps trying, waiting longer
  * each time (up to 30 seconds), so it reconnects by itself.
  */
-export class HomeyBridge {
+export class HomeyBridge implements Source {
+  readonly id = "homey";
+  readonly name = "Homey";
   private readonly client: HomeyClient;
   private readonly pollMs: number;
   private homeyDevices = new Map<string, HomeyDevice>();
   private zones = new Map<string, HomeyZone>();
   private zonesReadAt = 0;
-  private current: HomeyStatus = { configured: true, connected: false, devices: [] };
+  private current: HomeyStatus = { connected: false, devices: [] };
   private fingerprint = "";
   private readonly listeners = new Set<Listener>();
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -199,14 +188,12 @@ export class HomeyBridge {
       this.homeyDevices = new Map((await this.client.devices()).map((d) => [d.id, d]));
       this.failures = 0;
       this.publish({
-        configured: true,
         connected: true,
         devices: bridge(this.homeyDevices.values(), this.zones),
       });
     } catch (error) {
       this.failures += 1;
       this.publish({
-        configured: true,
         connected: false,
         problem: problemOf(error),
         // Known devices stay, but nobody can say how they are now.
@@ -242,129 +229,4 @@ export class HomeyBridge {
     this.fingerprint = fingerprint;
     for (const listener of this.listeners) listener(status);
   }
-}
-
-const JSON_HEADERS = {
-  "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store",
-};
-
-function sendJson(res: ServerResponse, status: number, body: unknown, headers = {}) {
-  res.writeHead(status, { ...headers, ...JSON_HEADERS }).end(JSON.stringify(body));
-}
-
-/** True if a browser request comes from a page of this same server. */
-function sameOrigin(req: IncomingMessage): boolean {
-  const origin = req.headers.origin;
-  if (!origin) return true; // not sent by a browser page (curl, tests)
-  try {
-    return new URL(origin).host === req.headers.host;
-  } catch {
-    return false;
-  }
-}
-
-async function readBody(req: IncomingMessage, limit = 2048): Promise<string> {
-  let size = 0;
-  const chunks: Buffer[] = [];
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > limit) throw new Error("too large");
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-function parseCommand(text: string): Command | undefined {
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  const c = data as { deviceId?: unknown; action?: unknown; position?: unknown } | null;
-  if (!c || typeof c.deviceId !== "string") return undefined;
-  if (c.action === "turn_on" || c.action === "turn_off") {
-    return { deviceId: c.deviceId, action: c.action };
-  }
-  if (c.action === "set_position" && typeof c.position === "number") {
-    return { deviceId: c.deviceId, action: "set_position", position: c.position };
-  }
-  return undefined;
-}
-
-/**
- * Answers the requests under /api/homey/. Returns false for every other path,
- * so the server can serve its files.
- *
- *   GET  /api/homey/status   { configured, connected, problem?, devices }
- *   GET  /api/homey/events   the same as Server-Sent Events, on every change
- *   POST /api/homey/command  { deviceId, action, position? } (JSON, same origin only)
- *
- * Without a bridge (Homey not set up), status answers { configured: false }.
- */
-export async function handleHomeyRequest(
-  req: IncomingMessage,
-  res: ServerResponse,
-  homey: HomeyBridge | undefined,
-  headers: Readonly<Record<string, string>> = {},
-): Promise<boolean> {
-  const path = (req.url ?? "/").split("?")[0];
-  if (!path?.startsWith("/api/homey/")) return false;
-
-  if (path === "/api/homey/status" && req.method === "GET") {
-    sendJson(res, 200, homey ? homey.status() : { configured: false }, headers);
-    return true;
-  }
-  if (!homey) {
-    sendJson(res, 404, { error: "Homey is not set up on this server." }, headers);
-    return true;
-  }
-
-  if (path === "/api/homey/events" && req.method === "GET") {
-    res.writeHead(200, {
-      ...headers,
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-store",
-      Connection: "keep-alive",
-    });
-    const send = (status: HomeyStatus) => res.write(`data: ${JSON.stringify(status)}\n\n`);
-    send(homey.status());
-    const unsubscribe = homey.subscribe(send);
-    // A comment line every 25 seconds keeps proxies from closing a quiet stream.
-    const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 25_000);
-    req.on("close", () => {
-      clearInterval(keepAlive);
-      unsubscribe();
-    });
-    return true;
-  }
-
-  if (path === "/api/homey/command" && req.method === "POST") {
-    const type = req.headers["content-type"] ?? "";
-    if (!sameOrigin(req) || !type.startsWith("application/json")) {
-      sendJson(res, 403, { error: "Commands are only accepted from DomusVox itself." }, headers);
-      return true;
-    }
-    let command: Command | undefined;
-    try {
-      command = parseCommand(await readBody(req));
-    } catch {
-      command = undefined;
-    }
-    if (!command) {
-      sendJson(res, 400, { error: "Not a command DomusVox understands." }, headers);
-      return true;
-    }
-    try {
-      await homey.execute(command);
-      sendJson(res, 200, { ok: true }, headers);
-    } catch {
-      sendJson(res, 502, { error: "Homey did not carry out the command." }, headers);
-    }
-    return true;
-  }
-
-  sendJson(res, 405, { error: "Not allowed." }, headers);
-  return true;
 }

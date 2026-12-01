@@ -1,0 +1,174 @@
+/**
+ * The views' one connection to the DomusVox core (D53): devices and states of
+ * every smart home system, live, and commands. A view never talks to Homey or
+ * another system itself, so keys stay on the server.
+ */
+import type {
+  Command,
+  DeviceState,
+  DeviceStates,
+  Integration,
+  StatesListener,
+} from "@domusvox/core";
+import type { CommandAccepted, CommandFailed, HubStatus } from "./messages.ts";
+
+/** Minimal EventSource, so tests can pass a fake one. */
+export interface EventSourceLike {
+  addEventListener(type: string, listener: (event: { data: string }) => void): void;
+  onerror: (() => void) | null;
+  close(): void;
+}
+
+export interface CoreLinkOptions {
+  /** Where the DomusVox server is; "" or "." for the server the page came from. */
+  readonly base?: string;
+  readonly fetch?: typeof fetch;
+  readonly eventSource?: (url: string) => EventSourceLike;
+}
+
+function statesOf(status: HubStatus): Map<string, DeviceState> {
+  return new Map(status.devices.map((d) => [d.id, d.state]));
+}
+
+export class CoreLink implements Integration {
+  readonly id = "core";
+  private current: HubStatus;
+  private states_: Map<string, DeviceState>;
+  private readonly listeners = new Set<StatesListener>();
+  private readonly statusListeners = new Set<(status: HubStatus) => void>();
+  private readonly failedListeners = new Set<(failed: CommandFailed) => void>();
+  private events: EventSourceLike | undefined;
+  private readonly base: string;
+  private readonly fetch: typeof fetch;
+
+  constructor(
+    initial: HubStatus,
+    private readonly options: CoreLinkOptions = {},
+  ) {
+    this.current = initial;
+    this.states_ = statesOf(initial);
+    this.base = options.base ?? "";
+    this.fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  }
+
+  /** Starts listening to the core; the browser reconnects the stream by itself. */
+  start(): void {
+    if (this.events) return;
+    const open =
+      this.options.eventSource ?? ((u: string) => new EventSource(u) as unknown as EventSourceLike);
+    const events = open(`${this.base}/api/devices/events`);
+    this.events = events;
+    events.addEventListener("status", (event) => {
+      try {
+        this.update(JSON.parse(event.data) as HubStatus);
+      } catch {
+        // not a status: ignore it
+      }
+    });
+    events.addEventListener("command", (event) => {
+      try {
+        const failed = JSON.parse(event.data) as CommandFailed;
+        for (const listener of this.failedListeners) listener(failed);
+      } catch {
+        // not a command event: ignore it
+      }
+    });
+    events.onerror = () => {
+      // The DomusVox server itself is gone (or restarting): nobody can say how the
+      // devices are. What it last said about each system stays.
+      this.update({
+        sources: this.current.sources,
+        devices: this.current.devices.map((d) => ({
+          ...d,
+          state: { kind: "unavailable", offline: "DomusVox" },
+        })),
+      });
+    };
+  }
+
+  stop(): void {
+    this.events?.close();
+    this.events = undefined;
+  }
+
+  status(): HubStatus {
+    return this.current;
+  }
+
+  /** Called on every change of devices, states or connections. */
+  onStatus(listener: (status: HubStatus) => void): () => void {
+    this.statusListeners.add(listener);
+    return () => this.statusListeners.delete(listener);
+  }
+
+  /** Called when a system refused or could not carry out a command. */
+  onCommandFailed(listener: (failed: CommandFailed) => void): () => void {
+    this.failedListeners.add(listener);
+    return () => this.failedListeners.delete(listener);
+  }
+
+  states(): DeviceStates {
+    return this.states_;
+  }
+
+  subscribe(listener: StatesListener): () => void {
+    this.listeners.add(listener);
+    listener(this.states_);
+    return () => this.listeners.delete(listener);
+  }
+
+  sourceName(deviceId: string): string | undefined {
+    const source = this.current.devices.find((d) => d.id === deviceId)?.source;
+    return this.current.sources.find((s) => s.id === source)?.name;
+  }
+
+  /** Sends a command; resolves with its id once the core accepted it. */
+  async execute(command: Command): Promise<void> {
+    await this.send(command);
+  }
+
+  async send(command: Command): Promise<CommandAccepted> {
+    const response = await this.fetch(`${this.base}/api/devices/command`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(command),
+    });
+    if (response.status !== 202) throw new Error(`Command not accepted (${response.status})`);
+    return (await response.json()) as CommandAccepted;
+  }
+
+  private update(status: HubStatus): void {
+    this.current = status;
+    this.states_ = statesOf(status);
+    for (const listener of this.listeners) listener(this.states_);
+    for (const listener of this.statusListeners) listener(status);
+  }
+}
+
+/**
+ * Asks the DomusVox server for its devices. Resolves to undefined when there
+ * is no server part (a static copy such as the demo on GitHub Pages) or no
+ * smart home system is set up there.
+ */
+export async function coreStatus(
+  options: {
+    readonly base?: string;
+    readonly fetch?: typeof fetch;
+    readonly timeoutMs?: number;
+  } = {},
+): Promise<HubStatus | undefined> {
+  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  try {
+    const response = await doFetch(`${options.base ?? ""}/api/devices`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(options.timeoutMs ?? 2000),
+    });
+    if (!response.ok) return undefined;
+    const type = response.headers.get("content-type") ?? "";
+    if (!type.includes("json")) return undefined;
+    const status = (await response.json()) as HubStatus;
+    return Array.isArray(status.sources) && status.sources.length > 0 ? status : undefined;
+  } catch {
+    return undefined;
+  }
+}

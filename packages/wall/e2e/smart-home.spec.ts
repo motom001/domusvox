@@ -11,8 +11,7 @@ async function expectNoA11yViolations(page: Page) {
 // A made-up house with a kitchen and its window, and a made-up Homey behind
 // the DomusVox server (the preview server has no /api, so it is answered here).
 const status = {
-  configured: true,
-  connected: true,
+  sources: [{ id: "homey", name: "Homey", connected: true }],
   devices: [
     {
       id: "homey-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00102",
@@ -20,6 +19,7 @@ const status = {
       kind: "window",
       zones: ["Kitchen", "Home"],
       state: { kind: "contact", open: true },
+      source: "homey",
     },
     {
       id: "homey-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101",
@@ -27,16 +27,17 @@ const status = {
       kind: "light",
       zones: ["Office"],
       state: { kind: "light", on: false },
+      source: "homey",
     },
   ],
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.route("**/api/homey/status", (route) => route.fulfill({ json: status }));
-  await page.route("**/api/homey/events", (route) =>
+  await page.route("**/api/devices", (route) => route.fulfill({ json: status }));
+  await page.route("**/api/devices/events", (route) =>
     route.fulfill({
       contentType: "text/event-stream",
-      body: `data: ${JSON.stringify(status)}\n\n`,
+      body: `event: status\ndata: ${JSON.stringify(status)}\n\n`,
     }),
   );
   await page.addInitScript(() => {
@@ -103,5 +104,50 @@ test.describe("Smart home in the Workbench (#47)", () => {
     // read "not responding" here; what counts is that the devices are in their rooms.
     await expect(page.getByText("Kitchen window", { exact: true })).toBeVisible();
     await expect(page.getByText("Desk lamp", { exact: true })).toBeVisible();
+  });
+
+  test("shows a command as switching and says when Homey did not respond (D53)", async ({
+    page,
+  }) => {
+    // An event stream that stays open: the preview server cannot hold one.
+    await page.addInitScript((initial) => {
+      class StaysOpen {
+        onerror: (() => void) | null = null;
+        private readonly handlers = new Map<string, (event: { data: string }) => void>();
+        constructor() {
+          setTimeout(() => this.handlers.get("status")?.({ data: JSON.stringify(initial) }), 0);
+        }
+        addEventListener(type: string, listener: (event: { data: string }) => void) {
+          this.handlers.set(type, listener);
+        }
+        close() {
+          this.handlers.clear();
+        }
+      }
+      Object.assign(window, { EventSource: StaysOpen });
+    }, status);
+    const commands: unknown[] = [];
+    await page.route("**/api/devices/command", (route) => {
+      commands.push(route.request().postDataJSON());
+      return route.fulfill({ status: 202, json: { id: "1" } });
+    });
+    await page.clock.install();
+
+    await page.goto("./smart-home.html");
+    await page.getByLabel("Room for Desk lamp").selectOption("study");
+    await page.goto("./#list");
+    const lamp = page.getByRole("button", { name: /Desk lamp/ });
+    await expect(lamp).toHaveAttribute("aria-pressed", "false");
+    await lamp.click();
+    await expect(lamp).toContainText("Switching …");
+    expect(commands).toEqual([
+      { deviceId: "homey-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101", action: "turn_on" },
+    ]);
+    // Homey never reports the lamp on: after the time limit the view goes back and says so.
+    await page.clock.runFor(11_000);
+    await expect(page.getByRole("alert")).toHaveText(
+      "Homey did not respond: Desk lamp is unchanged.",
+    );
+    await expect(lamp).toContainText("Off");
   });
 });

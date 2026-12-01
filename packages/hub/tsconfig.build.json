@@ -1,0 +1,13 @@
+{
+  // Builds the device hub that the `domusvox` server runs (registry/npm/domusvox/lib/hub).
+  // Only the server side; it imports nothing but types from @domusvox/core.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "../../registry/npm/domusvox/lib/hub"
+  },
+  "include": [],
+  "files": ["src/server.ts"]
+}

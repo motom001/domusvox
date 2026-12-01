@@ -923,6 +923,26 @@ button.device--shutter.is-down {
 
 .device.is-unavailable {
   border-style: dashed;
+  /* Greyed out (D53): nobody can say how it is; the reason is written on it. */
+  color: var(--muted);
+}
+
+/* A command on its way (D53): the state follows when the system answers. */
+.device.is-pending {
+  border-style: dotted;
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .device.is-pending {
+    animation: device-pending 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes device-pending {
+  50% {
+    opacity: 0.6;
+  }
 }
 
 /* List */

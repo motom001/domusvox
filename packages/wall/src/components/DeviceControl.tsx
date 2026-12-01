@@ -1,5 +1,7 @@
 import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
 import { formatTemperature, type Language, type Translate } from "../i18n/index.ts";
+import { useContext } from "preact/hooks";
+import { PendingContext } from "../use-commands.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
 export interface DeviceControlProps {
@@ -34,6 +36,9 @@ export function stateLabel(
   language: Language,
   t: Translate,
 ): string {
+  if (state?.kind === "unavailable" && state.offline) {
+    return t("device.offline", { source: state.offline });
+  }
   if (!state || state.kind === "unavailable") return t("device.unavailable");
   switch (state.kind) {
     case "light":
@@ -68,7 +73,9 @@ export function shutterTarget(state: Extract<DeviceState, { kind: "cover" }>): n
 export function DeviceControl(props: DeviceControlProps) {
   const { device, state, roomName, language, t, variant, onCommand } = props;
   const name = localize(device.name, language);
-  const label = stateLabel(state, language, t);
+  // A command on its way (D53): "switching" until the state answers.
+  const pending = useContext(PendingContext).has(device.id);
+  const label = pending ? t("device.switching") : stateLabel(state, language, t);
   const active =
     (state?.kind === "light" && state.on) ||
     (state?.kind === "contact" && state.open) ||
@@ -80,6 +87,7 @@ export function DeviceControl(props: DeviceControlProps) {
     `device--${device.kind}`,
     active ? "is-active" : "",
     unavailable ? "is-unavailable" : "",
+    pending ? "is-pending" : "",
   ].join(" ");
 
   // On the floor plan only the state is visible; the name and room are read
@@ -118,6 +126,7 @@ export function DeviceControl(props: DeviceControlProps) {
         type="button"
         class={classes}
         aria-pressed={state.on}
+        aria-busy={pending}
         onClick={() => {
           onCommand(device, { deviceId: device.id, action: state.on ? "turn_off" : "turn_on" });
         }}
@@ -135,6 +144,7 @@ export function DeviceControl(props: DeviceControlProps) {
       <button
         type="button"
         class={`${classes}${state.position <= 0 && !state.moving ? " is-down" : ""}`}
+        aria-busy={pending}
         onClick={() => {
           onCommand(device, { deviceId: device.id, action: "set_position", position: target });
         }}

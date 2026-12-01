@@ -16,7 +16,8 @@
     "directory": "packages/domusvox-homey"
   },
   "dependencies": {
-    "@domusvox/core": "0.1.0-dev"
+    "@domusvox/core": "0.1.0-dev",
+    "@domusvox/hub": "0.1.0-dev"
   },
   "devDependencies": {
     "@domusvox/demo-house": "0.1.0-dev"

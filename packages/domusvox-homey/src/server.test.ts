@@ -1,15 +1,7 @@
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import devicesJson from "./fixtures/devices.json" with { type: "json" };
 import zonesJson from "./fixtures/zones.json" with { type: "json" };
-import {
-  handleHomeyRequest,
-  HomeyBridge,
-  homeyConfigFromEnv,
-  normalizeAddress,
-  type HomeyStatus,
-} from "./server.ts";
+import { HomeyBridge, homeyConfigFromEnv, normalizeAddress, type HomeyStatus } from "./server.ts";
 
 const KEY = "test-key-not-real";
 const LIGHT = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101";
@@ -126,73 +118,5 @@ describe("HomeyBridge", () => {
     await expect(
       bridge.execute({ deviceId: "kitchen-light", action: "turn_on" }),
     ).rejects.toThrow();
-  });
-});
-
-describe("/api/homey/ on the DomusVox server", () => {
-  let server: Server | undefined;
-  afterEach(() => {
-    server?.closeAllConnections();
-    server?.close();
-  });
-
-  async function serve(bridge: HomeyBridge | undefined): Promise<string> {
-    const created = createServer((req, res) => {
-      void handleHomeyRequest(req, res, bridge).then((handled) => {
-        if (!handled) res.writeHead(404).end();
-      });
-    });
-    server = created;
-    await new Promise<void>((resolve) => created.listen(0, "127.0.0.1", resolve));
-    return `http://127.0.0.1:${(created.address() as AddressInfo).port}`;
-  }
-
-  it("answers 'not configured' without Homey", async () => {
-    const base = await serve(undefined);
-    expect(await (await fetch(`${base}/api/homey/status`)).json()).toEqual({ configured: false });
-    expect((await fetch(`${base}/api/homey/events`)).status).toBe(404);
-    expect((await fetch(`${base}/index.html`)).status).toBe(404);
-  });
-
-  it("gives status and devices, but no key or address", async () => {
-    const homey = fakeHomey();
-    const bridge = new HomeyBridge({ address: "http://homey", apiKey: KEY, fetch: homey.fetch });
-    await bridge.refresh();
-    const base = await serve(bridge);
-    const text = await (await fetch(`${base}/api/homey/status`)).text();
-    expect(JSON.parse(text)).toMatchObject({ configured: true, connected: true });
-    expect(text).not.toContain(KEY);
-    expect(text).not.toContain("http://homey");
-  });
-
-  it("streams states as events", async () => {
-    const homey = fakeHomey();
-    const bridge = new HomeyBridge({ address: "http://homey", apiKey: KEY, fetch: homey.fetch });
-    await bridge.refresh();
-    const base = await serve(bridge);
-    const response = await fetch(`${base}/api/homey/events`);
-    expect(response.headers.get("content-type")).toContain("text/event-stream");
-    const reader = response.body?.getReader();
-    const first = await reader?.read();
-    expect(new TextDecoder().decode(first?.value)).toMatch(/^data: \{"configured":true/u);
-    await reader?.cancel();
-  });
-
-  it("carries out commands from its own pages only", async () => {
-    const homey = fakeHomey();
-    const bridge = new HomeyBridge({ address: "http://homey", apiKey: KEY, fetch: homey.fetch });
-    await bridge.refresh();
-    const base = await serve(bridge);
-    const body = JSON.stringify({ deviceId: `homey-${LIGHT}`, action: "turn_off" });
-    const post = (headers: Record<string, string>, data = body) =>
-      fetch(`${base}/api/homey/command`, { method: "POST", headers, body: data });
-
-    expect(
-      (await post({ "Content-Type": "application/json", Origin: "http://evil.example" })).status,
-    ).toBe(403);
-    expect((await post({ "Content-Type": "text/plain" })).status).toBe(403);
-    expect((await post({ "Content-Type": "application/json" }, "{")).status).toBe(400);
-    expect((await post({ "Content-Type": "application/json", Origin: base })).status).toBe(200);
-    expect(homey.writes).toHaveLength(1);
   });
 });

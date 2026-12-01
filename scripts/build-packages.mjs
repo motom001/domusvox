@@ -48,11 +48,12 @@ const demo = at("registry/npm/domusvox/demo");
 rmSync(demo, { recursive: true, force: true });
 cpSync(wallDist, demo, { recursive: true });
 
-// domusvox: what the server runs besides the files, the Homey bridge
+// domusvox: what the server runs besides the files, the device hub
+// (packages/hub/src/server.ts), the Homey bridge
 // (packages/domusvox-homey/src/server.ts) and the Overpass cache
 // (packages/domusvox-osm/src/cache-server.ts)
 rmSync(at("registry/npm/domusvox/lib"), { recursive: true, force: true });
-for (const pkg of ["domusvox-homey", "domusvox-osm"]) {
+for (const pkg of ["hub", "domusvox-homey", "domusvox-osm"]) {
   execFileSync(
     process.execPath,
     [at("node_modules/typescript/bin/tsc"), "-p", at(`packages/${pkg}/tsconfig.build.json`)],
