@@ -11,10 +11,12 @@ import {
   type Integration,
 } from "@domusvox/core";
 import type { ComponentChildren } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
 import { floorFromHash, homeSubViews } from "./components/subviews.ts";
 import { RoomList } from "./components/RoomList.tsx";
+import { RoomPanel } from "./components/RoomPanel.tsx";
+import { CalmScreen } from "./components/CalmScreen.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
@@ -26,6 +28,9 @@ function floorsInReadingOrder(house: House): Floor[] {
   const rank = (f: Floor) => (f.level >= 0 ? f.level : 1000 - f.level);
   return [...house.building.floors].sort((a, b) => rank(a) - rank(b));
 }
+
+/** The made-up place of the demo house, as in the 3D view. */
+const DEMO_PLACE = { lat: 51, lon: 10 };
 
 /** A house the view can show: the person's own from the setup assistant, or the demo house. */
 export interface Home {
@@ -59,9 +64,11 @@ export interface AppProps {
   readonly demo: Home;
   readonly initialSettings: Settings;
   readonly initialView: View;
+  /** Wall mode (#190): the home fills the screen, small print sits in the Display menu. */
+  readonly wall?: boolean;
 }
 
-export function App({ mine, demo, initialSettings, initialView }: AppProps) {
+export function App({ mine, demo, initialSettings, initialView, wall = false }: AppProps) {
   const [language, setLanguage] = useState(initialSettings.language);
   const t = useMemo(() => createTranslator(language), [language]);
   const [trying, setTrying] = useState(wantsDemo);
@@ -75,7 +82,14 @@ export function App({ mine, demo, initialSettings, initialView }: AppProps) {
     <>
       {/* On the wall: reloads by itself for a new version once nobody is using it. */}
       <UpdateNotice t={t} autoReload />
-      <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} quickDisplay />
+      <AppHeader
+        area="home"
+        t={t}
+        language={language}
+        onLanguage={setLanguage}
+        quickDisplay
+        about={wall ? <About t={t} demo={home?.id === "demo"} /> : undefined}
+      />
     </>
   );
 
@@ -96,7 +110,7 @@ export function App({ mine, demo, initialSettings, initialView }: AppProps) {
             }}
           />
         </Workspace>
-        <Footer t={t} demo={false} />
+        {!wall && <Footer t={t} demo={false} />}
       </>
     );
   }
@@ -109,6 +123,7 @@ export function App({ mine, demo, initialSettings, initialView }: AppProps) {
       t={t}
       language={language}
       initialView={initialView}
+      wall={wall}
     />
   );
 }
@@ -131,13 +146,22 @@ function Welcome({ t, onTry }: { readonly t: Translate; readonly onTry: () => vo
   );
 }
 
-function Footer({ t, demo }: { readonly t: Translate; readonly demo: boolean }) {
+/** The demo notice and where the source is: small print, under the page or in the Display menu. */
+function About({ t, demo }: { readonly t: Translate; readonly demo: boolean }) {
   return (
-    <footer class="footer">
+    <>
       {demo && <p>{t("app.demoNotice")}</p>}
       <p>
         DomusVox · <a href="https://github.com/motom001/domusvox">{t("app.source")}</a> · Apache-2.0
       </p>
+    </>
+  );
+}
+
+function Footer({ t, demo }: { readonly t: Translate; readonly demo: boolean }) {
+  return (
+    <footer class="footer">
+      <About t={t} demo={demo} />
     </footer>
   );
 }
@@ -148,9 +172,10 @@ interface HomeViewProps {
   readonly t: Translate;
   readonly language: Language;
   readonly initialView: View;
+  readonly wall: boolean;
 }
 
-function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
+function HomeView({ home, header, t, language, initialView, wall }: HomeViewProps) {
   const { house, integration } = home;
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
@@ -171,6 +196,22 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
     };
   }, [initialView]);
   const [error, setError] = useState<string | null>(null);
+  // The room whose panel is open (#193); closing it gives the focus back to the room.
+  const [openRoom, setOpenRoom] = useState<string | undefined>(undefined);
+  const closeRoom = useCallback(() => {
+    setOpenRoom((roomId) => {
+      if (roomId)
+        requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLElement>(`.room__open[data-room="${CSS.escape(roomId)}"]`)
+            ?.focus();
+        });
+      return undefined;
+    });
+  }, []);
+  useEffect(() => {
+    setOpenRoom(undefined);
+  }, [floorId, view]);
   const states = useStates(integration);
 
   const summary = summarize(house, states);
@@ -191,6 +232,7 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
         area="home"
         current={view}
         t={t}
+        startFolded={wall}
         sub={homeSubViews(house, language, t, {
           page: "hallway",
           floorId: floor?.id,
@@ -208,6 +250,18 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
             {error}
           </div>
 
+          {view === "plan" && openRoom && (
+            <RoomPanel
+              house={house}
+              roomId={openRoom}
+              states={states}
+              language={language}
+              t={t}
+              onCommand={onCommand}
+              onClose={closeRoom}
+            />
+          )}
+
           {view === "plan" && readingOrder.length > 1 && (
             <div class="controls only-narrow">
               <div class="segmented" role="group" aria-label={t("floor.label")}>
@@ -217,6 +271,7 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
                     type="button"
                     aria-pressed={f.id === floor?.id}
                     onClick={() => {
+                      setOpenRoom(undefined);
                       setFloorId(f.id);
                       window.history.replaceState(null, "", `#plan/${encodeURIComponent(f.id)}`);
                     }}
@@ -236,6 +291,8 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
               language={language}
               t={t}
               onCommand={onCommand}
+              onOpenRoom={setOpenRoom}
+              openRoomId={openRoom}
             />
           ) : (
             <RoomList
@@ -249,7 +306,18 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
           )}
         </div>
       </Workspace>
-      <Footer t={t} demo={home.id === "demo"} />
+      {!wall && <Footer t={t} demo={home.id === "demo"} />}
+      {wall && (
+        <CalmScreen
+          summary={summary}
+          text={text}
+          t={t}
+          language={language}
+          // The demo house stands at a made-up place in the middle of Germany.
+          place={house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)}
+          onCalm={closeRoom}
+        />
+      )}
     </>
   );
 }

@@ -42,6 +42,19 @@
   --select-bg: #c9d8e8;
   --select-line: #1f4e79;
 
+  /* The floor plan as a home (#192): floors by room use, furniture, the glow of a light. */
+  --floor-wood: #f4ead9;
+  --floor-wood-line: rgb(150 105 55 / 9%);
+  --floor-tiles: #f1f3f5;
+  --floor-tiles-line: rgb(60 75 95 / 8%);
+  --glow: rgb(255 198 70 / 58%);
+  --furniture-soft: #d5dbe4;
+  --furniture-wood: #dfcbb0;
+  --furniture-appliance: #f7f8fa;
+  --furniture-sanitary: #ffffff;
+  --furniture-other: #e2e4e8;
+  --furniture-line: rgb(58 66 80 / 35%);
+
   color-scheme: light dark;
   /* Text as in Ablago: 14 px, headings 24/17/15 px. */
   font-size: 87.5%;
@@ -74,6 +87,17 @@
     --select-line: #8db8e0;
     --border: #7a8494;
     --focus: #8db8e0;
+    --floor-wood: #2a251f;
+    --floor-wood-line: rgb(255 220 170 / 5%);
+    --floor-tiles: #1f262f;
+    --floor-tiles-line: rgb(200 215 235 / 6%);
+    --glow: rgb(255 190 80 / 38%);
+    --furniture-soft: #3a4352;
+    --furniture-wood: #4a3e31;
+    --furniture-appliance: #4a5260;
+    --furniture-sanitary: #5a6270;
+    --furniture-other: #3c434e;
+    --furniture-line: rgb(220 228 238 / 30%);
   }
 }
 
@@ -648,8 +672,94 @@ button:disabled {
   box-shadow: inset 0 0 0 3px var(--wall);
 }
 
-.room--lit {
+/* Floors by room use: faint planks for wood, a faint grid for tiles. */
+.room--wood {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 1.4rem,
+      var(--floor-wood-line) 1.4rem calc(1.4rem + 1px)
+    ),
+    var(--floor-wood);
+}
+
+.room--tiles {
+  background:
+    linear-gradient(var(--floor-tiles-line) 1px, transparent 1px) 0 0 / 1.1rem 1.1rem,
+    linear-gradient(90deg, var(--floor-tiles-line) 1px, transparent 1px) 0 0 / 1.1rem 1.1rem,
+    var(--floor-tiles);
+}
+
+/* A light that is on: a warm glow from where the light is, fading towards the walls. */
+.room::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: radial-gradient(
+    circle at var(--glow-x, 50%) var(--glow-y, 50%),
+    var(--glow) 0,
+    transparent 75%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.room--lit::before {
+  opacity: 1;
+}
+
+.room__furniture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.furniture {
+  stroke: var(--furniture-line);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.furniture--soft {
+  fill: var(--furniture-soft);
+}
+
+.furniture--wood {
+  fill: var(--furniture-wood);
+}
+
+.furniture--appliance {
+  fill: var(--furniture-appliance);
+}
+
+.furniture--sanitary {
+  fill: var(--furniture-sanitary);
+}
+
+.furniture--other {
+  fill: var(--furniture-other);
+}
+
+/* High contrast: plain floors, the full light colour, furniture only as outlines. */
+:root.high-contrast .room {
+  background: var(--room);
+}
+
+:root.high-contrast .room--lit {
   background: var(--room-lit);
+}
+
+:root.high-contrast .room::before {
+  display: none;
+}
+
+:root.high-contrast .furniture {
+  fill: none;
+  stroke: var(--muted);
 }
 
 /* A room with a real shape: the shape is drawn below, the box only holds name and devices. */
@@ -673,6 +783,14 @@ button:disabled {
   stroke: var(--wall);
   stroke-width: 3px;
   vector-effect: non-scaling-stroke;
+}
+
+.plan__shape--wood {
+  fill: var(--floor-wood);
+}
+
+.plan__shape--tiles {
+  fill: var(--floor-tiles);
 }
 
 .plan__shape--lit {
@@ -700,12 +818,16 @@ button:disabled {
 
 .room__name {
   position: absolute;
-  top: 0.4rem;
-  left: 0.55rem;
-  right: 0.55rem;
-  font-size: 0.8rem;
+  top: 0.3rem;
+  left: 0.35rem;
+  max-width: calc(100% - 0.7rem);
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  /* Stays readable over furniture and the glow. */
+  background: color-mix(in srgb, var(--room) 75%, transparent);
+  font-size: 0.9rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -957,6 +1079,11 @@ button.device--list {
       background-color 150ms ease,
       color 150ms ease;
   }
+
+  /* The glow fades in and out like a dimmed light. */
+  .room::before {
+    transition: opacity 450ms ease;
+  }
 }
 
 /* Choice list that folds away (docs/concept/10-interaction): looks like a drop-down list. */
@@ -1152,4 +1279,273 @@ input[type="file"]:disabled::file-selector-button {
 :root.high-contrast .segmented button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--accent-text);
+}
+
+/*
+ * Wall mode (#190): on the hallway tablet the home fills the screen. The views
+ * column starts folded, small print sits in the Display menu, the status line
+ * is large enough to read in passing, and the floor plan uses the full height.
+ */
+.menu__about {
+  max-width: 18rem;
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.menu__about p {
+  margin: 0.25rem 0;
+}
+
+.wall #app {
+  padding-bottom: 0;
+}
+
+.wall .appbar {
+  margin-bottom: 0.5rem;
+}
+
+.wall .main__title h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wall .main__house {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.wall .status__headline {
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.wall .status__lines {
+  font-size: 1.25rem;
+}
+
+.wall .status__body > .icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .wall .workspace--folded .hallway .controls.only-narrow {
+    display: flex !important;
+  }
+
+  .wall .workspace__divider {
+    min-height: calc(100dvh - 5rem);
+  }
+}
+
+@container (min-width: 40rem) {
+  .wall .hallway {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+  }
+
+  .wall .hallway .controls .segmented {
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wall .hallway .controls .segmented button {
+    min-height: 3.25rem;
+    font-size: 1.1rem;
+  }
+
+  /* The whole floor fits under the header bar, as large as the screen allows. */
+  .wall .plan__canvas {
+    width: min(calc(100% - 1rem), max(20rem, (100dvh - 6.5rem) * var(--aspect, 1)));
+    margin: 0.75rem auto 0;
+  }
+}
+
+/*
+ * A tap on a room opens everything in it (#193). The whole room is the button,
+ * below the devices, which stay their own buttons. The open room is marked.
+ */
+.room > button.room__open {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.room > button.room__open:hover {
+  background: transparent;
+  box-shadow: inset 0 0 0 3px var(--select-line);
+}
+
+.room__open:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -6px;
+}
+
+.room__name {
+  pointer-events: none;
+}
+
+.room--open {
+  box-shadow:
+    inset 0 0 0 3px var(--wall),
+    inset 0 0 0 7px var(--select-line);
+}
+
+.room-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--select-line);
+  border-radius: var(--radius);
+}
+
+.room-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.room-panel__head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.room-panel__devices {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * The calm screen on the wall (#191): time, date, weather and the state of
+ * the home on a dark ground, dimmer at night. Its own colours, so it is calm
+ * in the light look too; attention keeps its colour and its words.
+ */
+.calm {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 2rem;
+  border: 0;
+  border-radius: 0;
+  background: #0e1218;
+  color: #e5e9ef;
+  font-weight: 400;
+  cursor: default;
+}
+
+button.calm:hover:not(:disabled) {
+  background: #0e1218;
+}
+
+.calm:focus-visible {
+  outline: none;
+}
+
+.calm__content {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.calm__time {
+  font-size: 9rem;
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.calm__date,
+.calm__weather {
+  font-size: 1.6rem;
+  color: #a3adbc;
+}
+
+.calm__status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  max-width: 48rem;
+  text-align: start;
+  font-size: 2rem;
+  line-height: 1.25;
+  color: #8fd6b4;
+}
+
+.calm__status > .icon {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.calm__headline {
+  display: block;
+  font-weight: 700;
+}
+
+.calm__lines {
+  display: block;
+  font-size: 1.5rem;
+}
+
+.calm--attention .calm__status {
+  color: #ecc777;
+}
+
+/* Night: black, the time dimmer; attention still stands out. */
+.calm--night,
+button.calm--night:hover:not(:disabled) {
+  background: #000000;
+}
+
+.calm--night .calm__time,
+.calm--night .calm__date,
+.calm--night .calm__weather {
+  color: #7d8592;
+}
+
+:root.high-contrast .calm,
+:root.high-contrast button.calm:hover:not(:disabled) {
+  background: #000000;
+  color: #ffffff;
+}
+
+:root.high-contrast .calm :is(.calm__date, .calm__weather, .calm__time) {
+  color: #ffffff;
+}
+
+:root.high-contrast .calm--attention .calm__status {
+  color: #ffff00;
 }
