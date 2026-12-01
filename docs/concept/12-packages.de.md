@@ -37,7 +37,7 @@ Jedes Element in einem Inhaltspaket wird gleich beschrieben, damit der Elemente-
 | `placement` | eine Regel aus der Liste unten |
 | `clearance` | Flächen, die frei bleiben müssen, z. B. der Schwenkbereich einer Tür, die Front eines Backofens, Sitzraum am Tisch |
 | `symbol` | 2D-Plansymbol als eingeschränktes SVG (nur Pfade und Formen, keine Skripte, keine Links, kein Text) |
-| `model` | optional ein 3D-Modell als glTF-Binärdatei (`.glb`), mit einer leichten Stufe fürs Tablet |
+| `model`, `modelDetailed`, `modelFit` | optional ein 3D-Modell als glTF-Binärdatei (`.glb`), leicht genug fürs Tablet, optional ein detailliertes für den Desktop, und ob es sich auf die gewählte Größe streckt oder seine Proportionen behält; Meter, Y nach oben, Ursprung in der Mitte der Grundfläche auf dem Boden, Vorderseite Richtung +Z. Ohne Modell zeichnet die 3D-Ansicht einen Block in der Größe `size` |
 | `scanCategories` | RoomPlan-Kategorien, für die das Element stehen kann, z. B. `sofa`, damit aus einem gescannten Block ein Modell werden kann (siehe „Blöcke gegen Modelle tauschen“) |
 | `licence`, `attribution` | SPDX-Kennung und Namensnennung, je Element, wo sie vom Paket abweicht |
 | `products` | optional: GTIN/EAN-Nummern und Produktnamen, für die das Element steht (#46) |

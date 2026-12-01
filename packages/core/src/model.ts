@@ -110,6 +110,12 @@ export interface Furniture {
   readonly footprint: readonly Point[];
   /** Height in metres. */
   readonly height: number;
+  /**
+   * Optional: the element type from a package it shows, as "package:key", e.g.
+   * "basis:sofa" (D50). Footprint and height stay the truth, so without the
+   * package it is still drawn as a block.
+   */
+  readonly element?: string;
 }
 
 export function furnitureInRoom(house: House, roomId: string): Furniture[] {

@@ -1,0 +1,717 @@
+{
+  "schema": 1,
+  "elements": [
+    {
+      "key": "door",
+      "category": "door",
+      "names": {
+        "en": "Door",
+        "de": "Tür"
+      },
+      "spoken": {
+        "en": "Door, 90 centimetres wide, opens to one side",
+        "de": "Tür, 90 Zentimeter breit, geht zu einer Seite auf"
+      },
+      "size": {
+        "width": 0.9,
+        "depth": 0.1,
+        "height": 2.1
+      },
+      "placement": {
+        "rule": "in-wall",
+        "swing": "single"
+      },
+      "resize": {
+        "width": [0.6, 1.5],
+        "height": [1.9, 2.6]
+      },
+      "clearance": [
+        {
+          "side": "swing",
+          "depth": 0.9
+        }
+      ],
+      "symbol": "symbols/door.svg"
+    },
+    {
+      "key": "double_door",
+      "category": "door",
+      "names": {
+        "en": "Double door",
+        "de": "Doppeltür"
+      },
+      "spoken": {
+        "en": "Double door, 1.6 metres wide",
+        "de": "Doppeltür, 1,6 Meter breit"
+      },
+      "size": {
+        "width": 1.6,
+        "depth": 0.1,
+        "height": 2.1
+      },
+      "placement": {
+        "rule": "in-wall",
+        "swing": "double"
+      },
+      "resize": {
+        "width": [1.1, 2.6],
+        "height": [1.9, 2.6]
+      },
+      "clearance": [
+        {
+          "side": "swing",
+          "depth": 0.8
+        }
+      ],
+      "symbol": "symbols/double-door.svg"
+    },
+    {
+      "key": "sliding_door",
+      "category": "door",
+      "names": {
+        "en": "Sliding door",
+        "de": "Schiebetür"
+      },
+      "spoken": {
+        "en": "Sliding door, 90 centimetres wide",
+        "de": "Schiebetür, 90 Zentimeter breit"
+      },
+      "size": {
+        "width": 0.9,
+        "depth": 0.1,
+        "height": 2.1
+      },
+      "placement": {
+        "rule": "in-wall",
+        "swing": "sliding"
+      },
+      "resize": {
+        "width": [0.6, 3.0],
+        "height": [1.9, 2.6]
+      },
+      "symbol": "symbols/sliding-door.svg"
+    },
+    {
+      "key": "window",
+      "category": "window",
+      "names": {
+        "en": "Window",
+        "de": "Fenster"
+      },
+      "spoken": {
+        "en": "Window, 1.2 metres wide, sill at 90 centimetres",
+        "de": "Fenster, 1,2 Meter breit, Brüstung auf 90 Zentimetern"
+      },
+      "size": {
+        "width": 1.2,
+        "depth": 0.1,
+        "height": 1.3,
+        "elevation": 0.9
+      },
+      "placement": {
+        "rule": "in-wall",
+        "swing": "single"
+      },
+      "resize": {
+        "width": [0.3, 4.0],
+        "height": [0.3, 2.6]
+      },
+      "symbol": "symbols/window.svg"
+    },
+    {
+      "key": "french_window",
+      "category": "window",
+      "names": {
+        "en": "French window",
+        "de": "Fenstertür"
+      },
+      "spoken": {
+        "en": "French window down to the floor, 1 metre wide",
+        "de": "Fenstertür bis zum Boden, 1 Meter breit"
+      },
+      "size": {
+        "width": 1.0,
+        "depth": 0.1,
+        "height": 2.2,
+        "elevation": 0
+      },
+      "placement": {
+        "rule": "in-wall",
+        "swing": "single"
+      },
+      "resize": {
+        "width": [0.6, 3.0],
+        "height": [1.8, 2.8]
+      },
+      "clearance": [
+        {
+          "side": "swing",
+          "depth": 0.9
+        }
+      ],
+      "symbol": "symbols/window.svg"
+    },
+    {
+      "key": "passage",
+      "category": "opening",
+      "names": {
+        "en": "Passage",
+        "de": "Durchgang"
+      },
+      "spoken": {
+        "en": "Open passage without a door, 90 centimetres wide",
+        "de": "Offener Durchgang ohne Tür, 90 Zentimeter breit"
+      },
+      "size": {
+        "width": 0.9,
+        "depth": 0.1,
+        "height": 2.1
+      },
+      "placement": {
+        "rule": "in-wall",
+        "swing": "none"
+      },
+      "resize": {
+        "width": [0.5, 6.0],
+        "height": [1.8, 3.0]
+      },
+      "symbol": "symbols/passage.svg"
+    },
+    {
+      "key": "bathtub",
+      "category": "bath",
+      "names": {
+        "en": "Bathtub",
+        "de": "Badewanne"
+      },
+      "spoken": {
+        "en": "Bathtub, 1.7 metres long",
+        "de": "Badewanne, 1,7 Meter lang"
+      },
+      "size": {
+        "width": 1.7,
+        "depth": 0.75,
+        "height": 0.6
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "resize": {
+        "width": [1.2, 2.0],
+        "depth": [0.65, 1.0]
+      },
+      "scanCategories": ["bathtub"]
+    },
+    {
+      "key": "bed",
+      "category": "bed",
+      "names": {
+        "en": "Bed",
+        "de": "Bett"
+      },
+      "spoken": {
+        "en": "Double bed, 1.4 by 2 metres",
+        "de": "Doppelbett, 1,4 mal 2 Meter"
+      },
+      "size": {
+        "width": 1.4,
+        "depth": 2.0,
+        "height": 0.5
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "resize": {
+        "width": [0.8, 2.2],
+        "depth": [1.9, 2.2]
+      },
+      "clearance": [
+        {
+          "side": "left",
+          "depth": 0.5
+        },
+        {
+          "side": "right",
+          "depth": 0.5
+        }
+      ],
+      "scanCategories": ["bed"]
+    },
+    {
+      "key": "chair",
+      "category": "seating",
+      "names": {
+        "en": "Chair",
+        "de": "Stuhl"
+      },
+      "spoken": {
+        "en": "Chair",
+        "de": "Stuhl"
+      },
+      "size": {
+        "width": 0.45,
+        "depth": 0.5,
+        "height": 0.9
+      },
+      "placement": {
+        "rule": "under",
+        "categories": ["table"]
+      },
+      "scanCategories": ["chair"]
+    },
+    {
+      "key": "dishwasher",
+      "category": "kitchen",
+      "names": {
+        "en": "Dishwasher",
+        "de": "Geschirrspüler"
+      },
+      "spoken": {
+        "en": "Dishwasher, 60 centimetres wide",
+        "de": "Geschirrspüler, 60 Zentimeter breit"
+      },
+      "size": {
+        "width": 0.6,
+        "depth": 0.6,
+        "height": 0.85
+      },
+      "placement": {
+        "rule": "under",
+        "categories": ["kitchen"]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.6
+        }
+      ],
+      "scanCategories": ["dishwasher"]
+    },
+    {
+      "key": "fireplace",
+      "category": "fireplace",
+      "names": {
+        "en": "Fireplace",
+        "de": "Kamin"
+      },
+      "spoken": {
+        "en": "Fireplace",
+        "de": "Kamin"
+      },
+      "size": {
+        "width": 1.0,
+        "depth": 0.5,
+        "height": 1.2
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "resize": {
+        "width": [0.4, 3.0],
+        "depth": [0.3, 1.5],
+        "height": [0.5, 3.0]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.5
+        }
+      ],
+      "scanCategories": ["fireplace"]
+    },
+    {
+      "key": "oven",
+      "category": "kitchen",
+      "names": {
+        "en": "Oven",
+        "de": "Backofen"
+      },
+      "spoken": {
+        "en": "Oven, 60 centimetres wide",
+        "de": "Backofen, 60 Zentimeter breit"
+      },
+      "size": {
+        "width": 0.6,
+        "depth": 0.6,
+        "height": 0.6
+      },
+      "placement": {
+        "rule": "under",
+        "categories": ["kitchen"]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.8
+        }
+      ],
+      "scanCategories": ["oven"]
+    },
+    {
+      "key": "refrigerator",
+      "category": "kitchen",
+      "names": {
+        "en": "Refrigerator",
+        "de": "Kühlschrank"
+      },
+      "spoken": {
+        "en": "Refrigerator, 60 centimetres wide",
+        "de": "Kühlschrank, 60 Zentimeter breit"
+      },
+      "size": {
+        "width": 0.6,
+        "depth": 0.65,
+        "height": 1.8
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "resize": {
+        "width": [0.5, 1.0],
+        "height": [0.8, 2.1]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.7
+        }
+      ],
+      "scanCategories": ["refrigerator"]
+    },
+    {
+      "key": "sink",
+      "category": "kitchen",
+      "names": {
+        "en": "Sink",
+        "de": "Spüle"
+      },
+      "spoken": {
+        "en": "Sink",
+        "de": "Spüle"
+      },
+      "size": {
+        "width": 0.8,
+        "depth": 0.6,
+        "height": 0.9
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "resize": {
+        "width": [0.4, 1.5]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.6
+        }
+      ],
+      "scanCategories": ["sink"]
+    },
+    {
+      "key": "sofa",
+      "category": "seating",
+      "names": {
+        "en": "Sofa",
+        "de": "Sofa"
+      },
+      "spoken": {
+        "en": "Sofa for three, 2.2 metres wide",
+        "de": "Sofa für drei, 2,2 Meter breit"
+      },
+      "size": {
+        "width": 2.2,
+        "depth": 0.9,
+        "height": 0.85
+      },
+      "placement": {
+        "rule": "free"
+      },
+      "resize": {
+        "width": [1.2, 3.5],
+        "depth": [0.7, 2.0]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.5
+        }
+      ],
+      "scanCategories": ["sofa"]
+    },
+    {
+      "key": "stairs",
+      "category": "stairs",
+      "names": {
+        "en": "Stairs",
+        "de": "Treppe"
+      },
+      "spoken": {
+        "en": "Straight stairs, 1 metre wide",
+        "de": "Gerade Treppe, 1 Meter breit"
+      },
+      "size": {
+        "width": 1.0,
+        "depth": 3.0,
+        "height": 2.7
+      },
+      "placement": {
+        "rule": "free"
+      },
+      "resize": {
+        "width": [0.6, 2.0],
+        "depth": [2.0, 5.0],
+        "height": [2.0, 4.0]
+      },
+      "scanCategories": ["stairs"]
+    },
+    {
+      "key": "storage",
+      "category": "storage",
+      "names": {
+        "en": "Cupboard",
+        "de": "Schrank"
+      },
+      "spoken": {
+        "en": "Cupboard, 1 metre wide",
+        "de": "Schrank, 1 Meter breit"
+      },
+      "size": {
+        "width": 1.0,
+        "depth": 0.6,
+        "height": 2.0
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "resize": {
+        "width": [0.3, 4.0],
+        "depth": [0.25, 0.8],
+        "height": [0.3, 2.6]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.6
+        }
+      ],
+      "scanCategories": ["storage"]
+    },
+    {
+      "key": "kitchen_row",
+      "category": "kitchen",
+      "names": {
+        "en": "Kitchen worktop",
+        "de": "Küchenzeile"
+      },
+      "spoken": {
+        "en": "Kitchen worktop with cupboards below, 2.4 metres long",
+        "de": "Küchenzeile mit Unterschränken, 2,4 Meter lang"
+      },
+      "size": {
+        "width": 2.4,
+        "depth": 0.6,
+        "height": 0.9
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "resize": {
+        "width": [0.6, 6.0]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.9
+        }
+      ]
+    },
+    {
+      "key": "stove",
+      "category": "kitchen",
+      "names": {
+        "en": "Hob",
+        "de": "Kochfeld"
+      },
+      "spoken": {
+        "en": "Hob",
+        "de": "Kochfeld"
+      },
+      "size": {
+        "width": 0.6,
+        "depth": 0.6,
+        "height": 0.9
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.8
+        }
+      ],
+      "scanCategories": ["stove"]
+    },
+    {
+      "key": "table",
+      "category": "table",
+      "names": {
+        "en": "Table",
+        "de": "Tisch"
+      },
+      "spoken": {
+        "en": "Table for four, 1.4 metres long",
+        "de": "Tisch für vier, 1,4 Meter lang"
+      },
+      "size": {
+        "width": 1.4,
+        "depth": 0.8,
+        "height": 0.75
+      },
+      "placement": {
+        "rule": "free"
+      },
+      "resize": {
+        "width": [0.6, 3.0],
+        "depth": [0.6, 1.2]
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.7
+        },
+        {
+          "side": "back",
+          "depth": 0.7
+        }
+      ],
+      "scanCategories": ["table"]
+    },
+    {
+      "key": "television",
+      "category": "media",
+      "names": {
+        "en": "Television",
+        "de": "Fernseher"
+      },
+      "spoken": {
+        "en": "Television",
+        "de": "Fernseher"
+      },
+      "size": {
+        "width": 1.2,
+        "depth": 0.1,
+        "height": 0.7
+      },
+      "placement": {
+        "rule": "on",
+        "categories": ["storage", "table"]
+      },
+      "resize": {
+        "width": [0.5, 2.5]
+      },
+      "scanCategories": ["television"]
+    },
+    {
+      "key": "toilet",
+      "category": "bath",
+      "names": {
+        "en": "Toilet",
+        "de": "Toilette"
+      },
+      "spoken": {
+        "en": "Toilet",
+        "de": "Toilette"
+      },
+      "size": {
+        "width": 0.4,
+        "depth": 0.65,
+        "height": 0.8
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.6
+        }
+      ],
+      "scanCategories": ["toilet"]
+    },
+    {
+      "key": "washer_dryer",
+      "category": "appliance",
+      "names": {
+        "en": "Washing machine",
+        "de": "Waschmaschine"
+      },
+      "spoken": {
+        "en": "Washing machine or dryer",
+        "de": "Waschmaschine oder Trockner"
+      },
+      "size": {
+        "width": 0.6,
+        "depth": 0.6,
+        "height": 0.85
+      },
+      "placement": {
+        "rule": "at-wall"
+      },
+      "clearance": [
+        {
+          "side": "front",
+          "depth": 0.8
+        }
+      ],
+      "scanCategories": ["washerDryer"]
+    },
+    {
+      "key": "radiator",
+      "category": "heating",
+      "names": {
+        "en": "Radiator",
+        "de": "Heizkörper"
+      },
+      "spoken": {
+        "en": "Radiator under a window",
+        "de": "Heizkörper unter einem Fenster"
+      },
+      "size": {
+        "width": 1.0,
+        "depth": 0.1,
+        "height": 0.6,
+        "elevation": 0.15
+      },
+      "placement": {
+        "rule": "at-wall",
+        "gap": 0.05
+      },
+      "resize": {
+        "width": [0.4, 3.0],
+        "height": [0.3, 2.0]
+      }
+    },
+    {
+      "key": "ceiling_lamp",
+      "category": "lighting",
+      "names": {
+        "en": "Ceiling lamp",
+        "de": "Deckenlampe"
+      },
+      "spoken": {
+        "en": "Ceiling lamp",
+        "de": "Deckenlampe"
+      },
+      "size": {
+        "width": 0.4,
+        "depth": 0.4,
+        "height": 0.2
+      },
+      "placement": {
+        "rule": "ceiling"
+      }
+    }
+  ]
+}
