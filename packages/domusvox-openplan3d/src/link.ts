@@ -3,6 +3,15 @@ import { OPENPLAN3D_APP, type OpenPlan } from "./convert.ts";
 /** Longest link payload openPlan3D takes, in characters; bigger plans go as a file. */
 export const LINK_LIMIT = 262_144;
 
+/** `text` without `char` at its ends (a loop, not a regular expression, so long runs stay fast). */
+export function trimChar(text: string, char: string, start = true): string {
+  let from = 0;
+  let to = text.length;
+  while (start && from < to && text[from] === char) from++;
+  while (to > from && text[to - 1] === char) to--;
+  return text.slice(from, to);
+}
+
 /** JSON with every object's keys in order and no spaces, as openPlan3D writes it. */
 export function sortedJson(value: unknown): string {
   const sort = (v: unknown): unknown => {
@@ -45,7 +54,7 @@ function base64url(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 0x8000) {
     text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   }
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
 
 function fromBase64url(text: string): Uint8Array {
@@ -81,7 +90,7 @@ export async function openPlanLink(
     ),
   );
   if (payload.length > LINK_LIMIT) throw new OpenPlanLinkError("too-large");
-  return `${origin.replace(/\/+$/, "")}/#/import/v1/${payload}`;
+  return `${trimChar(origin, "/", false)}/#/import/v1/${payload}`;
 }
 
 /** The plan in an openPlan3D link, e.g. one shared back. */
@@ -98,6 +107,6 @@ export async function planFromLink(link: string): Promise<unknown> {
 
 /** The file name openPlan3D gives a plan: `<name>-openplan3d.json`. */
 export function openPlanFileName(name: string): string {
-  const safe = name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const safe = trimChar(name.replace(/[^A-Za-z0-9]+/g, "-"), "-");
   return `${safe || "plan"}-openplan3d.json`;
 }

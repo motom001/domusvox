@@ -3,7 +3,7 @@ import { createDemoHouse } from "@domusvox/demo-house";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { applyOpenPlan, houseToOpenPlan, OpenPlanError, uuidFor } from "./convert.ts";
-import { openPlanFileName, openPlanLink, planFromLink } from "./link.ts";
+import { openPlanFileName, openPlanLink, planFromLink, trimChar } from "./link.ts";
 
 const newName = (n: number) => ({ en: `Room ${String(n)}`, de: `Raum ${String(n)}` });
 
@@ -84,6 +84,10 @@ describe("to openPlan3D", () => {
     expect(JSON.parse(inflated)).toEqual(JSON.parse(JSON.stringify(plan)));
     expect(await planFromLink(link)).toEqual(JSON.parse(JSON.stringify(plan)));
     expect(openPlanFileName("Haus am Hang")).toBe("Haus-am-Hang-openplan3d.json");
+    // Long runs of slashes or dashes are trimmed quickly, without a regular expression.
+    const long = "/".repeat(100_000);
+    expect(trimChar(`${long}a${long}`, "/")).toBe("a");
+    expect(trimChar(`${long}a${long}`, "/", false)).toBe(`${long}a`);
   });
 });
 

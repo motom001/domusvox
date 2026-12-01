@@ -7,6 +7,7 @@ import {
   openPlanLink,
   OpenPlanLinkError,
   sortedJson,
+  trimChar,
 } from "@domusvox/openplan3d";
 import { useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
@@ -26,7 +27,7 @@ function validAddress(text: string): string | undefined {
   try {
     const url = new URL(text.trim());
     return url.protocol === "https:" || url.protocol === "http:"
-      ? `${url.origin}${url.pathname.replace(/\/+$/, "")}`
+      ? `${url.origin}${trimChar(url.pathname, "/", false)}`
       : undefined;
   } catch {
     return undefined;
