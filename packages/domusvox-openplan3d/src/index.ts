@@ -4,5 +4,6 @@
  * without uploading, and reads plans saved in openPlan3D back into the house.
  */
 export * from "./convert.ts";
+export * from "./elements.ts";
 export * from "./link.ts";
 export * from "./zip.ts";
