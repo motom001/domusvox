@@ -90,7 +90,7 @@ describe("parseHouse", () => {
       expect(problems).toEqual([
         "apartment.rooms[0].floorId must name an existing floor",
         "apartment.rooms[1].area needs x, y >= 0 and width, depth > 0 in metres",
-        "household.devices[1].kind must be one of light, window, door, gate, shutter, temperature",
+        "household.devices[1].kind must be one of light, window, door, gate, shutter, temperature, camera",
         'household.devices[2].id "kitchen-light" is used more than once',
         "household.devices[2].roomId must name an existing room",
       ]);
@@ -192,6 +192,20 @@ describe("summarize", () => {
     expect(s.level).toBe("ok");
   });
 
+  it("leaves cameras out, they have nothing to report", () => {
+    const h = house();
+    const camera = { id: "cam", roomId: "kitchen", kind: "camera" as const, name: "Camera" };
+    const s = summarize(
+      { ...h, household: { devices: [...h.household.devices, camera] } },
+      states({
+        "kitchen-light": { kind: "light", on: false },
+        "kitchen-window": { kind: "contact", open: false },
+        "front-door": { kind: "contact", open: false },
+      }),
+    );
+    expect(s.level).toBe("ok");
+  });
+
   it("lists open windows, open doors, lights on and devices that do not answer", () => {
     const s = summarize(
       house(),
@@ -280,7 +294,33 @@ describe("windows, doors and gates that stand open (#210)", () => {
       d.id === "kitchen-light" ? { ...d, attachedTo: "drive-gate" } : d,
     );
     expect(() => parseHouse({ ...wrong, household: { devices: light } })).toThrow(
-      /only for windows, doors and gates/,
+      /only for windows, doors, gates and cameras/,
+    );
+  });
+
+  it("lets a camera sit on its piece of furniture and keep a stream address", () => {
+    const h = withParts();
+    const camera = {
+      id: "yard-camera",
+      roomId: "hall",
+      kind: "camera" as const,
+      name: "Yard camera",
+      attachedTo: "drive-gate",
+      stream: "rtsp://192.168.1.20:554/live",
+    };
+    const ok = { ...h, household: { devices: [...h.household.devices, camera] } };
+    expect(() => parseHouse(ok)).not.toThrow();
+    const cameraDevice = parseHouse(ok).household.devices.find((d) => d.id === "yard-camera");
+    expect(cameraDevice && devicePosition(ok, cameraDevice)).toEqual({ x: 1.8, y: 5.05 });
+    const badStream = { ...camera, stream: "javascript:alert(1)" };
+    expect(() =>
+      parseHouse({ ...h, household: { devices: [...h.household.devices, badStream] } }),
+    ).toThrow(/stream must be an http, https or rtsp address/);
+    const streamOnLight = h.household.devices.map((d) =>
+      d.id === "kitchen-light" ? { ...d, stream: "https://example.org/live" } : d,
+    );
+    expect(() => parseHouse({ ...h, household: { devices: streamOnLight } })).toThrow(
+      /stream is only for cameras/,
     );
   });
 

@@ -524,12 +524,17 @@
                 "$ref": "#/$defs/id"
               },
               "kind": {
-                "description": "Windows, doors and gates stand for their contact sensors (a garage door is a door), shutters for roller shutters or blinds.",
-                "enum": ["light", "window", "door", "gate", "shutter", "temperature"]
+                "description": "Windows, doors and gates stand for their contact sensors (a garage door is a door), shutters for roller shutters or blinds. Cameras show where they look.",
+                "enum": ["light", "window", "door", "gate", "shutter", "temperature", "camera"]
               },
               "attachedTo": {
-                "description": "Windows, doors and gates: the id of the opening or piece of furniture (a garden gate) the sensor sits on.",
+                "description": "Windows, doors and gates: the id of the opening or piece of furniture (a garden gate) the sensor sits on. Cameras: the camera placed as furniture.",
                 "$ref": "#/$defs/id"
+              },
+              "stream": {
+                "description": "Cameras: where the live picture is, as an http, https or rtsp address. Tapping the camera opens it.",
+                "type": "string",
+                "pattern": "^(https?|rtsps?)://"
               },
               "name": {
                 "$ref": "#/$defs/name"
