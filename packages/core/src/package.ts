@@ -155,6 +155,34 @@ export interface ElementClearance {
   readonly depth: number;
 }
 
+/** A version of an element that differs in looks only, e.g. mirror fronts (#203). */
+export interface ElementVariant {
+  readonly key: string;
+  readonly names: Texts;
+  /** Its own model (.glb) inside the package. */
+  readonly model: string;
+  readonly symbol?: string;
+}
+
+/** One colour people can pick for a colour slot. */
+export interface ElementColourOption {
+  readonly key: string;
+  readonly names: Texts;
+  /** sRGB, "#rrggbb". */
+  readonly value: string;
+}
+
+/**
+ * A part whose colour people choose, e.g. the body or the fronts of a cupboard.
+ * `slot` is the name of a material in the element's models; the 3D view
+ * recolours only that material. The first option is the default.
+ */
+export interface ElementColours {
+  readonly slot: string;
+  readonly names: Texts;
+  readonly options: readonly ElementColourOption[];
+}
+
 /** One element type of a package: a building element or a piece of furniture. */
 export interface ElementType {
   /** Stable within the package, never renamed (use the manifest's `replaces`). */
@@ -184,6 +212,10 @@ export interface ElementType {
    * the proportions and fits inside (right for chairs, lamps, plants).
    */
   readonly modelFit?: ModelFit;
+  /** Versions that differ in looks only; the first is the default and has `model`. */
+  readonly variants?: readonly ElementVariant[];
+  /** Parts whose colour people choose (slots named after materials of the models). */
+  readonly colours?: readonly ElementColours[];
   readonly scanCategories?: readonly ScanCategory[];
   readonly licence?: ContentLicence;
   readonly attribution?: string;
@@ -590,6 +622,8 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
   if (item.modelFit !== undefined && !oneOf(MODEL_FITS, item.modelFit)) {
     problem(`${path}.modelFit must be one of ${MODEL_FITS.join(", ")}`);
   }
+  const variants = parseVariants(item.variants, item.model, path, problem);
+  const colours = parseColours(item.colours, path, problem);
   if (
     item.scanCategories !== undefined &&
     !(
@@ -631,6 +665,8 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
     ...(typeof item.model === "string" ? { model: item.model } : {}),
     ...(typeof item.modelDetailed === "string" ? { modelDetailed: item.modelDetailed } : {}),
     ...(oneOf(MODEL_FITS, item.modelFit) ? { modelFit: item.modelFit } : {}),
+    ...(variants ? { variants } : {}),
+    ...(colours ? { colours } : {}),
     ...(Array.isArray(item.scanCategories) && item.scanCategories.length > 0
       ? { scanCategories: item.scanCategories as ScanCategory[] }
       : {}),
@@ -640,6 +676,112 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
       ? { products: item.products as string[] }
       : {}),
   };
+}
+
+const VARIANT_KEY = /^[a-z][a-z0-9_]{0,39}$/;
+const SLOT = /^[a-z][a-z0-9_]{0,19}$/;
+const COLOUR = /^#[0-9a-f]{6}$/;
+
+function parseVariants(
+  value: unknown,
+  model: unknown,
+  path: string,
+  problem: (m: string) => void,
+): ElementVariant[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length < 2 || value.length > 12) {
+    problem(`${path}.variants must list 2 to 12 variants`);
+    return undefined;
+  }
+  const keys = new Set<string>();
+  const list: ElementVariant[] = [];
+  value.forEach((v, i) => {
+    const at = `${path}.variants[${i}]`;
+    if (!isObject(v) || typeof v.key !== "string" || !VARIANT_KEY.test(v.key) || keys.has(v.key)) {
+      problem(`${at}.key must be a new word of lower-case letters, digits and _`);
+      return;
+    }
+    keys.add(v.key);
+    const names = texts(v.names, `${at}.names`, problem);
+    if (!insidePath(v.model, ".glb")) problem(`${at}.model must be a .glb file inside the package`);
+    if (v.symbol !== undefined && !insidePath(v.symbol, ".svg"))
+      problem(`${at}.symbol must be an .svg file inside the package`);
+    list.push({
+      key: v.key,
+      names,
+      model: v.model as string,
+      ...(typeof v.symbol === "string" ? { symbol: v.symbol } : {}),
+    });
+  });
+  if (list[0] && list[0].model !== model)
+    problem(`${path}.variants[0] is the default; its model must be the element's model`);
+  return list;
+}
+
+function parseColours(
+  value: unknown,
+  path: string,
+  problem: (m: string) => void,
+): ElementColours[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 4) {
+    problem(`${path}.colours must list up to 4 colour slots`);
+    return undefined;
+  }
+  const slots = new Set<string>();
+  return value.flatMap((c, i): ElementColours[] => {
+    const at = `${path}.colours[${i}]`;
+    if (!isObject(c) || typeof c.slot !== "string" || !SLOT.test(c.slot) || slots.has(c.slot)) {
+      problem(`${at}.slot must name a material, lower-case letters, digits and _`);
+      return [];
+    }
+    slots.add(c.slot);
+    const names = texts(c.names, `${at}.names`, problem);
+    if (!Array.isArray(c.options) || c.options.length < 1 || c.options.length > 24) {
+      problem(`${at}.options must list 1 to 24 colours`);
+      return [];
+    }
+    const keys = new Set<string>();
+    const options = c.options.flatMap((o, j): ElementColourOption[] => {
+      const oat = `${at}.options[${j}]`;
+      if (
+        !isObject(o) ||
+        typeof o.key !== "string" ||
+        !VARIANT_KEY.test(o.key) ||
+        keys.has(o.key)
+      ) {
+        problem(`${oat}.key must be a new word of lower-case letters, digits and _`);
+        return [];
+      }
+      keys.add(o.key);
+      if (typeof o.value !== "string" || !COLOUR.test(o.value)) {
+        problem(`${oat}.value must be a colour like "#f2f1ed"`);
+        return [];
+      }
+      return [{ key: o.key, names: texts(o.names, `${oat}.names`, problem), value: o.value }];
+    });
+    return [{ slot: c.slot, names, options }];
+  });
+}
+
+/**
+ * The model, symbol and colours (slot → "#rrggbb") a placed piece shows,
+ * from its chosen variant and colour keys. Unknown or missing choices fall
+ * back to the defaults, so a house stays drawable when a package changes.
+ */
+export function elementLooks(
+  element: Pick<ElementType, "model" | "symbol" | "variants" | "colours">,
+  choice: { readonly variant?: string; readonly colours?: Readonly<Record<string, string>> } = {},
+): { model?: string; symbol?: string; colours: Record<string, string> } {
+  const variant = element.variants?.find((v) => v.key === choice.variant) ?? element.variants?.[0];
+  const colours: Record<string, string> = {};
+  for (const c of element.colours ?? []) {
+    const option = c.options.find((o) => o.key === choice.colours?.[c.slot]) ?? c.options[0];
+    if (option) colours[c.slot] = option.value;
+  }
+  const model = variant?.model ?? element.model;
+  const symbol = variant?.symbol ?? element.symbol;
+  return { ...(model ? { model } : {}), ...(symbol ? { symbol } : {}), colours };
 }
 
 /** Checks a package's elements file (untrusted) and returns its element types. */

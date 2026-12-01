@@ -6,24 +6,40 @@
   "type": "object",
   "required": ["schema", "elements"],
   "properties": {
-    "schema": { "const": 1 },
+    "schema": {
+      "const": 1
+    },
     "elements": {
       "type": "array",
-      "items": { "$ref": "#/$defs/element" }
+      "items": {
+        "$ref": "#/$defs/element"
+      }
     }
   },
   "$defs": {
     "texts": {
       "type": "object",
       "required": ["en", "de"],
-      "propertyNames": { "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
-      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 300 }
+      "propertyNames": {
+        "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
     },
     "range": {
       "type": "array",
       "prefixItems": [
-        { "type": "number", "exclusiveMinimum": 0 },
-        { "type": "number", "exclusiveMinimum": 0 }
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       ],
       "minItems": 2,
       "maxItems": 2
@@ -32,7 +48,10 @@
       "type": "object",
       "required": ["key", "category", "names", "spoken", "size", "placement"],
       "properties": {
-        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,59}$" },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+        },
         "category": {
           "enum": [
             "door",
@@ -56,7 +75,9 @@
             "other"
           ]
         },
-        "names": { "$ref": "#/$defs/texts" },
+        "names": {
+          "$ref": "#/$defs/texts"
+        },
         "spoken": {
           "$ref": "#/$defs/texts",
           "description": "A short sentence for screen readers, e.g. \"Sofa for three, 2.2 metres wide\"."
@@ -66,9 +87,21 @@
           "required": ["width", "depth", "height"],
           "description": "Default size in metres. For elements in a wall, depth follows the wall.",
           "properties": {
-            "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 20 },
-            "depth": { "type": "number", "exclusiveMinimum": 0, "maximum": 20 },
-            "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 20
+            },
+            "depth": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 20
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10
+            },
             "elevation": {
               "type": "number",
               "minimum": 0,
@@ -81,16 +114,24 @@
           "type": "object",
           "description": "Allowed range per side in metres; a side without a range keeps its size.",
           "properties": {
-            "width": { "$ref": "#/$defs/range" },
-            "depth": { "$ref": "#/$defs/range" },
-            "height": { "$ref": "#/$defs/range" }
+            "width": {
+              "$ref": "#/$defs/range"
+            },
+            "depth": {
+              "$ref": "#/$defs/range"
+            },
+            "height": {
+              "$ref": "#/$defs/range"
+            }
           }
         },
         "placement": {
           "type": "object",
           "required": ["rule"],
           "properties": {
-            "rule": { "enum": ["in-wall", "at-wall", "free", "under", "on", "ceiling"] },
+            "rule": {
+              "enum": ["in-wall", "at-wall", "free", "under", "on", "ceiling"]
+            },
             "gap": {
               "type": "number",
               "minimum": 0,
@@ -137,12 +178,21 @@
             "type": "object",
             "required": ["side", "depth"],
             "properties": {
-              "side": { "enum": ["front", "back", "left", "right", "swing"] },
-              "depth": { "type": "number", "exclusiveMinimum": 0, "maximum": 3 }
+              "side": {
+                "enum": ["front", "back", "left", "right", "swing"]
+              },
+              "depth": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 3
+              }
             }
           }
         },
-        "symbol": { "type": "string", "pattern": "^[a-z0-9_/.-]+\\.svg$" },
+        "symbol": {
+          "type": "string",
+          "pattern": "^[a-z0-9_/.-]+\\.svg$"
+        },
         "model": {
           "type": "string",
           "pattern": "^[a-z0-9_/.-]+\\.glb$",
@@ -156,6 +206,74 @@
         "modelFit": {
           "enum": ["stretch", "uniform"],
           "description": "How the model is brought to the chosen size: stretch each side (default) or keep proportions and fit inside."
+        },
+        "variants": {
+          "type": "array",
+          "description": "Versions of the element that differ in looks only, e.g. the fronts of a wardrobe. The first is the default and its model is the element's model.",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["key", "names", "model"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+              },
+              "names": {
+                "$ref": "#/$defs/texts"
+              },
+              "model": {
+                "type": "string",
+                "pattern": "^[a-z0-9_/.-]+\\.glb$"
+              },
+              "symbol": {
+                "type": "string",
+                "pattern": "^[a-z0-9_/.-]+\\.svg$"
+              }
+            }
+          }
+        },
+        "colours": {
+          "type": "array",
+          "description": "Parts whose colour people choose, e.g. body and front. slot is the name of a material in every model of the element; the first option is the default.",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["slot", "names", "options"],
+            "properties": {
+              "slot": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,19}$"
+              },
+              "names": {
+                "$ref": "#/$defs/texts"
+              },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 24,
+                "items": {
+                  "type": "object",
+                  "required": ["key", "names", "value"],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                    },
+                    "names": {
+                      "$ref": "#/$defs/texts"
+                    },
+                    "value": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-f]{6}$",
+                      "description": "sRGB colour"
+                    }
+                  }
+                }
+              }
+            }
+          }
         },
         "scanCategories": {
           "type": "array",
@@ -180,12 +298,20 @@
             ]
           }
         },
-        "licence": { "enum": ["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0"] },
-        "attribution": { "type": "string", "maxLength": 300 },
+        "licence": {
+          "enum": ["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0"]
+        },
+        "attribution": {
+          "type": "string",
+          "maxLength": 300
+        },
         "products": {
           "type": "array",
           "description": "GTIN/EAN numbers this element stands for (#46).",
-          "items": { "type": "string", "pattern": "^\\d{8}(\\d{4,6})?$" }
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{8}(\\d{4,6})?$"
+          }
         }
       }
     }

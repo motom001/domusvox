@@ -4,6 +4,8 @@ import manifestSchema from "../schema/package-manifest.schema.json" with { type:
 import elementsSchema from "../schema/package-elements.schema.json" with { type: "json" };
 import basisElements from "./fixtures/basis/elements.json" with { type: "json" };
 import basisManifest from "./fixtures/basis/manifest.json" with { type: "json" };
+import homeElements from "./fixtures/furniture_home/elements.json" with { type: "json" };
+import homeManifest from "./fixtures/furniture_home/manifest.json" with { type: "json" };
 import {
   CONTENT_LICENCES,
   ELEMENT_CATEGORIES,
@@ -13,6 +15,7 @@ import {
   SCAN_CATEGORIES,
   PackageValidationError,
   clampSize,
+  elementLooks,
   modelScale,
   elementsForScanCategory,
   findElement,
@@ -385,5 +388,60 @@ describe("3D models", () => {
     const size = { width: 2, depth: 1, height: 1 };
     expect(modelScale({}, model, size)).toEqual({ x: 2, y: 1, z: 2 });
     expect(modelScale({ modelFit: "uniform" }, model, size)).toEqual({ x: 1, y: 1, z: 1 });
+  });
+});
+
+describe("variants and colours (#203)", () => {
+  it("reads furniture_home from domusvox-registry", () => {
+    expect(validManifest(homeManifest), JSON.stringify(validManifest.errors)).toBe(true);
+    expect(validElements(homeElements), JSON.stringify(validElements.errors)).toBe(true);
+    const elements = parseElementTypes(homeElements);
+    const wardrobe = elements.find((e) => e.key === "wardrobe")!;
+    expect(wardrobe.variants?.map((v) => v.key)).toEqual([
+      "closed",
+      "mirror",
+      "mirror_top",
+      "glass",
+      "glass_top",
+    ]);
+    expect(wardrobe.colours?.map((c) => c.slot)).toEqual(["body", "front"]);
+  });
+
+  it("gives the chosen look, and the defaults for unknown choices", () => {
+    const wardrobe = parseElementTypes(homeElements).find((e) => e.key === "wardrobe")!;
+    expect(elementLooks(wardrobe)).toMatchObject({
+      model: "models/wardrobe-closed.glb",
+      colours: { body: "#f2f1ed", front: "#f2f1ed" },
+    });
+    expect(
+      elementLooks(wardrobe, { variant: "mirror_top", colours: { front: "oak", body: "nope" } }),
+    ).toMatchObject({
+      model: "models/wardrobe-mirror-top.glb",
+      colours: { body: "#f2f1ed", front: "#c8a57a" },
+    });
+    expect(elementLooks(wardrobe, { variant: "gone" }).model).toBe("models/wardrobe-closed.glb");
+  });
+
+  it("refuses a first variant other than the model, repeated keys and bad colours", () => {
+    const base = homeElements.elements.find((e) => e.key === "wardrobe")!;
+    const broken = {
+      schema: 1,
+      elements: [
+        {
+          ...base,
+          model: "models/other.glb",
+          colours: [
+            {
+              slot: "front",
+              names: { en: "F", de: "F" },
+              options: [{ key: "x", names: { en: "X", de: "X" }, value: "red" }],
+            },
+          ],
+        },
+      ],
+    };
+    const problems = problemsOf(() => parseElementTypes(broken));
+    expect(problems.join("\n")).toMatch(/variants\[0\] is the default/);
+    expect(problems.join("\n")).toMatch(/must be a colour/);
   });
 });

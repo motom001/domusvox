@@ -216,6 +216,28 @@ export function parseHouse(input: unknown): House {
       if (item.element !== undefined && !isElementRef(item.element)) {
         problem(`${path}.element must name a package element as "package:key", e.g. "basis:sofa"`);
       }
+      if (
+        item.variant !== undefined &&
+        (typeof item.variant !== "string" || !/^[a-z][a-z0-9_]{0,39}$/.test(item.variant))
+      ) {
+        problem(`${path}.variant must be a variant key, e.g. "mirror"`);
+      }
+      if (
+        item.colours !== undefined &&
+        !(
+          item.colours !== null &&
+          typeof item.colours === "object" &&
+          !Array.isArray(item.colours) &&
+          Object.entries(item.colours).every(
+            ([slot, key]) =>
+              /^[a-z][a-z0-9_]{0,19}$/.test(slot) &&
+              typeof key === "string" &&
+              /^[a-z][a-z0-9_]{0,39}$/.test(key),
+          )
+        )
+      ) {
+        problem(`${path}.colours must map colour slots to colour keys, e.g. { "front": "oak" }`);
+      }
     });
   }
 

@@ -39,6 +39,8 @@ Jedes Element in einem Inhaltspaket wird gleich beschrieben, damit der Elemente-
 | `symbol` | 2D-Plansymbol als eingeschränktes SVG (nur Pfade und Formen, keine Skripte, keine Links, kein Text) |
 | `model`, `modelDetailed`, `modelFit` | optional ein 3D-Modell als glTF-Binärdatei (`.glb`), leicht genug fürs Tablet, optional ein detailliertes für den Desktop, und ob es sich auf die gewählte Größe streckt oder seine Proportionen behält; Meter, Y nach oben, Ursprung in der Mitte der Grundfläche auf dem Boden, Vorderseite Richtung +Z. Ohne Modell zeichnet die 3D-Ansicht einen Block in der Größe `size` |
 | `scanCategories` | RoomPlan-Kategorien, für die das Element stehen kann, z. B. `sofa`, damit aus einem gescannten Block ein Modell werden kann (siehe „Blöcke gegen Modelle tauschen“) |
+| `variants` | Ausführungen, die sich nur im Aussehen unterscheiden, mit je einem Modell, z. B. Schrank mit geschlossenen, Spiegel- oder Glasfronten; die erste ist der Standard. Ein platziertes Stück merkt sich seine `variant` |
+| `colours` | Teile, deren Farbe man wählt, z. B. `body` (Korpus) und `front` (Fronten); die Farbfläche ist ein Materialname in den Modellen, die erste Option ist der Standard. Ein platziertes Stück merkt sich seine `colours` (Fläche → Option) |
 | `licence`, `attribution` | SPDX-Kennung und Namensnennung, je Element, wo sie vom Paket abweicht |
 | `products` | optional: GTIN/EAN-Nummern und Produktnamen, für die das Element steht (#46) |
 

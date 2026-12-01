@@ -489,6 +489,17 @@
                 "description": "Optional: the element type from a package it shows, as \"package:key\", e.g. \"basis:sofa\". Footprint and height stay the truth, so without the package it is drawn as a block.",
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9_]{1,39}(\\.[a-z][a-z0-9_]{0,19})?:[a-z][a-z0-9_]{0,59}$"
+              },
+              "variant": {
+                "description": "Optional: the chosen variant of the element, e.g. \"mirror\" fronts.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+              },
+              "colours": {
+                "description": "Optional: chosen colour per colour slot of the element, slot to colour key, e.g. {\"front\": \"oak\"}.",
+                "type": "object",
+                "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,19}$" },
+                "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }
               }
             }
           }
