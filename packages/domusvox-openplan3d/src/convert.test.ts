@@ -1,0 +1,151 @@
+import { addOpeningToWall, addRoom, HOUSE_SCHEMA, parseHouse, type House } from "@domusvox/core";
+import { createDemoHouse } from "@domusvox/demo-house";
+import { inflateRawSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { applyOpenPlan, houseToOpenPlan, OpenPlanError, uuidFor } from "./convert.ts";
+import { openPlanFileName, openPlanLink, planFromLink } from "./link.ts";
+
+const newName = (n: number) => ({ en: `Room ${String(n)}`, de: `Raum ${String(n)}` });
+
+/** Kitchen 4 × 3 and bath 2.5 × 3 side by side, a door between, a window in the kitchen. */
+function small(): House {
+  const empty: House = {
+    schema: HOUSE_SCHEMA,
+    building: {
+      name: "Test",
+      floors: [{ id: "eg", level: 0, name: { en: "Ground floor", de: "Erdgeschoss" } }],
+    },
+    apartment: { rooms: [], walls: [], openings: [] },
+    household: { devices: [] },
+  };
+  const kitchen = addRoom(
+    empty,
+    "eg",
+    { x: 0, y: 0, width: 4, depth: 3 },
+    { name: { en: "Kitchen", de: "Küche" }, use: "kitchen" },
+    newName,
+  );
+  const bath = addRoom(
+    kitchen.house,
+    "eg",
+    { x: 4, y: 0, width: 2.5, depth: 3 },
+    { name: { en: "Bath", de: "Bad" }, use: "bathroom" },
+    newName,
+  );
+  let house = bath.house;
+  const shared = house.apartment.walls?.find((w) => w.start.x === 4 && w.end.x === 4);
+  const north = house.apartment.walls?.find(
+    (w) => w.start.y === 0 && w.end.y === 0 && Math.max(w.start.x, w.end.x) <= 4,
+  );
+  house = addOpeningToWall(house, shared?.id ?? "", "door").house;
+  house = addOpeningToWall(house, north?.id ?? "", "window").house;
+  return house;
+}
+
+describe("to openPlan3D", () => {
+  it("writes walls, doors, windows and rooms in the handoff format", () => {
+    const plan = houseToOpenPlan(small(), { language: "de" });
+    expect(plan).toMatchObject({ openplanPrepared: true, openplanHandoffVersion: 1, version: 2 });
+    expect(plan.walls).toHaveLength(7);
+    expect(plan.doors).toHaveLength(1);
+    expect(plan.windows).toHaveLength(1);
+    expect(plan.stories).toEqual([{ index: 0, name: "Erdgeschoss" }]);
+    expect(plan.sections?.map((s) => [s.label, s.displayName]).sort()).toEqual([
+      ["bathroom", "Bad"],
+      ["kitchen", "Küche"],
+    ]);
+    const door = plan.doors?.[0];
+    expect(plan.walls?.some((w) => w.identifier === door?.parentIdentifier)).toBe(true);
+    // The kitchen's north wall runs east from 0 to 4 m (or back): its middle is at 2, 0.
+    const wall = plan.walls?.find((w) => w.transform[14] === 0 && w.transform[12] === 2);
+    expect(wall?.dimensions[0]).toBe(4);
+    expect(wall?.transform[13]).toBe(1.25);
+  });
+
+  it("names the same part the same way each time, as a UUID", () => {
+    expect(uuidFor("wall:w1")).toBe(uuidFor("wall:w1"));
+    expect(uuidFor("wall:w1")).not.toBe(uuidFor("wall:w2"));
+    expect(uuidFor("wall:w1")).toMatch(
+      /^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-8[0-9A-F]{3}-[0-9A-F]{12}$/,
+    );
+  });
+
+  it("carries no address or position of the house", () => {
+    const text = JSON.stringify(houseToOpenPlan(createDemoHouse()));
+    expect(text).not.toMatch(/lat|lon|address|street|device/i);
+  });
+
+  it("makes a link that holds the plan after the #, compressed", async () => {
+    const plan = houseToOpenPlan(small());
+    const link = await openPlanLink(plan, "https://plans.example/");
+    expect(link.startsWith("https://plans.example/#/import/v1/")).toBe(true);
+    const payload = link.split("#/import/v1/")[1] ?? "";
+    const inflated = inflateRawSync(Buffer.from(payload, "base64url")).toString("utf8");
+    expect(JSON.parse(inflated)).toEqual(JSON.parse(JSON.stringify(plan)));
+    expect(await planFromLink(link)).toEqual(JSON.parse(JSON.stringify(plan)));
+    expect(openPlanFileName("Haus am Hang")).toBe("Haus-am-Hang-openplan3d.json");
+  });
+});
+
+describe("back from openPlan3D", () => {
+  it("brings the same plan back: walls, doors with their swing, rooms with names", () => {
+    const house = small();
+    const result = applyOpenPlan(house, JSON.parse(JSON.stringify(houseToOpenPlan(house))), {
+      newName,
+    });
+    expect(result.walls).toBe(7);
+    expect(result.openings).toBe(2);
+    const rooms = result.house.apartment.rooms;
+    expect(rooms.map((r) => r.use).sort()).toEqual(["bathroom", "kitchen"]);
+    expect(rooms.find((r) => r.use === "kitchen")?.name).toEqual({ en: "Kitchen", de: "Küche" });
+    // The kitchen keeps its id, so its devices stay with it.
+    const before = house.apartment.rooms.find((r) => r.use === "kitchen")?.id;
+    expect(rooms.find((r) => r.use === "kitchen")?.id).toBe(before);
+    const door = result.house.apartment.openings?.find((o) => o.kind === "door");
+    const original = house.apartment.openings?.find((o) => o.kind === "door");
+    expect(door?.hinge ?? "start").toBe(original?.hinge ?? "start");
+    expect(door?.swing ?? "left").toBe(original?.swing ?? "left");
+    const window = result.house.apartment.openings?.find((o) => o.kind === "window");
+    expect(window?.sillHeight).toBe(0.9);
+    expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
+  });
+
+  it("takes rooms drawn there with their names, and furniture in them", () => {
+    const house = small();
+    const plan = houseToOpenPlan(house);
+    const edited = {
+      ...plan,
+      sections: plan.sections?.map((s) =>
+        s.label === "bathroom" ? { ...s, displayName: "Duschbad" } : s,
+      ),
+      objects: [
+        {
+          identifier: "SOFA",
+          category: { sofa: {} },
+          dimensions: [2, 0.8, 0.9],
+          transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 0.4, 1.5, 1],
+          story: 0,
+        },
+      ],
+    };
+    const result = applyOpenPlan(house, edited, { newName, language: "de" });
+    expect(result.house.apartment.rooms.find((r) => r.use === "bathroom")?.name).toBe("Duschbad");
+    expect(result.furniture).toBe(1);
+    expect(result.house.apartment.furniture?.[0]).toMatchObject({ category: "sofa", height: 0.8 });
+  });
+
+  it("refuses what is not a plan, or a newer format", () => {
+    expect(() => applyOpenPlan(small(), { hello: 1 }, { newName })).toThrow(OpenPlanError);
+    expect(() =>
+      applyOpenPlan(small(), { walls: [], openplanHandoffVersion: 2 }, { newName }),
+    ).toThrow(/newer/);
+  });
+
+  it("reads a demo house there and back without breaking it", () => {
+    const house = createDemoHouse();
+    const result = applyOpenPlan(house, JSON.parse(JSON.stringify(houseToOpenPlan(house))), {
+      newName,
+    });
+    expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
+  });
+});
