@@ -68,6 +68,7 @@ plugins:
             9 Decision log: 9 Entscheidungslog
             10 Interaction elements: 10 Bedienelemente
             11 Layout - Home and Workbench: 11 Aufbau - Zuhause und Werkbank
+            12 Packages and the registry: 12 Pakete und die Registry
 
 nav:
   - Home: index.md
@@ -89,6 +90,7 @@ nav:
       - 9 Decision log: concept/09-decision-log.md
       - 10 Interaction elements: concept/10-interaction.md
       - 11 Layout - Home and Workbench: concept/11-layout.md
+      - 12 Packages and the registry: concept/12-packages.md
 
 markdown_extensions:
   - admonition
