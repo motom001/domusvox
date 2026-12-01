@@ -8,6 +8,18 @@ Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht tri
 - Ohne eigenes Zuhause zeigt er das Musterhaus. Du kannst alles ausprobieren; nichts wird gespeichert.
 - Ein Geschoss ohne Wände bietet **Wänden um die Räume** (aus gezeichneten oder gescannten Räumen) und **Wänden entlang des Hausumrisses** (aus öffentlichen Kartendaten) an.
 
+## Einfache Ansicht und mehr Werkzeuge
+
+Zuerst zeigt der Editor nur, was die meisten brauchen: Räume aufziehen und teilen, Türen und Fenster einsetzen, rückgängig machen, zoomen. **Mehr Werkzeuge** holt einzelne Wände, Einrasten, Winkel, Längen, Räume aus Wänden finden und Wände mit Zahlen dazu; die Wahl bleibt in diesem Browser gespeichert.
+
+## Räume aufziehen
+
+Der schnellste Weg zum Innenleben deines Hauses: **Räume aufziehen** ist von Anfang an an. Wähl, was der Raum ist (Küche, Bad, Flur …), und zieh dann von einer Ecke des Raums zur gegenüberliegenden, oder tippe auf beide Ecken. Die Wände entstehen von selbst, und nebeneinander liegende Räume teilen sich ihre Wand. Ziehst du einen Raum in schon vorhandene Wände hinein, wird der Rest ein eigener Raum. Ziehst du ihn über einen Raum, der noch keine Wände hat, bekommt dieser die Wände und behält seinen Namen. **Raum mit Zahlen anlegen** geht ohne Zeigen: eine Ecke, die Breite nach Osten und die Tiefe nach Süden.
+
+## Räume teilen
+
+**Räume teilen** trennt einen Raum mit einer Wand: Wähl, was der neue Teil ist, und zieh eine Linie quer durch den Raum. Sie muss die Wände nicht treffen; sie wird bis zu ihnen verlängert. In der Raumliste gibst du jedem Raum seine Nutzung; ein Raum, dessen Name nur sagte, was er ist („Raum 3“, „Küche“), bekommt das neue Wort als Namen.
+
 ## Wände zeichnen
 
 Wähle **Wände zeichnen**. Zieh von einer Ecke zur anderen, oder tippe auf den Anfang und dann auf das Ende. Die Wand rastet zuerst an Ecken ein, dann an Hausecken, dann auf Wänden und dem Umriss, und richtet sich gerade zu ihrem Anfang aus. Ein Kreis zeigt, wo sie einrastet, und der Text über dem Plan sagt, woran. **An Ecken und Wänden einrasten** schaltet das ab.
@@ -28,6 +40,10 @@ Wähle **Auswählen und verschieben**:
 
 Wähl eine Wand, dann **Tür einsetzen** oder **Fenster einsetzen**: sie kommen in die Mitte der Wand. Zieh sie an der Wand entlang, oder wähl sie in der Liste und gib Breite und Abstand von einem Ende der Wand ein. **Richtung …** schiebt sie um 10 cm; die Pfeiltasten machen das Gleiche bei der gewählten Tür oder dem gewählten Fenster. Sie bleiben immer in ihrer Wand und gehören zu den Räumen auf beiden Seiten.
 
+## Türen, Fenster und Durchgänge einsetzen
+
+Über dem Plan lassen sich **Tür**, **Fenster** und **Durchgang** auf eine Wand ziehen; sie rasten in die nächste ein. Oder du wählst eins und tippst auf die Wand (oder wählst die Wand mit der Tastatur in der Liste). Türen und Fenster zeigen ihren Flügel und den Schwenkbogen: Eine Tür öffnet zu der Seite, von der du sie gesetzt hast, ein Fenster in den Raum. Im Eigenschaften-Kasten drehen **Band ans andere Ende** und **Zur anderen Seite öffnen** sie um, und ein Satz sagt, wie sie aufgeht.
+
 ## Räume aus Wänden
 
 **Räume aus Wänden finden** macht aus jeder Fläche, die Wände umschließen, einen Raum. Ein Raum, den es schon gab, behält Namen, Geräte und Möbel und nimmt die Form seiner Wände an; eine neue Fläche wird „Raum 6“ usw., den du in der Raumliste umbenennst. Ein Raum, den die Wände nicht ringsum umschließen, wird über dem Plan genannt, damit du die Lücke schließen kannst. Jede Wand und Tür kennt danach die Räume auf ihren Seiten.
@@ -42,9 +58,17 @@ Jeder Raum in der Raumliste hat **Entfernen**. Seine Möbel gehen mit; ein Raum 
 
 Jede Wand zeigt ihre Länge daneben; **Längen** schaltet die Zahlen aus. Vergrößern geht mit dem Mausrad, zwei Fingern oder **−**, **Alles zeigen** und **+**. Vergrößert schiebst du den Plan, indem du eine leere Stelle ziehst (oder mit der mittleren Maustaste).
 
+## Winkel
+
+Jede Ecke, an der zwei Wände zusammentreffen, zeigt ihren Winkel: ein kleines Quadrat für einen rechten Winkel, sonst einen Bogen mit Gradzahl. Eine Ecke, die fast, aber nicht genau 90° hat, ist rot markiert, und ein Kasten über dem Plan bietet **Auf 90° ausrichten** an: Die kürzere Wand jeder solchen Ecke dreht sich um sie und behält ihre Länge. **Winkel** schaltet die Markierungen aus.
+
 ## Eigenschaften direkt an der Wand
 
 Klick mit der rechten Maustaste auf eine Wand, Tür oder ein Fenster, oder halte den Finger darauf: Die Eigenschaften öffnen sich genau dort. Bei einer Wand Länge, Dicke und Höhe, bei Türen und Fenstern Art, Breite, Abstand vom Ende, Höhe und Brüstungshöhe. **Übernehmen** setzt alles auf einmal und lässt sich rückgängig machen. Aus dem Kasten heraus kannst du auch eine Tür oder ein Fenster einsetzen, die Wand teilen oder löschen. Mit der Tastatur drückst du auf einer Wand in der Liste die Menütaste (oder Umschalt+F10). Escape schließt den Kasten.
+
+## Sichern und laden
+
+Unter **Datei** sichert **Als DomusVox-Datei sichern** das ganze Haus als JSON-Datei, und **DomusVox-Datei laden** liest sie wieder ein (Rückgängig holt den vorigen Grundriss zurück). **Geschoss als 3D-Modell sichern (GLB)** schreibt das gezeigte Geschoss als Wände, Türen, Fenster und Raumböden, benannt wie bei Raumscans („Wall0“, „Door1“, „Floor_Kitchen“); andere 3D-Programme öffnen es, und die Raumscan-Prüfung liest es wieder ein. Alles passiert im Browser; nichts wird hochgeladen.
 
 ## Tastatur und Screenreader
 

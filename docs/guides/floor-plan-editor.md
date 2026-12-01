@@ -8,6 +8,18 @@ Room scans are rarely perfect: a wall a little off, a corner that does not meet,
 - Without your own home, it shows the demo house. You can try everything; nothing is saved.
 - A floor without walls offers **Walls around the rooms** (from drawn or scanned rooms) and **Walls along the house outline** (from public map data).
 
+## Simple view and more tools
+
+At first the editor shows only what most people need: draw and divide rooms, put in doors and windows, undo, zoom. **More tools** adds drawing single walls, snapping, angles, lengths, finding rooms from walls and walls by numbers; the choice is kept in this browser.
+
+## Draw rooms
+
+The quickest way to the inside of your house: **Draw rooms** is on from the start. Choose what the room is (kitchen, bathroom, hallway …), then drag from one corner of the room to the opposite one, or tap both corners. The walls appear by themselves, and rooms next to each other share their wall. A room drawn inside walls that are already there splits the rest off as a room of its own. Drawn over a room that has no walls yet, that room gets them and keeps its name. **Add a room by numbers** does the same without pointing: a corner, the width to the east and the depth to the south.
+
+## Divide rooms
+
+**Divide rooms** splits a room with a wall: choose what the new part is, then draw a line across the room. It need not touch the walls; it is carried on to them. In the room list you can give every room its use; a room whose name only said what it was ("Room 3", "Kitchen") takes the new word as its name.
+
 ## Draw walls
 
 Choose **Draw walls**. Drag from one corner to the other, or tap the start and then the end. The wall snaps to corners first, then to the corners of the house, then onto walls and the outline, and lines up straight with its start. A circle shows where it snaps, and the text above the plan says to what. **Snap to corners and walls** switches this off.
@@ -28,6 +40,10 @@ Choose **Select and move**:
 
 Choose a wall, then **Add a door** or **Add a window**: it goes into the middle of the wall. Drag it along the wall, or choose it in the list and type its width and its distance from one end of the wall. **Towards …** slides it by 10 cm; the arrow keys do the same on the chosen door or window. It always stays inside its wall and belongs to the rooms on both sides.
 
+## Put in doors, windows and passages
+
+Above the plan, **Door**, **Window** and **Passage** can be dragged onto a wall; they snap into the nearest one. Or choose one and tap the wall (or choose the wall in the list, with the keyboard). Doors and windows show their leaf and the arc it sweeps: a door opens towards the side you put it from, a window into the room. In the properties box, **Hinge on the other end** and **Open to the other side** flip it, and a sentence says how it opens.
+
 ## Rooms from walls
 
 **Find rooms from walls** turns every area the walls close in into a room. A room that was already there keeps its name, devices and furniture and takes the shape of its walls; a new area becomes "Room 6" and so on, which you rename in the list of rooms. A room the walls do not close in all around is named above the plan, so you can close the gap. Every wall and door then knows the rooms on its sides.
@@ -42,9 +58,17 @@ Each room in the room list has **Remove**. Its furniture goes with it; a room th
 
 Each wall shows its length beside it; **Lengths** switches the numbers off. Zoom with the mouse wheel, two fingers, or **−**, **Show all** and **+**. When zoomed in, drag an empty spot (or use the middle mouse button) to move the plan.
 
+## Angles
+
+Every corner where two walls meet shows its angle: a small square for a right angle, else an arc with the degrees. A corner that is nearly but not quite 90° is marked in red, and a box above the plan offers **Make them 90°**: the shorter wall of each such corner turns about it and keeps its length. **Angles** switches the marks off.
+
 ## Properties right at the wall
 
 Right-click a wall, door or window, or hold a finger on it, and its properties open right there: length, thickness and height of a wall, or kind, width, distance from the end, height and sill height of an opening. **Apply** takes all changes at once and can be undone. From the box you can also put in a door or window, split the wall or delete it. With the keyboard, press the menu key (or Shift+F10) on a wall in the list. Escape closes the box.
+
+## Save and load
+
+Under **File**, **Save as DomusVox file** keeps the whole house as a JSON file, and **Load a DomusVox file** reads it again (undo brings back the plan before). **Save floor as 3D model (GLB)** writes the floor shown as walls, doors, windows and room floors, named the way room scans name them ("Wall0", "Door1", "Floor_Kitchen"); other 3D tools open it, and the room scan check reads it again. Everything happens in the browser; nothing is uploaded.
 
 ## Keyboard and screen reader
 

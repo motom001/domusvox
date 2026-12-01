@@ -7,7 +7,9 @@ import {
   type OpeningKind,
   type Point,
   type Room,
+  type RoomUse,
   type Wall,
+  wallsOnFloor,
 } from "./model.ts";
 import { pointInPolygon } from "./site.ts";
 
@@ -354,6 +356,79 @@ export function wallCorners(house: House, floorId: string): { point: Point; wall
   return corners;
 }
 
+/** Angles up to this far from a right angle count as right, in degrees. */
+export const RIGHT_ANGLE_TOLERANCE = 0.5;
+
+/** The angle where two walls meet at a corner. */
+export interface CornerAngle {
+  readonly point: Point;
+  /** The two walls, by id, in the order their directions are measured. */
+  readonly wallIds: readonly [string, string];
+  /** Unit directions from the corner along each wall. */
+  readonly along: readonly [Point, Point];
+  /** The angle between them, 0 to 180 degrees. */
+  readonly degrees: number;
+}
+
+/**
+ * The angles at the corners of a floor where exactly two walls meet and do
+ * not run on in a straight line. For checking right angles (#139).
+ */
+export function cornerAngles(house: House, floorId: string): CornerAngle[] {
+  const walls = new Map(floorWalls(house, floorId).map((w) => [w.id, w]));
+  const result: CornerAngle[] = [];
+  for (const corner of wallCorners(house, floorId)) {
+    if (corner.wallIds.length !== 2) continue;
+    const [a, b] = corner.wallIds.map((id) => walls.get(id));
+    if (!a || !b) continue;
+    const away = (w: Wall): Point => {
+      const far = samePoint(w.start, corner.point) ? w.end : w.start;
+      const length = Math.hypot(far.x - corner.point.x, far.y - corner.point.y) || 1;
+      return { x: (far.x - corner.point.x) / length, y: (far.y - corner.point.y) / length };
+    };
+    const da = away(a);
+    const db = away(b);
+    const cos = Math.max(-1, Math.min(1, da.x * db.x + da.y * db.y));
+    const degrees = (Math.acos(cos) * 180) / Math.PI;
+    if (degrees > 179) continue;
+    result.push({
+      point: corner.point,
+      wallIds: [a.id, b.id],
+      along: [da, db],
+      degrees: Math.round(degrees * 10) / 10,
+    });
+  }
+  return result;
+}
+
+/**
+ * Makes the angle at a corner a right angle: the shorter of the two walls
+ * turns about the corner, keeping its length; walls at its far end follow.
+ * Unchanged if the corner has not exactly two walls.
+ */
+export function squareCorner(house: House, floorId: string, corner: Point): House {
+  const angle = cornerAngles(house, floorId).find((c) => samePoint(c.point, corner));
+  if (!angle) return house;
+  const walls = angle.wallIds.map((id) => house.apartment.walls?.find((w) => w.id === id));
+  const [a, b] = walls;
+  if (!a || !b) return house;
+  const [turning, dir] = wallLength(a) <= wallLength(b) ? [a, angle.along[1]] : [b, angle.along[0]];
+  const far = samePoint(turning.start, corner) ? turning.end : turning.start;
+  const length = wallLength(turning);
+  // The two right angles to the staying wall; take the one nearer to now.
+  const options = [
+    { x: corner.x - dir.y * length, y: corner.y + dir.x * length },
+    { x: corner.x + dir.y * length, y: corner.y - dir.x * length },
+  ];
+  const [first, second] = options;
+  if (!first || !second) return house;
+  const to =
+    Math.hypot(first.x - far.x, first.y - far.y) <= Math.hypot(second.x - far.x, second.y - far.y)
+      ? first
+      : second;
+  return moveCorner(house, floorId, far, to);
+}
+
 /** Steps to go back and forward, e.g. for the floor plan editor. */
 export interface History<T> {
   readonly past: readonly T[];
@@ -596,11 +671,14 @@ export interface OpeningProperties {
   readonly height?: number | undefined;
   /** Height of the lower edge above the floor; 0 is allowed. */
   readonly sillHeight?: number | undefined;
+  readonly hinge?: "start" | "end" | undefined;
+  readonly swing?: "left" | "right" | undefined;
 }
 
 /**
- * Changes what an opening is (door, window, passage) and its heights. A door
- * or passage has no sill, so turning a window into one drops it.
+ * Changes what an opening is (door, window, passage), its heights, and for
+ * doors and windows the hinge end and the side it opens to. A door or passage
+ * has no sill and a passage no leaf, so those are dropped when they change.
  */
 export function setOpeningProperties(
   house: House,
@@ -624,10 +702,19 @@ export function setOpeningProperties(
     next.sillHeight = props.sillHeight;
   }
   if (next.kind !== "window") delete next.sillHeight;
+  if (props.hinge) next.hinge = props.hinge;
+  if (props.swing) next.swing = props.swing;
+  // A passage has no leaf.
+  if (next.kind === "opening") {
+    delete next.hinge;
+    delete next.swing;
+  }
   if (
     next.kind === opening.kind &&
     next.height === opening.height &&
-    next.sillHeight === opening.sillHeight
+    next.sillHeight === opening.sillHeight &&
+    next.hinge === opening.hinge &&
+    next.swing === opening.swing
   ) {
     return house;
   }
@@ -636,6 +723,33 @@ export function setOpeningProperties(
     house.apartment.walls ?? [],
     openings.map((o) => (o.id === openingId ? next : o)),
   );
+}
+
+/**
+ * How a door or window opens, for drawing its leaf and swing arc: the hinge,
+ * the far end of the opening the leaf closes onto, and where the leaf's tip
+ * is when it stands open at a right angle. Passages have none.
+ */
+export function openingSwing(
+  opening: Opening,
+): { hinge: Point; closed: Point; open: Point; side: Point } | undefined {
+  if (opening.kind === "opening") return undefined;
+  const [hinge, closed] =
+    opening.hinge === "end" ? [opening.end, opening.start] : [opening.start, opening.end];
+  const width = Math.hypot(opening.end.x - opening.start.x, opening.end.y - opening.start.y);
+  if (width === 0) return undefined;
+  const d = {
+    x: (opening.end.x - opening.start.x) / width,
+    y: (opening.end.y - opening.start.y) / width,
+  };
+  // Left of start→end with y pointing south: east-running walls open north.
+  const side = opening.swing === "right" ? { x: -d.y, y: d.x } : { x: d.y, y: -d.x };
+  return {
+    hinge,
+    closed,
+    open: { x: hinge.x + side.x * width, y: hinge.y + side.y * width },
+    side,
+  };
 }
 
 /** Smallest area walls must close in to become a room, in square metres. */
@@ -795,6 +909,114 @@ export function roomsFromWalls(
     },
     added,
     notClosed: onFloor.filter((r) => !taken.has(r.id)).map((r) => r.id),
+  };
+}
+
+/** Smallest side of a room drawn as a rectangle, in metres. */
+export const MIN_ROOM_SIDE = 0.5;
+
+/**
+ * Adds a room drawn as a rectangle (room first): its four walls are put in,
+ * sharing walls and corners with what is already there, and the rooms of the
+ * floor are found again. The room at the rectangle's middle gets `name` and
+ * `use`; other areas the new walls close in (the rest of a hull, say) become
+ * rooms named by `newName`. Drawn over a room that is there without walls,
+ * that room gets the walls and keeps its name and use. Refused (no `roomId`)
+ * if a side is too short.
+ */
+export function addRoom(
+  house: House,
+  floorId: string,
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly depth: number },
+  room: { readonly name: LocalizedName; readonly use?: RoomUse | undefined },
+  newName: (n: number) => LocalizedName,
+): { house: House; roomId?: string; added: string[] } {
+  const x = Math.min(rect.x, rect.x + rect.width);
+  const y = Math.min(rect.y, rect.y + rect.depth);
+  const width = Math.abs(rect.width);
+  const depth = Math.abs(rect.depth);
+  if (width < MIN_ROOM_SIDE || depth < MIN_ROOM_SIDE) return { house, added: [] };
+  const corners: Point[] = [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + depth },
+    { x, y: y + depth },
+  ];
+  let next = house;
+  corners.forEach((start, i) => {
+    const end = corners[(i + 1) % 4] ?? start;
+    next = addWall(next, { floorId, start, end }).house;
+  });
+  const found = roomsFromWalls(next, floorId, newName);
+  const middle = { x: x + width / 2, y: y + depth / 2 };
+  const ours = found.house.apartment.rooms.find(
+    (r) => r.floorId === floorId && pointInPolygon(middle, roomOutline(r)),
+  );
+  if (!ours) return { house: found.house, added: found.added };
+  // Drawn over a room that had no walls yet: that room keeps its name and use.
+  if (!found.added.includes(ours.id)) {
+    return { house: found.house, roomId: ours.id, added: found.added };
+  }
+  const named: Room = { ...ours, name: room.name, ...(room.use ? { use: room.use } : {}) };
+  return {
+    house: {
+      ...found.house,
+      apartment: {
+        ...found.house.apartment,
+        rooms: found.house.apartment.rooms.map((r) => (r.id === ours.id ? named : r)),
+      },
+    },
+    roomId: ours.id,
+    added: found.added.filter((id) => id !== ours.id),
+  };
+}
+
+/**
+ * Divides a room with a wall (#163): the line from `a` to `b` is carried on
+ * to the nearest walls on both sides of its middle, so it need not be drawn
+ * exactly; then the rooms are found again. The new area that comes off gets
+ * `room`'s name and use. Returns the new room ids in `added`.
+ */
+export function divideRoom(
+  house: House,
+  floorId: string,
+  a: Point,
+  b: Point,
+  room: { readonly name: LocalizedName; readonly use?: RoomUse | undefined },
+  newName: (n: number) => LocalizedName,
+): { house: House; added: string[] } {
+  const d = { x: b.x - a.x, y: b.y - a.y };
+  const length = Math.hypot(d.x, d.y);
+  if (length < MIN_WALL) return { house, added: [] };
+  // Where the line meets each wall, as a share of a→b (0 at a, 1 at b).
+  const hits: number[] = [];
+  for (const wall of wallsOnFloor(house, floorId)) {
+    const s = { x: wall.end.x - wall.start.x, y: wall.end.y - wall.start.y };
+    const denominator = d.x * s.y - d.y * s.x;
+    if (Math.abs(denominator) < 1e-9) continue;
+    const q = { x: wall.start.x - a.x, y: wall.start.y - a.y };
+    const t = (q.x * s.y - q.y * s.x) / denominator;
+    const u = (q.x * d.y - q.y * d.x) / denominator;
+    if (u >= -1e-6 && u <= 1 + 1e-6) hits.push(t);
+  }
+  const before = Math.max(...hits.filter((t) => t < 0.5), -Infinity);
+  const after = Math.min(...hits.filter((t) => t > 0.5), Infinity);
+  const at = (t: number, fallback: Point) =>
+    Number.isFinite(t) ? roundPoint({ x: a.x + t * d.x, y: a.y + t * d.y }) : fallback;
+  const start = at(before, a);
+  const end = at(after, b);
+  const { house: walled, wallId } = addWall(house, { floorId, start, end });
+  if (!wallId) return { house, added: [] };
+  const found = roomsFromWalls(walled, floorId, newName);
+  if (found.added.length === 0) return { house: found.house, added: [] };
+  const rooms = found.house.apartment.rooms.map((r) =>
+    found.added.includes(r.id)
+      ? { ...r, name: room.name, ...(room.use ? { use: room.use } : {}) }
+      : r,
+  );
+  return {
+    house: { ...found.house, apartment: { ...found.house.apartment, rooms } },
+    added: found.added,
   };
 }
 

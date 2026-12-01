@@ -145,6 +145,10 @@ export interface Opening {
   readonly height?: number;
   /** Height of the lower edge above the floor (windows). */
   readonly sillHeight?: number;
+  /** Doors and windows: which end the hinge is at; the start if missing. */
+  readonly hinge?: "start" | "end";
+  /** Doors and windows: the side the leaf opens to, looking from start to end; left if missing. */
+  readonly swing?: "left" | "right";
 }
 
 /**

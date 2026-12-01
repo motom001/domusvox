@@ -450,3 +450,105 @@
   border: 0;
   font-size: 1.25rem;
 }
+
+.editor__plan--room {
+  cursor: crosshair;
+}
+
+.editor__plan--room .editor__hit {
+  pointer-events: none;
+}
+
+.editor__draft--room {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.editor__use {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.editor__plan--divide {
+  cursor: crosshair;
+}
+
+.editor__plan--divide .editor__hit {
+  pointer-events: none;
+}
+
+/* How a door or window opens: its leaf and the arc it sweeps (#165). */
+.editor__swing,
+.editor__swing line,
+.editor__swing path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.editor__swing--window path {
+  stroke-dasharray: 4 3;
+}
+
+/* Angles at corners: a small square when right, else an arc with degrees. */
+.editor__angle,
+.editor__angle path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.editor__angle text {
+  fill: var(--muted);
+  stroke: none;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.editor__angle--off path {
+  stroke: var(--open-bg);
+  stroke-width: 2.5px;
+}
+
+.editor__angle--off text {
+  fill: var(--open-bg);
+  font-weight: 700;
+}
+
+.editor__file {
+  margin-top: 1.5rem;
+}
+
+/* The file field looks like the other buttons; the label is the target. */
+.editor__load {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 1rem;
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.editor__load input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.editor__load:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.editor__problem {
+  color: var(--open-bg);
+  font-weight: 700;
+}

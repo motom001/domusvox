@@ -186,6 +186,12 @@ export function parseHouse(input: unknown): House {
       ) {
         problem(`${path}.wallId must name an existing wall`);
       }
+      if (opening.hinge !== undefined && opening.hinge !== "start" && opening.hinge !== "end") {
+        problem(`${path}.hinge must be "start" or "end"`);
+      }
+      if (opening.swing !== undefined && opening.swing !== "left" && opening.swing !== "right") {
+        problem(`${path}.swing must be "left" or "right"`);
+      }
     });
   }
 

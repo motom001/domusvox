@@ -1,5 +1,17 @@
 import {
+  addOpeningToWall,
+  cornerAngles,
+  RIGHT_ANGLE_TOLERANCE,
+  squareCorner,
+  pointInPolygon,
+  setOpeningProperties,
+  addRoom,
+  openingSwing,
+  divideRoom,
   addWall,
+  MIN_ROOM_SIDE,
+  ROOM_USES,
+  type RoomUse,
   deleteWall,
   floorsTopDown,
   localize,
@@ -32,6 +44,7 @@ import {
   type House,
   type Point,
   type Snap,
+  type OpeningKind,
   type Wall,
 } from "@domusvox/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -52,15 +65,19 @@ import {
 } from "../i18n/index.ts";
 import { RoomNames, renameRoom } from "./RoomNames.tsx";
 import { WallByNumbers } from "./WallByNumbers.tsx";
+import { RoomByNumbers } from "./RoomByNumbers.tsx";
+import { PlanFile } from "./PlanFile.tsx";
 import { Properties, type PropertiesTarget } from "./Properties.tsx";
 
 /** How far the plan can be zoomed in. */
 const MAX_ZOOM = 12;
+/** How far it can be zoomed out, to draw past what is there. */
+const MIN_ZOOM = 0.4;
 
 /** How far one arrow press moves a wall, in metres; with Shift a tenth of it. */
 const STEP = 0.1;
 
-type Tool = "select" | "wall";
+type Tool = "room" | "divide" | "wall" | "select";
 
 /** A wall being drawn: its first corner, where it ends right now, and whether a finger is down. */
 interface Draft {
@@ -89,6 +106,22 @@ export interface PlanEditorProps {
   readonly source: "mine" | "demo";
   readonly onSave: (house: House) => void;
 }
+
+/** The word for each room use, also a new room's name. */
+const USE_KEY: Record<RoomUse, MessageKey> = {
+  living: "edit.use.living",
+  dining: "edit.use.dining",
+  kitchen: "edit.use.kitchen",
+  bedroom: "edit.use.bedroom",
+  children: "edit.use.children",
+  office: "edit.use.office",
+  bathroom: "edit.use.bathroom",
+  toilet: "edit.use.toilet",
+  hallway: "edit.use.hallway",
+  laundry: "edit.use.laundry",
+  storage: "edit.use.storage",
+  other: "edit.use.other",
+};
 
 const closedAreasCount = (house: House, floorId: string) => closedAreas(house, floorId).length;
 
@@ -119,7 +152,9 @@ export function PlanEditor({
   const house = history.present;
   const floors = useMemo(() => floorsTopDown(house), [house]);
   const [floorId, setFloorId] = useState(() => floorsTopDown(initialHouse).at(-1)?.id ?? "");
-  const [tool, setTool] = useState<Tool>("wall");
+  const [tool, setTool] = useState<Tool>("room");
+  /** What a room drawn next is for; it also gives the room its name. */
+  const [roomUse, setRoomUse] = useState<RoomUse>("living");
   const [snapOn, setSnapOn] = useState(true);
   const [selected, setSelectedWall] = useState<string | undefined>();
   const [selectedOpening, setSelectedOpening] = useState<string | undefined>();
@@ -139,10 +174,35 @@ export function PlanEditor({
   const [view, setView] = useState<{ zoom: number; centre?: Point }>({ zoom: 1 });
   /** Lengths written at the walls. */
   const [showLengths, setShowLengths] = useState(true);
+  /** All tools, or only the few most people need (rooms, doors, undo). */
+  const [more, setMoreState] = useState(() => {
+    try {
+      return localStorage.getItem("domusvox.editor.more") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setMore = (on: boolean) => {
+    setMoreState(on);
+    try {
+      localStorage.setItem("domusvox.editor.more", on ? "1" : "0");
+    } catch {
+      // Storage blocked: the choice lasts for this visit.
+    }
+  };
+  /** Angles drawn at the corners, right ones marked (#139). */
+  const [showAngles, setShowAngles] = useState(true);
   /** Moving the view with a finger or the mouse on an empty spot, or two fingers pinching. */
   const pan = useRef<{ x: number; y: number; centre: Point } | undefined>(undefined);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ distance: number; zoom: number } | undefined>(undefined);
+  /** An element chosen in the palette, waiting for a tap on a wall (#165). */
+  const [armed, setArmed] = useState<OpeningKind | undefined>();
+  /** An element being dragged out of the palette. */
+  const carry = useRef<{ kind: OpeningKind; x: number; y: number; moved: boolean } | undefined>(
+    undefined,
+  );
+  const justCarried = useRef(false);
   /** The properties box, opened by right click, long press or the menu key. */
   const [properties, setProperties] = useState<PropertiesTarget | undefined>();
   const canvas = useRef<HTMLDivElement>(null);
@@ -187,6 +247,7 @@ export function PlanEditor({
       } else if (event.key === "Escape") {
         setDraft(undefined);
         setProperties(undefined);
+        setArmed(undefined);
       }
     };
     document.addEventListener("keydown", onKey);
@@ -252,7 +313,9 @@ export function PlanEditor({
   };
   /** Zooms by `factor`, keeping the plan point `at` where it is on the screen. */
   const zoomBy = (factor: number, at: Point = centre) => {
-    const next = Math.min(MAX_ZOOM, Math.max(1, zoom * factor));
+    let next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+    // Snap back to the whole plan when passing it.
+    if (Math.abs(next - 1) < 0.05) next = 1;
     if (next === 1) {
       setView({ zoom: 1 });
       return;
@@ -280,6 +343,89 @@ export function PlanEditor({
     const wall = next.apartment.walls?.find((w) => w.id === wallId);
     commit(next, wall ? t("edit.saidAdded", { length: metres(wallLength(wall)) }) : undefined);
     setSelected(wallId);
+  };
+
+  /** Names a new room after its use, numbered if the floor has one like it. */
+  const roomName = (use: RoomUse) => {
+    const same = house.apartment.rooms.filter((r) => r.floorId === floor.id && r.use === use);
+    return Object.fromEntries(
+      LANGUAGES.map((l) => {
+        const word = createTranslator(l)(USE_KEY[use]);
+        return [l, same.length > 0 ? `${word} ${same.length + 1}` : word];
+      }),
+    );
+  };
+
+  /** Adds a room from one corner to the opposite one (room first). */
+  const finishRoom = (a: Point, b: Point) => {
+    setDraft(undefined);
+    const newName = (n: number) =>
+      Object.fromEntries(LANGUAGES.map((l) => [l, createTranslator(l)("edit.newRoom", { n })]));
+    const name = roomName(roomUse);
+    const result = addRoom(
+      house,
+      floor.id,
+      { x: a.x, y: a.y, width: b.x - a.x, depth: b.y - a.y },
+      { name, use: roomUse },
+      newName,
+    );
+    if (!result.roomId) {
+      setSaid(t("edit.saidRoomTooSmall"));
+      return;
+    }
+    setNotClosed([]);
+    commit(
+      result.house,
+      t("edit.saidRoomAdded", {
+        name: localize(
+          result.house.apartment.rooms.find((r) => r.id === result.roomId)?.name ?? name,
+          language,
+        ),
+        width: number(Math.abs(b.x - a.x)),
+        depth: number(Math.abs(b.y - a.y)),
+      }) + (result.added.length > 0 ? t("edit.saidRoomRest", { count: result.added.length }) : ""),
+    );
+  };
+
+  /** Divides a room with a wall drawn across it; the new part gets the chosen use. */
+  const finishDivide = (a: Point, b: Point) => {
+    setDraft(undefined);
+    const newName = (n: number) =>
+      Object.fromEntries(LANGUAGES.map((l) => [l, createTranslator(l)("edit.newRoom", { n })]));
+    const name = roomName(roomUse);
+    const result = divideRoom(house, floor.id, a, b, { name, use: roomUse }, newName);
+    if (result.added.length === 0) {
+      if (result.house !== house) commit(result.house, t("edit.saidDividedNothing"));
+      else setSaid(t("edit.saidDividedNothing"));
+      return;
+    }
+    setNotClosed([]);
+    commit(result.house, t("edit.saidDivided", { name: localize(name, language) }));
+  };
+
+  /** Gives a room a use; a name that was only a placeholder follows it. */
+  const setRoomUseOf = (roomId: string, use: RoomUse) => {
+    const room = house.apartment.rooms.find((r) => r.id === roomId);
+    if (!room) return;
+    const current = localize(room.name, language);
+    // "Room 3", or the word of the old use ("Kitchen", "Kitchen 2"), is only a placeholder.
+    const numbered = (word: string) =>
+      current === word ||
+      (current.startsWith(`${word} `) && /^\d+$/.test(current.slice(word.length + 1)));
+    const placeholder =
+      numbered(t("edit.newRoom", { n: 0 }).replace(/ ?0$/, "")) ||
+      (room.use !== undefined && numbered(t(USE_KEY[room.use])));
+    const name = placeholder ? roomName(use) : room.name;
+    commit(
+      {
+        ...house,
+        apartment: {
+          ...house.apartment,
+          rooms: house.apartment.rooms.map((r) => (r.id === roomId ? { ...r, use, name } : r)),
+        },
+      },
+      t("edit.saidRoomUse", { name: localize(name, language), use: t(USE_KEY[use]) }),
+    );
   };
 
   function moveSelected(by: Point, words: string) {
@@ -418,6 +564,69 @@ export function PlanEditor({
       .sort((x, y) => x.d - y.d)[0]?.w;
     return wall ? { kind: "wall" as const, id: wall.id } : undefined;
   };
+  /** Puts a door, window or passage into the wall nearest to a plan point, centred there. */
+  const placeAt = (kind: OpeningKind, p: Point) => {
+    const reach = Math.max(0.6, 24 * metresPerPixel());
+    let best: { wall: Wall; d: number; at: number } | undefined;
+    for (const wall of wallsOnFloor(house, floor.id)) {
+      const length = wallLength(wall);
+      if (length === 0) continue;
+      const dir = {
+        x: (wall.end.x - wall.start.x) / length,
+        y: (wall.end.y - wall.start.y) / length,
+      };
+      const along = (p.x - wall.start.x) * dir.x + (p.y - wall.start.y) * dir.y;
+      const at = Math.max(0, Math.min(length, along));
+      const d = Math.hypot(wall.start.x + dir.x * at - p.x, wall.start.y + dir.y * at - p.y);
+      if (d <= reach && (!best || d < best.d)) best = { wall, d, at };
+    }
+    if (!best) return undefined;
+    const result = addOpeningToWall(house, best.wall.id, kind, { at: best.at });
+    if (!result.openingId) return undefined;
+    // A door opens towards where it was put; a window into the room.
+    const { wall } = best;
+    const length = wallLength(wall);
+    const left = {
+      x: (wall.end.y - wall.start.y) / length,
+      y: -(wall.end.x - wall.start.x) / length,
+    };
+    const centre = {
+      x: wall.start.x + ((wall.end.x - wall.start.x) / length) * best.at,
+      y: wall.start.y + ((wall.end.y - wall.start.y) / length) * best.at,
+    };
+    const inRoom = (k: number) =>
+      roomsOnFloor(house, floor.id).some((r) =>
+        pointInPolygon({ x: centre.x + left.x * k, y: centre.y + left.y * k }, roomOutline(r)),
+      );
+    const tapped = (p.x - centre.x) * left.x + (p.y - centre.y) * left.y >= 0 ? "left" : "right";
+    const swing =
+      kind === "window" && inRoom(0.5) !== inRoom(-0.5) ? (inRoom(0.5) ? "left" : "right") : tapped;
+    return {
+      house: setOpeningProperties(result.house, result.openingId, { swing }),
+      openingId: result.openingId,
+      wall,
+    };
+  };
+  const KIND_WORD: Record<OpeningKind, MessageKey> = {
+    door: "edit.door",
+    window: "edit.window",
+    opening: "edit.opening",
+  };
+  /** Takes a placed element into the plan and chooses it. */
+  const placed = (result: ReturnType<typeof placeAt>, kind: OpeningKind) => {
+    setPreview(undefined);
+    setArmed(undefined);
+    if (!result?.openingId) {
+      setSaid(t("edit.saidNoWallHere"));
+      return;
+    }
+    commit(
+      result.house,
+      t("edit.saidPlaced", { kind: t(KIND_WORD[kind]), wall: wallName(result.wall) }),
+    );
+    setSelectedWall(result.wall.id);
+    setSelectedOpening(result.openingId);
+  };
   /** Where a plan point is on the screen. */
   const toScreen = (p: Point) => {
     const matrix = svg.current?.getScreenCTM();
@@ -428,6 +637,10 @@ export function PlanEditor({
 
   const onPointerDown = (event: PointerEvent) => {
     stopPress();
+    if (armed && event.button === 0) {
+      placed(placeAt(armed, toPlan(event)), armed);
+      return;
+    }
     if (event.button === 0) setProperties(undefined);
     fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.current.size === 2) {
@@ -465,8 +678,9 @@ export function PlanEditor({
     svg.current?.setPointerCapture(event.pointerId);
     const p = toPlan(event);
     const target = event.target as Element;
-    if (tool === "wall") {
-      if (draft) setDraft({ ...draft, current: snap(p, { from: draft.start }), pressed: true });
+    if (tool === "wall" || tool === "room" || tool === "divide") {
+      const from = tool !== "room" && draft ? { from: draft.start } : {};
+      if (draft) setDraft({ ...draft, current: snap(p, from), pressed: true });
       else {
         const start = snap(p);
         setDraft({ start: start.point, current: start, pressed: true });
@@ -499,7 +713,7 @@ export function PlanEditor({
     } else {
       setSelected(undefined);
       // Dragging an empty spot moves the view when zoomed in.
-      if (zoom > 1) pan.current = { x: event.clientX, y: event.clientY, centre };
+      if (zoom !== 1) pan.current = { x: event.clientX, y: event.clientY, centre };
     }
   };
 
@@ -517,7 +731,7 @@ export function PlanEditor({
       const [a, b] = [...fingers.current.values()];
       if (!a || !b) return;
       const ratio = Math.hypot(a.x - b.x, a.y - b.y) / (pinch.current.distance || 1);
-      const next = Math.min(MAX_ZOOM, Math.max(1, pinch.current.zoom * ratio));
+      const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinch.current.zoom * ratio));
       setView({ zoom: next, centre: view.centre ?? centre });
       return;
     }
@@ -534,7 +748,7 @@ export function PlanEditor({
     }
     const p = toPlan(event);
     if (draft) {
-      setDraft({ ...draft, current: snap(p, { from: draft.start }) });
+      setDraft({ ...draft, current: snap(p, tool === "room" ? {} : { from: draft.start }) });
     } else if (drag?.kind === "wall") {
       setPreview(
         moveWall(drag.origin, drag.wallId, { x: p.x - drag.from.x, y: p.y - drag.from.y }),
@@ -559,6 +773,22 @@ export function PlanEditor({
       pan.current = undefined;
       return;
     }
+    if (draft && tool === "room") {
+      const end = draft.current.point;
+      if (
+        Math.abs(end.x - draft.start.x) >= MIN_ROOM_SIDE &&
+        Math.abs(end.y - draft.start.y) >= MIN_ROOM_SIDE
+      ) {
+        finishRoom(draft.start, end);
+      } else setDraft({ ...draft, pressed: false });
+      return;
+    }
+    if (draft && tool === "divide") {
+      if (distance(draft.start, draft.current.point) >= MIN_WALL) {
+        finishDivide(draft.start, draft.current.point);
+      } else setDraft({ ...draft, pressed: false });
+      return;
+    }
     if (draft) {
       if (distance(draft.start, draft.current.point) >= MIN_WALL) finishDraft(draft);
       // A short tap: the first corner is set, the next tap ends the wall.
@@ -570,14 +800,46 @@ export function PlanEditor({
     setPreview(undefined);
   };
 
-  const hint = draft
-    ? t("edit.hintDrawing")
-    : tool === "wall"
-      ? t("edit.hintWall")
-      : t("edit.hintSelect");
+  const hint = armed
+    ? t("edit.hintPlace", { kind: t(KIND_WORD[armed]) })
+    : draft
+      ? t(
+          tool === "room"
+            ? "edit.hintDrawingRoom"
+            : tool === "divide"
+              ? "edit.hintDrawingDivide"
+              : "edit.hintDrawing",
+        )
+      : tool === "room"
+        ? t("edit.hintRoom")
+        : tool === "divide"
+          ? t("edit.hintDivide")
+          : tool === "wall"
+            ? t("edit.hintWall")
+            : t("edit.hintSelect");
   const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
   const corners = wallCorners(shown, floor.id);
   const gaps = wallGaps(shown, floor.id);
+  const angles = cornerAngles(shown, floor.id);
+  /** Corners that look meant as right angles but are not quite. */
+  const nearlyRight = angles.filter(
+    (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
+  );
+  const squareAll = () => {
+    let next = house;
+    for (let round = 0; round < 4; round++) {
+      const off = cornerAngles(next, floor.id).filter(
+        (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
+      );
+      if (off.length === 0) break;
+      for (const a of off) next = squareCorner(next, floor.id, a.point);
+    }
+    const left = cornerAngles(next, floor.id).filter(
+      (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
+    ).length;
+    if (next === house) setSaid(t("edit.saidSquaredNone"));
+    else commit(next, t("edit.saidSquared", { count: nearlyRight.length - left, left }));
+  };
   const wallNameById = (id: string) => {
     const wall = walls.find((w) => w.id === id);
     return wall ? wallName(wall) : id;
@@ -626,13 +888,36 @@ export function PlanEditor({
             <div class="segmented" role="group" aria-label={t("edit.tool")}>
               <button
                 type="button"
-                aria-pressed={tool === "wall"}
+                aria-pressed={tool === "room"}
                 onClick={() => {
-                  setTool("wall");
+                  setTool("room");
+                  setDraft(undefined);
                 }}
               >
-                {t("edit.toolWall")}
+                {t("edit.toolRoom")}
               </button>
+              <button
+                type="button"
+                aria-pressed={tool === "divide"}
+                onClick={() => {
+                  setTool("divide");
+                  setDraft(undefined);
+                }}
+              >
+                {t("edit.toolDivide")}
+              </button>
+              {more && (
+                <button
+                  type="button"
+                  aria-pressed={tool === "wall"}
+                  onClick={() => {
+                    setTool("wall");
+                    setDraft(undefined);
+                  }}
+                >
+                  {t("edit.toolWall")}
+                </button>
+              )}
               <button
                 type="button"
                 aria-pressed={tool === "select"}
@@ -644,6 +929,67 @@ export function PlanEditor({
                 {t("edit.toolSelect")}
               </button>
             </div>
+            <div class="segmented editor__palette" role="group" aria-label={t("edit.palette")}>
+              {(["door", "window", "opening"] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={armed === kind}
+                  title={t("edit.paletteHint")}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    carry.current = { kind, x: event.clientX, y: event.clientY, moved: false };
+                  }}
+                  onPointerMove={(event) => {
+                    const c = carry.current;
+                    if (!c) return;
+                    if (!c.moved && Math.hypot(event.clientX - c.x, event.clientY - c.y) < 6)
+                      return;
+                    c.moved = true;
+                    setPreview(placeAt(kind, toPlan(event))?.house);
+                  }}
+                  onPointerUp={(event) => {
+                    const c = carry.current;
+                    carry.current = undefined;
+                    if (!c?.moved) return;
+                    justCarried.current = true;
+                    placed(placeAt(kind, toPlan(event)), kind);
+                  }}
+                  onPointerCancel={() => {
+                    carry.current = undefined;
+                    setPreview(undefined);
+                  }}
+                  onClick={() => {
+                    if (justCarried.current) {
+                      justCarried.current = false;
+                      return;
+                    }
+                    setArmed(armed === kind ? undefined : kind);
+                    setDraft(undefined);
+                  }}
+                >
+                  {t(KIND_WORD[kind])}
+                </button>
+              ))}
+            </div>
+            {(tool === "room" || tool === "divide") && (
+              <label class="editor__use">
+                {t(tool === "room" ? "edit.roomUse" : "edit.newPartUse")}
+                <select
+                  value={roomUse}
+                  onChange={(event) => {
+                    setRoomUse(event.currentTarget.value as RoomUse);
+                  }}
+                >
+                  {ROOM_USES.map((use) => (
+                    <option key={use} value={use}>
+                      {t(USE_KEY[use])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button
               type="button"
               disabled={history.past.length === 0}
@@ -664,31 +1010,45 @@ export function PlanEditor({
             >
               {t("edit.redo")}
             </button>
-            <button
-              type="button"
-              class="toggle"
-              aria-pressed={snapOn}
-              onClick={() => {
-                setSnapOn(!snapOn);
-              }}
-            >
-              {t("edit.snap")}
-            </button>
-            <button
-              type="button"
-              class="toggle"
-              aria-pressed={showLengths}
-              onClick={() => {
-                setShowLengths(!showLengths);
-              }}
-            >
-              {t("edit.lengths")}
-            </button>
+            {more && (
+              <>
+                <button
+                  type="button"
+                  class="toggle"
+                  aria-pressed={snapOn}
+                  onClick={() => {
+                    setSnapOn(!snapOn);
+                  }}
+                >
+                  {t("edit.snap")}
+                </button>
+                <button
+                  type="button"
+                  class="toggle"
+                  aria-pressed={showAngles}
+                  onClick={() => {
+                    setShowAngles(!showAngles);
+                  }}
+                >
+                  {t("edit.angles")}
+                </button>
+                <button
+                  type="button"
+                  class="toggle"
+                  aria-pressed={showLengths}
+                  onClick={() => {
+                    setShowLengths(!showLengths);
+                  }}
+                >
+                  {t("edit.lengths")}
+                </button>
+              </>
+            )}
             <div class="segmented" role="group" aria-label={t("edit.zoom")}>
               <button
                 type="button"
                 aria-label={t("edit.zoomOut")}
-                disabled={zoom <= 1}
+                disabled={zoom <= MIN_ZOOM}
                 onClick={() => {
                   zoomBy(1 / 1.5);
                 }}
@@ -697,7 +1057,7 @@ export function PlanEditor({
               </button>
               <button
                 type="button"
-                disabled={zoom <= 1}
+                disabled={zoom === 1 && !view.centre}
                 onClick={() => {
                   setView({ zoom: 1 });
                 }}
@@ -715,7 +1075,7 @@ export function PlanEditor({
                 +
               </button>
             </div>
-            {walls.length > 2 && (
+            {more && walls.length > 2 && (
               <button
                 type="button"
                 onClick={() => {
@@ -725,6 +1085,20 @@ export function PlanEditor({
                 {t("edit.findRooms")}
               </button>
             )}
+            <button
+              type="button"
+              class="toggle"
+              aria-pressed={more}
+              onClick={() => {
+                setMore(!more);
+                if (more && tool === "wall") {
+                  setTool("room");
+                  setDraft(undefined);
+                }
+              }}
+            >
+              {t("edit.moreTools")}
+            </button>
           </div>
           {notClosed.length > 0 && (
             <p class="editor__note">
@@ -737,6 +1111,15 @@ export function PlanEditor({
                 ),
               })}
             </p>
+          )}
+
+          {nearlyRight.length > 0 && (
+            <div class="editor__gaps">
+              <p>{t("edit.nearlyRight", { count: nearlyRight.length })}</p>
+              <button type="button" onClick={squareAll}>
+                {t("edit.squareAll")}
+              </button>
+            </div>
           )}
 
           {gaps.length > 0 && (
@@ -869,6 +1252,7 @@ export function PlanEditor({
                 ))}
                 {openingsOnFloor(shown, floor.id).map((o) => (
                   <g key={o.id}>
+                    <Swing opening={o} />
                     <line
                       class={`editor__opening editor__opening--${o.kind}${
                         o.id === selectedOpening ? " editor__opening--selected" : ""
@@ -890,6 +1274,23 @@ export function PlanEditor({
                     )}
                   </g>
                 ))}
+                {showAngles &&
+                  angles.map((a) => (
+                    <Angle
+                      key={`angle-${a.point.x},${a.point.y}`}
+                      angle={a}
+                      size={
+                        label(45) +
+                        Math.max(
+                          ...a.wallIds.map(
+                            (id) => (walls.find((w) => w.id === id)?.thickness ?? 0) / 2,
+                          ),
+                        )
+                      }
+                      font={label(55)}
+                      number={number}
+                    />
+                  ))}
                 {showLengths &&
                   walls.map((wall) => {
                     const length = wallLength(wall);
@@ -933,7 +1334,37 @@ export function PlanEditor({
                       y2={c.point.y}
                     />
                   ))}
-                {draft && (
+                {draft && tool === "room" && (
+                  <>
+                    <rect
+                      class="editor__draft editor__draft--room"
+                      x={Math.min(draft.start.x, draft.current.point.x)}
+                      y={Math.min(draft.start.y, draft.current.point.y)}
+                      width={Math.abs(draft.current.point.x - draft.start.x)}
+                      height={Math.abs(draft.current.point.y - draft.start.y)}
+                    />
+                    <text
+                      class="editor__measure"
+                      x={(draft.start.x + draft.current.point.x) / 2}
+                      y={(draft.start.y + draft.current.point.y) / 2}
+                      font-size={label(30)}
+                    >
+                      {t("edit.roomSize", {
+                        width: number(Math.abs(draft.current.point.x - draft.start.x)),
+                        depth: number(Math.abs(draft.current.point.y - draft.start.y)),
+                      })}
+                    </text>
+                    {draft.current.kind !== "none" && (
+                      <circle
+                        class="editor__snap"
+                        cx={draft.current.point.x}
+                        cy={draft.current.point.y}
+                        r={label(60)}
+                      />
+                    )}
+                  </>
+                )}
+                {draft && tool !== "room" && (
                   <>
                     <line
                       class="editor__draft"
@@ -1003,30 +1434,41 @@ export function PlanEditor({
 
             <aside class="editor__side" aria-label={t("edit.side")}>
               <h2>{t("edit.walls", { count: walls.length })}</h2>
-              <WallByNumbers
+              <RoomByNumbers
                 corners={cornerPoints}
-                start={startCorner}
+                use={roomUse}
+                useKey={USE_KEY}
                 t={t}
                 number={number}
-                onStart={setStartCorner}
-                onAdd={(from, to) => {
-                  const { house: next, wallId } = addWall(house, {
-                    floorId: floor.id,
-                    start: from,
-                    end: to,
-                  });
-                  if (!wallId) {
-                    setSaid(t("edit.saidTooShort"));
-                    return;
-                  }
-                  commit(next, t("edit.saidAdded", { length: metres(distance(from, to)) }));
-                  setSelected(wallId);
-                  const after = wallCorners(next, floor.id).findIndex(
-                    (c) => distance(c.point, to) < 0.01,
-                  );
-                  setStartCorner(Math.max(0, after));
-                }}
+                onUse={setRoomUse}
+                onAdd={finishRoom}
               />
+              {more && (
+                <WallByNumbers
+                  corners={cornerPoints}
+                  start={startCorner}
+                  t={t}
+                  number={number}
+                  onStart={setStartCorner}
+                  onAdd={(from, to) => {
+                    const { house: next, wallId } = addWall(house, {
+                      floorId: floor.id,
+                      start: from,
+                      end: to,
+                    });
+                    if (!wallId) {
+                      setSaid(t("edit.saidTooShort"));
+                      return;
+                    }
+                    commit(next, t("edit.saidAdded", { length: metres(distance(from, to)) }));
+                    setSelected(wallId);
+                    const after = wallCorners(next, floor.id).findIndex(
+                      (c) => distance(c.point, to) < 0.01,
+                    );
+                    setStartCorner(Math.max(0, after));
+                  }}
+                />
+              )}
               {walls.length > 0 && <p class="editor__keys">{t("edit.keys")}</p>}
               <ul class="editor__list">
                 {walls.map((wall) => (
@@ -1035,6 +1477,15 @@ export function PlanEditor({
                       type="button"
                       aria-pressed={wall.id === selected}
                       onClick={() => {
+                        if (armed) {
+                          const { house: next, openingId } = addOpeningToWall(
+                            house,
+                            wall.id,
+                            armed,
+                          );
+                          placed(openingId ? { house: next, openingId, wall } : undefined, armed);
+                          return;
+                        }
                         setSelected(wall.id === selected ? undefined : wall.id);
                       }}
                       onKeyDown={(event) => {
@@ -1092,6 +1543,8 @@ export function PlanEditor({
               {rooms.length > 0 && (
                 <RoomNames
                   rooms={rooms}
+                  useKey={USE_KEY}
+                  onUse={setRoomUseOf}
                   language={language}
                   t={t}
                   onRemove={(roomId) => {
@@ -1110,6 +1563,19 @@ export function PlanEditor({
                   }}
                 />
               )}
+              <PlanFile
+                house={house}
+                floorId={floor.id}
+                t={t}
+                onSay={setSaid}
+                onLoad={(next) => {
+                  commit(next, t("edit.saidLoaded"));
+                  setFloorId(floorsTopDown(next).at(-1)?.id ?? "");
+                  setSelected(undefined);
+                  setNotClosed([]);
+                  setView({ zoom: 1 });
+                }}
+              />
             </aside>
           </div>
           <p role="status" class="visually-hidden">
@@ -1218,5 +1684,67 @@ function WallPanel({
         </button>
       </div>
     </section>
+  );
+}
+
+/** The leaf of a door or window standing open, and the arc it sweeps (#165). */
+function Swing({ opening }: { opening: Parameters<typeof openingSwing>[0] }) {
+  const swing = openingSwing(opening);
+  if (!swing) return null;
+  const { hinge, closed, open } = swing;
+  const r = Math.hypot(open.x - hinge.x, open.y - hinge.y);
+  const v1 = { x: open.x - hinge.x, y: open.y - hinge.y };
+  const v2 = { x: closed.x - hinge.x, y: closed.y - hinge.y };
+  const sweep = v1.x * v2.y - v1.y * v2.x > 0 ? 1 : 0;
+  return (
+    <g class={`editor__swing editor__swing--${opening.kind}`}>
+      <line x1={hinge.x} y1={hinge.y} x2={open.x} y2={open.y} />
+      <path d={`M ${open.x} ${open.y} A ${r} ${r} 0 0 ${sweep} ${closed.x} ${closed.y}`} />
+    </g>
+  );
+}
+
+/**
+ * The angle at a corner: a small square for a right angle, else an arc with
+ * its degrees, marked when it is nearly but not quite right.
+ */
+function Angle({
+  angle,
+  size,
+  font,
+  number,
+}: {
+  angle: ReturnType<typeof cornerAngles>[number];
+  size: number;
+  font: number;
+  number: (n: number) => string;
+}) {
+  const { point: c, along, degrees } = angle;
+  const [a, b] = along;
+  const off = Math.abs(degrees - 90);
+  if (off <= RIGHT_ANGLE_TOLERANCE) {
+    const p = (k: number, m: number) =>
+      `${c.x + (a.x * k + b.x * m) * size},${c.y + (a.y * k + b.y * m) * size}`;
+    return (
+      <polyline
+        class="editor__angle editor__angle--right"
+        points={`${p(1, 0)} ${p(1, 1)} ${p(0, 1)}`}
+      />
+    );
+  }
+  const r = size * 1.3;
+  const sweep = a.x * b.y - a.y * b.x > 0 ? 1 : 0;
+  const mid = { x: a.x + b.x, y: a.y + b.y };
+  const m = Math.hypot(mid.x, mid.y) || 1;
+  const nearly = off <= 15;
+  return (
+    <g class={`editor__angle${nearly ? " editor__angle--off" : ""}`}>
+      <path
+        d={`M ${c.x + a.x * r} ${c.y + a.y * r} A ${r} ${r} 0 0 ${sweep} ${c.x + b.x * r} ${c.y + b.y * r}`}
+      />
+      <text x={c.x + (mid.x / m) * r * 2} y={c.y + (mid.y / m) * r * 2} font-size={font}>
+        {`${number(degrees)}°`}
+      </text>
+    </g>
   );
 }

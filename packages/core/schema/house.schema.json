@@ -444,6 +444,14 @@
               "sillHeight": {
                 "description": "Height of the lower edge above the floor.",
                 "$ref": "#/$defs/length"
+              },
+              "hinge": {
+                "description": "Doors and windows: which end the hinge is at (start or end, as the opening runs).",
+                "enum": ["start", "end"]
+              },
+              "swing": {
+                "description": "Doors and windows: the side the leaf opens to, looking from start to end.",
+                "enum": ["left", "right"]
               }
             }
           }
