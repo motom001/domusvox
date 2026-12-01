@@ -35,8 +35,12 @@ export function FloorPlan(props: {
   language: Language;
   t: Translate;
   onCommand: (device: Device, command: Command) => void;
+  /** A tap on a room opens everything in it (#193). */
+  onOpenRoom?: (roomId: string) => void;
+  /** The room whose panel is open, marked in the plan. */
+  openRoomId?: string | undefined;
 }) {
-  const { house, floor, states, language, t, onCommand } = props;
+  const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId } = props;
   // The rooms may sit anywhere on the plan (e.g. fitted into the house outline): show their box.
   const rooms = roomsOnFloor(house, floor.id);
   const extent =
@@ -117,7 +121,7 @@ export function FloorPlan(props: {
               key={room.id}
               role="group"
               aria-label={roomName}
-              class={`room room--${coveringOf(room.use)}${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}`}
+              class={`room room--${coveringOf(room.use)}${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}${room.id === openRoomId ? " room--open" : ""}`}
               style={{
                 left: percent(x - extent.x, extent.width),
                 top: percent(y - extent.y, extent.depth),
@@ -145,6 +149,19 @@ export function FloorPlan(props: {
                     />
                   ))}
                 </svg>
+              )}
+              {/* The whole room is the button; the devices on it stay their own buttons. */}
+              {onOpenRoom && (
+                <button
+                  type="button"
+                  class="room__open"
+                  data-room={room.id}
+                  aria-label={t("roomPanel.open", { room: roomName })}
+                  aria-expanded={room.id === openRoomId}
+                  onClick={() => {
+                    onOpenRoom(room.id);
+                  }}
+                />
               )}
               <span class="room__name" aria-hidden="true">
                 {roomName}

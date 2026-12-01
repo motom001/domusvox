@@ -11,10 +11,11 @@ import {
   type Integration,
 } from "@domusvox/core";
 import type { ComponentChildren } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
 import { floorFromHash, homeSubViews } from "./components/subviews.ts";
 import { RoomList } from "./components/RoomList.tsx";
+import { RoomPanel } from "./components/RoomPanel.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
@@ -191,6 +192,22 @@ function HomeView({ home, header, t, language, initialView, wall }: HomeViewProp
     };
   }, [initialView]);
   const [error, setError] = useState<string | null>(null);
+  // The room whose panel is open (#193); closing it gives the focus back to the room.
+  const [openRoom, setOpenRoom] = useState<string | undefined>(undefined);
+  const closeRoom = useCallback(() => {
+    setOpenRoom((roomId) => {
+      if (roomId)
+        requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLElement>(`.room__open[data-room="${CSS.escape(roomId)}"]`)
+            ?.focus();
+        });
+      return undefined;
+    });
+  }, []);
+  useEffect(() => {
+    setOpenRoom(undefined);
+  }, [floorId, view]);
   const states = useStates(integration);
 
   const summary = summarize(house, states);
@@ -229,6 +246,18 @@ function HomeView({ home, header, t, language, initialView, wall }: HomeViewProp
             {error}
           </div>
 
+          {view === "plan" && openRoom && (
+            <RoomPanel
+              house={house}
+              roomId={openRoom}
+              states={states}
+              language={language}
+              t={t}
+              onCommand={onCommand}
+              onClose={closeRoom}
+            />
+          )}
+
           {view === "plan" && readingOrder.length > 1 && (
             <div class="controls only-narrow">
               <div class="segmented" role="group" aria-label={t("floor.label")}>
@@ -238,6 +267,7 @@ function HomeView({ home, header, t, language, initialView, wall }: HomeViewProp
                     type="button"
                     aria-pressed={f.id === floor?.id}
                     onClick={() => {
+                      setOpenRoom(undefined);
                       setFloorId(f.id);
                       window.history.replaceState(null, "", `#plan/${encodeURIComponent(f.id)}`);
                     }}
@@ -257,6 +287,8 @@ function HomeView({ home, header, t, language, initialView, wall }: HomeViewProp
               language={language}
               t={t}
               onCommand={onCommand}
+              onOpenRoom={setOpenRoom}
+              openRoomId={openRoom}
             />
           ) : (
             <RoomList
