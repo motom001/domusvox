@@ -119,8 +119,8 @@ DomusVox uses JSON (with a published JSON Schema, like the house model) rather t
 
 **Recommendation: B**, with npm alongside for developers. The Workbench installs only from catalogues; function packages are additionally published to npm so server builds and other projects can use them.
 
-- **Repository:** `motom001/domusvox-registry` (Apache-2.0 for the tooling, each package with its own licence), with `RULES.md` (licences, what is forbidden, naming), JSON Schemas, a template and a check script that runs in CI on every pull request.
-- **Catalogue:** `catalog.json` lists per package id, publisher, kind, versions, licence, sizes, required DomusVox version, dependencies, `network`, `regions`, the archive URL (a GitHub release asset) and its SHA-256. In step 2 a `catalog.sig` comes next to it.
+- **Repository:** [`motom001/domusvox-registry`](https://github.com/motom001/domusvox-registry) (Apache-2.0 for the tooling, each package with its own licence), with `RULES.md` (licences, what is forbidden, naming), JSON Schemas, a template and a check script that runs in CI on every pull request.
+- **Catalogue:** `catalog.json` lists per package id, publisher, kind, versions, licence, sizes, required DomusVox version, dependencies, `network`, `regions`, the archive URL and its SHA-256. The archives lie next to the catalogue on GitHub Pages; the `gh-pages` branch keeps every published version, and a published version never changes. In step 2 a `catalog.sig` comes next to it.
 - **Where it lives:** GitHub Pages of the registry repository (later a domain of its own). GitHub Pages serves CORS headers, so the browser demo and the tablet can read it directly.
 - **First packages:** official packages that already exist in this repository (`osm`, `sachsen`, `open_meteo`, `demo_house`) stay here and ship with DomusVox; they move into the catalogue once function packages can be installed (see "Code in packages").
 

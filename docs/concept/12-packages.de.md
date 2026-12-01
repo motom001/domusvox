@@ -119,8 +119,8 @@ DomusVox nutzt JSON (mit veröffentlichtem JSON-Schema, wie das Hausmodell) stat
 
 **Empfehlung: B**, mit npm daneben für Entwickler. Die Werkbank installiert nur aus Katalogen; Funktionspakete erscheinen zusätzlich auf npm, damit Server-Builds und andere Projekte sie nutzen können.
 
-- **Repository:** `motom001/domusvox-registry` (Apache-2.0 für das Werkzeug, jedes Paket mit eigener Lizenz), mit `RULES.md` (Lizenzen, was verboten ist, Namen), JSON-Schemas, einer Vorlage und einem Prüfskript, das bei jedem Pull Request in der CI läuft.
-- **Katalog:** `catalog.json` nennt je Paket id, Herausgeber, Art, Versionen, Lizenz, Größen, nötige DomusVox-Version, Abhängigkeiten, `network`, `regions`, die Archiv-Adresse (ein GitHub-Release-Asset) und ihre SHA-256. In Schritt 2 kommt `catalog.sig` daneben.
+- **Repository:** [`motom001/domusvox-registry`](https://github.com/motom001/domusvox-registry) (Apache-2.0 für das Werkzeug, jedes Paket mit eigener Lizenz), mit `RULES.md` (Lizenzen, was verboten ist, Namen), JSON-Schemas, einer Vorlage und einem Prüfskript, das bei jedem Pull Request in der CI läuft.
+- **Katalog:** `catalog.json` nennt je Paket id, Herausgeber, Art, Versionen, Lizenz, Größen, nötige DomusVox-Version, Abhängigkeiten, `network`, `regions`, die Archiv-Adresse und ihre SHA-256. Die Archive liegen neben dem Katalog auf GitHub Pages; der Branch `gh-pages` behält jede veröffentlichte Version, und eine veröffentlichte Version ändert sich nie. In Schritt 2 kommt `catalog.sig` daneben.
 - **Wo er liegt:** GitHub Pages des Registry-Repositorys (später eine eigene Domain). GitHub Pages liefert CORS-Header, daher können Browser-Demo und Tablet ihn direkt lesen.
 - **Erste Pakete:** Offizielle Pakete, die es in diesem Repository schon gibt (`osm`, `sachsen`, `open_meteo`, `demo_house`), bleiben hier und kommen mit DomusVox; sie wandern in den Katalog, sobald Funktionspakete installierbar sind (siehe „Code in Paketen“).
 
