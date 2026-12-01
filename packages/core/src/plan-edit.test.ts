@@ -17,7 +17,9 @@ import {
   moveWall,
   record,
   redo,
+  setOpeningProperties,
   setWallLength,
+  setWallProperties,
   snapPoint,
   splitWall,
   startHistory,
@@ -482,5 +484,29 @@ describe("removing rooms", () => {
     const result = removeRoom(house, "a");
     expect(result.house).toBe(house);
     expect(result.devices).toEqual(["lamp"]);
+  });
+});
+
+describe("properties", () => {
+  it("changes a wall's thickness and height, and ignores nonsense", () => {
+    const house = setWallProperties(box(), "n", { thickness: 0.36, height: 2.6 });
+    expect(house.apartment.walls?.find((w) => w.id === "n")).toMatchObject({
+      thickness: 0.36,
+      height: 2.6,
+      start: { x: 0, y: 0 },
+    });
+    const same = box();
+    expect(setWallProperties(same, "n", { thickness: -1 })).toBe(same);
+    expect(setWallProperties(same, "nope", { thickness: 1 })).toBe(same);
+  });
+
+  it("turns a window into a door, dropping its sill", () => {
+    const window = setOpeningProperties(box(), "win", { sillHeight: 0.9, height: 1.2 });
+    expect(window.apartment.openings?.[0]).toMatchObject({ sillHeight: 0.9, height: 1.2 });
+    const door = setOpeningProperties(window, "win", { kind: "door", height: 2.01 });
+    const opening = door.apartment.openings?.[0];
+    expect(opening).toMatchObject({ kind: "door", height: 2.01, start: { x: 1, y: 0 } });
+    expect(opening?.sillHeight).toBeUndefined();
+    expect(setOpeningProperties(door, "win", { kind: "door" })).toBe(door);
   });
 });

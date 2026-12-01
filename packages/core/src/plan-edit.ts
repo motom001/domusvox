@@ -565,6 +565,79 @@ export function deleteOpening(house: House, openingId: string): House {
   );
 }
 
+/** Wall properties that can be changed without moving the wall. */
+export interface WallProperties {
+  readonly thickness?: number | undefined;
+  readonly height?: number | undefined;
+}
+
+/**
+ * Changes a wall's thickness or height. Values that are not positive finite
+ * numbers are ignored; the house is returned unchanged if nothing changes.
+ */
+export function setWallProperties(house: House, wallId: string, props: WallProperties): House {
+  const wall = (house.apartment.walls ?? []).find((w) => w.id === wallId);
+  if (!wall) return house;
+  const next: { -readonly [K in keyof Wall]: Wall[K] } = { ...wall };
+  for (const key of ["thickness", "height"] as const) {
+    const value = props[key];
+    if (value !== undefined && Number.isFinite(value) && value > 0) next[key] = value;
+  }
+  if (next.thickness === wall.thickness && next.height === wall.height) return house;
+  return withWalls(
+    house,
+    (house.apartment.walls ?? []).map((w) => (w.id === wallId ? next : w)),
+  );
+}
+
+/** Opening properties that can be changed without moving the opening. */
+export interface OpeningProperties {
+  readonly kind?: OpeningKind | undefined;
+  readonly height?: number | undefined;
+  /** Height of the lower edge above the floor; 0 is allowed. */
+  readonly sillHeight?: number | undefined;
+}
+
+/**
+ * Changes what an opening is (door, window, passage) and its heights. A door
+ * or passage has no sill, so turning a window into one drops it.
+ */
+export function setOpeningProperties(
+  house: House,
+  openingId: string,
+  props: OpeningProperties,
+): House {
+  const openings = house.apartment.openings ?? [];
+  const opening = openings.find((o) => o.id === openingId);
+  if (!opening) return house;
+  const next: { -readonly [K in keyof Opening]: Opening[K] } = { ...opening };
+  if (props.kind) next.kind = props.kind;
+  if (props.height !== undefined && Number.isFinite(props.height) && props.height > 0) {
+    next.height = props.height;
+  }
+  if (
+    next.kind === "window" &&
+    props.sillHeight !== undefined &&
+    Number.isFinite(props.sillHeight) &&
+    props.sillHeight >= 0
+  ) {
+    next.sillHeight = props.sillHeight;
+  }
+  if (next.kind !== "window") delete next.sillHeight;
+  if (
+    next.kind === opening.kind &&
+    next.height === opening.height &&
+    next.sillHeight === opening.sillHeight
+  ) {
+    return house;
+  }
+  return withWalls(
+    house,
+    house.apartment.walls ?? [],
+    openings.map((o) => (o.id === openingId ? next : o)),
+  );
+}
+
 /** Smallest area walls must close in to become a room, in square metres. */
 export const MIN_ROOM_AREA = 0.5;
 

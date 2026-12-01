@@ -38,6 +38,14 @@ Rooms are only found where walls close all around. A wall end that meets no othe
 
 Each room in the room list has **Remove**. Its furniture goes with it; a room that still has devices stays until they are moved. Undo brings it back.
 
+## Look closely
+
+Each wall shows its length beside it; **Lengths** switches the numbers off. Zoom with the mouse wheel, two fingers, or **−**, **Show all** and **+**. When zoomed in, drag an empty spot (or use the middle mouse button) to move the plan.
+
+## Properties right at the wall
+
+Right-click a wall, door or window, or hold a finger on it, and its properties open right there: length, thickness and height of a wall, or kind, width, distance from the end, height and sill height of an opening. **Apply** takes all changes at once and can be undone. From the box you can also put in a door or window, split the wall or delete it. With the keyboard, press the menu key (or Shift+F10) on a wall in the list. Escape closes the box.
+
 ## Keyboard and screen reader
 
 Every wall is in the list next to the plan, with its length and direction. Choose one, then the arrow keys move it by 10 cm (with Shift 1 cm) and Delete removes it. Each change is announced in words.

@@ -50,6 +50,7 @@ import {
 } from "../i18n/index.ts";
 import { RoomNames, renameRoom } from "./RoomNames.tsx";
 import { WallByNumbers } from "./WallByNumbers.tsx";
+import { Properties, type PropertiesTarget } from "./Properties.tsx";
 
 /** How far the plan can be zoomed in. */
 const MAX_ZOOM = 12;
@@ -140,6 +141,15 @@ export function PlanEditor({
   const pan = useRef<{ x: number; y: number; centre: Point } | undefined>(undefined);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ distance: number; zoom: number } | undefined>(undefined);
+  /** The properties box, opened by right click, long press or the menu key. */
+  const [properties, setProperties] = useState<PropertiesTarget | undefined>();
+  const canvas = useRef<HTMLDivElement>(null);
+  /** A finger held on a wall or opening, to open its properties. */
+  const press = useRef<{ x: number; y: number; timer: number } | undefined>(undefined);
+  const stopPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = undefined;
+  };
 
   useEffect(() => {
     document.title = `${t("edit.title")} · DomusVox`;
@@ -174,6 +184,7 @@ export function PlanEditor({
         setSaid(t("edit.saidRedone"));
       } else if (event.key === "Escape") {
         setDraft(undefined);
+        setProperties(undefined);
       }
     };
     document.addEventListener("keydown", onKey);
@@ -358,7 +369,64 @@ export function PlanEditor({
     return { x: p.x, y: p.y };
   };
 
+  /** Opens the properties of a wall or opening at a point on the screen. */
+  const openProperties = (kind: "wall" | "opening", id: string, at: { x: number; y: number }) => {
+    const rect = canvas.current?.getBoundingClientRect();
+    if (!rect) return;
+    if (kind === "wall") setSelected(id);
+    else {
+      const place = openingPlace(house, id);
+      if (!place) return;
+      setSelectedWall(place.wall.id);
+      setSelectedOpening(id);
+    }
+    setDraft(undefined);
+    setDrag(undefined);
+    setPreview(undefined);
+    setProperties({ kind, id, x: at.x - rect.left, y: at.y - rect.top });
+  };
+  /** What wall or opening a pointer is on, if any. */
+  const targetOf = (event: Event) => {
+    const target = event.target as Element;
+    const openingId = target.getAttribute("data-opening");
+    if (openingId && openingPlace(house, openingId))
+      return { kind: "opening" as const, id: openingId };
+    const wallId = target.getAttribute("data-wall");
+    return wallId ? { kind: "wall" as const, id: wallId } : undefined;
+  };
+  /** The wall or opening nearest to a plan point, within a finger's reach. */
+  const nearestAt = (p: Point) => {
+    const reach = 12 * metresPerPixel();
+    const off = (a: Point, b: Point) => {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const k = Math.max(
+        0,
+        Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)),
+      );
+      return Math.hypot(p.x - a.x - k * dx, p.y - a.y - k * dy);
+    };
+    const opening = openingsOnFloor(house, floor.id).find(
+      (o) => off(o.start, o.end) <= reach && openingPlace(house, o.id),
+    );
+    if (opening) return { kind: "opening" as const, id: opening.id };
+    const wall = wallsOnFloor(house, floor.id)
+      .map((w) => ({ w, d: off(w.start, w.end) - (w.thickness ?? 0) / 2 }))
+      .filter((x) => x.d <= reach)
+      .sort((x, y) => x.d - y.d)[0]?.w;
+    return wall ? { kind: "wall" as const, id: wall.id } : undefined;
+  };
+  /** Where a plan point is on the screen. */
+  const toScreen = (p: Point) => {
+    const matrix = svg.current?.getScreenCTM();
+    if (!matrix) return { x: 0, y: 0 };
+    const q = new DOMPoint(p.x, p.y).matrixTransform(matrix);
+    return { x: q.x, y: q.y };
+  };
+
   const onPointerDown = (event: PointerEvent) => {
+    stopPress();
+    if (event.button === 0) setProperties(undefined);
     fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.current.size === 2) {
       // Two fingers: zoom and move the view, never draw.
@@ -379,6 +447,19 @@ export function PlanEditor({
       return;
     }
     if (event.button !== 0) return;
+    // Holding a finger on a wall or opening opens its properties.
+    const held =
+      event.pointerType === "mouse" ? undefined : (targetOf(event) ?? nearestAt(toPlan(event)));
+    if (held) {
+      const at = { x: event.clientX, y: event.clientY };
+      press.current = {
+        ...at,
+        timer: window.setTimeout(() => {
+          press.current = undefined;
+          openProperties(held.kind, held.id, at);
+        }, 550),
+      };
+    }
     svg.current?.setPointerCapture(event.pointerId);
     const p = toPlan(event);
     const target = event.target as Element;
@@ -421,6 +502,12 @@ export function PlanEditor({
   };
 
   const onPointerMove = (event: PointerEvent) => {
+    if (
+      press.current &&
+      Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 10
+    ) {
+      stopPress();
+    }
     if (fingers.current.has(event.pointerId)) {
       fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     }
@@ -463,6 +550,7 @@ export function PlanEditor({
   };
 
   const onPointerUp = (event: PointerEvent) => {
+    stopPress();
     fingers.current.delete(event.pointerId);
     if (fingers.current.size < 2) pinch.current = undefined;
     if (pan.current) {
@@ -696,7 +784,7 @@ export function PlanEditor({
           )}
 
           <div class="editor__work">
-            <div class="editor__canvas">
+            <div class="editor__canvas" ref={canvas}>
               <svg
                 ref={svg}
                 class={`editor__plan editor__plan--${tool}`}
@@ -708,11 +796,19 @@ export function PlanEditor({
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={(event) => {
+                  stopPress();
                   fingers.current.delete(event.pointerId);
                   pinch.current = undefined;
                   pan.current = undefined;
                   setDrag(undefined);
                   setPreview(undefined);
+                }}
+                onContextMenu={(event) => {
+                  const target = targetOf(event) ?? nearestAt(toPlan(event));
+                  if (!target) return;
+                  event.preventDefault();
+                  stopPress();
+                  openProperties(target.kind, target.id, { x: event.clientX, y: event.clientY });
                 }}
                 onWheel={(event) => {
                   event.preventDefault();
@@ -775,7 +871,7 @@ export function PlanEditor({
                       x2={o.end.x}
                       y2={o.end.y}
                     />
-                    {tool === "select" && (
+                    {(tool === "select" || !draft) && (
                       <line
                         class="editor__hit editor__hit--opening"
                         data-opening={o.id}
@@ -866,6 +962,32 @@ export function PlanEditor({
                   </g>
                 ))}
               </svg>
+              {properties && (
+                <Properties
+                  house={house}
+                  target={properties}
+                  wallName={wallName}
+                  t={t}
+                  number={number}
+                  onChange={commit}
+                  onSay={setSaid}
+                  onSplit={() => {
+                    split();
+                    setProperties(undefined);
+                  }}
+                  onDeleteWall={() => {
+                    remove();
+                    setProperties(undefined);
+                  }}
+                  onOpenOpening={(openingId) => {
+                    setSelectedOpening(openingId);
+                    setProperties({ ...properties, kind: "opening", id: openingId });
+                  }}
+                  onClose={() => {
+                    setProperties(undefined);
+                  }}
+                />
+              )}
               <p class="editor__hint" id="editor-hint">
                 {hint}
                 {snapWords && ` ${t(snapWords)}`}
@@ -910,6 +1032,18 @@ export function PlanEditor({
                       }}
                       onKeyDown={(event) => {
                         if (wall.id === selected) onWallKey(event);
+                      }}
+                      onContextMenu={(event) => {
+                        // The menu key or Shift+F10: properties at the wall on the plan.
+                        event.preventDefault();
+                        openProperties(
+                          "wall",
+                          wall.id,
+                          toScreen({
+                            x: (wall.start.x + wall.end.x) / 2,
+                            y: (wall.start.y + wall.end.y) / 2,
+                          }),
+                        );
                       }}
                     >
                       {wallName(wall)}

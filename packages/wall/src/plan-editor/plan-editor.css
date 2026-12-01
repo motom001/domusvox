@@ -391,3 +391,67 @@
   paint-order: stroke;
   stroke: var(--surface);
 }
+
+.editor__canvas {
+  position: relative;
+}
+
+/* Properties right at the wall or opening (right click, long press, menu key). */
+.editor__properties {
+  position: absolute;
+  z-index: 2;
+  width: min(18rem, calc(100% - 1rem));
+  max-height: 70vh;
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+  font-size: 0.9rem;
+}
+
+.editor__properties h3 {
+  margin: 0 2rem 0.5rem 0;
+  font-size: 0.95rem;
+}
+
+.editor__properties form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.editor__properties label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.editor__properties input,
+.editor__properties select {
+  width: 6rem;
+}
+
+.editor__properties-note {
+  margin: -0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.editor__properties .toolbar {
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.editor__properties-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  background: none;
+  border: 0;
+  font-size: 1.25rem;
+}
