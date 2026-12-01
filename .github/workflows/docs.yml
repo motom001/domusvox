@@ -47,6 +47,8 @@ jobs:
           cp -r packages/wall/dist site/demo
           mkdir -p site/schema
           cp packages/core/schema/house.schema.json site/schema/house-0.1.json
+          cp packages/core/schema/package-manifest.schema.json site/schema/package-manifest-1.json
+          cp packages/core/schema/package-elements.schema.json site/schema/package-elements-1.json
       # Always available for download from the run page, also without GitHub Pages.
       - name: Upload website as artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

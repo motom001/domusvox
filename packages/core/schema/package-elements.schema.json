@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://motom001.github.io/domusvox/schema/package-elements-1.json",
+  "title": "DomusVox element types",
+  "description": "The elements a package brings: furniture and building elements with their placement rule. Unknown fields are allowed and ignored.",
+  "type": "object",
+  "required": ["schema", "elements"],
+  "properties": {
+    "schema": { "const": 1 },
+    "elements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/element" }
+    }
+  },
+  "$defs": {
+    "texts": {
+      "type": "object",
+      "required": ["en", "de"],
+      "propertyNames": { "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 300 }
+    },
+    "range": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "number", "exclusiveMinimum": 0 }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "element": {
+      "type": "object",
+      "required": ["key", "category", "names", "spoken", "size", "placement"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,59}$" },
+        "category": {
+          "enum": [
+            "door",
+            "window",
+            "opening",
+            "stairs",
+            "seating",
+            "table",
+            "bed",
+            "storage",
+            "kitchen",
+            "appliance",
+            "bath",
+            "heating",
+            "fireplace",
+            "lighting",
+            "media",
+            "plant",
+            "decor",
+            "other"
+          ]
+        },
+        "names": { "$ref": "#/$defs/texts" },
+        "spoken": {
+          "$ref": "#/$defs/texts",
+          "description": "A short sentence for screen readers, e.g. \"Sofa for three, 2.2 metres wide\"."
+        },
+        "size": {
+          "type": "object",
+          "required": ["width", "depth", "height"],
+          "description": "Default size in metres. For elements in a wall, depth follows the wall.",
+          "properties": {
+            "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 20 },
+            "depth": { "type": "number", "exclusiveMinimum": 0, "maximum": 20 },
+            "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+            "elevation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "Height above the floor, e.g. a window sill."
+            }
+          }
+        },
+        "resize": {
+          "type": "object",
+          "description": "Allowed range per side in metres; a side without a range keeps its size.",
+          "properties": {
+            "width": { "$ref": "#/$defs/range" },
+            "depth": { "$ref": "#/$defs/range" },
+            "height": { "$ref": "#/$defs/range" }
+          }
+        },
+        "placement": {
+          "type": "object",
+          "required": ["rule"],
+          "properties": {
+            "rule": { "enum": ["in-wall", "at-wall", "free", "under", "on", "ceiling"] },
+            "gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "description": "at-wall: distance to the wall in metres."
+            },
+            "categories": {
+              "type": "array",
+              "description": "under / on: the categories this element fits under or stands on.",
+              "items": {
+                "enum": [
+                  "door",
+                  "window",
+                  "opening",
+                  "stairs",
+                  "seating",
+                  "table",
+                  "bed",
+                  "storage",
+                  "kitchen",
+                  "appliance",
+                  "bath",
+                  "heating",
+                  "fireplace",
+                  "lighting",
+                  "media",
+                  "plant",
+                  "decor",
+                  "other"
+                ]
+              }
+            },
+            "swing": {
+              "enum": ["none", "single", "double", "sliding"],
+              "description": "in-wall: how a door or window opens; the editor draws the arc and lets people flip the side."
+            }
+          }
+        },
+        "clearance": {
+          "type": "array",
+          "description": "Areas that must stay free, as a side and a depth in metres.",
+          "items": {
+            "type": "object",
+            "required": ["side", "depth"],
+            "properties": {
+              "side": { "enum": ["front", "back", "left", "right", "swing"] },
+              "depth": { "type": "number", "exclusiveMinimum": 0, "maximum": 3 }
+            }
+          }
+        },
+        "symbol": { "type": "string", "pattern": "^[a-z0-9_/.-]+\\.svg$" },
+        "model": {
+          "type": "string",
+          "pattern": "^[a-z0-9_/.-]+\\.glb$",
+          "description": "3D model (glTF binary), light enough for the tablet. Metres, Y up, origin at the centre of the footprint on the floor, front towards +Z (the room side for elements at a wall). Without a model the 3D view draws a block of size."
+        },
+        "modelDetailed": {
+          "type": "string",
+          "pattern": "^models/detailed/[a-z0-9_/.-]+\\.glb$",
+          "description": "Optional heavier model with more detail for desktops, under models/detailed/; same convention as model."
+        },
+        "modelFit": {
+          "enum": ["stretch", "uniform"],
+          "description": "How the model is brought to the chosen size: stretch each side (default) or keep proportions and fit inside."
+        },
+        "scanCategories": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "bathtub",
+              "bed",
+              "chair",
+              "dishwasher",
+              "fireplace",
+              "oven",
+              "refrigerator",
+              "sink",
+              "sofa",
+              "stairs",
+              "storage",
+              "stove",
+              "table",
+              "television",
+              "toilet",
+              "washerDryer"
+            ]
+          }
+        },
+        "licence": { "enum": ["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0"] },
+        "attribution": { "type": "string", "maxLength": 300 },
+        "products": {
+          "type": "array",
+          "description": "GTIN/EAN numbers this element stands for (#46).",
+          "items": { "type": "string", "pattern": "^\\d{8}(\\d{4,6})?$" }
+        }
+      }
+    }
+  }
+}

@@ -8,7 +8,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./house.schema.json": "./schema/house.schema.json"
+    "./house.schema.json": "./schema/house.schema.json",
+    "./package-manifest.schema.json": "./schema/package-manifest.schema.json",
+    "./package-elements.schema.json": "./schema/package-elements.schema.json"
   },
   "repository": {
     "type": "git",

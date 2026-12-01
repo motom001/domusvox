@@ -77,6 +77,7 @@ nav:
       - Install on a NAS with Docker: guides/install-nas.md
       - Set up the hallway tablet: guides/hallway-tablet.md
       - Edit the floor plan: guides/floor-plan-editor.md
+      - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md
       - Glossary: guides/glossary.md
   - Concept:

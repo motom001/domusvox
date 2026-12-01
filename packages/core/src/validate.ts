@@ -8,6 +8,7 @@ import {
 } from "./model.ts";
 import { extentProblems } from "./extent.ts";
 import { siteProblems } from "./site.ts";
+import { isElementRef } from "./package.ts";
 
 export class HouseValidationError extends Error {
   constructor(readonly problems: readonly string[]) {
@@ -211,6 +212,9 @@ export function parseHouse(input: unknown): House {
       }
       if (!isFiniteNumber(item.height) || item.height <= 0) {
         problem(`${path}.height must be a number > 0 in metres`);
+      }
+      if (item.element !== undefined && !isElementRef(item.element)) {
+        problem(`${path}.element must name a package element as "package:key", e.g. "basis:sofa"`);
       }
     });
   }

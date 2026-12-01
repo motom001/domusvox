@@ -484,6 +484,11 @@
               "height": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "element": {
+                "description": "Optional: the element type from a package it shows, as \"package:key\", e.g. \"basis:sofa\". Footprint and height stay the truth, so without the package it is drawn as a block.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,39}(\\.[a-z][a-z0-9_]{0,19})?:[a-z][a-z0-9_]{0,59}$"
               }
             }
           }

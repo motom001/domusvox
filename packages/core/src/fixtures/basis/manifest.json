@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "basis",
+  "publisher": "domusvox",
+  "kind": "foundation",
+  "version": "1.0.0",
+  "name": {
+    "en": "Basics",
+    "de": "Grundausstattung"
+  },
+  "description": {
+    "en": "Doors, windows and passages for the walls, and simple blocks for everything a room scan finds: beds, sofas, tables, cupboards, kitchen and bathroom.",
+    "de": "Türen, Fenster und Durchgänge für die Wände und einfache Blöcke für alles, was ein Raumscan findet: Betten, Sofas, Tische, Schränke, Küche und Bad."
+  },
+  "licence": "CC0-1.0",
+  "authors": [
+    {
+      "name": "DomusVox contributors",
+      "url": "https://github.com/motom001/domusvox"
+    }
+  ],
+  "domusvox": ">=0.4.0",
+  "dependencies": {},
+  "extends": null,
+  "content": {
+    "elements": "elements.json"
+  },
+  "network": [],
+  "regions": ["*"]
+}
