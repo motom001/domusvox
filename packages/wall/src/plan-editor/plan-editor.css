@@ -650,3 +650,31 @@ html.openplan-open {
   min-height: 0;
   border: 0;
 }
+
+/* Does everything fit together? Live while drawing in openPlan3D. */
+.openplan__findings {
+  flex: 1 1 100%;
+}
+
+.openplan__findings p,
+.openplan__findings summary {
+  margin: 0;
+  font-weight: 600;
+}
+
+.openplan__fits::before {
+  content: "✓ ";
+  color: var(--ok-text);
+}
+
+.openplan__findings summary {
+  cursor: pointer;
+  color: var(--attention-text);
+}
+
+.openplan__findings ul {
+  max-height: 30vh;
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  overflow-y: auto;
+}

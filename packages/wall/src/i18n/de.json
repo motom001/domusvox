@@ -645,7 +645,12 @@
   "edit.openPlanHere": "openPlan3D läuft hier in DomusVox mit: Was du dort zeichnest, kommt sofort hier an.",
   "edit.openPlanLayer": "Grundriss in openPlan3D",
   "edit.openPlanParcel": "Flurstück",
-  "edit.openPlanLive": "Was du dort zeichnest, kommt sofort hier an.",
+  "edit.openPlanLive": "Was du dort zeichnest, kommt sofort hier an. Frühere Stände findest du dort im Versionsverlauf (Uhr).",
+  "edit.openPlanFits": "Alles passt zusammen.",
+  "edit.openPlanFindings": {
+    "one": "{count} Hinweis: Noch passt nicht alles",
+    "other": "{count} Hinweise: Noch passt nicht alles"
+  },
   "edit.openPlanClose": "Zurück zum Grundriss-Editor",
   "edit.openPlanOpenTab": "Auf openplan3d.com öffnen",
   "edit.openPlanBack": "Aus openPlan3D zurückholen",

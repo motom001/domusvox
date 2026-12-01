@@ -20,7 +20,7 @@ RUN npm run build && node scripts/build-packages.mjs
 # A fixed commit of the fork motom001/openplan3d (branch embed-mode, which adds the
 # embed mode). Never "the newest": a new commit comes as a pull request the CI checks.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS openplan3d
-ARG OPENPLAN3D_COMMIT=37759b27037b83ede0d6f3363aec0dcd7d13b08a
+ARG OPENPLAN3D_COMMIT=ac83824ddd2dda04a632b0e910f8022e4e8d9a5b
 WORKDIR /src
 ADD --keep-git-dir=false https://github.com/motom001/openPlan3D.git#${OPENPLAN3D_COMMIT} ./
 # No Firebase, no analytics, served under /plan; then only what its server needs at run time.

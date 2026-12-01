@@ -19,12 +19,18 @@ import {
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
+import { findingTexts } from "../setup/Findings.tsx";
 
 const ADDRESS_KEY = "domusvox.openplan3d.origin";
 /** openPlan3D's own project, kept so furniture and materials are there again next time (#195). */
 const PROJECT_KEY = "domusvox.openplan3d.project";
 /** Where the container serves openPlan3D (bin/domusvox.js --openplan3d). */
 const EMBED_PATH = "/plan/editor?embed=1";
+/**
+ * The id openPlan3D keeps this house under. Always the same, so its version
+ * history (the clock) holds the earlier states even after leaving and coming back.
+ */
+const EMBED_PROJECT_ID = "domusvox-house";
 
 /** A short fingerprint of the plan DomusVox would hand over: has the house changed since? */
 function fingerprint(text: string): string {
@@ -192,6 +198,7 @@ function EmbeddedOpenPlan({
                   // Where north is once the plan is laid straight (degrees clockwise from up).
                   north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
                 }),
+            id: EMBED_PROJECT_ID,
             name: localize(house.building.name, language),
             language,
             theme: dark ? "dark" : "light",
@@ -233,6 +240,7 @@ function EmbeddedOpenPlan({
       <div class="openplan__bar">
         <h2 id="openplan-title">{t("edit.openPlanLayer")}</h2>
         <p>{t("edit.openPlanLive")}</p>
+        <LiveFindings t={t} language={language} house={house} />
         <button
           type="button"
           class="primary"
@@ -251,6 +259,30 @@ function EmbeddedOpenPlan({
         onLoad={() => frame.current?.focus()}
       />
     </section>
+  );
+}
+
+/**
+ * While drawing in openPlan3D: does everything fit together? The same hints as
+ * in the floor plan frame (#63), checked again with every save that comes back.
+ */
+function LiveFindings({ t, language, house }: { t: Translate; language: Language; house: House }) {
+  const findings = findingTexts(t, language, house);
+  return (
+    <div class="openplan__findings" aria-live="polite">
+      {findings.length === 0 ? (
+        <p class="openplan__fits">{t("edit.openPlanFits")}</p>
+      ) : (
+        <details>
+          <summary>{t("edit.openPlanFindings", { count: findings.length })}</summary>
+          <ul>
+            {findings.map((text, i) => (
+              <li key={i}>{text}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }
 
