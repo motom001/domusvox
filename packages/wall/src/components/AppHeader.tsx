@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { languageName, LANGUAGES, type Language, type Translate } from "../i18n/index.ts";
 import { loadSettings, pickLanguage, saveSettings } from "../settings.ts";
@@ -19,6 +20,8 @@ export interface AppHeaderProps {
    * they are one tap away on the wall (R3); they stay in the Display menu too.
    */
   readonly quickDisplay?: boolean;
+  /** Small print that has no place on the wall (demo notice, source code), shown in the Display menu. */
+  readonly about?: ComponentChildren;
 }
 
 /**
@@ -26,7 +29,7 @@ export interface AppHeaderProps {
  * (links, the current one marked), and the display options. Larger text and
  * high contrast are kept here, so every page shows them the same way.
  */
-export function AppHeader({ area, t, language, onLanguage, quickDisplay }: AppHeaderProps) {
+export function AppHeader({ area, t, language, onLanguage, quickDisplay, about }: AppHeaderProps) {
   const [display, setDisplay] = useState(() => {
     const { largeText, highContrast } = loadSettings();
     return { largeText, highContrast };
@@ -80,6 +83,7 @@ export function AppHeader({ area, t, language, onLanguage, quickDisplay }: AppHe
       )}
       <DisplayMenu
         t={t}
+        about={about}
         language={language}
         largeText={display.largeText}
         highContrast={display.highContrast}
@@ -106,6 +110,7 @@ interface DisplayMenuProps {
   readonly onLanguage: (language: Language) => void;
   readonly onLargeText: (on: boolean) => void;
   readonly onHighContrast: (on: boolean) => void;
+  readonly about?: ComponentChildren;
 }
 
 /** Language, larger text and high contrast, folded away behind one line. */
@@ -175,6 +180,7 @@ function DisplayMenu(props: DisplayMenuProps) {
         >
           {t("settings.highContrast")}
         </button>
+        {props.about && <div class="menu__about">{props.about}</div>}
       </div>
     </details>
   );
