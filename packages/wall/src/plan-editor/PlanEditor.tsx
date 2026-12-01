@@ -7,6 +7,12 @@ import {
   pointInPolygon,
   setOpeningProperties,
   addRoom,
+  moveRoom,
+  moveRoomSide,
+  setRoomSize,
+  typicalRoomRect,
+  ROOM_EDGES,
+  type RoomEdge,
   openingSwing,
   divideRoom,
   addWall,
@@ -80,6 +86,18 @@ const STEP = 0.1;
 
 type Tool = "room" | "divide" | "wall" | "select";
 
+/** Rooms are moved and stretched in steps of this, in metres. */
+const ROOM_STEP = 0.05;
+const toStep = (n: number) => Math.round(n / ROOM_STEP) * ROOM_STEP;
+
+/** Which way each side of a room faces, out of it. */
+const EDGE_OUT: Record<RoomEdge, Point> = {
+  north: { x: 0, y: -1 },
+  east: { x: 1, y: 0 },
+  south: { x: 0, y: 1 },
+  west: { x: -1, y: 0 },
+};
+
 /** A wall being drawn: its first corner, where it ends right now, and whether a finger is down. */
 interface Draft {
   readonly start: Point;
@@ -90,6 +108,14 @@ interface Draft {
 /** A wall or corner being dragged: the house before, and where the drag began. */
 type Drag =
   | { readonly kind: "wall"; readonly wallId: string; readonly from: Point; readonly origin: House }
+  | {
+      readonly kind: "room-edge";
+      readonly roomId: string;
+      readonly edge: RoomEdge;
+      readonly from: Point;
+      readonly origin: House;
+    }
+  | { readonly kind: "room"; readonly roomId: string; readonly from: Point; readonly origin: House }
   | { readonly kind: "corner"; readonly corner: Point; readonly origin: House }
   | {
       readonly kind: "opening";
@@ -143,9 +169,12 @@ export function PlanEditor({
   const [snapOn, setSnapOn] = useState(true);
   const [selected, setSelectedWall] = useState<string | undefined>();
   const [selectedOpening, setSelectedOpening] = useState<string | undefined>();
+  /** A room chosen to change as a whole (#179): its sides get handles. */
+  const [selectedRoom, setSelectedRoom] = useState<string | undefined>();
   const setSelected = (wallId: string | undefined) => {
     setSelectedWall(wallId);
     setSelectedOpening(undefined);
+    if (wallId) setSelectedRoom(undefined);
   };
   const [draft, setDraft] = useState<Draft | undefined>();
   const [drag, setDrag] = useState<Drag | undefined>();
@@ -277,11 +306,13 @@ export function PlanEditor({
       ...outline,
     ];
     if (pts.length === 0) return { x: -1, y: -1, width: 12, depth: 10 };
+    // Drawing rooms needs room around what is there, to tap or draw the next one.
+    const margin = tool === "room" ? 3 : 1;
     const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => p.y);
-    const x = Math.min(...xs) - 1;
-    const y = Math.min(...ys) - 1;
-    return { x, y, width: Math.max(...xs) + 1 - x, depth: Math.max(...ys) + 1 - y };
+    const x = Math.min(...xs) - margin;
+    const y = Math.min(...ys) - margin;
+    return { x, y, width: Math.max(...xs) + margin - x, depth: Math.max(...ys) + margin - y };
   })();
 
   const selectedWall = walls.find((w) => w.id === selected);
@@ -343,11 +374,82 @@ export function PlanEditor({
     );
   };
 
+  /** Names for rooms the walls close in that nobody named yet. */
+  const newName = (n: number) =>
+    Object.fromEntries(LANGUAGES.map((l) => [l, createTranslator(l)("edit.newRoom", { n })]));
+  const roomById = (h: House, id: string) => h.apartment.rooms.find((r) => r.id === id);
+  /** Says a room's new size, after a change to it. */
+  const saidSize = (h: House, id: string) => {
+    const room = roomById(h, id);
+    return room
+      ? t("edit.saidRoomSize", {
+          name: localize(room.name, language),
+          width: number(room.area.width),
+          depth: number(room.area.depth),
+        })
+      : t("edit.saidChanged");
+  };
+  /** Moves a room as a whole, from the keyboard or the properties box. */
+  const moveRoomBy = (roomId: string, by: Point) => {
+    const next = moveRoom(house, roomId, by, newName);
+    if (next === house) setSaid(t("edit.saidCannotMoveRoom"));
+    else {
+      const room = roomById(next, roomId);
+      commit(
+        next,
+        t("edit.saidRoomMoved", {
+          name: room ? localize(room.name, language) : "",
+          distance: metres(Math.hypot(by.x, by.y)),
+          way: t(
+            by.x > 0
+              ? "edit.east"
+              : by.x < 0
+                ? "edit.west"
+                : by.y < 0
+                  ? "edit.north"
+                  : "edit.south",
+          ),
+        }),
+      );
+    }
+  };
+  const resizeRoom = (roomId: string, width: number, depth: number) => {
+    const next = setRoomSize(house, roomId, { width, depth }, newName);
+    if (next === house) setSaid(t("edit.saidCannotResize"));
+    else commit(next, saidSize(next, roomId));
+  };
+
+  /** Adds a room of a typical size for the chosen use where someone tapped (#180). */
+  const finishTypical = (at: Point) => {
+    setDraft(undefined);
+    const rect = typicalRoomRect(house, floor.id, at, roomUse);
+    const name = roomName(roomUse);
+    const result = addRoom(house, floor.id, rect, { name, use: roomUse }, newName);
+    if (!result.roomId) {
+      setSaid(t("edit.saidRoomTooSmall"));
+      return;
+    }
+    if (roomById(house, result.roomId)) {
+      // The tap filled a room that was there: nothing new, choose that room instead.
+      setSelectedRoom(result.roomId);
+      setSaid(saidSize(house, result.roomId));
+      return;
+    }
+    setNotClosed([]);
+    commit(
+      result.house,
+      t("edit.saidRoomTypical", {
+        name: localize(roomById(result.house, result.roomId)?.name ?? name, language),
+        width: number(rect.width),
+        depth: number(rect.depth),
+      }),
+    );
+    setSelectedRoom(result.roomId);
+  };
+
   /** Adds a room from one corner to the opposite one (room first). */
   const finishRoom = (a: Point, b: Point) => {
     setDraft(undefined);
-    const newName = (n: number) =>
-      Object.fromEntries(LANGUAGES.map((l) => [l, createTranslator(l)("edit.newRoom", { n })]));
     const name = roomName(roomUse);
     const result = addRoom(
       house,
@@ -377,8 +479,6 @@ export function PlanEditor({
   /** Divides a room with a wall drawn across it; the new part gets the chosen use. */
   const finishDivide = (a: Point, b: Point) => {
     setDraft(undefined);
-    const newName = (n: number) =>
-      Object.fromEntries(LANGUAGES.map((l) => [l, createTranslator(l)("edit.newRoom", { n })]));
     const name = roomName(roomUse);
     const result = divideRoom(house, floor.id, a, b, { name, use: roomUse }, newName);
     if (result.added.length === 0) {
@@ -444,8 +544,6 @@ export function PlanEditor({
   };
 
   const findRooms = () => {
-    const newName = (n: number) =>
-      Object.fromEntries(LANGUAGES.map((l) => [l, createTranslator(l)("edit.newRoom", { n })]));
     const result = roomsFromWalls(house, floor.id, newName);
     const found = closedAreasCount(result.house, floor.id);
     setNotClosed(result.notClosed);
@@ -505,11 +603,18 @@ export function PlanEditor({
   };
 
   /** Opens the properties of a wall or opening at a point on the screen. */
-  const openProperties = (kind: "wall" | "opening", id: string, at: { x: number; y: number }) => {
+  const openProperties = (
+    kind: "wall" | "opening" | "room",
+    id: string,
+    at: { x: number; y: number },
+  ) => {
     const rect = canvas.current?.getBoundingClientRect();
     if (!rect) return;
     if (kind === "wall") setSelected(id);
-    else {
+    else if (kind === "room") {
+      setSelected(undefined);
+      setSelectedRoom(id);
+    } else {
       const place = openingPlace(house, id);
       if (!place) return;
       setSelectedWall(place.wall.id);
@@ -527,8 +632,18 @@ export function PlanEditor({
     if (openingId && openingPlace(house, openingId))
       return { kind: "opening" as const, id: openingId };
     const wallId = target.getAttribute("data-wall");
-    return wallId ? { kind: "wall" as const, id: wallId } : undefined;
+    if (wallId) return { kind: "wall" as const, id: wallId };
+    const roomId = target.getAttribute("data-room");
+    return roomId ? { kind: "room" as const, id: roomId } : undefined;
   };
+  /** What a pointer means: a door, window or wall near it before the room it is in. */
+  const pointedAt = (event: MouseEvent) => {
+    const direct = targetOf(event);
+    return direct && direct.kind !== "room" ? direct : (nearestAt(toPlan(event)) ?? direct);
+  };
+  /** The room at a plan point, if any. */
+  const roomAt = (p: Point) =>
+    roomsOnFloor(house, floor.id).find((r) => pointInPolygon(p, roomOutline(r)));
   /** The wall or opening nearest to a plan point, within a finger's reach. */
   const nearestAt = (p: Point) => {
     const reach = 12 * metresPerPixel();
@@ -549,7 +664,9 @@ export function PlanEditor({
       .map((w) => ({ w, d: off(w.start, w.end) - (w.thickness ?? 0) / 2 }))
       .filter((x) => x.d <= reach)
       .sort((x, y) => x.d - y.d)[0]?.w;
-    return wall ? { kind: "wall" as const, id: wall.id } : undefined;
+    if (wall) return { kind: "wall" as const, id: wall.id };
+    const room = roomAt(p);
+    return room ? { kind: "room" as const, id: room.id } : undefined;
   };
   /** Puts a door, window or passage into the wall nearest to a plan point, centred there. */
   const placeAt = (kind: OpeningKind, p: Point) => {
@@ -650,8 +767,7 @@ export function PlanEditor({
     }
     if (event.button !== 0) return;
     // Holding a finger on a wall or opening opens its properties.
-    const held =
-      event.pointerType === "mouse" ? undefined : (targetOf(event) ?? nearestAt(toPlan(event)));
+    const held = event.pointerType === "mouse" ? undefined : pointedAt(event);
     if (held) {
       const at = { x: event.clientX, y: event.clientY };
       press.current = {
@@ -665,6 +781,12 @@ export function PlanEditor({
     svg.current?.setPointerCapture(event.pointerId);
     const p = toPlan(event);
     const target = event.target as Element;
+    // A handle of the chosen room: drag that side, whatever the tool (#179).
+    const edge = target.getAttribute("data-edge") as RoomEdge | null;
+    if (edge && selectedRoom) {
+      setDrag({ kind: "room-edge", roomId: selectedRoom, edge, from: p, origin: house });
+      return;
+    }
     if (tool === "wall" || tool === "room" || tool === "divide") {
       const from = tool !== "room" && draft ? { from: draft.start } : {};
       if (draft) setDraft({ ...draft, current: snap(p, from), pressed: true });
@@ -697,8 +819,15 @@ export function PlanEditor({
     } else if (wallId) {
       setSelected(wallId);
       setDrag({ kind: "wall", wallId, from: p, origin: house });
+    } else if (target.getAttribute("data-room")) {
+      // A room: choose it, and dragging moves it as a whole (#179).
+      const roomId = target.getAttribute("data-room") ?? "";
+      setSelected(undefined);
+      setSelectedRoom(roomId);
+      setDrag({ kind: "room", roomId, from: p, origin: house });
     } else {
       setSelected(undefined);
+      setSelectedRoom(undefined);
       // Dragging an empty spot moves the view when zoomed in.
       if (zoom !== 1) pan.current = { x: event.clientX, y: event.clientY, centre };
     }
@@ -740,6 +869,17 @@ export function PlanEditor({
       setPreview(
         moveWall(drag.origin, drag.wallId, { x: p.x - drag.from.x, y: p.y - drag.from.y }),
       );
+    } else if (drag?.kind === "room-edge") {
+      const out = EDGE_OUT[drag.edge];
+      const by = toStep((p.x - drag.from.x) * out.x + (p.y - drag.from.y) * out.y);
+      const next =
+        by === 0 ? drag.origin : moveRoomSide(drag.origin, drag.roomId, drag.edge, by, newName);
+      if (next !== drag.origin || by === 0) setPreview(next);
+    } else if (drag?.kind === "room") {
+      const by = { x: toStep(p.x - drag.from.x), y: toStep(p.y - drag.from.y) };
+      const next =
+        by.x === 0 && by.y === 0 ? drag.origin : moveRoom(drag.origin, drag.roomId, by, newName);
+      if (next !== drag.origin || (by.x === 0 && by.y === 0)) setPreview(next);
     } else if (drag?.kind === "opening") {
       const by = (p.x - drag.from.x) * drag.along.x + (p.y - drag.from.y) * drag.along.y;
       setPreview(placeOpeningInWall(drag.origin, drag.openingId, { offset: drag.offset + by }));
@@ -767,7 +907,20 @@ export function PlanEditor({
         Math.abs(end.y - draft.start.y) >= MIN_ROOM_SIDE
       ) {
         finishRoom(draft.start, end);
-      } else setDraft({ ...draft, pressed: false });
+      } else if (distance(draft.start, end) < 0.3) {
+        // A tap: on a room it chooses that room; on an empty spot it adds one (#180).
+        const tapped = toPlan(event);
+        const room = roomAt(tapped);
+        setDraft(undefined);
+        if (room && room.id !== selectedRoom) {
+          setSelectedRoom(room.id);
+          setSelected(undefined);
+          setSaid(saidSize(house, room.id));
+        } else finishTypical(tapped);
+      } else {
+        setDraft(undefined);
+        setSaid(t("edit.saidRoomTooSmall"));
+      }
       return;
     }
     if (draft && tool === "divide") {
@@ -782,7 +935,14 @@ export function PlanEditor({
       else setDraft({ ...draft, pressed: false });
       return;
     }
-    if (drag && preview && preview !== drag.origin) commit(preview, t("edit.saidChanged"));
+    if (drag && preview && preview !== drag.origin) {
+      commit(
+        preview,
+        drag.kind === "room-edge" || drag.kind === "room"
+          ? saidSize(preview, drag.roomId)
+          : t("edit.saidChanged"),
+      );
+    }
     setDrag(undefined);
     setPreview(undefined);
   };
@@ -797,13 +957,15 @@ export function PlanEditor({
               ? "edit.hintDrawingDivide"
               : "edit.hintDrawing",
         )
-      : tool === "room"
-        ? t("edit.hintRoom")
-        : tool === "divide"
-          ? t("edit.hintDivide")
-          : tool === "wall"
-            ? t("edit.hintWall")
-            : t("edit.hintSelect");
+      : selectedRoom && roomById(house, selectedRoom)
+        ? t("edit.hintRoomChosen")
+        : tool === "room"
+          ? t("edit.hintRoom")
+          : tool === "divide"
+            ? t("edit.hintDivide")
+            : tool === "wall"
+              ? t("edit.hintWall")
+              : t("edit.hintSelect");
   const snapWords = draft?.current.kind ? SNAP_KEY[draft.current.kind] : undefined;
   const corners = wallCorners(shown, floor.id);
   const gaps = wallGaps(shown, floor.id);
@@ -862,6 +1024,7 @@ export function PlanEditor({
                     setFloorId(f.id);
                     setView({ zoom: 1 });
                     setSelected(undefined);
+                    setSelectedRoom(undefined);
                     setDraft(undefined);
                   }}
                 >
@@ -1181,7 +1344,7 @@ export function PlanEditor({
                   setPreview(undefined);
                 }}
                 onContextMenu={(event) => {
-                  const target = targetOf(event) ?? nearestAt(toPlan(event));
+                  const target = pointedAt(event);
                   if (!target) return;
                   event.preventDefault();
                   stopPress();
@@ -1201,7 +1364,10 @@ export function PlanEditor({
                 {rooms.map((room) => (
                   <g key={room.id}>
                     <polygon
-                      class="editor__room"
+                      class={`editor__room editor__room--${room.use ?? "other"}${
+                        room.id === selectedRoom ? " editor__room--selected" : ""
+                      }`}
+                      data-room={room.id}
                       points={roomOutline(room)
                         .map((p) => `${p.x},${p.y}`)
                         .join(" ")}
@@ -1214,6 +1380,19 @@ export function PlanEditor({
                     >
                       {localize(room.name, language)}
                     </text>
+                    {room.id === selectedRoom && (
+                      <text
+                        class="editor__room-size"
+                        x={room.area.x + room.area.width / 2}
+                        y={room.area.y + room.area.depth / 2 + label(28)}
+                        font-size={label(45)}
+                      >
+                        {t("edit.roomSize", {
+                          width: number(room.area.width),
+                          depth: number(room.area.depth),
+                        })}
+                      </text>
+                    )}
                   </g>
                 ))}
                 {walls.map((wall) => (
@@ -1281,7 +1460,9 @@ export function PlanEditor({
                 {showLengths &&
                   walls.map((wall) => {
                     const length = wallLength(wall);
-                    if (length < 0.3) return null;
+                    // The chosen room says its size in the middle; its handles sit on its walls.
+                    if (length < 0.3 || (selectedRoom && wall.roomIds.includes(selectedRoom)))
+                      return null;
                     const dx = (wall.end.x - wall.start.x) / length;
                     const dy = (wall.end.y - wall.start.y) / length;
                     let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
@@ -1386,11 +1567,40 @@ export function PlanEditor({
                     </text>
                   </g>
                 ))}
+                {(() => {
+                  const room = rooms.find((r) => r.id === selectedRoom);
+                  if (!room) return null;
+                  const { x, y, width, depth } = room.area;
+                  const size = label(28);
+                  const at: Record<RoomEdge, Point> = {
+                    north: { x: x + width / 2, y },
+                    east: { x: x + width, y: y + depth / 2 },
+                    south: { x: x + width / 2, y: y + depth },
+                    west: { x, y: y + depth / 2 },
+                  };
+                  return ROOM_EDGES.map((edge) => {
+                    const p = at[edge];
+                    const long = edge === "north" || edge === "south";
+                    return (
+                      <rect
+                        key={`edge-${edge}`}
+                        class={`editor__edge editor__edge--${long ? "ns" : "ew"}`}
+                        data-edge={edge}
+                        x={p.x - (long ? size : size / 2)}
+                        y={p.y - (long ? size / 2 : size)}
+                        width={long ? size * 2 : size}
+                        height={long ? size : size * 2}
+                        rx={size / 2}
+                      />
+                    );
+                  });
+                })()}
               </svg>
               {properties && (
                 <Properties
                   house={house}
                   target={properties}
+                  language={language}
                   wallName={wallName}
                   t={t}
                   number={number}
@@ -1404,6 +1614,8 @@ export function PlanEditor({
                     remove();
                     setProperties(undefined);
                   }}
+                  onRoomSize={resizeRoom}
+                  onRoomMove={moveRoomBy}
                   onOpenOpening={(openingId) => {
                     setSelectedOpening(openingId);
                     setProperties({ ...properties, kind: "opening", id: openingId });
@@ -1530,6 +1742,19 @@ export function PlanEditor({
               {rooms.length > 0 && (
                 <RoomNames
                   rooms={rooms}
+                  selected={selectedRoom}
+                  onChoose={(roomId) => {
+                    const room = rooms.find((r) => r.id === roomId);
+                    if (!room) return;
+                    openProperties(
+                      "room",
+                      roomId,
+                      toScreen({
+                        x: room.area.x + room.area.width / 2,
+                        y: room.area.y + room.area.depth / 2,
+                      }),
+                    );
+                  }}
                   useKey={USE_KEY}
                   onUse={setRoomUseOf}
                   language={language}

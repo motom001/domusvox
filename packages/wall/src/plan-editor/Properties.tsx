@@ -2,6 +2,9 @@ import {
   addOpeningToWall,
   deleteOpening,
   MIN_OPENING,
+  MIN_ROOM_SIDE,
+  localize,
+  type Room,
   MIN_WALL,
   openingPlace,
   openingSwing,
@@ -16,12 +19,12 @@ import {
   type Wall,
 } from "@domusvox/core";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { MessageKey, Translate } from "../i18n/index.ts";
+import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { endNames } from "./words.ts";
 
 /** What the properties box is open for, and where on the plan box (in pixels). */
 export interface PropertiesTarget {
-  readonly kind: "wall" | "opening";
+  readonly kind: "wall" | "opening" | "room";
   readonly id: string;
   readonly x: number;
   readonly y: number;
@@ -45,6 +48,7 @@ const optional = (value: string) => (value.trim() === "" ? undefined : parse(val
 export function Properties(props: {
   house: House;
   target: PropertiesTarget;
+  language: Language;
   wallName: (wall: Wall) => string;
   t: Translate;
   number: (n: number) => string;
@@ -53,6 +57,8 @@ export function Properties(props: {
   onSplit: () => void;
   onDeleteWall: () => void;
   onOpenOpening: (openingId: string) => void;
+  onRoomSize: (roomId: string, width: number, depth: number) => void;
+  onRoomMove: (roomId: string, by: { x: number; y: number }) => void;
   onClose: () => void;
 }) {
   const { house, target, t, onClose } = props;
@@ -78,7 +84,9 @@ export function Properties(props: {
       ? (house.apartment.walls ?? []).find((w) => w.id === target.id)
       : undefined;
   const place = target.kind === "opening" ? openingPlace(house, target.id) : undefined;
-  if (!wall && !place) return null;
+  const room =
+    target.kind === "room" ? house.apartment.rooms.find((r) => r.id === target.id) : undefined;
+  if (!wall && !place && !room) return null;
 
   return (
     <div
@@ -94,6 +102,13 @@ export function Properties(props: {
     >
       {wall && <WallProperties key={wall.id} {...props} wall={wall} />}
       {place && <OpeningPropertiesForm key={target.id} {...props} />}
+      {room && (
+        <RoomProperties
+          key={`${room.id}-${room.area.width}-${room.area.depth}`}
+          {...props}
+          room={room}
+        />
+      )}
       <button
         type="button"
         class="editor__properties-close"
@@ -103,6 +118,87 @@ export function Properties(props: {
         ×
       </button>
     </div>
+  );
+}
+
+/** How far one press of a move button moves a room, in metres. */
+const ROOM_STEP = 0.1;
+
+function RoomProperties(props: Parameters<typeof Properties>[0] & { room: Room }) {
+  const { room, t, number } = props;
+  const [width, setWidth] = useState(number(room.area.width));
+  const [depth, setDepth] = useState(number(room.area.depth));
+  const w = parse(width);
+  const d = parse(depth);
+  const widthOk = Number.isFinite(w) && w >= MIN_ROOM_SIDE;
+  const depthOk = Number.isFinite(d) && d >= MIN_ROOM_SIDE;
+  const name = localize(room.name, props.language);
+  return (
+    <>
+      <h3 id="editor-properties-title">{name}</h3>
+      <p class="editor__properties-note">
+        {t("edit.roomArea", {
+          area: number(Math.round(room.area.width * room.area.depth * 10) / 10),
+        })}
+      </p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (widthOk && depthOk) props.onRoomSize(room.id, w, d);
+        }}
+      >
+        <label>
+          {t("edit.roomWidth")}
+          <input
+            inputMode="decimal"
+            value={width}
+            aria-invalid={!widthOk}
+            aria-describedby="editor-properties-keep"
+            onInput={(event) => {
+              setWidth(event.currentTarget.value);
+            }}
+          />
+        </label>
+        <label>
+          {t("edit.roomDepth")}
+          <input
+            inputMode="decimal"
+            value={depth}
+            aria-invalid={!depthOk}
+            aria-describedby="editor-properties-keep"
+            onInput={(event) => {
+              setDepth(event.currentTarget.value);
+            }}
+          />
+        </label>
+        <p id="editor-properties-keep" class="editor__properties-note">
+          {t("edit.roomKeepsCorner")}
+        </p>
+        <button type="submit" class="primary" disabled={!widthOk || !depthOk}>
+          {t("edit.apply")}
+        </button>
+      </form>
+      <div class="toolbar" role="group" aria-label={t("edit.moveRoom")}>
+        {(
+          [
+            [{ x: 0, y: -ROOM_STEP }, "edit.north"],
+            [{ x: -ROOM_STEP, y: 0 }, "edit.west"],
+            [{ x: ROOM_STEP, y: 0 }, "edit.east"],
+            [{ x: 0, y: ROOM_STEP }, "edit.south"],
+          ] as const
+        ).map(([by, key]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              props.onRoomMove(room.id, by);
+            }}
+          >
+            {t("edit.moveRoomWay", { way: t(key) })}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 

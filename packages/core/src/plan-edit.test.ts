@@ -3,6 +3,10 @@ import { HOUSE_SCHEMA, type House, type Opening, type Room, type Wall } from "./
 import {
   addOpeningToWall,
   addRoom,
+  moveRoom,
+  moveRoomSide,
+  setRoomSize,
+  typicalRoomRect,
   shiftOntoPlan,
   cornerAngles,
   squareCorner,
@@ -35,6 +39,7 @@ import {
   wallsFromOutline,
   wallsFromRooms,
 } from "./plan-edit.ts";
+import { parseHouse } from "./validate.ts";
 
 const wall = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({
   id,
@@ -670,5 +675,135 @@ describe("keeping the plan in positive metres", () => {
     expect(house.apartment.rooms[0]?.area).toMatchObject({ x: 0, y: 0, width: 3, depth: 3 });
     expect(house.apartment.walls?.every((w) => w.start.x >= 0 && w.start.y >= 0)).toBe(true);
     expect(shiftOntoPlan(box()).house).toEqual(box());
+  });
+});
+
+describe("changing a room as a whole (#179)", () => {
+  const name = (n: number) => ({ en: `Room ${n}`, de: `Raum ${n}` });
+  const empty = (): House => ({
+    ...box(),
+    apartment: { rooms: [], walls: [], openings: [] },
+  });
+  /** Kitchen 4 × 3 at the origin, bath 3 × 3 east of it, sharing the wall at x = 4. */
+  const two = () => {
+    const kitchen = addRoom(
+      empty(),
+      "eg",
+      { x: 0, y: 0, width: 4, depth: 3 },
+      { name: { en: "Kitchen" }, use: "kitchen" },
+      name,
+    );
+    const bath = addRoom(
+      kitchen.house,
+      "eg",
+      { x: 4, y: 0, width: 3, depth: 3 },
+      { name: { en: "Bath" }, use: "bathroom" },
+      name,
+    );
+    return { house: bath.house, kitchen: kitchen.roomId ?? "", bath: bath.roomId ?? "" };
+  };
+  const area = (house: House, id: string) => house.apartment.rooms.find((r) => r.id === id)?.area;
+
+  it("moves a free side out and keeps the room's name", () => {
+    const { house, kitchen } = two();
+    const next = moveRoomSide(house, kitchen, "south", 1, name);
+    expect(area(next, kitchen)).toMatchObject({ x: 0, y: 0, width: 4, depth: 4 });
+    expect(next.apartment.rooms.find((r) => r.id === kitchen)?.name).toEqual({ en: "Kitchen" });
+    expect(next.apartment.rooms).toHaveLength(2);
+  });
+
+  it("takes the neighbour's shared wall along", () => {
+    const { house, kitchen, bath } = two();
+    const next = moveRoomSide(house, kitchen, "east", 0.5, name);
+    expect(area(next, kitchen)).toMatchObject({ width: 4.5 });
+    expect(area(next, bath)).toMatchObject({ x: 4.5, width: 2.5 });
+  });
+
+  it("joins a wall that carries on past the corner with a short wall", () => {
+    const { house, bath } = two();
+    // The bath grows south; the kitchen's south wall stays where it is.
+    const next = moveRoomSide(house, bath, "south", 1, name);
+    expect(area(next, bath)).toMatchObject({ x: 4, y: 0, width: 3, depth: 4 });
+    expect(next.apartment.rooms.find((r) => r.id !== bath)?.area).toMatchObject({
+      x: 0,
+      y: 0,
+      width: 4,
+      depth: 3,
+    });
+    expect(() => parseHouse(JSON.parse(JSON.stringify(next)))).not.toThrow();
+    // And back again: the short wall goes.
+    const back = moveRoomSide(next, bath, "south", -1, name);
+    expect(area(back, bath)).toMatchObject({ depth: 3 });
+    expect(back.apartment.walls).toHaveLength(house.apartment.walls?.length ?? 0);
+  });
+
+  it("refuses a room too small, or a side that runs into a wall", () => {
+    const { house, kitchen, bath } = two();
+    expect(moveRoomSide(house, kitchen, "south", -2.8, name)).toBe(house);
+    // The bath's west side is the kitchen's east wall; the kitchen would shrink to nothing.
+    expect(moveRoomSide(house, bath, "west", 4, name)).toBe(house);
+  });
+
+  it("moves a room as a whole and gives it a size", () => {
+    const start = addRoom(
+      empty(),
+      "eg",
+      { x: 0, y: 0, width: 4, depth: 3 },
+      { name: { en: "Office" }, use: "office" },
+      name,
+    );
+    const id = start.roomId ?? "";
+    const moved = moveRoom(start.house, id, { x: 1, y: 2 }, name);
+    expect(area(moved, id)).toMatchObject({ x: 1, y: 2, width: 4, depth: 3 });
+    expect(moved.apartment.walls).toHaveLength(4);
+    const sized = setRoomSize(moved, id, { width: 3.5, depth: 2.5 }, name);
+    expect(area(sized, id)).toMatchObject({ x: 1, y: 2, width: 3.5, depth: 2.5 });
+  });
+
+  it("moves the doors in a moved side with it", () => {
+    const { house, kitchen } = two();
+    const south = house.apartment.walls?.find(
+      (w) => w.start.y === 3 && w.end.y === 3 && Math.max(w.start.x, w.end.x) <= 4,
+    );
+    const withDoor = addOpeningToWall(house, south?.id ?? "", "door").house;
+    const next = moveRoomSide(withDoor, kitchen, "south", 1, name);
+    const door = next.apartment.openings?.find((o) => o.kind === "door");
+    expect(door?.start.y).toBe(4);
+    expect(door?.end.y).toBe(4);
+  });
+});
+
+describe("rooms of a typical size (#180)", () => {
+  const empty = (): House => ({
+    ...box(),
+    apartment: { rooms: [], walls: [], openings: [] },
+  });
+
+  it("puts a typical room around the tap", () => {
+    expect(typicalRoomRect(empty(), "eg", { x: 5, y: 5 }, "bathroom")).toEqual({
+      x: 3.75,
+      y: 4,
+      width: 2.5,
+      depth: 2,
+    });
+  });
+
+  it("moves onto a wall nearby", () => {
+    // The box's east wall is at x = 5; a bathroom tapped just east of it sits on it.
+    const rect = typicalRoomRect(box(), "eg", { x: 6.5, y: 2 }, "bathroom");
+    expect(rect.x).toBe(5);
+  });
+
+  it("fits inside the room tapped in", () => {
+    const name = (n: number) => ({ en: `Room ${n}` });
+    const hall = addRoom(
+      empty(),
+      "eg",
+      { x: 0, y: 0, width: 6, depth: 2 },
+      { name: name(1) },
+      name,
+    );
+    const rect = typicalRoomRect(hall.house, "eg", { x: 5.5, y: 1 }, "bedroom");
+    expect(rect).toEqual({ x: 2, y: 0, width: 4, depth: 2 });
   });
 });
