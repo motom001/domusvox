@@ -10,7 +10,7 @@ Der Flurblick ist eine Web-App. Jedes aktuelle Tablet mit Browser kann ihn zeige
 ## 2. Als App installieren
 
 1. Tippe in Chrome auf das Menü (drei Punkte) und wähle **Zum Startbildschirm hinzufügen**, dann **Installieren**.
-2. Öffne DomusVox über den Startbildschirm. Es startet im Vollbild und im Querformat, ohne Adressleiste.
+2. Öffne DomusVox über den Startbildschirm. Es startet im Vollbild und im Querformat, ohne Adressleiste, im Wandmodus: Das Haus füllt den Bildschirm, die Ansichten sind an den Rand geklappt (ein Tipp auf den Anfasser holt sie zurück).
 3. Solange die App offen ist, bleibt der Bildschirm an. Ausschalten wie gewohnt mit der Taste am Tablet.
 
 ## 3. Zur Wandanzeige machen
@@ -25,7 +25,7 @@ Die Menünamen unten sind die von Samsung-Tablets; andere Hersteller nennen sie 
 | Größere Schrift oder hoher Kontrast | im Menü „Darstellung“ oben rechts, ohne Systemeinstellungen |
 
 !!! tip "Eigene Kiosk-Apps"
-    Ein Kiosk-Browser wie *Fully Kiosk Browser* kann den Bildschirm außerdem einschalten, wenn jemand vorbeigeht (Bewegungserkennung mit der Kamera), und die Seite nach einem Stromausfall neu starten. DomusVox läuft darin ohne Änderungen.
+    Ein Kiosk-Browser wie *Fully Kiosk Browser* kann den Bildschirm außerdem einschalten, wenn jemand vorbeigeht (Bewegungserkennung mit der Kamera), und die Seite nach einem Stromausfall neu starten. DomusVox läuft darin ohne Änderungen. Öffne es dort einmal mit `?wall` am Ende der Adresse: Dann zeigt es den Wandmodus wie als installierte App (das Haus füllt den Bildschirm, das Kleingedruckte steht im Menü „Darstellung“) und merkt sich das; `?wall=0` schaltet ihn wieder aus.
 
 ## Datenschutz
 

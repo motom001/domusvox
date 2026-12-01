@@ -1153,3 +1153,92 @@ input[type="file"]:disabled::file-selector-button {
   background: var(--accent);
   color: var(--accent-text);
 }
+
+/*
+ * Wall mode (#190): on the hallway tablet the home fills the screen. The views
+ * column starts folded, small print sits in the Display menu, the status line
+ * is large enough to read in passing, and the floor plan uses the full height.
+ */
+.menu__about {
+  max-width: 18rem;
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.menu__about p {
+  margin: 0.25rem 0;
+}
+
+.wall #app {
+  padding-bottom: 0;
+}
+
+.wall .appbar {
+  margin-bottom: 0.5rem;
+}
+
+.wall .main__title h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wall .main__house {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.wall .status__headline {
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.wall .status__lines {
+  font-size: 1.25rem;
+}
+
+.wall .status__body > .icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .wall .workspace--folded .hallway .controls.only-narrow {
+    display: flex !important;
+  }
+
+  .wall .workspace__divider {
+    min-height: calc(100dvh - 5rem);
+  }
+}
+
+@container (min-width: 40rem) {
+  .wall .hallway {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+  }
+
+  .wall .hallway .controls .segmented {
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wall .hallway .controls .segmented button {
+    min-height: 3.25rem;
+    font-size: 1.1rem;
+  }
+
+  /* The whole floor fits under the header bar, as large as the screen allows. */
+  .wall .plan__canvas {
+    width: min(calc(100% - 1rem), max(20rem, (100dvh - 6.5rem) * var(--aspect, 1)));
+    margin: 0.75rem auto 0;
+  }
+}

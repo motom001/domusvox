@@ -59,9 +59,11 @@ export interface AppProps {
   readonly demo: Home;
   readonly initialSettings: Settings;
   readonly initialView: View;
+  /** Wall mode (#190): the home fills the screen, small print sits in the Display menu. */
+  readonly wall?: boolean;
 }
 
-export function App({ mine, demo, initialSettings, initialView }: AppProps) {
+export function App({ mine, demo, initialSettings, initialView, wall = false }: AppProps) {
   const [language, setLanguage] = useState(initialSettings.language);
   const t = useMemo(() => createTranslator(language), [language]);
   const [trying, setTrying] = useState(wantsDemo);
@@ -75,7 +77,14 @@ export function App({ mine, demo, initialSettings, initialView }: AppProps) {
     <>
       {/* On the wall: reloads by itself for a new version once nobody is using it. */}
       <UpdateNotice t={t} autoReload />
-      <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} quickDisplay />
+      <AppHeader
+        area="home"
+        t={t}
+        language={language}
+        onLanguage={setLanguage}
+        quickDisplay
+        about={wall ? <About t={t} demo={home?.id === "demo"} /> : undefined}
+      />
     </>
   );
 
@@ -96,7 +105,7 @@ export function App({ mine, demo, initialSettings, initialView }: AppProps) {
             }}
           />
         </Workspace>
-        <Footer t={t} demo={false} />
+        {!wall && <Footer t={t} demo={false} />}
       </>
     );
   }
@@ -109,6 +118,7 @@ export function App({ mine, demo, initialSettings, initialView }: AppProps) {
       t={t}
       language={language}
       initialView={initialView}
+      wall={wall}
     />
   );
 }
@@ -131,13 +141,22 @@ function Welcome({ t, onTry }: { readonly t: Translate; readonly onTry: () => vo
   );
 }
 
-function Footer({ t, demo }: { readonly t: Translate; readonly demo: boolean }) {
+/** The demo notice and where the source is: small print, under the page or in the Display menu. */
+function About({ t, demo }: { readonly t: Translate; readonly demo: boolean }) {
   return (
-    <footer class="footer">
+    <>
       {demo && <p>{t("app.demoNotice")}</p>}
       <p>
         DomusVox · <a href="https://github.com/motom001/domusvox">{t("app.source")}</a> · Apache-2.0
       </p>
+    </>
+  );
+}
+
+function Footer({ t, demo }: { readonly t: Translate; readonly demo: boolean }) {
+  return (
+    <footer class="footer">
+      <About t={t} demo={demo} />
     </footer>
   );
 }
@@ -148,9 +167,10 @@ interface HomeViewProps {
   readonly t: Translate;
   readonly language: Language;
   readonly initialView: View;
+  readonly wall: boolean;
 }
 
-function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
+function HomeView({ home, header, t, language, initialView, wall }: HomeViewProps) {
   const { house, integration } = home;
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
@@ -191,6 +211,7 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
         area="home"
         current={view}
         t={t}
+        startFolded={wall}
         sub={homeSubViews(house, language, t, {
           page: "hallway",
           floorId: floor?.id,
@@ -249,7 +270,7 @@ function HomeView({ home, header, t, language, initialView }: HomeViewProps) {
           )}
         </div>
       </Workspace>
-      <Footer t={t} demo={home.id === "demo"} />
+      {!wall && <Footer t={t} demo={home.id === "demo"} />}
     </>
   );
 }
