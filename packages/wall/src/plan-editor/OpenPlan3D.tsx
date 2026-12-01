@@ -251,9 +251,12 @@ function EmbeddedOpenPlan({
         <h2 id="openplan-title">{t("edit.openPlanLayer")}</h2>
         <p>{t("edit.openPlanLive")}</p>
         <LiveFindings t={t} language={language} house={house} />
+        {/* Everything drawn is saved already: done goes home. */}
+        <a class="primary" href="./">
+          {t("edit.openPlanDone")}
+        </a>
         <button
           type="button"
-          class="primary"
           onClick={() => {
             onClose(said.current);
           }}

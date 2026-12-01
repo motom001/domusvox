@@ -90,6 +90,14 @@ describe("rooms against the outside of the house", () => {
     expect(findings[2]).toMatchObject({ roomId: "hall", rooms: 7 });
   });
 
+  it("takes rooms that fill the floor exactly, or a little more, as fitting", () => {
+    // One room drawn on the outline itself, as openPlan3D draws along the outer walls.
+    const exact = checkPlausibility(house([room("all", 0, 0, 9, 12)], 4));
+    expect(exact.map((f) => f.code)).not.toContain("rooms-larger-than-floor");
+    const slightly = checkPlausibility(house([room("all", -0.1, -0.1, 9.1, 12.1)], 4));
+    expect(slightly.map((f) => f.code)).not.toContain("rooms-larger-than-floor");
+  });
+
   it("says nothing without a site", () => {
     const h = house([room("a", 0, 0, 1, 1)]);
     const { name, floors } = h.building;
