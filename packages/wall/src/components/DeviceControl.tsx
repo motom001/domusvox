@@ -19,7 +19,15 @@ const icons: Record<Device["kind"], IconName> = {
   gate: "gate",
   shutter: "shutter",
   temperature: "temperature",
+  camera: "camera",
 };
+
+/** A camera's live picture the browser can open itself; rtsp needs a player app. */
+export function liveLink(device: Device): string | undefined {
+  return device.kind === "camera" && device.stream && /^https?:\/\//i.test(device.stream)
+    ? device.stream
+    : undefined;
+}
 
 function stateLabel(state: DeviceState | undefined, language: Language, t: Translate): string {
   if (!state || state.kind === "unavailable") return t("device.unavailable");
@@ -78,6 +86,27 @@ export function DeviceControl(props: DeviceControlProps) {
     ) : (
       <span class="device__name">{name}</span>
     );
+
+  if (device.kind === "camera") {
+    // A camera has no state to show; tapping it opens its live picture.
+    const live = liveLink(device);
+    const cameraClasses = `device device--${variant} device--camera`;
+    const content = (
+      <>
+        <Icon name="camera" />
+        {context}
+        <span class="device__state">{live ? t("device.live") : t("device.camera")}</span>
+      </>
+    );
+    return live ? (
+      <a class={cameraClasses} href={live} target="_blank" rel="noopener noreferrer">
+        {content}
+        <span class="visually-hidden">, {t("device.opensNewWindow")}</span>
+      </a>
+    ) : (
+      <span class={cameraClasses}>{content}</span>
+    );
+  }
 
   if (state?.kind === "light") {
     return (

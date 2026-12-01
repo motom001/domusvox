@@ -138,6 +138,14 @@ export function ensureHome(): HomeEntry {
   return added.home;
 }
 
+/**
+ * Sets the browser tab title: the open home first, so the tab says which home
+ * it is (#214), then the page, then DomusVox.
+ */
+export function setPageTitle(page: string, homeName: string | null = currentHome()?.name ?? null) {
+  document.title = [homeName, page, "DomusVox"].filter(Boolean).join(" · ");
+}
+
 /** Notes that the home changed just now. */
 export function touch(homeId: string): void {
   writeIndex(touchHome(readIndex(), homeId, now()));

@@ -1,3 +1,4 @@
+import { setPageTitle } from "../homes/store.ts";
 import {
   floorsTopDown,
   HOUSE_SCHEMA,
@@ -117,7 +118,7 @@ export function PlanWalk({ initialLanguage, house: initialHouse, onSave }: PlanW
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    document.title = `${t("walk.title")} · DomusVox`;
+    setPageTitle(t("walk.title"));
   }, [t]);
   // Each question gets the focus, so a screen reader reads it out.
   useEffect(() => {

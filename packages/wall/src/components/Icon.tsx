@@ -1,5 +1,14 @@
 export type IconName =
-  "light" | "window" | "door" | "gate" | "shutter" | "temperature" | "warning" | "check" | "edit";
+  | "light"
+  | "window"
+  | "door"
+  | "gate"
+  | "shutter"
+  | "temperature"
+  | "camera"
+  | "warning"
+  | "check"
+  | "edit";
 
 const paths: Record<IconName, string> = {
   light:
@@ -10,6 +19,8 @@ const paths: Record<IconName, string> = {
   shutter: "M3 3h18v2H3zm1 3h16v3H4zm0 4h16v3H4zm0 4h16v3H4zm7 4h2v3h-2z",
   temperature:
     "M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.7V11h2v5.3A2 2 0 0 1 12 20z",
+  camera:
+    "M3 6h12a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
   warning: "M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z",
   check: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
   edit: "M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z",
