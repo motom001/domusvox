@@ -52,6 +52,7 @@ import {
 import {
   DEFAULT_SOURCES,
   buildSources,
+  hasServerCache,
   loadSourceSettings,
   saveSourceSettings,
   type SourceSettings,
@@ -103,7 +104,14 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const t = useMemo(() => createTranslator(language), [language]);
   const [state, setState] = useState<SetupState>(loadSetup);
   const [sourceSettings, setSourceSettings] = useState<SourceSettings>(loadSourceSettings);
-  const sources = useMemo(() => buildSources(sourceSettings), [sourceSettings]);
+  const [serverCache, setServerCache] = useState(false);
+  useEffect(() => {
+    void hasServerCache().then(setServerCache);
+  }, []);
+  const sources = useMemo(
+    () => buildSources(sourceSettings, serverCache),
+    [sourceSettings, serverCache],
+  );
   /** The sources asked for buildings; the address search always uses OpenStreetMap. */
   const active = sources.filter((s) => !sourceSettings.off.includes(s.id));
   const [query, setQuery] = useState("");
