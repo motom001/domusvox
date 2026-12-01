@@ -5,4 +5,5 @@
  */
 export * from "./convert.ts";
 export * from "./link.ts";
+export * from "./rotate.ts";
 export * from "./zip.ts";

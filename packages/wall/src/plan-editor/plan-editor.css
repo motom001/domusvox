@@ -607,17 +607,46 @@
   font-weight: 700;
 }
 
-/* openPlan3D inside DomusVox (#187): the whole screen, above everything else. */
+/* openPlan3D inside DomusVox (#187): the work area right of the views, below
+   the header. top and left come from the page as it is laid out. */
 .openplan {
   position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: var(--surface, #fff);
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+
+.openplan__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.openplan__bar h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.openplan__bar p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+html.openplan-open {
+  overflow: hidden;
 }
 
 .openplan__frame {
   display: block;
+  flex: 1 1 auto;
   width: 100%;
-  height: 100%;
+  min-height: 0;
   border: 0;
 }

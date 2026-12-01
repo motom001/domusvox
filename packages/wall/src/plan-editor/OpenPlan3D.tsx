@@ -6,11 +6,16 @@ import {
   openPlanFileName,
   openPlanLink,
   OpenPlanLinkError,
+  readOpenPlan,
   readOpenPlanFile,
+  reverseTurn,
   sortedJson,
+  straighteningTurn,
+  turnPlan,
+  type PlanTurn,
   trimChar,
 } from "@domusvox/openplan3d";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
 
 const ADDRESS_KEY = "domusvox.openplan3d.origin";
@@ -27,8 +32,11 @@ function fingerprint(text: string): string {
 }
 
 interface KeptProject {
+  /** Fingerprint of the plan DomusVox hands over (before it is laid straight). */
   readonly plan: string;
   readonly project: unknown;
+  /** How the plan was laid straight for openPlan3D; its project is in that frame. */
+  readonly turn?: PlanTurn | undefined;
 }
 
 function loadKept(): KeptProject | undefined {
@@ -80,9 +88,11 @@ function useEmbedAvailable(): boolean {
 }
 
 /**
- * openPlan3D inside DomusVox: it gets the plan as a message, and what is drawn
- * there comes back the same way. Nothing is downloaded or uploaded, and nothing
- * leaves this server.
+ * openPlan3D inside DomusVox, in the work area: the header and the views stay,
+ * so it is plainly still DomusVox. The plan goes over as a message, laid
+ * straight along the axes (a house drawn after the map stands at the angle of
+ * its street), and every save there comes back at once, turned again. Nothing
+ * is downloaded or uploaded, and nothing leaves this server.
  */
 function EmbeddedOpenPlan({
   house,
@@ -97,28 +107,61 @@ function EmbeddedOpenPlan({
   t: Translate;
   newName: (n: number) => LocalizedName;
   onLoad: (house: House, said: string) => void;
-  onClose: () => void;
+  onClose: (said: string | undefined) => void;
 }) {
+  const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  // The house as it was handed over; later messages are applied to it.
+  // The house as it was handed over; every plan coming back replaces its floor plan.
   const start = useRef(house);
+  const said = useRef<string | undefined>(undefined);
+  const [place, setPlace] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+
+  // Over the work area only: below the header, right of the views, following the divider.
+  useLayoutEffect(() => {
+    const main = root.current?.closest(".workspace__main");
+    if (!main) return;
+    window.scrollTo(0, 0);
+    document.documentElement.classList.add("openplan-open");
+    const measure = () => {
+      const area = main.getBoundingClientRect();
+      const header = document.querySelector(".appbar")?.getBoundingClientRect();
+      setPlace({ top: Math.max(0, header?.bottom ?? area.top), left: Math.max(0, area.left) });
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(main);
+    window.addEventListener("resize", measure);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", measure);
+      document.documentElement.classList.remove("openplan-open");
+    };
+  }, []);
 
   useEffect(() => {
-    const plan = houseToOpenPlan(start.current, { language });
-    const planText = sortedJson(plan);
+    const unturned = houseToOpenPlan(start.current, { language });
+    const handedOver = fingerprint(sortedJson(unturned));
     const kept = loadKept();
-    const finish = (project: unknown) => {
-      const result = applyOpenPlan(start.current, project, { newName, language });
-      keep({ plan: fingerprint(sortedJson(houseToOpenPlan(result.house, { language }))), project });
-      onLoad(
-        result.house,
-        t("edit.saidOpenPlanBack", {
-          walls: result.walls,
-          openings: result.openings,
-          rooms: result.rooms,
-          furniture: result.furniture,
-        }),
-      );
+    // openPlan3D's own project while the house is as it was then: furniture and materials stay.
+    const resume = kept?.plan === handedOver ? kept : undefined;
+    const turn = resume ? resume.turn : straighteningTurn(unturned);
+    let baseline: string | undefined;
+    const take = (project: unknown) => {
+      const back = turnPlan(readOpenPlan(project), turn && reverseTurn(turn));
+      const result = applyOpenPlan(start.current, back, { newName, language });
+      keep({
+        plan: fingerprint(sortedJson(houseToOpenPlan(result.house, { language }))),
+        project,
+        turn,
+      });
+      said.current = t("edit.saidOpenPlanBack", {
+        walls: result.walls,
+        openings: result.openings,
+        rooms: result.rooms,
+        furniture: result.furniture,
+      });
+      // Quietly, as it is drawn: the summary is said once, on the way back.
+      onLoad(result.house, "");
     };
     const onMessage = (event: MessageEvent) => {
       const target = frame.current?.contentWindow;
@@ -132,30 +175,32 @@ function EmbeddedOpenPlan({
             type: "openplan3d",
             version: 1,
             kind: "load",
-            // openPlan3D's own project while the house is as it was then: furniture and materials stay.
-            ...(kept?.plan === fingerprint(planText)
-              ? { project: kept.project }
-              : { roomPlan: plan }),
+            ...(resume ? { project: resume.project } : { roomPlan: turnPlan(unturned, turn) }),
             name: localize(house.building.name, language),
             language,
             theme: dark ? "dark" : "light",
+            // The way back is DomusVox's own button above.
+            done: false,
           },
           window.location.origin,
         );
-      } else if (message.kind === "changed") {
-        // Kept as it is drawn: left without "Done", openPlan3D starts here again next time.
-        keep({ plan: fingerprint(planText), project: message.project });
-      } else {
-        try {
-          finish(message.project);
-        } catch {
-          // A plan that cannot be read stays in openPlan3D; nothing in the house changes.
-        }
-        onClose();
+        return;
+      }
+      // The first save only stores what was handed over; nothing to take yet.
+      const text = JSON.stringify(message.project);
+      if (baseline === undefined) {
+        baseline = text;
+        return;
+      }
+      if (text === baseline) return;
+      baseline = text;
+      try {
+        take(message.project);
+      } catch {
+        // A plan that cannot be read stays in openPlan3D; nothing in the house changes.
       }
     };
     window.addEventListener("message", onMessage);
-    frame.current?.focus();
     return () => {
       window.removeEventListener("message", onMessage);
     };
@@ -163,14 +208,33 @@ function EmbeddedOpenPlan({
   }, []);
 
   return (
-    <div class="openplan" role="dialog" aria-modal="true" aria-label={t("edit.openPlanTitle")}>
+    <section
+      ref={root}
+      class="openplan"
+      aria-labelledby="openplan-title"
+      style={{ top: `${String(place.top)}px`, left: `${String(place.left)}px` }}
+    >
+      <div class="openplan__bar">
+        <h2 id="openplan-title">{t("edit.openPlanLayer")}</h2>
+        <p>{t("edit.openPlanLive")}</p>
+        <button
+          type="button"
+          class="primary"
+          onClick={() => {
+            onClose(said.current);
+          }}
+        >
+          {t("edit.openPlanClose")}
+        </button>
+      </div>
       <iframe
         ref={frame}
         class="openplan__frame"
         src={EMBED_PATH}
-        title={t("edit.openPlanTitle")}
+        title={t("edit.openPlanLayer")}
+        onLoad={() => frame.current?.focus()}
       />
-    </div>
+    </section>
   );
 }
 
@@ -353,8 +417,9 @@ export function OpenPlan3D({
           t={t}
           newName={newName}
           onLoad={onLoad}
-          onClose={() => {
+          onClose={(said) => {
             setEmbedded(false);
+            if (said) onSay(said);
             opener.current?.focus();
           }}
         />

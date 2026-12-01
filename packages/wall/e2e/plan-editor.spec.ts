@@ -370,17 +370,17 @@ test.describe("Floor plan editor (#139)", () => {
     );
   });
 
-  test("opens openPlan3D inside DomusVox and takes the plan back on Done (#187)", async ({
-    page,
-  }) => {
-    // Stands in for openPlan3D under /plan/: says it is ready, and on "load"
-    // answers "done" with the plan it got, as openPlan3D's embed mode does.
-    const fake = `<!doctype html><title>openPlan3D</title><button>Done</button><script>
+  test("opens openPlan3D in the work area and takes every save over (#187)", async ({ page }) => {
+    // Stands in for openPlan3D under /plan/: says it is ready; on "load" it
+    // saves what it got, and the button saves an edit, as the embed mode does.
+    const fake = `<!doctype html><title>openPlan3D</title><button>Save an edit</button><script>
+      const say = (project) => parent.postMessage(
+        { type: "openplan3d", version: 1, kind: "changed", project }, location.origin);
       addEventListener("message", (e) => {
         if (e.data?.kind !== "load") return;
-        document.querySelector("button").onclick = () => parent.postMessage(
-          { type: "openplan3d", version: 1, kind: "done", project: e.data.project ?? e.data.roomPlan },
-          location.origin);
+        const plan = e.data.project ?? e.data.roomPlan;
+        say(plan);
+        document.querySelector("button").onclick = () => say({ ...plan, edited: true });
       });
       parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
     </script>`;
@@ -394,9 +394,12 @@ test.describe("Floor plan editor (#139)", () => {
     await page.goto("./plan-editor.html");
     await page.getByRole("button", { name: "Walls around the rooms" }).click();
     await page.getByRole("button", { name: "Edit here in openPlan3D" }).click();
-    const editor = page.getByRole("dialog", { name: "Furniture and 3D in openPlan3D" });
+    const editor = page.getByRole("region", { name: "Floor plan in openPlan3D" });
     await expect(editor).toBeVisible();
-    await page.frameLocator("iframe").getByRole("button", { name: "Done" }).click();
+    // The header and the views stay in sight.
+    await expect(page.locator(".appbar")).toBeInViewport();
+    await page.frameLocator("iframe").getByRole("button", { name: "Save an edit" }).click();
+    await page.getByRole("button", { name: "Back to the floor plan editor" }).click();
     await expect(editor).toBeHidden();
     const status = page.getByRole("status");
     await expect(status).toContainText("Plan from openPlan3D taken in:");
