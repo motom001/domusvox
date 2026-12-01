@@ -378,11 +378,28 @@ test.describe("Setup assistant", () => {
     // A second parcel next door can be added, in the list or on the map.
     await expect(page.locator(".setup__parcel")).toHaveCount(2);
     await page.locator("summary", { hasText: "Which parcels belong to your plot?" }).click();
-    await page.getByRole("checkbox", { name: /^Parcel B · next door to the east/ }).check();
+    // Parcels go by their number in the land register (123/4 has the house, 125 is next door).
+    await page.getByRole("checkbox", { name: /^Parcel 125 · next door to the east/ }).check();
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(2);
     await expectNoA11yViolations(page);
-    await page.locator(".setup__parcel", { hasText: "B" }).click();
+    await page.locator(".setup__parcel", { hasText: "125" }).click();
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
+    // The small map zooms and moves, so close neighbours can be told apart.
+    const map = page.locator("svg.setup__map");
+    const whole = await map.getAttribute("viewBox");
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(map).not.toHaveAttribute("viewBox", whole ?? "");
+    const box = await map.boundingBox();
+    if (box) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 20, { steps: 4 });
+      await page.mouse.up();
+    }
+    // Dragging the map is no tap: the parcels stay as they were.
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
+    await page.getByRole("button", { name: "Whole map" }).click();
+    await expect(map).toHaveAttribute("viewBox", whole ?? "");
     expect(asked).toEqual(["/reverse"]);
     await expectNoA11yViolations(page);
   });

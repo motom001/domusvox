@@ -102,6 +102,14 @@ export interface SiteSource {
    * source knows no parcel at the location.
    */
   parcels?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[][]>;
+  /** The same parcels with their numbers from the land register (e.g. "123/4"), if known. */
+  numberedParcels?(location: GeoPoint, options?: SourceOptions): Promise<NumberedParcel[]>;
+}
+
+/** A parcel and its number in the land register, e.g. "123/4". */
+export interface NumberedParcel {
+  readonly ring: GeoPoint[];
+  readonly number?: string;
 }
 
 /** How specific a region code is for a place: 2 state, 1 country, 0 world, -1 not covered. */
@@ -462,6 +470,8 @@ export async function lookupBuildings(
 export interface ParcelLookup {
   /** The parcel the building stands on first, then the others nearby; empty if none is known. */
   readonly parcels: GeoPoint[][];
+  /** The parcels' numbers in the same order ("" where unknown), when the source knows them. */
+  readonly numbers?: string[];
   /** Sources that could not answer, so the person can try again later. */
   readonly failed: readonly string[];
 }
@@ -482,9 +492,23 @@ export async function findParcels(
   const at = centre(building.outline);
   const failed: string[] = [];
   for (const source of sourcesFor(sources, place)) {
-    if (!source.parcels && !source.parcel) continue;
+    if (!source.parcels && !source.parcel && !source.numberedParcels) continue;
     let broken = false;
-    if (source.parcels) {
+    if (source.numberedParcels) {
+      try {
+        const found = (await source.numberedParcels(at, options)).filter((p) => p.ring.length >= 3);
+        if (found.length > 0) {
+          const numbers = found.map((p) => p.number ?? "");
+          return {
+            parcels: found.map((p) => p.ring),
+            ...(numbers.some(Boolean) ? { numbers } : {}),
+            failed,
+          };
+        }
+      } catch {
+        broken = true;
+      }
+    } else if (source.parcels) {
       try {
         const found = (await source.parcels(at, options)).filter((ring) => ring.length >= 3);
         if (found.length > 0) return { parcels: found, failed };

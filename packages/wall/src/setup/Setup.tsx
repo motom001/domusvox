@@ -44,7 +44,8 @@ import {
   offeredParcels,
   orderParcels,
   othersOnParcels,
-  parcelLetter,
+  orderNumbers,
+  parcelLabel,
   plotForParcels,
 } from "./Parcels.tsx";
 import {
@@ -225,7 +226,11 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     }
     askedParcel.current = id;
     const place = state.place;
-    if (!sourcesFor(active, place).some((s) => s.parcels !== undefined || s.parcel !== undefined))
+    if (
+      !sourcesFor(active, place).some(
+        (s) => s.parcels !== undefined || s.parcel !== undefined || s.numberedParcels !== undefined,
+      )
+    )
       return;
     setParcelLoading(true);
     const fetch = fetchFor(state.example);
@@ -235,6 +240,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     }).then((found) => {
       setParcelLoading(false);
       const all = orderParcels(found.parcels);
+      const numbers = orderNumbers(found.parcels, found.numbers);
       const own = all[0];
       // Say so when the land register did not answer, so it can be asked again.
       setParcelFailed(!own && found.failed.length > 0);
@@ -249,7 +255,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         const suggest = current.plot === undefined && onParcel.length > 0;
         return {
           ...current,
-          parcels: { buildingId: id, all, chosen: [0] },
+          parcels: { buildingId: id, all, chosen: [0], ...(numbers ? { numbers } : {}) },
           ...(suggest
             ? {
                 plot: Object.fromEntries(
@@ -939,7 +945,7 @@ function HouseStep({
             rings && parcels
               ? offeredParcels(parcels.all, parcels.chosen).map((i) => ({
                   ring: parcels.all[i] ?? [],
-                  letter: parcelLetter(i),
+                  letter: parcelLabel(parcels, i),
                   chosen: parcels.chosen.includes(i),
                   onTap: () => {
                     if (i === 0) return;
@@ -954,6 +960,7 @@ function HouseStep({
           }
           label={t("setup.mapLabel")}
           north={t("setup.northShort")}
+          t={t}
         />
         <ChoiceList
           label={t("setup.isThisYours")}

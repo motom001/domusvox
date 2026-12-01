@@ -54,6 +54,8 @@ export interface SetupState {
         readonly buildingId: string;
         readonly all: readonly (readonly GeoPoint[])[];
         readonly chosen: readonly number[];
+        /** Their numbers in the land register, e.g. "123/4" ("" where unknown). */
+        readonly numbers?: readonly string[];
       }
     | undefined;
   /** Further buildings on the same plot, by id, with the names the person gave them (#77). */
