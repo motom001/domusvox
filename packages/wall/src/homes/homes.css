@@ -1,0 +1,110 @@
+/* The list of homes (#214) and their versions (#215). */
+.homes {
+  max-width: 52rem;
+}
+
+.homes__table-wrap {
+  overflow-x: auto;
+}
+
+.homes__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.homes__table th,
+.homes__table td {
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+
+.homes__table thead th {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.homes__table tbody th {
+  font-weight: 600;
+}
+
+.homes__open {
+  margin-left: 0.5rem;
+}
+
+.homes__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.homes__panel > td {
+  padding: 0.75rem 0.5rem 1rem;
+}
+
+.homes__actions {
+  display: grid;
+  gap: 1rem;
+}
+
+.homes__rename,
+.homes__new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.homes__new {
+  margin-top: 1.5rem;
+}
+
+.homes__new h2,
+.homes__new .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.homes__field {
+  display: grid;
+  gap: 0.25rem;
+  flex: 1 1 16rem;
+}
+
+.homes__field span {
+  font-weight: 600;
+}
+
+.homes__field input {
+  min-height: var(--target);
+  padding: 0 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.homes__version-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+.homes__version-list li > span {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-right: 0.75rem;
+}
+
+.homes__status:empty {
+  display: none;
+}
+
+.homes__error {
+  color: var(--attention-text, inherit);
+}
