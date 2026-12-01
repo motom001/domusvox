@@ -19,7 +19,7 @@ try {
 
 /** Keeps the edited house in the setup progress, in this browser only. */
 function save(house: House) {
-  saveSetup({ ...loadSetup(), house });
+  saveSetup({ ...loadSetup(), house }, "editor");
 }
 
 const root = document.getElementById("app");

@@ -324,6 +324,14 @@ button:disabled {
   font-size: 1.15rem;
 }
 
+/* The open home's name next to DomusVox; leads to the list of homes (#214). */
+.appbar__home {
+  padding-left: 0.6rem;
+  font-weight: 400;
+  color: var(--text);
+  border-left: 1px solid var(--line);
+}
+
 .appbar__areas,
 .views ul {
   display: flex;

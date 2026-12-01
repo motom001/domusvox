@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { languageName, LANGUAGES, type Language, type Translate } from "../i18n/index.ts";
 import { loadSettings, pickLanguage, saveSettings } from "../settings.ts";
 import type { SubViews } from "./subviews.ts";
+import { currentHome } from "../homes/store.ts";
 
 /** The two areas of DomusVox (decision D49): everyday life and setting the home up. */
 export type Area = "home" | "workbench";
 
 /** The views of an area, shown as links next to the work area. */
-export type ViewId = "plan" | "list" | "3d" | "setup" | "plan-edit" | "walk" | "scan";
+export type ViewId = "plan" | "list" | "3d" | "homes" | "setup" | "plan-edit" | "walk" | "scan";
 
 export interface AppHeaderProps {
   readonly area: Area;
@@ -22,6 +23,11 @@ export interface AppHeaderProps {
   readonly quickDisplay?: boolean;
   /** Small print that has no place on the wall (demo notice, source code), shown in the Display menu. */
   readonly about?: ComponentChildren;
+  /**
+   * The name of the home shown, next to DomusVox (#214). Without it, the name
+   * of the open home; null shows none.
+   */
+  readonly homeName?: string | null | undefined;
 }
 
 /**
@@ -29,7 +35,16 @@ export interface AppHeaderProps {
  * (links, the current one marked), and the display options. Larger text and
  * high contrast are kept here, so every page shows them the same way.
  */
-export function AppHeader({ area, t, language, onLanguage, quickDisplay, about }: AppHeaderProps) {
+export function AppHeader({
+  area,
+  t,
+  language,
+  onLanguage,
+  quickDisplay,
+  about,
+  homeName,
+}: AppHeaderProps) {
+  const name = homeName === undefined ? currentHome()?.name : (homeName ?? undefined);
   const [display, setDisplay] = useState(() => {
     const { largeText, highContrast } = loadSettings();
     return { largeText, highContrast };
@@ -48,6 +63,12 @@ export function AppHeader({ area, t, language, onLanguage, quickDisplay, about }
       <p class="appbar__brand">
         <img src="./icon.svg" alt="" width={32} height={32} />
         <span>DomusVox</span>
+        {name && (
+          <a class="appbar__home" href="./homes.html" title={t("homes.switch")}>
+            <span class="visually-hidden">{t("homes.current")} </span>
+            {name}
+          </a>
+        )}
       </p>
       <nav class="appbar__areas" aria-label={t("nav.areas")}>
         <a href="./" aria-current={area === "home" ? "page" : undefined}>
@@ -193,13 +214,14 @@ function DisplayMenu(props: DisplayMenuProps) {
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d"],
-  workbench: ["setup", "walk", "plan-edit", "scan"],
+  workbench: ["homes", "setup", "walk", "plan-edit", "scan"],
 };
 
 const VIEW_KEY = {
   plan: "view.plan",
   list: "view.list",
   "3d": "view.3d",
+  homes: "view.homes",
   setup: "view.setup",
   "plan-edit": "view.planEdit",
   walk: "view.walk",
@@ -214,6 +236,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return onHallway ? `#${view}` : `./#${view}`;
     case "3d":
       return "./house-3d.html";
+    case "homes":
+      return "./homes.html";
     case "setup":
       return "./setup.html";
     case "plan-edit":

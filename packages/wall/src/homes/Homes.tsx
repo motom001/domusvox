@@ -1,0 +1,370 @@
+import {
+  activeHome,
+  addHome,
+  openHome,
+  removeHome,
+  renameHome,
+  undoRemove,
+  type HomeEntry,
+  type HomeIndex,
+  type VersionInfo,
+  type VersionSource,
+} from "@domusvox/core";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { AppHeader } from "../components/AppHeader.tsx";
+import { UpdateNotice } from "../components/UpdateNotice.tsx";
+import { Workspace } from "../components/Workspace.tsx";
+import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
+import { loadHomes, saveHomes, setupKey, touch, versionStore, type HomeSnapshot } from "./store.ts";
+
+const SOURCE_KEY: Record<VersionSource, MessageKey> = {
+  setup: "homes.source.setup",
+  editor: "homes.source.editor",
+  walk: "homes.source.walk",
+  openplan3d: "homes.source.openplan3d",
+  restore: "homes.source.restore",
+  import: "homes.source.import",
+};
+
+/** Remembers that the person chose the demo house; a new home should start empty instead. */
+const DEMO_KEY = "domusvox.home";
+
+function formatTime(iso: string, language: Language): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(
+    date,
+  );
+}
+
+function now(): string {
+  return new Date().toISOString();
+}
+
+type Notice =
+  | { readonly kind: "removed"; readonly home: HomeEntry }
+  | { readonly kind: "renamed"; readonly home: HomeEntry };
+
+/**
+ * The homes in this browser (#214): add, rename, open, delete with undo, and
+ * go back to an earlier version of each (#215). Nothing leaves the browser.
+ */
+export function Homes({ initialLanguage }: { readonly initialLanguage: Language }) {
+  const [language, setLanguage] = useState(initialLanguage);
+  const t = useMemo(() => createTranslator(language), [language]);
+  const [index, setIndexState] = useState<HomeIndex>(loadHomes);
+  const [changing, setChanging] = useState<string | undefined>();
+  const [notice, setNotice] = useState<Notice | undefined>();
+  const [newName, setNewName] = useState("");
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = `${t("homes.title")} · DomusVox`;
+  }, [language, t]);
+
+  const setIndex = (next: HomeIndex) => {
+    saveHomes(next);
+    setIndexState(next);
+  };
+  const open = activeHome(index);
+
+  const add = (event: Event) => {
+    event.preventDefault();
+    const name = newName.trim() || t("homes.newDefaultName");
+    const added = addHome(index, name, now());
+    setIndex(added.index);
+    try {
+      localStorage.removeItem(DEMO_KEY);
+    } catch {
+      // Not stored.
+    }
+    // A new home starts with setting it up.
+    window.location.href = "./setup.html";
+  };
+
+  return (
+    <>
+      <AppHeader
+        area="workbench"
+        t={t}
+        language={language}
+        onLanguage={setLanguage}
+        homeName={open?.name ?? null}
+      />
+      <Workspace area="workbench" current="homes" t={t}>
+        <div class="homes">
+          <h1>{t("homes.title")}</h1>
+          <UpdateNotice t={t} />
+          <p>{t("homes.intro")}</p>
+          <p class="note">{t("homes.privacy")}</p>
+
+          {index.homes.length === 0 ? (
+            <p>{t("homes.none")}</p>
+          ) : (
+            <div class="homes__table-wrap">
+              <table class="homes__table">
+                <caption class="visually-hidden">{t("homes.title")}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t("homes.name")}</th>
+                    <th scope="col">{t("homes.changed")}</th>
+                    <th scope="col">
+                      <span class="visually-hidden">{t("homes.actions")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {index.homes.map((home) => (
+                    <HomeRow
+                      key={home.id}
+                      home={home}
+                      isOpen={home.id === open?.id}
+                      changing={changing === home.id}
+                      t={t}
+                      language={language}
+                      onChange={() => {
+                        setChanging(changing === home.id ? undefined : home.id);
+                      }}
+                      onOpen={() => {
+                        setIndex(openHome(index, home.id));
+                        window.location.href = "./";
+                      }}
+                      onRename={(name) => {
+                        const next = renameHome(index, home.id, name);
+                        setIndex(next);
+                        const renamed = next.homes.find((h) => h.id === home.id);
+                        if (renamed) setNotice({ kind: "renamed", home: renamed });
+                      }}
+                      onRemove={() => {
+                        setIndex(removeHome(index, home.id, now()));
+                        setChanging(undefined);
+                        setNotice({ kind: "removed", home });
+                      }}
+                      onRestored={() => {
+                        setIndexState(loadHomes());
+                      }}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <p role="status" class="homes__status">
+            {notice?.kind === "removed" && (
+              <>
+                {t("homes.removed", { name: notice.home.name })}{" "}
+                <button
+                  type="button"
+                  class="toggle"
+                  onClick={() => {
+                    setIndex(undoRemove(index, notice.home.id));
+                    setNotice(undefined);
+                  }}
+                >
+                  {t("homes.undo")}
+                </button>
+              </>
+            )}
+            {notice?.kind === "renamed" && t("homes.renamed", { name: notice.home.name })}
+          </p>
+
+          <form class="homes__new" onSubmit={add}>
+            <h2>{t("homes.add")}</h2>
+            <label class="homes__field">
+              <span>{t("homes.newName")}</span>
+              <input
+                type="text"
+                value={newName}
+                maxLength={60}
+                autoComplete="off"
+                onInput={(event) => {
+                  setNewName(event.currentTarget.value);
+                }}
+              />
+            </label>
+            <p class="note">{t("homes.newHint")}</p>
+            <button type="submit" class="primary">
+              {t("homes.create")}
+            </button>
+          </form>
+        </div>
+      </Workspace>
+    </>
+  );
+}
+
+interface HomeRowProps {
+  readonly home: HomeEntry;
+  readonly isOpen: boolean;
+  readonly changing: boolean;
+  readonly t: Translate;
+  readonly language: Language;
+  readonly onChange: () => void;
+  readonly onOpen: () => void;
+  readonly onRename: (name: string) => void;
+  readonly onRemove: () => void;
+  readonly onRestored: () => void;
+}
+
+/** One home: its name, when it changed, and below it, once asked for, what can be done with it. */
+function HomeRow(props: HomeRowProps) {
+  const { home, isOpen, changing, t, language } = props;
+  const panel = `home-${home.id}`;
+  return (
+    <>
+      <tr>
+        <th scope="row">
+          {home.name}
+          {isOpen && <span class="tag homes__open">{t("homes.isOpen")}</span>}
+        </th>
+        <td>{formatTime(home.changedAt, language)}</td>
+        <td class="homes__row-actions">
+          {!isOpen && (
+            <button type="button" onClick={props.onOpen}>
+              {t("homes.open")}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-expanded={changing}
+            aria-controls={panel}
+            aria-label={t("homes.changeOne", { name: home.name })}
+            onClick={props.onChange}
+          >
+            {t("homes.change")}
+          </button>
+        </td>
+      </tr>
+      {changing && (
+        <tr id={panel} class="homes__panel">
+          <td colSpan={3}>
+            <HomeActions {...props} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function HomeActions({ home, t, language, onRename, onRemove, onRestored }: HomeRowProps) {
+  const [name, setName] = useState(home.name);
+  const [versions, setVersions] = useState<readonly VersionInfo[] | undefined>();
+  const [busy, setBusy] = useState<number | undefined>();
+  const [failed, setFailed] = useState(false);
+  const [restored, setRestored] = useState<string | undefined>();
+
+  useEffect(() => {
+    let live = true;
+    versionStore()
+      .list(home.id)
+      .then((list) => {
+        if (live) setVersions(list);
+      })
+      .catch(() => {
+        if (live) setVersions([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [home.id]);
+
+  const restore = async (version: VersionInfo) => {
+    setBusy(version.version);
+    setFailed(false);
+    setRestored(undefined);
+    try {
+      const store = versionStore();
+      const content = await store.load(home.id, version.version);
+      if (!content) throw new Error("missing");
+      await store.save(home.id, content, { source: "restore" });
+      writeSetup(home.id, content);
+      setVersions(await store.list(home.id));
+      setRestored(version.savedAt);
+      onRestored();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  return (
+    <div class="homes__actions">
+      <form
+        class="homes__rename"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onRename(name);
+        }}
+      >
+        <label class="homes__field">
+          <span>{t("homes.name")}</span>
+          <input
+            type="text"
+            value={name}
+            maxLength={60}
+            autoComplete="off"
+            onInput={(event) => {
+              setName(event.currentTarget.value);
+            }}
+          />
+        </label>
+        <button type="submit" disabled={!name.trim() || name.trim() === home.name}>
+          {t("homes.rename")}
+        </button>
+      </form>
+
+      <details class="homes__versions">
+        <summary>
+          {versions === undefined
+            ? t("homes.versionsLoading")
+            : t("homes.versions", { count: versions.length })}
+        </summary>
+        {versions?.length === 0 && <p>{t("homes.versionsNone")}</p>}
+        {versions !== undefined && versions.length > 0 && (
+          <ol class="homes__version-list">
+            {versions.map((v, i) => (
+              <li key={v.version}>
+                <span>
+                  {formatTime(v.savedAt, language)} · {t(SOURCE_KEY[v.source])}
+                  {i === 0 && <span class="tag">{t("homes.latest")}</span>}
+                </span>
+                {i > 0 && (
+                  <button
+                    type="button"
+                    disabled={busy !== undefined}
+                    onClick={() => {
+                      void restore(v);
+                    }}
+                  >
+                    {busy === v.version ? t("homes.working") : t("homes.restore")}
+                    <span class="visually-hidden"> ({formatTime(v.savedAt, language)})</span>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        <p role="status">
+          {failed && <span class="homes__error">{t("homes.restoreFailed")}</span>}
+          {restored &&
+            t("homes.restored", { name: home.name, time: formatTime(restored, language) })}
+        </p>
+        <p class="note">{t("homes.versionsHint")}</p>
+      </details>
+
+      <p class="homes__remove">
+        <button type="button" onClick={onRemove}>
+          {t("homes.remove", { name: home.name })}
+        </button>
+      </p>
+    </div>
+  );
+}
+
+/** Puts a version back as the working state of a home. */
+function writeSetup(homeId: string, content: HomeSnapshot): void {
+  localStorage.setItem(setupKey(homeId), JSON.stringify(content));
+  touch(homeId);
+}

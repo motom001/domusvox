@@ -74,6 +74,10 @@ Right-click a wall, door or window, or hold a finger on it, and its properties o
 
 Under **File**, **Save as DomusVox file** keeps the whole house as a JSON file, and **Load a DomusVox file** reads it again (undo brings back the plan before). **Save floor as 3D model (GLB)** writes the floor shown as walls, doors, windows and room floors, named the way room scans name them ("Wall0", "Door1", "Floor_Kitchen"); other 3D tools open it, and the room scan check reads it again. Everything happens in the browser; nothing is uploaded.
 
+## Earlier versions and other homes
+
+Every change here is kept as a version of the open home. Under **Workbench → Homes**, **Change** next to a home lists its versions with time and origin; **Go back to this** makes that state the newest one again, so nothing in between is lost. The same view keeps several homes apart, for example your own and a quick try with another address.
+
 ## Furniture and 3D in openPlan3D
 
 [openPlan3D](https://openplan3d.com) is a free floor plan editor (MIT licence) with furniture from a catalogue, a 3D view, materials, DXF and PDF. **Open in openPlan3D** hands it the plan of the whole house: walls, doors, windows, passages, furniture and the rooms with their names, each floor as a story. The plan travels in the link after the `#`, which the browser never sends to a server, and openPlan3D keeps it in the browser; no address or device goes along.
