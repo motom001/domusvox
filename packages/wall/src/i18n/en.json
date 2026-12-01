@@ -615,7 +615,7 @@
   "edit.saidLoaded": "Plan loaded. Undo brings back the one before.",
   "edit.loadProblem": "This file is not a DomusVox house file.",
   "edit.openPlanTitle": "Furniture and 3D in openPlan3D",
-  "edit.openPlanNote": "openPlan3D is a free floor plan editor with furniture, 3D and DXF or PDF. The plan goes there in the link, from browser to browser; nothing is uploaded. Save it there with Export → Download interchange JSON, then bring it back here.",
+  "edit.openPlanNote": "openPlan3D is a free floor plan editor with furniture, 3D and DXF or PDF. The plan goes there in the link, from browser to browser; nothing is uploaded. Export it there as JSON or as a project ZIP, then bring that file back here.",
   "edit.openPlanOpen": "Open in openPlan3D",
   "edit.openPlanBack": "Bring back from openPlan3D",
   "edit.openPlanWhere": "Where openPlan3D runs",

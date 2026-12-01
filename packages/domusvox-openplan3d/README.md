@@ -6,13 +6,19 @@ DomusVox editor leaves out on purpose: furniture from a catalogue, a 3D view, ma
 DXF and PDF.
 
 ```ts
-import { houseToOpenPlan, openPlanLink, applyOpenPlan } from "@domusvox/openplan3d";
+import {
+  applyOpenPlan,
+  houseToOpenPlan,
+  openPlanLink,
+  readOpenPlanFile,
+} from "@domusvox/openplan3d";
 
 const plan = houseToOpenPlan(house, { language: "de" });
 window.open(await openPlanLink(plan), "_blank"); // nothing is uploaded
 
-// Back: the JSON saved in openPlan3D ("Export → Download interchange JSON")
-const { house: next } = applyOpenPlan(house, JSON.parse(text), { newName });
+// Back: a file exported from openPlan3D (its JSON, project ZIP or interchange JSON)
+const plan = await readOpenPlanFile(new Uint8Array(await file.arrayBuffer()));
+const { house: next } = applyOpenPlan(house, plan, { newName });
 ```
 
 ## Format
@@ -28,6 +34,16 @@ floor is a `story`, its level.
 Coming back, walls, doors, windows and passages replace those of the floors in the
 file; rooms are found again from the walls, and a room keeps its name, use and devices
 where it stays. Furniture is kept where it lies inside a room.
+
+openPlan3D's own files come back the same way: its JSON export (the web project, in
+centimetres, `floors[]` with `walls`, `doors`, `windows`, `rooms` and `furniture`) and
+its project ZIP (`web.json` is taken, else `plan.json`, in metres). Rooms are matched by
+the walls around them, names that only count rooms ("unidentified", "Room 4") are left
+out, and names such as "Wohnzimmer" or "Kitchen" give the room its use. Catalogue ids
+become DomusVox categories (`bed_queen` → `bed`, `fridge` → `refrigerator`). A scan made
+there lies around the scanner, partly below zero; it is moved to start half a metre
+from 0,0. Its DXF export is a drawing (lines on layers, no walls or rooms) and is not
+read.
 
 ## What is sent where
 

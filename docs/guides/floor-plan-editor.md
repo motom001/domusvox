@@ -78,7 +78,7 @@ Under **File**, **Save as DomusVox file** keeps the whole house as a JSON file, 
 
 [openPlan3D](https://openplan3d.com) is a free floor plan editor (MIT licence) with furniture from a catalogue, a 3D view, materials, DXF and PDF. **Open in openPlan3D** hands it the plan of the whole house: walls, doors, windows, passages, furniture and the rooms with their names, each floor as a story. The plan travels in the link after the `#`, which the browser never sends to a server, and openPlan3D keeps it in the browser; no address or device goes along.
 
-To bring it back, save it in openPlan3D with **Export → Download interchange JSON** and choose that file with **Bring back from openPlan3D**. On the floors in the file, its walls, doors, windows and furniture replace those here, and the rooms are found again: a room that stays where it was keeps its name and devices, and names given in openPlan3D come along. Undo takes it all back. **Where openPlan3D runs** takes the address of an openPlan3D hosted at home.
+To bring it back, export it in openPlan3D as JSON or as a project ZIP and choose that file with **Bring back from openPlan3D**. On the floors in the file, its walls, doors, windows and furniture replace those here, and the rooms are found again: a room that stays where it was keeps its name and devices, and names given in openPlan3D come along. Undo takes it all back. **Where openPlan3D runs** takes the address of an openPlan3D hosted at home.
 
 ## Keyboard and screen reader
 

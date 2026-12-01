@@ -1,0 +1,300 @@
+import { HOUSE_SCHEMA, parseHouse, type House } from "@domusvox/core";
+import { deflateRawSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { applyOpenPlan, categoryFor } from "./convert.ts";
+import { readOpenPlanFile, readZip } from "./zip.ts";
+
+// Made-up plans in the shapes openPlan3D saves: a 4 × 3 room and a 2 × 3 room
+// side by side, around the scanner (so partly below zero), a door between them,
+// a passage and a window.
+const newName = (n: number) => ({ en: `Room ${String(n)}`, de: `Raum ${String(n)}` });
+const empty: House = {
+  schema: HOUSE_SCHEMA,
+  building: { name: "Test", floors: [{ id: "eg", level: 0, name: { en: "Ground floor" } }] },
+  apartment: { rooms: [], walls: [], openings: [] },
+  household: { devices: [] },
+};
+
+/** Walls in metres: [id, x1, y1, x2, y2]. */
+const WALLS = [
+  ["n1", -2, -1, 2, -1],
+  ["e1", 2, -1, 2, 2],
+  ["s1", 2, 2, -2, 2],
+  ["w1", -2, 2, -2, -1],
+  ["n2", 2, -1, 4, -1],
+  ["e2", 4, -1, 4, 2],
+  ["s2", 4, 2, 2, 2],
+] as const;
+
+/** openPlan3D's web project (its JSON export): centimetres, floors. */
+function webProject() {
+  const cm = (m: number) => m * 100;
+  return {
+    id: "p",
+    name: "Made up",
+    activeFloorId: "f",
+    floors: [
+      {
+        id: "f",
+        name: "Erdgeschoss",
+        level: 0,
+        walls: WALLS.map(([id, x1, y1, x2, y2]) => ({
+          id,
+          start: { x: cm(x1), y: cm(y1) },
+          end: { x: cm(x2), y: cm(y2) },
+          thickness: 12,
+          height: 250,
+          startHeight: 250,
+          endHeight: 250,
+          color: "#444444",
+        })),
+        rooms: [
+          { id: "r1", name: "Wohnzimmer", walls: ["n1", "e1", "s1", "w1"], area: 12 },
+          { id: "r2", name: "Room 2", walls: ["n2", "e2", "s2", "e1"], area: 6 },
+          { id: "r3", name: "Küche", walls: ["n2", "e2", "s2", "e1"], area: 6 },
+        ],
+        doors: [
+          {
+            id: "d1",
+            wallId: "e1",
+            position: 0.5,
+            width: 90,
+            height: 200,
+            type: "single",
+            swingDirection: "right",
+            flipSide: false,
+            leafStyle: "glazed",
+          },
+          {
+            id: "d2",
+            wallId: "s1",
+            position: 0.25,
+            width: 80,
+            height: 200,
+            type: "opening",
+            swingDirection: "left",
+            flipSide: false,
+          },
+        ],
+        windows: [
+          {
+            id: "w",
+            wallId: "n1",
+            position: 0.5,
+            width: 120,
+            height: 140,
+            sillHeight: 80,
+            type: "standard",
+          },
+        ],
+        furniture: [
+          {
+            id: "bed",
+            catalogId: "bed_queen",
+            position: { x: 0, y: 0.5 * 100 },
+            rotation: 90,
+            scale: { x: 1, y: 1, z: 1 },
+            width: 160,
+            depth: 200,
+            height: 50,
+          },
+          {
+            id: "cold",
+            catalogId: "fridge",
+            position: { x: 300, y: 0 },
+            rotation: 0,
+            scale: { x: 1, y: 1, z: 1 },
+            width: 60,
+            depth: 60,
+            height: 180,
+          },
+        ],
+        stairs: [],
+        columns: [],
+      },
+    ],
+    interchange: { version: 1, blocks: {}, attributes: {} },
+  };
+}
+
+/** openPlan3D's plan (plan.json in its project ZIP): metres, levels. */
+function planFile() {
+  return {
+    walls: WALLS.map(([id, x1, y1, x2, y2]) => ({
+      id,
+      start: { x: x1, y: y1 },
+      end: { x: x2, y: y2 },
+      height: 2.5,
+      thickness: 0.12,
+      level: 0,
+    })),
+    openings: [
+      {
+        id: "d1",
+        wallID: "e1",
+        position: 0.5,
+        width: 0.9,
+        height: 2,
+        kind: "door",
+        style: "single",
+        hingeLeft: true,
+        opensInward: true,
+      },
+      {
+        id: "w",
+        wallID: "n1",
+        position: 0.5,
+        width: 1.2,
+        height: 1.4,
+        kind: "window",
+        sillHeight: 0.8,
+      },
+    ],
+    furniture: [
+      {
+        id: "cold",
+        category: "fridge",
+        center: { x: 3, y: 0 },
+        angle: 0,
+        width: 0.6,
+        depth: 0.6,
+        height: 1.8,
+        level: 0,
+      },
+    ],
+    rooms: [
+      {
+        id: "r1",
+        name: "Wohnzimmer",
+        boundaryWallIDs: ["n1", "e1", "s1", "w1"],
+        center: { x: 0, y: 0.5 },
+        level: 0,
+      },
+      {
+        id: "r2",
+        name: "unidentified",
+        boundaryWallIDs: ["n2", "e2", "s2", "e1"],
+        center: { x: 3, y: 0.5 },
+        level: 0,
+      },
+    ],
+    notes: [],
+    levels: [{ id: "l0", index: 0, name: "Erdgeschoss", slabThickness: 0.05 }],
+  };
+}
+
+/** A ZIP archive of `files`, the first stored, the rest DEFLATE-compressed. */
+function zip(files: Record<string, string>): Uint8Array {
+  const parts: Buffer[] = [];
+  const central: Buffer[] = [];
+  let offset = 0;
+  Object.entries(files).forEach(([name, text], i) => {
+    const raw = Buffer.from(text);
+    const data = i === 0 ? raw : deflateRawSync(raw);
+    const n = Buffer.from(name);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(i === 0 ? 0 : 8, 8);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(n.length, 26);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(i === 0 ? 0 : 8, 10);
+    entry.writeUInt32LE(data.length, 20);
+    entry.writeUInt32LE(raw.length, 24);
+    entry.writeUInt16LE(n.length, 28);
+    entry.writeUInt32LE(offset, 42);
+    parts.push(local, n, data);
+    central.push(entry, n);
+    offset += 30 + n.length + data.length;
+  });
+  const dir = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(Object.keys(files).length, 8);
+  end.writeUInt16LE(Object.keys(files).length, 10);
+  end.writeUInt32LE(dir.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return new Uint8Array(Buffer.concat([...parts, dir, end]));
+}
+
+describe("openPlan3D's own files", () => {
+  it("reads its web project: centimetres to metres, moved to start at 0,0", () => {
+    const result = applyOpenPlan(empty, webProject(), { newName });
+    expect(result).toMatchObject({ walls: 7, openings: 3, rooms: 2, furniture: 2 });
+    const walls = result.house.apartment.walls ?? [];
+    expect(Math.min(...walls.flatMap((w) => [w.start.x, w.end.x]))).toBe(0.5);
+    expect(Math.min(...walls.flatMap((w) => [w.start.y, w.end.y]))).toBe(0.5);
+    expect(walls[0]).toMatchObject({ thickness: 0.12, height: 2.5 });
+    expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
+  });
+
+  it("keeps doors with their hinge and swing, passages and window sills", () => {
+    const openings = applyOpenPlan(empty, webProject(), { newName }).house.apartment.openings ?? [];
+    const door = openings.find((o) => o.kind === "door");
+    expect(door).toMatchObject({ hinge: "start", swing: "right", height: 2 });
+    expect(
+      Math.hypot(
+        (door?.end.x ?? 0) - (door?.start.x ?? 0),
+        (door?.end.y ?? 0) - (door?.start.y ?? 0),
+      ),
+    ).toBeCloseTo(0.9);
+    // The door sits in the middle of the wall at x = 2 (moved over by 2.5).
+    expect(door?.start.x).toBeCloseTo(4.5);
+    expect(((door?.start.y ?? 0) + (door?.end.y ?? 0)) / 2).toBeCloseTo(2);
+    expect(openings.find((o) => o.kind === "window")).toMatchObject({
+      sillHeight: 0.8,
+      height: 1.4,
+    });
+    expect(openings.filter((o) => o.kind === "opening")).toHaveLength(1);
+  });
+
+  it("names rooms by their walls, ignores placeholder names and finds the use", () => {
+    const rooms = applyOpenPlan(empty, webProject(), { newName }).house.apartment.rooms;
+    const big = rooms.find((r) => r.area.width > 3.5);
+    const small = rooms.find((r) => r.area.width < 2.5);
+    expect(big).toMatchObject({ name: "Wohnzimmer", use: "living" });
+    // "Room 2" says nothing; "Küche" around the same walls names it.
+    expect(small).toMatchObject({ name: "Küche", use: "kitchen" });
+  });
+
+  it("brings furniture with a category DomusVox knows", () => {
+    const furniture =
+      applyOpenPlan(empty, webProject(), { newName }).house.apartment.furniture ?? [];
+    expect(furniture.map((f) => f.category).sort()).toEqual(["bed", "refrigerator"]);
+    const bed = furniture.find((f) => f.category === "bed");
+    // Turned by 90°: 1.6 wide across x becomes 1.6 along y.
+    const xs = bed?.footprint.map((p) => p.x) ?? [];
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2);
+    expect(categoryFor("sink_b")).toBe("sink");
+    expect(categoryFor("_odd")).toBe("storage");
+  });
+
+  it("reads its plan file in metres, the same as the web project", () => {
+    const result = applyOpenPlan(empty, planFile(), { newName });
+    expect(result).toMatchObject({ walls: 7, openings: 2, rooms: 2, furniture: 1 });
+    const rooms = result.house.apartment.rooms;
+    expect(rooms.find((r) => r.area.width > 3.5)).toMatchObject({
+      name: "Wohnzimmer",
+      use: "living",
+    });
+    expect(rooms.find((r) => r.area.width < 2.5)?.name).toEqual({ en: "Room 2", de: "Raum 2" });
+    const door = result.house.apartment.openings?.find((o) => o.kind === "door");
+    expect(door).toMatchObject({ hinge: "start", swing: "right" });
+  });
+
+  it("opens the project ZIP, preferring the web project, and plain JSON files", async () => {
+    const both = zip({
+      "manifest.json": JSON.stringify({ format: "openplan3d-project", version: 1 }),
+      "plan.json": JSON.stringify(planFile()),
+      "web.json": JSON.stringify(webProject()),
+    });
+    expect(await readOpenPlanFile(both)).toMatchObject({ name: "Made up" });
+    const planOnly = zip({ "x/plan.json": JSON.stringify(planFile()) });
+    expect(await readOpenPlanFile(planOnly)).toMatchObject({ levels: [{ index: 0 }] });
+    expect(await readOpenPlanFile(new TextEncoder().encode('{"walls":[]}'))).toEqual({ walls: [] });
+    await expect(readOpenPlanFile(zip({ "a.txt": "x" }))).rejects.toThrow(/no openPlan3D plan/);
+    expect((await readZip(both, ["nothing.json"])).size).toBe(0);
+  });
+});
