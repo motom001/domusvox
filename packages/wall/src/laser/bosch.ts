@@ -7,13 +7,13 @@
 
 const SERVICES = [
   0xfde8,
-  "00005301-0000-0041-5253-534f46540000",
-  "02a6c0d0-0451-4000-b000-fb3210111989",
+  "00005301-0000-0041-5253-534f46540000", // pii-check: ignore (Bluetooth UUID)
+  "02a6c0d0-0451-4000-b000-fb3210111989", // pii-check: ignore (Bluetooth UUID)
 ] as const;
 const CHARACTERISTIC: Readonly<Record<string, string>> = {
-  [String(0xfde8)]: "02a6c0d2-0451-4000-b000-fb3210111989",
-  "00005301-0000-0041-5253-534f46540000": "00004301-0000-0041-5253-534f46540000",
-  "02a6c0d0-0451-4000-b000-fb3210111989": "02a6c0d1-0451-4000-b000-fb3210111989",
+  [String(0xfde8)]: "02a6c0d2-0451-4000-b000-fb3210111989", // pii-check: ignore (Bluetooth UUID)
+  "00005301-0000-0041-5253-534f46540000": "00004301-0000-0041-5253-534f46540000", // pii-check: ignore (Bluetooth UUID)
+  "02a6c0d0-0451-4000-b000-fb3210111989": "02a6c0d1-0451-4000-b000-fb3210111989", // pii-check: ignore (Bluetooth UUID)
 };
 /** Asks the meter to send every measurement taken on it. */
 const AUTOSYNC = [0xc0, 0x55, 0x02, 0x01, 0x00, 0x1a];
