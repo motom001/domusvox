@@ -370,6 +370,18 @@ test.describe("Setup assistant", () => {
         ),
       }),
     );
+    // The aerial photo (#265): a small green picture instead of the real one.
+    const photos: string[] = [];
+    await page.route("https://geodienste.sachsen.de/wms_geosn_dop-rgb/**", (route) => {
+      photos.push(route.request().url());
+      return route.fulfill({
+        contentType: "image/png",
+        body: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          "base64",
+        ),
+      });
+    });
     await page.route(/overpass/, async (route) => {
       await overpassAnswered;
       return route.fulfill({
@@ -386,6 +398,16 @@ test.describe("Setup assistant", () => {
     await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
     // The parcels do not wait for the slower map service.
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
+    // An aerial photo of the area lies behind the drawing, named and switchable (#265).
+    await expect(page.locator("image.setup__aerial")).toHaveCount(1);
+    expect(photos[0]).toContain("LAYERS=sn_dop_020");
+    await expect(page.getByText(/Geodaten Sachsen/)).toBeVisible();
+    const aerialButton = page.getByRole("button", { name: "Aerial photo" });
+    await expect(aerialButton).toHaveAttribute("aria-pressed", "true");
+    await aerialButton.click();
+    await expect(page.locator("image.setup__aerial")).toHaveCount(0);
+    await aerialButton.click();
+    await expect(page.locator("image.setup__aerial")).toHaveCount(1);
     answerOverpass();
     await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);

@@ -209,6 +209,7 @@
   "setup.noBuildings": "No building found at this address. You can go on and draw your home yourself later.",
   "setup.isThisYours": "Is this your house?",
   "setup.mapLabel": "Map of the buildings around the address. Your choice is highlighted.",
+  "setup.aerialShow": "Aerial photo",
   "setup.mapZoom": "Zoom the map",
   "setup.mapZoomIn": "Zoom in",
   "setup.mapZoomOut": "Zoom out",
@@ -991,7 +992,10 @@
   "packages.sendsNothing": "Sends nothing anywhere.",
   "packages.sendsTo": "Talks to {hosts}.",
   "packages.total": "Download in all: {size}.",
-  "packages.install": { "one": "Install {count} package", "other": "Install {count} packages" },
+  "packages.install": {
+    "one": "Install {count} package",
+    "other": "Install {count} packages"
+  },
   "packages.progress": "{done} of {total} packages fetched and checked …",
   "packages.installed": "Installed: {names}.",
   "packages.removed": "{name} removed.",

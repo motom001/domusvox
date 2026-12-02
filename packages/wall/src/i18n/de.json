@@ -209,6 +209,7 @@
   "setup.noBuildings": "An dieser Adresse wurde kein Gebäude gefunden. Du kannst weitermachen und dein Zuhause später selbst zeichnen.",
   "setup.isThisYours": "Ist das dein Haus?",
   "setup.mapLabel": "Karte der Gebäude rund um die Adresse. Deine Auswahl ist hervorgehoben.",
+  "setup.aerialShow": "Luftbild",
   "setup.mapZoom": "Karte zoomen",
   "setup.mapZoomIn": "Vergrößern",
   "setup.mapZoomOut": "Verkleinern",

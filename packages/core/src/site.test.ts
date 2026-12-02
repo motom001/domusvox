@@ -5,6 +5,7 @@ import {
   distanceToPolygon,
   estimateLevels,
   facades,
+  fromLocalMetres,
   normalizeOutline,
   openRing,
   pointInPolygon,
@@ -34,6 +35,13 @@ const rect = [
 ];
 
 describe("site geometry", () => {
+  it("turns metres back into positions", () => {
+    const origin = { lat: 51.05, lon: 13.74 }; // pii-check: ignore (synthetic)
+    const [p] = fromLocalMetres(toLocalMetres([{ lat: 51.0512, lon: 13.7377 }], origin), origin); // pii-check: ignore (synthetic)
+    expect(p?.lat).toBeCloseTo(51.0512, 9);
+    expect(p?.lon).toBeCloseTo(13.7377, 9);
+  });
+
   it("rounds a position to about 100 m", () => {
     expect(roundLocation({ lat: 51.123456, lon: 13.987654 })).toEqual({ lat: 51.123, lon: 13.988 });
   });

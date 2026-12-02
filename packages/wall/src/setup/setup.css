@@ -967,3 +967,28 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+/* With an aerial photo behind the map (#265): outlines over the picture, light
+   lines with a dark edge so they stay visible on grass and on roofs alike. */
+.setup__map.has-aerial .setup__building polygon {
+  fill: transparent;
+  stroke: #fff;
+}
+
+.setup__map.has-aerial .setup__building.is-chosen polygon {
+  fill: rgb(255 214 0 / 0.35);
+  stroke: #ffd600;
+}
+
+.setup__map.has-aerial .setup__parcel polygon {
+  stroke: #fff;
+  opacity: 0.9;
+}
+
+.setup__map.has-aerial text {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 3px;
+  paint-order: stroke;
+  vector-effect: non-scaling-stroke;
+}

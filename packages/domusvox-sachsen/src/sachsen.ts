@@ -6,6 +6,7 @@ import {
   toLocalMetres,
   type Attribution,
   type BuildingCandidate,
+  type GeoBox,
   type GeoPoint,
   type NumberedParcel,
   type SiteSource,
@@ -24,12 +25,52 @@ export const GEOSN_ATTRIBUTION: Attribution = {
   url: "https://www.govdata.de/dl-de/by-2-0",
 };
 
+/** Aerial photos of Saxony, 20 cm per pixel (DOP20 RGB), as an open WMS. */
+export const DOP_WMS = "https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest";
+
+/** The credit the aerial photos ask for: "Geodaten Sachsen". */
+export const DOP_ATTRIBUTION: Attribution = {
+  source: "GeoSN",
+  licence: "dl-de/by-2.0",
+  text: "Luftbild: Geodaten Sachsen (GeoSN), dl-de/by-2.0",
+  url: "https://www.govdata.de/dl-de/by-2-0",
+};
+
+/**
+ * A GetMap address for the aerial photo of a box (WMS 1.3.0, EPSG:4326, so
+ * the box is given latitude first). At most 4096 pixels a side.
+ */
+export function aerialUrl(
+  box: GeoBox,
+  width: number,
+  height: number,
+  wms: string = DOP_WMS,
+): string {
+  const size = (n: number) => String(Math.max(1, Math.min(4096, Math.round(n))));
+  const f = (n: number) => n.toFixed(7);
+  const params = new URLSearchParams({
+    SERVICE: "WMS",
+    VERSION: "1.3.0",
+    REQUEST: "GetMap",
+    LAYERS: "sn_dop_020",
+    STYLES: "",
+    CRS: "EPSG:4326",
+    BBOX: [f(box.south), f(box.west), f(box.north), f(box.east)].join(","),
+    WIDTH: size(width),
+    HEIGHT: size(height),
+    FORMAT: "image/jpeg",
+  });
+  return `${wms}?${params.toString()}`;
+}
+
 export const ALKIS_WFS = "https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs";
 const NAMESPACE = "http://repository.gdi-de.org/schemas/adv/produkt/alkis-vereinfacht/2.0";
 /** ETRS89 in degrees; for a house the same as GPS (WGS 84). Axis order: latitude, longitude. */
 const CRS = "urn:ogc:def:crs:EPSG::4258";
 
 export interface SachsenOptions {
+  /** The aerial photo WMS; defaults to the public GeoSN DOP20 service. */
+  readonly dopUrl?: string;
   /** The ALKIS WFS; defaults to the public GeoSN service. */
   readonly wfsUrl?: string;
   /** Half the side of the search box around the address, in metres. */
@@ -254,9 +295,17 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
     name: { en: "Saxony (GeoSN)", de: "Sachsen (GeoSN)" },
     regions: ["DE-SN"],
     attribution: GEOSN_ATTRIBUTION,
+    aerial: {
+      url: (box, width, height) => aerialUrl(box, width, height, config.dopUrl),
+      attribution: DOP_ATTRIBUTION,
+      age: {
+        en: "Saxony is photographed from the air every few years, so the picture may be a little out of date.",
+        de: "Sachsen wird alle paar Jahre aus der Luft fotografiert; das Bild kann also etwas älter sein.",
+      },
+    },
     sends: {
-      en: "The rough position of the address goes to the land survey office of Saxony (GeoSN) to fetch the official building outlines, the road areas and the parcels around the house.",
-      de: "Die ungefähre Position der Adresse geht an die Landesvermessung Sachsen (GeoSN), um die amtlichen Gebäudeumrisse, die Straßenflächen und die Flurstücke ums Haus zu holen.",
+      en: "The rough position of the address goes to the land survey office of Saxony (GeoSN) to fetch the official building outlines, the road areas, the parcels and an aerial photo of the area around the house.",
+      de: "Die ungefähre Position der Adresse geht an die Landesvermessung Sachsen (GeoSN), um die amtlichen Gebäudeumrisse, die Straßenflächen, die Flurstücke und ein Luftbild der Umgebung des Hauses zu holen.",
     },
 
     async buildings(location: GeoPoint, options: SourceOptions = {}) {

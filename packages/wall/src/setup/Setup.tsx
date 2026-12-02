@@ -20,6 +20,7 @@ import {
   lookupBuildings,
   siteFromScratch,
   type AddressMatch,
+  type AerialSource,
   type BuildingCandidate,
   type BuildingLookup,
   type FetchLike,
@@ -573,6 +574,11 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 state={state}
                 parcelFailed={parcelFailed}
                 parcelLoading={parcelLoading}
+                aerial={
+                  state.example || !state.place
+                    ? undefined
+                    : sourcesFor(active, state.place).find((s) => s.aerial)?.aerial
+                }
                 onRetryParcels={() => {
                   setParcelFailed(false);
                   setParcelTry((n) => n + 1);
@@ -897,6 +903,7 @@ function HouseStep({
   state,
   parcelFailed = false,
   parcelLoading = false,
+  aerial,
   onRetryParcels,
   onChange,
   onConfirm,
@@ -910,6 +917,8 @@ function HouseStep({
   parcelFailed?: boolean;
   /** The parcels are still being fetched. */
   parcelLoading?: boolean;
+  /** An aerial photo for the region, if there is one (#265); never for the example. */
+  aerial?: AerialSource | undefined;
   onRetryParcels?: () => void;
   onChange: (change: Partial<SetupState>) => void;
   onConfirm: () => void;
@@ -975,6 +984,7 @@ function HouseStep({
                 }))
               : []
           }
+          aerial={aerial && state.aerial !== false ? aerial : undefined}
           label={t("setup.mapLabel")}
           north={t("setup.northShort")}
           t={t}
@@ -1015,6 +1025,25 @@ function HouseStep({
           }}
         />
       </div>
+      {aerial && (
+        <p class="setup__hint setup__aerial-note">
+          <button
+            type="button"
+            class="toggle"
+            aria-pressed={state.aerial !== false}
+            onClick={() => {
+              onChange({ aerial: state.aerial === false });
+            }}
+          >
+            {t("setup.aerialShow")}
+          </button>{" "}
+          {state.aerial !== false && (
+            <span>
+              {aerial.attribution.text}. {aerial.age ? localize(aerial.age, language) : ""}
+            </span>
+          )}
+        </p>
+      )}
       {chosen && (
         <SourceComparison
           t={t}

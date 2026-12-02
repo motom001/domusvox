@@ -1,4 +1,10 @@
-import { toLocalMetres, type GeoPoint, type RankedBuilding } from "@domusvox/core";
+import {
+  fromLocalMetres,
+  toLocalMetres,
+  type AerialSource,
+  type GeoPoint,
+  type RankedBuilding,
+} from "@domusvox/core";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
 
@@ -23,13 +29,15 @@ const WHOLE: View = { zoom: 1, x: 0, y: 0 };
  * It zooms with the mouse wheel, two fingers or the buttons below, and moves
  * by dragging, so that close neighbours and small differences can be told apart;
  * the numbers keep their size while the buildings grow.
- * No map tiles: nothing else is loaded from the internet.
+ * Where the region has open aerial photos and the person keeps them on, one
+ * picture of the whole drawing lies behind it (#265); nothing else is loaded.
  */
 export function BuildingMap({
   buildings,
   chosenId,
   plotIds = [],
   parcels = [],
+  aerial,
   label,
   north,
   t,
@@ -49,6 +57,8 @@ export function BuildingMap({
     chosen: boolean;
     onTap: () => void;
   }[];
+  /** An aerial photo behind the drawing, if the region has one and it is switched on. */
+  aerial?: AerialSource | undefined;
   label: string;
   /** The letter for north in the current language. */
   north: string;
@@ -152,12 +162,30 @@ export function BuildingMap({
   // Text and lines keep their size on screen while the buildings grow.
   const fontSize = extent / 14 / view.zoom;
   const zoomed = view.zoom > 1.01;
+  // One picture of the whole drawing, about 20 cm per pixel, at most 2048 pixels.
+  const [south, north_] = [
+    fromLocalMetres([{ x: 0, y: extent }], origin)[0],
+    fromLocalMetres([{ x: 0, y: -extent }], origin)[0],
+  ];
+  const [west, east] = [
+    fromLocalMetres([{ x: -extent, y: 0 }], origin)[0],
+    fromLocalMetres([{ x: extent, y: 0 }], origin)[0],
+  ];
+  const pixels = Math.min(2048, Math.round((extent * 2) / 0.2));
+  const photo =
+    aerial && south && north_ && west && east
+      ? aerial.url(
+          { south: south.lat, west: west.lon, north: north_.lat, east: east.lon },
+          pixels,
+          pixels,
+        )
+      : undefined;
 
   return (
     <div class="setup__mapbox">
       <svg
         ref={svg}
-        class="setup__map"
+        class={`setup__map${photo ? " has-aerial" : ""}`}
         viewBox={viewBox}
         role="img"
         aria-label={label}
@@ -223,6 +251,17 @@ export function BuildingMap({
           }
         }}
       >
+        {photo && (
+          <image
+            class="setup__aerial"
+            href={photo}
+            x={-extent}
+            y={-extent}
+            width={extent * 2}
+            height={extent * 2}
+            preserveAspectRatio="none"
+          />
+        )}
         {grounds.map((g) => {
           // The name in the north-west corner, where buildings rarely are.
           const cx = Math.min(...g.local.map((p) => p.x)) + fontSize * 0.3;
