@@ -20,3 +20,4 @@ export * from "./plan-edit.ts";
 export * from "./glb.ts";
 export * from "./package.ts";
 export * from "./catalog.ts";
+export * from "./room-measures.ts";

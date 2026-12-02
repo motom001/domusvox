@@ -108,3 +108,129 @@
 .walk__back {
   margin-top: 1.5rem;
 }
+
+/* Measuring a room (#270): the room alone, its measures as chips on the sketch and in a list. */
+.measure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.measure__sketch {
+  display: block;
+  width: 100%;
+  max-height: 55vh;
+  background: var(--surface);
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+  touch-action: manipulation;
+}
+
+.measure__room {
+  fill: var(--room);
+}
+
+.measure__wall {
+  stroke: var(--wall);
+  stroke-linecap: square;
+}
+
+.measure__opening line {
+  stroke: var(--surface);
+}
+
+.measure__opening .measure__glass {
+  stroke: var(--wall);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.measure__swing {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1px;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.measure__chip {
+  cursor: pointer;
+  outline: none;
+}
+
+.measure__dimension line {
+  stroke: var(--accent);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.measure__chip rect {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.measure__chip text {
+  fill: var(--text);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.measure__chip--active rect,
+.measure__chip:focus-visible rect {
+  fill: var(--accent);
+}
+
+.measure__chip--active text,
+.measure__chip:focus-visible text {
+  fill: var(--accent-text);
+}
+
+.measure__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: var(--frame) solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.measure__laser p {
+  margin: 0.25rem 0 0;
+}
+
+.measure__heading {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+
+.measure__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.measure__list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: var(--target);
+  text-align: start;
+}
+
+.measure__list button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.measure__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -6,10 +6,14 @@ import {
   openingsOnFloor,
   ROOM_USES,
   roomOutline,
+  roomMeasures,
   roomsOnFloor,
+  sameMeasure,
+  setRoomMeasure,
   wallsOnFloor,
   type House,
   type LocalizedName,
+  type RoomMeasure,
   type RoomUse,
 } from "@domusvox/core";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -23,6 +27,7 @@ import {
   type Translate,
 } from "../i18n/index.ts";
 import { USE_KEY } from "../plan-editor/words.ts";
+import { MeasureRoom } from "./MeasureRoom.tsx";
 import {
   addWalkRoom,
   firstEntry,
@@ -34,7 +39,17 @@ import {
   type Side,
 } from "./walk.ts";
 
-type Step = "start" | "use" | "width" | "depth" | "windows" | "next" | "pick" | "done";
+type Step =
+  | "start"
+  | "use"
+  | "width"
+  | "depth"
+  | "windows"
+  | "next"
+  | "pick"
+  | "done"
+  | "measurePick"
+  | "measure";
 
 /** A room walked through, to come back to and go on from. */
 interface Visit {
@@ -55,6 +70,9 @@ interface WalkState {
   readonly visits: readonly Visit[];
   /** The visit the person stands in when choosing where to go next. */
   readonly at: number;
+  /** The room being measured, and the measure open in it (#270). */
+  readonly room?: string | undefined;
+  readonly measure?: RoomMeasure | undefined;
 }
 
 const SIDE_KEY: Record<Side, MessageKey> = {
@@ -193,9 +211,31 @@ export function PlanWalk({ initialLanguage, house: initialHouse, onSave }: PlanW
     });
   };
 
+  const newName = (n: number) => named("edit.newRoom", { n });
+  /** A measured value into the plan; then the next measure opens. False if it does not fit. */
+  const setMeasure = (measure: RoomMeasure, value: number): boolean => {
+    const roomId = state.room;
+    if (!roomId) return false;
+    const before = roomMeasures(state.house, roomId);
+    const i = before.findIndex((m) => sameMeasure(m.measure, measure));
+    const unchanged = Math.abs((before[i]?.value ?? Number.NaN) - value) < 0.0005;
+    const house = unchanged
+      ? state.house
+      : setRoomMeasure(state.house, roomId, measure, value, newName);
+    if (house === state.house && !unchanged) return false;
+    const after = roomMeasures(house, roomId);
+    const j = after.findIndex((m) => sameMeasure(m.measure, measure));
+    const next = after[(j >= 0 ? j : i) + 1]?.measure;
+    if (unchanged) setState({ ...state, measure: next });
+    else go({ house, measure: next });
+    return true;
+  };
+
   const floor = floors.find((f) => f.id === floorId);
   const here = state.visits[state.at];
   const roomCount = roomsOnFloor(state.house, floorId).length;
+  const measured = state.house.apartment.rooms.find((r) => r.id === state.room);
+  const measuredName = measured ? localize(measured.name, language) : "";
   const pending =
     state.entry && (state.step === "depth" || state.step === "windows") && sizeOk(state.width)
       ? roomRect(
@@ -217,13 +257,15 @@ export function PlanWalk({ initialLanguage, house: initialHouse, onSave }: PlanW
       <Workspace area="workbench" current="walk" t={t}>
         <div class="walk">
           <h1>{t("walk.title")}</h1>
-          <Preview
-            house={state.house}
-            floorId={floorId}
-            pending={pending}
-            t={t}
-            language={language}
-          />
+          {state.step !== "measure" && (
+            <Preview
+              house={state.house}
+              floorId={floorId}
+              pending={pending}
+              t={t}
+              language={language}
+            />
+          )}
 
           {state.step === "start" && (
             <section class="walk__step">
@@ -260,6 +302,72 @@ export function PlanWalk({ initialLanguage, house: initialHouse, onSave }: PlanW
               >
                 {t("walk.begin")}
               </button>
+              {roomCount > 0 && (
+                <button
+                  type="button"
+                  class="walk__go"
+                  onClick={() => {
+                    go({ step: "measurePick" });
+                  }}
+                >
+                  {t("walk.measureRooms")}
+                </button>
+              )}
+            </section>
+          )}
+
+          {state.step === "measurePick" && (
+            <section class="walk__step">
+              {question("walk.qMeasurePick")}
+              <p class="walk__hint">{t("walk.measureIntro")}</p>
+              <div class="walk__choices">
+                {roomsOnFloor(state.house, floorId).map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      go({ step: "measure", room: r.id, measure: undefined });
+                    }}
+                  >
+                    {localize(r.name, language)}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {state.step === "measure" && state.room && (
+            <section class="walk__step">
+              {question("walk.qMeasure", { room: measuredName })}
+              <MeasureRoom
+                house={state.house}
+                roomId={state.room}
+                selected={state.measure}
+                t={t}
+                language={language}
+                onSelect={(measure) => {
+                  setState({ ...state, measure });
+                }}
+                onSet={setMeasure}
+              />
+              <div class="walk__more">
+                <button
+                  type="button"
+                  onClick={() => {
+                    go({ step: "measurePick", measure: undefined });
+                  }}
+                >
+                  {t("walk.measureOther")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    go({ step: "start", room: undefined, measure: undefined });
+                  }}
+                >
+                  {t("walk.measureDone")}
+                </button>
+              </div>
             </section>
           )}
 
