@@ -34,7 +34,10 @@ export interface Finding {
   readonly rooms: number;
   /** What the outside of the house allows or suggests (m², m or a count). */
   readonly house: number;
-  /** For a finding about one side of the house: which way that side faces. */
+  /**
+   * For a finding about one side of the house: which way that side faces. For
+   * a room outside the house: on which side it sticks out.
+   */
   readonly facing?: Compass;
 }
 
@@ -60,14 +63,43 @@ const ALONG = 1;
 /** A side is reported when the rooms along it leave more than this uncovered (metres). */
 const SIDE_GAP = 1;
 
-/** How far the furthest corner of a room lies outside the outline, 0 if inside. */
-function beyond(room: Room, outline: readonly Point[]): number {
-  return Math.max(
-    0,
-    ...roomOutline(room)
-      .filter((p) => !pointInPolygon(p, outline))
-      .map((p) => distanceToPolygon(p, outline)),
-  );
+/** The point of a polygon's edges nearest to `p`. */
+function nearestOnRing(p: Point, ring: readonly Point[]): Point {
+  let best = ring[0] ?? p;
+  let bestDistance = Infinity;
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length] ?? a;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+    const q = { x: a.x + dx * t, y: a.y + dy * t };
+    const d = Math.hypot(p.x - q.x, p.y - q.y);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = q;
+    }
+  });
+  return best;
+}
+
+/**
+ * How far the furthest corner of a room lies outside the outline (0 if
+ * inside), and on which side of the house: the way from the outline out to it.
+ */
+function beyond(room: Room, outline: readonly Point[]): { distance: number; facing?: Compass } {
+  let distance = 0;
+  let facing: Compass | undefined;
+  for (const p of roomOutline(room)) {
+    if (pointInPolygon(p, outline)) continue;
+    const d = distanceToPolygon(p, outline);
+    if (d <= distance) continue;
+    distance = d;
+    const q = nearestOnRing(p, openRing(outline));
+    // Plan y runs south: a way out with negative y points north (bearing 0).
+    facing = compassOf((Math.atan2(p.x - q.x, -(p.y - q.y)) * 180) / Math.PI);
+  }
+  return facing ? { distance, facing } : { distance };
 }
 
 /**
@@ -192,14 +224,17 @@ export function checkPlausibility(house: House): Finding[] {
     }
     // Rooms that reach out of the house.
     for (const room of rooms) {
+      // Built out on purpose (an oriel, a part over the floor below): said once, not again.
+      if (room.overhang) continue;
       const out = beyond(room, site.outline);
-      if (out > OUTSIDE_SLACK) {
+      if (out.distance > OUTSIDE_SLACK) {
         findings.push({
           code: "room-outside",
           floorId: floor.id,
           roomId: room.id,
-          rooms: round1(out),
+          rooms: round1(out.distance),
           house: 0,
+          ...(out.facing ? { facing: out.facing } : {}),
         });
       }
     }

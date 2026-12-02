@@ -412,7 +412,7 @@
   "setup.finding.room-longer-than-house": "{floor}: the room “{room}” is {rooms} m long, but the whole house is only {house} m. The room came out too big. Make it smaller or scan it again.",
   "setup.finding.fewer-windows": "{floor}: the rooms have {rooms} windows, the outside of the house has {house}. A window or a room is probably missing. Add it.",
   "setup.finding.more-windows": "{floor}: the rooms have {rooms} windows, but only {house} were counted outside. Check whether a window is there twice, or add the windows on that side of the house.",
-  "setup.finding.room-outside": "{floor}: the room “{room}” reaches {rooms} m beyond the outer wall. Move it or make it smaller until it lies inside the house.",
+  "setup.finding.room-outside": "{floor}: the room “{room}” sticks out {rooms} m on the side facing {facing}, beyond the outline of the house. Move its wall on that side back inside, or make the room smaller.",
   "setup.finding.side-not-filled": "{floor}: on the side facing {facing}, the rooms reach only {rooms} m, but this side is {house} m long. A room is probably missing there, or one is too short. Draw it in or extend it to the corner.",
   "house3d.title": "3D preview",
   "house3d.early": "early",
@@ -684,6 +684,13 @@
   "edit.openPlanParcel": "Parcel",
   "edit.openPlanLive": "What you draw there is taken over here at once. Earlier states are in its version history (the clock).",
   "edit.openPlanFits": "Everything fits together.",
+  "edit.openPlanRoomOutside": "{floor}: “{room}” sticks out {rooms} m on the side facing {facing}, beyond the outline of the house (the dashed line). Move its wall there back to the dashed line. If the house really is built out there, as with an oriel, choose “That’s right”.",
+  "edit.openPlanShow": "Show",
+  "edit.openPlanShowRoom": "Show “{room}” in the plan",
+  "edit.openPlanOverhang": "That’s right",
+  "edit.openPlanOverhangRoom": "“{room}” really sticks out: stop this hint",
+  "edit.openPlanHouseOutline": "Outline of the house",
+  "edit.openPlanMarkOutside": "{room}: {rooms} m outside",
   "edit.openPlanFindings": {
     "one": "{count} thing does not fit yet",
     "other": "{count} things do not fit yet"
