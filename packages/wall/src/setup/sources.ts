@@ -1,5 +1,6 @@
 import { requestJson, type FetchLike, type RegionPackage, type SiteSource } from "@domusvox/core";
 import { createOsmSource } from "@domusvox/osm";
+import { nycPackage } from "@domusvox/nyc/manifest";
 import { sachsenPackage } from "@domusvox/sachsen/manifest";
 
 /**
@@ -7,7 +8,7 @@ import { sachsenPackage } from "@domusvox/sachsen/manifest";
  * built in; these are offered once an address in their region is found, and
  * loaded only after a yes.
  */
-export const CATALOGUE: readonly RegionPackage[] = [sachsenPackage];
+export const CATALOGUE: readonly RegionPackage[] = [sachsenPackage, nycPackage];
 
 /**
  * Which data sources the setup assistant asks (#91). By default all of them,

@@ -1,0 +1,21 @@
+{
+  "name": "@domusvox/nyc",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox New York City source: building footprints with roof height from NYC Open Data, aerial photos from New York State. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./manifest": "./src/manifest.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-nyc"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}
