@@ -432,10 +432,7 @@ function EmbeddedOpenPlan({
             onLoad(withOverhangs(house, overhangs.current), "");
           }}
         />
-        {/* Everything drawn is saved already: done goes home. */}
-        <a class="primary" href="./">
-          {t("edit.openPlanDone")}
-        </a>
+        {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <button
           type="button"
           onClick={() => {
