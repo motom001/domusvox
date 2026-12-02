@@ -53,7 +53,83 @@ const MARKERS: Palette["markers"] = {
   unknown: "#8a8a92",
 };
 
-/** The look as data. "natural" follows light and dark mode, the others keep their colours. */
+/**
+ * High contrast in light: black on white with strong colours, like the page's
+ * high contrast (#272). Used with the light and the high-contrast appearance.
+ */
+const CONTRAST_LIGHT: Look = {
+  id: "contrast",
+  shading: "flat",
+  outline: "#000000",
+  wallOpacity: 1,
+  palette: {
+    background: "#ffffff",
+    room: "#ffffff",
+    roomLit: "#ffd60a",
+    slab: "#ffffff",
+    wall: "#cfcfcf",
+    shell: "#cfcfcf",
+    window: "#0072c6",
+    door: "#7a3e00",
+    ground: "#f0f0f0",
+    markers: {
+      on: "#e0a800",
+      off: "#595959",
+      open: "#c00000",
+      closed: "#00804a",
+      down: "#0050c8",
+      up: "#595959",
+      unknown: "#595959",
+    },
+    furniture: {
+      soft: "#9a9a9a",
+      wood: "#9a9a9a",
+      appliance: "#9a9a9a",
+      sanitary: "#9a9a9a",
+      other: "#9a9a9a",
+    },
+  },
+};
+
+/** High contrast in dark: white and bright colours on black, for the dark appearance. */
+const CONTRAST_DARK: Look = {
+  id: "contrast",
+  shading: "flat",
+  outline: "#000000",
+  wallOpacity: 1,
+  palette: {
+    background: "#000000",
+    room: "#000000",
+    roomLit: "#ffff00",
+    slab: "#000000",
+    wall: "#ffffff",
+    shell: "#ffffff",
+    window: "#00ffff",
+    door: "#ffffff",
+    ground: "#333333",
+    markers: {
+      on: "#ffff00",
+      off: "#9a9a9a",
+      open: "#ff4040",
+      closed: "#00ff66",
+      down: "#00ffff",
+      up: "#9a9a9a",
+      unknown: "#9a9a9a",
+    },
+    furniture: {
+      soft: "#666666",
+      wood: "#666666",
+      appliance: "#666666",
+      sanitary: "#666666",
+      other: "#666666",
+    },
+  },
+};
+
+/**
+ * The look as data. "natural" and "contrast" follow light and dark mode, the
+ * others keep their colours.
+ */
 export function lookOf(id: LookId, dark = false): Look {
   switch (id) {
     case "natural":
@@ -162,39 +238,7 @@ export function lookOf(id: LookId, dark = false): Look {
         },
       };
     case "contrast":
-      return {
-        id,
-        shading: "flat",
-        outline: "#000000",
-        wallOpacity: 1,
-        palette: {
-          background: "#000000",
-          room: "#000000",
-          roomLit: "#ffff00",
-          slab: "#000000",
-          wall: "#ffffff",
-          shell: "#ffffff",
-          window: "#00ffff",
-          door: "#ffffff",
-          ground: "#333333",
-          markers: {
-            on: "#ffff00",
-            off: "#9a9a9a",
-            open: "#ff4040",
-            closed: "#00ff66",
-            down: "#00ffff",
-            up: "#9a9a9a",
-            unknown: "#9a9a9a",
-          },
-          furniture: {
-            soft: "#666666",
-            wood: "#666666",
-            appliance: "#666666",
-            sanitary: "#666666",
-            other: "#666666",
-          },
-        },
-      };
+      return dark ? CONTRAST_DARK : CONTRAST_LIGHT;
   }
 }
 

@@ -169,6 +169,8 @@ Eine Ansicht **Pakete** in der Werkbank, wie bei Ablago:
 - Beschreibungen in kurzen Sätzen; für jedes offizielle Paket eine Zusammenfassung in Einfacher Sprache.
 - Ziehen ist nie nötig: Elemente werden mit „Element wählen, dann Ort wählen“ platziert (#164); Ziehen ist ein Extra.
 
+**Offizielle Pakete kommen mit DomusVox (#280):** Die offiziellen Pakete der Registry (Möbel, Garten, Elektro und die anderen) stecken in jedem DomusVox-Build: Image, Add-on, npm-Paket und Online-Demo. `packages/wall/bundled-packages.json` legt je Paket eine Version fest; der Build holt genau diese Archive aus dem veröffentlichten Katalog und prüft ihre Prüfsummen. Beim ersten Start werden sie aus der App selbst installiert, ohne Internet und ohne Auswahl. Unter **Installiert** stehen sie wie jedes andere Paket. Ein Paket, das jemand entfernt, bleibt entfernt; ein Update aus der Registry bleibt erhalten, und das nächste DomusVox-Release bringt die Versionen mit, die es ausliefert. `node scripts/update-bundled-packages.mjs` legt die neuesten veröffentlichten Versionen fest. Für einen schnellen Build ohne Pakete `DOMUSVOX_BUNDLE_PACKAGES=off` setzen; für einen Build ohne Internet `DOMUSVOX_BUNDLE_MIRROR` auf eine lokale Kopie der Registry-Seite zeigen lassen.
+
 **Wo installierte Pakete liegen:** Bis der Kern-Server da ist, im Browser des Geräts (IndexedDB und Cache API), damit Demo und Einrichtung auf einem Tablet funktionieren; mit dem Kern-Server (persistente Speicherung, später) hält der Server sie und jedes Gerät bekommt dieselben Pakete.
 
 ## Nachnutzbare Kataloge

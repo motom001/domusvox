@@ -12,6 +12,8 @@ import type {
   DeviceState,
   House,
   LocalizedName,
+  Room,
+  RoomUse,
 } from "@domusvox/core";
 
 /** One capability value as Homey's Web API reports it in `capabilitiesObj`. */
@@ -256,18 +258,136 @@ export function placeInHouse(
   return { placed, unplaced };
 }
 
-/** The room a Homey device would go into by its zone names, if one matches. */
+/** Words that say what a room is used for, in German and English (normalized, see normalizeName). */
+const USE_WORDS: Readonly<Record<string, RoomUse>> = {
+  wohnzimmer: "living",
+  wozi: "living",
+  wohnen: "living",
+  stube: "living",
+  living: "living",
+  lounge: "living",
+  esszimmer: "dining",
+  essen: "dining",
+  dining: "dining",
+  kuche: "kitchen",
+  kueche: "kitchen",
+  kitchen: "kitchen",
+  schlafzimmer: "bedroom",
+  schlazi: "bedroom",
+  schlafen: "bedroom",
+  bedroom: "bedroom",
+  kinderzimmer: "children",
+  kizi: "children",
+  kinder: "children",
+  children: "children",
+  kids: "children",
+  nursery: "children",
+  buro: "office",
+  buero: "office",
+  arbeitszimmer: "office",
+  office: "office",
+  study: "office",
+  bad: "bathroom",
+  badezimmer: "bathroom",
+  dusche: "bathroom",
+  bathroom: "bathroom",
+  wc: "toilet",
+  toilette: "toilet",
+  toilet: "toilet",
+  flur: "hallway",
+  diele: "hallway",
+  treppenhaus: "hallway",
+  eingang: "hallway",
+  hallway: "hallway",
+  hall: "hallway",
+  landing: "hallway",
+  waschkuche: "laundry",
+  hauswirtschaftsraum: "laundry",
+  hwr: "laundry",
+  laundry: "laundry",
+  utility: "laundry",
+  abstellraum: "storage",
+  vorratsraum: "storage",
+  storage: "storage",
+};
+
+/**
+ * What a room name says the room is used for: "Büro" and "Office" are both an
+ * office, "OG Bad Dusche" a bathroom. Undefined if no word says it.
+ */
+export function useOfName(name: string): RoomUse | undefined {
+  const words = normalizeName(name).split(" ");
+  // The last word that says something wins: "Gäste WC" is a toilet, "Kinder Bad" a bathroom.
+  for (const word of [...words].reverse()) {
+    const use = USE_WORDS[word];
+    if (use) return use;
+  }
+  return undefined;
+}
+
+/** Short and long names of floors as people use them in zone and device names. */
+const FLOOR_WORDS: Readonly<Record<string, string>> = {
+  eg: "erdgeschoss",
+  og: "obergeschoss",
+  dg: "dachgeschoss",
+  ug: "untergeschoss",
+  kg: "keller",
+  kellergeschoss: "keller",
+  sb: "spitzboden",
+};
+
+function floorWords(text: string): Set<string> {
+  return new Set(
+    normalizeName(text)
+      .split(" ")
+      .map((w) => FLOOR_WORDS[w] ?? w),
+  );
+}
+
+function roomUseOf(room: Room): RoomUse | undefined {
+  if (room.use && room.use !== "other") return room.use;
+  for (const name of namesOf(room.name)) {
+    const use = useOfName(name);
+    if (use) return use;
+  }
+  return undefined;
+}
+
+/**
+ * The room a Homey device would go into, if one fits:
+ * 1. a room with the name of its zone (or a zone above it);
+ * 2. else the only room of the kind its zone (or its own name) says: Homey's
+ *    "Büro" goes to the room "Office", "OG Bad Dusche" to the bathroom; when
+ *    several rooms are of that kind, the floor in the zone or device name
+ *    ("Obergeschoss", "OG") decides.
+ */
 export function suggestedRoom(house: House, device: BridgedDevice): string | undefined {
+  const rooms = house.apartment.rooms;
   const roomByName = new Map<string, string>();
-  for (const room of house.apartment.rooms) {
+  for (const room of rooms) {
     for (const name of namesOf(room.name)) {
       const key = normalizeName(name);
       if (key && !roomByName.has(key)) roomByName.set(key, room.id);
     }
   }
-  return device.zones
+  const byName = device.zones
     .map((zone) => roomByName.get(normalizeName(zone)))
     .find((id) => id !== undefined);
+  if (byName) return byName;
+
+  const use = device.zones.map(useOfName).find((u) => u !== undefined) ?? useOfName(device.name);
+  if (!use) return undefined;
+  const candidates = rooms.filter((room) => roomUseOf(room) === use);
+  if (candidates.length === 1) return candidates[0]?.id;
+  if (candidates.length === 0) return undefined;
+  const hints = new Set([...device.zones, device.name].flatMap((t) => [...floorWords(t)]));
+  const onFloor = candidates.filter((room) => {
+    const floor = house.building.floors.find((f) => f.id === room.floorId);
+    if (!floor) return false;
+    const words = namesOf(floor.name).flatMap((n) => [...floorWords(n)]);
+    return words.some((w) => w.length > 1 && !/^\d+$/u.test(w) && hints.has(w));
+  });
+  return onFloor.length === 1 ? onFloor[0]?.id : undefined;
 }
 
 /** Where a Homey device is shown: a room, and the part it sits on (window, door, lamp …). */

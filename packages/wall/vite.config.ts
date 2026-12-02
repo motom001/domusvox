@@ -2,6 +2,7 @@ import preact from "@preact/preset-vite";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
+import { bundledPackages } from "./bundled-packages.ts";
 
 /**
  * Writes version.json next to the pages, so open pages notice a new version
@@ -30,7 +31,12 @@ function versionFile(): Plugin {
 export default defineConfig({
   // Relative paths, so the build also works below a sub-path such as /domusvox/demo/.
   base: "./",
-  plugins: [preact(), versionFile()],
+  plugins: [
+    preact(),
+    versionFile(),
+    // The official packages ship inside DomusVox and install on first start (#280).
+    bundledPackages(new URL("bundled-packages.json", import.meta.url)),
+  ],
   // The DomusVox version, so Workbench → Packages offers only package versions that fit (#170).
   define: {
     // Set when building the online demo for app.domusvox.de: every page then says that it is

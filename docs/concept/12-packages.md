@@ -169,6 +169,8 @@ A view **Packages** in the Workbench, like Ablago's:
 - Descriptions in short sentences; an Easy Language summary for each official package.
 - No drag and drop needed: elements are placed by "choose element, then place" (#164); dragging is an extra.
 
+**Official packages ship with DomusVox (#280):** the official packages of the registry (furniture, garden, electrical and the others) come inside every DomusVox build: image, add-on, npm package and online demo. `packages/wall/bundled-packages.json` pins one version of each; the build fetches exactly these archives from the published catalogue and checks their checksums. On the first start they are installed from the app itself, without internet and without choosing anything. They are listed under **Installed** like any other package. A package someone removes stays removed; an update from the registry is kept, and the next DomusVox release brings the versions it ships. To pin the newest published versions, run `node scripts/update-bundled-packages.mjs`. For a quick build without them, set `DOMUSVOX_BUNDLE_PACKAGES=off`. For a build without internet, point `DOMUSVOX_BUNDLE_MIRROR` at a local copy of the registry site.
+
 **Where installed packages live:** until the core server exists, in the browser of the device (IndexedDB and the Cache API), so the demo and the setup on one tablet work; with the core server (persistent storage, later) the server keeps them and every device gets the same packages.
 
 ## Reusable catalogues
