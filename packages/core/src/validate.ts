@@ -34,8 +34,14 @@ const isFiniteNumber = (value: unknown): value is number =>
 const isPoint = (value: unknown): boolean =>
   isObject(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y);
 
-/** Devices that can sit on a part of the house: contact sensors and cameras. */
-const ATTACHABLE: ReadonlySet<unknown> = new Set(["window", "door", "gate", "camera"]);
+/**
+ * Devices that can sit on a part of the house: contact sensors on windows and
+ * doors, lamps in their fittings, shutters on windows, cameras (#289). Only a
+ * loose thermometer cannot, as in the Workbench → Smart home.
+ */
+const ATTACHABLE: ReadonlySet<unknown> = new Set(
+  DEVICE_KINDS.filter((kind) => kind !== "temperature"),
+);
 
 /** A camera's live picture: an http, https or rtsp address with a host. */
 const isStreamAddress = (value: unknown): boolean =>
@@ -279,7 +285,7 @@ export function parseHouse(input: unknown): House {
     }
     if (device.attachedTo !== undefined) {
       if (!ATTACHABLE.has(device.kind)) {
-        problem(`${path}.attachedTo is only for windows, doors, gates and cameras`);
+        problem(`${path}.attachedTo is not for temperature sensors`);
       } else if (typeof device.attachedTo !== "string" || !partIds.has(device.attachedTo)) {
         problem(`${path}.attachedTo must name an existing opening or piece of furniture`);
       }
