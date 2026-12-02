@@ -7,7 +7,7 @@ Alle DomusVox-Seiten teilen einen Rahmen: oben eine Kopfleiste, links die Ansich
 | Teil | Was er tut |
 | --- | --- |
 | Logo und Name des Zuhauses | Zeigt, wessen Zuhause das ist; Link zum Anfang von Zuhause |
-| Zuhause · Werkbank | Wechselt den Bereich; Links, der aktuelle markiert |
+| Zuhause · Werkbank | Wechselt den Bereich; gerahmte Reiter (D54), der aktuelle zart gefüllt |
 | Suche | Findet Geräte, Räume und Informationen (siehe unten) |
 | Darstellung | Sprache, größere Schrift und hoher Kontrast, auf jeder Seite gleich |
 | Anmeldung | Wer DomusVox gerade nutzt, später mit Bild; fehlt, solange man sich nicht anmelden kann |
