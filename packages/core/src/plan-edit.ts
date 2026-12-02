@@ -214,6 +214,7 @@ export interface NewWall {
   readonly start: Point;
   readonly end: Point;
   readonly thickness?: number;
+  readonly locked?: boolean;
 }
 
 /**
@@ -247,6 +248,7 @@ export function addWall(house: House, wall: NewWall): { house: House; wallId?: s
     start,
     end,
     thickness: wall.thickness ?? NEW_WALL_THICKNESS,
+    ...(wall.locked ? { locked: true } : {}),
   };
   return { house: withWalls(next, [...(next.apartment.walls ?? []), added]), wallId: id };
 }
@@ -599,7 +601,7 @@ export function wallsFromOutline(
   let next = house;
   outline.forEach((a, i) => {
     const b = outline[(i + 1) % outline.length] ?? a;
-    next = addWall(next, { floorId, start: a, end: b, thickness }).house;
+    next = addWall(next, { floorId, start: a, end: b, thickness, locked: true }).house;
   });
   return next;
 }

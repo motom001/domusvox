@@ -1,6 +1,6 @@
 import { HOUSE_SCHEMA, localize, type House } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
-import { applyOpenPlan, readOpenPlan, withEditorExtras } from "./convert.ts";
+import { applyOpenPlan, houseToOpenPlan, readOpenPlan, withEditorExtras } from "./convert.ts";
 import { turnPlan } from "./rotate.ts";
 const W = (id: string, x1: number, y1: number, x2: number, y2: number) => ({
   id,
@@ -123,4 +123,27 @@ describe("a plan drawn in openPlan3D, laid straight and turned back", () => {
       expect(b && c && Math.hypot(c.x - b.x, c.y - b.y)).toBeCloseTo(0.9, 2);
     });
   }
+});
+
+describe("walls locked in openPlan3D", () => {
+  it("come back locked and go out locked again", () => {
+    const locked = {
+      ...project,
+      floors: project.floors.map((f) => ({
+        ...f,
+        walls: f.walls.map((w) => (w.id === "top" ? { ...w, locked: true } : w)),
+      })),
+    };
+    const { house: next } = applyOpenPlan(house, readOpenPlan(locked), {
+      newName: (n) => ({ en: `Room ${String(n)}` }),
+      language: "en",
+    });
+    const all = next.apartment.walls ?? [];
+    const top = all.filter((w) => w.start.y === 0 && w.end.y === 0);
+    expect(top.length).toBeGreaterThan(0);
+    expect(top.every((w) => w.locked === true)).toBe(true);
+    expect(all.filter((w) => w.locked).length).toBe(top.length);
+    const out = houseToOpenPlan(next);
+    expect(out.walls?.filter((w) => w.locked).length).toBe(top.length);
+  });
 });

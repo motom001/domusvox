@@ -402,6 +402,10 @@
               },
               "thickness": {
                 "$ref": "#/$defs/length"
+              },
+              "locked": {
+                "description": "Drawn along the measured outline; editors that know locking keep it from being moved.",
+                "type": "boolean"
               }
             }
           }
