@@ -121,6 +121,25 @@ describe("back from openPlan3D", () => {
     expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
   });
 
+  it("keeps a plan of ours where it is, though a wall reaches left of 0", () => {
+    const plan = houseToOpenPlan(small());
+    // Every wall 10 cm further left, as when one is drawn just outside the outline of the house.
+    const left = (list: typeof plan.walls) =>
+      list?.map((s) => ({ ...s, transform: s.transform.map((v, i) => (i === 12 ? v - 0.1 : v)) }));
+    const moved = {
+      ...plan,
+      walls: left(plan.walls),
+      doors: left(plan.doors),
+      windows: left(plan.windows),
+    };
+    const lowest = (h: House) =>
+      Math.min(...(h.apartment.walls ?? []).map((w) => Math.min(w.start.x, w.end.x)));
+    const kept = applyOpenPlan(small(), moved, { newName, keepPlace: true }).house;
+    expect(lowest(kept)).toBeCloseTo(-0.1, 3);
+    // A scan from elsewhere still moves next to 0,0.
+    expect(lowest(applyOpenPlan(small(), moved, { newName }).house)).toBeCloseTo(0.5, 3);
+  });
+
   it("takes rooms drawn there with their names, and furniture in them", () => {
     const house = small();
     const plan = houseToOpenPlan(house);
