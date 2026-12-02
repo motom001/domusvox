@@ -16,6 +16,7 @@ import { Workspace } from "../components/Workspace.tsx";
 import { currentHome, setPageTitle } from "../homes/store.ts";
 import { createTranslator, formatList, type Language, type Translate } from "../i18n/index.ts";
 import type { PackageRecord } from "./archive.ts";
+import { acceptBundled, declineBundled, DOMUSVOX_VERSION, installBundled } from "./bundled.ts";
 import {
   asInstalled,
   fetchCatalog,
@@ -24,10 +25,6 @@ import {
   listInstalled,
   removePackage,
 } from "./store.ts";
-
-/** The DomusVox version of this build, to pick package versions that fit. */
-export const DOMUSVOX_VERSION: string =
-  (import.meta.env.DOMUSVOX_VERSION as string | undefined) ?? "0.0.0";
 
 type Busy =
   | { readonly kind: "catalog" }
@@ -83,8 +80,9 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
     }
   };
   useEffect(() => {
-    // Only once; installing and removing reload by themselves.
-    void reload();
+    // Only once; installing and removing reload by themselves. The packages that
+    // ship with DomusVox are installed first, if they are not there yet (#280).
+    void installBundled().then(reload);
   }, []);
 
   const current = asInstalled(installed ?? []);
@@ -120,6 +118,7 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
         setBusy({ kind: "install", done, total });
         setMessage(t("packages.progress", { done, total }));
       });
+      acceptBundled(todo.steps.map((s) => s.package.id));
       setMessage(
         t("packages.installed", {
           names: formatList(
@@ -152,6 +151,7 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
     setError("");
     try {
       await removePackage(record.id);
+      declineBundled(record.id);
       setMessage(t("packages.removed", { name: name(record.manifest) }));
     } catch {
       setError(t("packages.storageFailed"));
