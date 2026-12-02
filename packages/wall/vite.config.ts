@@ -1,5 +1,6 @@
 import preact from "@preact/preset-vite";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 
 /**
@@ -30,6 +31,13 @@ export default defineConfig({
   // Relative paths, so the build also works below a sub-path such as /domusvox/demo/.
   base: "./",
   plugins: [preact(), versionFile()],
+  // The DomusVox version, so Workbench → Packages offers only package versions that fit (#170).
+  define: {
+    "import.meta.env.DOMUSVOX_VERSION": JSON.stringify(
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed file in the repository
+      readFileSync(new URL("../../version.txt", import.meta.url), "utf8").trim(),
+    ),
+  },
   build: {
     outDir: "dist",
     target: "es2022",
@@ -44,6 +52,7 @@ export default defineConfig({
         planEditor: new URL("plan-editor.html", import.meta.url).pathname,
         planWalk: new URL("plan-walk.html", import.meta.url).pathname,
         smartHome: new URL("smart-home.html", import.meta.url).pathname,
+        packages: new URL("packages.html", import.meta.url).pathname,
       },
     },
   },

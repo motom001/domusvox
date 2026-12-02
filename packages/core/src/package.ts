@@ -1191,6 +1191,14 @@ export const isVersionRange = (range: string): boolean => parseRange(range) !== 
  * ranges joined by spaces (and) or "||" (or). Pre-releases ("0.6.0-next.3")
  * compare as SemVer says.
  */
+/** Orders two SemVer versions (negative when a is older); unreadable versions sort first. */
+export function compareVersions(a: string, b: string): number {
+  const va = parseVersion(a);
+  const vb = parseVersion(b);
+  if (!va || !vb) return (va ? 1 : 0) - (vb ? 1 : 0);
+  return compare(va, vb);
+}
+
 export function satisfiesVersion(version: string, range: string): boolean {
   const v = parseVersion(version);
   const sets = parseRange(range);
