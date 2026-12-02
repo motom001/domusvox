@@ -1125,7 +1125,7 @@ button.device--list {
   /* The divider: a thin line with a grip in the middle, wide enough to grab. */
   .workspace__divider {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     width: var(--target);
     min-height: 60dvh;
@@ -1135,17 +1135,26 @@ button.device--list {
     border-radius: var(--radius);
   }
 
+  /* The handle (after Ablago, #267): a round pill with an arrow, kept in the middle of the
+     screen while the work area scrolls; the divider around it is the 44 px touch target. */
   .workspace__grip {
-    width: 0.6rem;
-    height: 3rem;
+    position: sticky;
+    top: calc(50dvh - 1.5rem);
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 48px;
+    color: var(--muted);
     background: var(--surface);
     border: var(--frame) solid var(--border);
-    border-radius: 0.3rem;
+    border-radius: 999px;
   }
 
   .workspace__divider:hover .workspace__grip,
   .workspace__divider:focus-visible .workspace__grip {
+    color: var(--accent);
     border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
   .segmented {
