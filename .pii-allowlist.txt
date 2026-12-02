@@ -3,4 +3,3 @@
 noreply@anthropic.com
 9497035+motom001@users.noreply.github.com
 security@example.com
-git@github.com

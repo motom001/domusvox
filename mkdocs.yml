@@ -1,6 +1,6 @@
 site_name: DomusVox
 site_description: Open-source digital twin of the home, shown on a hallway tablet.
-site_url: https://help.domusvox.de/
+site_url: https://app.domusvox.de/help/
 repo_url: https://github.com/motom001/domusvox
 repo_name: motom001/domusvox
 edit_uri: edit/main/docs/

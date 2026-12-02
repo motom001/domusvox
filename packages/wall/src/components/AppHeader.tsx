@@ -12,8 +12,8 @@ const ONLINE_DEMO = (import.meta.env.DOMUSVOX_ONLINE_DEMO as boolean | undefined
 /** Where the online demo points to for installing DomusVox at home. */
 function installGuide(language: Language): string {
   return language === "en"
-    ? "https://help.domusvox.de/guides/install-nas/"
-    : `https://help.domusvox.de/${language}/guides/install-nas/`;
+    ? "https://app.domusvox.de/help/guides/install-nas/"
+    : `https://app.domusvox.de/help/${language}/guides/install-nas/`;
 }
 
 /** The two areas of DomusVox (decision D49): everyday life and setting the home up. */

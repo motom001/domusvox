@@ -35,7 +35,8 @@ jobs:
       - run: pip install --require-hashes -r requirements-docs.txt
       - name: Build (strict, fails on broken links and warnings)
         run: mkdocs build --strict
-      # The Hallway View with the demo house, served at /demo/ next to the docs.
+      # app.domusvox.de: the online demo (Hallway View with the demo house) at the root,
+      # the website below /help/.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26"
@@ -45,38 +46,8 @@ jobs:
       - run: npm run build
         env:
           DOMUSVOX_ONLINE_DEMO: "true"
-      - name: Add the demo to the website
-        env:
-          APP_ON_OWN_DOMAIN: ${{ vars.APP_DEPLOY_ENABLED == 'true' }}
-        run: |
-          if [ "$APP_ON_OWN_DOMAIN" = "true" ]; then
-            # The demo lives at app.domusvox.de; old links to /demo/ lead there.
-            mkdir -p site/demo
-            for page in packages/wall/dist/*.html; do
-              name=$(basename "$page")
-              target="https://app.domusvox.de/${name/#index.html/}"
-              printf '<!doctype html><meta charset="utf-8"><title>DomusVox demo</title><meta http-equiv="refresh" content="0; url=%s"><link rel="canonical" href="%s"><script>location.replace("%s"+location.search+location.hash)</script><p><a href="%s">%s</a></p>\n' \
-                "$target" "$target" "$target" "$target" "$target" > "site/demo/$name"
-            done
-          else
-            cp -r packages/wall/dist site/demo
-          fi
-          mkdir -p site/schema
-          cp packages/core/schema/house.schema.json site/schema/house-0.1.json
-          cp packages/core/schema/package-manifest.schema.json site/schema/package-manifest-1.json
-          cp packages/core/schema/package-elements.schema.json site/schema/package-elements-1.json
-      - name: Prepare the online demo for app.domusvox.de
-        run: |
-          cp -r packages/wall/dist app
-          echo "app.domusvox.de" > app/CNAME
-          touch app/.nojekyll
-      - name: Upload online demo as artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: domusvox-app
-          path: app/
-          include-hidden-files: true
-          retention-days: 14
+      - name: Put demo and website together
+        run: bash scripts/assemble-site.sh
       # Always available for download from the run page, also without GitHub Pages.
       - name: Upload website as artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -105,39 +76,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-  app:
-    name: Publish online demo to app.domusvox.de
-    # GitHub Pages serves one domain per repository, so the demo goes to its own
-    # repository motom001/domusvox-app (branch gh-pages). Runs once the repository
-    # variable APP_DEPLOY_ENABLED is true and the secret APP_DEPLOY_KEY holds the
-    # private half of a deploy key with write access to that repository only.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.APP_DEPLOY_ENABLED == 'true'
-    needs: build
-    runs-on: ubuntu-latest
-    concurrency:
-      group: app-deploy
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: domusvox-app
-          path: app
-      - name: Push to motom001/domusvox-app (gh-pages)
-        env:
-          DEPLOY_KEY: ${{ secrets.APP_DEPLOY_KEY }}
-        run: |
-          mkdir -p ~/.ssh
-          install -m 600 /dev/null ~/.ssh/app_deploy
-          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/app_deploy
-          # GitHub's published host key (docs.github.com, "GitHub's SSH key fingerprints").
-          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND="ssh -i ~/.ssh/app_deploy -o IdentitiesOnly=yes"
-          cd app
-          git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Online demo from motom001/domusvox@${GITHUB_SHA}"
-          # The branch holds only the current demo; its history lives in motom001/domusvox.
-          git push --force ssh://git@github.com/motom001/domusvox-app.git gh-pages

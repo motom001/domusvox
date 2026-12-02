@@ -31,7 +31,7 @@ Then open the address shown in the terminal (usually <http://localhost:5173>) on
 `npm run check` runs lint, type check, translation check and unit tests. `npm run build && npm run test:a11y` builds the Hallway View and checks it in a browser with axe-core against WCAG 2.2 AA (install the browser once with `npx playwright install chromium`). All of this also runs on every pull request, together with the secret and personal data scan.
 
 - **Concept:** [docs/concept](docs/concept/01-overview.md) (English, German as `*.de.md`)
-- **Website:** <https://help.domusvox.de/>, built with MkDocs Material from `docs/` and published via GitHub Actions
+- **Website:** <https://app.domusvox.de/help/>, built with MkDocs Material from `docs/` and published via GitHub Actions
 - **Online demo:** <https://app.domusvox.de/>, the same app with the fictional demo house; your own DomusVox runs at home
 - **Package catalogue:** <https://registry.domusvox.de/>
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)

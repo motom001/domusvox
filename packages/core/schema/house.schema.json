@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://help.domusvox.de/schema/house-0.1.json",
+  "$id": "https://app.domusvox.de/schema/house-0.1.json",
   "title": "DomusVox house model 0.1",
   "description": "A house in three levels with separate ownership: building (the structure that stays), apartment (the rooms of one home) and household (what belongs to the people living there). Coordinates are in metres from the top left corner of a floor, x to the right, y downwards. parseHouse() in @domusvox/core checks the same rules plus references between ids.",
   "type": "object",
