@@ -71,6 +71,8 @@ export interface SetupState {
   readonly plot?: Readonly<Record<string, string>> | undefined;
   /** Floors above ground of further buildings on the plot, by id, where the person set them (#77). */
   readonly plotLevels?: Readonly<Record<string, number>> | undefined;
+  /** The data source whose outline is used, when several know the house (#59). */
+  readonly outlineSource?: string | undefined;
   /** The street sides as the person corrected them, by outline corner index; overrides the guess. */
   readonly streetSides?: readonly number[] | undefined;
   readonly levels?: number;
