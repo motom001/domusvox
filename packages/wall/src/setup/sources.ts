@@ -1,6 +1,13 @@
-import { requestJson, type FetchLike, type SiteSource } from "@domusvox/core";
+import { requestJson, type FetchLike, type RegionPackage, type SiteSource } from "@domusvox/core";
 import { createOsmSource } from "@domusvox/osm";
-import { createSachsenSource } from "@domusvox/sachsen";
+import { sachsenPackage } from "@domusvox/sachsen/manifest";
+
+/**
+ * The regional data packages the assistant can offer (#299). OpenStreetMap is
+ * built in; these are offered once an address in their region is found, and
+ * loaded only after a yes.
+ */
+export const CATALOGUE: readonly RegionPackage[] = [sachsenPackage];
 
 /**
  * Which data sources the setup assistant asks (#91). By default all of them,
@@ -10,6 +17,10 @@ import { createSachsenSource } from "@domusvox/sachsen";
 export interface SourceSettings {
   /** Ids of sources that are switched off. */
   readonly off: readonly string[];
+  /** Regional packages the person said yes to (#299): loaded on every visit. */
+  readonly accepted?: readonly string[] | undefined;
+  /** Regional packages the person said no to: not offered again. */
+  readonly declined?: readonly string[] | undefined;
   /** Own Overpass server, e.g. on a NAS next to Home Assistant. */
   readonly overpassUrl?: string | undefined;
 }
@@ -21,9 +32,13 @@ export function loadSourceSettings(): SourceSettings {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (typeof stored !== "object" || stored === null) return DEFAULT_SOURCES;
-    const { off, overpassUrl } = stored as Record<string, unknown>;
+    const { off, overpassUrl, accepted, declined } = stored as Record<string, unknown>;
+    const ids = (value: unknown) =>
+      Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
     return {
-      off: Array.isArray(off) ? off.filter((id): id is string => typeof id === "string") : [],
+      off: ids(off),
+      ...(Array.isArray(accepted) ? { accepted: ids(accepted) } : {}),
+      ...(Array.isArray(declined) ? { declined: ids(declined) } : {}),
       ...(typeof overpassUrl === "string" && isServerUrl(overpassUrl) ? { overpassUrl } : {}),
     };
   } catch {
@@ -54,13 +69,66 @@ export function isServerUrl(text: string): boolean {
 /** The Overpass cache of the DomusVox server this page came from (#209). */
 export const SERVER_OVERPASS = "./api/overpass";
 
+/** Says yes to a regional package: loaded from now on, no longer declined. */
+export function acceptPackage(settings: SourceSettings, id: string): SourceSettings {
+  return {
+    ...settings,
+    off: settings.off.filter((other) => other !== id),
+    accepted: [...(settings.accepted ?? []).filter((other) => other !== id), id],
+    declined: (settings.declined ?? []).filter((other) => other !== id),
+  };
+}
+
+/** Says no to a regional package: not loaded and not offered again. */
+export function declinePackage(settings: SourceSettings, id: string): SourceSettings {
+  return {
+    ...settings,
+    accepted: (settings.accepted ?? []).filter((other) => other !== id),
+    declined: [...(settings.declined ?? []).filter((other) => other !== id), id],
+  };
+}
+
+const loading = new Map<string, Promise<SiteSource>>();
+
 /**
- * Every data source package the assistant knows, with the person's own Overpass
- * server. When the DomusVox server keeps Overpass answers (#209), the assistant
+ * Loads the accepted regional packages, each once per visit. A package that
+ * fails to load is left out (and tried again next time).
+ */
+export async function loadPackages(
+  ids: readonly string[],
+  catalogue: readonly RegionPackage[] = CATALOGUE,
+): Promise<SiteSource[]> {
+  const loaded = await Promise.all(
+    catalogue
+      .filter((pack) => ids.includes(pack.id))
+      .map((pack) => {
+        let source = loading.get(pack.id);
+        if (!source) {
+          source = pack.load();
+          loading.set(pack.id, source);
+          source.catch(() => loading.delete(pack.id));
+        }
+        return source.then(
+          (s): SiteSource | undefined => s,
+          () => undefined,
+        );
+      }),
+  );
+  return loaded.filter((s): s is SiteSource => s !== undefined);
+}
+
+/**
+ * Every data source the assistant asks: OpenStreetMap with the person's own Overpass
+ * server, and the regional packages loaded after a yes (#299). When the DomusVox
+ * server keeps Overpass answers (#209), the assistant
  * asks it instead of the public servers: the server asks them, keeps the answer
  * and still has it when they are busy. An own Overpass server is asked directly.
  */
-export function buildSources(settings: SourceSettings, serverCache = false): SiteSource[] {
+export function buildSources(
+  settings: SourceSettings,
+  serverCache = false,
+  packages: readonly SiteSource[] = [],
+): SiteSource[] {
   const own = settings.overpassUrl?.trim();
   const osm =
     own && isServerUrl(own)
@@ -69,7 +137,7 @@ export function buildSources(settings: SourceSettings, serverCache = false): Sit
         ? // The server tries the public servers in turn, so give it time and do not hedge.
           { overpassUrl: SERVER_OVERPASS, timeoutMs: 70_000, hedgeMs: 70_000, gapMs: 0 }
         : {};
-  return [createOsmSource(osm), createSachsenSource()];
+  return [createOsmSource(osm), ...packages];
 }
 
 /**

@@ -51,6 +51,8 @@ export interface SetupState {
   readonly failed?: readonly string[];
   /** What went wrong per failed source, for support (no address in it). */
   readonly failedDetail?: Readonly<Record<string, string>>;
+  /** The short name of each failed source, e.g. "GeoSN", to say which one failed. */
+  readonly failedNames?: Readonly<Record<string, string>>;
   readonly chosenId?: string | undefined;
   /** The aerial photo behind the map; on unless switched off (#265). */
   readonly aerial?: boolean;
