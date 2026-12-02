@@ -833,7 +833,15 @@ export interface ApplyResult {
 export function applyOpenPlan(
   house: House,
   input: unknown,
-  options: { readonly newName: (n: number) => LocalizedName; readonly language?: string },
+  options: {
+    readonly newName: (n: number) => LocalizedName;
+    readonly language?: string;
+    /**
+     * The plan is ours, drawn in our coordinates (openPlan3D inside DomusVox): keep every
+     * point where it is. Moving it would part it from the outline of the house on the map.
+     */
+    readonly keepPlace?: boolean;
+  },
 ): ApplyResult {
   const plan = readOpenPlan(input);
   const language = options.language ?? "en";
@@ -869,7 +877,8 @@ export function applyOpenPlan(
 
   // Walls of further buildings on the plot stay in openPlan3D; the house keeps its own.
   const houseWalls = (plan.walls ?? []).filter((s) => !s.identifier.startsWith(PLOT_PREFIX));
-  // Our plans start at 0,0; a scan made in openPlan3D sits around the scanner, so move it over.
+  // Our plans start at 0,0; a scan made in openPlan3D sits around the scanner, so move it over
+  // (not a plan of ours drawn on: a wall a little left of the outline must stay there).
   const ends = houseWalls.flatMap((s) => {
     const { middle, dir } = placeOf(s);
     const half = size(s, 0, 0) / 2;
@@ -878,7 +887,8 @@ export function applyOpenPlan(
       { x: middle.x + dir.x * half, y: middle.y + dir.y * half },
     ];
   });
-  const lowest = (pick: (p: Point) => number) => Math.min(0, ...ends.map(pick));
+  const lowest = (pick: (p: Point) => number) =>
+    options.keepPlace ? 0 : Math.min(0, ...ends.map(pick));
   const by = {
     x: lowest((p) => p.x) < 0 ? PLAN_MARGIN - lowest((p) => p.x) : 0,
     y: lowest((p) => p.y) < 0 ? PLAN_MARGIN - lowest((p) => p.y) : 0,

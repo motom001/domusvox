@@ -335,7 +335,11 @@ function EmbeddedOpenPlan({
         readOpenPlan(withEditorExtras(project, extras)),
         turn && reverseTurn(turn),
       );
-      const applied = applyOpenPlan(start.current, back, { newName, language });
+      const applied = applyOpenPlan(start.current, back, {
+        newName,
+        language,
+        keepPlace: true,
+      });
       const result = { ...applied, house: withOverhangs(applied.house, overhangs.current) };
       keep({
         plan: handover(result.house),
