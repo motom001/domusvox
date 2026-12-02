@@ -36,12 +36,15 @@ Both directions carry the same envelope. The plan inside is openPlan3D's handoff
   "home": { "id": "h-3f2a", "name": "Home" },
   "floor": { "level": 0, "name": "Ground floor" },
   "returnTo": "http://nas.local:8080/plan-editor.html",
-  "rooms": [{ "id": "kitchen", "section": 0 }],
+  "rooms": [{ "id": "kitchen", "section": 0, "outline": [[0, 0], [4.12, 0], [4.12, 3.12], [0, 3.12]] }],
+  "turn": { "angle": -0.31, "pivot": { "x": 6.2, "y": 4.8 } },
   "plan": { "openplanHandoffVersion": 1, "walls": [], "doors": [], "windows": [], "sections": [] }
 }
 ```
 
 - **rooms** ties each DomusVox room id to its section in the plan. laserlog keeps the id with the room (a survey) and sends it back, also when the room was renamed or redrawn. A room laserlog adds has no id; DomusVox creates it.
+- **outline** (DomusVox → laserlog only) is each room's outline on the wall centre lines; laserlog moves it in by half of each wall's thickness to the faces it measures.
+- **turn** lays a house that stands at its street's angle along the axes, as for openPlan3D; laserlog keeps it and sends it back, and DomusVox turns the floor back.
 - **returnTo** is only sent DomusVox → laserlog. laserlog shows its host on the button ("Back to DomusVox on nas.local") and only follows `http` and `https`.
 - **Lengths** are metres. The plan keeps walls on their centre lines, as openPlan3D does; laserlog turns them into clear inner faces and back with each wall's thickness.
 - **Measure states** (✓ measured, ≈ estimated, [x] calculated) go back per wall and opening in an extra block `laserlog`, so DomusVox can show what has been measured. DomusVox does not need them to take the plan.
