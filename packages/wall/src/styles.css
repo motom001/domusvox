@@ -668,8 +668,8 @@ button:disabled {
 
 .room {
   position: absolute;
-  background: var(--room);
-  box-shadow: inset 0 0 0 3px var(--wall);
+  background: var(--plan-room, var(--room));
+  box-shadow: inset 0 0 0 3px var(--plan-wall, var(--wall));
 }
 
 /* Floors by room use: faint planks for wood, a faint grid for tiles. */
@@ -762,6 +762,66 @@ button:disabled {
   stroke: var(--muted);
 }
 
+/*
+ * Looks of the floor plan (#192), the same as in the 3D view. Only colours
+ * change; icons, words and outlines stay, and high contrast always wins.
+ * "Natural" is the plain plan above and follows light and dark mode; the
+ * others keep their colours.
+ */
+:root:not(.high-contrast) .plan--pastel {
+  --plan-room: #fdf6ef;
+  --plan-room-lit: #fff1c2;
+  --plan-wall: #7d89aa;
+  --room-name-text: #2c2f3a;
+  --floor-wood: #f3e3d3;
+  --floor-wood-line: rgb(170 130 90 / 10%);
+  --floor-tiles: #e8f1f4;
+  --floor-tiles-line: rgb(90 120 140 / 9%);
+  --glow: rgb(255 214 120 / 55%);
+  --furniture-soft: #e2d8f3;
+  --furniture-wood: #ead6c2;
+  --furniture-appliance: #f7f7f7;
+  --furniture-sanitary: #ffffff;
+  --furniture-other: #e6e6e6;
+  --furniture-line: rgb(110 100 150 / 35%);
+}
+
+:root:not(.high-contrast) .plan--comic {
+  --plan-room: #fff6e0;
+  --plan-room-lit: #ffe58a;
+  --plan-wall: #1b1b1b;
+  --room-name-text: #1b1b1b;
+  --floor-wood: #ffdcae;
+  --floor-wood-line: rgb(150 80 20 / 18%);
+  --floor-tiles: #dff3f1;
+  --floor-tiles-line: rgb(30 90 100 / 15%);
+  --glow: rgb(255 210 63 / 70%);
+  --furniture-soft: #f7a1b5;
+  --furniture-wood: #e0a46a;
+  --furniture-appliance: #ffffff;
+  --furniture-sanitary: #ffffff;
+  --furniture-other: #c3cad6;
+  --furniture-line: #1b1b1b;
+}
+
+:root:not(.high-contrast) .plan--blueprint {
+  --plan-room: #1d4f8c;
+  --plan-room-lit: #31598a;
+  --plan-wall: #e8f1ff;
+  --room-name-text: #ffffff;
+  --floor-wood: #1d4f8c;
+  --floor-wood-line: rgb(232 241 255 / 10%);
+  --floor-tiles: #1d4f8c;
+  --floor-tiles-line: rgb(232 241 255 / 12%);
+  --glow: rgb(201 167 58 / 60%);
+  --furniture-soft: rgb(159 195 236 / 18%);
+  --furniture-wood: rgb(159 195 236 / 18%);
+  --furniture-appliance: rgb(159 195 236 / 18%);
+  --furniture-sanitary: rgb(159 195 236 / 18%);
+  --furniture-other: rgb(159 195 236 / 18%);
+  --furniture-line: #9fc3ec;
+}
+
 /* A room with a real shape: the shape is drawn below, the box only holds name and devices. */
 .room--shaped,
 .room--shaped.room--lit {
@@ -779,8 +839,8 @@ button:disabled {
 }
 
 .plan__shape {
-  fill: var(--room);
-  stroke: var(--wall);
+  fill: var(--plan-room, var(--room));
+  stroke: var(--plan-wall, var(--wall));
   stroke-width: 3px;
   vector-effect: non-scaling-stroke;
 }
@@ -794,11 +854,11 @@ button:disabled {
 }
 
 .plan__shape--lit {
-  fill: var(--room-lit);
+  fill: var(--plan-room-lit, var(--room-lit));
 }
 
 .plan__wall {
-  stroke: var(--wall);
+  stroke: var(--plan-wall, var(--wall));
   stroke-width: 5px;
   stroke-linecap: square;
   vector-effect: non-scaling-stroke;
@@ -806,7 +866,7 @@ button:disabled {
 
 /* Doors and openings are gaps in the wall; windows are a thin double line. */
 .plan__opening {
-  stroke: var(--room);
+  stroke: var(--plan-room, var(--room));
   stroke-width: 7px;
   vector-effect: non-scaling-stroke;
 }
@@ -843,10 +903,10 @@ button:disabled {
   padding: 0 0.25rem;
   border-radius: 0.25rem;
   /* Stays readable over furniture and the glow. */
-  background: color-mix(in srgb, var(--room) 75%, transparent);
+  background: color-mix(in srgb, var(--plan-room, var(--room)) 75%, transparent);
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--room-name-text, var(--text));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1446,7 +1506,7 @@ input[type="file"]:disabled::file-selector-button {
 
 .room--open {
   box-shadow:
-    inset 0 0 0 3px var(--wall),
+    inset 0 0 0 3px var(--plan-wall, var(--wall)),
     inset 0 0 0 7px var(--select-line);
 }
 

@@ -303,6 +303,16 @@ describe("several buildings on one plot (#77)", () => {
     expect(Math.min(...(site.plot?.[0]?.outline.map((p) => p.y) ?? []))).toBeCloseTo(0, 0);
   });
 
+  it("takes the floors the person gave for a building on the plot", () => {
+    const site = candidateToSite(house, {
+      plot: [
+        { candidate: { ...garage, levels: 3 }, name: "Garage", levels: 1 },
+        { candidate: { ...garage, id: "o:3", levels: 2 }, name: "Barn" },
+      ],
+    });
+    expect(site.plot?.map((b) => b.levels)).toEqual([1, 2]);
+  });
+
   it("gives every building its own id", () => {
     const site = candidateToSite(house, {
       plot: [

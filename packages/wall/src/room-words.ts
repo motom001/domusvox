@@ -5,6 +5,7 @@
  */
 
 import {
+  describeRooms,
   localize,
   type House,
   type RoomClue,
@@ -15,6 +16,7 @@ import type { Language, MessageKey, Translate } from "./i18n/index.ts";
 
 function sideWords(side: RoomSide, t: Translate): string {
   if (side === "street") return t("roomWords.side.street");
+  if (side === "garden") return t("roomWords.side.garden");
   if (side === "back") return t("roomWords.side.back");
   return t("roomWords.side.compass", { direction: t(`compass.${side}` as MessageKey) });
 }
@@ -72,4 +74,28 @@ export function roomInWords(
   const noun = room.use ? t(`roomWords.use.${room.use}` as MessageKey) : t("roomWords.room");
   const rest = clueWords(house, room, room.clues, language, t);
   return rest ? `${noun} ${rest}` : noun;
+}
+
+/**
+ * Room names for notices and lists (#62): the person's own name, and when two
+ * rooms share a name (two scanned "Bedroom"s), the words that tell them apart,
+ * such as "Bedroom (the bedroom to the street)".
+ */
+export function roomNames(
+  house: House,
+  language: Language,
+  t: Translate,
+): (roomId: string | undefined) => string {
+  const words = describeRooms(house);
+  const names = new Map(house.apartment.rooms.map((r) => [r.id, localize(r.name, language)]));
+  const count = new Map<string, number>();
+  for (const name of names.values()) count.set(name, (count.get(name) ?? 0) + 1);
+  return (roomId) => {
+    const name = roomId === undefined ? undefined : names.get(roomId);
+    if (name === undefined || roomId === undefined) return "";
+    const room = words.find((w) => w.roomId === roomId);
+    return room && (count.get(name) ?? 0) > 1
+      ? `${name} (${roomInWords(house, room, language, t)})`
+      : name;
+  };
 }

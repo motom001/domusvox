@@ -7,9 +7,12 @@ import {
   SiteSourceError,
   boundingRect,
   candidateToSite,
+  estimateLevels,
+  withOutlineFrom,
   findParcels,
   sourcesFor,
   facades,
+  facadeRoles,
   floorName,
   houseFromSetup,
   withOuterWalls,
@@ -17,9 +20,11 @@ import {
   lookupBuildings,
   siteFromScratch,
   type AddressMatch,
+  type BuildingCandidate,
   type BuildingLookup,
   type FetchLike,
   type RankedBuilding,
+  type FacadeRole,
   type Site,
   type SiteFacade,
   type SiteSource,
@@ -59,6 +64,7 @@ import {
 } from "./sources.ts";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import { ScratchStep } from "./ScratchStep.tsx";
+import { SourceComparison } from "./SourceComparison.tsx";
 import { Findings } from "./Findings.tsx";
 import { FrameStep } from "./FrameStep.tsx";
 import {
@@ -910,9 +916,11 @@ function HouseStep({
 }) {
   const buildings = state.buildings ?? [];
   const chosen = buildings.find((b) => b.candidate.id === state.chosenId);
-  const site = chosen ? candidateToSite(chosen.candidate, surroundings(state)) : undefined;
-  const sources = chosen
-    ? [chosen.candidate.attribution, ...(chosen.candidate.also ?? [])]
+  const candidate = chosen ? chosenCandidate(state, chosen.candidate) : undefined;
+  const site = candidate ? candidateToSite(candidate, surroundings(state)) : undefined;
+  // The source of the outline first (#59).
+  const sources = candidate
+    ? [candidate.attribution, ...(candidate.also ?? [])]
         .map((a) => a.text)
         .filter((text, i, all) => all.indexOf(text) === i)
     : [];
@@ -1001,11 +1009,24 @@ function HouseStep({
               parcels: kept,
               plot,
               streetSides: undefined,
+              outlineSource: undefined,
               ...FRESH_HOUSE,
             });
           }}
         />
       </div>
+      {chosen && (
+        <SourceComparison
+          t={t}
+          language={language}
+          candidate={chosen.candidate}
+          chosen={state.outlineSource}
+          onChoose={(source) => {
+            // A new outline has new sides: the street sides are worked out again.
+            onChange({ outlineSource: source, streetSides: undefined });
+          }}
+        />
+      )}
       {state.compareWith && site && (
         <Comparison
           t={t}
@@ -1278,19 +1299,43 @@ function PlotChoices({
       {ticked.map(({ building, n }) => {
         const id = building.candidate.id;
         const nameId = `setup-plot-${String(n)}`;
+        const levelsId = `setup-plot-levels-${String(n)}`;
+        const levels =
+          state.plotLevels?.[id] ??
+          estimateLevels(building.candidate.levels, building.candidate.height) ??
+          1;
         return (
-          <label key={id} class="setup__field" for={nameId}>
-            <span>{t("setup.plotName", { n })}</span>
-            <input
-              id={nameId}
-              type="text"
-              maxLength={60}
-              value={plot[id]}
-              onInput={(event) => {
-                onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
-              }}
-            />
-          </label>
+          <div key={id} class="setup__plot-building">
+            <label class="setup__field" for={nameId}>
+              <span>{t("setup.plotName", { n })}</span>
+              <input
+                id={nameId}
+                type="text"
+                maxLength={60}
+                value={plot[id]}
+                onInput={(event) => {
+                  onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
+                }}
+              />
+            </label>
+            <label class="setup__field" for={levelsId}>
+              <span>{t("setup.plotLevels", { n })}</span>
+              <input
+                id={levelsId}
+                type="number"
+                min={1}
+                max={60}
+                inputMode="numeric"
+                value={levels}
+                onInput={(event) => {
+                  const value = Math.round(Number(event.currentTarget.value));
+                  if (Number.isFinite(value) && value >= 1 && value <= 60) {
+                    onChange({ plotLevels: { ...state.plotLevels, [id]: value } });
+                  }
+                }}
+              />
+            </label>
+          </div>
         );
       })}
     </section>
@@ -1309,13 +1354,18 @@ function Numbered({ n, text }: { n: number; text: string }) {
   );
 }
 
+/** The chosen building with the outline from the source the person picked (#59). */
+function chosenCandidate(state: SetupState, candidate: BuildingCandidate): BuildingCandidate {
+  return state.outlineSource ? withOutlineFrom(candidate, state.outlineSource) : candidate;
+}
+
 /** The house as chosen on the map, or as described from scratch (#78). */
 function chosenSite(state: SetupState): Site | undefined {
   const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
   const site = state.scratch
     ? siteFromScratch({ ...state.scratch, levels: state.levels ?? 1 })
     : chosen
-      ? candidateToSite(chosen.candidate, surroundings(state))
+      ? candidateToSite(chosenCandidate(state, chosen.candidate), surroundings(state))
       : undefined;
   const streets = state.streetSides;
   if (!site?.facades || !streets) return site;
@@ -1337,7 +1387,10 @@ function surroundings(state: SetupState): Surroundings {
     roads: state.roads ?? [],
     plot: Object.entries(state.plot ?? {}).flatMap(([id, name]) => {
       const building = buildings.find((b) => b.candidate.id === id);
-      return building && id !== state.chosenId ? [{ candidate: building.candidate, name }] : [];
+      const levels = state.plotLevels?.[id];
+      return building && id !== state.chosenId
+        ? [{ candidate: building.candidate, name, ...(levels !== undefined ? { levels } : {}) }]
+        : [];
     }),
     ...(parcels ? { parcels } : {}),
   };
@@ -1361,6 +1414,14 @@ function Sides({
   const direction = (f: SiteFacade) => t(`compass.${f.facing}` as MessageKey);
   const open = shown.filter((f) => f.kind !== "shared");
   const streets = open.filter((f) => f.kind === "street");
+  // The garden is asked only later, so the side opposite the street is "the back" here.
+  const allRoles = facadeRoles(facades);
+  const roles = new Map(facades.map((f, i) => [f, allRoles[i]]));
+  const roleWords: Partial<Record<FacadeRole, MessageKey>> = {
+    street: "setup.sideStreet",
+    shared: "setup.sideShared",
+    back: "setup.sideBack",
+  };
   return (
     <>
       <h4 class="setup__subheading">{t("setup.sidesHeading")}</h4>
@@ -1371,12 +1432,18 @@ function Sides({
               direction: t(`compass.${f.facing}` as MessageKey),
               length: f.length.toLocaleString(language, { maximumFractionDigits: 1 }),
             })}
-            {f.kind !== "other" && (
-              <strong>
-                {" · "}
-                {t(f.kind === "street" ? "setup.sideStreet" : "setup.sideShared")}
-              </strong>
-            )}
+            {(() => {
+              const role = roles.get(f);
+              const words = role && roleWords[role];
+              return (
+                words && (
+                  <strong>
+                    {" · "}
+                    {t(words)}
+                  </strong>
+                )
+              );
+            })()}
           </li>
         ))}
       </ul>

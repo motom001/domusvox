@@ -15,6 +15,7 @@ import { createTranslator, type Language, type Translate } from "./i18n/index.ts
 import { type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
 import { PendingContext, useCommands } from "./use-commands.ts";
+import { loadLook, saveLook, type LookId } from "./house-3d/looks.ts";
 import { useStates } from "./use-states.ts";
 
 /** Entry level first, then upwards, then basements: the order people walk a house. */
@@ -67,6 +68,8 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
   const t = useMemo(() => createTranslator(language), [language]);
   const [trying, setTrying] = useState(wantsDemo);
 
+  // The same looks as the 3D view (#192), chosen in the Display menu and kept for both views.
+  const [look, setLook] = useState<LookId>(() => loadLook(false));
   const home = mine ?? (trying ? demo : undefined);
   const demoShown = home?.id === "demo";
 
@@ -83,6 +86,11 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
         language={language}
         onLanguage={setLanguage}
         quickDisplay
+        look={look}
+        onLook={(id) => {
+          setLook(id);
+          saveLook(id);
+        }}
         homeName={demoShown ? t("homes.demoName") : undefined}
         about={wall ? <About t={t} demo={home?.id === "demo"} /> : undefined}
       />
@@ -120,6 +128,7 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
       language={language}
       initialView={initialView}
       wall={wall}
+      look={look}
     />
   );
 }
@@ -169,9 +178,10 @@ interface HomeViewProps {
   readonly language: Language;
   readonly initialView: View;
   readonly wall: boolean;
+  readonly look: LookId;
 }
 
-function HomeView({ home, header, t, language, initialView, wall }: HomeViewProps) {
+function HomeView({ home, header, t, language, initialView, wall, look }: HomeViewProps) {
   const { house, integration } = home;
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
@@ -290,6 +300,7 @@ function HomeView({ home, header, t, language, initialView, wall }: HomeViewProp
                 onCommand={onCommand}
                 onOpenRoom={setOpenRoom}
                 openRoomId={openRoom}
+                look={look}
               />
             ) : (
               <RoomList

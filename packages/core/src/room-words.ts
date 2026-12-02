@@ -5,15 +5,16 @@
  * presentation layer, so every language can build its own sentence.
  */
 
-import type { FacadeKind } from "./facade.ts";
 import { roomOutline, type House, type Opening, type Room, type RoomUse } from "./model.ts";
+import { hasGarden, type FacadeKind } from "./facade.ts";
 import { COMPASS, compassOf, pointInPolygon, type Compass } from "./site.ts";
 
 /**
- * Which side of the house a window looks out to: the street, the back (the
- * side opposite the street), or a compass direction when nothing else is known.
+ * Which side of the house a window looks out to: the street, the garden or the
+ * back (the side opposite the street, "garden" when the house has one), or a
+ * compass direction when nothing else is known.
  */
-export type RoomSide = "street" | "back" | Compass;
+export type RoomSide = "street" | "garden" | "back" | Compass;
 
 /** What can be said about a room without a name or a number. */
 export interface RoomTraits {
@@ -69,7 +70,9 @@ export function sideOf(house: House, bearing: number): RoomSide {
     facades.filter((f) => f.kind === kind).map((f) => bearingOf(f.facing));
   const streets = facing("street");
   if (streets.some((s) => angle(s, bearing) < 45)) return "street";
-  if (streets.some((s) => angle(s, bearing) > 135)) return "back";
+  if (streets.some((s) => angle(s, bearing) > 135)) {
+    return hasGarden(house.building.site?.outdoor) ? "garden" : "back";
+  }
   return compassOf(bearing);
 }
 

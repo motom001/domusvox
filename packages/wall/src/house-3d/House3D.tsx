@@ -1,6 +1,6 @@
 import { setPageTitle } from "../homes/store.ts";
 import { DeviceControl } from "../components/DeviceControl.tsx";
-import { clueWords, roomInWords } from "../room-words.ts";
+import { clueWords, roomNames } from "../room-words.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { floor3dFromHash, homeSubViews } from "../components/subviews.ts";
@@ -188,9 +188,10 @@ export function House3D({
     };
   });
 
+  const sayRoomOf = house ? roomNames(house, language, t) : undefined;
   const nameOf = (roomId: string) => {
-    const room = house?.apartment.rooms.find((r) => r.id === roomId);
-    return room ? localize(room.name, language) : roomId;
+    const name = sayRoomOf?.(roomId) ?? "";
+    return name === "" ? roomId : name;
   };
   const nameRef = useRef(nameOf);
   nameRef.current = nameOf;
@@ -431,14 +432,12 @@ export function House3D({
       : undefined;
   // Each room also in everyday words (#62): its windows, the side they face, a door to the outside.
   const words = describeRooms(house);
-  const names = house.apartment.rooms.map((r) => localize(r.name, language));
+  // Two rooms with the same name (two scanned "Bedroom"s) get the words that tell them apart.
+  const sayRoom = roomNames(house, language, t);
   const where = (roomId: string, name: string, area: number) => {
     const room = words.find((w) => w.roomId === roomId);
-    // Two rooms with the same name (two scanned "Bedroom"s) get the words that tell them apart.
-    const shown =
-      room && names.filter((n) => n === name).length > 1
-        ? `${name} (${roomInWords(house, room, language, t)})`
-        : name;
+    const said = sayRoom(roomId);
+    const shown = said === "" ? name : said;
     const size = area.toLocaleString(language);
     const clues = room
       ? clueWords(

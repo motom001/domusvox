@@ -22,7 +22,7 @@ No real addresses, names, photos, floor plans, scans, device IDs or tokens, not 
 - Preview the website locally:
 
   ```text
-  pip install -r requirements-docs.txt
+  pip install --require-hashes -r requirements-docs.txt
   mkdocs serve
   ```
 

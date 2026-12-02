@@ -68,9 +68,10 @@ test.describe("Setup assistant", () => {
         .getByRole("listitem")
         .filter({ hasText: /^Side facing north, 8\d(\.\d)? m · street side$/ }),
     ).toHaveCount(1);
-    await expect(page.getByRole("listitem").filter({ hasText: /^Side facing south/ })).toHaveCount(
-      1,
-    );
+    // The side opposite the street is the back of the house.
+    await expect(
+      page.getByRole("listitem").filter({ hasText: /^Side facing south.* · back of the house$/ }),
+    ).toHaveCount(1);
     await expectNoA11yViolations(page);
 
     // Roof and floors (#101): a suggestion to confirm or correct.
@@ -116,6 +117,8 @@ test.describe("Setup assistant", () => {
     await expect(page.getByText("Please give every ticked building a name.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Yes, this is my house" })).toBeDisabled();
     await plotName.fill("Garage");
+    // Each further building has its own floors (#77).
+    await page.getByRole("spinbutton", { name: /^Floors of building \d above ground$/ }).fill("1");
 
     // Every assumption can be corrected.
     await page.getByLabel("Floors above ground").fill("3");
@@ -169,7 +172,9 @@ test.describe("Setup assistant", () => {
     });
     expect(stored).not.toContain("Example Square");
     expect(stored).toContain('"kind":"street"');
-    expect(stored).toMatch(/"plot":\[\{"id":"garage","name":"Garage","outline":/);
+    expect(stored).toMatch(
+      /"plot":\[\{"id":"garage","name":"Garage","outline":[^\]]*\],"levels":1,/,
+    );
     expect(stored).toContain('"roads":[]');
     const saved = JSON.parse(stored) as {
       house: {
@@ -378,6 +383,20 @@ test.describe("Setup assistant", () => {
     answerOverpass();
     await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);
+    // Both sources know the house: they are compared side by side, and either outline can be used (#59).
+    const sourcesTable = page
+      .getByRole("region", { name: "The house in each data source" })
+      .getByRole("table");
+    await expect(sourcesTable.getByRole("columnheader")).toHaveText(["GeoSN", "OpenStreetMap"]);
+    await expect(sourcesTable.getByRole("rowheader")).toContainText([
+      "Size",
+      "Floors above ground",
+    ]);
+    const outlineFrom = page.getByRole("group", { name: "Take the outline from" });
+    await expect(outlineFrom.getByRole("radio", { name: "GeoSN" })).toBeChecked();
+    await outlineFrom.getByRole("radio", { name: "OpenStreetMap" }).check();
+    await expect(page.getByText(/^Data: © OpenStreetMap contributors/)).toBeVisible();
+    await outlineFrom.getByRole("radio", { name: "GeoSN" }).check();
     // The parcel from the land register is drawn dashed around the house (#77).
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
     await expect(page.getByText(/The dashed line is your plot/)).toBeVisible();

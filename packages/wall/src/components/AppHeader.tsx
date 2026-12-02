@@ -4,6 +4,7 @@ import { languageName, LANGUAGES, type Language, type Translate } from "../i18n/
 import { loadSettings, pickLanguage, saveSettings } from "../settings.ts";
 import type { SubViews } from "./subviews.ts";
 import { currentHome } from "../homes/store.ts";
+import { LOOKS, type LookId } from "../house-3d/looks.ts";
 
 /** The two areas of DomusVox (decision D49): everyday life and setting the home up. */
 export type Area = "home" | "workbench";
@@ -29,6 +30,9 @@ export interface AppHeaderProps {
    * it, the name of the open home; null shows "Home".
    */
   readonly homeName?: string | null | undefined;
+  /** The look of the floor plan and the 3D view (#192), offered in the Display menu when given. */
+  readonly look?: LookId | undefined;
+  readonly onLook?: ((look: LookId) => void) | undefined;
 }
 
 /**
@@ -44,6 +48,8 @@ export function AppHeader({
   quickDisplay,
   about,
   homeName,
+  look,
+  onLook,
 }: AppHeaderProps) {
   const name = homeName === undefined ? currentHome()?.name : (homeName ?? undefined);
   const [display, setDisplay] = useState(() => {
@@ -101,6 +107,8 @@ export function AppHeader({
       <DisplayMenu
         t={t}
         about={about}
+        look={look}
+        onLook={onLook}
         language={language}
         largeText={display.largeText}
         highContrast={display.highContrast}
@@ -128,9 +136,14 @@ interface DisplayMenuProps {
   readonly onLargeText: (on: boolean) => void;
   readonly onHighContrast: (on: boolean) => void;
   readonly about?: ComponentChildren;
+  readonly look?: LookId | undefined;
+  readonly onLook?: ((look: LookId) => void) | undefined;
 }
 
-/** Language, larger text and high contrast, folded away behind one line. */
+/** Looks offered for the floor plan; high contrast is its own switch. */
+const PLAN_LOOKS = LOOKS.filter((id) => id !== "contrast");
+
+/** Language, larger text, high contrast and the look, folded away behind one line. */
 function DisplayMenu(props: DisplayMenuProps) {
   const { t, language } = props;
   const box = useRef<HTMLDetailsElement>(null);
@@ -197,6 +210,22 @@ function DisplayMenu(props: DisplayMenuProps) {
         >
           {t("settings.highContrast")}
         </button>
+        {props.onLook && (
+          <div class="segmented" role="group" aria-label={t("house3d.lookLabel")}>
+            {PLAN_LOOKS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === (props.look === "contrast" ? "natural" : props.look)}
+                onClick={() => {
+                  props.onLook?.(id);
+                }}
+              >
+                {t(`house3d.look.${id}`)}
+              </button>
+            ))}
+          </div>
+        )}
         {props.about && <div class="menu__about">{props.about}</div>}
       </div>
     </details>

@@ -1,15 +1,17 @@
 import { checkPlausibility, localize, type House } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
+import { roomNames } from "../room-words.ts";
 
 /** What does not fit yet (#63), one plain sentence each with the numbers. */
 export function findingTexts(t: Translate, language: Language, house: House): string[] {
+  // Rooms with the same name say which one is meant (#62).
+  const roomName = roomNames(house, language, t);
   const number = (n: number) => n.toLocaleString(language, { maximumFractionDigits: 1 });
   return checkPlausibility(house).map((f) => {
     const floor = house.building.floors.find((x) => x.id === f.floorId);
-    const room = house.apartment.rooms.find((r) => r.id === f.roomId);
     return t(`setup.finding.${f.code}` as MessageKey, {
       floor: floor ? localize(floor.name, language) : f.floorId,
-      room: room ? localize(room.name, language) : "",
+      room: roomName(f.roomId),
       rooms: number(f.rooms),
       house: number(f.house),
       facing: f.facing ? t(`compass.${f.facing}` as MessageKey) : "",

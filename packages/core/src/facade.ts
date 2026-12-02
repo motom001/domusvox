@@ -7,7 +7,7 @@
  */
 
 import type { Point } from "./model.ts";
-import { COMPASS, compassOf, openRing, type Compass } from "./site.ts";
+import { COMPASS, compassOf, openRing, type Compass, type OutdoorArea } from "./site.ts";
 
 export const FACADE_KINDS = ["street", "shared", "other"] as const;
 /** What a side of the house borders: a street, a neighbouring building, or anything else. */
@@ -303,6 +303,43 @@ export function describeFacades(
         ? { streetDistance: Math.round(w.street * 10) / 10 }
         : {}),
     };
+  });
+}
+
+/**
+ * What a side of the house is to the people living in it (#61): the street
+ * side, a wall shared with the neighbours, the garden side (opposite the street,
+ * when the house has a garden), the back (opposite the street, without a
+ * garden), or just a side.
+ */
+export type FacadeRole = "street" | "shared" | "garden" | "back" | "side";
+
+const COMPASS_BEARING = (c: Compass) => COMPASS.indexOf(c) * 45;
+const bearingGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+/** True if the outside areas include a garden, the person's own or shared. */
+export function hasGarden(outdoor: readonly OutdoorArea[] | undefined): boolean {
+  return (outdoor ?? []).some((area) => area.kind === "garden");
+}
+
+/**
+ * The role of every side, in the same order as the sides. A side counts as the
+ * garden side or the back when it faces away from every street side (more than
+ * 135 degrees off); without a street side there is no back either.
+ */
+export function facadeRoles(
+  facades: readonly SiteFacade[],
+  options: { garden?: boolean } = {},
+): FacadeRole[] {
+  const streets = facades.filter((f) => f.kind === "street").map((f) => COMPASS_BEARING(f.facing));
+  return facades.map((f) => {
+    if (f.kind === "street") return "street";
+    if (f.kind === "shared") return "shared";
+    const bearing = COMPASS_BEARING(f.facing);
+    if (streets.length > 0 && streets.every((s) => bearingGap(s, bearing) > 135)) {
+      return options.garden ? "garden" : "back";
+    }
+    return "side";
   });
 }
 
