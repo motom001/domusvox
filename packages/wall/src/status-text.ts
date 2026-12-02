@@ -1,5 +1,6 @@
 import { localize, type Device, type House, type StatusSummary } from "@domusvox/core";
 import { formatList, type Language, type Translate } from "./i18n/index.ts";
+import { roomNames } from "./room-words.ts";
 
 export interface StatusText {
   readonly headline: string;
@@ -15,10 +16,9 @@ export function statusText(
 ): StatusText {
   if (summary.level === "ok") return { headline: t("status.allGood"), lines: [] };
 
-  const roomName = (device: Device) => {
-    const room = house.apartment.rooms.find((r) => r.id === device.roomId);
-    return room ? localize(room.name, language) : "";
-  };
+  // Rooms with the same name say which one is meant (#62).
+  const nameOf = roomNames(house, language, t);
+  const roomName = (device: Device) => nameOf(device.roomId);
   const deviceName = (device: Device) => localize(device.name, language);
   const unique = (names: string[]) => [...new Set(names)];
 
