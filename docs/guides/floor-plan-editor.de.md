@@ -88,6 +88,14 @@ Ohne den Container, zum Beispiel in der Demo auf der Website, öffnet sich openP
 
 Zurück kommt er so: in openPlan3D als JSON oder Projekt-ZIP exportieren und die Datei bei **Aus openPlan3D zurückholen** wählen. Auf den Stockwerken in der Datei ersetzen ihre Wände, Türen, Fenster und Möbel die hiesigen, und die Räume werden neu gefunden: Ein Raum, der bleibt, wo er war, behält Namen und Geräte, und Namen aus openPlan3D kommen mit. Rückgängig nimmt alles zurück. Unter **Wo openPlan3D läuft** trägst du die Adresse eines openPlan3D ein, das du zu Hause betreibst.
 
+## Räume auf dem Handy nachmessen
+
+In der Werkbank bietet **Rundgang durchs Zuhause** **Räume nachmessen** an, sobald das Geschoss Räume hat, etwa nach openPlan3D oder einem Scan. Wähl einen Raum: Du siehst ihn allein, mit Türen und Fenstern, und jede Länge, die du messen kannst, ist ein Knopf auf der Skizze und in der Liste darunter: die Länge jeder Wand, die Abstände von den Ecken zu Türen und Fenstern, ihre Breiten, ihre Höhen und die Raumhöhe. Tipp eines an, gib die Zahl ein und wähl **Übernehmen**; das nächste Maß öffnet sich von selbst.
+
+Gemessen wird von Wandfläche zu Wandfläche, wie mit Zollstock oder Laser. DomusVox rechnet mit der Wanddicke auf die Wandmitten um. Eine längere oder kürzere Wand verschiebt die Wand an ihrem Ende, und der Raum daneben geht mit; Türen und Fenster behalten ihren Abstand zur Ecke. Ein Wert, der nicht passt (ein Fenster fiele etwa von seiner Wand), wird mit einem Hinweis abgelehnt. **Einen Schritt zurück** nimmt ein Maß zurück.
+
+**Laser verbinden** koppelt einen Bosch-Laser per Bluetooth (getestet mit dem Universal Distance 50C), in Chrome oder Edge unter Android, Windows, macOS oder Linux. Schließ vorher die Bosch-App; in den Systemeinstellungen musst du ihn nicht koppeln. Jede Messung am Gerät landet im offenen Maß. Safari und das iPhone können kein Web Bluetooth: Dort tippst du die Zahlen ein.
+
 ## Tastatur und Screenreader
 
 Jede Wand steht mit Länge und Richtung in der Liste neben dem Plan. Wähl eine aus, dann verschieben die Pfeiltasten sie um 10 cm (mit Umschalt 1 cm) und Entf löscht sie. Jede Änderung wird in Worten angesagt.

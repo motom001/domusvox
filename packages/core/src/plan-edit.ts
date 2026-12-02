@@ -934,8 +934,7 @@ export function roomsFromWalls(
     const existing = onFloor
       .filter((r) => {
         if (taken.has(r.id)) return false;
-        const { x, y, width, depth } = r.area;
-        return pointInPolygon({ x: x + width / 2, y: y + depth / 2 }, area.outline);
+        return pointInPolygon(pointInside(roomOutline(r)), area.outline);
       })
       .sort((a, b) => overlap(b.area, box) - overlap(a.area, box))[0];
     const outline = area.outline.map(roundPoint);
@@ -979,6 +978,31 @@ export function roomsFromWalls(
 }
 
 /** How much two rectangles overlap, in square metres. */
+/**
+ * A point inside an outline: the middle of its rectangle if that is inside
+ * (the usual case), else the middle of a slice across it (an L-shaped room).
+ */
+export function pointInside(outline: readonly Point[]): Point {
+  const box = boundingRect(outline);
+  const middle = { x: box.x + box.width / 2, y: box.y + box.depth / 2 };
+  if (outline.length < 3 || pointInPolygon(middle, outline)) return middle;
+  for (const share of [0.5, 0.25, 0.75, 0.1, 0.9]) {
+    const y = box.y + box.depth * share;
+    const xs: number[] = [];
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length] ?? a;
+      if ((a.y <= y && b.y > y) || (b.y <= y && a.y > y))
+        xs.push(a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y));
+    });
+    xs.sort((m, n) => m - n);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const p = { x: ((xs[i] ?? 0) + (xs[i + 1] ?? 0)) / 2, y };
+      if (pointInPolygon(p, outline)) return p;
+    }
+  }
+  return middle;
+}
+
 function overlap(a: Rect, b: Rect): number {
   const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
   const d = Math.min(a.y + a.depth, b.y + b.depth) - Math.max(a.y, b.y);
@@ -1183,6 +1207,98 @@ function withRoom(house: House, room: Room): House {
 }
 
 /**
+ * Moves the walls along one side of a room by `by` towards `out` (a unit
+ * vector across them), as `moveRoomSide` describes; undefined if refused.
+ */
+export function shiftSideWalls(
+  house: House,
+  floorId: string,
+  sideWalls: readonly Wall[],
+  out: Point,
+  by: number,
+): House | undefined {
+  const v = { x: out.x * by, y: out.y * by };
+  const shift = (p: Point) => roundPoint({ x: p.x + v.x, y: p.y + v.y });
+  const ids = new Set(sideWalls.map((w) => w.id));
+  const moving = sideWalls.flatMap((w) => [w.start, w.end]);
+  const isMoving = (p: Point) => moving.some((m) => samePoint(m, p));
+  const changed = new Map<string, Wall | null>();
+  const added: Wall[] = [];
+  const joined: Point[] = [];
+  const thickness = sideWalls[0]?.thickness;
+  let next = house;
+  for (const w of floorWalls(house, floorId)) {
+    const s = isMoving(w.start);
+    const e = isMoving(w.end);
+    if (ids.has(w.id) || (s && e)) {
+      changed.set(w.id, { ...w, start: shift(w.start), end: shift(w.end) });
+      continue;
+    }
+    if (!s && !e) continue;
+    const [p, other] = s ? [w.start, w.end] : [w.end, w.start];
+    const length = distance(p, other) || 1;
+    const sideways = Math.abs(((other.x - p.x) * out.y - (other.y - p.y) * out.x) / length);
+    if (sideways < 0.01) {
+      // Along the move: the wall stretches; a short joining wall that shrinks to nothing goes.
+      const to = shift(p);
+      const left = distance(to, other);
+      if (left <= SAME_POINT) changed.set(w.id, null);
+      else if (left < MIN_WALL) return undefined;
+      else changed.set(w.id, s ? { ...w, start: to } : { ...w, end: to });
+    } else if (!joined.some((j) => samePoint(j, p))) {
+      // Across the move (it carries on past the corner): it stays, a short wall joins it.
+      if (Math.abs(by) < MIN_WALL) return undefined;
+      joined.push(p);
+      const id = newId(next, "wall");
+      const join: Wall = {
+        id,
+        floorId: floorId,
+        roomIds: [],
+        start: p,
+        end: shift(p),
+        ...(thickness !== undefined ? { thickness } : {}),
+      };
+      added.push(join);
+      next = withWalls(next, [...(next.apartment.walls ?? []), join]);
+    }
+  }
+  // The moved side must not run into a wall that stays.
+  const staying = floorWalls(house, floorId).filter((w) => !changed.has(w.id));
+  for (const w of sideWalls) {
+    const moved = changed.get(w.id);
+    if (!moved) continue;
+    if (staying.some((o) => segmentsClash(moved.start, moved.end, o.start, o.end)))
+      return undefined;
+  }
+  // Doors and windows move with their wall, and must stay inside it.
+  const openings: Opening[] = [];
+  for (const o of house.apartment.openings ?? []) {
+    const wall = o.wallId ? changed.get(o.wallId) : undefined;
+    if (wall === undefined) {
+      openings.push(o);
+      continue;
+    }
+    if (wall === null) continue;
+    if (o.wallId && ids.has(o.wallId)) {
+      openings.push({ ...o, start: shift(o.start), end: shift(o.end) });
+      continue;
+    }
+    const inside = (p: Point) =>
+      distance(nearestOnSegment(p, wall.start, wall.end).point, p) <= SAME_POINT;
+    if (!inside(o.start) || !inside(o.end)) return undefined;
+    openings.push(o);
+  }
+  const walls = [
+    ...(house.apartment.walls ?? []).flatMap((w) => {
+      const c = changed.get(w.id);
+      return c === undefined ? [w] : c === null ? [] : [c];
+    }),
+    ...added,
+  ];
+  return withWalls(house, walls, openings);
+}
+
+/**
  * Moves one side of a room out (positive `by`) or in (#179). The walls on that
  * side move with it, so a room next door that shares one grows or shrinks too;
  * walls meeting the side stretch along. A wall that carries on past the room's
@@ -1220,85 +1336,9 @@ export function moveRoomSide(
     if (room.outline && room.outline.length !== 4) return house;
     return withRoom(house, rect(area));
   }
-  const out = SIDE_OUT[side];
-  const v = { x: out.x * by, y: out.y * by };
-  const shift = (p: Point) => roundPoint({ x: p.x + v.x, y: p.y + v.y });
-  const ids = new Set(sideWalls.map((w) => w.id));
-  const moving = sideWalls.flatMap((w) => [w.start, w.end]);
-  const isMoving = (p: Point) => moving.some((m) => samePoint(m, p));
-  const changed = new Map<string, Wall | null>();
-  const added: Wall[] = [];
-  const joined: Point[] = [];
-  const thickness = sideWalls[0]?.thickness;
-  let next = house;
-  for (const w of floorWalls(house, room.floorId)) {
-    const s = isMoving(w.start);
-    const e = isMoving(w.end);
-    if (ids.has(w.id) || (s && e)) {
-      changed.set(w.id, { ...w, start: shift(w.start), end: shift(w.end) });
-      continue;
-    }
-    if (!s && !e) continue;
-    const [p, other] = s ? [w.start, w.end] : [w.end, w.start];
-    const length = distance(p, other) || 1;
-    const sideways = Math.abs(((other.x - p.x) * out.y - (other.y - p.y) * out.x) / length);
-    if (sideways < 0.01) {
-      // Along the move: the wall stretches; a short joining wall that shrinks to nothing goes.
-      const to = shift(p);
-      const left = distance(to, other);
-      if (left <= SAME_POINT) changed.set(w.id, null);
-      else if (left < MIN_WALL) return house;
-      else changed.set(w.id, s ? { ...w, start: to } : { ...w, end: to });
-    } else if (!joined.some((j) => samePoint(j, p))) {
-      // Across the move (it carries on past the corner): it stays, a short wall joins it.
-      if (Math.abs(by) < MIN_WALL) return house;
-      joined.push(p);
-      const id = newId(next, "wall");
-      const join: Wall = {
-        id,
-        floorId: room.floorId,
-        roomIds: [],
-        start: p,
-        end: shift(p),
-        ...(thickness !== undefined ? { thickness } : {}),
-      };
-      added.push(join);
-      next = withWalls(next, [...(next.apartment.walls ?? []), join]);
-    }
-  }
-  // The moved side must not run into a wall that stays.
-  const staying = floorWalls(house, room.floorId).filter((w) => !changed.has(w.id));
-  for (const w of sideWalls) {
-    const moved = changed.get(w.id);
-    if (!moved) continue;
-    if (staying.some((o) => segmentsClash(moved.start, moved.end, o.start, o.end))) return house;
-  }
-  // Doors and windows move with their wall, and must stay inside it.
-  const openings: Opening[] = [];
-  for (const o of house.apartment.openings ?? []) {
-    const wall = o.wallId ? changed.get(o.wallId) : undefined;
-    if (wall === undefined) {
-      openings.push(o);
-      continue;
-    }
-    if (wall === null) continue;
-    if (o.wallId && ids.has(o.wallId)) {
-      openings.push({ ...o, start: shift(o.start), end: shift(o.end) });
-      continue;
-    }
-    const inside = (p: Point) =>
-      distance(nearestOnSegment(p, wall.start, wall.end).point, p) <= SAME_POINT;
-    if (!inside(o.start) || !inside(o.end)) return house;
-    openings.push(o);
-  }
-  const walls = [
-    ...(house.apartment.walls ?? []).flatMap((w) => {
-      const c = changed.get(w.id);
-      return c === undefined ? [w] : c === null ? [] : [c];
-    }),
-    ...added,
-  ];
-  const moved = withRoom(withWalls(house, walls, openings), rect(area));
+  const shifted = shiftSideWalls(house, room.floorId, sideWalls, SIDE_OUT[side], by);
+  if (!shifted) return house;
+  const moved = withRoom(shifted, rect(area));
   return roomsFromWalls(moved, room.floorId, newName).house;
 }
 
