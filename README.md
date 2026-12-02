@@ -1,5 +1,7 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/domusvox-wordmark-light.svg"><img src="docs/assets/logo/domusvox-wordmark.svg" alt="DomusVox" height="56"></picture>
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17406/badge)](https://www.bestpractices.dev/projects/17406) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/motom001/domusvox/badge)](https://scorecard.dev/viewer/?uri=github.com/motom001/domusvox)
+
 **Homes speak human.** Everyone, everywhere, can read, understand and shape the place they live in.
 
 DomusVox is an open-source digital twin of the home, shown on a tablet in the hallway: anyone walking past knows within three seconds whether everything is fine. It runs locally, connects to the smart home platform you already have (Home Assistant, Homey and others) and sets itself up from the address, public building data and a phone scan.
