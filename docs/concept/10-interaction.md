@@ -76,7 +76,7 @@ Calm by default: the house and its states stand out, the frame around them does 
 - Cards and panels that cannot be pressed get a fine `--line`, not the control frame.
 - Selections on maps and drawings (the chosen building, band or room) use `--select-bg` and `--select-line`, not a status colour.
 - Text as in Ablago: 14 px body, headings 24, 17 and 15 px; text size Small, Normal and Large (0.9, 1 and 1.15 times, as in Ablago). Buttons and fields are 36 px high with a mouse and 44 px on touch screens.
-- Appearance as in Ablago: Automatic (by device), Light, Dark and High contrast, all with the same tokens and their own values. High contrast is light with stronger values (black text, darker frames, 4 px card rounding, 3 px focus ring, underlined links) and keeps 2px frames and the full fill for pressed buttons.
+- Appearance as in Ablago: Automatic (by device), Light, Dark and High contrast, all with the same tokens and their own values. High contrast is light with stronger values (black text, darker frames, 4 px card rounding, 3 px focus ring, underlined links) and keeps 2px frames and the full fill for pressed buttons. The 3D look "High contrast" follows the appearance: black on white when light or high contrast, white on black when dark. The look itself stays a separate choice.
 - The result of a button stands as a soft row right below it, in one of four tones (good, info, warning, bad), as in Ablago (`Result`).
 
 The values follow Ablago's tokens (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), adapted to the larger targets on the wall.

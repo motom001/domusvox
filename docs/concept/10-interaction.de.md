@@ -76,7 +76,7 @@ Ruhig als Grundsatz: Das Haus und seine Zustände fallen auf, der Rahmen darum n
 - Karten und Flächen, die man nicht drücken kann, bekommen eine feine `--line`, nicht den Rahmen der Bedienelemente.
 - Auswahl in Karten und Zeichnungen (das gewählte Gebäude, der Streifen, der Raum) nutzt `--select-bg` und `--select-line`, keine Statusfarbe.
 - Schrift wie in Ablago: 14 px Fließtext, Überschriften 24, 17 und 15 px; Schriftgröße Klein, Normal und Groß (0,9-, 1- und 1,15-fach, wie in Ablago). Knöpfe und Felder sind mit Maus 36 px hoch, auf Touchbildschirmen 44 px.
-- Aussehen wie in Ablago: Automatisch (nach Gerät), Hell, Dunkel und Hoher Kontrast, alle mit denselben Tokens und eigenen Werten. Der hohe Kontrast ist hell mit kräftigeren Werten (schwarze Schrift, dunklere Rahmen, 4 px Rundung der Karten, 3 px Fokusring, unterstrichene Links) und behält 2px-Rahmen und die volle Fläche für gedrückte Knöpfe.
+- Aussehen wie in Ablago: Automatisch (nach Gerät), Hell, Dunkel und Hoher Kontrast, alle mit denselben Tokens und eigenen Werten. Der hohe Kontrast ist hell mit kräftigeren Werten (schwarze Schrift, dunklere Rahmen, 4 px Rundung der Karten, 3 px Fokusring, unterstrichene Links) und behält 2px-Rahmen und die volle Fläche für gedrückte Knöpfe. Der 3D-Look „Hoher Kontrast“ folgt dem Aussehen: schwarz auf weiß bei Hell und Hohem Kontrast, weiß auf schwarz bei Dunkel. Den Look selbst wählt man weiter getrennt.
 - Das Ergebnis eines Knopfs steht als zarte Zeile direkt darunter, in einem von vier Tönen (gut, Info, Warnung, schlecht), wie in Ablago (`Result`).
 
 Die Werte folgen den Tokens von Ablago (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), angepasst an die größeren Tippflächen an der Wand.
