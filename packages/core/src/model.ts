@@ -94,6 +94,11 @@ export interface Room {
    * against the house outline later.
    */
   readonly scanTurn?: number;
+  /**
+   * The room really reaches beyond the outline of the house (an oriel, a part
+   * built out over the floor below), so the hint about it is not shown.
+   */
+  readonly overhang?: boolean;
 }
 
 /** A wall on the floor plan as its centre line. */

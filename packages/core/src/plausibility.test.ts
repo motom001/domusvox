@@ -87,7 +87,17 @@ describe("rooms against the outside of the house", () => {
     ]);
     expect(findings[1]?.roomId).toBe("hall");
     // 7 m beyond the east side of the 9 m wide house.
-    expect(findings[2]).toMatchObject({ roomId: "hall", rooms: 7 });
+    expect(findings[2]).toMatchObject({ roomId: "hall", rooms: 7, facing: "E" });
+  });
+
+  it("says on which side a room sticks out, and keeps quiet about a room built out on purpose", () => {
+    const out = (r: Room) =>
+      checkPlausibility(house([r], 4)).filter((f) => f.code === "room-outside");
+    // 0.8 m beyond the south side (plan y runs south).
+    expect(out(room("bay", 2, 9, 4, 3.8))).toEqual([
+      { code: "room-outside", floorId: "ground", roomId: "bay", rooms: 0.8, house: 0, facing: "S" },
+    ]);
+    expect(out({ ...room("bay", 2, 9, 4, 3.8), overhang: true })).toEqual([]);
   });
 
   it("takes rooms that fill the floor exactly, or a little more, as fitting", () => {

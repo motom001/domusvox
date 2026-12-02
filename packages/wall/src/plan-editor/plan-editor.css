@@ -678,3 +678,19 @@ html.openplan-open {
   padding-left: 1.25rem;
   overflow-y: auto;
 }
+
+.openplan__findings li + li {
+  margin-top: 0.35rem;
+}
+
+/* Show the spot in openPlan3D, or say it really sticks out. */
+.openplan__finding-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  margin-left: 0.25rem;
+}
+
+.openplan__finding-actions button {
+  min-height: 2rem;
+  padding: 0.15rem 0.7rem;
+}

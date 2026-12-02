@@ -367,6 +367,10 @@
               "scanTurn": {
                 "description": "For a scanned room: how far the plan is turned from the scan app's own frame, in degrees clockwise.",
                 "type": "number"
+              },
+              "overhang": {
+                "description": "The room really reaches beyond the outline of the house (an oriel, a part built out over the floor below).",
+                "type": "boolean"
               }
             }
           }

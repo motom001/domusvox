@@ -1,4 +1,12 @@
-import { localize, type House, type LocalizedName } from "@domusvox/core";
+import {
+  checkPlausibility,
+  localize,
+  openRing,
+  roomOutline,
+  type Finding,
+  type House,
+  type LocalizedName,
+} from "@domusvox/core";
 import {
   applyOpenPlan,
   houseToOpenPlan,
@@ -20,9 +28,10 @@ import {
   type EditorExtras,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { Language, Translate } from "../i18n/index.ts";
+import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { currentHome } from "../homes/store.ts";
 import { findingTexts } from "../setup/Findings.tsx";
+import { roomNames } from "../room-words.ts";
 
 const ADDRESS_KEY = "domusvox.openplan3d.origin";
 /** openPlan3D's own project, kept so furniture and materials are there again next time (#195). */
@@ -91,6 +100,129 @@ function editorMessage(data: unknown): EditorMessage | undefined {
   return m?.type === "openplan3d" && m.version === 1 ? (m as EditorMessage) : undefined;
 }
 
+/**
+ * openPlan3D's project without the parcel lines an earlier visit drew into it
+ * as dimension lines (ids "outline-…"): they are marks now, which cannot be
+ * dragged away while a wall is drawn along them.
+ */
+export function withoutOldOutlines(project: unknown): unknown {
+  if (!project || typeof project !== "object") return project;
+  const p = project as { floors?: unknown };
+  if (!Array.isArray(p.floors)) return project;
+  const keep = (list: unknown) =>
+    Array.isArray(list)
+      ? list.filter(
+          (a: unknown) =>
+            !(
+              typeof (a as { id?: unknown }).id === "string" &&
+              (a as { id: string }).id.startsWith("outline-")
+            ),
+        )
+      : list;
+  return {
+    ...p,
+    floors: p.floors.map((f: unknown) =>
+      f && typeof f === "object"
+        ? {
+            ...f,
+            annotations: keep((f as { annotations?: unknown }).annotations),
+            textAnnotations: keep((f as { textAnnotations?: unknown }).textAnnotations),
+          }
+        : f,
+    ),
+  };
+}
+
+/** A line DomusVox draws over openPlan3D's plan (message `marks`), in metres, laid straight. */
+interface PlanMark {
+  readonly id: string;
+  readonly level: number;
+  readonly points: [number, number][];
+  readonly closed: boolean;
+  readonly tone: "frame" | "problem";
+  readonly label?: string;
+}
+
+/** The mark of a room that sticks out of the house. */
+const roomMark = (roomId: string) => `room-${roomId}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
+
+/**
+ * What DomusVox shows over the plan: the outline of the house on every floor
+ * (dashed, walls snap to it), the parcels on the ground floor, and every room
+ * that sticks out of the house in red.
+ */
+export function planMarks(
+  house: House,
+  findings: readonly Finding[],
+  turn: PlanTurn | undefined,
+  t: Translate,
+  language: Language,
+): PlanMark[] {
+  const marks: PlanMark[] = [];
+  const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
+  const outline = house.building.site?.outline;
+  if (outline && outline.length >= 3) {
+    const own = house.apartment.floorIds;
+    const points = turnPoints(
+      openRing(outline).map((p) => [p.x, p.y] as const),
+      turn,
+    );
+    for (const floor of house.building.floors.filter((f) => !own || own.includes(f.id))) {
+      marks.push({
+        id: `house-${String(floor.level)}`,
+        level: floor.level,
+        points,
+        closed: true,
+        tone: "frame",
+        label: t("edit.openPlanHouseOutline"),
+      });
+    }
+  }
+  parcelRings(house).forEach((ring, i) => {
+    marks.push({
+      id: `parcel-${String(i + 1)}`,
+      level: 0,
+      points: turnPoints(ring, turn),
+      closed: true,
+      tone: "frame",
+      label: t("edit.openPlanParcel"),
+    });
+  });
+  const name = roomNames(house, language, t);
+  for (const f of findings) {
+    if (f.code !== "room-outside" || !f.roomId) continue;
+    const room = house.apartment.rooms.find((r) => r.id === f.roomId);
+    if (!room) continue;
+    marks.push({
+      id: roomMark(room.id),
+      level: level.get(room.floorId) ?? 0,
+      points: turnPoints(
+        openRing(roomOutline(room)).map((p) => [p.x, p.y] as const),
+        turn,
+      ),
+      closed: true,
+      tone: "problem",
+      label: t("edit.openPlanMarkOutside", {
+        room: name(room.id),
+        rooms: f.rooms.toLocaleString(language, { maximumFractionDigits: 1 }),
+      }),
+    });
+  }
+  return marks;
+}
+
+/** The house with these rooms marked as built out on purpose (an oriel, say). */
+function withOverhangs(house: House, roomIds: ReadonlySet<string>): House {
+  if (roomIds.size === 0) return house;
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      rooms: house.apartment.rooms.map((r) => (roomIds.has(r.id) ? { ...r, overhang: true } : r)),
+    },
+  };
+}
+
 /** Is openPlan3D shipped next to this page? Only then can it open inside DomusVox. */
 function useEmbedAvailable(): boolean {
   const [available, setAvailable] = useState(false);
@@ -137,6 +269,30 @@ function EmbeddedOpenPlan({
   // The house as it was handed over; every plan coming back replaces its floor plan.
   const start = useRef(house);
   const said = useRef<string | undefined>(undefined);
+  // openPlan3D once it said it is ready, and how the plan was laid straight for it.
+  const editor = useRef<Window | undefined>(undefined);
+  const turnRef = useRef<PlanTurn | undefined>(undefined);
+  // Rooms the person said really stick out (an oriel): kept through every save from openPlan3D.
+  const overhangs = useRef(
+    new Set(house.apartment.rooms.filter((r) => r.overhang).map((r) => r.id)),
+  );
+  const findings = checkPlausibility(house);
+  const sendMarks = (focus?: string) => {
+    editor.current?.postMessage(
+      {
+        type: "openplan3d",
+        version: 1,
+        kind: "marks",
+        marks: planMarks(house, findings, turnRef.current, t, language),
+        ...(focus ? { focus } : {}),
+      },
+      window.location.origin,
+    );
+  };
+  // The marks follow the house: every save from openPlan3D checks it again.
+  useEffect(() => {
+    sendMarks();
+  }, [house]);
   const [place, setPlace] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
   // Over the work area only: below the header, right of the views, following the divider.
@@ -171,13 +327,15 @@ function EmbeddedOpenPlan({
     // openPlan3D's own project while the house is as it was then: furniture and materials stay.
     const resume = kept?.plan === handedOver ? kept : undefined;
     const turn = resume ? resume.turn : straighteningTurn(unturned);
+    turnRef.current = turn;
     let baseline: string | undefined;
     const take = (project: unknown, extras: EditorExtras = {}) => {
       const back = turnPlan(
         readOpenPlan(withEditorExtras(project, extras)),
         turn && reverseTurn(turn),
       );
-      const result = applyOpenPlan(start.current, back, { newName, language });
+      const applied = applyOpenPlan(start.current, back, { newName, language });
+      const result = { ...applied, house: withOverhangs(applied.house, overhangs.current) };
       keep({
         plan: handover(result.house),
         project,
@@ -205,14 +363,9 @@ function EmbeddedOpenPlan({
             version: 1,
             kind: "load",
             ...(resume
-              ? { project: resume.project }
+              ? { project: withoutOldOutlines(resume.project) }
               : {
                   roomPlan: turnPlan(unturned, turn),
-                  // The parcels the plot stands on, drawn around the plan.
-                  outlines: parcelRings(start.current).map((ring) => ({
-                    label: t("edit.openPlanParcel"),
-                    points: turnPoints(ring, turn),
-                  })),
                   // Where north is once the plan is laid straight (degrees clockwise from up).
                   north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
                 }),
@@ -227,6 +380,9 @@ function EmbeddedOpenPlan({
           },
           window.location.origin,
         );
+        // The outline of the house, the parcels and what sticks out, drawn over the plan.
+        editor.current = target;
+        sendMarks();
         return;
       }
       // The first save only stores what was handed over; nothing to take yet.
@@ -263,11 +419,20 @@ function EmbeddedOpenPlan({
       <div class="openplan__bar">
         <h2 id="openplan-title">{t("edit.openPlanLayer")}</h2>
         <p>{t("edit.openPlanLive")}</p>
-        <LiveFindings t={t} language={language} house={house} />
-        {/* Everything drawn is saved already: done goes home. */}
-        <a class="primary" href="./">
-          {t("edit.openPlanDone")}
-        </a>
+        <LiveFindings
+          t={t}
+          language={language}
+          house={house}
+          findings={findings}
+          onShow={(roomId) => {
+            sendMarks(roomMark(roomId));
+          }}
+          onOverhang={(roomId) => {
+            overhangs.current.add(roomId);
+            onLoad(withOverhangs(house, overhangs.current), "");
+          }}
+        />
+        {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <button
           type="button"
           onClick={() => {
@@ -294,8 +459,25 @@ function EmbeddedOpenPlan({
  * While drawing in openPlan3D: does everything fit together? The same hints as
  * in the floor plan frame (#63), checked again with every save that comes back.
  */
-function LiveFindings({ t, language, house }: { t: Translate; language: Language; house: House }) {
-  const findings = findingTexts(t, language, house);
+function LiveFindings({
+  t,
+  language,
+  house,
+  findings,
+  onShow,
+  onOverhang,
+}: {
+  t: Translate;
+  language: Language;
+  house: House;
+  findings: readonly Finding[];
+  onShow: (roomId: string) => void;
+  onOverhang: (roomId: string) => void;
+}) {
+  // The same sentences as in the floor plan frame, in the same order as the findings.
+  const texts = findingTexts(t, language, house);
+  const name = roomNames(house, language, t);
+  const number = (n: number) => n.toLocaleString(language, { maximumFractionDigits: 1 });
   return (
     <div class="openplan__findings" aria-live="polite">
       {findings.length === 0 ? (
@@ -304,9 +486,42 @@ function LiveFindings({ t, language, house }: { t: Translate; language: Language
         <details>
           <summary>{t("edit.openPlanFindings", { count: findings.length })}</summary>
           <ul>
-            {findings.map((text, i) => (
-              <li key={i}>{text}</li>
-            ))}
+            {findings.map((f, i) => {
+              const roomId = f.code === "room-outside" ? f.roomId : undefined;
+              if (!roomId) return <li key={i}>{texts[i]}</li>;
+              const floor = house.building.floors.find((x) => x.id === f.floorId);
+              const room = name(roomId);
+              return (
+                <li key={i}>
+                  {t("edit.openPlanRoomOutside", {
+                    floor: floor ? localize(floor.name, language) : f.floorId,
+                    room,
+                    rooms: number(f.rooms),
+                    facing: f.facing ? t(`compass.${f.facing}` as MessageKey) : "",
+                  })}{" "}
+                  <span class="openplan__finding-actions">
+                    <button
+                      type="button"
+                      aria-label={t("edit.openPlanShowRoom", { room })}
+                      onClick={() => {
+                        onShow(roomId);
+                      }}
+                    >
+                      {t("edit.openPlanShow")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("edit.openPlanOverhangRoom", { room })}
+                      onClick={() => {
+                        onOverhang(roomId);
+                      }}
+                    >
+                      {t("edit.openPlanOverhang")}
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </details>
       )}

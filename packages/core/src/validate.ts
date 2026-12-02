@@ -149,6 +149,9 @@ export function parseHouse(input: unknown): House {
     if (room.scanTurn !== undefined && !isFiniteNumber(room.scanTurn)) {
       problem(`${path}.scanTurn must be a number of degrees`);
     }
+    if (room.overhang !== undefined && typeof room.overhang !== "boolean") {
+      problem(`${path}.overhang must be true or false`);
+    }
   });
 
   /** Walls and openings: optional lists of parts on a floor, tied to rooms. */
