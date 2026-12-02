@@ -768,6 +768,21 @@ export function House3D({
               })}
               {scene.hasShell && ` ${t("house3d.shell")}`}
             </p>
+            {scene.plot.length > 0 && (
+              <p>
+                {t("house3d.plot", {
+                  buildings: formatList(
+                    language,
+                    scene.plot.map((b) =>
+                      t("house3d.plotBuilding", {
+                        name: b.name,
+                        floors: t("house3d.floors", { count: b.levels }),
+                      }),
+                    ),
+                  ),
+                })}
+              </p>
+            )}
             {[...floorsBottomUp].reverse().map((floor) => {
               const rooms = roomsOnFloor(house, floor.id);
               return (

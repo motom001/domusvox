@@ -278,6 +278,25 @@ export class HouseRenderer {
       this.#content.add(new Mesh(geometry, material));
     }
 
+    // Further buildings on the plot as plain blocks, only with the whole house (#77).
+    if (level === null) {
+      for (const block of house.plot) {
+        const shape = new Shape(block.outline.map((p) => new Vector2(p.x, p.y)));
+        const geometry = new ExtrudeGeometry(shape, { depth: block.height, bevelEnabled: false });
+        // Turned like the floors; the extrusion then points down, so lift it by its height.
+        geometry.rotateX(Math.PI / 2);
+        geometry.translate(0, block.height, 0);
+        const material = this.#material(palette.shell);
+        material.transparent = true;
+        material.opacity = 0.7;
+        const mesh = new Mesh(geometry, material);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.#content.add(mesh);
+        this.#outline(mesh);
+      }
+    }
+
     // The roof only over the whole house; looking at one floor, it would hide the rooms.
     if (house.roof && level === null && this.#roofShown) {
       const positions = house.roof.triangles.flatMap((t) => t.flatMap((v) => [v.x, v.y, v.z]));

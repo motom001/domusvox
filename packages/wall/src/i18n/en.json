@@ -428,6 +428,8 @@
   "house3d.textHeading": "What the view shows",
   "house3d.summary": "{house}: {floors}, {rooms}.",
   "house3d.shell": "The outer walls come from the building outline in public map data.",
+  "house3d.plot": "Also on the plot, as plain blocks: {buildings}.",
+  "house3d.plotBuilding": "{name} ({floors})",
   "house3d.noRooms": "No rooms yet. Rooms come from a room scan.",
   "house3d.room": "{room}, {area} m²",
   "house3d.lightOn": "(light on)",

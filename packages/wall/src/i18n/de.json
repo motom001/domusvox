@@ -428,6 +428,8 @@
   "house3d.textHeading": "Was die Ansicht zeigt",
   "house3d.summary": "{house}: {floors}, {rooms}.",
   "house3d.shell": "Die Außenwände stammen aus dem Gebäudeumriss öffentlicher Kartendaten.",
+  "house3d.plot": "Außerdem auf dem Grundstück, als einfache Blöcke: {buildings}.",
+  "house3d.plotBuilding": "{name} ({floors})",
   "house3d.noRooms": "Noch keine Räume. Räume kommen aus einem Raumscan.",
   "house3d.room": "{room}, {area} m²",
   "house3d.lightOn": "(Licht an)",
