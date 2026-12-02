@@ -91,9 +91,30 @@ async function serveRegistry(page: Page, brokenHome = false): Promise<string[]> 
   return asked;
 }
 
+/** A build without bundled packages, as the tests above the bundle test expect. */
+async function withoutBundle(page: Page) {
+  await page.route("**/bundled/**", (route) => route.fulfill({ status: 404, body: "" }));
+}
+
+/** The packages that ship inside DomusVox (#280), here the two made-up ones. */
+async function serveBundle(page: Page): Promise<string[]> {
+  const asked: string[] = [];
+  await page.route("**/bundled/**", (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").pop() ?? "";
+    asked.push(file);
+    if (file === "catalog.json") {
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(catalog()) });
+    }
+    const id = file.replace(/-[^-]+\.zip$/, "") as keyof typeof archives;
+    return route.fulfill({ contentType: "application/zip", body: archives[id] });
+  });
+  return asked;
+}
+
 test.use({ locale: "en-GB" });
 
 test("installs a package with what it needs, and removes it again (#170)", async ({ page }) => {
+  await withoutBundle(page);
   const asked = await serveRegistry(page);
   await page.goto("./packages.html");
   await expect(page.getByRole("heading", { level: 1, name: "Packages" })).toBeVisible();
@@ -130,6 +151,7 @@ test("installs a package with what it needs, and removes it again (#170)", async
 });
 
 test("installs nothing when one archive fails its check", async ({ page }) => {
+  await withoutBundle(page);
   await serveRegistry(page, true);
   await page.goto("./packages.html");
   await page.getByRole("button", { name: "Look for packages" }).click();
@@ -140,6 +162,25 @@ test("installs nothing when one archive fails its check", async ({ page }) => {
   await page.getByRole("button", { name: "Install 2 packages" }).click();
   await expect(page.getByRole("alert")).toContainText("did not pass the check");
   await expect(page.getByText("No packages installed yet.")).toBeVisible();
+});
+
+test("the packages that ship with DomusVox are there on the first start, without the registry (#280)", async ({
+  page,
+}) => {
+  const registry = await serveRegistry(page);
+  const bundle = await serveBundle(page);
+  await page.goto("./packages.html");
+  const installed = page.getByRole("region", { name: "Installed on this device" });
+  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(2);
+  expect(registry).toEqual([]);
+  expect(bundle).toContain("catalog.json");
+
+  // Removed on purpose, it stays removed; the basics stay.
+  await installed.getByRole("button", { name: /^Remove Furniture/ }).click();
+  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(1);
+  await page.reload();
+  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(1);
+  await expect(installed.getByRole("heading", { level: 3 })).toHaveText("Basics");
 });
 
 test("the Workbench lists Packages among its views", async ({ page }) => {
