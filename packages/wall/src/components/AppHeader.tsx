@@ -1,7 +1,16 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { languageName, LANGUAGES, type Language, type Translate } from "../i18n/index.ts";
-import { loadSettings, pickLanguage, saveSettings } from "../settings.ts";
+import {
+  APPEARANCES,
+  applyDisplay,
+  loadSettings,
+  pickLanguage,
+  saveSettings,
+  TEXT_SIZES,
+  type Appearance,
+  type TextSize,
+} from "../settings.ts";
 import type { SubViews } from "./subviews.ts";
 import { currentHome } from "../homes/store.ts";
 import { LOOKS, type LookId } from "../house-3d/looks.ts";
@@ -28,7 +37,7 @@ export interface AppHeaderProps {
   readonly language: Language;
   readonly onLanguage: (language: Language) => void;
   /**
-   * Also shows larger text and high contrast as buttons right in the bar, so
+   * Also shows large text and high contrast as buttons right in the bar, so
    * they are one tap away on the wall (R3); they stay in the Display menu too.
    */
   readonly quickDisplay?: boolean;
@@ -46,8 +55,8 @@ export interface AppHeaderProps {
 
 /**
  * The header bar on every page: name, the switch between Home and Workbench
- * (links, the current one marked), and the display options. Larger text and
- * high contrast are kept here, so every page shows them the same way.
+ * (framed tabs, the current one filled), and the display options. Appearance
+ * and text size are kept here, so every page shows them the same way.
  */
 export function AppHeader({
   area,
@@ -62,16 +71,14 @@ export function AppHeader({
 }: AppHeaderProps) {
   const name = homeName === undefined ? currentHome()?.name : (homeName ?? undefined);
   const [display, setDisplay] = useState(() => {
-    const { largeText, highContrast } = loadSettings();
-    return { largeText, highContrast };
+    const { appearance, textSize } = loadSettings();
+    return { appearance, textSize };
   });
 
   useEffect(() => {
     saveSettings({ language, ...display });
-    const root = document.documentElement;
-    root.lang = language;
-    root.classList.toggle("large-text", display.largeText);
-    root.classList.toggle("high-contrast", display.highContrast);
+    document.documentElement.lang = language;
+    applyDisplay(display);
   }, [language, display]);
 
   return (
@@ -94,9 +101,12 @@ export function AppHeader({
           <button
             type="button"
             class="toggle"
-            aria-pressed={display.largeText}
+            aria-pressed={display.textSize === "large"}
             onClick={() => {
-              setDisplay({ ...display, largeText: !display.largeText });
+              setDisplay({
+                ...display,
+                textSize: display.textSize === "large" ? "normal" : "large",
+              });
             }}
           >
             {t("settings.largeText")}
@@ -104,9 +114,12 @@ export function AppHeader({
           <button
             type="button"
             class="toggle"
-            aria-pressed={display.highContrast}
+            aria-pressed={display.appearance === "contrast"}
             onClick={() => {
-              setDisplay({ ...display, highContrast: !display.highContrast });
+              setDisplay({
+                ...display,
+                appearance: display.appearance === "contrast" ? "auto" : "contrast",
+              });
             }}
           >
             {t("settings.highContrast")}
@@ -119,17 +132,17 @@ export function AppHeader({
         look={look}
         onLook={onLook}
         language={language}
-        largeText={display.largeText}
-        highContrast={display.highContrast}
+        appearance={display.appearance}
+        textSize={display.textSize}
         onLanguage={(code) => {
           pickLanguage(code);
           onLanguage(code);
         }}
-        onLargeText={(largeText) => {
-          setDisplay({ ...display, largeText });
+        onAppearance={(appearance) => {
+          setDisplay({ ...display, appearance });
         }}
-        onHighContrast={(highContrast) => {
-          setDisplay({ ...display, highContrast });
+        onTextSize={(textSize) => {
+          setDisplay({ ...display, textSize });
         }}
       />
     </header>
@@ -139,20 +152,62 @@ export function AppHeader({
 interface DisplayMenuProps {
   readonly t: Translate;
   readonly language: Language;
-  readonly largeText: boolean;
-  readonly highContrast: boolean;
+  readonly appearance: Appearance;
+  readonly textSize: TextSize;
   readonly onLanguage: (language: Language) => void;
-  readonly onLargeText: (on: boolean) => void;
-  readonly onHighContrast: (on: boolean) => void;
+  readonly onAppearance: (appearance: Appearance) => void;
+  readonly onTextSize: (size: TextSize) => void;
   readonly about?: ComponentChildren;
   readonly look?: LookId | undefined;
   readonly onLook?: ((look: LookId) => void) | undefined;
 }
 
-/** Looks offered for the floor plan; high contrast is its own switch. */
+/** Looks offered for the floor plan; high contrast is an appearance of its own. */
 const PLAN_LOOKS = LOOKS.filter((id) => id !== "contrast");
 
-/** Language, larger text, high contrast and the look, folded away behind one line. */
+interface Choice {
+  readonly id: string;
+  readonly label: string;
+  readonly lang?: string;
+}
+
+/**
+ * One group of the menu (after Ablago's menu, #272): a small grey heading and
+ * plain rows, the chosen one with a tick. Each row is a toggle button, so
+ * screen readers say which one is chosen.
+ */
+function MenuGroup(props: {
+  readonly heading: string;
+  readonly choices: readonly Choice[];
+  readonly chosen: string;
+  readonly onChoose: (id: string) => void;
+}) {
+  return (
+    <div class="menu__group" role="group" aria-label={props.heading}>
+      <p class="menu__heading" aria-hidden="true">
+        {props.heading}
+      </p>
+      {props.choices.map((choice) => (
+        <button
+          key={choice.id}
+          type="button"
+          class="menu__row"
+          lang={choice.lang}
+          aria-pressed={choice.id === props.chosen}
+          onClick={() => {
+            props.onChoose(choice.id);
+          }}
+        >
+          {/* The tick comes from the style sheet, so the row's name stays just its words. */}
+          <span class="menu__tick" aria-hidden="true" />
+          <span>{choice.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Language, appearance, text size and the look, folded away behind one line. */
 function DisplayMenu(props: DisplayMenuProps) {
   const { t, language } = props;
   const box = useRef<HTMLDetailsElement>(null);
@@ -166,7 +221,10 @@ function DisplayMenu(props: DisplayMenuProps) {
         if (event.key !== "Escape") return;
         el.open = false;
         el.querySelector("summary")?.focus();
-      } else if (!el.contains(event.target as Node)) {
+      } else if (
+        !el.contains(event.target as Node) ||
+        (event.target as Element).matches(".menu__scrim")
+      ) {
         el.open = false;
       }
     };
@@ -181,59 +239,44 @@ function DisplayMenu(props: DisplayMenuProps) {
   return (
     <details class="menu appbar__display" ref={box}>
       <summary>{t("nav.display")}</summary>
+      {/* On narrow screens the menu is a sheet from the bottom over a dimmed page. */}
+      <div class="menu__scrim" aria-hidden="true" />
       <div class="menu__panel">
         {LANGUAGES.length > 1 && (
-          <div class="segmented" role="group" aria-label={t("settings.language")}>
-            {LANGUAGES.map((code) => (
-              <button
-                key={code}
-                type="button"
-                lang={code}
-                aria-pressed={code === language}
-                onClick={() => {
-                  props.onLanguage(code);
-                }}
-              >
-                {languageName(code)}
-              </button>
-            ))}
-          </div>
+          <MenuGroup
+            heading={t("settings.language")}
+            choices={LANGUAGES.map((code) => ({ id: code, label: languageName(code), lang: code }))}
+            chosen={language}
+            onChoose={(id) => {
+              props.onLanguage(id);
+            }}
+          />
         )}
-        <button
-          type="button"
-          class="toggle"
-          aria-pressed={props.largeText}
-          onClick={() => {
-            props.onLargeText(!props.largeText);
+        <MenuGroup
+          heading={t("settings.appearance")}
+          choices={APPEARANCES.map((id) => ({ id, label: t(`settings.appearance.${id}`) }))}
+          chosen={props.appearance}
+          onChoose={(id) => {
+            props.onAppearance(id as Appearance);
           }}
-        >
-          {t("settings.largeText")}
-        </button>
-        <button
-          type="button"
-          class="toggle"
-          aria-pressed={props.highContrast}
-          onClick={() => {
-            props.onHighContrast(!props.highContrast);
+        />
+        <MenuGroup
+          heading={t("settings.textSize")}
+          choices={TEXT_SIZES.map((id) => ({ id, label: t(`settings.textSize.${id}`) }))}
+          chosen={props.textSize}
+          onChoose={(id) => {
+            props.onTextSize(id as TextSize);
           }}
-        >
-          {t("settings.highContrast")}
-        </button>
+        />
         {props.onLook && (
-          <div class="segmented" role="group" aria-label={t("house3d.lookLabel")}>
-            {PLAN_LOOKS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={id === (props.look === "contrast" ? "natural" : props.look)}
-                onClick={() => {
-                  props.onLook?.(id);
-                }}
-              >
-                {t(`house3d.look.${id}`)}
-              </button>
-            ))}
-          </div>
+          <MenuGroup
+            heading={t("house3d.lookLabel")}
+            choices={PLAN_LOOKS.map((id) => ({ id, label: t(`house3d.look.${id}`) }))}
+            chosen={props.look === "contrast" || props.look === undefined ? "natural" : props.look}
+            onChoose={(id) => {
+              props.onLook?.(id as LookId);
+            }}
+          />
         )}
         {props.about && <div class="menu__about">{props.about}</div>}
       </div>

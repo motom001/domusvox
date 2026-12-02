@@ -26,7 +26,7 @@ Mach jeden Schritt auf Deutsch und auf Englisch (die Sprachumschaltung ist oben)
 | 6 | Die Änderung in der Statuszeile hören | Nach wenigen Sekunden wird die Statuszeile mit dem neuen Licht erneut angesagt |
 | 7 | Rollladen im Schlafzimmer herunterfahren | Der Rollladen sagt seinen Zustand und „Zum Runterfahren tippen“; „Fährt runter“ wird vorgelesen, später „Unten“ |
 | 8 | Grundriss | Jeder Raum wird als Gruppe mit Namen vorgelesen; die Geräte darin sagen dasselbe wie in der Liste |
-| 9 | Größere Schrift und hoher Kontrast | Im Menü „Darstellung“ oben rechts; beides sind Knöpfe, die sagen, ob sie an sind |
+| 9 | Schriftgröße und hoher Kontrast | Im Menü „Darstellung“ oben rechts als Zeilen, die sagen, welche gewählt ist; an der Wand auch als zwei Knöpfe in der Leiste |
 | 10 | Schalterzugriff | Beim Durchlaufen mit dem Schalterzugriff lässt sich jeder Knopf wählen; nichts braucht eine Wischgeste oder hat ein Zeitlimit |
 
 ## Ergebnis festhalten

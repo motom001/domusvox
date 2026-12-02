@@ -22,7 +22,7 @@ The menu names below are those of Samsung tablets; other makers name them slight
 | Keep the app in front, so nobody leaves it by accident | Settings → Security and privacy → More security settings → **Pin windows** (screen pinning); then open the app overview and choose "Pin this app" |
 | Brightness that follows the room | Settings → Display → **Adaptive brightness** |
 | Charge gently while it hangs on the wall | Settings → Battery → **Battery protection** (stops at 80 to 85 %) |
-| Bigger text or high contrast | the "Display" menu at the top right, no system settings needed |
+| Bigger text, dark or high contrast | the "Display" menu at the top right, no system settings needed |
 | Another look for the floor plan (comic, blueprint, pastel) | the "Display" menu at the top right; the 3D view uses the same look |
 
 !!! tip "Dedicated kiosk apps"

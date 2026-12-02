@@ -12,7 +12,7 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 | Kopfleiste | Wissen, wo man ist, und überallhin kommen ([Aufbau](11-layout.md)) | Auf jeder Seite: Name, Zuhause · Werkbank als gerahmte Reiter (D54), der aktuelle auf zarter Fläche, rechts das Menü Darstellung | `AppHeader` |
 | Ansichten | Die Ansichten eines Bereichs (Grundriss, Liste, 3D; einrichten, Scan prüfen) | Links in einer Spalte neben der Arbeitsfläche, am Handy als Reihe darüber; die aktuelle markiert wie in der Kopfleiste | `ViewsNav` |
 | Ansichtenbaum | Direkt zu einem Teil einer Ansicht: ein Geschoss im Grundriss oder in 3D, ein Schritt der Einrichtung | Unter einem kleinen Titel „Ansichten“; die Teile einer Ansicht eingerückt darunter, mit einer Linie zusammengehalten; ein Pfeilknopf (`aria-expanded`, Enter oder Leertaste) klappt sie weg und wieder auf, das Gerät merkt es sich; Teile sind Links (`aria-current="location"`, bei Schritten `"step"`), noch nicht erreichte Teile sind schlichter Text; auf schmalen Bildschirmen stehen nur die Ansichten, die Seite behält ihre eigene Geschoss- oder Schrittwahl | `ViewsNav` mit `sub` |
-| Menü | Wenige zusammengehörige, selten geänderte Einstellungen (Darstellung: Sprache, größere Schrift, hoher Kontrast) | Umrahmte Zeile mit Pfeil nach unten; die Fläche öffnet sich darunter, schließt mit Escape oder einem Tipp daneben | `details.menu` |
+| Menü | Wenige zusammengehörige, selten geänderte Einstellungen (Darstellung: Sprache, Aussehen, Schriftgröße, Stil) | Umrahmte Zeile mit Pfeil nach unten; die Fläche mit schlichten Zeilen in Gruppen unter kleinen grauen Überschriften, die gewählte mit Haken (wie in Ablago), auf schmalen Bildschirmen als Blatt von unten, öffnet sich darunter, schließt mit Escape oder einem Tipp daneben | `details.menu` |
 | Etikett | Etwas kennzeichnen, das man nicht drücken kann („früh“, „aus dem Scan“, der Zustand eines Fensters) | Klein, zarte Fläche, kein Rahmen, damit es nie wie ein Knopf aussieht | `span` mit zartem Hintergrund |
 | Sichtbare Auswahl | Eine Wahl aus bis zu vier kurzen Möglichkeiten, die auf dieser Seite zählen („Das ganze Haus“ oder „Eine Wohnung“) | Optionsfelder in einem Rahmen mit der Frage als Titel | `fieldset.setup__choices` mit Optionsfeldern |
 | Auswahlliste | Eine Wahl aus einer längeren Liste oder wenn die übliche Antwort schon gewählt ist („Ist das dein Haus?“) | Zu zeigt sie die Frage und das Gewählte mit einem Pfeil; aufgeklappt die Möglichkeiten als Optionsfelder; eine Wahl klappt sie wieder zu | `ChoiceList` |
@@ -38,7 +38,7 @@ Jedes Element funktioniert mit Finger, Maus, Tastatur und Screenreader, hat eine
 - Ein Rahmen heißt: Das kann man drücken. Etiketten, Zustände und Hinweise haben keinen Rahmen, damit nichts, das nur etwas zeigt, wie ein Knopf aussieht.
 - Höchstens ein gefüllter Hauptknopf pro Seite oder umrahmtem Bereich; alles andere, das etwas tut, ist umrandet.
 - Ein Knopf, der noch nicht geht, sieht entweder blass aus (es gibt noch nichts zu tun) oder sagt daneben, warum nicht und was hilft.
-- Sprache und Darstellung (größere Schrift, hoher Kontrast) sehen auf jeder Seite gleich aus und stehen an derselben Stelle.
+- Sprache und Darstellung (Aussehen, Schriftgröße) sehen auf jeder Seite gleich aus und stehen an derselben Stelle.
 - Rückmeldung erscheint dort, wo die Person zuletzt hingeschaut hat: am gedrückten Knopf, nicht unten auf der Seite.
 - Zeigen, was da ist, sobald es da ist; langsamere Quellen ergänzen später, mit einem kurzen Hinweis, dass noch etwas kommt.
 - Rückgängig statt „Bist du sicher?“-Dialogen. Keine Pop-up-Dialoge, wo sich ein Schritt rückgängig machen lässt.
@@ -75,8 +75,9 @@ Ruhig als Grundsatz: Das Haus und seine Zustände fallen auf, der Rahmen darum n
 - Ein Knopf für alles: weiß mit feinem Rahmen, fette Schrift. Nur die Hauptaktion eines Bildschirms ist in der Akzentfarbe gefüllt (`.primary`). Gedrückte Wahlknöpfe bekommen die zarte Akzentfläche. Löschen sieht aus wie jeder Knopf und wird bei Hover und Fokus rot. Statusfarben färben nie einen Knopf; ein eingeschaltetes Licht zeigt die zarte Lichtfarbe seines Raums und sagt „An“.
 - Karten und Flächen, die man nicht drücken kann, bekommen eine feine `--line`, nicht den Rahmen der Bedienelemente.
 - Auswahl in Karten und Zeichnungen (das gewählte Gebäude, der Streifen, der Raum) nutzt `--select-bg` und `--select-line`, keine Statusfarbe.
-- Schrift wie in Ablago: 14 px Fließtext, Überschriften 24, 17 und 15 px; „Größere Schrift“ hebt sie auf 18 px. Knöpfe und Felder sind mit Maus 36 px hoch, auf Touchbildschirmen 44 px.
-- Hell, dunkel und hoher Kontrast nutzen dieselben Tokens mit eigenen Werten. Der hohe Kontrast behält 2px-Rahmen und die volle Fläche für gedrückte Knöpfe.
+- Schrift wie in Ablago: 14 px Fließtext, Überschriften 24, 17 und 15 px; Schriftgröße Klein, Normal und Groß (0,9-, 1- und 1,15-fach, wie in Ablago). Knöpfe und Felder sind mit Maus 36 px hoch, auf Touchbildschirmen 44 px.
+- Aussehen wie in Ablago: Automatisch (nach Gerät), Hell, Dunkel und Hoher Kontrast, alle mit denselben Tokens und eigenen Werten. Der hohe Kontrast ist hell mit kräftigeren Werten (schwarze Schrift, dunklere Rahmen, 4 px Rundung der Karten, 3 px Fokusring, unterstrichene Links) und behält 2px-Rahmen und die volle Fläche für gedrückte Knöpfe.
+- Das Ergebnis eines Knopfs steht als zarte Zeile direkt darunter, in einem von vier Tönen (gut, Info, Warnung, schlecht), wie in Ablago (`Result`).
 
 Die Werte folgen den Tokens von Ablago (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), angepasst an die größeren Tippflächen an der Wand.
 

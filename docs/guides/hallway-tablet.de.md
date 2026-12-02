@@ -22,7 +22,7 @@ Die Menünamen unten sind die von Samsung-Tablets; andere Hersteller nennen sie 
 | App im Vordergrund halten, damit niemand sie aus Versehen verlässt | Einstellungen → Sicherheit und Datenschutz → Weitere Sicherheitseinstellungen → **Fenster anheften**; dann die App-Übersicht öffnen und „Diese App anheften“ wählen |
 | Helligkeit passend zum Raum | Einstellungen → Anzeige → **Adaptive Helligkeit** |
 | Schonend laden, solange es an der Wand hängt | Einstellungen → Akku → **Akkuschutz** (lädt bis 80 bis 85 %) |
-| Größere Schrift oder hoher Kontrast | im Menü „Darstellung“ oben rechts, ohne Systemeinstellungen |
+| Größere Schrift, dunkel oder hoher Kontrast | im Menü „Darstellung“ oben rechts, ohne Systemeinstellungen |
 | Anderer Stil für den Grundriss (Comic, Blaupause, Pastell) | im Menü „Darstellung“ oben rechts; die 3D-Ansicht nutzt denselben |
 
 !!! tip "Eigene Kiosk-Apps"

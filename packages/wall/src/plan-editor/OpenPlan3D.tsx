@@ -1,3 +1,4 @@
+import { isDark } from "../settings.ts";
 import {
   checkPlausibility,
   localize,
@@ -356,7 +357,7 @@ function EmbeddedOpenPlan({
       const message = editorMessage(event.data);
       if (!message) return;
       if (message.kind === "ready") {
-        const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const dark = isDark();
         target.postMessage(
           {
             type: "openplan3d",

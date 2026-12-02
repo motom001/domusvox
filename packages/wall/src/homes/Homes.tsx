@@ -163,7 +163,7 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
             </div>
           )}
 
-          <p role="status" class="homes__status">
+          <p role="status" class="homes__status result result--info">
             {notice?.kind === "removed" && (
               <>
                 {t("homes.removed", { name: notice.home.name })}{" "}

@@ -2,11 +2,22 @@ import { detectLanguage, isLanguage, type Language } from "./i18n/index.ts";
 
 export type View = "plan" | "list";
 
+/** Appearance as in Ablago (#272): follow the device, light, dark, or high contrast (light, stronger). */
+export type Appearance = "auto" | "light" | "dark" | "contrast";
+export const APPEARANCES: readonly Appearance[] = ["auto", "light", "dark", "contrast"];
+/** Text size as in Ablago: 0.9, 1 and 1.15 times the normal size. */
+export type TextSize = "small" | "normal" | "large";
+export const TEXT_SIZES: readonly TextSize[] = ["small", "normal", "large"];
+
 export interface Settings {
   readonly language: Language;
-  readonly largeText: boolean;
-  readonly highContrast: boolean;
+  readonly appearance: Appearance;
+  readonly textSize: TextSize;
 }
+
+const isAppearance = (value: unknown): value is Appearance =>
+  APPEARANCES.includes(value as Appearance);
+const isTextSize = (value: unknown): value is TextSize => TEXT_SIZES.includes(value as TextSize);
 
 const STORAGE_KEY = "domusvox.wall.settings";
 /** The language someone picked with the language buttons; without it, the browser decides. */
@@ -44,20 +55,29 @@ export function pickLanguage(language: Language): void {
 export function loadSettings(): Settings {
   const fallback: Settings = {
     language: chosenLanguage(),
-    largeText: false,
-    highContrast: window.matchMedia?.("(prefers-contrast: more)").matches ?? false,
+    appearance: window.matchMedia?.("(prefers-contrast: more)").matches ? "contrast" : "auto",
+    textSize: "normal",
   };
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
     if (typeof stored !== "object" || stored === null) return fallback;
     const s = stored as Record<string, unknown>;
-    return {
-      // An older version stored the language with the other settings even when
-      // nobody picked it; it no longer counts, so the browser's languages decide.
-      language: fallback.language,
-      largeText: typeof s.largeText === "boolean" ? s.largeText : fallback.largeText,
-      highContrast: typeof s.highContrast === "boolean" ? s.highContrast : fallback.highContrast,
-    };
+    // Older versions kept two switches, larger text and high contrast; they become the choices.
+    const appearance = isAppearance(s.appearance)
+      ? s.appearance
+      : s.highContrast === true
+        ? "contrast"
+        : s.highContrast === false
+          ? "auto"
+          : fallback.appearance;
+    const textSize = isTextSize(s.textSize)
+      ? s.textSize
+      : s.largeText === true
+        ? "large"
+        : fallback.textSize;
+    // An older version stored the language with the other settings even when
+    // nobody picked it; it no longer counts, so the browser's languages decide.
+    return { language: fallback.language, appearance, textSize };
   } catch {
     return fallback;
   }
@@ -66,11 +86,32 @@ export function loadSettings(): Settings {
 export function saveSettings(settings: Settings): void {
   try {
     // The language is kept apart, and only when picked by hand (see pickLanguage).
-    const { largeText, highContrast } = settings;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ largeText, highContrast }));
+    const { appearance, textSize } = settings;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ appearance, textSize }));
   } catch {
     // Private mode or storage blocked: settings then last for this visit only.
   }
+}
+
+/** Whether the page shows dark colours: chosen, or following the device. */
+export function isDark(appearance: Appearance = loadSettings().appearance): boolean {
+  if (appearance === "dark") return true;
+  if (appearance !== "auto") return false;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+}
+
+/** Told on the page whenever the appearance or text size changes, e.g. to recolour the 3D view. */
+export const DISPLAY_EVENT = "domusvox:display";
+
+/** Puts appearance and text size on the page as classes on the root element. */
+export function applyDisplay(settings: Pick<Settings, "appearance" | "textSize">): void {
+  const root = document.documentElement.classList;
+  root.toggle("theme-light", settings.appearance === "light");
+  root.toggle("theme-dark", settings.appearance === "dark");
+  root.toggle("high-contrast", settings.appearance === "contrast");
+  root.toggle("text-small", settings.textSize === "small");
+  root.toggle("text-large", settings.textSize === "large");
+  document.dispatchEvent(new Event(DISPLAY_EVENT));
 }
 
 /** Small screens start with the list, which reads better than a tiny floor plan. */

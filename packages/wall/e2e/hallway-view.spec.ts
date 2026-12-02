@@ -82,14 +82,52 @@ test.describe("Hallway View in English", () => {
 
   test("large text and high contrast are one tap away on the wall (R3)", async ({ page }) => {
     await page.goto(STILL);
-    // Right in the header bar of the Hallway View, and only there: the Display menu holds the language.
-    const bar = page.getByRole("banner");
-    await expect(bar.getByRole("button", { name: "Larger text" })).toHaveCount(1);
-    await bar.getByRole("button", { name: "Larger text" }).click();
-    await bar.getByRole("button", { name: "High contrast" }).click();
-    await expect(page.locator("html")).toHaveClass(/large-text/);
+    // Right in the header bar of the Hallway View; the Display menu holds all choices (#272).
+    const quick = page.locator(".appbar__quick");
+    await quick.getByRole("button", { name: "Large text" }).click();
+    await quick.getByRole("button", { name: "High contrast" }).click();
+    await expect(page.locator("html")).toHaveClass(/text-large/);
     await expect(page.locator("html")).toHaveClass(/high-contrast/);
+    // The menu shows the same choices as chosen rows.
+    await openDisplay(page);
+    await expect(
+      page.getByRole("group", { name: "Text size" }).getByRole("button", { name: "Large" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page
+        .getByRole("group", { name: "Appearance" })
+        .getByRole("button", { name: "High contrast" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await expectNoA11yViolations(page);
+  });
+
+  test("dark and light can be chosen, whatever the device says (#272)", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(STILL);
+    await openDisplay(page);
+    const appearance = page.getByRole("group", { name: "Appearance" });
+    await expect(appearance.getByRole("button")).toHaveText([
+      "Automatic (by device)",
+      "Light",
+      "Dark",
+      "High contrast",
+    ]);
+    await appearance.getByRole("button", { name: "Dark" }).click();
+    await expect(page.locator("html")).toHaveClass(/theme-dark/);
+    const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await background()).toBe("rgb(17, 21, 27)");
+    await expectNoA11yViolations(page);
+    // Kept on this device; "Light" wins over a dark device.
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/theme-dark/);
+    await openDisplay(page);
+    await page
+      .getByRole("group", { name: "Appearance" })
+      .getByRole("button", { name: "Light" })
+      .click();
+    await expect(page.locator("html")).toHaveClass(/theme-light/);
+    expect(await background()).toBe("rgb(236, 239, 243)");
   });
 
   test("the floor plan takes the looks of the 3D view (#192)", async ({ page }) => {
@@ -253,9 +291,12 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(STILL);
     await openDisplay(page);
-    await page.locator("details.menu").getByRole("button", { name: "Larger text" }).click();
+    await page
+      .getByRole("group", { name: "Text size" })
+      .getByRole("button", { name: "Large" })
+      .click();
     // Measure only after the larger text is applied.
-    await expect(page.locator("html")).toHaveClass(/large-text/);
+    await expect(page.locator("html")).toHaveClass(/text-large/);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

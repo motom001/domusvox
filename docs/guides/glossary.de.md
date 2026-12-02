@@ -19,7 +19,7 @@ DomusVox benutzt einfache Wörter. Diese Liste sagt, welches Wort wir wofür ver
 | connection | Anbindung | Wie DomusVox mit einem Smart-Home-System spricht. Entwickler sagen „Integration“. |
 | house model | Hausmodell | Was DomusVox über dein Zuhause weiß: Etagen, Räume, Fenster, Türen und wo Geräte sind. |
 | room scan | Raumscan | Einen Raum mit dem Handy (LiDAR) vermessen, um den Grundriss zu zeichnen. |
-| larger text, high contrast | größere Schrift, hoher Kontrast | Anzeige-Einstellungen, oben im Flurblick mit einem Tippen erreichbar. |
+| text size, appearance | Schriftgröße, Aussehen | Anzeige-Einstellungen: Klein, Normal, Groß; Automatisch, Hell, Dunkel, Hoher Kontrast. Große Schrift und hoher Kontrast sind oben im Flurblick mit einem Tippen erreichbar. |
 
 ## Wörter, die wir meiden
 

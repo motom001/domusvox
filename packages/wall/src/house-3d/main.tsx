@@ -1,7 +1,7 @@
 import { parseHouse, type DeviceStates, type House } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
 import { render } from "preact";
-import { loadSettings } from "../settings.ts";
+import { applyDisplay, loadSettings } from "../settings.ts";
 import { loadSetup } from "../setup/state.ts";
 import { connectSmartHome } from "../smart-home/connection.ts";
 import { House3D, type HouseChoice } from "./House3D.tsx";
@@ -10,8 +10,7 @@ import "../styles.css";
 import "./house-3d.css";
 
 const settings = loadSettings();
-document.documentElement.classList.toggle("large-text", settings.largeText);
-document.documentElement.classList.toggle("high-contrast", settings.highContrast);
+applyDisplay(settings);
 
 // The demo house, living as in the Hallway View; "?demo=still" keeps it still.
 const demoHouse = createDemoHouse();
@@ -62,7 +61,7 @@ if (root)
     <House3D
       choices={choices}
       initialLanguage={settings.language}
-      initialLook={loadLook(settings.highContrast)}
+      initialLook={loadLook(settings.appearance === "contrast")}
     />,
     root,
   );
