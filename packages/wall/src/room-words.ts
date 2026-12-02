@@ -15,6 +15,7 @@ import type { Language, MessageKey, Translate } from "./i18n/index.ts";
 
 function sideWords(side: RoomSide, t: Translate): string {
   if (side === "street") return t("roomWords.side.street");
+  if (side === "garden") return t("roomWords.side.garden");
   if (side === "back") return t("roomWords.side.back");
   return t("roomWords.side.compass", { direction: t(`compass.${side}` as MessageKey) });
 }

@@ -71,6 +71,21 @@ describe("rooms in everyday words (#62)", () => {
     expect(sideOf(house(), 180)).toBe("S");
   });
 
+  it("calls the back the garden side when the house has a garden", () => {
+    const withGarden = house([{ index: 0, facing: "S", length: 12, kind: "street" }]);
+    const site = withGarden.building.site;
+    if (!site) throw new Error("site missing");
+    const garden: House = {
+      ...withGarden,
+      building: {
+        ...withGarden.building,
+        site: { ...site, outdoor: [{ id: "garden", kind: "garden", use: "private" }] },
+      },
+    };
+    expect(sideOf(garden, 0)).toBe("garden");
+    expect(sideOf(garden, 180)).toBe("street");
+  });
+
   it("says no more than needed to tell a room apart", () => {
     const words = describeRooms(house());
     const clues = (id: string) => words.find((w) => w.roomId === id)?.clues;

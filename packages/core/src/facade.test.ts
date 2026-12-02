@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeFacades, spreadOpenings } from "./facade.ts";
+import { describeFacades, facadeRoles, spreadOpenings, type SiteFacade } from "./facade.ts";
 import { siteProblems } from "./site.ts";
 
 // A terraced house, 8 m wide (east-west) and 10 m deep, between two neighbours,
@@ -148,5 +148,29 @@ describe("windows and doors on a side", () => {
       { ...facades[0]!, openings: [{ kind: "chimney", level: 0.5, position: 1, width: 0 }] },
     ];
     expect(siteProblems({ outline: house, sources: [], facades: bad })).toHaveLength(1);
+  });
+});
+
+describe("roles of the sides", () => {
+  const sides: SiteFacade[] = [
+    { index: 0, facing: "N", length: 10, kind: "street" },
+    { index: 1, facing: "E", length: 12, kind: "shared" },
+    { index: 2, facing: "S", length: 10, kind: "other" },
+    { index: 3, facing: "W", length: 12, kind: "other" },
+  ];
+
+  it("names the side opposite the street the back, or the garden side with a garden", () => {
+    expect(facadeRoles(sides)).toEqual(["street", "shared", "back", "side"]);
+    expect(facadeRoles(sides, { garden: true })).toEqual(["street", "shared", "garden", "side"]);
+  });
+
+  it("has no back without a street side", () => {
+    const none = sides.map((f) => (f.kind === "street" ? { ...f, kind: "other" as const } : f));
+    expect(facadeRoles(none, { garden: true })).toEqual(["side", "shared", "side", "side"]);
+  });
+
+  it("does not take a side of a corner house as the back", () => {
+    const corner = sides.map((f) => (f.index === 3 ? { ...f, kind: "street" as const } : f));
+    expect(facadeRoles(corner)).toEqual(["street", "shared", "side", "street"]);
   });
 });
