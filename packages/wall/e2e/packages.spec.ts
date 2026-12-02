@@ -85,7 +85,7 @@ async function serveRegistry(page: Page, brokenHome = false): Promise<string[]> 
         body: JSON.stringify(catalog(brokenHome)),
       });
     }
-    const id = url.pathname.split("/")[3] as keyof typeof archives;
+    const id = url.pathname.split("/")[2] as keyof typeof archives;
     return route.fulfill({ contentType: "application/zip", body: archives[id] });
   });
   return asked;
