@@ -92,6 +92,32 @@ test.describe("Hallway View in English", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("the floor plan takes the looks of the 3D view (#192)", async ({ page }) => {
+    await page.goto(STILL);
+    const plan = page.locator("section.plan");
+    await expect(plan).toHaveClass(/plan--natural/);
+    await openDisplay(page);
+    const looks = page.getByRole("group", { name: "Look" });
+    await expect(looks.getByRole("button")).toHaveText(["Natural", "Comic", "Blueprint", "Pastel"]);
+    for (const [look, plainClass] of [
+      ["Blueprint", /plan--blueprint/],
+      ["Comic", /plan--comic/],
+      ["Pastel", /plan--pastel/],
+    ] as const) {
+      await looks.getByRole("button", { name: look }).click();
+      await expect(looks.getByRole("button", { name: look })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(plan).toHaveClass(plainClass);
+      await expectNoA11yViolations(page);
+    }
+    // Kept on this device, and the 3D view starts with the same look.
+    await page.reload();
+    await expect(page.locator("section.plan")).toHaveClass(/plan--pastel/);
+    expect(await page.evaluate(() => localStorage.getItem("domusvox.house3d.look"))).toBe("pastel");
+  });
+
   test("every control is at least 44 px tall on the touch tablet", async ({ page }) => {
     await page.goto(STILL);
     for (const button of await page.getByRole("button").all()) {

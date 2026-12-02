@@ -23,10 +23,11 @@ The menu names below are those of Samsung tablets; other makers name them slight
 | Brightness that follows the room | Settings → Display → **Adaptive brightness** |
 | Charge gently while it hangs on the wall | Settings → Battery → **Battery protection** (stops at 80 to 85 %) |
 | Bigger text or high contrast | the "Display" menu at the top right, no system settings needed |
+| Another look for the floor plan (comic, blueprint, pastel) | the "Display" menu at the top right; the 3D view uses the same look |
 
 !!! tip "Dedicated kiosk apps"
     A kiosk browser such as *Fully Kiosk Browser* can also turn the screen on when someone walks past (motion detection with the camera) and restart the page after a power cut. DomusVox works in it without changes. Open it there once with `?wall` at the end of the address: it then shows wall mode as the installed app does (the home fills the screen, the small print sits in the Display menu) and remembers that; `?wall=0` turns it off again.
 
 ## Privacy
 
-The tablet stores only its display settings (language, text size, contrast). The demo uses no real data. With your own home, DomusVox runs on your home network; nothing goes to the internet.
+The tablet stores only its display settings (language, text size, contrast, look). The demo uses no real data. With your own home, DomusVox runs on your home network; nothing goes to the internet.

@@ -23,10 +23,11 @@ Die Menünamen unten sind die von Samsung-Tablets; andere Hersteller nennen sie 
 | Helligkeit passend zum Raum | Einstellungen → Anzeige → **Adaptive Helligkeit** |
 | Schonend laden, solange es an der Wand hängt | Einstellungen → Akku → **Akkuschutz** (lädt bis 80 bis 85 %) |
 | Größere Schrift oder hoher Kontrast | im Menü „Darstellung“ oben rechts, ohne Systemeinstellungen |
+| Anderer Stil für den Grundriss (Comic, Blaupause, Pastell) | im Menü „Darstellung“ oben rechts; die 3D-Ansicht nutzt denselben |
 
 !!! tip "Eigene Kiosk-Apps"
     Ein Kiosk-Browser wie *Fully Kiosk Browser* kann den Bildschirm außerdem einschalten, wenn jemand vorbeigeht (Bewegungserkennung mit der Kamera), und die Seite nach einem Stromausfall neu starten. DomusVox läuft darin ohne Änderungen. Öffne es dort einmal mit `?wall` am Ende der Adresse: Dann zeigt es den Wandmodus wie als installierte App (das Haus füllt den Bildschirm, das Kleingedruckte steht im Menü „Darstellung“) und merkt sich das; `?wall=0` schaltet ihn wieder aus.
 
 ## Datenschutz
 
-Das Tablet speichert nur seine Anzeige-Einstellungen (Sprache, Schriftgröße, Kontrast). Die Demo nutzt keine echten Daten. Mit deinem eigenen Zuhause läuft DomusVox in deinem Heimnetz; nichts geht ins Internet.
+Das Tablet speichert nur seine Anzeige-Einstellungen (Sprache, Schriftgröße, Kontrast, Stil). Die Demo nutzt keine echten Daten. Mit deinem eigenen Zuhause läuft DomusVox in deinem Heimnetz; nichts geht ins Internet.
