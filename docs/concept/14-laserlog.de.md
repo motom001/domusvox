@@ -2,6 +2,10 @@
 
 DomusVox kennt das Haus aus der Adresse, einem Scan oder einer schnellen Zeichnung. [laserlog](https://github.com/motom001/laserlog) misst es richtig aus: Raum für Raum mit einem Bluetooth-Laser, von Tür zu Tür, mit Raumhöhe und Fenstern. Diese Seite beschreibt, wie eine Etage von DomusVox zu laserlog und zurück reist. Leitfrage: Mara drückt einen Knopf zum Messen und einen zum Zurückkommen, und unterwegs geht nichts aus ihrem Haus verloren.
 
+## Zwei Systeme, eines führt
+
+laserlog läuft vollständig für sich: Projekte, Messen, Skizzen und Exporte brauchen kein DomusVox. Die Anbindung an DomusVox ist freiwillig und fügt nur die Rundreise hinzu. DomusVox führt für das ganze Zuhause: Es bringt alles zusammen, deshalb leben Haus, Räume, Möbel und Geräte dort, und laserlog leiht sich eine Etage nur zum Messen.
+
 ## Der Weg
 
 1. **Start in DomusVox.** Das Haus ist angelegt (Adresse, Umriss, Etagen). An einer Etage öffnet **Mit laserlog nachmessen** laserlog im Browser.

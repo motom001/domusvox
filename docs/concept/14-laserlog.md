@@ -2,6 +2,10 @@
 
 DomusVox knows the house from the address, a scan or a quick drawing. [laserlog](https://github.com/motom001/laserlog) measures it properly: room by room with a Bluetooth laser, door to door, with the room height and the windows. This page describes how a floor travels from DomusVox to laserlog and back. Guiding question: Mara should press one button to measure and one to come back, and nothing in her house should get lost on the way.
 
+## Two systems, one lead
+
+laserlog works fully on its own: projects, measuring, sketches and exports need no DomusVox. The link to DomusVox is optional and only adds the round trip. DomusVox leads for the whole home: it brings everything together, so the house, its rooms, furniture and devices live there, and laserlog only lends a floor for measuring.
+
 ## The path
 
 1. **Start in DomusVox.** The house exists (address, outline, floors). On a floor, **Measure with laserlog** opens laserlog in the browser.
