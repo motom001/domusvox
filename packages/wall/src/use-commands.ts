@@ -4,7 +4,6 @@ import {
   type Command,
   type Device,
   type DeviceStates,
-  type House,
   type Integration,
 } from "@domusvox/core";
 import { createContext } from "preact";
@@ -20,7 +19,7 @@ export const PendingContext = createContext<ReadonlyMap<string, Command>>(new Ma
  */
 export function useCommands(
   integration: Integration,
-  house: House,
+  devices: readonly Device[],
   states: DeviceStates,
   t: Translate,
   language: Language,
@@ -35,7 +34,7 @@ export function useCommands(
   // The newest words and names for messages that come later.
   const say = useCallback(
     (deviceId: string, kind: "noAnswer" | "refused") => {
-      const device = house.household.devices.find((d) => d.id === deviceId);
+      const device = devices.find((d) => d.id === deviceId);
       const name = device ? localize(device.name, language) : deviceId;
       const source = integration.sourceName?.(deviceId);
       if (kind === "refused") {
@@ -52,7 +51,7 @@ export function useCommands(
         );
       }
     },
-    [house, integration, t, language],
+    [devices, integration, t, language],
   );
 
   // The tracker lives as long as the integration; its late messages use the newest words.

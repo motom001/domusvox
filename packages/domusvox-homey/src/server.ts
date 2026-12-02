@@ -110,6 +110,12 @@ export class HomeyClient {
     return Object.values(asRecord(await this.request("devices/device/"))).filter(isHomeyDevice);
   }
 
+  /** One device only: much smaller than the whole list, for a quick look after a command. */
+  async device(deviceId: string): Promise<HomeyDevice | undefined> {
+    const device = await this.request(`devices/device/${encodeURIComponent(deviceId)}`);
+    return isHomeyDevice(device) ? device : undefined;
+  }
+
   async zones(): Promise<HomeyZone[]> {
     return Object.values(asRecord(await this.request("zones/zone/"))).filter(isHomeyZone);
   }
@@ -158,6 +164,9 @@ type Listener = (status: HomeyStatus) => void;
  * device becomes "unavailable" and the bridge keeps trying, waiting longer
  * each time (up to 30 seconds), so it reconnects by itself.
  */
+/** When to look at a device again after a command, in ms. */
+const FOLLOW_UP_MS = [150, 600, 1500, 3000];
+
 export class HomeyBridge implements Source {
   readonly id = "homey";
   readonly name = "Homey";
@@ -166,6 +175,8 @@ export class HomeyBridge implements Source {
   private homeyDevices = new Map<string, HomeyDevice>();
   private zones = new Map<string, HomeyZone>();
   private zonesReadAt = 0;
+  /** When each device was last read on its own (after a command). */
+  private readonly lookedAt = new Map<string, number>();
   private current: HomeyStatus = { connected: false, devices: [] };
   private fingerprint = "";
   private readonly listeners = new Set<Listener>();
@@ -200,12 +211,20 @@ export class HomeyBridge implements Source {
 
   /** Reads everything once; used by start() and by tests. */
   async refresh(): Promise<void> {
+    const started = Date.now();
     try {
       if (Date.now() - this.zonesReadAt > 5 * 60_000 || this.zones.size === 0) {
         this.zones = new Map((await this.client.zones()).map((z) => [z.id, z]));
         this.zonesReadAt = Date.now();
       }
-      this.homeyDevices = new Map((await this.client.devices()).map((d) => [d.id, d]));
+      const read = new Map((await this.client.devices()).map((d) => [d.id, d]));
+      // A device looked at on its own after this list was asked for is newer:
+      // an older list must not switch a lamp back on that was just turned off.
+      for (const [id, at] of this.lookedAt) {
+        const newer = this.homeyDevices.get(id);
+        if (at > started && newer && read.has(id)) read.set(id, newer);
+      }
+      this.homeyDevices = read;
       this.failures = 0;
       this.publish({
         connected: true,
@@ -230,8 +249,28 @@ export class HomeyBridge implements Source {
     const write = device && writeFor(command, device);
     if (!write) throw new Error("This device cannot do that.");
     await this.client.setCapability(write.homeyId, write.capability, write.value);
-    // Show the result soon instead of waiting for the next round.
-    void this.refresh();
+    // Show the result soon: look at this one device a few times instead of
+    // waiting for the next round over all devices, which can take a while.
+    for (const ms of FOLLOW_UP_MS) {
+      setTimeout(() => void this.lookAt(write.homeyId), ms);
+    }
+  }
+
+  /** Reads one device and passes its state on at once. */
+  private async lookAt(homeyId: string): Promise<void> {
+    if (this.stopped) return;
+    try {
+      const device = await this.client.device(homeyId);
+      if (!device || !this.current.connected) return;
+      this.homeyDevices.set(homeyId, device);
+      this.lookedAt.set(homeyId, Date.now());
+      this.publish({
+        connected: true,
+        devices: bridge(this.homeyDevices.values(), this.zones),
+      });
+    } catch {
+      // The next round over all devices will tell.
+    }
   }
 
   private async tick(): Promise<void> {

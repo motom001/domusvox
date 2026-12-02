@@ -213,7 +213,13 @@ function HomeView({ home, header, t, language, initialView, wall }: HomeViewProp
   const text = statusText(summary, house, t, language, states);
   const floor = house.building.floors.find((f) => f.id === floorId) ?? readingOrder[0];
 
-  const { pending, error, onCommand } = useCommands(integration, house, states, t, language);
+  const { pending, error, onCommand } = useCommands(
+    integration,
+    house.household.devices,
+    states,
+    t,
+    language,
+  );
 
   return (
     <>

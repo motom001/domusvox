@@ -13,6 +13,7 @@ function fakeHomey() {
     { capabilitiesObj: Record<string, { value: unknown }> }
   >;
   const writes: { path: string; body: unknown }[] = [];
+  const reads: string[] = [];
   let down = false;
   const fetchImpl: typeof fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
@@ -23,6 +24,11 @@ function fakeHomey() {
     if (auth !== `Bearer ${KEY}`) return Promise.resolve(new Response("", { status: 401 }));
     if (url.pathname === "/api/manager/devices/device/") {
       return Promise.resolve(Response.json(devices));
+    }
+    const one = /^\/api\/manager\/devices\/device\/([^/]+)$/u.exec(url.pathname);
+    if (one && !init?.method) {
+      reads.push(url.pathname);
+      return Promise.resolve(Response.json(devices[decodeURIComponent(one[1] ?? "")]));
     }
     if (url.pathname === "/api/manager/zones/zone/")
       return Promise.resolve(Response.json(zonesJson));
@@ -42,6 +48,7 @@ function fakeHomey() {
   return {
     fetch: fetchImpl,
     writes,
+    reads,
     setDown: (value: boolean) => {
       down = value;
     },
@@ -118,5 +125,25 @@ describe("HomeyBridge", () => {
     await expect(
       bridge.execute({ deviceId: "kitchen-light", action: "turn_on" }),
     ).rejects.toThrow();
+  });
+
+  it("looks at a switched device on its own at once, without waiting for the next round", async () => {
+    const homey = fakeHomey();
+    const bridge = new HomeyBridge({
+      address: "http://homey",
+      apiKey: KEY,
+      fetch: homey.fetch,
+      pollMs: 60_000,
+    });
+    bridge.start();
+    await new Promise((r) => setTimeout(r, 20));
+    await bridge.execute({ deviceId: `homey-${LIGHT}`, action: "turn_off" });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(homey.reads).toContain(`/api/manager/devices/device/${LIGHT}`);
+    expect(bridge.status().devices.find((d) => d.id === `homey-${LIGHT}`)?.state).toEqual({
+      kind: "light",
+      on: false,
+    });
+    bridge.stop();
   });
 });
