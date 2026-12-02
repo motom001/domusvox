@@ -208,7 +208,29 @@ export interface HouseScene {
   readonly roof?: RoofMesh;
   /** The ground around the house at the height of the ground floor, with the house cut out. */
   readonly ground?: { readonly outline: readonly Point[]; readonly hole: readonly Point[] };
+  /** Further buildings on the plot as plain blocks, such as a garage (#77). */
+  readonly plot: readonly PlotBlock[];
   readonly bounds: Bounds;
+}
+
+/** Another building on the plot, as a block of its floors standing on the ground. */
+export interface PlotBlock {
+  readonly id: string;
+  readonly name: string;
+  readonly outline: readonly Point[];
+  readonly levels: number;
+  /** Height of its top above the ground floor. */
+  readonly height: number;
+}
+
+/** The further buildings on the plot as blocks; one floor where nobody said otherwise. */
+export function plotBlocks(house: House): PlotBlock[] {
+  return (house.building.site?.plot ?? [])
+    .filter((b) => b.outline.length >= 3)
+    .map((b) => {
+      const levels = b.levels !== undefined && b.levels > 0 ? Math.round(b.levels) : 1;
+      return { id: b.id, name: b.name, outline: b.outline, levels, height: levels * STOREY_HEIGHT };
+    });
 }
 
 const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
@@ -451,7 +473,8 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
   // Scanned rooms under the roof may reach out of it (dormers are not modelled, D47):
   // then the roof is only a faint outline.
   const roof = mesh ? { ...mesh, subtle: roomsInRoof } : undefined;
-  const bounds = boundsOf(floors, areas);
+  const plot = plotBlocks(house);
+  const bounds = withPlot(boundsOf(floors, areas), plot);
   return {
     floors,
     areas,
@@ -461,7 +484,8 @@ export function buildHouseScene(house: House, states: DeviceStates): HouseScene 
     furniture,
     hasShell,
     ...(roof ? { roof } : {}),
-    ...(hasShell ? { ground: groundAround(shell) } : {}),
+    ...(hasShell ? { ground: groundAround(shell, plot) } : {}),
+    plot,
     bounds: roof
       ? { ...bounds, maxY: Math.max(bounds.maxY, ...roof.triangles.flat().map((v) => v.y)) }
       : bounds,
@@ -582,6 +606,20 @@ function boundsOf(floors: readonly SceneFloor[], areas: readonly FloorArea[]): B
     maxZ: any ? Math.max(...zs) : 10,
     minY: levels.length > 0 ? Math.min(...levels) : 0,
     maxY: (levels.length > 0 ? Math.max(...levels) : 0) + STOREY_HEIGHT,
+  };
+}
+
+/** Widens the bounds so the further buildings on the plot are in the picture too. */
+function withPlot(bounds: Bounds, plot: readonly PlotBlock[]): Bounds {
+  const points = plot.flatMap((b) => b.outline);
+  if (points.length === 0) return bounds;
+  return {
+    minX: Math.min(bounds.minX, ...points.map((p) => p.x)),
+    maxX: Math.max(bounds.maxX, ...points.map((p) => p.x)),
+    minZ: Math.min(bounds.minZ, ...points.map((p) => p.y)),
+    maxZ: Math.max(bounds.maxZ, ...points.map((p) => p.y)),
+    minY: bounds.minY,
+    maxY: Math.max(bounds.maxY, ...plot.map((b) => b.height)),
   };
 }
 
@@ -790,8 +828,11 @@ export function partOf(outline: readonly Point[], share: number): Point[] {
 }
 
 /** A square of ground around the house, a few metres wider on every side. */
-function groundAround(shell: readonly Point[]): { outline: Point[]; hole: Point[] } {
-  const box = boundingRect(shell);
+function groundAround(
+  shell: readonly Point[],
+  plot: readonly PlotBlock[] = [],
+): { outline: Point[]; hole: Point[] } {
+  const box = boundingRect([...shell, ...plot.flatMap((b) => b.outline)]);
   const margin = Math.max(6, Math.max(box.width, box.depth) * 0.6);
   const [x0, y0] = [box.x - margin, box.y - margin];
   const [x1, y1] = [box.x + box.width + margin, box.y + box.depth + margin];

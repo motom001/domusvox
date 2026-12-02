@@ -199,6 +199,12 @@ test.describe("Setup assistant", () => {
       String(saved.house.building.site.location.lat).split(".")[1]?.length ?? 0,
     ).toBeLessThanOrEqual(3);
 
+    // The 3D view shows the garage next to the house and names it in its text (#77).
+    await page.goto("./house-3d.html");
+    await expect(
+      page.getByText("Also on the plot, as plain blocks: Garage (1 floor)."),
+    ).toBeVisible();
+
     expect(sent).toEqual([]);
   });
 

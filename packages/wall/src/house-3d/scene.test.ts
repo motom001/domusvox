@@ -325,3 +325,45 @@ describe("dollhouse look (#115)", () => {
     expect(Math.max(...scene.furniture.map((f) => f.height))).toBeLessThan(2.5);
   });
 });
+
+describe("further buildings on the plot (#77)", () => {
+  const square = (x: number, y: number, size: number) => [
+    { x, y },
+    { x: x + size, y },
+    { x: x + size, y: y + size },
+    { x, y: y + size },
+  ];
+  const house = houseFromSetup({
+    site: {
+      outline: square(0, 0, 10),
+      sources: [],
+      plot: [
+        { id: "garage", name: "Garage", outline: square(20, 0, 6), levels: 2 },
+        { id: "shed", name: "Garden house", outline: square(0, 20, 3) },
+      ],
+    },
+    levels: 1,
+    area: { kind: "house" },
+  });
+  const scene = buildHouseScene(house, new Map());
+
+  it("stands them on the ground as blocks of their floors, one floor if unknown", () => {
+    expect(scene.plot.map((b) => [b.name, b.levels, b.height])).toEqual([
+      ["Garage", 2, 2 * STOREY_HEIGHT],
+      ["Garden house", 1, STOREY_HEIGHT],
+    ]);
+  });
+
+  it("keeps them in the picture and on the ground", () => {
+    expect(scene.bounds.maxX).toBe(26);
+    expect(scene.bounds.maxZ).toBe(23);
+    expect(scene.bounds.maxY).toBeGreaterThanOrEqual(2 * STOREY_HEIGHT);
+    const ground = scene.ground?.outline ?? [];
+    expect(Math.max(...ground.map((p) => p.x))).toBeGreaterThan(26);
+    expect(Math.max(...ground.map((p) => p.y))).toBeGreaterThan(23);
+  });
+
+  it("has none when the plot holds only the house", () => {
+    expect(buildHouseScene(createDemoHouse(), new Map()).plot).toEqual([]);
+  });
+});
