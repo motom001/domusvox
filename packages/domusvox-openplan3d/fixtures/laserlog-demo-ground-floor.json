@@ -1,0 +1,416 @@
+{
+  "domusvoxRoundTrip": 1,
+  "home": {
+    "id": "h-demo",
+    "name": "Demo"
+  },
+  "floor": {
+    "level": 0,
+    "name": "Ground floor"
+  },
+  "rooms": [
+    {
+      "id": "living-room",
+      "section": 0
+    },
+    {
+      "id": "kitchen",
+      "section": 1
+    },
+    {
+      "id": "hallway",
+      "section": 2
+    },
+    {
+      "id": "guest-wc",
+      "section": 3
+    },
+    {
+      "id": "laundry",
+      "section": 4
+    }
+  ],
+  "plan": {
+    "openplanHandoffVersion": 1,
+    "openplanPrepared": true,
+    "walls": [
+      {
+        "identifier": "r1-wall-1",
+        "dimensions": [6, 2.5, 0.12],
+        "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 1.25, 0, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r1-wall-2",
+        "dimensions": [5, 2.5, 0.12],
+        "transform": [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 6, 1.25, 2.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r1-wall-3",
+        "dimensions": [6, 2.5, 0.12],
+        "transform": [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 3, 1.25, 5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r1-wall-4",
+        "dimensions": [5, 2.5, 0.12],
+        "transform": [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1.25, 2.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r2-wall-1",
+        "dimensions": [4, 2.5, 0.12],
+        "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 1.25, 0, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r2-wall-2",
+        "dimensions": [5, 2.5, 0.12],
+        "transform": [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 10, 1.25, 2.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r2-wall-3",
+        "dimensions": [4, 2.5, 0.12],
+        "transform": [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 8, 1.25, 5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r2-wall-4",
+        "dimensions": [5, 2.5, 0.12],
+        "transform": [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 6, 1.25, 2.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r3-wall-1",
+        "dimensions": [5, 2.5, 0.12],
+        "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2.5, 1.25, 5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r3-wall-2",
+        "dimensions": [3, 2.5, 0.12],
+        "transform": [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 5, 1.25, 6.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r3-wall-3",
+        "dimensions": [5, 2.5, 0.12],
+        "transform": [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 2.5, 1.25, 8, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r3-wall-4",
+        "dimensions": [3, 2.5, 0.12],
+        "transform": [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1.25, 6.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r4-wall-1",
+        "dimensions": [2, 2.5, 0.12],
+        "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 6, 1.25, 5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r4-wall-2",
+        "dimensions": [3, 2.5, 0.12],
+        "transform": [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 7, 1.25, 6.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r4-wall-3",
+        "dimensions": [2, 2.5, 0.12],
+        "transform": [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 6, 1.25, 8, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r4-wall-4",
+        "dimensions": [3, 2.5, 0.12],
+        "transform": [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 5, 1.25, 6.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r5-wall-1",
+        "dimensions": [3, 2.5, 0.12],
+        "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8.5, 1.25, 5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r5-wall-2",
+        "dimensions": [3, 2.5, 0.12],
+        "transform": [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 10, 1.25, 6.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r5-wall-3",
+        "dimensions": [3, 2.5, 0.12],
+        "transform": [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 8.5, 1.25, 8, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      },
+      {
+        "identifier": "r5-wall-4",
+        "dimensions": [3, 2.5, 0.12],
+        "transform": [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 7, 1.25, 6.5, 1],
+        "category": {
+          "wall": {}
+        },
+        "story": 0
+      }
+    ],
+    "doors": [
+      {
+        "identifier": "r1-door-1",
+        "parentIdentifier": "r1-wall-4",
+        "dimensions": [2, 2.1, 0.12],
+        "transform": [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1.05, 2.5, 1],
+        "category": {
+          "door": {}
+        },
+        "story": 0,
+        "style": "single"
+      },
+      {
+        "identifier": "r3-door-1",
+        "parentIdentifier": "r3-wall-4",
+        "dimensions": [1, 2, 0.12],
+        "transform": [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 6.5, 1],
+        "category": {
+          "door": {}
+        },
+        "story": 0,
+        "style": "single"
+      }
+    ],
+    "windows": [
+      {
+        "identifier": "r1-window-2",
+        "parentIdentifier": "r1-wall-1",
+        "dimensions": [1.2, 1.2, 0.12],
+        "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 1.5, 0, 1],
+        "category": {
+          "window": {}
+        },
+        "story": 0,
+        "style": "fixed",
+        "sillHeight": 0.9
+      },
+      {
+        "identifier": "r2-window-1",
+        "parentIdentifier": "r2-wall-1",
+        "dimensions": [1.2, 1.2, 0.12],
+        "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 1.5, 0, 1],
+        "category": {
+          "window": {}
+        },
+        "story": 0,
+        "style": "fixed",
+        "sillHeight": 0.9
+      },
+      {
+        "identifier": "r4-window-1",
+        "parentIdentifier": "r4-wall-3",
+        "dimensions": [0.8, 1.2, 0.12],
+        "transform": [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 6, 1.5, 8, 1],
+        "category": {
+          "window": {}
+        },
+        "story": 0,
+        "style": "fixed",
+        "sillHeight": 0.9
+      },
+      {
+        "identifier": "r5-window-1",
+        "parentIdentifier": "r5-wall-3",
+        "dimensions": [1.2, 1.2, 0.12],
+        "transform": [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 8.5, 1.5, 8, 1],
+        "category": {
+          "window": {}
+        },
+        "story": 0,
+        "style": "fixed",
+        "sillHeight": 0.9
+      }
+    ],
+    "openings": [],
+    "objects": [],
+    "sections": [
+      {
+        "label": "unidentified",
+        "displayName": "Living room",
+        "center": [3, 0, 2.5],
+        "story": 0
+      },
+      {
+        "label": "unidentified",
+        "displayName": "Kitchen",
+        "center": [8, 0, 2.5],
+        "story": 0
+      },
+      {
+        "label": "unidentified",
+        "displayName": "Hallway",
+        "center": [2.5, 0, 6.5],
+        "story": 0
+      },
+      {
+        "label": "unidentified",
+        "displayName": "Guest toilet",
+        "center": [6, 0, 6.5],
+        "story": 0
+      },
+      {
+        "label": "unidentified",
+        "displayName": "Laundry",
+        "center": [8.5, 0, 6.5],
+        "story": 0
+      }
+    ],
+    "stories": [
+      {
+        "index": 0,
+        "name": "Ground floor"
+      }
+    ],
+    "defaults": {
+      "ceilingHeight": 2.5
+    }
+  },
+  "laserlog": {
+    "rooms": [
+      {
+        "room": "living-room",
+        "section": 0,
+        "walls": ["estimated", "estimated", "estimated", "estimated"],
+        "height": "estimated",
+        "openings": [
+          {
+            "kind": "door",
+            "number": 1,
+            "width": false,
+            "place": false
+          },
+          {
+            "kind": "window",
+            "number": 2,
+            "width": false,
+            "place": false
+          }
+        ]
+      },
+      {
+        "room": "kitchen",
+        "section": 1,
+        "walls": ["estimated", "estimated", "estimated", "estimated"],
+        "height": "estimated",
+        "openings": [
+          {
+            "kind": "window",
+            "number": 1,
+            "width": false,
+            "place": false
+          }
+        ]
+      },
+      {
+        "room": "hallway",
+        "section": 2,
+        "walls": ["estimated", "estimated", "estimated", "estimated"],
+        "height": "estimated",
+        "openings": [
+          {
+            "kind": "door",
+            "number": 1,
+            "width": false,
+            "place": false
+          }
+        ]
+      },
+      {
+        "room": "guest-wc",
+        "section": 3,
+        "walls": ["estimated", "estimated", "estimated", "estimated"],
+        "height": "estimated",
+        "openings": [
+          {
+            "kind": "window",
+            "number": 1,
+            "width": false,
+            "place": false
+          }
+        ]
+      },
+      {
+        "room": "laundry",
+        "section": 4,
+        "walls": ["estimated", "estimated", "estimated", "estimated"],
+        "height": "estimated",
+        "openings": [
+          {
+            "kind": "window",
+            "number": 1,
+            "width": false,
+            "place": false
+          }
+        ]
+      }
+    ]
+  }
+}

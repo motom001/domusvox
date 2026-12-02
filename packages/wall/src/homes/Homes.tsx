@@ -30,6 +30,7 @@ const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   editor: "homes.source.editor",
   walk: "homes.source.walk",
   openplan3d: "homes.source.openplan3d",
+  laserlog: "homes.source.laserlog",
   restore: "homes.source.restore",
   import: "homes.source.import",
   devices: "homes.source.devices",

@@ -349,6 +349,94 @@ test.describe("Floor plan editor (#139)", () => {
     expect(trip.plan.objects).toEqual([]);
   });
 
+  test("takes a floor measured in laserlog over, says what changes, and undoes it (#297)", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      const wall = (id: string, x1: number, y1: number, x2: number, y2: number) => ({
+        id,
+        floorId: "ground",
+        roomIds: ["kitchen"],
+        start: { x: x1, y: y1 },
+        end: { x: x2, y: y2 },
+        thickness: 0.12,
+      });
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: {
+          rooms: [
+            {
+              id: "kitchen",
+              floorId: "ground",
+              name: "Kitchen",
+              area: { x: 0, y: 0, width: 4, depth: 3 },
+            },
+          ],
+          walls: [
+            wall("n", 0, 0, 4, 0),
+            wall("e", 4, 0, 4, 3),
+            wall("s", 4, 3, 0, 3),
+            wall("w", 0, 3, 0, 0),
+          ],
+          openings: [],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    const out = page.getByRole("link", { name: /with laserlog$/ });
+    await expect(out).toHaveAttribute("href", /#\/domusvox\/v1\//);
+    // What laserlog would send back: the same floor, measured 2.48 m high.
+    const back = await page.evaluate(
+      async (href) => {
+        const payload = href.split("#/domusvox/v1/")[1] ?? "";
+        const plain = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+        const inflate = new Blob([Uint8Array.from(plain, (c) => c.charCodeAt(0))])
+          .stream()
+          .pipeThrough(new DecompressionStream("deflate-raw"));
+        const trip = JSON.parse(await new Response(inflate).text()) as {
+          returnTo: string;
+          plan: { walls: { dimensions: number[] }[] };
+        };
+        for (const w of trip.plan.walls) w.dimensions[1] = 2.48;
+        const deflate = new Blob([JSON.stringify(trip)])
+          .stream()
+          .pipeThrough(new CompressionStream("deflate-raw"));
+        const bytes = new Uint8Array(await new Response(deflate).arrayBuffer());
+        const text = btoa(String.fromCharCode(...bytes))
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_")
+          .replace(/=+$/, "");
+        return `${trip.returnTo}#/laserlog/v1/${text}`;
+      },
+      (await out.getAttribute("href")) ?? "",
+    );
+    await page.goto(back);
+    const section = page.getByRole("region", { name: "Ground floor measured in laserlog" });
+    await expect(section).toContainText("Room height: 2.50 → 2.48 m");
+    expect(page.url()).not.toContain("laserlog/v1");
+    await expectNoA11yViolations(page);
+    await section.getByRole("button", { name: "Take over" }).click();
+    await expect(section).toHaveCount(0);
+    await expect(
+      page.getByRole("status").filter({ hasText: "taken over from laserlog" }),
+    ).toHaveCount(1);
+    const height = () =>
+      page.evaluate(() => {
+        const state = JSON.parse(localStorage.getItem("domusvox.setup.home") ?? "{}") as {
+          house?: { apartment: { walls: { height?: number }[] } };
+        };
+        return state.house?.apartment.walls[0]?.height;
+      });
+    await expect.poll(height).toBe(2.48);
+    await page.keyboard.press("Control+z");
+    await expect.poll(height).toBeUndefined();
+  });
+
   test("hands the plan to openPlan3D in the link and takes it back (#187)", async ({
     page,
     context,

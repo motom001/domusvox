@@ -4,10 +4,10 @@
  * floor travels after the `#` of a link, in openPlan3D's handoff format inside a
  * small envelope, so nothing is uploaded.
  */
-import { houseToOpenPlan, type OpenPlan } from "./convert.ts";
+import { applyOpenPlan, houseToOpenPlan, type OpenPlan } from "./convert.ts";
 import { LINK_LIMIT, OpenPlanLinkError, pipe, sortedJson, trimChar } from "./link.ts";
 import { straighteningTurn, turnPlan, type PlanTurn } from "./rotate.ts";
-import { localize, roomOutline, type House, type Point } from "@domusvox/core";
+import { localize, roomOutline, type House, type LocalizedName, type Point } from "@domusvox/core";
 
 /** Where laserlog lives. */
 export const LASERLOG_APP = "https://app.laserlog.de";
@@ -178,4 +178,151 @@ export async function roundTripFromLink(link: string): Promise<RoundTrip | undef
     new DecompressionStream("deflate-raw") as unknown as TransformStream<Uint8Array, Uint8Array>,
   );
   return readRoundTrip(JSON.parse(new TextDecoder().decode(bytes)) as unknown);
+}
+
+/* ---------- taking the measured floor over (#297) ---------- */
+
+/** What changes on the floor, room by room, for the person to see before taking it over. */
+export interface FloorChange {
+  /** Rooms by id: area before and after, square metres (undefined: not there). */
+  readonly rooms: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly before?: number;
+    readonly after?: number;
+  }[];
+  readonly doors: { readonly before: number; readonly after: number };
+  readonly windows: { readonly before: number; readonly after: number };
+  /** Room height on the floor (the most common wall height), metres. */
+  readonly height: { readonly before?: number | undefined; readonly after?: number | undefined };
+  /** Furniture that no longer stands in any room. */
+  readonly unplaced: number;
+}
+
+export interface TakenFloor {
+  readonly house: House;
+  readonly change: FloorChange;
+}
+
+function area(points: readonly Point[]): number {
+  let sum = 0;
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length] ?? p;
+    sum += p.x * q.y - q.x * p.y;
+  });
+  return Math.abs(sum) / 2;
+}
+
+function commonHeight(house: House, floorId: string): number | undefined {
+  const counts = new Map<number, number>();
+  for (const w of house.apartment.walls ?? []) {
+    if (w.floorId !== floorId) continue;
+    // A wall without a height has the usual one, as openPlan3D gets it.
+    const h = Math.round((w.height ?? 2.5) * 100) / 100;
+    counts.set(h, (counts.get(h) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+/**
+ * Takes a floor measured in laserlog into the house: walls, doors and windows of that
+ * floor are replaced, the floor stays where it is on the outline (keepPlace), furniture
+ * and devices stay in their rooms, rooms that stay where they were keep their id,
+ * name and use. Returns the house and what changed; the caller shows it and saves.
+ */
+export function takeFromLaserlog(
+  house: House,
+  trip: RoundTrip,
+  options: { readonly newName: (n: number) => LocalizedName; readonly language?: string },
+): TakenFloor {
+  const language = options.language ?? "en";
+  const floor = house.building.floors.find((f) => f.level === trip.floor.level);
+  const applied = applyOpenPlan(house, planInHouse(trip), {
+    newName: options.newName,
+    language,
+    keepPlace: true,
+    keepFurniture: true,
+  });
+  const next = applied.house;
+  const floorId = floor?.id ?? next.building.floors.find((f) => f.level === trip.floor.level)?.id;
+  const on = (h: House) => h.apartment.rooms.filter((r) => r.floorId === floorId);
+  const before = new Map(on(house).map((r) => [r.id, r]));
+  const after = new Map(on(next).map((r) => [r.id, r]));
+  const count = (h: House, kind: string) =>
+    (h.apartment.openings ?? []).filter((o) => o.floorId === floorId && o.kind === kind).length;
+  const ids = [...new Set([...before.keys(), ...after.keys()])];
+  return {
+    house: next,
+    change: {
+      rooms: ids.map((id) => {
+        const a = before.get(id);
+        const b = after.get(id);
+        const room = b ?? a;
+        return {
+          id,
+          name: room ? localize(room.name, language) : id,
+          ...(a ? { before: area(roomOutline(a)) } : {}),
+          ...(b ? { after: area(roomOutline(b)) } : {}),
+        };
+      }),
+      doors: { before: count(house, "door"), after: count(next, "door") },
+      windows: { before: count(house, "window"), after: count(next, "window") },
+      height: floorId
+        ? { before: commonHeight(house, floorId), after: commonHeight(next, floorId) }
+        : {},
+      unplaced: applied.unplaced.length,
+    },
+  };
+}
+
+/** The change in a few short sentences, in English or German. */
+export function describeFloorChange(change: FloorChange, language: string): string[] {
+  const de = language.toLowerCase().startsWith("de");
+  const n1 = new Intl.NumberFormat(de ? "de" : "en", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const n2 = new Intl.NumberFormat(de ? "de" : "en", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const lines: string[] = [];
+  for (const r of change.rooms) {
+    if (r.before === undefined && r.after !== undefined)
+      lines.push(
+        de
+          ? `Neu: ${r.name}, ${n1.format(r.after)} m²`
+          : `New: ${r.name}, ${n1.format(r.after)} m²`,
+      );
+    else if (r.after === undefined) lines.push(de ? `Entfällt: ${r.name}` : `Goes: ${r.name}`);
+    else if (r.before !== undefined && Math.abs(r.after - r.before) >= 0.05)
+      lines.push(`${r.name}: ${n1.format(r.before)} → ${n1.format(r.after)} m²`);
+  }
+  const { before: hb, after: ha } = change.height;
+  if (hb !== undefined && ha !== undefined && Math.abs(ha - hb) >= 0.005)
+    lines.push(
+      de
+        ? `Raumhöhe: ${n2.format(hb)} → ${n2.format(ha)} m`
+        : `Room height: ${n2.format(hb)} → ${n2.format(ha)} m`,
+    );
+  if (change.doors.before !== change.doors.after)
+    lines.push(
+      de
+        ? `Türen: ${String(change.doors.before)} → ${String(change.doors.after)}`
+        : `Doors: ${String(change.doors.before)} → ${String(change.doors.after)}`,
+    );
+  if (change.windows.before !== change.windows.after)
+    lines.push(
+      de
+        ? `Fenster: ${String(change.windows.before)} → ${String(change.windows.after)}`
+        : `Windows: ${String(change.windows.before)} → ${String(change.windows.after)}`,
+    );
+  if (change.unplaced > 0)
+    lines.push(
+      de
+        ? `${String(change.unplaced)} Möbelstück(e) stehen in keinem Raum mehr und fallen weg.`
+        : `${String(change.unplaced)} piece(s) of furniture no longer stand in a room and go.`,
+    );
+  if (lines.length === 0) lines.push(de ? "Keine sichtbaren Änderungen." : "No visible changes.");
+  return lines;
 }

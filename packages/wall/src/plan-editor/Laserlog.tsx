@@ -1,6 +1,14 @@
-import { floorToLaserlog, laserlogLink } from "@domusvox/openplan3d";
-import { localize, type House } from "@domusvox/core";
-import { useEffect, useState } from "preact/hooks";
+import {
+  describeFloorChange,
+  floorToLaserlog,
+  laserlogLink,
+  roundTripFromLink,
+  RoundTripError,
+  takeFromLaserlog,
+  type RoundTrip,
+} from "@domusvox/openplan3d";
+import { localize, type House, type LocalizedName } from "@domusvox/core";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
 import { currentHome } from "../homes/store.ts";
 
@@ -71,6 +79,115 @@ export function Laserlog({
       ) : (
         failed && <p class="editor__keys">{t("edit.laserlogNoLink")}</p>
       )}
+    </section>
+  );
+}
+
+/**
+ * A floor back from laserlog (#297): the plan page opened with `#/laserlog/v1/…`. Shows in
+ * words what changes and takes it over only on "Take over"; undo works as for every edit.
+ */
+export function LaserlogBack({
+  house,
+  mine,
+  language,
+  t,
+  newName,
+  onTake,
+}: {
+  house: House;
+  /** The page shows the person's own house (not the example). */
+  mine: boolean;
+  language: Language;
+  t: Translate;
+  newName: (n: number) => LocalizedName;
+  onTake: (next: House, said: string, floorId: string | undefined) => void;
+}) {
+  const [trip, setTrip] = useState<RoundTrip | undefined>();
+  const [problem, setProblem] = useState<"" | "unreadable" | "newer" | "other-home" | "demo">("");
+  useEffect(() => {
+    const read = () => {
+      const link = window.location.href;
+      if (!link.includes("#/laserlog/v1/")) return;
+      // The floor is not kept in the address: reload and back stay clean.
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      take(link);
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => {
+      window.removeEventListener("hashchange", read);
+    };
+  }, [mine]);
+  function take(link: string) {
+    roundTripFromLink(link).then(
+      (read) => {
+        if (!read) return;
+        if (!mine) setProblem("demo");
+        else if (read.home.id !== (currentHome()?.id ?? "home")) setProblem("other-home");
+        else setTrip(read);
+      },
+      (error: unknown) => {
+        setProblem(
+          error instanceof RoundTripError && error.code === "newer-version"
+            ? "newer"
+            : "unreadable",
+        );
+      },
+    );
+  }
+  const taken = useMemo(
+    () => (trip ? takeFromLaserlog(house, trip, { newName, language }) : undefined),
+    // Worked out once for the house as it was when the floor came.
+    [trip],
+  );
+  if (problem)
+    return (
+      <section class="editor__file" aria-labelledby="editor-laserlog-back">
+        <h2 id="editor-laserlog-back">{t("edit.laserlogBackTitle")}</h2>
+        <p role="status">{t(`edit.laserlogBack.${problem}`)}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setProblem("");
+          }}
+        >
+          {t("edit.laserlogBackOk")}
+        </button>
+      </section>
+    );
+  if (!trip || !taken) return null;
+  const lines = describeFloorChange(taken.change, language);
+  const floorId = taken.house.building.floors.find((f) => f.level === trip.floor.level)?.id;
+  return (
+    <section class="editor__file" aria-labelledby="editor-laserlog-back">
+      <h2 id="editor-laserlog-back">{t("edit.laserlogBackFloor", { floor: trip.floor.name })}</h2>
+      <p>{t("edit.laserlogBackNote")}</p>
+      <ul>
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <div class="toolbar">
+        <button
+          type="button"
+          class="primary"
+          onClick={() => {
+            setTrip(undefined);
+            onTake(taken.house, t("edit.saidLaserlogTaken", { floor: trip.floor.name }), floorId);
+          }}
+        >
+          {t("edit.laserlogBackTake")}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTrip(undefined);
+          }}
+        >
+          {t("edit.laserlogBackDrop")}
+        </button>
+      </div>
     </section>
   );
 }
