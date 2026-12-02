@@ -821,6 +821,8 @@ export interface ApplyResult {
   readonly openings: number;
   readonly rooms: number;
   readonly furniture: number;
+  /** Furniture kept from before that no longer lies in any room of its floor (keepFurniture). */
+  readonly unplaced: readonly Furniture[];
 }
 
 /**
@@ -841,6 +843,12 @@ export function applyOpenPlan(
      * point where it is. Moving it would part it from the outline of the house on the map.
      */
     readonly keepPlace?: boolean;
+    /**
+     * The plan brings walls, doors and windows only (laserlog, a rescan): the furniture
+     * already in the house stays, each piece in the room it now stands in. Also when the
+     * plan has no `objects` at all. A plan from openPlan3D carries its furniture and replaces ours.
+     */
+    readonly keepFurniture?: boolean;
   },
 ): ApplyResult {
   const plan = readOpenPlan(input);
@@ -1055,9 +1063,24 @@ export function applyOpenPlan(
       ...(element ? { element } : {}),
     });
   });
-  const keptFurniture = (next.apartment.furniture ?? []).filter((f) => {
-    const room = next.apartment.rooms.find((r) => r.id === f.roomId);
-    return room && !replaced.has(room.floorId);
+  const keepAll = options.keepFurniture === true || plan.objects === undefined;
+  const floorOfRoom = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
+  const unplaced: Furniture[] = [];
+  const keptFurniture = (house.apartment.furniture ?? []).flatMap((f) => {
+    const floorId = floorOfRoom.get(f.roomId);
+    if (floorId === undefined) return [];
+    if (!replaced.has(floorId)) return [f];
+    if (!keepAll) return [];
+    // Into the room it now stands in: by its middle, else the room it was in.
+    const middle = {
+      x: f.footprint.reduce((sum, p) => sum + p.x, 0) / (f.footprint.length || 1),
+      y: f.footprint.reduce((sum, p) => sum + p.y, 0) / (f.footprint.length || 1),
+    };
+    const onFloor = next.apartment.rooms.filter((r) => r.floorId === floorId);
+    const room = onFloor.find((r) => pointInPolygon(middle, roomOutline(r)));
+    if (room) return [room.id === f.roomId ? f : { ...f, roomId: room.id }];
+    unplaced.push(f);
+    return [];
   });
   next = {
     ...next,
@@ -1074,6 +1097,7 @@ export function applyOpenPlan(
     openings: openings.length,
     rooms: next.apartment.rooms.filter((r) => replaced.has(r.floorId)).length,
     furniture: furniture.length,
+    unplaced,
   };
 }
 
