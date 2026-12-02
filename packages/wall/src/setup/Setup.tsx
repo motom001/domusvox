@@ -10,6 +10,7 @@ import {
   findParcels,
   sourcesFor,
   facades,
+  facadeRoles,
   floorName,
   houseFromSetup,
   withOuterWalls,
@@ -20,6 +21,7 @@ import {
   type BuildingLookup,
   type FetchLike,
   type RankedBuilding,
+  type FacadeRole,
   type Site,
   type SiteFacade,
   type SiteSource,
@@ -1361,6 +1363,14 @@ function Sides({
   const direction = (f: SiteFacade) => t(`compass.${f.facing}` as MessageKey);
   const open = shown.filter((f) => f.kind !== "shared");
   const streets = open.filter((f) => f.kind === "street");
+  // The garden is asked only later, so the side opposite the street is "the back" here.
+  const allRoles = facadeRoles(facades);
+  const roles = new Map(facades.map((f, i) => [f, allRoles[i]]));
+  const roleWords: Partial<Record<FacadeRole, MessageKey>> = {
+    street: "setup.sideStreet",
+    shared: "setup.sideShared",
+    back: "setup.sideBack",
+  };
   return (
     <>
       <h4 class="setup__subheading">{t("setup.sidesHeading")}</h4>
@@ -1371,12 +1381,18 @@ function Sides({
               direction: t(`compass.${f.facing}` as MessageKey),
               length: f.length.toLocaleString(language, { maximumFractionDigits: 1 }),
             })}
-            {f.kind !== "other" && (
-              <strong>
-                {" · "}
-                {t(f.kind === "street" ? "setup.sideStreet" : "setup.sideShared")}
-              </strong>
-            )}
+            {(() => {
+              const role = roles.get(f);
+              const words = role && roleWords[role];
+              return (
+                words && (
+                  <strong>
+                    {" · "}
+                    {t(words)}
+                  </strong>
+                )
+              );
+            })()}
           </li>
         ))}
       </ul>

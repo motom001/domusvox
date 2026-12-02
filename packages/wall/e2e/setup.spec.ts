@@ -68,9 +68,10 @@ test.describe("Setup assistant", () => {
         .getByRole("listitem")
         .filter({ hasText: /^Side facing north, 8\d(\.\d)? m · street side$/ }),
     ).toHaveCount(1);
-    await expect(page.getByRole("listitem").filter({ hasText: /^Side facing south/ })).toHaveCount(
-      1,
-    );
+    // The side opposite the street is the back of the house.
+    await expect(
+      page.getByRole("listitem").filter({ hasText: /^Side facing south.* · back of the house$/ }),
+    ).toHaveCount(1);
     await expectNoA11yViolations(page);
 
     // Roof and floors (#101): a suggestion to confirm or correct.
