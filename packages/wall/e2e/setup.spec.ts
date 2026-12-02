@@ -383,6 +383,20 @@ test.describe("Setup assistant", () => {
     answerOverpass();
     await expect(page.getByText(/further map data is still on its way/)).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: /· street side$/ })).toHaveCount(1);
+    // Both sources know the house: they are compared side by side, and either outline can be used (#59).
+    const sourcesTable = page
+      .getByRole("region", { name: "The house in each data source" })
+      .getByRole("table");
+    await expect(sourcesTable.getByRole("columnheader")).toHaveText(["GeoSN", "OpenStreetMap"]);
+    await expect(sourcesTable.getByRole("rowheader")).toContainText([
+      "Size",
+      "Floors above ground",
+    ]);
+    const outlineFrom = page.getByRole("group", { name: "Take the outline from" });
+    await expect(outlineFrom.getByRole("radio", { name: "GeoSN" })).toBeChecked();
+    await outlineFrom.getByRole("radio", { name: "OpenStreetMap" }).check();
+    await expect(page.getByText(/^Data: © OpenStreetMap contributors/)).toBeVisible();
+    await outlineFrom.getByRole("radio", { name: "GeoSN" }).check();
     // The parcel from the land register is drawn dashed around the house (#77).
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
     await expect(page.getByText(/The dashed line is your plot/)).toBeVisible();

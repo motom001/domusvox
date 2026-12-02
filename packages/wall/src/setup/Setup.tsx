@@ -8,6 +8,7 @@ import {
   boundingRect,
   candidateToSite,
   estimateLevels,
+  withOutlineFrom,
   findParcels,
   sourcesFor,
   facades,
@@ -19,6 +20,7 @@ import {
   lookupBuildings,
   siteFromScratch,
   type AddressMatch,
+  type BuildingCandidate,
   type BuildingLookup,
   type FetchLike,
   type RankedBuilding,
@@ -62,6 +64,7 @@ import {
 } from "./sources.ts";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import { ScratchStep } from "./ScratchStep.tsx";
+import { SourceComparison } from "./SourceComparison.tsx";
 import { Findings } from "./Findings.tsx";
 import { FrameStep } from "./FrameStep.tsx";
 import {
@@ -913,9 +916,11 @@ function HouseStep({
 }) {
   const buildings = state.buildings ?? [];
   const chosen = buildings.find((b) => b.candidate.id === state.chosenId);
-  const site = chosen ? candidateToSite(chosen.candidate, surroundings(state)) : undefined;
-  const sources = chosen
-    ? [chosen.candidate.attribution, ...(chosen.candidate.also ?? [])]
+  const candidate = chosen ? chosenCandidate(state, chosen.candidate) : undefined;
+  const site = candidate ? candidateToSite(candidate, surroundings(state)) : undefined;
+  // The source of the outline first (#59).
+  const sources = candidate
+    ? [candidate.attribution, ...(candidate.also ?? [])]
         .map((a) => a.text)
         .filter((text, i, all) => all.indexOf(text) === i)
     : [];
@@ -1004,11 +1009,24 @@ function HouseStep({
               parcels: kept,
               plot,
               streetSides: undefined,
+              outlineSource: undefined,
               ...FRESH_HOUSE,
             });
           }}
         />
       </div>
+      {chosen && (
+        <SourceComparison
+          t={t}
+          language={language}
+          candidate={chosen.candidate}
+          chosen={state.outlineSource}
+          onChoose={(source) => {
+            // A new outline has new sides: the street sides are worked out again.
+            onChange({ outlineSource: source, streetSides: undefined });
+          }}
+        />
+      )}
       {state.compareWith && site && (
         <Comparison
           t={t}
@@ -1336,13 +1354,18 @@ function Numbered({ n, text }: { n: number; text: string }) {
   );
 }
 
+/** The chosen building with the outline from the source the person picked (#59). */
+function chosenCandidate(state: SetupState, candidate: BuildingCandidate): BuildingCandidate {
+  return state.outlineSource ? withOutlineFrom(candidate, state.outlineSource) : candidate;
+}
+
 /** The house as chosen on the map, or as described from scratch (#78). */
 function chosenSite(state: SetupState): Site | undefined {
   const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
   const site = state.scratch
     ? siteFromScratch({ ...state.scratch, levels: state.levels ?? 1 })
     : chosen
-      ? candidateToSite(chosen.candidate, surroundings(state))
+      ? candidateToSite(chosenCandidate(state, chosen.candidate), surroundings(state))
       : undefined;
   const streets = state.streetSides;
   if (!site?.facades || !streets) return site;
