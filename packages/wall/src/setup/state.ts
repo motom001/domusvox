@@ -52,6 +52,8 @@ export interface SetupState {
   /** What went wrong per failed source, for support (no address in it). */
   readonly failedDetail?: Readonly<Record<string, string>>;
   readonly chosenId?: string | undefined;
+  /** The aerial photo behind the map; on unless switched off (#265). */
+  readonly aerial?: boolean;
   /** Country and state of the address, to ask the sources that cover it; no address. */
   readonly place?: { readonly country?: string; readonly region?: string } | undefined;
   /**

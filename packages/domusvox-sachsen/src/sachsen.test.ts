@@ -170,4 +170,17 @@ describe("Saxony source", () => {
     expect(lookup.used).toEqual(["osm"]);
     expect(lookup.failed[0]).toMatchObject({ source: "sachsen", error: { code: "unavailable" } });
   });
+
+  it("builds the aerial photo request for a box, latitude first", () => {
+    const source = createSachsenSource();
+    const url = new URL(
+      source.aerial?.url({ south: 51.04, west: 13.73, north: 51.05, east: 13.75 }, 800, 5000) ?? "",
+    );
+    expect(url.origin + url.pathname).toBe("https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest");
+    expect(url.searchParams.get("LAYERS")).toBe("sn_dop_020");
+    expect(url.searchParams.get("CRS")).toBe("EPSG:4326");
+    expect(url.searchParams.get("BBOX")).toBe("51.0400000,13.7300000,51.0500000,13.7500000"); // pii-check: ignore (synthetic)
+    expect(url.searchParams.get("HEIGHT")).toBe("4096");
+    expect(source.aerial?.attribution.text).toMatch(/Geodaten Sachsen/);
+  });
 });

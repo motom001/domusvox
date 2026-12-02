@@ -102,8 +102,30 @@ export interface SiteSource {
    * source knows no parcel at the location.
    */
   parcels?(location: GeoPoint, options?: SourceOptions): Promise<GeoPoint[][]>;
+  /** An aerial photo of the region, drawn behind the buildings (#265). */
+  readonly aerial?: AerialSource;
   /** The same parcels with their numbers from the land register (e.g. "123/4"), if known. */
   numberedParcels?(location: GeoPoint, options?: SourceOptions): Promise<NumberedParcel[]>;
+}
+
+/** A box of positions: south-west and north-east corners. */
+export interface GeoBox {
+  readonly south: number;
+  readonly west: number;
+  readonly north: number;
+  readonly east: number;
+}
+
+/**
+ * Aerial photos from an open map service (#265). The browser loads the
+ * picture itself, like a map tile: only the box around the house is sent.
+ */
+export interface AerialSource {
+  /** The address of one picture of the box, north up, in the given size in pixels. */
+  url(box: GeoBox, width: number, height: number): string;
+  readonly attribution: Attribution;
+  /** How old the photos may be, to say so next to them. */
+  readonly age?: LocalizedName;
 }
 
 /** A parcel and its number in the land register, e.g. "123/4". */

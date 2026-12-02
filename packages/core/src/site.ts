@@ -114,6 +114,15 @@ export function toLocalMetres(points: readonly GeoPoint[], origin: GeoPoint): Po
   }));
 }
 
+/** The other way round: metres around an origin (x east, y south) back to positions. */
+export function fromLocalMetres(points: readonly Point[], origin: GeoPoint): GeoPoint[] {
+  const cosLat = Math.cos(origin.lat * RAD);
+  return points.map((p) => ({
+    lat: origin.lat - p.y / (RAD * EARTH_RADIUS),
+    lon: origin.lon + p.x / (RAD * EARTH_RADIUS * cosLat),
+  }));
+}
+
 /** Moves an outline so its bounding box starts at 0/0, rounded to centimetres. */
 export function normalizeOutline(points: readonly Point[]): Point[] {
   const minX = Math.min(...points.map((p) => p.x));
