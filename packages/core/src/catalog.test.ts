@@ -65,6 +65,12 @@ describe("the package catalogue (#170)", () => {
     expect(() => parseCatalog({ ...raw, site: "http://plain.example" })).toThrow(CatalogError);
   });
 
+  it("drops trailing slashes from the site, quickly even for long runs", () => {
+    expect(parseCatalog({ ...raw, site: `${SITE}///` }).site).toBe(SITE);
+    const long = `${SITE}${"/".repeat(100_000)}x`;
+    expect(parseCatalog({ ...raw, site: long }).site).toBe(long);
+  });
+
   it("picks the newest version that fits this DomusVox", () => {
     const home = catalog.packages[1];
     if (!home) throw new Error("missing");

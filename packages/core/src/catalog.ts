@@ -79,6 +79,13 @@ const isRangeMap = (value: unknown): value is Record<string, string> =>
   isObject(value) &&
   Object.entries(value).every(([id, range]) => isPackageId(id) && typeof range === "string");
 
+/** Drops trailing slashes in linear time (a regular expression would be quadratic on long runs). */
+function trimTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 47) end--;
+  return text.slice(0, end);
+}
+
 /**
  * Reads catalog.json. Packages or versions that do not fit the format are left
  * out (a newer catalogue may hold things this DomusVox does not know yet); a
@@ -92,7 +99,7 @@ export function parseCatalog(input: unknown): Catalog {
     throw new CatalogError(["site must be an https:// address"]);
   }
   if (!Array.isArray(input.packages)) throw new CatalogError(["packages must be a list"]);
-  const site = input.site.replace(/\/+$/, "");
+  const site = trimTrailingSlashes(input.site);
   const packages: CatalogPackage[] = [];
   for (const p of input.packages) {
     if (
