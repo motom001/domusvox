@@ -221,9 +221,12 @@ jobs:
           ls -l out
       - name: Smoke test of the packed command
         run: |
-          mkdir -p /tmp/try && cd /tmp/try && npm init -y >/dev/null
-          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/out/domusvox-*.tgz
-          npx domusvox --port 4173 & pid=$!
+          # The package has no dependencies: unpack it and start the command its
+          # package.json names, exactly as npm would link it (no registry access).
+          mkdir -p /tmp/try && cd /tmp/try
+          tar -xzf "$GITHUB_WORKSPACE"/out/domusvox-[0-9]*.tgz
+          test "$(node -p 'Object.keys(require("./package/package.json").dependencies ?? {}).length')" = 0
+          node "package/$(node -p 'require("./package/package.json").bin.domusvox')" --port 4173 & pid=$!
           for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/healthz && break; sleep 0.5; done
           curl -fsS http://127.0.0.1:4173/ | grep -q '<div id="app">'
           kill "$pid"
@@ -283,8 +286,8 @@ jobs:
           node-version: "26"
           # No registry-url: it would write an .npmrc that expects a token.
           package-manager-cache: false
-      # Trusted Publishing needs npm 11.5.1 or newer.
-      - run: npm install -g npm@11
+      # Trusted Publishing needs npm 11.5.1 or newer; Node.js 26 brings it.
+      - run: npm --version
       - name: Publish unless the version exists
         env:
           # npm dist-tag: next or beta. "latest" is only set by the promotion.
@@ -497,9 +500,7 @@ jobs:
         with:
           node-version: "26"
           package-manager-cache: false
-      # dist-tag with Trusted Publishing needs a current npm 11.
-      - if: steps.pick.outputs.version != ''
-        run: npm install -g npm@11
+      # dist-tag with Trusted Publishing needs a current npm 11; Node.js 26 brings it.
       - name: npm dist-tag latest
         if: steps.pick.outputs.version != ''
         env:
@@ -544,7 +545,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade build twine
+      - run: python -m pip install --require-hashes -r requirements-ci.txt
       - run: python -m build registry/pypi/domusvox --outdir dist
       - run: twine check --strict dist/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
