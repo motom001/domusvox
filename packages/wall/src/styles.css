@@ -377,7 +377,7 @@ thead th {
   gap: 0.25rem;
 }
 
-/* Area and view links: plain words, the current one on a soft fill; no frame, so they never look like buttons. */
+/* Area and view links: words on the full height of a target, the current one on a soft fill. */
 .appbar__areas a,
 .views a {
   display: flex;
@@ -395,11 +395,27 @@ thead th {
   text-decoration: underline;
 }
 
-.appbar__areas a[aria-current="page"],
 .views a[aria-current="page"] {
   background: var(--accent-soft);
   color: var(--accent);
   box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* Areas in the header bar are framed tabs, as in Ablago (#272, D54): the frame shows they lead
+   somewhere also when not chosen; the current one is filled softly, without an underline. */
+.appbar__areas a {
+  border: var(--frame) solid var(--line-strong);
+}
+
+.appbar__areas a:hover {
+  text-decoration: none;
+  background: var(--sink);
+}
+
+.appbar__areas a[aria-current="page"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent);
 }
 
 .appbar__quick {
