@@ -225,6 +225,7 @@
   "setup.plotHint": "For example a garage, a garden house or a second house you let. Tick them and give each a name. You can skip this.",
   "setup.plotDefaultName": "Building {n}",
   "setup.plotName": "Name of building {n}",
+  "setup.plotLevels": "Floors of building {n} above ground",
   "setup.plotNameMissing": "Please give every ticked building a name.",
   "setup.noneChosen": "Nothing chosen yet",
   "setup.plotNone": "No other buildings",
