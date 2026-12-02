@@ -129,6 +129,10 @@ test.describe("Same frame on every page (D49)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const divider = page.getByRole("separator", { name: "Width of the views" });
     const views = page.getByRole("navigation", { name: "Views" });
+    // The handle sits in the middle of the screen, not of the whole page (#267).
+    const grip = await divider.locator(".workspace__grip").boundingBox();
+    const screen = page.viewportSize()?.height ?? 0;
+    expect(Math.abs((grip?.y ?? 0) + (grip?.height ?? 0) / 2 - screen / 2)).toBeLessThan(30);
     const before = (await views.boundingBox())?.width ?? 0;
     await divider.press("ArrowRight");
     await divider.press("ArrowRight");

@@ -122,7 +122,19 @@ export function Workspace({ area, current, t, sub, startFolded, children }: Work
           if (start && Math.abs(event.clientX - start.startX) < 4) toggle();
         }}
       >
-        <span class="workspace__grip" aria-hidden="true" />
+        {/* A round handle with an arrow, after Ablago (#267): "‹" folds away, "›" opens. */}
+        <span class="workspace__grip" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+            <path
+              d={folded ? "M6 3.5 10.5 8 6 12.5" : "M10 3.5 5.5 8 10 12.5"}
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
       </div>
       {/* eslint-enable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
       <div class="workspace__main">{children}</div>
