@@ -9,7 +9,7 @@ Every DomusVox page shares one frame: a header bar on top, the views on the left
 | Logo and name of the home | Shows whose home this is; a link to the start of Home |
 | Home · Workbench | Switches the area; framed tabs (D54), the current one filled softly |
 | Search | Finds devices, rooms and information (see below) |
-| Display | Language, larger text and high contrast, the same on every page |
+| Display | Language, appearance (automatic, light, dark, high contrast) and text size, the same on every page |
 | Sign-in | Who is using DomusVox, later with a picture; not there until people can sign in |
 
 ## Home

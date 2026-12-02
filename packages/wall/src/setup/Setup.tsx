@@ -810,9 +810,10 @@ function AddressStep({
           {t("setup.locate")}
         </button>
         <p class="setup__hint">{t("setup.locateHint")}</p>
+        {/* The result right below the buttons, as in Ablago (#272). */}
         <div role="status" class="setup__status setup__status--here">
-          {status && <p class="setup__busy">{status}</p>}
-          {problem && <p class="setup__error">{problem}</p>}
+          {status && <p class="result result--info">{status}</p>}
+          {problem && <p class="result result--warn">{problem}</p>}
         </div>
       </form>
 

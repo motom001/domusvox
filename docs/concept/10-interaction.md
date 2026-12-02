@@ -12,7 +12,7 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 | Header bar | Knowing where one is and getting anywhere ([Layout](11-layout.md)) | On every page: name, Home · Workbench as framed tabs (D54), the current one on a soft fill, the Display menu on the right | `AppHeader` |
 | Views | The views of an area (floor plan, list, 3D; set up, check a scan) | Links in a column next to the work area, on a phone in a row above it; the current one marked like in the header bar | `ViewsNav` |
 | Views tree | Going straight to a part of a view: a floor of the floor plan or of 3D, a step of the setup | Under a small "Views" title; the parts of a view indented below it, held together by a line; an arrow button (`aria-expanded`, Enter or Space) folds them away and back, kept on the device; parts are links (`aria-current="location"`, for steps `"step"`), parts not reached yet are plain text; on narrow screens only the views show and the page keeps its own floor or step choice | `ViewsNav` with `sub` |
-| Menu | A few settings that belong together and are rarely changed (Display: language, larger text, high contrast) | A framed line with an arrow pointing down; the panel opens below, closes with Escape or a tap elsewhere | `details.menu` |
+| Menu | A few settings that belong together and are rarely changed (Display: language, appearance, text size, look) | A framed line with an arrow pointing down; the panel opens below with plain rows in groups under small grey headings, the chosen row with a tick (as in Ablago), on narrow screens as a sheet from the bottom; closes with Escape or a tap elsewhere | `details.menu` |
 | Label | Marking something that cannot be pressed ("early", "from the scan", the state of a window) | Small, a soft fill, no frame, so it never looks like a button | `span` with a soft background |
 | Choice in view | One choice from up to four short options that matter on this screen ("The whole house" or "An apartment") | Radio buttons in a framed group with the question as its title | `fieldset.setup__choices` with radios |
 | Choice list | One choice from a longer list, or when the usual answer is already chosen ("Is this your house?") | Closed, it shows the question and what is chosen, with an arrow; opened, the options as radio buttons; choosing closes it again | `ChoiceList` |
@@ -38,7 +38,7 @@ Every element works with touch, mouse, keyboard and screen reader, has a visible
 - A frame means it can be pressed. Labels, states and notes have no frame, so nothing that only shows something looks like a button.
 - At most one filled main button per screen or framed area; everything else that acts is outlined.
 - A button that cannot be used yet either looks faded (there is nothing to do yet) or says next to it why not and what helps.
-- The language and display options (larger text, high contrast) look the same and sit in the same place on every page.
+- The language and display options (appearance, text size) look the same and sit in the same place on every page.
 - Feedback appears where the person looked last: at the button they pressed, not at the bottom of the page.
 - Show what is there as soon as it is there; slower sources fill in later, with a short note that more is coming.
 - Undo instead of "Are you sure?" dialogs. No pop-up dialogs at all where a step can be undone.
@@ -75,8 +75,9 @@ Calm by default: the house and its states stand out, the frame around them does 
 - One button for everything: white with a fine frame, bold text. Only the main action of a screen is filled in the accent (`.primary`). Pressed choices get the soft accent fill. Deleting looks like every button and turns red on hover and focus. Status colours never colour a button; a light that is on shows the soft light colour of its room and says "On".
 - Cards and panels that cannot be pressed get a fine `--line`, not the control frame.
 - Selections on maps and drawings (the chosen building, band or room) use `--select-bg` and `--select-line`, not a status colour.
-- Text as in Ablago: 14 px body, headings 24, 17 and 15 px; "Larger text" raises it to 18 px. Buttons and fields are 36 px high with a mouse and 44 px on touch screens.
-- Light, dark and high contrast use the same tokens with their own values. High contrast keeps 2px frames and the full fill for pressed buttons.
+- Text as in Ablago: 14 px body, headings 24, 17 and 15 px; text size Small, Normal and Large (0.9, 1 and 1.15 times, as in Ablago). Buttons and fields are 36 px high with a mouse and 44 px on touch screens.
+- Appearance as in Ablago: Automatic (by device), Light, Dark and High contrast, all with the same tokens and their own values. High contrast is light with stronger values (black text, darker frames, 4 px card rounding, 3 px focus ring, underlined links) and keeps 2px frames and the full fill for pressed buttons.
+- The result of a button stands as a soft row right below it, in one of four tones (good, info, warning, bad), as in Ablago (`Result`).
 
 The values follow Ablago's tokens (`web/src/tokens.css` in [motom001/dms](https://github.com/motom001/dms), Apache-2.0), adapted to the larger targets on the wall.
 

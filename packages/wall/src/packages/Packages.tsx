@@ -1,3 +1,4 @@
+import { Result } from "../components/Result.tsx";
 import {
   neededBy,
   OFFICIAL_CATALOG,
@@ -176,9 +177,7 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
           <h1>{t("view.packages")}</h1>
           <UpdateNotice t={t} />
           <p>{t("packages.intro")}</p>
-          <p role="status" aria-live="polite" class="packages__status">
-            {message}
-          </p>
+          <Result tone="info">{message}</Result>
           {error && (
             <p role="alert" class="alert">
               {error}

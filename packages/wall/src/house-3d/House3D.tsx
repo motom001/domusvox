@@ -1,3 +1,4 @@
+import { DISPLAY_EVENT, isDark } from "../settings.ts";
 import { setPageTitle } from "../homes/store.ts";
 import { DeviceControl } from "../components/DeviceControl.tsx";
 import { clueWords, roomNames } from "../room-words.ts";
@@ -113,8 +114,7 @@ export function House3D({
   const [lookId, setLookId] = useState<LookId>(initialLook);
   const lookRef = useRef(lookId);
   lookRef.current = lookId;
-  const currentLook = () =>
-    lookOf(lookRef.current, window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const currentLook = () => lookOf(lookRef.current, isDark());
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
   const [choiceId, setChoiceId] = useState(choices[0]?.id ?? "demo");
@@ -254,8 +254,11 @@ export function House3D({
       if (sceneRef.current) renderer.setScene(sceneRef.current, currentLook());
     };
     dark.addEventListener("change", recolour);
+    // Light or dark chosen in the Display menu (#272).
+    document.addEventListener(DISPLAY_EVENT, recolour);
     return () => {
       dark.removeEventListener("change", recolour);
+      document.removeEventListener(DISPLAY_EVENT, recolour);
       renderer.dispose();
       rendererRef.current = null;
     };

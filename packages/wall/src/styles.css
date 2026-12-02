@@ -30,6 +30,8 @@
   --active-line: #9a7410;
   --open-bg: #b42318;
   --open-text: #ffffff;
+  --bad-bg: #fbe9e7;
+  --bad-text: #b42318;
   /* Frames of controls: at least 3:1 against the surface (WCAG 1.4.11). */
   --border: #868f9d;
   /* Frames of buttons, cards and dividers (Ablago's --linie-stark); fields keep --border (3:1). */
@@ -66,8 +68,13 @@
   font-size: 87.5%;
 }
 
+/*
+ * Dark colours: when the device is dark and nothing else is chosen, or when
+ * "Dark" is chosen in the Display menu (#272). Both blocks hold the same values
+ * (a unit test keeps them in step).
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.theme-light, .high-contrast) {
     --bg: #11151b;
     --surface: #1a2029;
     --sink: #151a22;
@@ -89,6 +96,8 @@
     --active-line: #e3b655;
     --open-bg: #f28b82;
     --open-text: #111111;
+    --bad-bg: #3a1f1e;
+    --bad-text: #f28b82;
     --select-bg: #2a4560;
     --select-line: #8db8e0;
     --border: #646e7e;
@@ -109,34 +118,82 @@
   }
 }
 
+:root.theme-dark {
+  --bg: #11151b;
+  --surface: #1a2029;
+  --sink: #151a22;
+  --text: #e5e9ef;
+  --muted: #98a2b2;
+  --line: #2b3340;
+  --wall: #b4bcc8;
+  --room: #1f2630;
+  --room-lit: #3a3220;
+  --accent: #8db8e0;
+  --accent-text: #111111;
+  --accent-soft: #1b2b3c;
+  --ok-bg: #18302a;
+  --ok-text: #6cc39b;
+  --attention-bg: #34291a;
+  --attention-text: #e3b655;
+  --active-bg: #e3b655;
+  --active-text: #f5ead0;
+  --active-line: #e3b655;
+  --open-bg: #f28b82;
+  --open-text: #111111;
+  --bad-bg: #3a1f1e;
+  --bad-text: #f28b82;
+  --select-bg: #2a4560;
+  --select-line: #8db8e0;
+  --border: #646e7e;
+  --line-strong: #3a4452;
+  --button-hover: brightness(1.15);
+  --focus: #8db8e0;
+  --floor-wood: #2a251f;
+  --floor-wood-line: rgb(255 220 170 / 5%);
+  --floor-tiles: #1f262f;
+  --floor-tiles-line: rgb(200 215 235 / 6%);
+  --glow: rgb(255 190 80 / 38%);
+  --furniture-soft: #3a4352;
+  --furniture-wood: #4a3e31;
+  --furniture-appliance: #4a5260;
+  --furniture-sanitary: #5a6270;
+  --furniture-other: #3c434e;
+  --furniture-line: rgb(220 228 238 / 30%);
+}
+
+:root.theme-light {
+  color-scheme: light;
+}
+
+:root.theme-dark {
+  color-scheme: dark;
+}
+
 :root.high-contrast {
-  --bg: #000000;
-  --surface: #000000;
-  --text: #ffffff;
-  --muted: #ffffff;
-  --wall: #ffffff;
-  --room: #000000;
-  --room-lit: #3d3300;
-  --accent: #ffff00;
-  --accent-text: #000000;
-  --accent-soft: #000000;
-  --ok-bg: #000000;
-  --ok-text: #7dff9b;
-  --attention-bg: #000000;
-  --attention-text: #ffff00;
-  --active-bg: #ffff00;
-  --active-text: #ffffff;
-  --active-line: #ffff00;
-  --open-bg: #ffffff;
-  --open-text: #000000;
-  --border: #ffffff;
-  --line: #ffffff;
-  --line-strong: #ffffff;
-  --sink: #000000;
+  /* High contrast as in Ablago (#272): light, with stronger base values. */
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --sink: #f0f0f0;
+  --text: #000000;
+  --muted: #262626;
+  --line: #6b6b6b;
+  --line-strong: #000000;
+  --border: #595959;
+  --wall: #000000;
+  --ok-text: #1f5c42;
+  --attention-text: #6b4300;
+  --attention-bg: #fff1d6;
+  --open-bg: #a00000;
+  --bad-bg: #ffe5e5;
+  --bad-text: #a00000;
+  --radius-card: 0.2857rem;
   --frame: 2px;
-  --select-bg: #3d3300;
-  --select-line: #ffff00;
-  --focus: #00ffff;
+}
+
+/* Links are underlined in high contrast, as in Ablago. */
+:root.high-contrast a {
+  text-decoration: underline;
 }
 
 /* Fingers on a touch screen (the wall tablet, phones): 44 px targets (WCAG 2.5.5, Apple's guidelines). */
@@ -146,8 +203,13 @@
   }
 }
 
-:root.large-text {
-  font-size: 112.5%;
+/* Text size as in Ablago (#272): 0.9, 1 and 1.15 times the normal 14 px. */
+:root.text-small {
+  font-size: 78.75%;
+}
+
+:root.text-large {
+  font-size: 100.625%;
 }
 
 *,
@@ -322,6 +384,51 @@ thead th {
   white-space: nowrap;
 }
 
+/*
+ * The result of a button, right below it (Ablago's "Ergebnis", #272): a soft row
+ * in one of four tones. Empty it stays in the page for screen readers, but takes no room.
+ */
+.result {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0.25rem 0 0;
+  padding: 0.5714rem 0.857rem;
+  border-radius: var(--radius-card);
+  font-size: 0.9286rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.result:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.result--good {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.result--info {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.result--warn {
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.result--bad {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+
 /* Nothing here yet: a dashed box with grey words, as in Ablago (#272). */
 .empty {
   padding: 1.5rem;
@@ -485,14 +592,91 @@ thead th {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.5rem;
   margin-top: 0.25rem;
-  padding: 0.75rem;
+  padding: 0.25rem;
   min-width: 15rem;
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+}
+
+/* Menu groups as in Ablago (#272): a small grey heading, then plain rows with a tick column. */
+.menu__group + .menu__group {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.menu__heading {
+  margin: 0.4rem 0.7rem 0.15rem;
+  font-size: 0.8214rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+button.menu__row {
+  display: grid;
+  grid-template-columns: 1.1em minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 32px;
+  padding: 0.5rem 0.7rem;
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+}
+
+button.menu__row:hover:not(:disabled) {
+  background: var(--sink);
+}
+
+.menu__tick {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.menu__row[aria-pressed="true"] .menu__tick::before {
+  content: "✓";
+}
+
+.menu__scrim {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  button.menu__row {
+    min-height: 48px;
+  }
+}
+
+/* On narrow screens the menu is a sheet from the bottom over a dimmed page, as in Ablago. */
+@media (max-width: 600px) {
+  .menu[open] > .menu__scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 35%);
+  }
+
+  .menu__panel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 41;
+    min-width: 0;
+    max-height: 80dvh;
+    margin: 0;
+    padding: 0.7rem max(0.85rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+      max(0.85rem, env(safe-area-inset-left));
+    border-radius: 14px 14px 0 0;
+  }
 }
 
 .views ul {
@@ -1403,16 +1587,6 @@ input[type="file"]::file-selector-button {
 input[type="file"]:disabled::file-selector-button {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-/*
- * Where larger text and high contrast stand right in the bar (Hallway View on a
- * wide screen), the Display menu holds only the language, so nothing is there twice.
- */
-@media (min-width: 900px) {
-  .appbar__quick + .appbar__display .menu__panel > .toggle {
-    display: none;
-  }
 }
 
 /*
