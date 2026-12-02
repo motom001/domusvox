@@ -1,0 +1,150 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { strToU8, zipSync } from "fflate";
+import basisElements from "../../core/src/fixtures/basis/elements.json" with { type: "json" };
+import basisManifest from "../../core/src/fixtures/basis/manifest.json" with { type: "json" };
+import homeElements from "../../core/src/fixtures/furniture_home/elements.json" with { type: "json" };
+import homeManifest from "../../core/src/fixtures/furniture_home/manifest.json" with { type: "json" };
+
+async function expectNoA11yViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+}
+
+const SITE = "https://motom001.github.io/domusvox-registry";
+
+/** Two made-up packages from the core's fixtures, fitting any DomusVox version. */
+function archive(manifest: { id: string }, elements: unknown) {
+  return Buffer.from(
+    zipSync({
+      [`${manifest.id}/manifest.json`]: strToU8(
+        JSON.stringify({ ...manifest, domusvox: ">=0.0.1" }),
+      ),
+      [`${manifest.id}/elements.json`]: strToU8(JSON.stringify(elements)),
+      [`${manifest.id}/README.md`]: strToU8("# Test"),
+      [`${manifest.id}/LICENSE`]: strToU8("CC0-1.0"),
+    }),
+  );
+}
+
+const archives = {
+  basis: archive(basisManifest, basisElements),
+  furniture_home: archive(homeManifest, homeElements),
+};
+
+function catalog(brokenHome = false) {
+  const entry = (
+    manifest: typeof basisManifest | typeof homeManifest,
+    bytes: Buffer,
+    broken = false,
+  ) => ({
+    id: manifest.id,
+    publisher: manifest.publisher,
+    kind: manifest.kind,
+    name: manifest.name,
+    description: manifest.description,
+    licence: manifest.licence,
+    authors: manifest.authors,
+    latest: manifest.version,
+    versions: [
+      {
+        version: manifest.version,
+        domusvox: ">=0.0.1",
+        dependencies: manifest.dependencies,
+        network: [],
+        regions: ["*"],
+        elements: 3,
+        size: { download: bytes.length, unpacked: bytes.length * 3 },
+        sha256: broken ? "0".repeat(64) : createHash("sha256").update(bytes).digest("hex"),
+        url: `${SITE}/packages/${manifest.id}/${manifest.id}-${manifest.version}.zip`,
+      },
+    ],
+  });
+  return {
+    format: 1,
+    created: "2026-12-01T00:00:00Z",
+    site: SITE,
+    packages: [
+      entry(basisManifest, archives.basis),
+      entry(homeManifest, archives.furniture_home, brokenHome),
+    ],
+  };
+}
+
+async function serveRegistry(page: Page, brokenHome = false): Promise<string[]> {
+  const asked: string[] = [];
+  await page.route(`${SITE}/**`, (route) => {
+    const url = new URL(route.request().url());
+    asked.push(url.pathname);
+    if (url.pathname.endsWith("/catalog.json")) {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(catalog(brokenHome)),
+      });
+    }
+    const id = url.pathname.split("/")[3] as keyof typeof archives;
+    return route.fulfill({ contentType: "application/zip", body: archives[id] });
+  });
+  return asked;
+}
+
+test.use({ locale: "en-GB" });
+
+test("installs a package with what it needs, and removes it again (#170)", async ({ page }) => {
+  const asked = await serveRegistry(page);
+  await page.goto("./packages.html");
+  await expect(page.getByRole("heading", { level: 1, name: "Packages" })).toBeVisible();
+  await expect(page.getByText("No packages installed yet.")).toBeVisible();
+  // Nothing is fetched before the button is pressed.
+  expect(asked).toEqual([]);
+  await expectNoA11yViolations(page);
+
+  await page.getByRole("button", { name: "Look for packages" }).click();
+  await expect(page.getByRole("status")).toHaveText("The catalogue has 2 packages.");
+  const choices = page.getByRole("group", { name: "Choose packages to install" });
+  await choices.getByRole("checkbox", { name: /Furniture for the home/ }).check();
+  const preview = page.getByRole("region", { name: "What comes with your choice" });
+  await expect(preview).toContainText("comes along, needed by furniture_home");
+  await expect(preview).toContainText("Sends nothing anywhere.");
+  await expectNoA11yViolations(page);
+
+  await page.getByRole("button", { name: "Install 2 packages" }).click();
+  await expect(page.getByRole("status")).toContainText("Installed:");
+  const installed = page.getByRole("region", { name: "Installed on this device" });
+  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(2);
+  // The basics stay while the furniture needs them.
+  await expect(installed.getByRole("button", { name: /^Remove Basics/ })).toBeDisabled();
+  await expect(installed).toContainText("Still needed by furniture_home");
+  await expect(page.getByText("Every package in the catalogue is installed.")).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  // Kept on this device.
+  await page.reload();
+  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(2);
+  await installed.getByRole("button", { name: /^Remove Furniture/ }).click();
+  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(1);
+  await expect(installed.getByRole("button", { name: /^Remove Basics/ })).toBeEnabled();
+});
+
+test("installs nothing when one archive fails its check", async ({ page }) => {
+  await serveRegistry(page, true);
+  await page.goto("./packages.html");
+  await page.getByRole("button", { name: "Look for packages" }).click();
+  await page
+    .getByRole("group", { name: "Choose packages to install" })
+    .getByRole("checkbox", { name: /Furniture for the home/ })
+    .check();
+  await page.getByRole("button", { name: "Install 2 packages" }).click();
+  await expect(page.getByRole("alert")).toContainText("did not pass the check");
+  await expect(page.getByText("No packages installed yet.")).toBeVisible();
+});
+
+test("the Workbench lists Packages among its views", async ({ page }) => {
+  await page.goto("./packages.html");
+  await expect(
+    page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Packages" }),
+  ).toHaveAttribute("aria-current", "page");
+});

@@ -3,6 +3,7 @@
 !package.json
 !package-lock.json
 !tsconfig.base.json
+!version.txt
 !packages/
 !registry/npm/
 !scripts/build-packages.mjs

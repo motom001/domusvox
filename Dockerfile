@@ -14,6 +14,7 @@ COPY packages/domusvox-demo-house/package.json packages/domusvox-demo-house/
 COPY packages/wall/package.json packages/wall/
 RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY tsconfig.base.json ./
+COPY version.txt ./
 COPY packages/ packages/
 COPY registry/npm/ registry/npm/
 COPY scripts/build-packages.mjs scripts/
