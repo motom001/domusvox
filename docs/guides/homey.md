@@ -59,7 +59,9 @@ Environment variables win over the Workbench: Homey then shows as set up there, 
 Open **Workbench → Smart home**:
 
 1. Tick **Show the smart home in “…”** for the home that should show your devices (with several homes, only one does). Until you choose, it is the open home.
-2. **Put … devices into the rooms with the same name** takes the suggestions: a lamp in the Homey zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter; zones above it count too).
+2. **Put … devices into the suggested rooms** takes the suggestions:
+    - A lamp in the Homey zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter; zones above it count too).
+    - If no room has that name, the kind of room decides: the zone "Büro" goes to the room "Office", "Badezimmer" to "Bathroom". With two rooms of that kind, a floor in the zone or device name ("Obergeschoss", "OG") picks one; otherwise DomusVox does not guess.
 3. Choose the room of every other device in its list, or leave it on **Not shown**.
 4. Under **Sits on**, choose what the device belongs to in the plan:
     - window, door and gate sensors: the window or door; the floor plan then draws it open, tilted or closed;

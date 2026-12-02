@@ -145,6 +145,43 @@ describe("back from openPlan3D", () => {
     expect(result.house.apartment.furniture?.[0]).toMatchObject({ category: "sofa", height: 0.8 });
   });
 
+  it("takes the room type set in openPlan3D, and the type a name says", () => {
+    const house = small();
+    const plan = houseToOpenPlan(house);
+    const kitchenLabel = (label: string, displayName?: string) => ({
+      ...plan,
+      sections: (plan.sections ?? []).map((s) =>
+        s.label === "kitchen" ? { ...s, label, ...(displayName ? { displayName } : {}) } : s,
+      ),
+    });
+    const useOf = (edited: typeof plan) =>
+      applyOpenPlan(house, edited, { newName, language: "de" }).house.apartment.rooms.find(
+        (r) => r.use !== "bathroom",
+      )?.use;
+    expect(useOf(kitchenLabel("laundryRoom"))).toBe("laundry");
+    expect(useOf(kitchenLabel("pantry"))).toBe("storage");
+    expect(useOf(kitchenLabel("closet"))).toBe("storage");
+    expect(useOf(kitchenLabel("entryway"))).toBe("hallway");
+    // A room type openPlan3D leaves open: the name decides. A "Waschküche" is no kitchen.
+    expect(useOf(kitchenLabel("room", "Waschküche"))).toBe("laundry");
+    expect(useOf(kitchenLabel("room", "Abstellkammer"))).toBe("storage");
+    // And on the way there, the use goes as its room type.
+    const laundry = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        rooms: house.apartment.rooms.map((r) =>
+          r.use === "kitchen" ? { ...r, use: "laundry" as const } : r,
+        ),
+      },
+    };
+    expect(
+      houseToOpenPlan(laundry)
+        .sections?.map((s) => s.label)
+        .sort(),
+    ).toEqual(["bathroom", "laundryRoom"]);
+  });
+
   it("refuses what is not a plan, or a newer format", () => {
     expect(() => applyOpenPlan(small(), { hello: 1 }, { newName })).toThrow(OpenPlanError);
     expect(() =>

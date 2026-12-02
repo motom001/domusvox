@@ -291,6 +291,14 @@ function DeviceRow({
   const attachable = device.kind !== "temperature";
   const roomSelectId = `room-${device.id}`;
   const partSelectId = `part-${device.id}`;
+  const floors = [...house.building.floors]
+    .sort((a, b) => b.level - a.level)
+    .filter((floor) => house.apartment.rooms.some((r) => r.floorId === floor.id));
+  const roomsOn = (floorId: string) =>
+    house.apartment.rooms
+      .filter((r) => r.floorId === floorId)
+      .sort((a, b) => localize(a.name, language).localeCompare(localize(b.name, language)));
+  const suggestionRoom = house.apartment.rooms.find((r) => r.id === suggestion);
   const floorName = (floorId: string) => {
     const floor = house.building.floors.find((f) => f.id === floorId);
     return floor ? localize(floor.name, language) : "";
@@ -318,13 +326,29 @@ function DeviceRow({
           }}
         >
           <option value="">{t("smart.notShown")}</option>
-          {house.apartment.rooms.map((room) => (
-            <option key={room.id} value={room.id}>
-              {localize(room.name, language)}
-              {house.building.floors.length > 1 ? ` (${floorName(room.floorId)})` : ""}
-              {!roomId && room.id === suggestion ? ` · ${t("smart.suggested")}` : ""}
+          {/* The suggested room first, then the rooms floor by floor, top floor first. */}
+          {!roomId && suggestionRoom && (
+            <option value={suggestionRoom.id}>
+              {localize(suggestionRoom.name, language)}
+              {floors.length > 1 ? ` (${floorName(suggestionRoom.floorId)})` : ""} ·{" "}
+              {t("smart.suggested")}
             </option>
-          ))}
+          )}
+          {floors.length > 1
+            ? floors.map((floor) => (
+                <optgroup key={floor.id} label={localize(floor.name, language)}>
+                  {roomsOn(floor.id).map((room) => (
+                    <option key={room.id} value={room.id}>
+                      {localize(room.name, language)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))
+            : house.apartment.rooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {localize(room.name, language)}
+                </option>
+              ))}
         </select>
       </td>
       <td>

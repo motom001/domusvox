@@ -124,12 +124,15 @@ const USE_LABEL: Readonly<Record<RoomUse, string>> = {
   bathroom: "bathroom",
   toilet: "bathroom",
   hallway: "hallway",
-  laundry: "unidentified",
-  storage: "unidentified",
+  laundry: "laundryRoom",
+  storage: "closet",
   other: "unidentified",
 };
 
-/** The use for each RoomPlan room kind; a kind it does not know leaves the use open. */
+/**
+ * The use for each room kind RoomPlan or openPlan3D's room type knows; a kind
+ * it does not know (garage, say) leaves the use open.
+ */
 const LABEL_USE: Readonly<Record<string, RoomUse>> = {
   livingRoom: "living",
   diningRoom: "dining",
@@ -138,6 +141,10 @@ const LABEL_USE: Readonly<Record<string, RoomUse>> = {
   office: "office",
   bathroom: "bathroom",
   hallway: "hallway",
+  entryway: "hallway",
+  laundryRoom: "laundry",
+  closet: "storage",
+  pantry: "storage",
 };
 
 /**
@@ -397,6 +404,9 @@ const PLACEHOLDER = /^(?:unidentified|unknown|room|raum|zimmer)? ?\d*$/i;
 
 /** RoomPlan's room kind for a name people give a room, in English or German. */
 const NAME_LABEL: readonly (readonly [RegExp, string])[] = [
+  // Before the kitchen: a "Waschküche" is a laundry.
+  [/wasch|laundry|utility|hauswirtschaft|\bhwr\b/i, "laundryRoom"],
+  [/abstell|vorrat|speis|lager|kammer|storage|store ?room|pantry|closet/i, "closet"],
   [/wohn|living|lounge|stube/i, "livingRoom"],
   [/ess(zimmer|raum)|dining/i, "diningRoom"],
   [/k(ü|ue)che|kitchen/i, "kitchen"],
