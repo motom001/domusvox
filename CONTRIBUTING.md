@@ -30,6 +30,8 @@ No real addresses, names, photos, floor plans, scans, device IDs or tokens, not 
 
 ## Checks before you push
 
+**Tests are part of every change:** a new feature comes with unit tests (Vitest, next to the code as `*.test.ts`), a bug fix with a test that fails without it, and a parser of foreign input with property-based tests (fast-check, see `packages/core/src/fuzz.test.ts`). Pages of the Hallway View are covered by the browser accessibility test.
+
 `npm run check` runs what the CI runs for code: ESLint (strict TypeScript, security and accessibility rules), Prettier, markdownlint, type check, translations and tests. `npm run format` fixes the formatting. Python scripts are checked with [Ruff](https://docs.astral.sh/ruff/) (`ruff check . && ruff format --check .`).
 
 ## Texts and languages
