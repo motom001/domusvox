@@ -3,8 +3,10 @@
 # The image serves the app and, when set up, talks to Homey and keeps OpenStreetMap
 # answers in /data (#47, #209). It holds no house data and no secrets.
 
+# Base images are pinned by digest; Dependabot (docker) moves tag and digest together.
+
 # --- Build stage: runs on the build machine's own platform, output is platform-neutral ---
-FROM --platform=$BUILDPLATFORM node:26-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
@@ -20,7 +22,7 @@ RUN npm run build && node scripts/build-packages.mjs
 # --- openPlan3D (#187): the floor plan editor, opened inside DomusVox under /plan/ ---
 # A fixed commit of the fork motom001/openplan3d (branch embed-mode, which adds the
 # embed mode). Never "the newest": a new commit comes as a pull request the CI checks.
-FROM --platform=$BUILDPLATFORM node:26-alpine AS openplan3d
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS openplan3d
 ARG OPENPLAN3D_COMMIT=5c5f34413139d4753a48036bd7b51f41ac54545b
 WORKDIR /src
 ADD --keep-git-dir=false https://github.com/motom001/openPlan3D.git#${OPENPLAN3D_COMMIT} ./
@@ -33,7 +35,7 @@ RUN NPM_CONFIG_INCLUDE=dev npm ci --no-audit --no-fund --ignore-scripts \
  && mkdir /out && cp -r build node_modules package.json LICENSE /out/
 
 # --- Runtime stage: Node.js only, no npm dependencies, runs as an unprivileged user ---
-FROM node:26-alpine
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
 # The app needs only the node binary: remove npm, npx, Yarn and Corepack, which
 # the base image bundles together with their own dependencies (smaller attack surface).
 # Security fixes of Alpine packages (OpenSSL, say) arrive before a new base image does.

@@ -1,0 +1,4 @@
+# Python tools for CI (labels sync, PyPI build). Lock: pip-compile --generate-hashes --allow-unsafe --strip-extras -o requirements-ci.txt requirements-ci.in
+build
+pyyaml
+twine
