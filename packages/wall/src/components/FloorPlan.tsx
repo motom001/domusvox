@@ -13,6 +13,7 @@ import {
   type Floor,
   type House,
 } from "@domusvox/core";
+import type { LookId } from "../house-3d/looks.ts";
 import { coveringOf, furnitureGroup } from "../house-3d/scene.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
@@ -41,8 +42,13 @@ export function FloorPlan(props: {
   onOpenRoom?: (roomId: string) => void;
   /** The room whose panel is open, marked in the plan. */
   openRoomId?: string | undefined;
+  /**
+   * The same looks as the 3D view (#192). Only colours: shapes, icons and words
+   * stay, and high contrast always wins.
+   */
+  look?: LookId | undefined;
 }) {
-  const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId } = props;
+  const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId, look } = props;
   // The rooms may sit anywhere on the plan (e.g. fitted into the house outline): show their box.
   const rooms = roomsOnFloor(house, floor.id);
   const extent =
@@ -62,7 +68,10 @@ export function FloorPlan(props: {
   const isLit = (roomId: string) => devicesInRoom(house, roomId).some(isOn);
 
   return (
-    <section class="plan" aria-label={t("plan.label", { floor: floorName })}>
+    <section
+      class={`plan plan--${look ?? "natural"}`}
+      aria-label={t("plan.label", { floor: floorName })}
+    >
       <p class="visually-hidden">{t("plan.hint")}</p>
       <div
         class="plan__canvas"
