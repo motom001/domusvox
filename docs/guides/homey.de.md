@@ -59,7 +59,9 @@ Umgebungsvariablen haben Vorrang vor der Werkbank: Homey steht dort dann als ein
 Öffne **Werkbank → Smart Home**:
 
 1. Setze den Haken bei **Smart Home in „…“ zeigen** für das Haus, das deine Geräte zeigen soll (bei mehreren Häusern zeigt es nur eines). Solange du nichts wählst, ist es das geöffnete Haus.
-2. **… Geräte in die Räume mit gleichem Namen legen** übernimmt die Vorschläge: Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
+2. **… Geräte in die vorgeschlagenen Räume legen** übernimmt die Vorschläge:
+    - Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
+    - Heißt kein Raum so, entscheidet die Raumart: Die Zone „Büro“ kommt in den Raum „Office“, „Badezimmer“ in „Bathroom“. Gibt es zwei Räume dieser Art, wählt ein Geschoss im Zonen- oder Gerätenamen („Obergeschoss“, „OG“) einen aus; sonst rät DomusVox nicht.
 3. Wähle für jedes weitere Gerät in seiner Liste den Raum, oder lass es auf **Nicht anzeigen**.
 4. Unter **Sitzt an** wählst du, wozu das Gerät im Grundriss gehört:
     - Fenster-, Tür- und Torkontakte: das Fenster oder die Tür; der Grundriss zeigt sie dann offen, gekippt oder zu;
