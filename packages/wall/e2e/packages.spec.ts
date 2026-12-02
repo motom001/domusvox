@@ -14,7 +14,7 @@ async function expectNoA11yViolations(page: Page) {
   expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
-const SITE = "https://motom001.github.io/domusvox-registry";
+const SITE = "https://registry.domusvox.de";
 
 /** Two made-up packages from the core's fixtures, fitting any DomusVox version. */
 function archive(manifest: { id: string }, elements: unknown) {

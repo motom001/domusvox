@@ -143,7 +143,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
           {setups === null && status === null && (
             <p class="note">
               {t("smart.noServer")}{" "}
-              <a href="https://motom001.github.io/domusvox/guides/homey/">{t("smart.guide")}</a>
+              <a href="https://help.domusvox.de/guides/homey/">{t("smart.guide")}</a>
             </p>
           )}
           {setups && (

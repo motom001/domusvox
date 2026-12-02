@@ -33,6 +33,11 @@ export default defineConfig({
   plugins: [preact(), versionFile()],
   // The DomusVox version, so Workbench → Packages offers only package versions that fit (#170).
   define: {
+    // Set when building the online demo for app.domusvox.de: every page then says that it is
+    // a demo and that the real DomusVox runs at home.
+    "import.meta.env.DOMUSVOX_ONLINE_DEMO": JSON.stringify(
+      process.env.DOMUSVOX_ONLINE_DEMO === "true",
+    ),
     "import.meta.env.DOMUSVOX_VERSION": JSON.stringify(
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed file in the repository
       readFileSync(new URL("../../version.txt", import.meta.url), "utf8").trim(),

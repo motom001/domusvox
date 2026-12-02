@@ -3,6 +3,8 @@
   "app.title": "Flurblick",
   "app.settings": "Anzeige-Einstellungen",
   "app.demoNotice": "Musterhaus mit simulierten Geräten, die sich von selbst ändern. Kein echtes Zuhause, keine echten Daten.",
+  "app.onlineDemo": "Online-Demo. Dein eigenes DomusVox läuft bei dir zu Hause, etwa auf dem NAS. Diese Seite hat keinen Server für deine Daten: Was du eingibst, bleibt in diesem Browser.",
+  "app.onlineDemoLink": "DomusVox zu Hause einrichten",
   "app.source": "Quellcode",
   "nav.areas": "Bereiche",
   "nav.home": "Zuhause",

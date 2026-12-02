@@ -201,7 +201,7 @@ Ein Raumscan liefert Möbel als Blöcke mit RoomPlan-Kategorie (`sofa`, `bed`, `
 
 ## Offene Fragen
 
-- Domain für die Registry und der Herausgebername (bis dahin `motom001.github.io/domusvox-registry` und `domusvox`).
+- Der Herausgebername (bis dahin `domusvox`). Die Registry liegt unter `registry.domusvox.de`.
 - Wann die Signatur kommt (Schritt 2) und wer signiert: nur die CI der Registry, oder zusätzlich Sigstore-Provenance je Archiv wie bei unseren Releases (D40).
 - Die Sandbox für Funktionspakete aus Katalogen (Web Worker oder WebAssembly) und ihre Rechteliste.
 - Ob Stile (#112) schon jetzt oder später Pakete werden.

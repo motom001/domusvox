@@ -4,7 +4,7 @@ The Hallway View is a web app. Any current tablet with a browser can show it; we
 
 ## 1. Open the Hallway View
 
-- **Try it:** open the [online demo](https://motom001.github.io/domusvox/demo/) in Chrome on the tablet. It shows the fictional demo house.
+- **Try it:** open the [online demo](https://app.domusvox.de/) in Chrome on the tablet. It shows the fictional demo house.
 - **Your own home:** follows with the milestone "My home". Then you open the address of your DomusVox at home instead.
 
 ## 2. Install it as an app

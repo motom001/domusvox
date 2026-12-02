@@ -362,6 +362,14 @@ thead th {
   border-bottom: 1px solid var(--line);
 }
 
+/* The note of the online demo (app.domusvox.de): a calm line of its own below the bar. */
+.appbar__online-demo {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .appbar__brand {
   display: flex;
   align-items: center;

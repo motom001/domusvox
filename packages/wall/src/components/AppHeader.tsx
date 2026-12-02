@@ -6,6 +6,16 @@ import type { SubViews } from "./subviews.ts";
 import { currentHome } from "../homes/store.ts";
 import { LOOKS, type LookId } from "../house-3d/looks.ts";
 
+/** True in the online demo at app.domusvox.de (DOMUSVOX_ONLINE_DEMO=true at build time). */
+const ONLINE_DEMO = (import.meta.env.DOMUSVOX_ONLINE_DEMO as boolean | undefined) === true;
+
+/** Where the online demo points to for installing DomusVox at home. */
+function installGuide(language: Language): string {
+  return language === "en"
+    ? "https://help.domusvox.de/guides/install-nas/"
+    : `https://help.domusvox.de/${language}/guides/install-nas/`;
+}
+
 /** The two areas of DomusVox (decision D49): everyday life and setting the home up. */
 export type Area = "home" | "workbench";
 
@@ -132,6 +142,11 @@ export function AppHeader({
           setDisplay({ ...display, highContrast });
         }}
       />
+      {ONLINE_DEMO && (
+        <p class="appbar__online-demo" role="note">
+          {t("app.onlineDemo")} <a href={installGuide(language)}>{t("app.onlineDemoLink")}</a>
+        </p>
+      )}
     </header>
   );
 }

@@ -3,6 +3,8 @@
   "app.title": "Hallway View",
   "app.settings": "Display settings",
   "app.demoNotice": "Demo house with simulated devices that change by themselves. No real home, no real data.",
+  "app.onlineDemo": "Online demo. Your own DomusVox runs at home, for example on your NAS. This page has no server for your data: what you enter stays in this browser.",
+  "app.onlineDemoLink": "Install DomusVox at home",
   "app.source": "Source code",
   "nav.areas": "Areas",
   "nav.home": "Home",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://motom001.github.io/domusvox/schema/package-elements-1.json",
+  "$id": "https://help.domusvox.de/schema/package-elements-1.json",
   "title": "DomusVox element types",
   "description": "The elements a package brings: furniture and building elements with their placement rule. Unknown fields are allowed and ignored.",
   "type": "object",

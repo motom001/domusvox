@@ -4,7 +4,7 @@ Der Flurblick ist eine Web-App. Jedes aktuelle Tablet mit Browser kann ihn zeige
 
 ## 1. Flurblick öffnen
 
-- **Ausprobieren:** Öffne die [Online-Demo](https://motom001.github.io/domusvox/demo/) in Chrome auf dem Tablet. Sie zeigt das erfundene Musterhaus.
+- **Ausprobieren:** Öffne die [Online-Demo](https://app.domusvox.de/) in Chrome auf dem Tablet. Sie zeigt das erfundene Musterhaus.
 - **Dein eigenes Zuhause:** folgt mit dem Meilenstein „My home“. Dann öffnest du stattdessen die Adresse deines DomusVox zu Hause.
 
 ## 2. Als App installieren
