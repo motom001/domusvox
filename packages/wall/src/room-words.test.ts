@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeRooms, HOUSE_SCHEMA, type House } from "@domusvox/core";
 import { createTranslator } from "./i18n/index.ts";
-import { clueWords, roomInWords } from "./room-words.ts";
+import { clueWords, roomInWords, roomNames } from "./room-words.ts";
 
 /** Made up: two bedrooms upstairs, one to the street (south), one at the back. */
 const house = {
@@ -111,5 +111,13 @@ describe("rooms in everyday words (#62)", () => {
     expect(clueWords(house, of("hall"), ["outsideDoor"], "en", createTranslator("en"))).toBe(
       "with a door to the outside",
     );
+  });
+
+  it("tells rooms with the same name apart in notices, and leaves unique names alone", () => {
+    const say = roomNames(house, "de", createTranslator("de"));
+    expect(say("front")).toBe("Bedroom (das Schlafzimmer zur Straße)");
+    expect(say("back")).toBe("Bedroom (das Schlafzimmer nach hinten)");
+    expect(say("hall")).toBe("Hall");
+    expect(say(undefined)).toBe("");
   });
 });
