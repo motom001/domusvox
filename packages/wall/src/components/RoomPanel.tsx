@@ -99,7 +99,7 @@ export function RoomPanel({
           ))}
         </ul>
       ) : (
-        <p>{t("roomPanel.empty")}</p>
+        <p class="empty">{t("roomPanel.empty")}</p>
       )}
     </section>
   );

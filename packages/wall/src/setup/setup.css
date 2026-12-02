@@ -34,10 +34,10 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding: 1rem;
+  padding: 1.286rem 1.429rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
 }
 
 .setup__form {
@@ -635,11 +635,6 @@
   text-align: left;
   vertical-align: middle;
   border-bottom: 1px solid var(--border);
-}
-
-.setup__table thead th {
-  font-size: 0.9rem;
-  color: var(--muted);
 }
 
 .setup__table tbody th {

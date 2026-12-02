@@ -22,9 +22,9 @@
   --accent-text: #ffffff;
   --accent-soft: #e4eaef;
   --ok-bg: #e1f0e8;
-  --ok-text: #1f5c42;
+  --ok-text: #2b7656;
   --attention-bg: #faf0d9;
-  --attention-text: #6b4700;
+  --attention-text: #835700;
   --active-bg: #f7dc8a;
   --active-text: #17202b;
   --active-line: #9a7410;
@@ -32,9 +32,15 @@
   --open-text: #ffffff;
   /* Frames of controls: at least 3:1 against the surface (WCAG 1.4.11). */
   --border: #868f9d;
+  /* Frames of buttons, cards and dividers (Ablago's --linie-stark); fields keep --border (3:1). */
+  --line-strong: #c3cad4;
+  /* Filled buttons on hover: a little darker in light mode, a little lighter in dark mode (Ablago). */
+  --button-hover: brightness(0.88);
   --frame: 1px;
   --focus: #1f4e79;
-  --radius: 0.4rem;
+  /* 6 px for controls and 8 px for cards, as in Ablago (#272); in rem so larger text scales them. */
+  --radius: 0.4286rem;
+  --radius-card: 0.5714rem;
   /* Height of buttons and fields, as in Ablago: compact with a mouse, larger for fingers (below). */
   --target: 36px;
 
@@ -66,7 +72,7 @@
     --surface: #1a2029;
     --sink: #151a22;
     --text: #e5e9ef;
-    --muted: #a3adbc;
+    --muted: #98a2b2;
     --line: #2b3340;
     --wall: #b4bcc8;
     --room: #1f2630;
@@ -75,9 +81,9 @@
     --accent-text: #111111;
     --accent-soft: #1b2b3c;
     --ok-bg: #18302a;
-    --ok-text: #8fd6b4;
+    --ok-text: #6cc39b;
     --attention-bg: #34291a;
-    --attention-text: #ecc777;
+    --attention-text: #e3b655;
     --active-bg: #e3b655;
     --active-text: #f5ead0;
     --active-line: #e3b655;
@@ -85,7 +91,9 @@
     --open-text: #111111;
     --select-bg: #2a4560;
     --select-line: #8db8e0;
-    --border: #7a8494;
+    --border: #646e7e;
+    --line-strong: #3a4452;
+    --button-hover: brightness(1.15);
     --focus: #8db8e0;
     --floor-wood: #2a251f;
     --floor-wood-line: rgb(255 220 170 / 5%);
@@ -123,6 +131,7 @@
   --open-text: #000000;
   --border: #ffffff;
   --line: #ffffff;
+  --line-strong: #ffffff;
   --sink: #000000;
   --frame: 2px;
   --select-bg: #3d3300;
@@ -211,14 +220,16 @@ button,
   gap: 0.4rem;
   min-height: var(--target);
   min-width: var(--target);
-  padding: 0 0.95rem;
+  /* Ablago's button: 13 px text, 7 × 13 px inside, 6 px rounding, a light frame (#272). */
+  padding: 0.5rem 0.9286rem;
   font: inherit;
+  font-size: 0.9286rem;
   font-weight: 600;
   line-height: 1.2;
   color: var(--text);
   text-decoration: none;
   background: var(--surface);
-  border: var(--frame) solid var(--border);
+  border: var(--frame) solid var(--line-strong);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -226,6 +237,7 @@ button,
 button:hover:not(:disabled, [aria-pressed="true"], .primary),
 .secondary:hover {
   background: var(--sink);
+  border-color: var(--muted);
 }
 
 button:disabled {
@@ -240,7 +252,7 @@ button:disabled {
 }
 
 .primary:hover:not(:disabled) {
-  filter: brightness(0.88);
+  filter: var(--button-hover);
 }
 
 /* Fields: white, a fine frame of at least 3:1, the same height as buttons. */
@@ -276,14 +288,47 @@ button:disabled {
 /* A note that informs (demo house, saved); problems use the attention colours. */
 .note {
   padding: 0.6rem 0.9rem;
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   color: var(--text);
   background: var(--accent-soft);
 }
 
 :focus-visible {
-  outline: 4px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* High contrast: a stronger ring, as in Ablago. */
+:root.high-contrast :focus-visible {
+  outline-width: 3px;
+}
+
+/* Checkboxes and radio buttons 16 px in the accent colour, as in Ablago (#272). */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+/* Table heads small, upper case and grey on the sunken colour, as in Ablago (#272). */
+thead th {
+  font-size: 0.8214rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: var(--sink);
+  white-space: nowrap;
+}
+
+/* Nothing here yet: a dashed box with grey words, as in Ablago (#272). */
+.empty {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
 }
 
 .visually-hidden {
@@ -309,9 +354,10 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.25rem;
+  /* Ablago's header bar: 10 × 16 px inside, 24 px between the parts (#272). */
+  gap: 0.5rem 1.714rem;
   margin: 0 -1rem 1rem;
-  padding: 0.4rem 1rem;
+  padding: 0.714rem 1.143rem;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
@@ -389,7 +435,7 @@ button:disabled {
   align-items: center;
   min-height: var(--target);
   padding: 0 0.85rem;
-  border: var(--frame) solid var(--border);
+  border: var(--frame) solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
   cursor: pointer;
@@ -429,7 +475,7 @@ button:disabled {
   min-width: 15rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
 }
 
@@ -628,7 +674,7 @@ button:disabled {
 .alert {
   margin-top: 0.75rem;
   padding: 0.75rem 1rem;
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   border: var(--frame) solid var(--open-bg);
   background: var(--surface);
   font-weight: 600;
@@ -1017,7 +1063,7 @@ button.device--shutter.is-down {
 .list__room {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   padding: 0.75rem 1rem;
   margin-bottom: 0.75rem;
 }
@@ -1284,9 +1330,17 @@ details:not(.choice-list__box, .menu) > summary {
   gap: 0.6rem;
   align-items: center;
   min-height: var(--target);
+  /* A soft fill on hover, as Ablago's fold-out heads; the margin keeps the text in line. */
+  margin-inline: -0.4rem;
+  padding-inline: 0.4rem;
+  border-radius: var(--radius);
   cursor: pointer;
   font-weight: 600;
   list-style: none;
+}
+
+details:not(.choice-list__box, .menu) > summary:hover {
+  background: var(--sink);
 }
 
 details:not(.choice-list__box, .menu) > summary::-webkit-details-marker {
@@ -1413,8 +1467,10 @@ input[type="file"]:disabled::file-selector-button {
   padding-bottom: 0;
 }
 
+/* On the wall the header bar stays low, so the whole home fits the screen. */
 .wall .appbar {
   margin-bottom: 0.5rem;
+  padding-block: 0.4rem;
 }
 
 .wall .main__title h1 {
@@ -1558,10 +1614,10 @@ input[type="file"]:disabled::file-selector-button {
 .room-panel {
   display: grid;
   gap: 0.75rem;
-  padding: 1rem;
+  padding: 1.286rem 1.429rem;
   background: var(--surface);
   border: 1px solid var(--select-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
 }
 
 .room-panel__head {

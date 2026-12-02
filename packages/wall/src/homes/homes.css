@@ -20,11 +20,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.homes__table thead th {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
 .homes__table tbody th {
   font-weight: 600;
 }
