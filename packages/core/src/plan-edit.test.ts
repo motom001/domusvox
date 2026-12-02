@@ -310,6 +310,7 @@ describe("starting points", () => {
     ];
     const walls = wallsFromOutline(empty, "eg", outline).apartment.walls ?? [];
     expect(walls).toHaveLength(4);
+    expect(walls.every((w) => w.locked === true)).toBe(true);
     expect(
       wallCorners(wallsFromOutline(empty, "eg", outline), "eg").every(
         (c) => c.wallIds.length === 2,

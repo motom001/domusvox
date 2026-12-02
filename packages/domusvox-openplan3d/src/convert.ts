@@ -52,6 +52,8 @@ export interface OpenPlanSurface {
   readonly opensInward?: boolean;
   /** Windows: metres above the floor. */
   readonly sillHeight?: number;
+  /** Walls: locked against moving in openPlan3D (an outline that was measured). */
+  readonly locked?: boolean;
 }
 
 /** A room: a point inside it, its kind and its name. */
@@ -219,6 +221,7 @@ export function houseToOpenPlan(
       transform: along(w.start, w.end, height / 2),
       story: story(w.floorId),
       parentIdentifier: null,
+      ...(w.locked ? { locked: true } : {}),
     };
   });
 
@@ -447,6 +450,7 @@ interface NativeFloor {
     end: Point;
     height: number;
     thickness: number;
+    locked?: boolean;
   }[];
   readonly openings: readonly {
     id: string;
@@ -496,6 +500,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         transform: along(w.start, w.end, w.height / 2),
         story,
         parentIdentifier: null,
+        ...(w.locked ? { locked: true } : {}),
       });
     }
     for (const o of floor.openings) {
@@ -620,6 +625,7 @@ function fromPlanFile(plan: Rec): OpenPlan {
           end: pt(w.end, 1),
           height: num(w.height, WALL_HEIGHT),
           thickness: num(w.thickness, WALL_THICKNESS),
+          ...(w.locked === true ? { locked: true } : {}),
         })),
         openings: list(plan.openings)
           .filter((o) => levelOfWall.get(str(o.wallID)) === level)
@@ -665,6 +671,7 @@ function fromWebProject(project: Rec): OpenPlan {
         end: pt(w.end, cm),
         height: num(w.height, WALL_HEIGHT / cm) * cm,
         thickness: num(w.thickness, WALL_THICKNESS / cm) * cm,
+        ...(w.locked === true ? { locked: true } : {}),
       })),
       openings: [
         ...list(floor.doors).map((d) => ({
@@ -885,6 +892,7 @@ export function applyOpenPlan(
       end: { x: roundCm(middle.x + dir.x * half), y: roundCm(middle.y + dir.y * half) },
       thickness: size(s, 2, 0.15),
       height: size(s, 1, WALL_HEIGHT),
+      ...(s.locked === true ? { locked: true } : {}),
     };
     walls.push(wall);
     wallOf.set(s.identifier, wall);

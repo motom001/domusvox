@@ -136,6 +136,11 @@ export interface Wall {
   /** In metres; 0 or missing if unknown (room scans often do not measure it). */
   readonly thickness?: number;
   readonly height?: number;
+  /**
+   * Drawn along the measured outline: an editor that knows locking (openPlan3D)
+   * gets it locked against moving, so the outline stays as measured.
+   */
+  readonly locked?: boolean;
 }
 
 export const OPENING_KINDS = ["door", "window", "opening"] as const;
