@@ -1,5 +1,5 @@
 {
-  "catalog": "https://motom001.github.io/domusvox-registry/catalog.json",
+  "catalog": "https://registry.domusvox.de/catalog.json",
   "packages": [
     {
       "id": "appliances",
