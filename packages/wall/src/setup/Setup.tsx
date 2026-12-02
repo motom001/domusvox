@@ -7,6 +7,7 @@ import {
   SiteSourceError,
   boundingRect,
   candidateToSite,
+  estimateLevels,
   findParcels,
   sourcesFor,
   facades,
@@ -1280,19 +1281,43 @@ function PlotChoices({
       {ticked.map(({ building, n }) => {
         const id = building.candidate.id;
         const nameId = `setup-plot-${String(n)}`;
+        const levelsId = `setup-plot-levels-${String(n)}`;
+        const levels =
+          state.plotLevels?.[id] ??
+          estimateLevels(building.candidate.levels, building.candidate.height) ??
+          1;
         return (
-          <label key={id} class="setup__field" for={nameId}>
-            <span>{t("setup.plotName", { n })}</span>
-            <input
-              id={nameId}
-              type="text"
-              maxLength={60}
-              value={plot[id]}
-              onInput={(event) => {
-                onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
-              }}
-            />
-          </label>
+          <div key={id} class="setup__plot-building">
+            <label class="setup__field" for={nameId}>
+              <span>{t("setup.plotName", { n })}</span>
+              <input
+                id={nameId}
+                type="text"
+                maxLength={60}
+                value={plot[id]}
+                onInput={(event) => {
+                  onChange({ plot: { ...plot, [id]: event.currentTarget.value } });
+                }}
+              />
+            </label>
+            <label class="setup__field" for={levelsId}>
+              <span>{t("setup.plotLevels", { n })}</span>
+              <input
+                id={levelsId}
+                type="number"
+                min={1}
+                max={60}
+                inputMode="numeric"
+                value={levels}
+                onInput={(event) => {
+                  const value = Math.round(Number(event.currentTarget.value));
+                  if (Number.isFinite(value) && value >= 1 && value <= 60) {
+                    onChange({ plotLevels: { ...state.plotLevels, [id]: value } });
+                  }
+                }}
+              />
+            </label>
+          </div>
         );
       })}
     </section>
@@ -1339,7 +1364,10 @@ function surroundings(state: SetupState): Surroundings {
     roads: state.roads ?? [],
     plot: Object.entries(state.plot ?? {}).flatMap(([id, name]) => {
       const building = buildings.find((b) => b.candidate.id === id);
-      return building && id !== state.chosenId ? [{ candidate: building.candidate, name }] : [];
+      const levels = state.plotLevels?.[id];
+      return building && id !== state.chosenId
+        ? [{ candidate: building.candidate, name, ...(levels !== undefined ? { levels } : {}) }]
+        : [];
     }),
     ...(parcels ? { parcels } : {}),
   };

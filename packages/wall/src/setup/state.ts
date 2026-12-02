@@ -69,6 +69,8 @@ export interface SetupState {
     | undefined;
   /** Further buildings on the same plot, by id, with the names the person gave them (#77). */
   readonly plot?: Readonly<Record<string, string>> | undefined;
+  /** Floors above ground of further buildings on the plot, by id, where the person set them (#77). */
+  readonly plotLevels?: Readonly<Record<string, number>> | undefined;
   /** The street sides as the person corrected them, by outline corner index; overrides the guess. */
   readonly streetSides?: readonly number[] | undefined;
   readonly levels?: number;

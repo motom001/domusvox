@@ -117,6 +117,8 @@ test.describe("Setup assistant", () => {
     await expect(page.getByText("Please give every ticked building a name.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Yes, this is my house" })).toBeDisabled();
     await plotName.fill("Garage");
+    // Each further building has its own floors (#77).
+    await page.getByRole("spinbutton", { name: /^Floors of building \d above ground$/ }).fill("1");
 
     // Every assumption can be corrected.
     await page.getByLabel("Floors above ground").fill("3");
@@ -170,7 +172,9 @@ test.describe("Setup assistant", () => {
     });
     expect(stored).not.toContain("Example Square");
     expect(stored).toContain('"kind":"street"');
-    expect(stored).toMatch(/"plot":\[\{"id":"garage","name":"Garage","outline":/);
+    expect(stored).toMatch(
+      /"plot":\[\{"id":"garage","name":"Garage","outline":[^\]]*\],"levels":1,/,
+    );
     expect(stored).toContain('"roads":[]');
     const saved = JSON.parse(stored) as {
       house: {

@@ -313,7 +313,12 @@ export interface Surroundings {
   /** Roads nearby as lines of positions. */
   readonly roads?: readonly (readonly GeoPoint[])[];
   /** Further buildings on the same plot, with the names the person gave them (#77). */
-  readonly plot?: readonly { readonly candidate: BuildingCandidate; readonly name: string }[];
+  readonly plot?: readonly {
+    readonly candidate: BuildingCandidate;
+    readonly name: string;
+    /** Floors above ground as the person gave them; otherwise estimated from the map. */
+    readonly levels?: number;
+  }[];
   /** The parcels the house and its plot stand on, from the land register (#77). */
   readonly parcels?: readonly (readonly GeoPoint[])[];
 }
@@ -360,7 +365,10 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
   const plot = (around.plot ?? [])
     .filter((p) => p.candidate.id !== candidate.id)
     .map((p, i) => {
-      const plotLevels = estimateLevels(p.candidate.levels, p.candidate.height);
+      const plotLevels =
+        p.levels !== undefined && p.levels > 0
+          ? Math.round(p.levels)
+          : estimateLevels(p.candidate.levels, p.candidate.height);
       return {
         id: plotId(p.name, i, taken),
         name: p.name.trim(),
