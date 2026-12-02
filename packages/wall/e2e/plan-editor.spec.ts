@@ -401,8 +401,8 @@ test.describe("Floor plan editor (#139)", () => {
     // The header and the views stay in sight.
     await expect(page.locator(".appbar")).toBeInViewport();
     await page.frameLocator("iframe").getByRole("button", { name: "Save an edit" }).click();
-    // Done goes home; the simple editor is one step aside.
-    await expect(page.getByRole("link", { name: "Done" })).toHaveAttribute("href", "./");
+    // Everything is saved as it changes: no Done, the simple editor is one step aside.
+    await expect(page.getByRole("link", { name: "Done" })).toHaveCount(0);
     await page.getByRole("button", { name: "Simple editor" }).click();
     await expect(editor).toBeHidden();
     const status = page.getByRole("status");
