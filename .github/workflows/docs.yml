@@ -140,4 +140,4 @@ jobs:
           git add -A
           git commit -q -m "Online demo from motom001/domusvox@${GITHUB_SHA}"
           # The branch holds only the current demo; its history lives in motom001/domusvox.
-          git push --force git@github.com:motom001/domusvox-app.git gh-pages
+          git push --force ssh://git@github.com/motom001/domusvox-app.git gh-pages
