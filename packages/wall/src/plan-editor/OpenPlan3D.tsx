@@ -281,6 +281,8 @@ function EmbeddedOpenPlan({
         ref={frame}
         class="openplan__frame"
         src={EMBED_PATH}
+        // openPlan3D can read lengths from a Bluetooth laser meter (#249).
+        allow="bluetooth"
         title={t("edit.openPlanLayer")}
         onLoad={() => frame.current?.focus()}
       />
