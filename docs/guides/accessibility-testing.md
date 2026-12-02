@@ -2,7 +2,7 @@
 
 Every pull request is checked automatically in a browser: axe-core against WCAG 2.2 AA, keyboard only, visible focus, reading order, large text on a narrow screen (see `packages/wall/e2e`). A machine cannot hear how DomusVox sounds, though. Before each release, one person runs the short test below with a real screen reader and notes the result.
 
-It takes about 15 minutes. Use the [online demo](https://motom001.github.io/domusvox/demo/?demo=still) (`?demo=still` keeps the house still, so nothing changes while you listen).
+It takes about 15 minutes. Use the [online demo](https://app.domusvox.de/?demo=still) (`?demo=still` keeps the house still, so nothing changes while you listen).
 
 ## Screen readers
 

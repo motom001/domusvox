@@ -16,7 +16,7 @@ import {
 } from "./package.ts";
 
 /** Where the official catalogue lives; fetched only when someone asks for it. */
-export const OFFICIAL_CATALOG = "https://motom001.github.io/domusvox-registry/catalog.json";
+export const OFFICIAL_CATALOG = "https://registry.domusvox.de/catalog.json";
 
 export interface CatalogVersion {
   readonly version: string;

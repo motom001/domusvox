@@ -435,7 +435,7 @@ jobs:
 
           | Way · Weg | Command · Befehl |
           | --- | --- |
-          | Browser demo · Demo im Browser | https://motom001.github.io/domusvox/demo/ |
+          | Browser demo · Demo im Browser | https://app.domusvox.de/ |
           | Container (amd64, arm64) | \`docker run -p 8080:8080 ghcr.io/${GITHUB_REPOSITORY}:${VERSION}\` |
           | npm (Node.js 22+) | \`npx domusvox@${VERSION}\` |
 

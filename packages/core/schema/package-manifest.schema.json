@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://motom001.github.io/domusvox/schema/package-manifest-1.json",
+  "$id": "https://app.domusvox.de/schema/package-manifest-1.json",
   "title": "DomusVox package manifest",
   "description": "manifest.json at the root of every package. Unknown fields are allowed and ignored by DomusVox, so new optional fields never break older versions.",
   "type": "object",

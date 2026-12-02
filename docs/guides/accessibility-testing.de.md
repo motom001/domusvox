@@ -2,7 +2,7 @@
 
 Jeder Pull Request wird automatisch im Browser geprüft: axe-core gegen WCAG 2.2 AA, nur Tastatur, sichtbarer Fokus, Lesereihenfolge, große Schrift auf schmalem Bildschirm (siehe `packages/wall/e2e`). Wie DomusVox klingt, kann eine Maschine aber nicht hören. Vor jedem Release macht deshalb ein Mensch den kurzen Test unten mit einem echten Screenreader und hält das Ergebnis fest.
 
-Er dauert etwa 15 Minuten. Nimm die [Online-Demo](https://motom001.github.io/domusvox/demo/?demo=still) (`?demo=still` hält das Haus still, damit sich beim Zuhören nichts ändert).
+Er dauert etwa 15 Minuten. Nimm die [Online-Demo](https://app.domusvox.de/?demo=still) (`?demo=still` hält das Haus still, damit sich beim Zuhören nichts ändert).
 
 ## Screenreader
 

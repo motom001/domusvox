@@ -15,8 +15,8 @@ my_package/
 
 Both JSON files are checked by a published JSON Schema:
 
-- [package-manifest-1.json](https://motom001.github.io/domusvox/schema/package-manifest-1.json) for `manifest.json`
-- [package-elements-1.json](https://motom001.github.io/domusvox/schema/package-elements-1.json) for `elements.json`
+- [package-manifest-1.json](https://app.domusvox.de/schema/package-manifest-1.json) for `manifest.json`
+- [package-elements-1.json](https://app.domusvox.de/schema/package-elements-1.json) for `elements.json`
 
 DomusVox checks the same rules again when it loads a package (`parseElementPackage` in `@domusvox/core`). Two rules keep old and new versions working together: **unknown fields are ignored**, and **another `schema` number is rejected**.
 

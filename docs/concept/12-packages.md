@@ -201,7 +201,7 @@ A room scan delivers furniture as blocks with a RoomPlan category (`sofa`, `bed`
 
 ## Open questions
 
-- Domain for the registry and the publisher name (until then `motom001.github.io/domusvox-registry` and `domusvox`).
+- The publisher name (until then `domusvox`). The registry lives at `registry.domusvox.de`.
 - When signing starts (step 2), and who signs: the registry CI alone, or also Sigstore provenance per archive as in our releases (D40).
 - The sandbox for function packages from catalogues (Web Worker or WebAssembly) and their permission list.
 - Whether looks (#112) become packages already now or later.

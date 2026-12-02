@@ -17,7 +17,7 @@ const HINT_KEY: Record<string, MessageKey> = {
   address: "smart.addressHint",
 };
 
-const GUIDE = "https://motom001.github.io/domusvox/guides/homey/";
+const GUIDE = "https://app.domusvox.de/help/guides/homey/";
 
 /**
  * The smart home systems of this DomusVox (D53): add Homey with its address

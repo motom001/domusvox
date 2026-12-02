@@ -15,7 +15,7 @@ npm install
 npm start
 ```
 
-Then open the address shown in the terminal (usually <http://localhost:5173>) on a computer or tablet, or open the [online demo](https://motom001.github.io/domusvox/demo/) without installing anything. The demo house is fictional and lives on its own: windows open and close, lights go on and off. Tap a light or shutter to switch it, and change language, text size and contrast at the top. Add `?demo=still` to the address for a house that only changes when you tap.
+Then open the address shown in the terminal (usually <http://localhost:5173>) on a computer or tablet, or open the [online demo](https://app.domusvox.de/) without installing anything. The demo house is fictional and lives on its own: windows open and close, lights go on and off. Tap a light or shutter to switch it, and change language, text size and contrast at the top. Add `?demo=still` to the address for a house that only changes when you tap.
 
 ## Repository layout
 
@@ -31,7 +31,9 @@ Then open the address shown in the terminal (usually <http://localhost:5173>) on
 `npm run check` runs lint, type check, translation check and unit tests. `npm run build && npm run test:a11y` builds the Hallway View and checks it in a browser with axe-core against WCAG 2.2 AA (install the browser once with `npx playwright install chromium`). All of this also runs on every pull request, together with the secret and personal data scan.
 
 - **Concept:** [docs/concept](docs/concept/01-overview.md) (English, German as `*.de.md`)
-- **Website:** built with MkDocs Material from `docs/` and published via GitHub Actions
+- **Website:** <https://app.domusvox.de/help/>, built with MkDocs Material from `docs/` and published via GitHub Actions
+- **Online demo:** <https://app.domusvox.de/>, the same app with the fictional demo house; your own DomusVox runs at home
+- **Package catalogue:** <https://registry.domusvox.de/>
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Packages:** name placeholders for npm and PyPI in [registry/](registry/README.md)
 - **Security:** [SECURITY.md](SECURITY.md)
