@@ -1,4 +1,10 @@
-import { localize, type Device, type House, type StatusSummary } from "@domusvox/core";
+import {
+  localize,
+  type Device,
+  type DeviceStates,
+  type House,
+  type StatusSummary,
+} from "@domusvox/core";
 import { formatList, type Language, type Translate } from "./i18n/index.ts";
 import { roomNames } from "./room-words.ts";
 
@@ -13,6 +19,7 @@ export function statusText(
   house: House,
   t: Translate,
   language: Language,
+  states?: DeviceStates,
 ): StatusText {
   if (summary.level === "ok") return { headline: t("status.allGood"), lines: [] };
 
@@ -47,7 +54,17 @@ export function statusText(
       : roomName(device);
   add("status.windowsOpen", summary.openWindows, windowPlace);
   add("status.lightsOn", summary.lightsOn, roomName);
-  add("status.unavailable", summary.unavailable, (d) =>
+  // A whole system out of reach is one line, not every device it has (D53).
+  const offline = new Map<string, number>();
+  const silent: Device[] = [];
+  for (const device of summary.unavailable) {
+    const state = states?.get(device.id);
+    const source = state?.kind === "unavailable" ? state.offline : undefined;
+    if (source) offline.set(source, (offline.get(source) ?? 0) + 1);
+    else silent.push(device);
+  }
+  for (const [source, count] of offline) lines.push(t("status.offline", { source, count }));
+  add("status.unavailable", silent, (d) =>
     t("device.inRoom", { device: deviceName(d), room: roomName(d) }),
   );
   return { headline: t("status.beforeLeaving"), lines };

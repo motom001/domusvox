@@ -13,10 +13,13 @@ import {
   sunDirection,
   sunPosition,
   type Command,
+  type Device,
   type DeviceStates,
   type GeoPoint,
   type House,
+  type Integration,
 } from "@domusvox/core";
+import { PendingContext, useCommands } from "../use-commands.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { createTranslator, formatList, type Language } from "../i18n/index.ts";
 import { buildHouseScene, sunnyRooms, type HouseScene } from "./scene.ts";
@@ -31,6 +34,8 @@ import {
   type View,
 } from "./renderer.ts";
 
+const NO_DEVICES: readonly Device[] = [];
+
 export interface HouseChoice {
   /** Switches a light or moves a shutter; missing for a house without a smart home yet. */
   readonly execute?: (command: Command) => Promise<void>;
@@ -38,6 +43,8 @@ export interface HouseChoice {
   readonly house: House;
   readonly states: () => DeviceStates;
   readonly subscribe: (listener: (states: DeviceStates) => void) => () => void;
+  /** Where messages about commands come from ("Homey did not respond"), if it is a smart home. */
+  readonly integration?: Integration;
 }
 
 /**
@@ -124,7 +131,6 @@ export function House3D({
   const [spots, setSpots] = useState<
     readonly (ScreenPoint & { id: string; deviceIds: readonly string[] })[]
   >([]);
-  const [commandError, setCommandError] = useState<string | null>(null);
   const [supported] = useState(webglAvailable);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<HouseRenderer | null>(null);
@@ -132,6 +138,25 @@ export function House3D({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
 
   const house = choice?.house;
+  // Commands as in the Hallway View (D53): "switching" until the state answers.
+  const integration = useMemo<Integration>(
+    () =>
+      choice?.integration ?? {
+        id: choice?.id ?? "none",
+        states: () => choice?.states() ?? new Map(),
+        subscribe: (listener) => choice?.subscribe(listener) ?? (() => undefined),
+        execute: (command) =>
+          choice?.execute
+            ? choice.execute(command)
+            : Promise.reject(new Error("No smart home connected yet.")),
+      },
+    [choice],
+  );
+  const {
+    pending,
+    error: commandError,
+    onCommand,
+  } = useCommands(integration, house?.household.devices ?? NO_DEVICES, states, t, language);
   const scene = useMemo(() => (house ? buildHouseScene(house, states) : null), [house, states]);
   sceneRef.current = scene;
 
@@ -430,7 +455,7 @@ export function House3D({
   const roomCount = house.apartment.rooms.length;
 
   return (
-    <>
+    <PendingContext.Provider value={pending}>
       <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} />
       <Workspace
         area="home"
@@ -667,18 +692,7 @@ export function House3D({
                                 language={language}
                                 t={t}
                                 variant="plan"
-                                onCommand={(target, command) => {
-                                  setCommandError(null);
-                                  const run = choice.execute;
-                                  if (!run) return;
-                                  run(command).catch(() => {
-                                    setCommandError(
-                                      t("device.switchFailed", {
-                                        device: localize(target.name, language),
-                                      }),
-                                    );
-                                  });
-                                }}
+                                onCommand={onCommand}
                               />
                             </div>
                           );
@@ -813,6 +827,6 @@ export function House3D({
           </section>
         </div>
       </Workspace>
-    </>
+    </PendingContext.Provider>
   );
 }

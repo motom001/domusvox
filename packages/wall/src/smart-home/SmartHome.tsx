@@ -1,12 +1,14 @@
 import { activeHome, localize, parseHouse, type DeviceStates, type House } from "@domusvox/core";
+import { placeDevice, suggestedRoom, type BridgedDevice } from "@domusvox/homey";
 import {
-  homeyStatus,
-  HomeyIntegration,
-  placeDevice,
-  suggestedRoom,
-  type BridgedDevice,
-  type HomeyStatusMessage,
-} from "@domusvox/homey";
+  CoreLink,
+  coreStatus,
+  sourceSetups,
+  type HubDevice,
+  type HubStatus,
+  type SourceProblem,
+  type SourceSetupView,
+} from "@domusvox/hub";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { stateLabel } from "../components/DeviceControl.tsx";
@@ -17,8 +19,7 @@ import { createTranslator, type Language, type MessageKey, type Translate } from
 import { loadSetup, saveSetup } from "../setup/state.ts";
 import { connectedHomeId, setConnectedHome } from "./connection.ts";
 import { partsInRoom, type Part } from "./parts.ts";
-
-type Status = Extract<HomeyStatusMessage, { configured: true }>;
+import { SourcesPanel } from "./SourcesPanel.tsx";
 
 const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   light: "smart.kind.light",
@@ -30,7 +31,7 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   camera: "smart.kind.camera",
 };
 
-const PROBLEM_KEY: Record<NonNullable<Status["problem"]>, MessageKey> = {
+const PROBLEM_KEY: Record<SourceProblem, MessageKey> = {
   unauthorized: "smart.problem.unauthorized",
   unreachable: "smart.problem.unreachable",
   error: "smart.problem.error",
@@ -48,6 +49,8 @@ function loadHouse(): House | undefined {
 function partLabel(part: Part, t: Translate): string {
   if (part.kind === "window") return t("smart.part.window", { n: part.number });
   if (part.kind === "door") return t("smart.part.door", { n: part.number });
+  if (part.kind === "light")
+    return t("smart.part.light", { n: part.number, what: part.what ?? "" });
   return t("smart.part.furniture", { n: part.number, what: part.what ?? "" });
 }
 
@@ -63,8 +66,19 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   const open = activeHome(index);
   const [connected, setConnected] = useState(() => connectedHomeId(index));
   const [house, setHouse] = useState(loadHouse);
-  const [status, setStatus] = useState<Status | null | undefined>();
+  const [status, setStatus] = useState<HubStatus | null | undefined>();
   const [states, setStates] = useState<DeviceStates>(new Map());
+  // The systems this DomusVox can connect (D53); null without a server part.
+  const [setups, setSetups] = useState<readonly SourceSetupView[] | null | undefined>();
+  // Devices with a room leave the list (D53); the ones placed during this visit stay
+  // until the page is opened again, so nothing jumps away under the finger.
+  const [onlyFree, setOnlyFree] = useState(true);
+  const [placedNow, setPlacedNow] = useState<ReadonlySet<string>>(new Set());
+  const keep = (ids: readonly string[]) => {
+    setPlacedNow((before) => new Set([...before, ...ids]));
+  };
+  // Counts up after a system was added or removed, to connect again.
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -72,21 +86,25 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   }, [language, t, open?.name]);
 
   useEffect(() => {
-    let integration: HomeyIntegration | undefined;
-    void homeyStatus({ base: "." }).then((found) => {
+    let link: CoreLink | undefined;
+    let gone = false;
+    void sourceSetups({ base: "." }).then((found) => {
+      if (!gone) setSetups(found ?? null);
+    });
+    void coreStatus({ base: "." }).then((found) => {
+      if (gone) return;
       setStatus(found ?? null);
       if (!found) return;
-      integration = new HomeyIntegration(found, { base: "." });
-      integration.subscribe(setStates);
-      integration.onConnection(() => {
-        void homeyStatus({ base: "." }).then((again) => {
-          if (again) setStatus(again);
-        });
-      });
-      integration.start();
+      link = new CoreLink(found, { base: "." });
+      link.subscribe(setStates);
+      link.onStatus(setStatus);
+      link.start();
     });
-    return () => integration?.stop();
-  }, []);
+    return () => {
+      gone = true;
+      link?.stop();
+    };
+  }, [round]);
 
   const save = (next: House) => {
     saveSetup({ ...loadSetup(), house: next }, "devices");
@@ -100,9 +118,10 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
     ? devices
         .filter((d) => !placedById.has(d.id))
         .map((d) => ({ device: d, roomId: suggestedRoom(house, d) }))
-        .filter((s): s is { device: BridgedDevice; roomId: string } => s.roomId !== undefined)
+        .filter((s): s is { device: HubDevice; roomId: string } => s.roomId !== undefined)
     : [];
   const placedCount = devices.filter((d) => placedById.has(d.id)).length;
+  const shown = devices.filter((d) => !onlyFree || !placedById.has(d.id) || placedNow.has(d.id));
   const connectedName = index.homes.find((h) => h.id === connected)?.name;
 
   return (
@@ -121,19 +140,34 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
           <p>{t("smart.intro")}</p>
 
           {status === undefined && <p role="status">{t("smart.checking")}</p>}
-          {status === null && (
+          {setups === null && status === null && (
             <p class="note">
-              {t("smart.notSetUp")}{" "}
+              {t("smart.noServer")}{" "}
               <a href="https://motom001.github.io/domusvox/guides/homey/">{t("smart.guide")}</a>
             </p>
           )}
-          {status && (
-            <p role="status" class="note">
-              {status.connected
-                ? t("smart.connected", { count: devices.length })
-                : t(status.problem ? PROBLEM_KEY[status.problem] : "smart.problem.error")}
-            </p>
+          {setups && (
+            <SourcesPanel
+              setups={setups}
+              t={t}
+              onChanged={() => {
+                setRound((n) => n + 1);
+              }}
+            />
           )}
+          {/* With the systems shown above, only the device count is new here. */}
+          {status?.sources
+            .filter((source) => source.connected || !setups)
+            .map((source) => (
+              <p key={source.id} role="status" class="note">
+                {source.connected
+                  ? t("smart.connected", {
+                      source: source.name,
+                      count: devices.filter((d) => d.source === source.id).length,
+                    })
+                  : t(PROBLEM_KEY[source.problem ?? "error"], { source: source.name })}
+              </p>
+            ))}
 
           {!open || !house ? (
             <p>
@@ -166,6 +200,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                         type="button"
                         class="toggle"
                         onClick={() => {
+                          keep(suggestions.map((sug) => sug.device.id));
                           save(
                             suggestions.reduce(
                               (h, s) => placeDevice(h, s.device, { roomId: s.roomId }),
@@ -178,33 +213,50 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                       </button>
                     </div>
                   )}
-                  <div class="homes__table-wrap">
-                    <table class="homes__table smart-home__table">
-                      <caption class="visually-hidden">{t("smart.devices")}</caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">{t("smart.device")}</th>
-                          <th scope="col">{t("smart.state")}</th>
-                          <th scope="col">{t("smart.room")}</th>
-                          <th scope="col">{t("smart.sitsOn")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {devices.map((device) => (
-                          <DeviceRow
-                            key={device.id}
-                            device={device}
-                            house={house}
-                            state={states.get(device.id) ?? device.state}
-                            suggestion={suggestedRoom(house, device)}
-                            t={t}
-                            language={language}
-                            onSave={save}
-                          />
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <label class="smart-home__connect">
+                    <input
+                      type="checkbox"
+                      checked={onlyFree}
+                      onChange={(event) => {
+                        setOnlyFree(event.currentTarget.checked);
+                      }}
+                    />
+                    <span>{t("smart.onlyFree")}</span>
+                  </label>
+                  {shown.length === 0 ? (
+                    <p>{t("smart.allPlaced")}</p>
+                  ) : (
+                    <div class="homes__table-wrap">
+                      <table class="homes__table smart-home__table">
+                        <caption class="visually-hidden">{t("smart.devices")}</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">{t("smart.device")}</th>
+                            <th scope="col">{t("smart.state")}</th>
+                            <th scope="col">{t("smart.room")}</th>
+                            <th scope="col">{t("smart.sitsOn")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shown.map((device) => (
+                            <DeviceRow
+                              key={device.id}
+                              device={device}
+                              house={house}
+                              state={states.get(device.id) ?? device.state}
+                              suggestion={suggestedRoom(house, device)}
+                              t={t}
+                              language={language}
+                              onSave={(next) => {
+                                keep([device.id]);
+                                save(next);
+                              }}
+                            />
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </>
               )}
             </>
@@ -236,7 +288,7 @@ function DeviceRow({
   const placed = house.household.devices.find((d) => d.id === device.id);
   const roomId = placed?.roomId;
   const parts = roomId ? partsInRoom(house, roomId, device.kind) : [];
-  const attachable = ["window", "door", "gate", "camera"].includes(device.kind);
+  const attachable = device.kind !== "temperature";
   const roomSelectId = `room-${device.id}`;
   const partSelectId = `part-${device.id}`;
   const floorName = (floorId: string) => {
@@ -299,7 +351,11 @@ function DeviceRow({
               }}
             >
               <option value="">
-                {parts.length === 0 ? t("smart.noParts") : t("smart.noPart")}
+                {parts.length > 0
+                  ? t("smart.noPart")
+                  : device.kind === "light"
+                    ? t("smart.noLights")
+                    : t("smart.noParts")}
               </option>
               {parts.map((part) => (
                 <option key={part.id} value={part.id}>

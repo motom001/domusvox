@@ -24,7 +24,14 @@ export type DeviceState =
       readonly moving?: "opening" | "closing";
     }
   | { readonly kind: "temperature"; readonly celsius: number }
-  | { readonly kind: "unavailable" };
+  | {
+      readonly kind: "unavailable";
+      /**
+       * Set when the whole smart home system cannot be reached (its name, e.g. "Homey"),
+       * not just this one device, so the view can say why (D53).
+       */
+      readonly offline?: string;
+    };
 
 export type DeviceStates = ReadonlyMap<string, DeviceState>;
 
@@ -47,8 +54,15 @@ export interface Integration {
   states(): DeviceStates;
   /** Called with the full state map whenever something changes. Returns an unsubscribe function. */
   subscribe(listener: StatesListener): () => void;
-  /** Asks the smart home system to do something. Resolves when the system accepted it. */
+  /**
+   * Asks the smart home system to do something. Resolves when the command was
+   * accepted, not when it is done: the result shows in the states (D53).
+   */
   execute(command: Command): Promise<void>;
+  /** The name of the system a device comes from ("Homey"), for messages like "Homey did not respond". */
+  sourceName?(deviceId: string): string | undefined;
+  /** Called when the system refused or could not carry out an accepted command. */
+  onCommandFailed?(listener: (failed: { readonly deviceId: string }) => void): () => void;
 }
 
 /** How open a window, door or gate is, in the three steps people use. */

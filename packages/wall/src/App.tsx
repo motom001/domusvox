@@ -2,15 +2,7 @@ import { setPageTitle } from "./homes/store.ts";
 import { AppHeader } from "./components/AppHeader.tsx";
 import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
-import {
-  localize,
-  summarize,
-  type Command,
-  type Device,
-  type Floor,
-  type House,
-  type Integration,
-} from "@domusvox/core";
+import { localize, summarize, type Floor, type House, type Integration } from "@domusvox/core";
 import type { ComponentChildren } from "preact";
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
@@ -22,6 +14,7 @@ import { StatusLine } from "./components/StatusLine.tsx";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
+import { PendingContext, useCommands } from "./use-commands.ts";
 import { loadLook, saveLook, type LookId } from "./house-3d/looks.ts";
 import { useStates } from "./use-states.ts";
 
@@ -208,7 +201,6 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
       window.removeEventListener("hashchange", follow);
     };
   }, [initialView]);
-  const [error, setError] = useState<string | null>(null);
   // The room whose panel is open (#193); closing it gives the focus back to the room.
   const [openRoom, setOpenRoom] = useState<string | undefined>(undefined);
   const closeRoom = useCallback(() => {
@@ -228,15 +220,16 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   const states = useStates(integration);
 
   const summary = summarize(house, states);
-  const text = statusText(summary, house, t, language);
+  const text = statusText(summary, house, t, language, states);
   const floor = house.building.floors.find((f) => f.id === floorId) ?? readingOrder[0];
 
-  const onCommand = (device: Device, command: Command) => {
-    setError(null);
-    integration.execute(command).catch(() => {
-      setError(t("device.switchFailed", { device: localize(device.name, language) }));
-    });
-  };
+  const { pending, error, onCommand } = useCommands(
+    integration,
+    house.household.devices,
+    states,
+    t,
+    language,
+  );
 
   return (
     <>
@@ -252,73 +245,75 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
           planShown: view === "plan",
         })}
       >
-        <div class="hallway">
-          <div class="main__title">
-            <h1>{t("app.title")}</h1>
-            <p class="main__house">{localize(house.building.name, language)}</p>
-          </div>
-          <StatusLine summary={summary} text={text} heading={t("status.heading")} />
-
-          <div role="alert" class={error ? "alert" : "visually-hidden"}>
-            {error}
-          </div>
-
-          {view === "plan" && openRoom && (
-            <RoomPanel
-              house={house}
-              roomId={openRoom}
-              states={states}
-              language={language}
-              t={t}
-              onCommand={onCommand}
-              onClose={closeRoom}
-            />
-          )}
-
-          {view === "plan" && readingOrder.length > 1 && (
-            <div class="controls only-narrow">
-              <div class="segmented" role="group" aria-label={t("floor.label")}>
-                {[...readingOrder].reverse().map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    aria-pressed={f.id === floor?.id}
-                    onClick={() => {
-                      setOpenRoom(undefined);
-                      setFloorId(f.id);
-                      window.history.replaceState(null, "", `#plan/${encodeURIComponent(f.id)}`);
-                    }}
-                  >
-                    {localize(f.name, language)}
-                  </button>
-                ))}
-              </div>
+        <PendingContext.Provider value={pending}>
+          <div class="hallway">
+            <div class="main__title">
+              <h1>{t("app.title")}</h1>
+              <p class="main__house">{localize(house.building.name, language)}</p>
             </div>
-          )}
+            <StatusLine summary={summary} text={text} heading={t("status.heading")} />
 
-          {view === "plan" && floor ? (
-            <FloorPlan
-              house={house}
-              floor={floor}
-              states={states}
-              language={language}
-              t={t}
-              onCommand={onCommand}
-              onOpenRoom={setOpenRoom}
-              openRoomId={openRoom}
-              look={look}
-            />
-          ) : (
-            <RoomList
-              house={house}
-              floors={readingOrder}
-              states={states}
-              language={language}
-              t={t}
-              onCommand={onCommand}
-            />
-          )}
-        </div>
+            <div role="alert" class={error ? "alert" : "visually-hidden"}>
+              {error}
+            </div>
+
+            {view === "plan" && openRoom && (
+              <RoomPanel
+                house={house}
+                roomId={openRoom}
+                states={states}
+                language={language}
+                t={t}
+                onCommand={onCommand}
+                onClose={closeRoom}
+              />
+            )}
+
+            {view === "plan" && readingOrder.length > 1 && (
+              <div class="controls only-narrow">
+                <div class="segmented" role="group" aria-label={t("floor.label")}>
+                  {[...readingOrder].reverse().map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={f.id === floor?.id}
+                      onClick={() => {
+                        setOpenRoom(undefined);
+                        setFloorId(f.id);
+                        window.history.replaceState(null, "", `#plan/${encodeURIComponent(f.id)}`);
+                      }}
+                    >
+                      {localize(f.name, language)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {view === "plan" && floor ? (
+              <FloorPlan
+                house={house}
+                floor={floor}
+                states={states}
+                language={language}
+                t={t}
+                onCommand={onCommand}
+                onOpenRoom={setOpenRoom}
+                openRoomId={openRoom}
+                look={look}
+              />
+            ) : (
+              <RoomList
+                house={house}
+                floors={readingOrder}
+                states={states}
+                language={language}
+                t={t}
+                onCommand={onCommand}
+              />
+            )}
+          </div>
+        </PendingContext.Provider>
       </Workspace>
       {!wall && <Footer t={t} demo={home.id === "demo"} />}
       {wall && (

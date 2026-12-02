@@ -41,6 +41,7 @@ if (mine) {
           execute: (command) => smartHome.execute(command),
           states: () => smartHome.states(),
           subscribe: (listener) => smartHome.subscribe(listener),
+          integration: smartHome,
         }
       : { id: "mine", house: mine, states: () => none, subscribe: () => () => undefined },
   );

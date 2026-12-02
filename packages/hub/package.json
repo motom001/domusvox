@@ -1,0 +1,22 @@
+{
+  "name": "@domusvox/hub",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "The DomusVox core in the home network: one device interface for every smart home integration. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts",
+    "./settings": "./src/settings.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/hub"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}

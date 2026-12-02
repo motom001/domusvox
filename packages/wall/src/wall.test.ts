@@ -53,6 +53,23 @@ describe("status line text", () => {
     ]);
   });
 
+  it("says in one line that a whole system is out of reach (D53)", () => {
+    const house = createDemoHouse();
+    const states = new Map(
+      house.household.devices.map(
+        (d) => [d.id, { kind: "unavailable", offline: "Homey" }] as const,
+      ),
+    );
+    const lines = statusText(
+      summarize(house, states),
+      house,
+      createTranslator("en"),
+      "en",
+      states,
+    ).lines;
+    expect(lines).toEqual([`Homey not reachable: ${String(states.size)} devices unknown`]);
+  });
+
   it("says that everything is fine in one sentence", () => {
     const house = createDemoHouse();
     const integration = new DemoIntegration(house);

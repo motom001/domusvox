@@ -1,0 +1,54 @@
+/**
+ * What the DomusVox core in the home network and the views say to each other
+ * (D53). Integration-neutral: a view never learns how Homey or another system
+ * is reached, only the devices, their states and whether each system answers.
+ */
+import type { DeviceKind, DeviceState } from "@domusvox/core";
+
+/** Why a smart home system cannot be reached right now. */
+export type SourceProblem = "unauthorized" | "unreachable" | "error";
+
+/** One device as an integration offers it to the core. */
+export interface SourceDevice {
+  /** DomusVox device id, e.g. "homey-…"; lowercase letters, digits and dashes. */
+  readonly id: string;
+  readonly name: string;
+  readonly kind: DeviceKind;
+  /** Where the system keeps it, innermost first ("Kitchen", "Ground floor"). */
+  readonly zones: readonly string[];
+  readonly state: DeviceState;
+}
+
+/** One device as the core hands it to the views: with the system it comes from. */
+export interface HubDevice extends SourceDevice {
+  /** Id of the integration, e.g. "homey". */
+  readonly source: string;
+}
+
+/** A connected smart home system and how it is doing. */
+export interface SourceInfo {
+  readonly id: string;
+  /** Shown to people: "Homey". */
+  readonly name: string;
+  readonly connected: boolean;
+  readonly problem?: SourceProblem;
+}
+
+/** GET /api/devices, and the "status" event on /api/devices/events. */
+export interface HubStatus {
+  readonly sources: readonly SourceInfo[];
+  readonly devices: readonly HubDevice[];
+}
+
+/** The answer to POST /api/devices/command: accepted, the result follows as states. */
+export interface CommandAccepted {
+  readonly id: string;
+}
+
+/** The "command" event: a command the system refused or could not carry out. */
+export interface CommandFailed {
+  readonly id: string;
+  readonly deviceId: string;
+  /** Name of the system, for "Homey did not carry out …". */
+  readonly source: string;
+}

@@ -1,5 +1,5 @@
 import type { HomeIndex } from "@domusvox/core";
-import { homeyStatus, HomeyIntegration } from "@domusvox/homey";
+import { CoreLink, coreStatus } from "@domusvox/hub";
 import { loadHomes } from "../homes/store.ts";
 
 /**
@@ -36,15 +36,16 @@ export function setConnectedHome(id: string | null): void {
 
 /**
  * The smart home of the open home, if it is the connected one and the DomusVox
- * server this page came from talks to Homey; started and ready to subscribe.
- * A static copy of DomusVox (the demo on GitHub Pages) has no /api: undefined.
+ * server this page came from has a smart home system set up; started and
+ * ready to subscribe. The views only talk to the DomusVox core (D53). A static
+ * copy of DomusVox (the demo on GitHub Pages) has no /api: undefined.
  */
-export async function connectSmartHome(): Promise<HomeyIntegration | undefined> {
+export async function connectSmartHome(): Promise<CoreLink | undefined> {
   const index = loadHomes();
   if (connectedHomeId(index) !== index.active) return undefined;
-  const status = await homeyStatus({ base: "." });
+  const status = await coreStatus({ base: "." });
   if (!status) return undefined;
-  const integration = new HomeyIntegration(status, { base: "." });
-  integration.start();
-  return integration;
+  const link = new CoreLink(status, { base: "." });
+  link.start();
+  return link;
 }

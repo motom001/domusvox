@@ -26,7 +26,15 @@ Do not use a public internet address: Homey and DomusVox sit side by side, and t
 
 ## 3. Tell DomusVox
 
-With Docker Compose ([Install on a NAS](install-nas.md)), create a file `homey.env` next to `docker-compose.yml`:
+Open **Workbench → Smart home**, choose **Add Homey**, enter the address and the key, and press **Connect**. DomusVox tries the connection at once and says whether Homey accepted the key.
+
+The address and the key are kept on the server in the data folder (`/data/integrations/homey.json`, readable only by DomusVox) and the key is never shown again. To change the address later, choose **Change** and leave the key empty to keep it. Without a data folder (no volume at `/data`) the connection lasts only until the container restarts.
+
+Anyone who can open DomusVox in your home network can change this, until DomusVox has user accounts.
+
+### Or with environment variables
+
+With Docker Compose ([Install on a NAS](install-nas.md)), you can set Homey up in a file instead. Create a file `homey.env` next to `docker-compose.yml`:
 
 ```sh
 HOMEY_ADDRESS=192.168.1.20
@@ -36,6 +44,8 @@ HOMEY_API_KEY=paste-the-key-here
 Then uncomment the two `env_file` lines in `docker-compose.yml` and start again with `docker compose up -d`. The log says `Homey: connecting to http://192.168.1.20`. It never prints the key.
 
 Without Docker: `HOMEY_ADDRESS=192.168.1.20 HOMEY_API_KEY=... npx domusvox --host 0.0.0.0`.
+
+Environment variables win over the Workbench: Homey then shows as set up there, and can only be changed in the file.
 
 | Setting | What it does |
 | --- | --- |
@@ -51,7 +61,12 @@ Open **Workbench → Smart home**:
 1. Tick **Show the smart home in “…”** for the home that should show your devices (with several homes, only one does). Until you choose, it is the open home.
 2. **Put … devices into the rooms with the same name** takes the suggestions: a lamp in the Homey zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter; zones above it count too).
 3. Choose the room of every other device in its list, or leave it on **Not shown**.
-4. For window, door and gate sensors, choose under **Sits on** the window or door of the plan. The floor plan then draws it open, tilted or closed.
+4. Under **Sits on**, choose what the device belongs to in the plan:
+    - window, door and gate sensors: the window or door; the floor plan then draws it open, tilted or closed;
+    - lamps: the light fitting you drew in openPlan3D (ceiling lamp, pendant, chandelier …); the glow of the light then starts there;
+    - shutters: their window.
+
+Devices that already have a room leave the list, so it shows what is still to do. Untick **Only show devices without a room** to see them all.
 
 Which device sits where is saved with the home, so going back to an earlier version of the home brings the old assignment back too.
 
