@@ -246,7 +246,9 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
   test("reaches every control with Tab, in reading order, with visible focus", async ({ page }) => {
     await page.goto(STILL);
     const controls = await page
-      .locator("button:visible, a:visible, summary:visible, [role=separator]:visible")
+      .locator(
+        "button:visible, a:visible, summary:visible, input:visible, [role=separator]:visible",
+      )
       .count();
     const reached = new Set<string>();
     let previousTop = -1;
@@ -272,6 +274,37 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
     expect(reached.size).toBe(controls);
     // Header, then the left column, then the plan: focus jumps back up at most twice.
     expect(backwards).toBeLessThanOrEqual(2);
+  });
+
+  test("finds lights by finger and lights up their rooms (#127)", async ({ page }) => {
+    await page.goto(STILL);
+    const search = page.getByRole("search");
+    await search.getByRole("searchbox").click();
+    const what = search.getByRole("group", { name: "What" });
+    await what.getByRole("button", { name: "Lights" }).click();
+    await expect(search.getByRole("group", { name: "Where" })).toBeVisible();
+    const count = search.locator(".search__count");
+    await expect(count).toHaveText(/\d+ found/);
+    const all = Number((await count.textContent())?.match(/\d+/)?.[0]);
+    await search
+      .getByRole("group", { name: "Where" })
+      .getByRole("button", { name: "Living room" })
+      .click();
+    const inRoom = Number((await count.textContent())?.match(/\d+/)?.[0]);
+    expect(inRoom).toBeGreaterThan(0);
+    expect(inRoom).toBeLessThanOrEqual(all);
+    await expect(page.locator(".room--found")).toHaveCount(1);
+    await expectNoA11yViolations(page);
+    // A light switched from the results is switched in the home.
+    const first = search.locator(".search__results button").first();
+    const before = await first.getAttribute("aria-pressed");
+    await first.click();
+    await expect(first).not.toHaveAttribute("aria-pressed", before ?? "");
+    await page.keyboard.press("Escape");
+    await expect(search.locator(".search__panel")).toHaveCount(0);
+    await expect(page.locator(".room--found")).toHaveCount(0);
+    await search.getByRole("searchbox").fill("kitchen");
+    await expect(count).toHaveText(/\d+ found/);
   });
 
   test("operates a shutter with the keyboard alone", async ({ page }) => {

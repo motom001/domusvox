@@ -9,6 +9,7 @@ import { FloorPlan } from "./components/FloorPlan.tsx";
 import { floorFromHash, homeSubViews } from "./components/subviews.ts";
 import { RoomList } from "./components/RoomList.tsx";
 import { RoomPanel } from "./components/RoomPanel.tsx";
+import { DeviceSearch } from "./components/DeviceSearch.tsx";
 import { CalmScreen } from "./components/CalmScreen.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
@@ -76,7 +77,7 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
   useEffect(() => {
     setPageTitle(t("app.title"), demoShown ? t("homes.demoName") : undefined);
   }, [t, demoShown]);
-  const header = (
+  const header = (search?: ComponentChildren) => (
     <>
       {/* On the wall: reloads by itself for a new version once nobody is using it. */}
       <UpdateNotice t={t} autoReload />
@@ -93,6 +94,7 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
         }}
         homeName={demoShown ? t("homes.demoName") : undefined}
         about={wall ? <About t={t} demo={home?.id === "demo"} /> : undefined}
+        search={search}
       />
     </>
   );
@@ -100,7 +102,7 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
   if (!home) {
     return (
       <>
-        {header}
+        {header()}
         <Workspace area="home" current={viewFromHash() ?? initialView} t={t}>
           <Welcome
             t={t}
@@ -173,7 +175,7 @@ function Footer({ t, demo }: { readonly t: Translate; readonly demo: boolean }) 
 
 interface HomeViewProps {
   readonly home: Home;
-  readonly header: ComponentChildren;
+  readonly header: (search?: ComponentChildren) => ComponentChildren;
   readonly t: Translate;
   readonly language: Language;
   readonly initialView: View;
@@ -231,9 +233,22 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
     language,
   );
 
+  // Rooms with search results light up in the floor plan (#127).
+  const [found, setFound] = useState<ReadonlySet<string>>(new Set());
+
   return (
     <>
-      {header}
+      {header(
+        <DeviceSearch
+          house={house}
+          floors={readingOrder}
+          states={states}
+          language={language}
+          t={t}
+          onCommand={onCommand}
+          onFound={setFound}
+        />,
+      )}
       <Workspace
         area="home"
         current={view}
@@ -301,6 +316,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 onOpenRoom={setOpenRoom}
                 openRoomId={openRoom}
                 look={look}
+                found={found}
               />
             ) : (
               <RoomList

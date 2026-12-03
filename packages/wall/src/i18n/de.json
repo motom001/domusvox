@@ -1151,5 +1151,21 @@
   "smart.kind.shutter": "Rollladen",
   "smart.kind.temperature": "Temperatur",
   "smart.kind.camera": "Kamera",
-  "smart.privacy": "Welches Gerät wo sitzt, wird mit dem Haus in diesem Browser gespeichert. Der API-Schlüssel bleibt dort, wo DomusVox läuft."
+  "smart.privacy": "Welches Gerät wo sitzt, wird mit dem Haus in diesem Browser gespeichert. Der API-Schlüssel bleibt dort, wo DomusVox läuft.",
+  "search.label": "Suche",
+  "search.placeholder": "Lampen, Fenster, Räume finden …",
+  "search.what": "Was",
+  "search.where": "Wo",
+  "search.everywhere": "Überall",
+  "search.kind.lights": "Lampen",
+  "search.kind.openings": "Fenster und Türen",
+  "search.kind.shutters": "Rollläden",
+  "search.kind.temperature": "Temperatur",
+  "search.kind.cameras": "Kameras",
+  "search.count": {
+    "one": "{count} gefunden",
+    "other": "{count} gefunden"
+  },
+  "search.none": "Nichts gefunden",
+  "search.close": "Suche schließen"
 }
