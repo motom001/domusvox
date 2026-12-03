@@ -56,6 +56,39 @@ export function longAxis(outline: readonly Point[]): LongAxis | undefined {
   return { direction, length: Math.max(...projections) - min, min, back, front };
 }
 
+/**
+ * The axis across the building, at right angles to the long one (#322): for
+ * an apartment that is the half of the floor on one long side, e.g. in an
+ * L-shaped house.
+ */
+export function crossAxis(outline: readonly Point[]): LongAxis | undefined {
+  const long = longAxis(outline);
+  if (!long) return undefined;
+  return axisAlong(openRing(outline), { x: -long.direction.y, y: long.direction.x });
+}
+
+/** The axis an extent is measured along: across when it starts at an end of the cross axis. */
+export function extentAxis(
+  outline: readonly Point[],
+  extent: Pick<ApartmentExtent, "start">,
+): LongAxis | undefined {
+  const cross = crossAxis(outline);
+  if (cross && (extent.start === cross.back || extent.start === cross.front)) return cross;
+  return longAxis(outline);
+}
+
+const compassBearing = (d: Point) => ((Math.atan2(d.x, -d.y) * 180) / Math.PI + 360) % 360;
+
+/** An axis in a direction, pointed to the eastern half of the compass. */
+function axisAlong(ring: readonly Point[], along: Point): LongAxis {
+  const direction = compassBearing(along) >= 180 ? { x: -along.x, y: -along.y } : along;
+  const projections = ring.map((p) => dot(p, direction));
+  const min = Math.min(...projections);
+  const front = compassOf(compassBearing(direction));
+  const back = COMPASS[(COMPASS.indexOf(front) + 4) % 8] ?? "N";
+  return { direction, length: Math.max(...projections) - min, min, back, front };
+}
+
 /** Keeps the part of a polygon where dot(p, n) >= c (one step of Sutherland–Hodgman). */
 function clipHalf(polygon: readonly Point[], n: Point, c: number): Point[] {
   const out: Point[] = [];
@@ -80,7 +113,7 @@ function fromBack(axis: LongAxis, extent: ApartmentExtent): [number, number] {
 
 /** The part of the outline that the apartment covers. */
 export function extentOutline(outline: readonly Point[], extent: ApartmentExtent): Point[] {
-  const axis = longAxis(outline);
+  const axis = extentAxis(outline, extent);
   if (!axis) return [];
   const [from, to] = fromBack(axis, extent);
   const n = axis.direction;

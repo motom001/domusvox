@@ -1,4 +1,5 @@
 import {
+  crossAxis,
   extentArea,
   extentOutline,
   longAxis,
@@ -8,7 +9,7 @@ import {
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import type { SetupState } from "./state.ts";
 
-export type ExtentChoice = "whole" | "back" | "front" | "custom";
+export type ExtentChoice = "whole" | "back" | "front" | "crossBack" | "crossFront" | "custom";
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -23,6 +24,12 @@ export function chosenExtent(
   const half = round1(axis.length / 2);
   if (choice === "back") return { start: axis.back, from: 0, to: half };
   if (choice === "front") return { start: axis.front, from: 0, to: half };
+  // The halves across the long side (#322), e.g. one wing of an L-shaped house.
+  const cross = crossAxis(outline);
+  if (cross && (choice === "crossBack" || choice === "crossFront")) {
+    const across = round1(cross.length / 2);
+    return { start: choice === "crossBack" ? cross.back : cross.front, from: 0, to: across };
+  }
   const from = state.extentFrom ?? 0;
   const to = state.extentTo ?? half;
   if (!(from >= 0 && to > from && from < axis.length)) return undefined;
@@ -56,6 +63,7 @@ export function ExtentPicker({
   const choice: ExtentChoice = state.extentChoice ?? "whole";
   const back = t(`compass.${axis.back}` as MessageKey);
   const front = t(`compass.${axis.front}` as MessageKey);
+  const cross = crossAxis(outline);
   const extent = chosenExtent(state, outline);
   const invalid = choice === "custom" && !extent;
   const band = extent ? extentOutline(outline, extent) : outline;
@@ -86,6 +94,22 @@ export function ExtentPicker({
               ["whole", t("setup.extentWhole")],
               ["back", t("setup.extentHalf", { direction: back })],
               ["front", t("setup.extentHalf", { direction: front })],
+              ...(cross
+                ? ([
+                    [
+                      "crossBack",
+                      t("setup.extentHalf", {
+                        direction: t(`compass.${cross.back}` as MessageKey),
+                      }),
+                    ],
+                    [
+                      "crossFront",
+                      t("setup.extentHalf", {
+                        direction: t(`compass.${cross.front}` as MessageKey),
+                      }),
+                    ],
+                  ] as const)
+                : []),
               ["custom", t("setup.extentCustom")],
             ] as const
           ).map(([value, label]) => (
