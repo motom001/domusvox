@@ -124,12 +124,15 @@ const USE_LABEL: Readonly<Record<RoomUse, string>> = {
   bathroom: "bathroom",
   toilet: "bathroom",
   hallway: "hallway",
-  laundry: "unidentified",
-  storage: "unidentified",
+  laundry: "laundryRoom",
+  storage: "closet",
   other: "unidentified",
 };
 
-/** The use for each RoomPlan room kind; a kind it does not know leaves the use open. */
+/**
+ * The use for each room kind RoomPlan or openPlan3D's room type knows; a kind
+ * it does not know (garage, say) leaves the use open.
+ */
 const LABEL_USE: Readonly<Record<string, RoomUse>> = {
   livingRoom: "living",
   diningRoom: "dining",
@@ -138,6 +141,10 @@ const LABEL_USE: Readonly<Record<string, RoomUse>> = {
   office: "office",
   bathroom: "bathroom",
   hallway: "hallway",
+  entryway: "hallway",
+  laundryRoom: "laundry",
+  closet: "storage",
+  pantry: "storage",
 };
 
 /**
@@ -397,6 +404,9 @@ const PLACEHOLDER = /^(?:unidentified|unknown|room|raum|zimmer)? ?\d*$/i;
 
 /** RoomPlan's room kind for a name people give a room, in English or German. */
 const NAME_LABEL: readonly (readonly [RegExp, string])[] = [
+  // Before the kitchen: a "Waschküche" is a laundry.
+  [/wasch|laundry|utility|hauswirtschaft|\bhwr\b/i, "laundryRoom"],
+  [/abstell|vorrat|speis|lager|kammer|storage|store ?room|pantry|closet/i, "closet"],
   [/wohn|living|lounge|stube/i, "livingRoom"],
   [/ess(zimmer|raum)|dining/i, "diningRoom"],
   [/k(ü|ue)che|kitchen/i, "kitchen"],
@@ -811,6 +821,8 @@ export interface ApplyResult {
   readonly openings: number;
   readonly rooms: number;
   readonly furniture: number;
+  /** Furniture kept from before that no longer lies in any room of its floor (keepFurniture). */
+  readonly unplaced: readonly Furniture[];
 }
 
 /**
@@ -823,7 +835,21 @@ export interface ApplyResult {
 export function applyOpenPlan(
   house: House,
   input: unknown,
-  options: { readonly newName: (n: number) => LocalizedName; readonly language?: string },
+  options: {
+    readonly newName: (n: number) => LocalizedName;
+    readonly language?: string;
+    /**
+     * The plan is ours, drawn in our coordinates (openPlan3D inside DomusVox): keep every
+     * point where it is. Moving it would part it from the outline of the house on the map.
+     */
+    readonly keepPlace?: boolean;
+    /**
+     * The plan brings walls, doors and windows only (laserlog, a rescan): the furniture
+     * already in the house stays, each piece in the room it now stands in. Also when the
+     * plan has no `objects` at all. A plan from openPlan3D carries its furniture and replaces ours.
+     */
+    readonly keepFurniture?: boolean;
+  },
 ): ApplyResult {
   const plan = readOpenPlan(input);
   const language = options.language ?? "en";
@@ -859,7 +885,8 @@ export function applyOpenPlan(
 
   // Walls of further buildings on the plot stay in openPlan3D; the house keeps its own.
   const houseWalls = (plan.walls ?? []).filter((s) => !s.identifier.startsWith(PLOT_PREFIX));
-  // Our plans start at 0,0; a scan made in openPlan3D sits around the scanner, so move it over.
+  // Our plans start at 0,0; a scan made in openPlan3D sits around the scanner, so move it over
+  // (not a plan of ours drawn on: a wall a little left of the outline must stay there).
   const ends = houseWalls.flatMap((s) => {
     const { middle, dir } = placeOf(s);
     const half = size(s, 0, 0) / 2;
@@ -868,7 +895,8 @@ export function applyOpenPlan(
       { x: middle.x + dir.x * half, y: middle.y + dir.y * half },
     ];
   });
-  const lowest = (pick: (p: Point) => number) => Math.min(0, ...ends.map(pick));
+  const lowest = (pick: (p: Point) => number) =>
+    options.keepPlace ? 0 : Math.min(0, ...ends.map(pick));
   const by = {
     x: lowest((p) => p.x) < 0 ? PLAN_MARGIN - lowest((p) => p.x) : 0,
     y: lowest((p) => p.y) < 0 ? PLAN_MARGIN - lowest((p) => p.y) : 0,
@@ -1035,9 +1063,24 @@ export function applyOpenPlan(
       ...(element ? { element } : {}),
     });
   });
-  const keptFurniture = (next.apartment.furniture ?? []).filter((f) => {
-    const room = next.apartment.rooms.find((r) => r.id === f.roomId);
-    return room && !replaced.has(room.floorId);
+  const keepAll = options.keepFurniture === true || plan.objects === undefined;
+  const floorOfRoom = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
+  const unplaced: Furniture[] = [];
+  const keptFurniture = (house.apartment.furniture ?? []).flatMap((f) => {
+    const floorId = floorOfRoom.get(f.roomId);
+    if (floorId === undefined) return [];
+    if (!replaced.has(floorId)) return [f];
+    if (!keepAll) return [];
+    // Into the room it now stands in: by its middle, else the room it was in.
+    const middle = {
+      x: f.footprint.reduce((sum, p) => sum + p.x, 0) / (f.footprint.length || 1),
+      y: f.footprint.reduce((sum, p) => sum + p.y, 0) / (f.footprint.length || 1),
+    };
+    const onFloor = next.apartment.rooms.filter((r) => r.floorId === floorId);
+    const room = onFloor.find((r) => pointInPolygon(middle, roomOutline(r)));
+    if (room) return [room.id === f.roomId ? f : { ...f, roomId: room.id }];
+    unplaced.push(f);
+    return [];
   });
   next = {
     ...next,
@@ -1054,6 +1097,7 @@ export function applyOpenPlan(
     openings: openings.length,
     rooms: next.apartment.rooms.filter((r) => replaced.has(r.floorId)).length,
     furniture: furniture.length,
+    unplaced,
   };
 }
 

@@ -6,11 +6,14 @@ import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   SiteSourceError,
   boundingRect,
+  compassOf,
   candidateToSite,
   estimateLevels,
   withOutlineFrom,
   findParcels,
+  groundAt,
   sourcesFor,
+  packagesFor,
   facades,
   facadeRoles,
   floorName,
@@ -56,13 +59,17 @@ import {
   plotForParcels,
 } from "./Parcels.tsx";
 import {
-  DEFAULT_SOURCES,
+  CATALOGUE,
+  acceptPackage,
   buildSources,
+  declinePackage,
   hasServerCache,
+  loadPackages,
   loadSourceSettings,
   saveSourceSettings,
   type SourceSettings,
 } from "./sources.ts";
+import { RegionOffer } from "./RegionOffer.tsx";
 import { ExtentPicker, chosenExtent } from "./ExtentPicker.tsx";
 import { ScratchStep } from "./ScratchStep.tsx";
 import { SourceComparison } from "./SourceComparison.tsx";
@@ -78,9 +85,6 @@ import {
   type GardenChoice,
   type SetupState,
 } from "./state.ts";
-
-/** Every data source package the assistant knows, for names. Each says which regions it covers (D45). */
-const SOURCES: readonly SiteSource[] = buildSources(DEFAULT_SOURCES);
 
 /** A newly chosen building starts without the roof and floor answers of the last one. */
 const FRESH_HOUSE = { roof: undefined, gables: undefined, floorKinds: undefined } as const;
@@ -115,12 +119,31 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   useEffect(() => {
     void hasServerCache().then(setServerCache);
   }, []);
+  /** The regional packages the person said yes to, once loaded (#299). */
+  const [packages, setPackages] = useState<readonly SiteSource[]>([]);
+  const accepted = sourceSettings.accepted ?? [];
+  useEffect(() => {
+    let current = true;
+    void loadPackages(accepted).then((loaded) => {
+      if (current) setPackages(loaded);
+    });
+    return () => {
+      current = false;
+    };
+  }, [accepted.join(" ")]);
   const sources = useMemo(
-    () => buildSources(sourceSettings, serverCache),
-    [sourceSettings, serverCache],
+    () => buildSources(sourceSettings, serverCache, packages),
+    [sourceSettings, serverCache, packages],
   );
   /** The sources asked for buildings; the address search always uses OpenStreetMap. */
   const active = sources.filter((s) => !sourceSettings.off.includes(s.id));
+  /** The last address the buildings were looked up for, to ask again after a package was loaded. */
+  const lastMatch = useRef<AddressMatch | undefined>(undefined);
+  const [offerLoading, setOfferLoading] = useState(false);
+  const changeSources = (settings: SourceSettings) => {
+    setSourceSettings(settings);
+    saveSourceSettings(settings);
+  };
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<MessageKey | undefined>();
   const [problem, setProblem] = useState<MessageKey | undefined>();
@@ -289,8 +312,40 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     });
   }, [state.step, state.chosenId, state.buildings, state.place, state.parcels, parcelTry]);
 
+  // The ground at the chosen building (#302), where a source knows ground heights.
+  const askedGround = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (state.step !== "house" || !state.place || !state.chosenId) return;
+    const id = state.chosenId;
+    if (state.ground?.buildingId === id || askedGround.current === id) return;
+    const location = matchFromState(state)?.location;
+    if (!location) return;
+    if (!sourcesFor(active, state.place).some((s) => s.groundHeight !== undefined)) return;
+    askedGround.current = id;
+    const fetch = fetchFor(state.example);
+    groundAt(active, state.place, location, { language, ...(fetch ? { fetch } : {}) })
+      .then((ground) => {
+        if (!ground) return;
+        setState((current) => {
+          if (current.chosenId === id) return { ...current, ground: { ...ground, buildingId: id } };
+          // Another building meanwhile: ask again when it comes back.
+          askedGround.current = undefined;
+          return current;
+        });
+      })
+      .catch(() => {
+        // No ground heights this time; asked again for the next building.
+        askedGround.current = undefined;
+      });
+  }, [state.step, state.chosenId, state.place, active.map((s) => s.id).join(" ")]);
+
   /** Shows what the sources found so far; the first answer opens the house step. */
-  function showLookup(lookup: BuildingLookup, example: boolean, place: SetupState["place"]) {
+  function showLookup(
+    lookup: BuildingLookup,
+    example: boolean,
+    place: SetupState["place"],
+    asked: readonly SiteSource[],
+  ) {
     setMatches([]);
     setSavedNote(false);
     setProblem(undefined);
@@ -315,6 +370,12 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         place,
         used: lookup.used,
         failed: lookup.failed.map((f) => f.source),
+        failedNames: Object.fromEntries(
+          lookup.failed.map((f) => [
+            f.source,
+            asked.find((s) => s.id === f.source)?.attribution.source ?? f.source,
+          ]),
+        ),
         failedDetail: Object.fromEntries(
           lookup.failed.map((f) => [
             f.source,
@@ -338,7 +399,12 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     });
   }
 
-  async function findBuildings(match: AddressMatch, example: boolean) {
+  async function findBuildings(
+    match: AddressMatch,
+    example: boolean,
+    settings: SourceSettings = sourceSettings,
+  ) {
+    lastMatch.current = match;
     const place = {
       ...(match.country ? { country: match.country } : {}),
       ...(match.region ? { region: match.region } : {}),
@@ -346,17 +412,24 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     askedParcel.current = undefined;
     setBusy("setup.loadingBuildings");
     try {
+      // The packages said yes to may still be loading (just now, or right after opening the page).
+      const loaded = await loadPackages(settings.accepted ?? []);
+      const asked = buildSources(settings, serverCache, loaded).filter(
+        (s) => !settings.off.includes(s.id),
+      );
       const lookup = await lookupBuildings(
         match,
-        active,
+        asked,
         { language, ...(example ? { fetch: exampleFetch } : {}) },
         (partial) => {
-          if (partial.used.length === 0) return;
-          showLookup(partial, example, place);
+          // An answer without buildings (e.g. from a package with ground heights only)
+          // must not drop the building already chosen.
+          if (partial.used.length === 0 || partial.buildings.length === 0) return;
+          showLookup(partial, example, place, asked);
           setBusy("setup.loadingMore");
         },
       );
-      showLookup(lookup, example, place);
+      showLookup(lookup, example, place, asked);
     } catch (error) {
       setProblem(errorMessage(error));
     } finally {
@@ -427,6 +500,17 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
       update({ example });
     }
   }
+
+  /** A regional package for the place of the house, not yet said yes or no to (#299). */
+  const offer = state.place
+    ? packagesFor(
+        CATALOGUE,
+        state.place,
+        (lastMatch.current ?? matchFromState(state))?.location,
+      ).find(
+        (pack) => !accepted.includes(pack.id) && !(sourceSettings.declined ?? []).includes(pack.id),
+      )
+    : undefined;
 
   const back = () => {
     const previous = STEPS[stepIndex - 1];
@@ -531,12 +615,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                   <AdvancedSources
                     t={t}
                     language={language}
-                    sources={sources}
+                    sources={sources.filter((s) => !CATALOGUE.some((p) => p.id === s.id))}
+                    packages={CATALOGUE}
                     settings={sourceSettings}
-                    onChange={(settings) => {
-                      setSourceSettings(settings);
-                      saveSourceSettings(settings);
-                    }}
+                    onChange={changeSources}
                   />
                 }
               />
@@ -565,6 +647,36 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 />
               </ScratchStep>
             )}
+
+            {state.step === "house" &&
+              offer &&
+              (() => {
+                const pack = offer;
+                return (
+                  <RegionOffer
+                    t={t}
+                    language={language}
+                    pack={pack}
+                    loading={offerLoading}
+                    onAccept={() => {
+                      const settings = acceptPackage(sourceSettings, pack.id);
+                      changeSources(settings);
+                      setOfferLoading(true);
+                      const match = lastMatch.current ?? matchFromState(state);
+                      void (async () => {
+                        try {
+                          if (match) await findBuildings(match, state.example, settings);
+                        } finally {
+                          setOfferLoading(false);
+                        }
+                      })();
+                    }}
+                    onDecline={() => {
+                      changeSources(declinePackage(sourceSettings, pack.id));
+                    }}
+                  />
+                );
+              })()}
 
             {state.step === "house" && !state.scratch && (
               <HouseStep
@@ -1045,6 +1157,9 @@ function HouseStep({
           )}
         </p>
       )}
+      {state.ground && state.ground.buildingId === state.chosenId && (
+        <GroundNote t={t} language={language} ground={state.ground} />
+      )}
       {chosen && (
         <SourceComparison
           t={t}
@@ -1264,6 +1379,53 @@ function Comparison({
       </p>
     </section>
   );
+}
+
+/** How high the ground lies at the house and which way it falls (#302). */
+function GroundNote({
+  t,
+  language,
+  ground,
+}: {
+  t: Translate;
+  language: Language;
+  ground: NonNullable<SetupState["ground"]>;
+}) {
+  const metres = (n: number) => n.toLocaleString(language, { maximumFractionDigits: 1 });
+  return (
+    <p class="setup__hint">
+      {ground.fall < 0.3
+        ? t("setup.groundLevel", { height: metres(ground.height) })
+        : t("setup.groundSlope", {
+            height: metres(ground.height),
+            fall: metres(ground.fall),
+            across: metres(ground.across),
+            direction: t(`compass.${compassOf(ground.towards)}` as MessageKey),
+          })}{" "}
+      <small>{ground.attribution.text}</small>
+    </p>
+  );
+}
+
+/**
+ * The address of the house as far as the setup keeps it: the region and the
+ * middle of the chosen building. Used to ask again after a reload.
+ */
+function matchFromState(state: SetupState): AddressMatch | undefined {
+  const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
+  const outline = chosen?.candidate.outline ?? [];
+  if (outline.length === 0) return undefined;
+  const n = outline.length;
+  return {
+    id: "setup:house",
+    label: "",
+    location: {
+      lat: outline.reduce((sum, p) => sum + p.lat, 0) / n,
+      lon: outline.reduce((sum, p) => sum + p.lon, 0) / n,
+    },
+    ...(state.place?.country ? { country: state.place.country } : {}),
+    ...(state.place?.region ? { region: state.place.region } : {}),
+  };
 }
 
 /** A copy of a record without one key. */
@@ -1508,10 +1670,10 @@ function SourceNotes({ t, state }: { t: Translate; state: SetupState }) {
   return (
     <>
       {(state.failed ?? []).map((id) => {
-        const source = SOURCES.find((s) => s.id === id);
+        const source = state.failedNames?.[id] ?? id;
         return (
           <p key={id} class="setup__note">
-            {t("setup.sourceFailed", { source: source ? source.attribution.source : id })}
+            {t("setup.sourceFailed", { source })}
             {state.failedDetail?.[id] && (
               <>
                 {" "}

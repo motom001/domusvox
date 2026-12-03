@@ -12,6 +12,7 @@ import {
   placeInHouse,
   stateOf,
   suggestedRoom,
+  useOfName,
   writeFor,
   zonePath,
   type HomeyDevice,
@@ -151,6 +152,57 @@ describe("placing one device by hand", () => {
 
   it("suggests the room with the zone's name", () => {
     expect(suggestedRoom(house(), window())).toBe("kitchen");
+  });
+
+  it("suggests a room of the kind the zone names, in any language", () => {
+    expect(useOfName("Büro")).toBe("office");
+    expect(useOfName("Living Room")).toBe("living");
+    expect(useOfName("OG Bad Dusche 3")).toBe("bathroom");
+    expect(useOfName("Gäste-WC")).toBe("toilet");
+    expect(useOfName("Garten")).toBeUndefined();
+
+    // Rooms named in English (as openPlan3D names them), zones in German.
+    const english: House = {
+      ...house(),
+      building: {
+        ...house().building,
+        floors: [
+          { id: "eg", level: 0, name: "Erdgeschoss" },
+          { id: "og", level: 1, name: "1. Obergeschoss" },
+        ],
+      },
+      apartment: {
+        rooms: [
+          { id: "office", floorId: "og", name: "Office", area: { x: 0, y: 0, width: 3, depth: 3 } },
+          {
+            id: "bath-eg",
+            floorId: "eg",
+            name: "Bathroom",
+            area: { x: 0, y: 0, width: 2, depth: 2 },
+          },
+          {
+            id: "bath-og",
+            floorId: "og",
+            name: "Bathroom",
+            area: { x: 3, y: 0, width: 2, depth: 2 },
+          },
+          { id: "shed", floorId: "eg", name: "Schuppen", area: { x: 5, y: 0, width: 2, depth: 2 } },
+        ],
+      },
+    };
+    const lamp = {
+      ...window(),
+      kind: "light" as const,
+      name: "Stehlampe",
+      zones: ["Büro", "Home"],
+    };
+    expect(suggestedRoom(english, lamp)).toBe("office");
+    // Two bathrooms: the floor in the zones or the device name decides, else nothing is guessed.
+    const shower = { ...lamp, name: "OG Bad Dusche 3", zones: ["Badezimmer", "Home"] };
+    expect(suggestedRoom(english, shower)).toBe("bath-og");
+    expect(suggestedRoom(english, { ...shower, name: "Dusche" })).toBeUndefined();
+    const downstairs = { ...shower, name: "Dusche", zones: ["Badezimmer", "Erdgeschoss", "Home"] };
+    expect(suggestedRoom(english, downstairs)).toBe("bath-eg");
   });
 
   it("puts a device into a room, onto a part, and takes it out again", () => {

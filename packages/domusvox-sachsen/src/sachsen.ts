@@ -12,6 +12,7 @@ import {
   type SiteSource,
   type SourceOptions,
 } from "@domusvox/core";
+import { SACHSEN_NAME, SACHSEN_SENDS } from "./manifest.ts";
 
 /**
  * Official data of the Free State of Saxony from GeoSN: building outlines and
@@ -292,7 +293,7 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
 
   return {
     id: "sachsen",
-    name: { en: "Saxony (GeoSN)", de: "Sachsen (GeoSN)" },
+    name: SACHSEN_NAME,
     regions: ["DE-SN"],
     attribution: GEOSN_ATTRIBUTION,
     aerial: {
@@ -303,10 +304,7 @@ export function createSachsenSource(config: SachsenOptions = {}): SiteSource {
         de: "Sachsen wird alle paar Jahre aus der Luft fotografiert; das Bild kann also etwas älter sein.",
       },
     },
-    sends: {
-      en: "The rough position of the address goes to the land survey office of Saxony (GeoSN) to fetch the official building outlines, the road areas, the parcels and an aerial photo of the area around the house.",
-      de: "Die ungefähre Position der Adresse geht an die Landesvermessung Sachsen (GeoSN), um die amtlichen Gebäudeumrisse, die Straßenflächen, die Flurstücke und ein Luftbild der Umgebung des Hauses zu holen.",
-    },
+    sends: SACHSEN_SENDS,
 
     async buildings(location: GeoPoint, options: SourceOptions = {}) {
       const xml = await get(

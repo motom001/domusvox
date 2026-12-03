@@ -1,0 +1,21 @@
+{
+  "name": "@domusvox/usgs",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox USGS source: the height of the ground in the United States from the 3D Elevation Program. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./manifest": "./src/manifest.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-usgs"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}

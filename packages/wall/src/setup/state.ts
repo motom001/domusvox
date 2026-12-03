@@ -2,6 +2,7 @@ import { parseHouse } from "@domusvox/core";
 import type {
   FloorKind,
   GeoPoint,
+  Ground,
   House,
   OutdoorUse,
   RankedBuilding,
@@ -52,6 +53,8 @@ export interface SetupState {
   readonly failed?: readonly string[];
   /** What went wrong per failed source, for support (no address in it). */
   readonly failedDetail?: Readonly<Record<string, string>>;
+  /** The short name of each failed source, e.g. "GeoSN", to say which one failed. */
+  readonly failedNames?: Readonly<Record<string, string>>;
   readonly chosenId?: string | undefined;
   /** The aerial photo behind the map; on unless switched off (#265). */
   readonly aerial?: boolean;
@@ -70,6 +73,8 @@ export interface SetupState {
         readonly numbers?: readonly string[];
       }
     | undefined;
+  /** The ground at the chosen building (#302): height above sea level and slope. */
+  readonly ground?: (Ground & { readonly buildingId: string }) | undefined;
   /** Further buildings on the same plot, by id, with the names the person gave them (#77). */
   readonly plot?: Readonly<Record<string, string>> | undefined;
   /** Floors above ground of further buildings on the plot, by id, where the person set them (#77). */

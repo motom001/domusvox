@@ -1,0 +1,50 @@
+{
+  "catalog": "https://registry.domusvox.de/catalog.json",
+  "packages": [
+    {
+      "id": "appliances",
+      "version": "1.0.5",
+      "sha256": "f5ab7d44929edf81521de254ebbda27beed045e8aa8dc3a8aa385aac7cd80557"
+    },
+    {
+      "id": "basis",
+      "version": "1.0.1",
+      "sha256": "9027966e6f5582ab39ee08c47cc9b8308bbd720fa9107a08e5812d3db5e62b37"
+    },
+    {
+      "id": "building_services",
+      "version": "1.1.3",
+      "sha256": "6a8a36add612451bfa8ac2eab6387bff04a49da7764678364b9174bf42861384"
+    },
+    {
+      "id": "electrical",
+      "version": "2.5.1",
+      "sha256": "1978107c1b82cb4ac4b58d4d9dc11c99e4375056bc555647de3d9cc9ffc784c8"
+    },
+    {
+      "id": "furniture_home",
+      "version": "2.3.2",
+      "sha256": "cbeb9d7580ac5bda50037f33f2fd81c074e59dda88ca4c31186a128c5e576222"
+    },
+    {
+      "id": "garden",
+      "version": "1.4.1",
+      "sha256": "627d85f3402ee4ac482b6e7e230099eb0d46e9f3d9d14074364c677627a6f862"
+    },
+    {
+      "id": "seasonal",
+      "version": "1.0.2",
+      "sha256": "f944c7c91d3ca774641393de5950704b9867bf426f0d4136040127d96fc5e2d4"
+    },
+    {
+      "id": "solar",
+      "version": "1.1.2",
+      "sha256": "22ff249374b94f553651148973a3f1506a389f9b264e76531a4f2857251702f5"
+    },
+    {
+      "id": "workshop",
+      "version": "1.0.1",
+      "sha256": "dcf8e911e28871f2fba7665fd178cbadcf6e7fd1112aee5b1cdf22bb08e30af9"
+    }
+  ]
+}

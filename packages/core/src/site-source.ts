@@ -11,6 +11,7 @@ import type { LocalizedName } from "./model.ts";
 import { describeFacades } from "./facade.ts";
 import {
   distanceToPolygon,
+  fromLocalMetres,
   estimateLevels,
   normalizeOutline,
   pointInPolygon,
@@ -106,6 +107,68 @@ export interface SiteSource {
   readonly aerial?: AerialSource;
   /** The same parcels with their numbers from the land register (e.g. "123/4"), if known. */
   numberedParcels?(location: GeoPoint, options?: SourceOptions): Promise<NumberedParcel[]>;
+  /** The height of the ground at a point, in metres above sea level, if known (#302). */
+  groundHeight?(location: GeoPoint, options?: SourceOptions): Promise<number | undefined>;
+}
+
+/** The ground at the house (#302): how high it lies and which way it falls. */
+export interface Ground {
+  /** Height of the ground at the middle of the house, in metres above sea level. */
+  readonly height: number;
+  /** How many metres the ground falls over the distance measured, rounded to 0.1 m. */
+  readonly fall: number;
+  /** Over how many metres the fall was measured. */
+  readonly across: number;
+  /** The direction the ground falls towards, in degrees: 0 north, 90 east. */
+  readonly towards: number;
+  readonly attribution: Attribution;
+}
+
+/**
+ * Asks the first source that knows ground heights for the middle of the house
+ * and four points around it (north, east, south, west at `reach` metres), and
+ * works out the slope. Undefined if no source knows, or the middle is unknown.
+ */
+export async function groundAt(
+  sources: readonly SiteSource[],
+  place: { readonly country?: string; readonly region?: string },
+  location: GeoPoint,
+  options: SourceOptions = {},
+  reach = 15,
+): Promise<Ground | undefined> {
+  const source = sourcesFor(sources, place).find((s) => s.groundHeight !== undefined);
+  if (!source?.groundHeight) return undefined;
+  const ask = source.groundHeight.bind(source);
+  // x east, y south (as in toLocalMetres).
+  const around = fromLocalMetres(
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: -reach },
+      { x: reach, y: 0 },
+      { x: 0, y: reach },
+      { x: -reach, y: 0 },
+    ],
+    location,
+  );
+  const heights: (number | undefined)[] = [];
+  // One after another: the services ask to be asked politely.
+  for (const point of around) heights.push(await ask(point, options));
+  const [middle, north, east, south, west] = heights;
+  if (middle === undefined) return undefined;
+  // Rise per metre towards east and towards north.
+  const slopeEast = east !== undefined && west !== undefined ? (east - west) / (2 * reach) : 0;
+  const slopeNorth = north !== undefined && south !== undefined ? (north - south) / (2 * reach) : 0;
+  const across = 2 * reach;
+  const fall = Math.round(Math.hypot(slopeEast, slopeNorth) * across * 10) / 10;
+  // The ground falls against the rise.
+  const towards = ((Math.atan2(-slopeEast, -slopeNorth) * 180) / Math.PI + 360) % 360;
+  return {
+    height: Math.round(middle * 10) / 10,
+    fall,
+    across,
+    towards: Math.round(towards),
+    attribution: source.attribution,
+  };
 }
 
 /** A box of positions: south-west and north-east corners. */
@@ -156,6 +219,150 @@ export function sourcesFor(
     .filter((entry) => entry.score >= 0)
     .sort((a, b) => b.score - a.score)
     .map((entry) => entry.source);
+}
+
+/**
+ * A regional data package that is not built in (#299): official data of one
+ * state or city. The address search tells the region; the assistant then
+ * offers the package, and loads it only when the person says yes.
+ */
+export interface RegionPackage {
+  /** The id of the source it brings, e.g. "sachsen". */
+  readonly id: string;
+  readonly name: LocalizedName;
+  /** States ("DE-SN") or countries ("US") it covers; never the whole world. */
+  readonly regions: readonly string[];
+  /** A smaller area within those regions, e.g. one city. */
+  readonly bounds?: GeoBox;
+  /** What it adds, in a few words, e.g. "official building outlines, parcels". */
+  readonly adds: LocalizedName;
+  /** What it receives once loaded, told before the person says yes. */
+  readonly sends: LocalizedName;
+  /** The licence of the data, e.g. "Data licence Germany, attribution, 2.0". */
+  readonly licence: LocalizedName;
+  /** Loads the package's code and gives its source. */
+  load(): Promise<SiteSource>;
+}
+
+/**
+ * The outline of a building from a GeoJSON geometry in WGS 84, as open data
+ * services give it: the outer ring of a polygon, or of the largest part of a
+ * multipolygon, without the repeated last point. Empty if there is none.
+ */
+export function geoJsonOutline(geometry: unknown): GeoPoint[] {
+  if (typeof geometry !== "object" || geometry === null) return [];
+  const { type, coordinates } = geometry as { type?: unknown; coordinates?: unknown };
+  if (!Array.isArray(coordinates)) return [];
+  const toPoints = (ring: unknown): GeoPoint[] =>
+    Array.isArray(ring)
+      ? ring.flatMap((p: unknown) => {
+          if (!Array.isArray(p)) return [];
+          const [lon, lat] = p as unknown[];
+          return typeof lon === "number" && typeof lat === "number" ? [{ lat, lon }] : [];
+        })
+      : [];
+  let points: GeoPoint[] = [];
+  if (type === "Polygon") points = toPoints(coordinates[0]);
+  if (type === "MultiPolygon") {
+    points =
+      coordinates
+        .map((polygon: unknown) => toPoints(Array.isArray(polygon) ? polygon[0] : undefined))
+        .sort((a, b) => b.length - a.length)[0] ?? [];
+  }
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (first && last && points.length > 1 && first.lat === last.lat && first.lon === last.lon) {
+    points = points.slice(0, -1);
+  }
+  return points;
+}
+
+/** A query of an ArcGIS feature layer for the features in a box around a location, as GeoJSON in WGS 84. */
+export function featureQueryUrl(
+  layer: string,
+  location: GeoPoint,
+  radius: number,
+  outFields: readonly string[],
+  where = "1=1",
+): string {
+  const dLat = radius / 111_320;
+  const dLon = radius / (111_320 * Math.cos((location.lat * Math.PI) / 180));
+  const f = (n: number) => n.toFixed(6);
+  const params: Record<string, string> = {
+    where,
+    geometry: [
+      f(location.lon - dLon),
+      f(location.lat - dLat),
+      f(location.lon + dLon),
+      f(location.lat + dLat),
+    ].join(","),
+    geometryType: "esriGeometryEnvelope",
+    inSR: "4326",
+    spatialRel: "esriSpatialRelIntersects",
+    outFields: outFields.join(","),
+    outSR: "4326",
+    f: "geojson",
+  };
+  // Written out by hand: the core has no URLSearchParams (no DOM or Node types).
+  const query = Object.entries(params)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join("&");
+  return `${layer}/query?${query}`;
+}
+
+/** The features of a GeoJSON answer; an error answer of the service becomes a SiteSourceError. */
+export function geoJsonFeatures(
+  source: string,
+  data: unknown,
+): { geometry?: unknown; properties?: Record<string, unknown> | null; id?: unknown }[] {
+  if (typeof data !== "object" || data === null) {
+    throw new SiteSourceError("bad-response", source, "not a feature collection");
+  }
+  const { features, error } = data as { features?: unknown; error?: { message?: unknown } };
+  if (error) {
+    throw new SiteSourceError(
+      "unavailable",
+      source,
+      typeof error.message === "string" ? error.message : "error",
+    );
+  }
+  if (!Array.isArray(features)) {
+    throw new SiteSourceError("bad-response", source, "not a feature collection");
+  }
+  return features.filter((f): f is Record<string, unknown> => typeof f === "object" && f !== null);
+}
+
+/** True when a position lies in a box. */
+export function inBox(location: GeoPoint, box: GeoBox): boolean {
+  return (
+    location.lat >= box.south &&
+    location.lat <= box.north &&
+    location.lon >= box.west &&
+    location.lon <= box.east
+  );
+}
+
+/**
+ * The regional packages for a place, most specific first. A package with
+ * bounds is offered only when the position is known and lies inside them.
+ */
+export function packagesFor(
+  catalogue: readonly RegionPackage[],
+  place: { readonly country?: string; readonly region?: string },
+  location?: GeoPoint,
+): RegionPackage[] {
+  return catalogue
+    .map((pack) => ({
+      pack,
+      score: Math.max(-1, ...pack.regions.map((r) => coverage(r, place.country, place.region))),
+    }))
+    .filter(
+      ({ pack, score }) =>
+        score >= 1 &&
+        (pack.bounds === undefined || (location !== undefined && inBox(location, pack.bounds))),
+    )
+    .sort((a, b) => b.score - a.score)
+    .map(({ pack }) => pack);
 }
 
 export type SiteSourceErrorCode = "network" | "busy" | "unavailable" | "bad-response";

@@ -72,6 +72,7 @@ plugins:
             11 Layout - Home and Workbench: 11 Aufbau - Zuhause und Werkbank
             12 Packages and the registry: 12 Pakete und die Registry
             13 Plan elements: 13 Plan-Elemente
+            14 Measuring with laserlog: 14 Messen mit laserlog
 
 nav:
   - Home: index.md
@@ -97,6 +98,7 @@ nav:
       - 11 Layout - Home and Workbench: concept/11-layout.md
       - 12 Packages and the registry: concept/12-packages.md
       - 13 Plan elements: concept/13-plan-elements.md
+      - 14 Measuring with laserlog: concept/14-laserlog.md
 
 markdown_extensions:
   - admonition

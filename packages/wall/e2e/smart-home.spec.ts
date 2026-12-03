@@ -89,9 +89,7 @@ test.describe("Smart home in the Workbench (#47)", () => {
     await expect(page.getByRole("checkbox", { name: /Show the smart home in/ })).toBeChecked();
     await expectNoA11yViolations(page);
 
-    await page
-      .getByRole("button", { name: "Put 1 devices into the rooms with the same name" })
-      .click();
+    await page.getByRole("button", { name: "Put 2 devices into the suggested rooms" }).click();
     await expect(page.getByLabel("Room for Kitchen window")).toHaveValue("kitchen");
     await page
       .getByLabel("Window, door or object Kitchen window sits on")

@@ -15,7 +15,7 @@ const own = loadOwnHouse();
 const mine: House | undefined = own.kind === "mine" ? own.house : undefined;
 
 /** Keeps the edited house in the setup progress, in this browser only. */
-function save(house: House, from: "editor" | "openplan3d" = "editor") {
+function save(house: House, from: "editor" | "openplan3d" | "laserlog" = "editor") {
   saveSetup({ ...loadSetup(), house }, from);
 }
 

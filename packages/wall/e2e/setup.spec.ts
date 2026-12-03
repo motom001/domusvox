@@ -25,6 +25,13 @@ function external(page: Page): string[] {
   return urls;
 }
 
+/** The Saxony data package was said yes to before (#299). */
+async function withSaxony(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("domusvox.sources", JSON.stringify({ off: [], accepted: ["sachsen"] }));
+  });
+}
+
 test.describe("Setup assistant", () => {
   test.use({ locale: "en-GB" });
 
@@ -306,6 +313,7 @@ test.describe("Setup assistant", () => {
       asked.push("geosn");
       return route.fulfill({ status: 503, body: "" });
     });
+    await withSaxony(page);
 
     await page.goto("./setup.html");
     await page.locator("summary", { hasText: "Display" }).click();
@@ -348,6 +356,7 @@ test.describe("Setup assistant", () => {
     page,
     context,
   }) => {
+    await withSaxony(page);
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 51.0466, longitude: 13.7424 }); // pii-check: ignore (synthetic)
     const asked: string[] = [];
@@ -494,6 +503,7 @@ test.describe("Setup assistant", () => {
 
     await page.goto("./setup.html");
     await page.getByText("Advanced: data sources").click();
+    await page.getByRole("checkbox", { name: /^Saxony \(GeoSN\)/ }).check();
     await page.getByRole("checkbox", { name: /^Saxony \(GeoSN\)/ }).uncheck();
     await page.getByLabel("Own Overpass server (optional)").fill("not a server");
     await page.getByRole("button", { name: "Check and use" }).click();
@@ -514,6 +524,145 @@ test.describe("Setup assistant", () => {
     const stored = await page.evaluate(() => localStorage.getItem("domusvox.sources") ?? "");
     expect(stored).toContain("overpass.example");
     expect(stored).toContain("sachsen");
+  });
+
+  test("offers the regional data package for the place and loads it after a yes (#299)", async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("nominatim-town-hall.json") }),
+    );
+    await page.route("https://overpass-api.de/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("overpass-town-hall.json") }),
+    );
+    await page.route("https://geodienste.sachsen.de/**", (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      return route.fulfill({
+        contentType: "application/xml",
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture path in the repo
+        body: readFileSync(
+          new URL("../../domusvox-sachsen/src/fixtures/alkis-town-hall.xml", import.meta.url),
+          "utf8",
+        ),
+      });
+    });
+
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
+    // The address is in Saxony: its package is offered, and nothing went to GeoSN yet.
+    const offer = page.getByRole("region", { name: "More data for this area: Saxony (GeoSN)" });
+    await expect(offer).toContainText("parcels with their numbers");
+    await expect(offer).toContainText("dl-de/by-2.0");
+    expect(asked).toEqual([]);
+    await expectNoA11yViolations(page);
+
+    await offer.getByRole("button", { name: "Yes, load it" }).click();
+    await expect(offer).toHaveCount(0);
+    // The house is looked up again with the state's data: parcels from the land register.
+    await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
+    expect(asked.length).toBeGreaterThan(0);
+    const stored = await page.evaluate(() => localStorage.getItem("domusvox.sources") ?? "");
+    expect(JSON.parse(stored)).toMatchObject({ accepted: ["sachsen"] });
+
+    // A no is remembered: switched off under "Advanced", it is not offered again.
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByText("Advanced: data sources").click();
+    await page.getByRole("checkbox", { name: /^Saxony \(GeoSN\)/ }).uncheck();
+    const before = asked.length;
+    await page.getByRole("button", { name: "Find my house" }).click();
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
+    await expect(offer).toHaveCount(0);
+    expect(asked.length).toBe(before);
+  });
+
+  test("lets me say no to the regional data package (#299)", async ({ page }) => {
+    await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("nominatim-town-hall.json") }),
+    );
+    await page.route("https://overpass-api.de/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("overpass-town-hall.json") }),
+    );
+    const geosn: string[] = [];
+    await page.route("https://geodienste.sachsen.de/**", (route) => {
+      geosn.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    const offer = page.getByRole("region", { name: /^More data for this area/ });
+    await offer.getByRole("button", { name: "No, thanks" }).click();
+    await expect(offer).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
+    await expect(offer).toHaveCount(0);
+    expect(geosn).toEqual([]);
+  });
+
+  test("offers the New York City package and the ground heights in the US (#300, #302)", async ({
+    page,
+  }) => {
+    // The fictional town hall, moved to a fictional block in New York City.
+    const [townHall] = JSON.parse(fixture("nominatim-town-hall.json")) as {
+      address: Record<string, string>;
+    }[];
+    const inCity = {
+      ...townHall,
+      lat: "40.70000", // pii-check: ignore (synthetic)
+      lon: "-73.95000", // pii-check: ignore (synthetic)
+      address: { ...townHall?.address, "ISO3166-2-lvl4": "US-NY", country_code: "us" },
+    };
+    await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: JSON.stringify([inCity]) }),
+    );
+    await page.route("https://overpass-api.de/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("overpass-town-hall.json") }),
+    );
+    const city: string[] = [];
+    await page.route("https://services6.arcgis.com/**", (route) => {
+      city.push(route.request().url());
+      return route.fulfill({
+        contentType: "application/geo+json",
+        body: JSON.stringify({ type: "FeatureCollection", features: [] }),
+      });
+    });
+    await page.route("https://orthos.its.ny.gov/**", (route) => route.abort());
+
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    const offer = page.getByRole("region", {
+      name: "More data for this area: New York City (NYC Open Data)",
+    });
+    await expect(offer).toContainText("roof height");
+    await expect(offer).toContainText("NYS ITS Geospatial Services");
+    expect(city).toEqual([]);
+    await offer.getByRole("button", { name: "Yes, load it" }).click();
+    await expect(offer).toHaveCount(0);
+    await expect.poll(() => city.length).toBeGreaterThan(0);
+    expect(new URL(city[0] ?? "").searchParams.get("f")).toBe("geojson");
+
+    // Then the ground heights for the whole country (#302): five points, then a sentence.
+    const heights: string[] = [];
+    await page.route("https://epqs.nationalmap.gov/**", (route) => {
+      heights.push(route.request().url());
+      const y = Number(new URL(route.request().url()).searchParams.get("y"));
+      return route.fulfill({
+        contentType: "application/json",
+        // A synthetic slope, lower towards the south.
+        body: JSON.stringify({ value: String(10 + (y - 51.0466) * 11_132) }), // pii-check: ignore (synthetic)
+      });
+    });
+    const ground = page.getByRole("region", {
+      name: "More data for this area: Ground heights USA (USGS)",
+    });
+    await ground.getByRole("button", { name: "Yes, load it" }).click();
+    await expect(page.getByText(/falls about 3 m over 30 m towards the south/)).toBeVisible();
+    expect(heights).toHaveLength(5);
+    await expectNoA11yViolations(page);
   });
 
   test("says plainly when the map service is busy", async ({ page }) => {

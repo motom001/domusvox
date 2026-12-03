@@ -2,6 +2,7 @@ import type { DeviceStates, House } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
 import { render } from "preact";
 import { App, type Home } from "./App.tsx";
+import { installBundled } from "./packages/bundled.ts";
 import { initialView, loadSettings } from "./settings.ts";
 import { UnreadableHome } from "./components/UnreadableHome.tsx";
 import { loadOwnHouse } from "./setup/state.ts";
@@ -70,3 +71,6 @@ if (root && stored.kind === "unreadable") {
     root,
   );
 }
+
+// The official packages ship with DomusVox: installed on the first start, without internet (#280).
+void installBundled();
