@@ -11,6 +11,7 @@ export function RegionOffer({
   language,
   pack,
   loading,
+  first = false,
   onAccept,
   onDecline,
 }: {
@@ -18,6 +19,8 @@ export function RegionOffer({
   language: Language;
   pack: RegionPackage;
   loading: boolean;
+  /** Asked right after the address was found, before any map service (#317). */
+  first?: boolean;
   onAccept: () => void;
   onDecline: () => void;
 }) {
@@ -25,6 +28,7 @@ export function RegionOffer({
   return (
     <section class="setup__facts setup__offer" aria-labelledby="setup-offer">
       <h3 id="setup-offer">{t("setup.offerHeading", { name })}</h3>
+      {first && <p>{t("setup.offerFirst")}</p>}
       <p>{t("setup.offerAdds", { adds: localize(pack.adds, language) })}</p>
       <p class="setup__hint">{localize(pack.sends, language)}</p>
       <p class="setup__hint">
@@ -35,7 +39,7 @@ export function RegionOffer({
           {t("setup.offerAccept")}
         </button>{" "}
         <button type="button" class="toggle" disabled={loading} onClick={onDecline}>
-          {t("setup.offerDecline")}
+          {t(first ? "setup.offerDeclineFirst" : "setup.offerDecline")}
         </button>
       </p>
       <p class="setup__hint" aria-live="polite">

@@ -173,6 +173,13 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   /** The last address the buildings were looked up for, to ask again after a package was loaded. */
   const lastMatch = useRef<AddressMatch | undefined>(undefined);
   const lastExample = useRef(false);
+  /**
+   * An address in a region with a data package not yet said yes or no to:
+   * asked before any map service, so its data is there from the start (#317).
+   */
+  const [askFirst, setAskFirst] = useState<
+    { readonly match: AddressMatch; readonly example: boolean } | undefined
+  >();
   /** Counts the lookups, so a stopped or replaced one changes nothing any more (#312). */
   const lookupRun = useRef(0);
   const [progress, setProgress] = useState<
@@ -463,6 +470,21 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
       ...(match.country ? { country: match.country } : {}),
       ...(match.region ? { region: match.region } : {}),
     };
+    setAskFirst(undefined);
+    // A package for this place, not yet answered: ask before any map service (#317).
+    // Not for the example, which sends nothing anyway.
+    const unanswered = packagesFor(CATALOGUE, place, match.location).find(
+      (pack) =>
+        !(settings.accepted ?? []).includes(pack.id) &&
+        !(settings.declined ?? []).includes(pack.id),
+    );
+    if (unanswered && !example) {
+      setMatches([]);
+      setBusy(undefined);
+      setProgress(undefined);
+      setAskFirst({ match, example });
+      return;
+    }
     askedParcel.current = undefined;
     setProblem(undefined);
     setBusy("setup.loadingBuildings");
@@ -655,7 +677,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   }
 
   /** A regional package for the place of the house, not yet said yes or no to (#299). */
-  const pending = waiting ? lastMatch.current : undefined;
+  const pending = askFirst?.match ?? (waiting ? lastMatch.current : undefined);
   const offerPlace = pending
     ? {
         ...(pending.country ? { country: pending.country } : {}),
@@ -675,32 +697,32 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const offerCard = offer
     ? (() => {
         const pack = offer;
+        const example = askFirst ? askFirst.example : waiting ? lastExample.current : state.example;
         return (
           <RegionOffer
             t={t}
             language={language}
             pack={pack}
             loading={offerLoading}
+            first={askFirst !== undefined}
             onAccept={() => {
               const settings = acceptPackage(sourceSettings, pack.id);
               changeSources(settings);
               setOfferLoading(true);
-              const match = lastMatch.current ?? matchFromState(state);
+              const match = askFirst?.match ?? lastMatch.current ?? matchFromState(state);
               void (async () => {
                 try {
-                  if (match)
-                    await findBuildings(
-                      match,
-                      waiting ? lastExample.current : state.example,
-                      settings,
-                    );
+                  if (match) await findBuildings(match, example, settings);
                 } finally {
                   setOfferLoading(false);
                 }
               })();
             }}
             onDecline={() => {
-              changeSources(declinePackage(sourceSettings, pack.id));
+              const settings = declinePackage(sourceSettings, pack.id);
+              changeSources(settings);
+              // Asked before the search: go on with the other sources.
+              if (askFirst) void findBuildings(askFirst.match, askFirst.example, settings);
             }}
           />
         );
@@ -807,17 +829,19 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 }}
                 sends={active.map((s) => localize(s.sends, language))}
                 progress={
-                  progress && (
-                    <SearchProgress
-                      t={t}
-                      sources={progress.sources}
-                      seconds={Math.max(0, Math.floor((now - progress.since) / 1000))}
-                      now={now}
-                      onStop={stopLookup}
-                    >
-                      {offerCard}
-                    </SearchProgress>
-                  )
+                  askFirst
+                    ? offerCard
+                    : progress && (
+                        <SearchProgress
+                          t={t}
+                          sources={progress.sources}
+                          seconds={Math.max(0, Math.floor((now - progress.since) / 1000))}
+                          now={now}
+                          onStop={stopLookup}
+                        >
+                          {offerCard}
+                        </SearchProgress>
+                      )
                 }
                 advanced={
                   <AdvancedSources

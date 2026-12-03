@@ -551,17 +551,18 @@ test.describe("Setup assistant", () => {
     await page.goto("./setup.html");
     await page.getByLabel("Street, house number and town").fill("Example Square 1");
     await page.getByRole("button", { name: "Find my house" }).click();
-    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
-    // The address is in Saxony: its package is offered, and nothing went to GeoSN yet.
+    // The address is in Saxony: its package is offered before any map is asked (#317).
     const offer = page.getByRole("region", { name: "More data for this area: Saxony (GeoSN)" });
+    await expect(offer).toContainText("Before the maps are asked");
     await expect(offer).toContainText("parcels with their numbers");
     await expect(offer).toContainText("dl-de/by-2.0");
     expect(asked).toEqual([]);
     await expectNoA11yViolations(page);
 
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toHaveCount(0);
     await offer.getByRole("button", { name: "Yes, load it" }).click();
     await expect(offer).toHaveCount(0);
-    // The house is looked up again with the state's data: parcels from the land register.
+    // The house is looked up with the state's data: parcels from the land register.
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
     expect(asked.length).toBeGreaterThan(0);
     const stored = await page.evaluate(() => localStorage.getItem("domusvox.sources") ?? "");
@@ -594,8 +595,10 @@ test.describe("Setup assistant", () => {
     await page.getByLabel("Street, house number and town").fill("Example Square 1");
     await page.getByRole("button", { name: "Find my house" }).click();
     const offer = page.getByRole("region", { name: /^More data for this area/ });
-    await offer.getByRole("button", { name: "No, thanks" }).click();
+    await offer.getByRole("button", { name: "No, only OpenStreetMap" }).click();
     await expect(offer).toHaveCount(0);
+    // The search goes on by itself, with OpenStreetMap only.
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
     await page.reload();
     await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
     await expect(offer).toHaveCount(0);
@@ -642,8 +645,6 @@ test.describe("Setup assistant", () => {
     expect(city).toEqual([]);
     await offer.getByRole("button", { name: "Yes, load it" }).click();
     await expect(offer).toHaveCount(0);
-    await expect.poll(() => city.length).toBeGreaterThan(0);
-    expect(new URL(city[0] ?? "").searchParams.get("f")).toBe("geojson");
 
     // Then the ground heights for the whole country (#302): five points, then a sentence.
     const heights: string[] = [];
@@ -660,6 +661,8 @@ test.describe("Setup assistant", () => {
       name: "More data for this area: Ground heights USA (USGS)",
     });
     await ground.getByRole("button", { name: "Yes, load it" }).click();
+    await expect.poll(() => city.length).toBeGreaterThan(0);
+    expect(new URL(city[0] ?? "").searchParams.get("f")).toBe("geojson");
     await expect(page.getByText(/falls about 3 m over 30 m towards the south/)).toBeVisible();
     expect(heights).toHaveLength(5);
     await expectNoA11yViolations(page);
@@ -667,6 +670,10 @@ test.describe("Setup assistant", () => {
 
   test("shows what the house search waits for, and lets me stop it (#312)", async ({ page }) => {
     await page.clock.install();
+    // The Saxony package was said no to, so only OpenStreetMap is asked.
+    await page.addInitScript(() => {
+      localStorage.setItem("domusvox.sources", JSON.stringify({ off: [], declined: ["sachsen"] }));
+    });
     await page.route("https://nominatim.openstreetmap.org/**", (route) =>
       route.fulfill({ contentType: "application/json", body: fixture("nominatim-town-hall.json") }),
     );
@@ -691,10 +698,6 @@ test.describe("Setup assistant", () => {
     // It turned to the other Overpass servers first, and said where and why.
     await expect(progress).toContainText(/is busy, so .+ is asked now/);
     expect(overpass).toBeGreaterThan(0);
-    // The regional package is offered while waiting; it often answers faster.
-    await expect(
-      progress.getByRole("region", { name: "More data for this area: Saxony (GeoSN)" }),
-    ).toBeVisible();
     await page.clock.runFor(16_000);
     await expect(progress).toContainText("The public map servers are often busy");
     await expectNoA11yViolations(page);

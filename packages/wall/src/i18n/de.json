@@ -189,6 +189,8 @@
   "setup.offerLicence": "Lizenz der Daten: {licence}. Unter „Erweitert: Datenquellen“ kannst du es wieder abschalten.",
   "setup.offerAccept": "Ja, laden",
   "setup.offerDecline": "Nein, danke",
+  "setup.offerFirst": "Deine Adresse wurde gefunden. Bevor die Karten gefragt werden: Für diese Gegend gibt es amtliche Daten, meist genauer und oft schneller.",
+  "setup.offerDeclineFirst": "Nein, nur OpenStreetMap",
   "setup.offerLoading": "Das Datenpaket wird geladen und nach deinem Haus gefragt …",
   "setup.progressHeading": "Dein Haus wird gesucht",
   "setup.progressAddress": "Adresse gefunden",
