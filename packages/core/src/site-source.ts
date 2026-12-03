@@ -66,6 +66,8 @@ export type FetchLike = (
   readonly status: number;
   json(): Promise<unknown>;
   text(): Promise<string>;
+  /** The raw bytes, e.g. of a map tile; fetch has it, simple fakes may not. */
+  arrayBuffer?(): Promise<ArrayBuffer>;
 }>;
 
 export interface SourceOptions {
@@ -96,6 +98,8 @@ export interface SourceOptions {
     readonly to: string;
     /** Why: it answered with an error ("busy", …), or "slow" when it took too long. */
     readonly reason: SiteSourceErrorCode | "slow";
+    /** True when it turns to map tiles with the same data instead of a mirror (#324). */
+    readonly tiles?: boolean;
   }) => void;
 }
 
@@ -433,6 +437,22 @@ export async function requestText(
   const response = await send(source, url, init, options);
   try {
     return await response.text();
+  } catch {
+    throw new SiteSourceError("bad-response", source, "unreadable answer");
+  }
+}
+
+/** Sends one request and reads the answer as bytes, e.g. a vector map tile (#324). */
+export async function requestBytes(
+  source: string,
+  url: string,
+  init: Parameters<FetchLike>[1],
+  options: RequestOptions = {},
+): Promise<Uint8Array> {
+  const response = await send(source, url, init, options);
+  try {
+    if (!response.arrayBuffer) throw new Error("no bytes");
+    return new Uint8Array(await response.arrayBuffer());
   } catch {
     throw new SiteSourceError("bad-response", source, "unreadable answer");
   }

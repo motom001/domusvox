@@ -199,6 +199,7 @@
   "setup.progressRetry": "next try in {seconds} s",
   "setup.progressFallback": "{from} is busy, so {to} is asked now (another server with the same map data).",
   "setup.progressFallbackSlow": "{from} is taking long, so {to} is asked as well (another server with the same map data).",
+  "setup.progressFallbackTiles": "All Overpass servers are busy, so the buildings now come from the map tiles of {to}: the same OpenStreetMap data, outlines slightly rounded.",
   "setup.progressDone": "All steps done. You can open and change any step at any time.",
   "setup.progressFailed": "{source}: not reachable",
   "setup.progressSeconds": "{seconds} s",

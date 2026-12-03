@@ -8,6 +8,10 @@ const fixture = (name: string) =>
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture paths in the repo
   readFileSync(new URL(`../../domusvox-osm/src/fixtures/${name}`, import.meta.url), "utf8");
 
+const fixtureBytes = (name: string) =>
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture paths in the repo
+  readFileSync(new URL(`../../domusvox-osm/src/fixtures/${name}`, import.meta.url));
+
 async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -690,6 +694,8 @@ test.describe("Setup assistant", () => {
       if (silent) return new Promise<void>(() => undefined);
       return route.fulfill({ status: 502, body: "server at capacity" });
     });
+    // The map tiles are not reachable either (#324).
+    await page.route(/openfreemap/, (route) => route.fulfill({ status: 503, body: "" }));
 
     await page.goto("./setup.html");
     await page.getByLabel("Street, house number and town").fill("Example Square 1");
@@ -699,8 +705,8 @@ test.describe("Setup assistant", () => {
     // The busy service is named, with the seconds until it is asked again.
     await expect(progress).toContainText("OpenStreetMap: busy, asking again shortly");
     await expect(progress).toContainText(/next try in \d+ s/);
-    // It turned to the other Overpass servers first, and said where and why.
-    await expect(progress).toContainText(/is busy, so .+ is asked now/);
+    // The map tiles failed as well (#324), so no note says the buildings come from them.
+    await expect(progress).not.toContainText("map tiles");
     expect(overpass).toBeGreaterThan(0);
     await page.clock.runFor(16_000);
     await expect(progress).toContainText("The public map servers are often busy");
@@ -718,6 +724,60 @@ test.describe("Setup assistant", () => {
     await page.clock.runFor(46_000);
     await expect(progress).toHaveCount(0);
     await expect(page.getByText(/did not answer within 45 seconds/)).toBeVisible();
+  });
+
+  test("takes the buildings from map tiles when Overpass is busy (#324)", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("domusvox.sources", JSON.stringify({ off: [], declined: ["sachsen"] }));
+    });
+    await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("nominatim-town-hall.json") }),
+    );
+    await page.route(/overpass/, (route) =>
+      route.fulfill({ status: 502, body: "server at capacity" }),
+    );
+    await page.route("https://tiles.openfreemap.org/styles/**", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          sources: {
+            openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
+          },
+        }),
+      }),
+    );
+    await page.route("https://tiles.openfreemap.org/planet", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          tiles: ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"],
+        }),
+      }),
+    );
+    // The tile waits until the status has been read.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const tiles: string[] = [];
+    await page.route("https://tiles.openfreemap.org/planet/test/**", async (route) => {
+      tiles.push(route.request().url());
+      await held;
+      return route.fulfill({
+        contentType: "application/x-protobuf",
+        body: fixtureBytes("tile-town-hall.pbf"),
+      });
+    });
+
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    const progress = page.getByRole("region", { name: "Looking for your house" });
+    await expect(progress).toContainText(
+      "All Overpass servers are busy, so the buildings now come from the map tiles of tiles.openfreemap.org",
+    );
+    release();
+    await expect(page.locator("summary", { hasText: "Is this your house?" })).toBeVisible();
+    // Only the one tile around the address was fetched.
+    expect(tiles).toEqual(["https://tiles.openfreemap.org/planet/test/14/8817/5481.pbf"]);
   });
 
   test("lets the house map grow on a large screen (#321)", async ({ page }) => {

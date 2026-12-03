@@ -9,8 +9,10 @@ import {
   type SourceOptions,
 } from "@domusvox/core";
 import { overpassQuery } from "./query.ts";
+import { OPENFREEMAP_STYLE, tileBuildings } from "./tiles.ts";
 
 export { overpassQuery } from "./query.ts";
+export { OPENFREEMAP_STYLE, TILES_ATTRIBUTION, buildingsInTile, tilesAround } from "./tiles.ts";
 
 export const OSM_ATTRIBUTION: Attribution = {
   source: "OpenStreetMap",
@@ -50,6 +52,11 @@ export interface OsmOptions {
   readonly retries?: number;
   /** The first wait before asking again, in ms; it doubles each time (default 5000). */
   readonly backoffMs?: number;
+  /**
+   * When every Overpass server fails, take the buildings from the vector tiles of
+   * this map style instead (#324). Defaults to OpenFreeMap; false switches it off.
+   */
+  readonly tilesStyleUrl?: string | false;
 }
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
@@ -221,6 +228,9 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
     ...(config.gapMs !== undefined ? { gapMs: config.gapMs } : {}),
   });
 
+  const tilesStyle =
+    config.tilesStyleUrl === false ? undefined : (config.tilesStyleUrl ?? OPENFREEMAP_STYLE);
+
   // The answer for the last position, also while it is still on its way: buildings
   // and roads are asked for at the same time and share one request.
   let last: { key: string; data: Promise<unknown> } | undefined;
@@ -231,8 +241,8 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
     regions: ["*"],
     attribution: OSM_ATTRIBUTION,
     sends: {
-      en: "The address you type goes to OpenStreetMap (Nominatim), then the rough position to Overpass to fetch the buildings around it. If you use your position, it goes to Nominatim to tell the country and state.",
-      de: "Die eingegebene Adresse geht an OpenStreetMap (Nominatim), danach die ungefähre Position an Overpass, um die Gebäude ringsum zu holen. Nutzt du deine Position, geht sie an Nominatim, um Land und Bundesland zu erkennen.",
+      en: "The address you type goes to OpenStreetMap (Nominatim), then the rough position to Overpass to fetch the buildings around it. If every Overpass server is busy, the map tile around the position is loaded from OpenFreeMap instead. If you use your position, it goes to Nominatim to tell the country and state.",
+      de: "Die eingegebene Adresse geht an OpenStreetMap (Nominatim), danach die ungefähre Position an Overpass, um die Gebäude ringsum zu holen. Sind alle Overpass-Server ausgelastet, wird stattdessen die Kartenkachel rund um die Position von OpenFreeMap geladen. Nutzt du deine Position, geht sie an Nominatim, um Land und Bundesland zu erkennen.",
     },
 
     async searchAddress(query: string, options: SourceOptions = {}) {
@@ -276,11 +286,14 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
     },
 
     async buildings(location: GeoPoint, options: SourceOptions = {}) {
-      return parseOverpass(await surroundings(location, options));
+      const data = await surroundings(location, options);
+      return data instanceof FromTiles ? data.buildings : parseOverpass(data);
     },
 
     async roads(location: GeoPoint, options: SourceOptions = {}) {
-      return parseRoads(await surroundings(location, options));
+      const data = await surroundings(location, options);
+      // Map tiles carry roads too, but cut and simplified: no street side from them.
+      return data instanceof FromTiles ? [] : parseRoads(data);
     },
   };
 
@@ -305,7 +318,32 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
       try {
         return await ask(location, options);
       } catch (error) {
-        if (!(error instanceof SiteSourceError) || attempt >= (config.retries ?? 2)) throw error;
+        if (!(error instanceof SiteSourceError)) throw error;
+        if (attempt === 0 && tilesStyle) {
+          // Every Overpass server failed: the same data from map tiles (#324).
+          options.onFallback?.({
+            source: "osm",
+            from: hostOf(overpass[overpass.length - 1] ?? ""),
+            to: hostOf(tilesStyle),
+            reason: error.code,
+            tiles: true,
+          });
+          try {
+            const buildings = await tileBuildings(
+              tilesStyle,
+              location,
+              config.radius ?? 60,
+              options,
+            );
+            if (buildings.length) return new FromTiles(buildings);
+          } catch (tileError) {
+            if ((tileError as { name?: string } | undefined)?.name === "AbortError") {
+              throw tileError;
+            }
+            // The tiles failed as well: back to waiting for Overpass.
+          }
+        }
+        if (attempt >= (config.retries ?? 2)) throw error;
         options.onRetry?.({ source: "osm", waitMs: wait, code: error.code });
         await new Promise((resolve) => setTimeout(resolve, wait));
         wait *= 2;
@@ -403,4 +441,9 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
       start();
     });
   }
+}
+
+/** Buildings taken from map tiles because Overpass was busy (#324). */
+class FromTiles {
+  constructor(readonly buildings: BuildingCandidate[]) {}
 }
