@@ -75,6 +75,28 @@ export interface SourceOptions {
   readonly signal?: unknown;
   /** Preferred language for labels, e.g. "de". */
   readonly language?: string;
+  /**
+   * Called when a source is busy and will ask again after a pause, so the
+   * person can be told how long (#312).
+   */
+  readonly onRetry?: (retry: {
+    readonly source: string;
+    readonly waitMs: number;
+    readonly code: SiteSourceErrorCode;
+  }) => void;
+  /**
+   * Called when a source turns to another server of the same service, e.g. a
+   * mirror, because one is busy or slow, so the person can be told (#312).
+   */
+  readonly onFallback?: (fallback: {
+    readonly source: string;
+    /** Host name of the server given up on, e.g. "overpass-api.de". */
+    readonly from: string;
+    /** Host name of the server asked now. */
+    readonly to: string;
+    /** Why: it answered with an error ("busy", …), or "slow" when it took too long. */
+    readonly reason: SiteSourceErrorCode | "slow";
+  }) => void;
 }
 
 export interface SiteSource {

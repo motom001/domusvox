@@ -86,6 +86,25 @@ import {
   type SetupState,
 } from "./state.ts";
 
+/**
+ * How long the search for the buildings may take before it stops and says so
+ * (#312). The public Overpass servers can take more than a minute when busy.
+ */
+export const LOOKUP_LIMIT_MS = 45_000;
+/** After this long the progress says that the public servers are often busy. */
+const LOOKUP_SLOW_MS = 15_000;
+
+/** What one data source is doing while the buildings are looked up (#312). */
+interface SourceProgress {
+  readonly id: string;
+  readonly name: string;
+  readonly state: "asking" | "waiting" | "done" | "failed";
+  /** When a busy source asks again (for "waiting"), as Date.now(). */
+  readonly retryAt?: number;
+  /** The last switch to another server of the same service, and why. */
+  readonly fallback?: { readonly from: string; readonly to: string; readonly slow: boolean };
+}
+
 /** A newly chosen building starts without the roof and floor answers of the last one. */
 const FRESH_HOUSE = { roof: undefined, gables: undefined, floorKinds: undefined } as const;
 
@@ -102,6 +121,20 @@ function errorMessage(error: unknown): MessageKey {
     if (error.code === "busy") return "setup.error.busy";
   }
   return "setup.error.other";
+}
+
+/**
+ * Why the buildings could not be had (#312). The address was found just
+ * before, so the connection works: a "network" error here is almost always a
+ * busy map service whose error page the browser may not read (no CORS header).
+ */
+function buildingsErrorMessage(error: unknown): MessageKey {
+  const offline = (navigator as Partial<Navigator>).onLine === false;
+  if (offline) return "setup.error.network";
+  if (error instanceof SiteSourceError && (error.code === "network" || error.code === "busy")) {
+    return "setup.error.mapBusy";
+  }
+  return errorMessage(error);
 }
 
 /**
@@ -139,6 +172,24 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   const active = sources.filter((s) => !sourceSettings.off.includes(s.id));
   /** The last address the buildings were looked up for, to ask again after a package was loaded. */
   const lastMatch = useRef<AddressMatch | undefined>(undefined);
+  const lastExample = useRef(false);
+  /** Counts the lookups, so a stopped or replaced one changes nothing any more (#312). */
+  const lookupRun = useRef(0);
+  const [progress, setProgress] = useState<
+    { readonly since: number; readonly sources: readonly SourceProgress[] } | undefined
+  >();
+  const [now, setNow] = useState(() => Date.now());
+  const waiting = progress !== undefined;
+  useEffect(() => {
+    if (!waiting) return;
+    setNow(Date.now());
+    const tick = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(tick);
+    };
+  }, [waiting]);
   const [offerLoading, setOfferLoading] = useState(false);
   const changeSources = (settings: SourceSettings) => {
     setSourceSettings(settings);
@@ -405,36 +456,138 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     settings: SourceSettings = sourceSettings,
   ) {
     lastMatch.current = match;
+    lastExample.current = example;
+    const run = ++lookupRun.current;
+    const mine = () => lookupRun.current === run;
     const place = {
       ...(match.country ? { country: match.country } : {}),
       ...(match.region ? { region: match.region } : {}),
     };
     askedParcel.current = undefined;
+    setProblem(undefined);
     setBusy("setup.loadingBuildings");
+    const controller = new AbortController();
+    let limit: ReturnType<typeof setTimeout> | undefined;
     try {
       // The packages said yes to may still be loading (just now, or right after opening the page).
       const loaded = await loadPackages(settings.accepted ?? []);
+      if (!mine()) return;
       const asked = buildSources(settings, serverCache, loaded).filter(
         (s) => !settings.off.includes(s.id),
       );
-      const lookup = await lookupBuildings(
-        match,
-        asked,
-        { language, ...(example ? { fetch: exampleFetch } : {}) },
-        (partial) => {
-          // An answer without buildings (e.g. from a package with ground heights only)
-          // must not drop the building already chosen.
-          if (partial.used.length === 0 || partial.buildings.length === 0) return;
-          showLookup(partial, example, place, asked);
-          setBusy("setup.loadingMore");
-        },
-      );
+      // Each source's answer is shown as it comes (#312).
+      const mark = (id: string, state: SourceProgress["state"], retryAt?: number) => {
+        if (!mine()) return;
+        setProgress(
+          (current) =>
+            current && {
+              ...current,
+              sources: current.sources.map((s) =>
+                s.id === id
+                  ? {
+                      id: s.id,
+                      name: s.name,
+                      state,
+                      ...(retryAt !== undefined ? { retryAt } : {}),
+                      ...(s.fallback ? { fallback: s.fallback } : {}),
+                    }
+                  : s,
+              ),
+            },
+        );
+      };
+      const watched = asked.map((source): SiteSource => {
+        const buildings = source.buildings?.bind(source);
+        if (!buildings) return source;
+        return {
+          ...source,
+          buildings: (location, options) =>
+            buildings(location, options).then(
+              (found) => {
+                mark(source.id, "done");
+                return found;
+              },
+              (error: unknown) => {
+                mark(source.id, "failed");
+                throw error;
+              },
+            ),
+        };
+      });
+      setProgress({
+        since: Date.now(),
+        sources: sourcesFor(asked, place)
+          .filter((s) => s.buildings !== undefined)
+          .map((s) => ({ id: s.id, name: s.attribution.source, state: "asking" })),
+      });
+      const timedOut = new Promise<"timeout">((resolve) => {
+        limit = setTimeout(() => {
+          resolve("timeout");
+        }, LOOKUP_LIMIT_MS);
+      });
+      const lookup = await Promise.race([
+        lookupBuildings(
+          match,
+          watched,
+          {
+            language,
+            signal: controller.signal,
+            // A busy service asks again after a pause: say so, with the seconds left.
+            onRetry: ({ source, waitMs }) => {
+              mark(source, "waiting", Date.now() + waitMs);
+            },
+            // Another server of the same service: say where to and why.
+            onFallback: ({ source, from, to, reason }) => {
+              if (!mine()) return;
+              setProgress(
+                (current) =>
+                  current && {
+                    ...current,
+                    sources: current.sources.map((s) =>
+                      s.id === source
+                        ? { ...s, state: "asking", fallback: { from, to, slow: reason === "slow" } }
+                        : s,
+                    ),
+                  },
+              );
+            },
+            ...(example ? { fetch: exampleFetch } : {}),
+          },
+          (partial) => {
+            // An answer without buildings (e.g. from a package with ground heights only)
+            // must not drop the building already chosen.
+            if (!mine() || partial.used.length === 0 || partial.buildings.length === 0) return;
+            showLookup(partial, example, place, asked);
+            setBusy("setup.loadingMore");
+          },
+        ),
+        timedOut,
+      ]);
+      if (!mine()) return;
+      if (lookup === "timeout") {
+        controller.abort();
+        // What came so far stays; with nothing at all, say so plainly.
+        setProblem("setup.error.timeout");
+        return;
+      }
       showLookup(lookup, example, place, asked);
     } catch (error) {
-      setProblem(errorMessage(error));
+      if (mine()) setProblem(buildingsErrorMessage(error));
     } finally {
-      setBusy(undefined);
+      clearTimeout(limit);
+      if (mine()) {
+        setBusy(undefined);
+        setProgress(undefined);
+      }
     }
+  }
+
+  /** Stops waiting for the buildings (#312); the address can be searched again. */
+  function stopLookup() {
+    lookupRun.current++;
+    setBusy(undefined);
+    setProgress(undefined);
+    setProblem("setup.searchStopped");
   }
 
   /** Uses the device's position instead of a typed address (only when the person asks). */
@@ -502,14 +655,56 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   }
 
   /** A regional package for the place of the house, not yet said yes or no to (#299). */
-  const offer = state.place
+  const pending = waiting ? lastMatch.current : undefined;
+  const offerPlace = pending
+    ? {
+        ...(pending.country ? { country: pending.country } : {}),
+        ...(pending.region ? { region: pending.region } : {}),
+      }
+    : state.place;
+  const offer = offerPlace
     ? packagesFor(
         CATALOGUE,
-        state.place,
-        (lastMatch.current ?? matchFromState(state))?.location,
+        offerPlace,
+        (pending ?? lastMatch.current ?? matchFromState(state))?.location,
       ).find(
         (pack) => !accepted.includes(pack.id) && !(sourceSettings.declined ?? []).includes(pack.id),
       )
+    : undefined;
+
+  const offerCard = offer
+    ? (() => {
+        const pack = offer;
+        return (
+          <RegionOffer
+            t={t}
+            language={language}
+            pack={pack}
+            loading={offerLoading}
+            onAccept={() => {
+              const settings = acceptPackage(sourceSettings, pack.id);
+              changeSources(settings);
+              setOfferLoading(true);
+              const match = lastMatch.current ?? matchFromState(state);
+              void (async () => {
+                try {
+                  if (match)
+                    await findBuildings(
+                      match,
+                      waiting ? lastExample.current : state.example,
+                      settings,
+                    );
+                } finally {
+                  setOfferLoading(false);
+                }
+              })();
+            }}
+            onDecline={() => {
+              changeSources(declinePackage(sourceSettings, pack.id));
+            }}
+          />
+        );
+      })()
     : undefined;
 
   const back = () => {
@@ -611,6 +806,19 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                   });
                 }}
                 sends={active.map((s) => localize(s.sends, language))}
+                progress={
+                  progress && (
+                    <SearchProgress
+                      t={t}
+                      sources={progress.sources}
+                      seconds={Math.max(0, Math.floor((now - progress.since) / 1000))}
+                      now={now}
+                      onStop={stopLookup}
+                    >
+                      {offerCard}
+                    </SearchProgress>
+                  )
+                }
                 advanced={
                   <AdvancedSources
                     t={t}
@@ -648,35 +856,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               </ScratchStep>
             )}
 
-            {state.step === "house" &&
-              offer &&
-              (() => {
-                const pack = offer;
-                return (
-                  <RegionOffer
-                    t={t}
-                    language={language}
-                    pack={pack}
-                    loading={offerLoading}
-                    onAccept={() => {
-                      const settings = acceptPackage(sourceSettings, pack.id);
-                      changeSources(settings);
-                      setOfferLoading(true);
-                      const match = lastMatch.current ?? matchFromState(state);
-                      void (async () => {
-                        try {
-                          if (match) await findBuildings(match, state.example, settings);
-                        } finally {
-                          setOfferLoading(false);
-                        }
-                      })();
-                    }}
-                    onDecline={() => {
-                      changeSources(declinePackage(sourceSettings, pack.id));
-                    }}
-                  />
-                );
-              })()}
+            {state.step === "house" && offerCard}
 
             {state.step === "house" && !state.scratch && (
               <HouseStep
@@ -869,6 +1049,7 @@ function AddressStep({
   onScratch,
   described = false,
   sends,
+  progress,
   advanced,
 }: {
   t: Translate;
@@ -886,6 +1067,8 @@ function AddressStep({
   /** The house was described by hand; a search now compares the map with it (#78). */
   described?: boolean;
   sends: readonly string[];
+  /** What the search for the buildings is waiting for, with a way to stop it (#312). */
+  progress?: ComponentChildren;
   /** The "Advanced" section with the data sources (#91). */
   advanced: ComponentChildren;
 }) {
@@ -928,6 +1111,7 @@ function AddressStep({
           {problem && <p class="result result--warn">{problem}</p>}
         </div>
       </form>
+      {progress}
 
       {matches.length > 1 && (
         <fieldset class="setup__choices">
@@ -1377,6 +1561,97 @@ function Comparison({
           {t("setup.compareKeepOwn")}
         </button>
       </p>
+    </section>
+  );
+}
+
+/**
+ * What the search for the buildings is waiting for (#312): one line per data
+ * source, the seconds so far, a calm hint when it takes long, and a way to stop.
+ * Only state changes are announced; the seconds are not read out.
+ */
+function SearchProgress({
+  t,
+  sources,
+  seconds,
+  now,
+  onStop,
+  children,
+}: {
+  t: Translate;
+  sources: readonly SourceProgress[];
+  seconds: number;
+  now: number;
+  onStop: () => void;
+  children?: ComponentChildren;
+}) {
+  const key = {
+    asking: "setup.progressAsking",
+    waiting: "setup.progressBusy",
+    done: "setup.progressDone",
+    failed: "setup.progressFailed",
+  } as const;
+  return (
+    <section class="setup__progress" aria-labelledby="setup-progress">
+      <h3 id="setup-progress" class="setup__progress-heading">
+        {t("setup.progressHeading")}
+      </h3>
+      <ul aria-live="polite">
+        <li class="is-done">
+          <span aria-hidden="true">✓ </span>
+          {t("setup.progressAddress")}
+        </li>
+        {sources
+          // Once the pause is over, the busy source is being asked again.
+          .map((source) =>
+            source.state === "waiting" && (source.retryAt ?? 0) <= now
+              ? { ...source, state: "asking" as const }
+              : source,
+          )
+          .map((source) => (
+            <li key={source.id} class={`is-${source.state}`}>
+              <span aria-hidden="true">
+                {source.state === "done" ? "✓ " : source.state === "failed" ? "✗ " : "… "}
+              </span>
+              {t(key[source.state], { source: source.name })}
+              {source.state === "asking" && (
+                <span aria-hidden="true"> · {t("setup.progressSeconds", { seconds })}</span>
+              )}
+              {source.state === "waiting" && source.retryAt !== undefined && (
+                <span aria-hidden="true">
+                  {" "}
+                  ·{" "}
+                  {t("setup.progressRetry", {
+                    seconds: Math.max(0, Math.ceil((source.retryAt - now) / 1000)),
+                  })}
+                </span>
+              )}
+              {source.fallback && (
+                <>
+                  <br />
+                  <small>
+                    {t(
+                      source.fallback.slow
+                        ? "setup.progressFallbackSlow"
+                        : "setup.progressFallback",
+                      {
+                        from: source.fallback.from,
+                        to: source.fallback.to,
+                      },
+                    )}
+                  </small>
+                </>
+              )}
+            </li>
+          ))}
+        {seconds * 1000 >= LOOKUP_SLOW_MS && <li class="setup__hint">{t("setup.progressSlow")}</li>}
+      </ul>
+      <p>
+        <button type="button" class="toggle" onClick={onStop}>
+          {t("setup.progressStop")}
+        </button>
+      </p>
+      {children}
     </section>
   );
 }
