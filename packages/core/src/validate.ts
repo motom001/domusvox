@@ -4,6 +4,7 @@ import {
   HOUSE_SCHEMA,
   OPENING_KINDS,
   ROOM_USES,
+  SOLAR_MOUNTINGS,
   type House,
 } from "./model.ts";
 import { extentProblems } from "./extent.ts";
@@ -253,6 +254,32 @@ export function parseHouse(input: unknown): House {
         )
       ) {
         problem(`${path}.colours must map colour slots to colour keys, e.g. { "front": "oak" }`);
+      }
+      if (
+        item.tilt !== undefined &&
+        !(isFiniteNumber(item.tilt) && item.tilt >= 0 && item.tilt <= 90)
+      ) {
+        problem(`${path}.tilt must be a number of degrees from 0 to 90`);
+      }
+      if (item.solar !== undefined) {
+        const solar: unknown = item.solar;
+        if (solar === null || typeof solar !== "object" || Array.isArray(solar)) {
+          problem(`${path}.solar must be an object with peakPower and mounting`);
+        } else {
+          const { peakPower, mounting } = solar as { peakPower?: unknown; mounting?: unknown };
+          if (
+            peakPower !== undefined &&
+            !(isFiniteNumber(peakPower) && peakPower > 0 && peakPower <= 100000)
+          ) {
+            problem(`${path}.solar.peakPower must be watts peak above 0`);
+          }
+          if (
+            mounting !== undefined &&
+            !(SOLAR_MOUNTINGS as readonly unknown[]).includes(mounting)
+          ) {
+            problem(`${path}.solar.mounting must be one of ${SOLAR_MOUNTINGS.join(", ")}`);
+          }
+        }
       }
     });
   }

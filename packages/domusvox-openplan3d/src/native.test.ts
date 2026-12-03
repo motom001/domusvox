@@ -1,7 +1,7 @@
 import { HOUSE_SCHEMA, parseHouse, type House } from "@domusvox/core";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { applyOpenPlan, categoryFor } from "./convert.ts";
+import { applyOpenPlan, categoryFor, houseToOpenPlan } from "./convert.ts";
 import { ELEMENTS_IN_OPENPLAN3D, elementForCatalogId } from "./elements.ts";
 import { readOpenPlanFile, readZip } from "./zip.ts";
 
@@ -317,5 +317,47 @@ describe("openPlan3D pieces that are elements of our packages", () => {
     expect(ELEMENTS_IN_OPENPLAN3D.has("building_services:hot_water_tank")).toBe(true);
     expect(ELEMENTS_IN_OPENPLAN3D.has("electrical:chandelier_7")).toBe(false);
     expect(ELEMENTS_IN_OPENPLAN3D.has("furniture_home:wardrobe")).toBe(false);
+  });
+});
+
+describe("tilt and solar data through openPlan3D (#262)", () => {
+  /** The web project with the fridge tilted and solar data kept beside it, as openPlan3D saves it. */
+  function tilted() {
+    const project = webProject();
+    const floor = project.floors[0]!;
+    return {
+      ...project,
+      floors: [
+        {
+          ...floor,
+          furniture: floor.furniture.map((f) => (f.id === "cold" ? { ...f, tilt: 30 } : f)),
+        },
+      ],
+      interchange: {
+        version: 1,
+        blocks: {},
+        attributes: { cold: { domusvoxSolar: { peakPower: 430, mounting: "stand", extra: 1 } } },
+      },
+    };
+  }
+
+  it("reads the tilt and the solar data back into the piece", () => {
+    const furniture = applyOpenPlan(empty, tilted(), { newName }).house.apartment.furniture ?? [];
+    const pieces = furniture.filter((f) => f.tilt !== undefined);
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0]).toMatchObject({ tilt: 30, solar: { peakPower: 430, mounting: "stand" } });
+    expect(furniture.filter((f) => f.solar)).toHaveLength(1);
+  });
+
+  it("sends them to openPlan3D with the object", () => {
+    const house = applyOpenPlan(empty, tilted(), { newName }).house;
+    const objects = houseToOpenPlan(house).objects ?? [];
+    const sent = objects.filter((o) => o.tilt !== undefined);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      tilt: 30,
+      attributes: { domusvoxSolar: { peakPower: 430, mounting: "stand" } },
+    });
+    expect(objects.filter((o) => o.attributes)).toHaveLength(1);
   });
 });

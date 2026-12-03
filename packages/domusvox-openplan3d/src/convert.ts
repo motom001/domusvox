@@ -14,7 +14,9 @@ import {
   type Point,
   type Room,
   type RoomUse,
+  type SolarModule,
   type Wall,
+  SOLAR_MOUNTINGS,
 } from "@domusvox/core";
 import { elementForCatalogId } from "./elements.ts";
 
@@ -54,6 +56,51 @@ export interface OpenPlanSurface {
   readonly sillHeight?: number;
   /** Walls: locked against moving in openPlan3D (an outline that was measured). */
   readonly locked?: boolean;
+  /** Objects: tilt in degrees about the width axis at the lower front edge (#262). */
+  readonly tilt?: number;
+  /** Objects: data openPlan3D keeps for us without reading it, e.g. a solar module's (#262). */
+  readonly attributes?: Readonly<Record<string, unknown>>;
+}
+
+/** The key under an object's `attributes` that carries a solar module's data through openPlan3D. */
+const SOLAR_ATTRIBUTE = "domusvoxSolar";
+
+/** A solar module's data as we keep it, or nothing if `value` holds none. */
+export function solarModuleOf(value: unknown): SolarModule | undefined {
+  if (!isRec(value)) return undefined;
+  const peak = value.peakPower;
+  const mounting = (SOLAR_MOUNTINGS as readonly unknown[]).includes(value.mounting)
+    ? (value.mounting as SolarModule["mounting"])
+    : undefined;
+  const solar: SolarModule = {
+    ...(typeof peak === "number" && Number.isFinite(peak) && peak > 0 && peak <= 100000
+      ? { peakPower: peak }
+      : {}),
+    ...(mounting ? { mounting } : {}),
+  };
+  return Object.keys(solar).length ? solar : undefined;
+}
+
+/** A tilt in degrees from 0 (as modelled) to 90, or nothing for none or a value out of range. */
+function tiltOf(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 90
+    ? Math.round(value * 10) / 10
+    : undefined;
+}
+
+/** A piece's tilt and solar module data from an object of the plan. */
+function objectData(s: OpenPlanSurface): Pick<Furniture, "tilt" | "solar"> {
+  const tilt = tiltOf(s.tilt);
+  const solar = solarModuleOf(s.attributes?.[SOLAR_ATTRIBUTE]);
+  return { ...(tilt ? { tilt } : {}), ...(solar ? { solar } : {}) };
+}
+
+/** What an object carries beside its block: its tilt and a solar module's data. */
+function objectExtras(tilt: number | undefined, solar: SolarModule | undefined) {
+  return {
+    ...(tilt ? { tilt } : {}),
+    ...(solar ? { attributes: { [SOLAR_ATTRIBUTE]: solar } } : {}),
+  };
 }
 
 /** A room: a point inside it, its kind and its name. */
@@ -300,6 +347,7 @@ export function houseToOpenPlan(
       transform: t,
       story: story(room.floorId),
       parentIdentifier: null,
+      ...objectExtras(tiltOf(f.tilt), f.solar),
     });
   }
 
@@ -482,6 +530,8 @@ interface NativeFloor {
     width: number;
     depth: number;
     height: number;
+    tilt?: number | undefined;
+    solar?: SolarModule | undefined;
   }[];
 }
 
@@ -591,6 +641,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         transform: t,
         story,
         parentIdentifier: null,
+        ...objectExtras(f.tilt, f.solar),
       });
     }
   }
@@ -671,6 +722,11 @@ function fromPlanFile(plan: Rec): OpenPlan {
 /** openPlan3D's web project (its JSON export, web.json in its ZIP): centimetres, floors. */
 function fromWebProject(project: Rec): OpenPlan {
   const cm = 0.01;
+  // What openPlan3D kept for each object beside its project (#262).
+  const kept =
+    isRec(project.interchange) && isRec(project.interchange.attributes)
+      ? project.interchange.attributes
+      : {};
   return fromNative(
     list(project.floors).map((floor) => ({
       level: num(floor.level),
@@ -729,6 +785,10 @@ function fromWebProject(project: Rec): OpenPlan {
           width: sized("width", "x", 50) * cm,
           depth: sized("depth", "y", 50) * cm,
           height: sized("height", "z", 80) * cm,
+          tilt: tiltOf(f.tilt),
+          solar: solarModuleOf(
+            isRec(kept[str(f.id)]) ? (kept[str(f.id)] as Rec)[SOLAR_ATTRIBUTE] : undefined,
+          ),
         };
       }),
     })),
@@ -1061,6 +1121,7 @@ export function applyOpenPlan(
       footprint: [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)],
       height: size(s, 1, 0.8),
       ...(element ? { element } : {}),
+      ...objectData(s),
     });
   });
   const keepAll = options.keepFurniture === true || plan.objects === undefined;
