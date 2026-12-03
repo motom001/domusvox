@@ -224,8 +224,45 @@ function withOverhangs(house: House, roomIds: ReadonlySet<string>): House {
   };
 }
 
+/**
+ * What the 3D view of the hallway tablet hands openPlan3D (#298): the same plan
+ * the editor gets, so both look alike, with openPlan3D's own project (furniture,
+ * materials) while the house is as it was then. Also how it was laid straight.
+ */
+export function viewLoad(
+  house: House,
+  language: Language,
+): { readonly load: Record<string, unknown>; readonly turn: PlanTurn | undefined } {
+  const unturned = houseToOpenPlan(house, { language, plot: true });
+  const handedOver = fingerprint(sortedJson({ plan: unturned, parcels: parcelRings(house) }));
+  const kept = loadKept();
+  const resume = kept?.plan === handedOver ? kept : undefined;
+  const turn = resume ? resume.turn : straighteningTurn(unturned);
+  return {
+    turn,
+    load: {
+      type: "openplan3d",
+      version: 1,
+      kind: "load",
+      ...(resume
+        ? { project: withoutOldOutlines(resume.project) }
+        : {
+            roomPlan: turnPlan(unturned, turn),
+            north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
+          }),
+      // Its own id: looking must not fill the editor's version history.
+      id: `${embedProjectId()}-view`.slice(0, 64),
+      name: localize(house.building.name, language),
+      language,
+      theme: isDark() ? "dark" : "light",
+      wallMeasure: "edge",
+      done: false,
+    },
+  };
+}
+
 /** Is openPlan3D shipped next to this page? Only then can it open inside DomusVox. */
-function useEmbedAvailable(): boolean {
+export function useEmbedAvailable(): boolean {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     let live = true;

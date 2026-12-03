@@ -1184,5 +1184,6 @@
     "other": "{count} gefunden"
   },
   "search.none": "Nichts gefunden",
-  "search.close": "Suche schließen"
+  "search.close": "Suche schließen",
+  "house3d.roomNoDevices": "In diesem Raum sind noch keine Geräte."
 }

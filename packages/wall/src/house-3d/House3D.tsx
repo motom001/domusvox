@@ -1,6 +1,8 @@
 import { DISPLAY_EVENT, isDark } from "../settings.ts";
 import { setPageTitle } from "../homes/store.ts";
 import { DeviceControl } from "../components/DeviceControl.tsx";
+import { useEmbedAvailable } from "../plan-editor/OpenPlan3D.tsx";
+import { OpenPlanView } from "./OpenPlanView.tsx";
 import { clueWords, roomNames } from "../room-words.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
@@ -273,6 +275,9 @@ export function House3D({
   }, [level]);
 
   const place = house?.building.site?.location ?? DEMO_PLACE;
+  // openPlan3D's view mode when the container serves it; else our own simpler 3D.
+  const openPlan = useEmbedAvailable();
+  const [tappedRoom, setTappedRoom] = useState<string | undefined>(undefined);
   const sun = useMemo(() => sunPosition(place, todayAt(minutes)), [place, minutes]);
 
   // Weather only after the person switched it on; the package loads on demand.
@@ -630,7 +635,49 @@ export function House3D({
             </div>
           )}
 
-          {supported ? (
+          {supported && openPlan ? (
+            <>
+              {/* The house as the editor draws it (#298); a tap on a room shows its devices. */}
+              <div class="house3d__stage">
+                <OpenPlanView
+                  house={house}
+                  states={states}
+                  place={place}
+                  language={language}
+                  t={t}
+                  onRoom={setTappedRoom}
+                />
+              </div>
+              {tappedRoom && (
+                <section class="house3d__room" aria-labelledby="house3d-room" aria-live="polite">
+                  <h2 id="house3d-room">{nameOf(tappedRoom)}</h2>
+                  {house.household.devices.filter((d) => d.roomId === tappedRoom).length === 0 ? (
+                    <p>{t("house3d.roomNoDevices")}</p>
+                  ) : (
+                    <div class="house3d__room-list">
+                      {house.household.devices
+                        .filter((d) => d.roomId === tappedRoom)
+                        .map((device) => (
+                          <DeviceControl
+                            key={device.id}
+                            device={device}
+                            state={states.get(device.id)}
+                            roomName={nameOf(device.roomId)}
+                            language={language}
+                            t={t}
+                            variant="plan"
+                            onCommand={onCommand}
+                          />
+                        ))}
+                    </div>
+                  )}
+                </section>
+              )}
+              <div role="alert" class={commandError ? "alert" : "visually-hidden"}>
+                {commandError}
+              </div>
+            </>
+          ) : supported ? (
             <>
               <div class="house3d__stage">
                 {/* A focusable 3D view that takes arrow keys, drag and pinch. The buttons below

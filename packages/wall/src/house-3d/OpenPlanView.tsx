@@ -1,0 +1,110 @@
+import {
+  localize,
+  sunPosition,
+  type DeviceStates,
+  type GeoPoint,
+  type House,
+} from "@domusvox/core";
+import type { PlanTurn } from "@domusvox/openplan3d";
+import { useEffect, useRef } from "preact/hooks";
+import type { Language, Translate } from "../i18n/index.ts";
+import { viewLoad } from "../plan-editor/OpenPlan3D.tsx";
+import { roomAtTap, viewStates } from "./openplan-view.ts";
+
+/** openPlan3D's view mode, served by the container next to DomusVox. */
+const VIEW_PATH = "/plan/editor?embed=1&view=1";
+/** The sun moves slowly; its place is sent again every five minutes. */
+const SUN_EVERY_MS = 5 * 60 * 1000;
+
+interface TapMessage {
+  type: "openplan3d";
+  version: number;
+  kind: "tapped";
+  element: "room" | "door" | "window" | "furniture";
+  id: string;
+  level: number;
+  at: { x: number; y: number };
+}
+
+function tapOf(data: unknown): TapMessage | undefined {
+  const m = data as Partial<TapMessage> | null;
+  if (m?.type !== "openplan3d" || m.version !== 1 || m.kind !== "tapped") return undefined;
+  if (typeof m.level !== "number" || typeof m.at?.x !== "number" || typeof m.at.y !== "number")
+    return undefined;
+  return m as TapMessage;
+}
+
+/**
+ * The house in 3D as the editor draws it (#298): openPlan3D's view mode
+ * without tools. DomusVox hands over the plan once and then tells only what
+ * is live: open windows and doors, lights that are on, the sun. A tap on a
+ * room comes back as that room of the house, for its controls.
+ */
+export function OpenPlanView({
+  house,
+  states,
+  place,
+  language,
+  t,
+  onRoom,
+}: {
+  house: House;
+  states: DeviceStates;
+  place: GeoPoint;
+  language: Language;
+  t: Translate;
+  onRoom: (roomId: string) => void;
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const view = useRef<Window | undefined>(undefined);
+  const turn = useRef<PlanTurn | undefined>(undefined);
+  const latest = useRef({ house, states, place, onRoom });
+  latest.current = { house, states, place, onRoom };
+
+  const send = () => {
+    const { house: h, states: s, place: p } = latest.current;
+    view.current?.postMessage(
+      viewStates(h, s, turn.current, sunPosition(p, new Date())),
+      window.location.origin,
+    );
+  };
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const target = frame.current?.contentWindow;
+      if (!target || event.origin !== window.location.origin || event.source !== target) return;
+      const data = event.data as { type?: unknown; version?: unknown; kind?: unknown } | null;
+      if (data?.type !== "openplan3d" || data.version !== 1) return;
+      if (data.kind === "ready") {
+        const { load, turn: laid } = viewLoad(latest.current.house, language);
+        turn.current = laid;
+        target.postMessage(load, window.location.origin);
+        view.current = target;
+        send();
+        return;
+      }
+      const tap = tapOf(data);
+      if (!tap) return;
+      const room = roomAtTap(latest.current.house, tap, turn.current);
+      if (room) latest.current.onRoom(room);
+    };
+    window.addEventListener("message", onMessage);
+    const sun = window.setInterval(send, SUN_EVERY_MS);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.clearInterval(sun);
+    };
+  }, [language]);
+
+  // Every change of a light or window goes over at once.
+  useEffect(send, [states, house]);
+
+  return (
+    <iframe
+      ref={frame}
+      class="house3d__openplan"
+      src={VIEW_PATH}
+      title={t("house3d.viewLabel", { house: localize(house.building.name, language) })}
+    />
+  );
+}
