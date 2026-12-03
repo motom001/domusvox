@@ -435,6 +435,91 @@ export function squareCorner(house: House, floorId: string, corner: Point): Hous
 }
 
 /**
+ * Makes all nearly right angles on a floor right at once (#315). The walls
+ * are turned about their middles onto one common grid (the main direction of
+ * the floor and the directions at right angles to it), when they are at most
+ * `within` degrees off it; each corner then moves to where its walls meet.
+ * Sizes change only as much as the turning needs, and doing it twice changes
+ * nothing. Turning one wall after the other at its corners did not close: the
+ * plan grew with every press.
+ */
+export function squareFloor(house: House, floorId: string, within = 15): House {
+  const walls = floorWalls(house, floorId).filter((w) => wallLength(w) >= MIN_WALL);
+  if (walls.length < 2) return house;
+  const quarter = Math.PI / 2;
+  // The main direction, weighted by length, folded onto a quarter turn.
+  let sx = 0;
+  let sy = 0;
+  for (const w of walls) {
+    const phi = Math.atan2(w.end.y - w.start.y, w.end.x - w.start.x);
+    sx += wallLength(w) * Math.cos(4 * phi);
+    sy += wallLength(w) * Math.sin(4 * phi);
+  }
+  const axis = Math.atan2(sy, sx) / 4;
+  const limit = (within * Math.PI) / 180;
+  // Each wall as a line: a point on it and its unit normal.
+  const lines = new Map<string, { p: Point; n: Point; turned: boolean }>();
+  for (const w of walls) {
+    const phi = Math.atan2(w.end.y - w.start.y, w.end.x - w.start.x);
+    const k = Math.round((phi - axis) / quarter);
+    const snapped = axis + k * quarter;
+    const turned = Math.abs(phi - snapped) <= limit && Math.abs(phi - snapped) > 1e-9;
+    const dir = Math.abs(phi - snapped) <= limit ? snapped : phi;
+    const p = { x: (w.start.x + w.end.x) / 2, y: (w.start.y + w.end.y) / 2 };
+    lines.set(w.id, { p, n: { x: -Math.sin(dir), y: Math.cos(dir) }, turned });
+  }
+  if (![...lines.values()].some((l) => l.turned)) return house;
+  // Where the lines of the walls at a corner meet (least squares for more than two).
+  const meet = (corner: Point, ids: readonly string[]): Point => {
+    const ls = ids.flatMap((id) => {
+      const line = lines.get(id);
+      return line ? [line] : [];
+    });
+    if (!ls.some((l) => l.turned)) return corner;
+    let a = 0;
+    let b = 0;
+    let c = 0;
+    let bx = 0;
+    let by = 0;
+    for (const { p, n } of ls) {
+      const d = n.x * p.x + n.y * p.y;
+      a += n.x * n.x;
+      b += n.x * n.y;
+      c += n.y * n.y;
+      bx += n.x * d;
+      by += n.y * d;
+    }
+    const det = a * c - b * b;
+    if (Math.abs(det) < 1e-6) {
+      // The walls run in one direction: move the corner onto their line(s).
+      const shift = ls.reduce(
+        (sum, { p, n }) => {
+          const off = n.x * (p.x - corner.x) + n.y * (p.y - corner.y);
+          return { x: sum.x + (n.x * off) / ls.length, y: sum.y + (n.y * off) / ls.length };
+        },
+        { x: 0, y: 0 },
+      );
+      return { x: corner.x + shift.x, y: corner.y + shift.y };
+    }
+    return { x: (c * bx - b * by) / det, y: (a * by - b * bx) / det };
+  };
+  const moved = wallCorners(house, floorId).map((corner) => ({
+    from: corner.point,
+    to: roundPoint(meet(corner.point, corner.wallIds)),
+  }));
+  const at = (p: Point) => moved.find((m) => samePoint(m.from, p))?.to ?? p;
+  const changed = new Map<string, Wall>();
+  for (const w of floorWalls(house, floorId)) {
+    const start = at(w.start);
+    const end = at(w.end);
+    if (samePoint(start, w.start) && samePoint(end, w.end)) continue;
+    if (distance(start, end) < MIN_WALL) return house;
+    changed.set(w.id, { ...w, start, end });
+  }
+  return changed.size ? replaceWalls(house, changed) : house;
+}
+
+/**
  * Keeps the plan in positive metres, as the house model asks (#178): when a
  * room, wall or opening lies west or north of 0, everything on the plan (all
  * floors, the site, device positions) moves east and south by the same amount.

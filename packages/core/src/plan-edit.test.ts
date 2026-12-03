@@ -10,6 +10,7 @@ import {
   shiftOntoPlan,
   cornerAngles,
   squareCorner,
+  squareFloor,
   openingSwing,
   divideRoom,
   closeGaps,
@@ -726,6 +727,70 @@ describe("angles at corners", () => {
     const fixed = squareCorner(skew, "eg", { x: 5, y: 0 });
     const at = cornerAngles(fixed, "eg").find((a) => a.point.x === 5 && a.point.y === 0);
     expect(at?.degrees).toBe(90);
+  });
+});
+
+describe("squaring a whole floor (#315)", () => {
+  /** A synthetic outline of four walls, 28 × 30 m, with corners about 2° off. */
+  const skewed = (): House => {
+    const corners = [
+      { x: 0, y: 0 },
+      { x: 28, y: 0.6 },
+      { x: 27.4, y: 30 },
+      { x: -0.4, y: 29.2 },
+    ];
+    const walls = corners.map((start, i) => ({
+      id: `w${i}`,
+      floorId: "eg",
+      roomIds: [],
+      start,
+      end: corners[(i + 1) % corners.length] ?? start,
+      thickness: 0.3,
+    }));
+    return { ...box(), apartment: { ...box().apartment, walls } };
+  };
+  const lengths = (h: House) =>
+    (h.apartment.walls ?? []).map((w) => Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y));
+
+  it("makes every corner right in one go, with sizes barely changed", () => {
+    const before = skewed();
+    expect(cornerAngles(before, "eg").some((a) => Math.abs(a.degrees - 90) > 0.5)).toBe(true);
+    const after = squareFloor(before, "eg");
+    const angles = cornerAngles(after, "eg");
+    expect(angles).toHaveLength(4);
+    expect(angles.every((a) => Math.abs(a.degrees - 90) <= 0.1)).toBe(true);
+    const [b, a] = [lengths(before), lengths(after)];
+    a.forEach((length, i) => {
+      expect(Math.abs(length - (b[i] ?? 0))).toBeLessThan(0.5);
+    });
+  });
+
+  it("changes nothing the second time, and nothing on a square plan", () => {
+    const once = squareFloor(skewed(), "eg");
+    expect(squareFloor(once, "eg")).toBe(once);
+    const square = box();
+    expect(squareFloor(square, "eg")).toBe(square);
+  });
+
+  it("leaves walls alone that are clearly at another angle", () => {
+    // A box with one corner cut off at 45°: the cut stays as it is.
+    const corners = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 5 },
+      { x: 7, y: 8 },
+      { x: 0, y: 8 },
+    ];
+    const walls = corners.map((start, i) => ({
+      id: `c${i}`,
+      floorId: "eg",
+      roomIds: [],
+      start,
+      end: corners[(i + 1) % corners.length] ?? start,
+      thickness: 0.3,
+    }));
+    const cut: House = { ...box(), apartment: { ...box().apartment, walls } };
+    expect(squareFloor(cut, "eg")).toBe(cut);
   });
 });
 
