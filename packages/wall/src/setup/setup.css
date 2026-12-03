@@ -118,6 +118,26 @@
   }
 }
 
+/*
+ * On large screens the map grows with the space (#321): the step gets wider,
+ * the map takes the larger part, and it stays within the height of the window.
+ */
+@media (min-width: 80rem) {
+  .setup:has(.setup__house) {
+    max-width: 110rem;
+  }
+
+  .setup__house {
+    grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr);
+  }
+}
+
+.setup__house .setup__mapbox {
+  width: min(100%, calc(100dvh - 10rem));
+  min-width: min(100%, 20rem);
+  margin-inline: auto;
+}
+
 .setup__map {
   display: block;
   width: 100%;
