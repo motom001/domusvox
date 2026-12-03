@@ -181,6 +181,94 @@ export interface RegionPackage {
   load(): Promise<SiteSource>;
 }
 
+/**
+ * The outline of a building from a GeoJSON geometry in WGS 84, as open data
+ * services give it: the outer ring of a polygon, or of the largest part of a
+ * multipolygon, without the repeated last point. Empty if there is none.
+ */
+export function geoJsonOutline(geometry: unknown): GeoPoint[] {
+  if (typeof geometry !== "object" || geometry === null) return [];
+  const { type, coordinates } = geometry as { type?: unknown; coordinates?: unknown };
+  if (!Array.isArray(coordinates)) return [];
+  const toPoints = (ring: unknown): GeoPoint[] =>
+    Array.isArray(ring)
+      ? ring.flatMap((p: unknown) => {
+          if (!Array.isArray(p)) return [];
+          const [lon, lat] = p as unknown[];
+          return typeof lon === "number" && typeof lat === "number" ? [{ lat, lon }] : [];
+        })
+      : [];
+  let points: GeoPoint[] = [];
+  if (type === "Polygon") points = toPoints(coordinates[0]);
+  if (type === "MultiPolygon") {
+    points =
+      coordinates
+        .map((polygon: unknown) => toPoints(Array.isArray(polygon) ? polygon[0] : undefined))
+        .sort((a, b) => b.length - a.length)[0] ?? [];
+  }
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (first && last && points.length > 1 && first.lat === last.lat && first.lon === last.lon) {
+    points = points.slice(0, -1);
+  }
+  return points;
+}
+
+/** A query of an ArcGIS feature layer for the features in a box around a location, as GeoJSON in WGS 84. */
+export function featureQueryUrl(
+  layer: string,
+  location: GeoPoint,
+  radius: number,
+  outFields: readonly string[],
+  where = "1=1",
+): string {
+  const dLat = radius / 111_320;
+  const dLon = radius / (111_320 * Math.cos((location.lat * Math.PI) / 180));
+  const f = (n: number) => n.toFixed(6);
+  const params: Record<string, string> = {
+    where,
+    geometry: [
+      f(location.lon - dLon),
+      f(location.lat - dLat),
+      f(location.lon + dLon),
+      f(location.lat + dLat),
+    ].join(","),
+    geometryType: "esriGeometryEnvelope",
+    inSR: "4326",
+    spatialRel: "esriSpatialRelIntersects",
+    outFields: outFields.join(","),
+    outSR: "4326",
+    f: "geojson",
+  };
+  // Written out by hand: the core has no URLSearchParams (no DOM or Node types).
+  const query = Object.entries(params)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join("&");
+  return `${layer}/query?${query}`;
+}
+
+/** The features of a GeoJSON answer; an error answer of the service becomes a SiteSourceError. */
+export function geoJsonFeatures(
+  source: string,
+  data: unknown,
+): { geometry?: unknown; properties?: Record<string, unknown> | null; id?: unknown }[] {
+  if (typeof data !== "object" || data === null) {
+    throw new SiteSourceError("bad-response", source, "not a feature collection");
+  }
+  const { features, error } = data as { features?: unknown; error?: { message?: unknown } };
+  if (error) {
+    throw new SiteSourceError(
+      "unavailable",
+      source,
+      typeof error.message === "string" ? error.message : "error",
+    );
+  }
+  if (!Array.isArray(features)) {
+    throw new SiteSourceError("bad-response", source, "not a feature collection");
+  }
+  return features.filter((f): f is Record<string, unknown> => typeof f === "object" && f !== null);
+}
+
 /** True when a position lies in a box. */
 export function inBox(location: GeoPoint, box: GeoBox): boolean {
   return (

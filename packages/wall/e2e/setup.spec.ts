@@ -602,6 +602,50 @@ test.describe("Setup assistant", () => {
     expect(geosn).toEqual([]);
   });
 
+  test("offers the New York City package only for an address in the city (#300)", async ({
+    page,
+  }) => {
+    // The fictional town hall, moved to a fictional block in New York City.
+    const [townHall] = JSON.parse(fixture("nominatim-town-hall.json")) as {
+      address: Record<string, string>;
+    }[];
+    const inCity = {
+      ...townHall,
+      lat: "40.70000", // pii-check: ignore (synthetic)
+      lon: "-73.95000", // pii-check: ignore (synthetic)
+      address: { ...townHall?.address, "ISO3166-2-lvl4": "US-NY", country_code: "us" },
+    };
+    await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: JSON.stringify([inCity]) }),
+    );
+    await page.route("https://overpass-api.de/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("overpass-town-hall.json") }),
+    );
+    const city: string[] = [];
+    await page.route("https://services6.arcgis.com/**", (route) => {
+      city.push(route.request().url());
+      return route.fulfill({
+        contentType: "application/geo+json",
+        body: JSON.stringify({ type: "FeatureCollection", features: [] }),
+      });
+    });
+    await page.route("https://orthos.its.ny.gov/**", (route) => route.abort());
+
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    const offer = page.getByRole("region", {
+      name: "More data for this area: New York City (NYC Open Data)",
+    });
+    await expect(offer).toContainText("roof height");
+    await expect(offer).toContainText("NYS ITS Geospatial Services");
+    expect(city).toEqual([]);
+    await offer.getByRole("button", { name: "Yes, load it" }).click();
+    await expect(offer).toHaveCount(0);
+    await expect.poll(() => city.length).toBeGreaterThan(0);
+    expect(new URL(city[0] ?? "").searchParams.get("f")).toBe("geojson");
+  });
+
   test("says plainly when the map service is busy", async ({ page }) => {
     await page.route("https://nominatim.openstreetmap.org/**", (route) =>
       route.fulfill({ status: 429, body: "" }),
