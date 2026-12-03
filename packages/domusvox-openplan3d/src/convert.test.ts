@@ -164,6 +164,78 @@ describe("back from openPlan3D", () => {
     expect(result.house.apartment.furniture?.[0]).toMatchObject({ category: "sofa", height: 0.8 });
   });
 
+  describe("furniture when a floor comes back without it (#295)", () => {
+    const square = (x: number, y: number) => [
+      { x, y },
+      { x: x + 0.5, y },
+      { x: x + 0.5, y: y + 0.5 },
+      { x, y: y + 0.5 },
+    ];
+    const furnished = (): House => {
+      const house = small();
+      const roomOf = (use: string) => house.apartment.rooms.find((r) => r.use === use)?.id ?? "";
+      return {
+        ...house,
+        apartment: {
+          ...house.apartment,
+          furniture: [
+            {
+              id: "table",
+              roomId: roomOf("kitchen"),
+              category: "table",
+              footprint: square(1, 1),
+              height: 0.75,
+            },
+            {
+              id: "shelf",
+              roomId: roomOf("bathroom"),
+              category: "storage",
+              footprint: square(5, 1),
+              height: 1.8,
+            },
+            {
+              id: "lost",
+              roomId: roomOf("kitchen"),
+              category: "chair",
+              footprint: square(30, 30),
+              height: 0.9,
+            },
+          ],
+        },
+      };
+    };
+
+    it("keeps each piece in its room with keepFurniture, and names what no longer fits", () => {
+      const house = furnished();
+      const plan = { ...houseToOpenPlan(house), objects: [] };
+      const result = applyOpenPlan(house, plan, { newName, keepPlace: true, keepFurniture: true });
+      const rooms = new Map(result.house.apartment.rooms.map((r) => [r.id, r.use]));
+      const kept = result.house.apartment.furniture ?? [];
+      expect(kept.map((f) => [f.id, rooms.get(f.roomId)])).toEqual([
+        ["table", "kitchen"],
+        ["shelf", "bathroom"],
+      ]);
+      expect(result.unplaced.map((f) => f.id)).toEqual(["lost"]);
+      expect(result.furniture).toBe(0);
+    });
+
+    it("keeps it too when the plan has no objects at all, as laserlog's files", () => {
+      const house = furnished();
+      const plan: Record<string, unknown> = { ...houseToOpenPlan(house) };
+      delete plan.objects;
+      const result = applyOpenPlan(house, plan, { newName, keepPlace: true });
+      expect((result.house.apartment.furniture ?? []).map((f) => f.id)).toEqual(["table", "shelf"]);
+    });
+
+    it("still takes openPlan3D's furniture as it is, also when it has none left", () => {
+      const house = furnished();
+      const plan = { ...houseToOpenPlan(house), objects: [] };
+      const result = applyOpenPlan(house, plan, { newName, keepPlace: true });
+      expect(result.house.apartment.furniture ?? []).toEqual([]);
+      expect(result.unplaced).toEqual([]);
+    });
+  });
+
   it("takes the room type set in openPlan3D, and the type a name says", () => {
     const house = small();
     const plan = houseToOpenPlan(house);
