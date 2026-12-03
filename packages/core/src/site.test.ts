@@ -21,7 +21,9 @@ import {
   findParcels,
   parcelsTouch,
   lookupBuildings,
+  packagesFor,
   sourcesFor,
+  type RegionPackage,
   type SiteSource,
 } from "./site-source.ts";
 import { parseHouse } from "./validate.ts";
@@ -152,6 +154,43 @@ describe("site sources", () => {
     ]);
     expect(sourcesFor(all, { country: "AT" }).map((s) => s.id)).toEqual(["osm"]);
     expect(sourcesFor(all, {}).map((s) => s.id)).toEqual(["osm"]);
+  });
+
+  it("offers the regional packages of the place, a city one only inside the city (#299)", () => {
+    const pack = (
+      id: string,
+      regions: string[],
+      bounds?: RegionPackage["bounds"],
+    ): RegionPackage => ({
+      id,
+      name: id,
+      regions,
+      ...(bounds ? { bounds } : {}),
+      adds: "data",
+      sends: "nothing",
+      licence: "test",
+      load: () => Promise.resolve(source(id, regions)),
+    });
+    // A fictional city box. pii-check: ignore (synthetic)
+    const city = pack("city", ["US-NY"], { south: 40, west: -75, north: 41, east: -73 });
+    const catalogue = [
+      pack("everywhere", ["*"]),
+      pack("us", ["US"]),
+      city,
+      pack("sachsen", ["DE-SN"]),
+    ];
+    const ny = { country: "US", region: "US-NY" };
+    expect(packagesFor(catalogue, ny, { lat: 40.5, lon: -74 }).map((p) => p.id)).toEqual([
+      // pii-check: ignore (synthetic)
+      "city",
+      "us",
+    ]);
+    expect(packagesFor(catalogue, ny, { lat: 43, lon: -76 }).map((p) => p.id)).toEqual(["us"]); // pii-check: ignore (synthetic)
+    expect(packagesFor(catalogue, ny).map((p) => p.id)).toEqual(["us"]);
+    expect(packagesFor(catalogue, { country: "DE", region: "DE-SN" }).map((p) => p.id)).toEqual([
+      "sachsen",
+    ]);
+    expect(packagesFor(catalogue, { country: "AT" })).toEqual([]);
   });
 });
 

@@ -158,6 +158,62 @@ export function sourcesFor(
     .map((entry) => entry.source);
 }
 
+/**
+ * A regional data package that is not built in (#299): official data of one
+ * state or city. The address search tells the region; the assistant then
+ * offers the package, and loads it only when the person says yes.
+ */
+export interface RegionPackage {
+  /** The id of the source it brings, e.g. "sachsen". */
+  readonly id: string;
+  readonly name: LocalizedName;
+  /** States ("DE-SN") or countries ("US") it covers; never the whole world. */
+  readonly regions: readonly string[];
+  /** A smaller area within those regions, e.g. one city. */
+  readonly bounds?: GeoBox;
+  /** What it adds, in a few words, e.g. "official building outlines, parcels". */
+  readonly adds: LocalizedName;
+  /** What it receives once loaded, told before the person says yes. */
+  readonly sends: LocalizedName;
+  /** The licence of the data, e.g. "Data licence Germany, attribution, 2.0". */
+  readonly licence: LocalizedName;
+  /** Loads the package's code and gives its source. */
+  load(): Promise<SiteSource>;
+}
+
+/** True when a position lies in a box. */
+export function inBox(location: GeoPoint, box: GeoBox): boolean {
+  return (
+    location.lat >= box.south &&
+    location.lat <= box.north &&
+    location.lon >= box.west &&
+    location.lon <= box.east
+  );
+}
+
+/**
+ * The regional packages for a place, most specific first. A package with
+ * bounds is offered only when the position is known and lies inside them.
+ */
+export function packagesFor(
+  catalogue: readonly RegionPackage[],
+  place: { readonly country?: string; readonly region?: string },
+  location?: GeoPoint,
+): RegionPackage[] {
+  return catalogue
+    .map((pack) => ({
+      pack,
+      score: Math.max(-1, ...pack.regions.map((r) => coverage(r, place.country, place.region))),
+    }))
+    .filter(
+      ({ pack, score }) =>
+        score >= 1 &&
+        (pack.bounds === undefined || (location !== undefined && inBox(location, pack.bounds))),
+    )
+    .sort((a, b) => b.score - a.score)
+    .map(({ pack }) => pack);
+}
+
 export type SiteSourceErrorCode = "network" | "busy" | "unavailable" | "bad-response";
 
 /** A source could not answer. The code picks a plain message for the person. */
