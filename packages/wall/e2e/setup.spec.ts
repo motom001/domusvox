@@ -409,6 +409,10 @@ test.describe("Setup assistant", () => {
 
     await page.goto("./setup.html");
     await page.getByRole("button", { name: "Use my current position" }).click();
+    // The address found for the position stands in the field.
+    await expect(
+      page.getByRole("textbox", { name: "Street, house number and town" }),
+    ).not.toHaveValue("");
     // The state's data comes first; OpenStreetMap is still on its way.
     await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeVisible();
     await expect(page.getByText(/further map data is still on its way/)).toBeVisible();

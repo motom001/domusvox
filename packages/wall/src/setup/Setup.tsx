@@ -648,6 +648,8 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
           .reverse?.(location, { language })
           .then(async (match) => {
             if (match) {
+              // The address found for the position stands in the field, so it is plain what was found.
+              setQuery(match.label);
               await findBuildings(match, false);
             } else {
               setProblem("setup.noMatch");
