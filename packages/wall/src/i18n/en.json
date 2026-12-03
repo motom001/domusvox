@@ -758,7 +758,7 @@
     "other": "{count} things do not fit yet"
   },
   "edit.openPlanClose": "Simple editor",
-  "edit.openPlanOpenTab": "Open on openplan3d.com",
+  "edit.openPlanOpenTab": "Open in a new tab",
   "edit.openPlanBack": "Bring back from openPlan3D",
   "edit.openPlanWhere": "Where openPlan3D runs",
   "edit.laserlogBackTitle": "Floor from laserlog",

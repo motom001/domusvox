@@ -27,8 +27,12 @@ export const PLOT_PREFIX = "domusvox-plot-";
 const PLOT_WALL_THICKNESS = 0.24;
 const PLOT_STOREY = 2.5;
 
-/** Where openPlan3D runs, unless it is hosted elsewhere (at home, say). */
-export const OPENPLAN3D_APP = "https://app.openplan3d.com";
+/**
+ * Where openPlan3D runs, unless it is hosted elsewhere (at home, say): our
+ * build of it, which opens a plan from the link (#318; app.openplan3d.com
+ * shows only its start page for such a link).
+ */
+export const OPENPLAN3D_APP = "https://motom001.github.io/openPlan3D";
 
 /** A wall, door, window, passage or piece of furniture: a block in RoomPlan's terms. */
 export interface OpenPlanSurface {
