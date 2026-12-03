@@ -197,6 +197,12 @@
   border-radius: var(--radius);
 }
 
+.measure__connect {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .measure__laser p {
   margin: 0.25rem 0 0;
 }
