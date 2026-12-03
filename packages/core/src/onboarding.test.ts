@@ -73,7 +73,33 @@ describe("the floor plan frame (#206)", () => {
     const house = withOuterWalls(
       houseFromSetup({ site, levels: 3, area: { kind: "apartment", levels: [1] } }),
     );
-    const floors = new Set(house.apartment.walls?.map((w) => w.floorId));
-    expect([...floors]).toEqual(["floor-1"]);
+    const own = house.apartment.walls?.filter((w) => w.floorId === "floor-1") ?? [];
+    expect(own).toHaveLength(4);
+    expect(own.every((w) => w.locked)).toBe(true);
+  });
+
+  it("puts the outline as a shell on other households' full floors and basements (#298)", () => {
+    const base = houseFromSetup({
+      site,
+      levels: 3,
+      basement: true,
+      area: { kind: "apartment", levels: [1] },
+    });
+    // The top floor is an attic: the roof shapes it, so no straight walls there.
+    const top = Math.max(...base.building.floors.map((f) => f.level));
+    const house = withOuterWalls({
+      ...base,
+      building: {
+        ...base.building,
+        floors: base.building.floors.map((f) =>
+          f.level === top ? { ...f, kind: "attic" as const } : f,
+        ),
+      },
+    });
+    const walled = new Set(house.apartment.walls?.map((w) => w.floorId));
+    for (const floor of house.building.floors) {
+      expect(walled.has(floor.id)).toBe(floor.level !== top);
+    }
+    expect(withOuterWalls(house)).toEqual(house);
   });
 });

@@ -301,6 +301,7 @@
   },
   "setup.frameWalls": "Outer walls on: {floors}",
   "setup.frameNoWalls": "No outer walls yet: the outline of the house is missing.",
+  "setup.frameShell": "Only the outer walls, as a shell around other homes: {floors}",
   "setup.framePlot": "Further buildings with their own walls: {names}",
   "setup.frameTurned": "Turned straight; the arrow shows where north is.",
   "setup.frameNext": "Next, openPlan3D opens inside DomusVox with everything on the plot. Every floor has its own level there.",

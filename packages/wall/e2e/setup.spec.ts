@@ -205,11 +205,12 @@ test.describe("Setup assistant", () => {
     expect(saved.house.apartment.floorIds).toEqual(["floor-2"]);
     expect(saved.house.apartment.extent).toEqual({ start: "W", from: 12, to: 30 });
     expect(saved.house.apartment.rooms).toEqual([]);
-    // The outer walls of the apartment's part, on its floor only.
-    expect(saved.house.apartment.walls.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(saved.house.apartment.walls.map((w) => w.floorId))).toEqual(
-      new Set(["floor-2"]),
-    );
+    // The outer walls of the apartment's part on its floor; the other full floors
+    // get the whole outline as a shell (#298).
+    expect(
+      saved.house.apartment.walls.filter((w) => w.floorId === "floor-2").length,
+    ).toBeGreaterThanOrEqual(4);
+    expect(new Set(saved.house.apartment.walls.map((w) => w.floorId)).size).toBeGreaterThan(1);
     expect(
       String(saved.house.building.site.location.lat).split(".")[1]?.length ?? 0,
     ).toBeLessThanOrEqual(3);
@@ -377,16 +378,22 @@ test.describe("Setup assistant", () => {
       const [place] = JSON.parse(fixture("nominatim-town-hall.json")) as unknown[];
       return route.fulfill({ contentType: "application/json", body: JSON.stringify(place) });
     });
-    await page.route("https://geodienste.sachsen.de/**", (route) =>
-      route.fulfill({
+    // The state's answer waits until the found address has been seen in the field.
+    let answerState: () => void = () => undefined;
+    const stateAnswered = new Promise<void>((resolve) => {
+      answerState = resolve;
+    });
+    await page.route("https://geodienste.sachsen.de/**", async (route) => {
+      await stateAnswered;
+      return route.fulfill({
         contentType: "application/xml",
         // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed fixture path in the repo
         body: readFileSync(
           new URL("../../domusvox-sachsen/src/fixtures/alkis-town-hall.xml", import.meta.url),
           "utf8",
         ),
-      }),
-    );
+      });
+    });
     // The aerial photo (#265): a small green picture instead of the real one.
     const photos: string[] = [];
     await page.route("https://geodienste.sachsen.de/wms_geosn_dop-rgb/**", (route) => {
@@ -413,6 +420,7 @@ test.describe("Setup assistant", () => {
     await expect(
       page.getByRole("textbox", { name: "Street, house number and town" }),
     ).not.toHaveValue("");
+    answerState();
     // The state's data comes first; OpenStreetMap is still on its way.
     await expect(page.getByRole("heading", { level: 2, name: "Find your house" })).toBeVisible();
     await expect(page.getByText(/further map data is still on its way/)).toBeVisible();

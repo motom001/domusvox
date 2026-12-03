@@ -299,6 +299,14 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     setState((current) => ({ ...current, ...change }));
   };
 
+  // A home set up before the shell existed (#298) gets it when its frame is shown
+  // again: other households' full floors and basements with the outer walls.
+  useEffect(() => {
+    if (state.step !== "done" || !state.house) return;
+    const framed = withOuterWalls(state.house);
+    if (framed !== state.house) setState((current) => ({ ...current, house: framed }));
+  }, [state.step, state.house]);
+
   const fetchFor = (example: boolean): FetchLike | undefined =>
     example ? exampleFetch : undefined;
 
