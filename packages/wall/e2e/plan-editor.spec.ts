@@ -442,7 +442,7 @@ test.describe("Floor plan editor (#139)", () => {
     context,
   }) => {
     // openPlan3D itself is not reached in the test: an empty page stands in for it.
-    await context.route("https://app.openplan3d.com/**", (route) =>
+    await context.route("https://motom001.github.io/openPlan3D/**", (route) =>
       route.fulfill({ contentType: "text/html", body: "<title>openPlan3D</title>" }),
     );
     await page.goto("./plan-editor.html");
@@ -451,7 +451,7 @@ test.describe("Floor plan editor (#139)", () => {
       context.waitForEvent("page"),
       page.getByRole("button", { name: "Open in openPlan3D" }).click(),
     ]);
-    await tab.waitForURL(/^https:\/\/app\.openplan3d\.com\/#\/import\/v1\//);
+    await tab.waitForURL(/^https:\/\/motom001\.github\.io\/openPlan3D\/#\/import\/v1\//);
     const status = page.getByRole("status");
     await expect(status).toHaveText("The plan is open in openPlan3D in a new tab.");
 
