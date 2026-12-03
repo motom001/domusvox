@@ -134,6 +134,19 @@ export function withoutOldOutlines(project: unknown): unknown {
   };
 }
 
+/**
+ * openPlan3D's project opened on the floor of this level (#298): the home's own
+ * floor, not the ground floor where only a shed may stand. Unchanged when no
+ * floor has that level.
+ */
+export function onFloor(project: unknown, level: number): unknown {
+  if (!project || typeof project !== "object") return project;
+  const p = project as { floors?: unknown };
+  if (!Array.isArray(p.floors)) return project;
+  const floor = (p.floors as { id?: unknown; level?: unknown }[]).find((f) => f.level === level);
+  return typeof floor?.id === "string" ? { ...p, activeFloorId: floor.id } : project;
+}
+
 /** A line DomusVox draws over openPlan3D's plan (message `marks`), in metres, laid straight. */
 interface PlanMark {
   readonly id: string;
@@ -234,7 +247,9 @@ export function viewLoad(
   language: Language,
 ): { readonly load: Record<string, unknown>; readonly turn: PlanTurn | undefined } {
   const unturned = houseToOpenPlan(house, { language, plot: true });
-  const handedOver = fingerprint(sortedJson({ plan: unturned, parcels: parcelRings(house) }));
+  const handedOver = fingerprint(
+    sortedJson({ plan: { ...unturned, story: 0 }, parcels: parcelRings(house) }),
+  );
   const kept = loadKept();
   const resume = kept?.plan === handedOver ? kept : undefined;
   const turn = resume ? resume.turn : straighteningTurn(unturned);
@@ -245,7 +260,7 @@ export function viewLoad(
       version: 1,
       kind: "load",
       ...(resume
-        ? { project: withoutOldOutlines(resume.project) }
+        ? { project: onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0) }
         : {
             roomPlan: turnPlan(unturned, turn),
             north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
@@ -359,7 +374,7 @@ function EmbeddedOpenPlan({
     const unturned = houseToOpenPlan(start.current, { language, plot: true });
     // What goes over: the plan with the plot's buildings, and the parcels around it.
     const handover = (h: House, plan = houseToOpenPlan(h, { language, plot: true })) =>
-      fingerprint(sortedJson({ plan, parcels: parcelRings(h) }));
+      fingerprint(sortedJson({ plan: { ...plan, story: 0 }, parcels: parcelRings(h) }));
     const handedOver = handover(start.current, unturned);
     const kept = loadKept();
     // openPlan3D's own project while the house is as it was then: furniture and materials stay.
@@ -405,7 +420,7 @@ function EmbeddedOpenPlan({
             version: 1,
             kind: "load",
             ...(resume
-              ? { project: withoutOldOutlines(resume.project) }
+              ? { project: onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0) }
               : {
                   roomPlan: turnPlan(unturned, turn),
                   // Where north is once the plan is laid straight (degrees clockwise from up).

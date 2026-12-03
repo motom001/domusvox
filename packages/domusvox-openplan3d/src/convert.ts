@@ -246,6 +246,19 @@ const mostCommon = (values: readonly number[], fallback: number) => {
 };
 
 /**
+ * The floor openPlan3D opens on: the lowest floor of the home that has walls,
+ * else the lowest of the home's floors, else the ground floor. A flat on the
+ * first floor must not open on the ground floor where only a shed stands.
+ */
+export function openingStory(house: House): number {
+  const own = house.apartment.floorIds;
+  const floors = house.building.floors.filter((f) => !own || own.includes(f.id));
+  const walled = new Set((house.apartment.walls ?? []).map((w) => w.floorId));
+  const levels = (list: typeof floors) => list.map((f) => f.level).sort((a, b) => a - b);
+  return levels(floors.filter((f) => walled.has(f.id)))[0] ?? levels(floors)[0] ?? 0;
+}
+
+/**
  * The house's floor plan in openPlan3D's handoff format: every floor as a
  * story, its walls, doors, windows, passages, furniture and rooms. No address,
  * position or device goes into it.
@@ -406,7 +419,8 @@ export function houseToOpenPlan(
     openplanHandoffVersion: 1,
     version: 2,
     identifier: uuidFor(`house:${localize(house.building.name, "en")}`),
-    story: 0,
+    // openPlan3D opens on this floor: the lowest of the home's own floors with walls (#298).
+    story: openingStory(house),
     walls: [...wallBlocks, ...plotWalls],
     doors,
     windows,
