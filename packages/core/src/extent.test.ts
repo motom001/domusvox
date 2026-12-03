@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extentArea, extentOutline, extentProblems, longAxis } from "./extent.ts";
+import { crossAxis, extentArea, extentOutline, extentProblems, longAxis } from "./extent.ts";
 import { houseFromSetup } from "./onboarding.ts";
 import { parseHouse } from "./validate.ts";
 
@@ -26,6 +26,17 @@ describe("apartment extent", () => {
     const south = { start: "S" as const, from: 0, to: 8 };
     expect(Math.min(...extentOutline(outline, south).map((p) => p.y))).toBeCloseTo(12);
     expect(extentArea(outline, { start: "S", from: 5, to: 30 })).toBeCloseTo(135);
+  });
+
+  it("cuts a half across the long side too (#322)", () => {
+    const cross = crossAxis(outline);
+    expect(cross?.length).toBeCloseTo(9);
+    expect([cross?.back, cross?.front].sort()).toEqual(["E", "W"]);
+    const west = { start: "W" as const, from: 0, to: 4.5 };
+    expect(extentArea(outline, west)).toBeCloseTo(90);
+    expect(Math.max(...extentOutline(outline, west).map((p) => p.x))).toBeCloseTo(4.5);
+    const east = { start: "E" as const, from: 0, to: 4.5 };
+    expect(Math.min(...extentOutline(outline, east).map((p) => p.x))).toBeCloseTo(4.5);
   });
 
   it("works for an L-shaped house", () => {

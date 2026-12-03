@@ -144,6 +144,10 @@ test.describe("Setup assistant", () => {
     ).toBeVisible();
     await page.getByRole("radio", { name: "The half towards the west" }).check();
     await expect(page.getByText(/That is about 2[78]\d\d m² per floor/)).toBeVisible();
+    // Or one of the halves across the long side (#322), e.g. one wing of an L-shaped house.
+    await page.getByRole("radio", { name: "The half towards the north" }).check();
+    await expect(page.locator(".setup__extent-band")).toHaveCount(1);
+    await page.getByRole("radio", { name: "The half towards the west" }).check();
     await page.getByRole("radio", { name: "A part that I set in metres" }).check();
     await page.getByLabel("From (metres from the west side)").fill("12");
     await page.getByLabel("To (metres)").fill("10");

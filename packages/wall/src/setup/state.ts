@@ -95,7 +95,7 @@ export interface SetupState {
   readonly area?: AreaChoice;
   readonly apartmentLevels?: readonly number[];
   /** Where on the floor the apartment lies (#54). */
-  readonly extentChoice?: "whole" | "back" | "front" | "custom";
+  readonly extentChoice?: "whole" | "back" | "front" | "crossBack" | "crossFront" | "custom";
   readonly extentFrom?: number;
   readonly extentTo?: number;
   readonly garden?: GardenChoice;
