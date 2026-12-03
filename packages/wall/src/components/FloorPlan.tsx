@@ -42,13 +42,16 @@ export function FloorPlan(props: {
   onOpenRoom?: (roomId: string) => void;
   /** The room whose panel is open, marked in the plan. */
   openRoomId?: string | undefined;
+  /** Rooms with search results (#127): they light up. */
+  found?: ReadonlySet<string> | undefined;
   /**
    * The same looks as the 3D view (#192). Only colours: shapes, icons and words
    * stay, and high contrast always wins.
    */
   look?: LookId | undefined;
 }) {
-  const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId, look } = props;
+  const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId, look, found } =
+    props;
   // The rooms may sit anywhere on the plan (e.g. fitted into the house outline): show their box.
   const rooms = roomsOnFloor(house, floor.id);
   const extent =
@@ -94,7 +97,7 @@ export function FloorPlan(props: {
               <polygon
                 key={room.id}
                 points={points(room.outline ?? [])}
-                class={`plan__shape plan__shape--${coveringOf(room.use)}${isLit(room.id) ? " plan__shape--lit" : ""}${room.id === openRoomId ? " plan__shape--open" : ""}`}
+                class={`plan__shape plan__shape--${coveringOf(room.use)}${isLit(room.id) ? " plan__shape--lit" : ""}${room.id === openRoomId ? " plan__shape--open" : ""}${found?.has(room.id) ? " plan__shape--found" : ""}`}
               />
             ))}
           {wallsOnFloor(house, floor.id).map((wall) => (
@@ -135,7 +138,7 @@ export function FloorPlan(props: {
               key={room.id}
               role="group"
               aria-label={roomName}
-              class={`room room--${coveringOf(room.use)}${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}${room.id === openRoomId ? " room--open" : ""}`}
+              class={`room room--${coveringOf(room.use)}${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}${room.id === openRoomId ? " room--open" : ""}${found?.has(room.id) ? " room--found" : ""}`}
               style={{
                 left: percent(x - extent.x, extent.width),
                 top: percent(y - extent.y, extent.depth),

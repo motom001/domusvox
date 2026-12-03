@@ -61,6 +61,8 @@ export interface AppHeaderProps {
   /** The look of the floor plan and the 3D view (#192), offered in the Display menu when given. */
   readonly look?: LookId | undefined;
   readonly onLook?: ((look: LookId) => void) | undefined;
+  /** The search of the page (#127), shown in the bar after the areas. */
+  readonly search?: ComponentChildren;
 }
 
 /**
@@ -78,6 +80,7 @@ export function AppHeader({
   homeName,
   look,
   onLook,
+  search,
 }: AppHeaderProps) {
   const name = homeName === undefined ? currentHome()?.name : (homeName ?? undefined);
   const [display, setDisplay] = useState(() => {
@@ -106,6 +109,7 @@ export function AppHeader({
           {t("nav.workbench")}
         </a>
       </nav>
+      {search}
       {quickDisplay && (
         <div class="appbar__quick">
           <button

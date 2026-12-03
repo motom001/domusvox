@@ -1165,5 +1165,21 @@
   "smart.kind.shutter": "Shutter",
   "smart.kind.temperature": "Temperature",
   "smart.kind.camera": "Camera",
-  "smart.privacy": "Which device sits where is kept with the home in this browser. The API key stays where DomusVox runs."
+  "smart.privacy": "Which device sits where is kept with the home in this browser. The API key stays where DomusVox runs.",
+  "search.label": "Search",
+  "search.placeholder": "Find lights, windows, rooms …",
+  "search.what": "What",
+  "search.where": "Where",
+  "search.everywhere": "Everywhere",
+  "search.kind.lights": "Lights",
+  "search.kind.openings": "Windows and doors",
+  "search.kind.shutters": "Shutters",
+  "search.kind.temperature": "Temperature",
+  "search.kind.cameras": "Cameras",
+  "search.count": {
+    "one": "{count} found",
+    "other": "{count} found"
+  },
+  "search.none": "Nothing found",
+  "search.close": "Close search"
 }
