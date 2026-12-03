@@ -75,7 +75,7 @@ import { RoomNames, renameRoom } from "./RoomNames.tsx";
 import { WallByNumbers } from "./WallByNumbers.tsx";
 import { RoomByNumbers } from "./RoomByNumbers.tsx";
 import { PlanFile } from "./PlanFile.tsx";
-import { Laserlog } from "./Laserlog.tsx";
+import { Laserlog, LaserlogBack } from "./Laserlog.tsx";
 import { OpenPlan3D } from "./OpenPlan3D.tsx";
 import { Properties, type PropertiesTarget } from "./Properties.tsx";
 
@@ -135,7 +135,7 @@ export interface PlanEditorProps {
   /** "mine": the person's own house, saved with every step; "demo": the example, not saved. */
   readonly source: "mine" | "demo";
   /** Saves the house; `from` says where the change was made, for its version (#215). */
-  readonly onSave: (house: House, from?: "editor" | "openplan3d") => void;
+  readonly onSave: (house: House, from?: "editor" | "openplan3d" | "laserlog") => void;
 }
 
 const closedAreasCount = (house: House, floorId: string) => closedAreas(house, floorId).length;
@@ -238,7 +238,7 @@ export function PlanEditor({
   // The own house is kept with every step; the example only lives on this page.
   const first = useRef(true);
   /** Where the latest change was made: here, or in openPlan3D. */
-  const changedIn = useRef<"editor" | "openplan3d">("editor");
+  const changedIn = useRef<"editor" | "openplan3d" | "laserlog">("editor");
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -1019,6 +1019,20 @@ export function PlanEditor({
           <p class={source === "demo" ? "editor__note" : "editor__note"}>
             {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
           </p>
+          <LaserlogBack
+            house={house}
+            mine={source === "mine"}
+            language={language}
+            t={t}
+            newName={newName}
+            onTake={(next, message, takenFloor) => {
+              changedIn.current = "laserlog";
+              commit(next, message);
+              if (takenFloor) setFloorId(takenFloor);
+              setSelected(undefined);
+              setSelectedRoom(undefined);
+            }}
+          />
 
           {floors.length > 1 && (
             <div class="segmented" role="group" aria-label={t("edit.floor")}>

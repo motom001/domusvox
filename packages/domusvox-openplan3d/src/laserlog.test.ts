@@ -1,9 +1,13 @@
 import { localize, wallsFromRooms, type House } from "@domusvox/core";
 import { createDemoHouse } from "@domusvox/demo-house";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyOpenPlan } from "./convert.ts";
 import {
+  describeFloorChange,
   floorToLaserlog,
+  takeFromLaserlog,
+  type RoundTrip,
   laserlogLink,
   planInHouse,
   readRoundTrip,
@@ -106,5 +110,75 @@ describe("a floor for laserlog (#296)", () => {
     const trip = floorToLaserlog(house, floor.id, { home, returnTo });
     expect(() => readRoundTrip({ ...trip, domusvoxRoundTrip: 2 })).toThrow(/newer/);
     expect(readRoundTrip(trip)).toBe(trip);
+  });
+});
+
+describe("a floor back from laserlog (#297)", () => {
+  // Made with laserlog from the demo house's ground floor (floorToLaserlog → roomsFromTrip →
+  // floorForDomusVox), nothing measured yet: what laserlog sends back unchanged.
+  const back = readRoundTrip(
+    JSON.parse(
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixture next to the test
+      readFileSync(new URL("../fixtures/laserlog-demo-ground-floor.json", import.meta.url), "utf8"),
+    ),
+  );
+  const demo = createDemoHouse();
+  const floor = demo.building.floors.find((f) => f.level === 0)!;
+  const house = wallsFromRooms(demo, floor.id);
+  const furnished: House = {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      furniture: [
+        {
+          id: "sofa",
+          roomId: "living-room",
+          category: "sofa",
+          footprint: [
+            { x: 1, y: 1 },
+            { x: 3, y: 1 },
+            { x: 3, y: 2 },
+            { x: 1, y: 2 },
+          ],
+          height: 0.8,
+        },
+      ],
+    },
+  };
+
+  it("keeps rooms, their ids, names and furniture, and says nothing changed", () => {
+    const { house: next, change } = takeFromLaserlog(furnished, back, { newName, language: "de" });
+    const ids = (h: House) =>
+      h.apartment.rooms
+        .filter((r) => r.floorId === floor.id)
+        .map((r) => r.id)
+        .sort();
+    expect(ids(next)).toEqual(ids(furnished));
+    expect(next.apartment.furniture).toEqual(furnished.apartment.furniture);
+    expect(change.doors.before).toBe(change.doors.after);
+    expect(change.windows.before).toBe(change.windows.after);
+    expect(describeFloorChange(change, "de")).toEqual(["Keine sichtbaren Änderungen."]);
+    // Other floors stay as they were.
+    const upstairs = (h: House) => h.apartment.rooms.filter((r) => r.floorId !== floor.id);
+    expect(upstairs(next)).toEqual(upstairs(furnished));
+  });
+
+  it("names a measured room, a new height and a window less in words", () => {
+    const measured: RoundTrip = {
+      ...back,
+      plan: {
+        ...back.plan,
+        walls: (back.plan.walls ?? []).map((w) => ({
+          ...w,
+          dimensions: [w.dimensions[0] ?? 0, 2.48, w.dimensions[2] ?? 0.12],
+        })),
+        windows: (back.plan.windows ?? []).slice(1),
+      },
+    };
+    const { change } = takeFromLaserlog(furnished, measured, { newName, language: "de" });
+    const lines = describeFloorChange(change, "de");
+    expect(lines).toContain("Raumhöhe: 2,50 → 2,48 m");
+    expect(lines.some((l) => l.startsWith("Fenster: "))).toBe(true);
+    expect(describeFloorChange(change, "en").some((l) => l.startsWith("Room height"))).toBe(true);
   });
 });
