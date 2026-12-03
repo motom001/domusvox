@@ -193,3 +193,49 @@ test.describe("3D preview (F23)", () => {
     await expectNoA11yViolations(page);
   });
 });
+
+test.describe("3D view through openPlan3D (#298)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("hands openPlan3D the house and live states, and a tapped room shows its devices", async ({
+    page,
+  }) => {
+    // A stand-in for openPlan3D's view mode, served where the container serves the real one.
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({ status: 200, headers: { "x-sveltekit-page": "true" }, body: "" }),
+    );
+    await page.route("**/plan/editor?embed=1&view=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><title>View</title><script>
+          window.got = [];
+          addEventListener("message", (event) => {
+            got.push(event.data);
+            if (event.data.kind !== "states") return;
+            const lit = Object.values(event.data.lights).find((l) => l.on && l.at);
+            if (lit && !window.tapped) {
+              window.tapped = true;
+              parent.postMessage({ type: "openplan3d", version: 1, kind: "tapped", element: "room",
+                id: "x", floorId: "f", level: lit.floor ?? 0, at: lit.at }, location.origin);
+            }
+          });
+          parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+        </script>`,
+      }),
+    );
+    await page.goto("./house-3d.html?demo=still");
+    await expect(page.locator("iframe.house3d__openplan")).toBeVisible();
+    const got = () =>
+      page
+        .locator("iframe.house3d__openplan")
+        .evaluate((f: HTMLIFrameElement) =>
+          (f.contentWindow as unknown as { got: { kind: string }[] }).got.map((m) => m.kind),
+        );
+    await expect.poll(got).toEqual(expect.arrayContaining(["load", "states"]));
+    // The room of the light that is on opens with its controls.
+    const room = page.locator(".house3d__room");
+    await expect(room.getByRole("heading", { level: 2 })).not.toBeEmpty();
+    await expect(room.getByRole("button").first()).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+});

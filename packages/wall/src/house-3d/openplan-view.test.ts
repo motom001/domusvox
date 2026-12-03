@@ -1,0 +1,87 @@
+import { createDemoHouse } from "@domusvox/demo-house";
+import { roomOutline, type DeviceStates, type House } from "@domusvox/core";
+import { uuidFor } from "@domusvox/openplan3d";
+import { describe, expect, it } from "vitest";
+import { openPlanIds, roomAtTap, viewStates } from "./openplan-view.ts";
+
+const house: House = createDemoHouse();
+const attached = house.household.devices.find(
+  (d) => d.attachedTo && partKind(d.attachedTo) === "opening",
+);
+function partKind(id: string) {
+  if (house.apartment.openings?.some((o) => o.id === id)) return "opening";
+  if (house.apartment.furniture?.some((f) => f.id === id)) return "furniture";
+  return undefined;
+}
+
+describe("openPlan3D view of the hallway tablet (#298)", () => {
+  it("names an opening by its own id and by the id the handover gave it", () => {
+    const opening = house.apartment.openings?.[0];
+    expect(opening).toBeDefined();
+    if (!opening) return;
+    expect(openPlanIds(house, opening.id)).toEqual([
+      opening.id,
+      uuidFor(`${opening.kind}:${opening.id}`),
+    ]);
+    expect(openPlanIds(house, "unknown")).toEqual(["unknown"]);
+  });
+
+  it("sends open windows and doors under both ids", () => {
+    expect(attached?.attachedTo).toBeDefined();
+    if (!attached?.attachedTo) return;
+    const states: DeviceStates = new Map([
+      [attached.id, { kind: "contact", open: true, tilted: true }],
+    ]);
+    const message = viewStates(house, states, undefined);
+    for (const id of openPlanIds(house, attached.attachedTo)) {
+      expect(message.openings[id]).toEqual({ open: true, tilted: true });
+    }
+  });
+
+  it("sends a light without a lamp by its place in cm, with its floor", () => {
+    const light = house.household.devices.find((d) => d.kind === "light" && !d.attachedTo);
+    expect(light).toBeDefined();
+    if (!light) return;
+    const message = viewStates(
+      house,
+      new Map([[light.id, { kind: "light", on: true }]]),
+      undefined,
+    );
+    const sent = message.lights[light.id];
+    expect(sent?.on).toBe(true);
+    const room = house.apartment.rooms.find((r) => r.id === light.roomId);
+    const level = house.building.floors.find((f) => f.id === room?.floorId)?.level;
+    expect(sent?.floor).toBe(level);
+    // Back from cm, the point lies in the light's room.
+    expect(sent?.at && roomAtTap(house, { level: level ?? 0, at: sent.at }, undefined)).toBe(
+      light.roomId,
+    );
+  });
+
+  it("sends the sun as compass angles", () => {
+    const message = viewStates(house, new Map(), undefined, { azimuth: 181.234, altitude: 30.06 });
+    expect(message.sun).toEqual({ azimuth: 181.2, elevation: 30.1 });
+    expect(viewStates(house, new Map(), undefined).sun).toBeUndefined();
+  });
+
+  it("finds the room of a tap on a plan that was laid straight", () => {
+    const room = house.apartment.rooms[0];
+    expect(room).toBeDefined();
+    if (!room) return;
+    const outline = roomOutline(room);
+    const middle = {
+      x: outline.reduce((s, p) => s + p.x, 0) / outline.length,
+      y: outline.reduce((s, p) => s + p.y, 0) / outline.length,
+    };
+    const turn = { angle: 0.3, pivot: { x: 2, y: 3 } };
+    const c = Math.cos(turn.angle);
+    const s = Math.sin(turn.angle);
+    const straight = {
+      x: ((middle.x - 2) * c - (middle.y - 3) * s + 2) * 100,
+      y: ((middle.x - 2) * s + (middle.y - 3) * c + 3) * 100,
+    };
+    const level = house.building.floors.find((f) => f.id === room.floorId)?.level ?? 0;
+    expect(roomAtTap(house, { level, at: straight }, turn)).toBe(room.id);
+    expect(roomAtTap(house, { level: level + 7, at: straight }, turn)).toBeUndefined();
+  });
+});
