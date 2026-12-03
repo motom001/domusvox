@@ -75,6 +75,7 @@ import { RoomNames, renameRoom } from "./RoomNames.tsx";
 import { WallByNumbers } from "./WallByNumbers.tsx";
 import { RoomByNumbers } from "./RoomByNumbers.tsx";
 import { PlanFile } from "./PlanFile.tsx";
+import { Laserlog } from "./Laserlog.tsx";
 import { OpenPlan3D } from "./OpenPlan3D.tsx";
 import { Properties, type PropertiesTarget } from "./Properties.tsx";
 
@@ -1808,6 +1809,7 @@ export function PlanEditor({
                   setNotClosed([]);
                 }}
               />
+              <Laserlog house={house} floorId={floor.id} language={language} t={t} />
             </aside>
           </div>
           <p role="status" class="visually-hidden">

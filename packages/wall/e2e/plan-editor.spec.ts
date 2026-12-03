@@ -325,6 +325,30 @@ test.describe("Floor plan editor (#139)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("offers the floor to laserlog in a link, with the way back (#296)", async ({ page }) => {
+    await page.goto("./plan-editor.html");
+    const link = page.getByRole("link", { name: /with laserlog$/ });
+    await expect(link).toHaveAttribute("href", /^https:\/\/app\.laserlog\.de\/#\/domusvox\/v1\//);
+    await expect(link).toHaveAttribute("target", "_blank");
+    const href = (await link.getAttribute("href")) ?? "";
+    const trip = await page.evaluate(async (text) => {
+      const payload = text.split("#/domusvox/v1/")[1] ?? "";
+      const plain = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+      const bytes = Uint8Array.from(plain, (c) => c.charCodeAt(0));
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return JSON.parse(await new Response(stream).text()) as {
+        domusvoxRoundTrip: number;
+        returnTo: string;
+        rooms: { id: string }[];
+        plan: { objects: unknown[] };
+      };
+    }, href);
+    expect(trip.domusvoxRoundTrip).toBe(1);
+    expect(trip.returnTo).toMatch(/\/plan-editor\.html$/);
+    expect(trip.rooms.length).toBeGreaterThan(0);
+    expect(trip.plan.objects).toEqual([]);
+  });
+
   test("hands the plan to openPlan3D in the link and takes it back (#187)", async ({
     page,
     context,
