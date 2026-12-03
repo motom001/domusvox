@@ -716,6 +716,21 @@ test.describe("Setup assistant", () => {
     await expect(page.getByText(/did not answer within 45 seconds/)).toBeVisible();
   });
 
+  test("lets the house map grow on a large screen (#321)", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("./setup.html");
+    await page.getByRole("button", { name: "Try with an example address" }).click();
+    const map = page.locator("svg.setup__map");
+    await expect(map).toBeVisible();
+    const box = await map.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(700);
+    // Never taller than the window, so the choices stay reachable.
+    expect(box?.height ?? 0).toBeLessThan(1080);
+    // The choices stay beside the map.
+    const choices = await page.locator("summary", { hasText: "Is this your house?" }).boundingBox();
+    expect(choices?.x ?? 0).toBeGreaterThan((box?.x ?? 0) + (box?.width ?? 0) - 1);
+  });
+
   test("says plainly when the map service is busy", async ({ page }) => {
     await page.route("https://nominatim.openstreetmap.org/**", (route) =>
       route.fulfill({ status: 429, body: "" }),
