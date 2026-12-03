@@ -11,6 +11,7 @@ import type { LocalizedName } from "./model.ts";
 import { describeFacades } from "./facade.ts";
 import {
   distanceToPolygon,
+  fromLocalMetres,
   estimateLevels,
   normalizeOutline,
   pointInPolygon,
@@ -106,6 +107,68 @@ export interface SiteSource {
   readonly aerial?: AerialSource;
   /** The same parcels with their numbers from the land register (e.g. "123/4"), if known. */
   numberedParcels?(location: GeoPoint, options?: SourceOptions): Promise<NumberedParcel[]>;
+  /** The height of the ground at a point, in metres above sea level, if known (#302). */
+  groundHeight?(location: GeoPoint, options?: SourceOptions): Promise<number | undefined>;
+}
+
+/** The ground at the house (#302): how high it lies and which way it falls. */
+export interface Ground {
+  /** Height of the ground at the middle of the house, in metres above sea level. */
+  readonly height: number;
+  /** How many metres the ground falls over the distance measured, rounded to 0.1 m. */
+  readonly fall: number;
+  /** Over how many metres the fall was measured. */
+  readonly across: number;
+  /** The direction the ground falls towards, in degrees: 0 north, 90 east. */
+  readonly towards: number;
+  readonly attribution: Attribution;
+}
+
+/**
+ * Asks the first source that knows ground heights for the middle of the house
+ * and four points around it (north, east, south, west at `reach` metres), and
+ * works out the slope. Undefined if no source knows, or the middle is unknown.
+ */
+export async function groundAt(
+  sources: readonly SiteSource[],
+  place: { readonly country?: string; readonly region?: string },
+  location: GeoPoint,
+  options: SourceOptions = {},
+  reach = 15,
+): Promise<Ground | undefined> {
+  const source = sourcesFor(sources, place).find((s) => s.groundHeight !== undefined);
+  if (!source?.groundHeight) return undefined;
+  const ask = source.groundHeight.bind(source);
+  // x east, y south (as in toLocalMetres).
+  const around = fromLocalMetres(
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: -reach },
+      { x: reach, y: 0 },
+      { x: 0, y: reach },
+      { x: -reach, y: 0 },
+    ],
+    location,
+  );
+  const heights: (number | undefined)[] = [];
+  // One after another: the services ask to be asked politely.
+  for (const point of around) heights.push(await ask(point, options));
+  const [middle, north, east, south, west] = heights;
+  if (middle === undefined) return undefined;
+  // Rise per metre towards east and towards north.
+  const slopeEast = east !== undefined && west !== undefined ? (east - west) / (2 * reach) : 0;
+  const slopeNorth = north !== undefined && south !== undefined ? (north - south) / (2 * reach) : 0;
+  const across = 2 * reach;
+  const fall = Math.round(Math.hypot(slopeEast, slopeNorth) * across * 10) / 10;
+  // The ground falls against the rise.
+  const towards = ((Math.atan2(-slopeEast, -slopeNorth) * 180) / Math.PI + 360) % 360;
+  return {
+    height: Math.round(middle * 10) / 10,
+    fall,
+    across,
+    towards: Math.round(towards),
+    attribution: source.attribution,
+  };
 }
 
 /** A box of positions: south-west and north-east corners. */

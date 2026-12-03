@@ -6,10 +6,12 @@ import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   SiteSourceError,
   boundingRect,
+  compassOf,
   candidateToSite,
   estimateLevels,
   withOutlineFrom,
   findParcels,
+  groundAt,
   sourcesFor,
   packagesFor,
   facades,
@@ -310,6 +312,33 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
     });
   }, [state.step, state.chosenId, state.buildings, state.place, state.parcels, parcelTry]);
 
+  // The ground at the chosen building (#302), where a source knows ground heights.
+  const askedGround = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (state.step !== "house" || !state.place || !state.chosenId) return;
+    const id = state.chosenId;
+    if (state.ground?.buildingId === id || askedGround.current === id) return;
+    const location = matchFromState(state)?.location;
+    if (!location) return;
+    if (!sourcesFor(active, state.place).some((s) => s.groundHeight !== undefined)) return;
+    askedGround.current = id;
+    const fetch = fetchFor(state.example);
+    groundAt(active, state.place, location, { language, ...(fetch ? { fetch } : {}) })
+      .then((ground) => {
+        if (!ground) return;
+        setState((current) => {
+          if (current.chosenId === id) return { ...current, ground: { ...ground, buildingId: id } };
+          // Another building meanwhile: ask again when it comes back.
+          askedGround.current = undefined;
+          return current;
+        });
+      })
+      .catch(() => {
+        // No ground heights this time; asked again for the next building.
+        askedGround.current = undefined;
+      });
+  }, [state.step, state.chosenId, state.place, active.map((s) => s.id).join(" ")]);
+
   /** Shows what the sources found so far; the first answer opens the house step. */
   function showLookup(
     lookup: BuildingLookup,
@@ -393,7 +422,9 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
         asked,
         { language, ...(example ? { fetch: exampleFetch } : {}) },
         (partial) => {
-          if (partial.used.length === 0) return;
+          // An answer without buildings (e.g. from a package with ground heights only)
+          // must not drop the building already chosen.
+          if (partial.used.length === 0 || partial.buildings.length === 0) return;
           showLookup(partial, example, place, asked);
           setBusy("setup.loadingMore");
         },
@@ -1126,6 +1157,9 @@ function HouseStep({
           )}
         </p>
       )}
+      {state.ground && state.ground.buildingId === state.chosenId && (
+        <GroundNote t={t} language={language} ground={state.ground} />
+      )}
       {chosen && (
         <SourceComparison
           t={t}
@@ -1344,6 +1378,32 @@ function Comparison({
         </button>
       </p>
     </section>
+  );
+}
+
+/** How high the ground lies at the house and which way it falls (#302). */
+function GroundNote({
+  t,
+  language,
+  ground,
+}: {
+  t: Translate;
+  language: Language;
+  ground: NonNullable<SetupState["ground"]>;
+}) {
+  const metres = (n: number) => n.toLocaleString(language, { maximumFractionDigits: 1 });
+  return (
+    <p class="setup__hint">
+      {ground.fall < 0.3
+        ? t("setup.groundLevel", { height: metres(ground.height) })
+        : t("setup.groundSlope", {
+            height: metres(ground.height),
+            fall: metres(ground.fall),
+            across: metres(ground.across),
+            direction: t(`compass.${compassOf(ground.towards)}` as MessageKey),
+          })}{" "}
+      <small>{ground.attribution.text}</small>
+    </p>
   );
 }
 

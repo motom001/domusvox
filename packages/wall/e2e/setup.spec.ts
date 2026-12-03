@@ -602,7 +602,7 @@ test.describe("Setup assistant", () => {
     expect(geosn).toEqual([]);
   });
 
-  test("offers the New York City package only for an address in the city (#300)", async ({
+  test("offers the New York City package and the ground heights in the US (#300, #302)", async ({
     page,
   }) => {
     // The fictional town hall, moved to a fictional block in New York City.
@@ -644,6 +644,25 @@ test.describe("Setup assistant", () => {
     await expect(offer).toHaveCount(0);
     await expect.poll(() => city.length).toBeGreaterThan(0);
     expect(new URL(city[0] ?? "").searchParams.get("f")).toBe("geojson");
+
+    // Then the ground heights for the whole country (#302): five points, then a sentence.
+    const heights: string[] = [];
+    await page.route("https://epqs.nationalmap.gov/**", (route) => {
+      heights.push(route.request().url());
+      const y = Number(new URL(route.request().url()).searchParams.get("y"));
+      return route.fulfill({
+        contentType: "application/json",
+        // A synthetic slope, lower towards the south.
+        body: JSON.stringify({ value: String(10 + (y - 51.0466) * 11_132) }), // pii-check: ignore (synthetic)
+      });
+    });
+    const ground = page.getByRole("region", {
+      name: "More data for this area: Ground heights USA (USGS)",
+    });
+    await ground.getByRole("button", { name: "Yes, load it" }).click();
+    await expect(page.getByText(/falls about 3 m over 30 m towards the south/)).toBeVisible();
+    expect(heights).toHaveLength(5);
+    await expectNoA11yViolations(page);
   });
 
   test("says plainly when the map service is busy", async ({ page }) => {
