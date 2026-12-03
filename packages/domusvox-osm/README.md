@@ -29,6 +29,16 @@ const site = candidateToSite(buildings[0].candidate); // outline in metres, floo
   10 seconds, as the servers ask (exponential backoff). When all fail, the error names
   each server and why, so it can be reported. The setup assistant shows the state's
   data meanwhile, so nobody has to wait for OpenStreetMap.
+- **OpenFreeMap** is asked only when every Overpass server has failed once (#324). It
+  serves the same OpenStreetMap data as vector map tiles (OpenMapTiles schema) from a
+  CDN, without key or request limit. DomusVox loads the map style and tile list once,
+  then the one tile at zoom 14 around the address (about 1.5 km wide; up to four near
+  a tile corner), so OpenFreeMap learns only that rough area. Outlines are rounded to
+  about 0.4 m and are as fresh as the weekly tile build; a building cut by the tile
+  edge is left out, and no roads are taken from tiles. If the tiles fail too, the
+  backoff above continues. `tilesStyleUrl: false` switches this off, or names another
+  map style. Protomaps was checked as well: its hosted tiles need a key and are free
+  only for non-commercial use.
 - **Your position**, if you choose to use it instead of typing the address, goes to
   Nominatim once (`reverse`), to tell the country and state for the regional packages.
 - At most one request per second goes to each server. Servers should set

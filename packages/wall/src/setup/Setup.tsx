@@ -102,7 +102,13 @@ interface SourceProgress {
   /** When a busy source asks again (for "waiting"), as Date.now(). */
   readonly retryAt?: number;
   /** The last switch to another server of the same service, and why. */
-  readonly fallback?: { readonly from: string; readonly to: string; readonly slow: boolean };
+  readonly fallback?: {
+    readonly from: string;
+    readonly to: string;
+    readonly slow: boolean;
+    /** Map tiles with the same data instead of another server (#324). */
+    readonly tiles?: boolean;
+  };
 }
 
 /** A newly chosen building starts without the roof and floor answers of the last one. */
@@ -511,7 +517,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                       name: s.name,
                       state,
                       ...(retryAt !== undefined ? { retryAt } : {}),
-                      ...(s.fallback ? { fallback: s.fallback } : {}),
+                      // Waiting again after the map tiles failed too: that note is over (#324).
+                      ...(s.fallback && !(s.fallback.tiles && state === "waiting")
+                        ? { fallback: s.fallback }
+                        : {}),
                     }
                   : s,
               ),
@@ -559,7 +568,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               mark(source, "waiting", Date.now() + waitMs);
             },
             // Another server of the same service: say where to and why.
-            onFallback: ({ source, from, to, reason }) => {
+            onFallback: ({ source, from, to, reason, tiles }) => {
               if (!mine()) return;
               setProgress(
                 (current) =>
@@ -567,7 +576,16 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                     ...current,
                     sources: current.sources.map((s) =>
                       s.id === source
-                        ? { ...s, state: "asking", fallback: { from, to, slow: reason === "slow" } }
+                        ? {
+                            ...s,
+                            state: "asking",
+                            fallback: {
+                              from,
+                              to,
+                              slow: reason === "slow",
+                              ...(tiles ? { tiles } : {}),
+                            },
+                          }
                         : s,
                     ),
                   },
@@ -1655,9 +1673,11 @@ function SearchProgress({
                   <br />
                   <small>
                     {t(
-                      source.fallback.slow
-                        ? "setup.progressFallbackSlow"
-                        : "setup.progressFallback",
+                      source.fallback.tiles
+                        ? "setup.progressFallbackTiles"
+                        : source.fallback.slow
+                          ? "setup.progressFallbackSlow"
+                          : "setup.progressFallback",
                       {
                         from: source.fallback.from,
                         to: source.fallback.to,

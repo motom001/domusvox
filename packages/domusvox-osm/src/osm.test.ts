@@ -151,6 +151,7 @@ describe("OpenStreetMap source", () => {
       return new Promise(() => undefined); // never answers
     };
     const osm = createOsmSource({
+      tilesStyleUrl: false,
       gapMs: 0,
       timeoutMs: 20,
       retries: 0,
@@ -240,6 +241,7 @@ describe("OpenStreetMap source", () => {
       });
     };
     const osm = createOsmSource({
+      tilesStyleUrl: false,
       gapMs: 0,
       backoffMs: 5,
       overpassUrl: "https://only.example/api/interpreter",
@@ -261,6 +263,7 @@ describe("OpenStreetMap source", () => {
       });
     };
     const osm = createOsmSource({
+      tilesStyleUrl: false,
       gapMs: 0,
       retries: 0,
       overpassUrl: "https://only.example/api/interpreter",

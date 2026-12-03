@@ -199,6 +199,7 @@
   "setup.progressRetry": "neuer Versuch in {seconds} s",
   "setup.progressFallback": "{from} ist ausgelastet, deshalb wird jetzt {to} gefragt (ein anderer Server mit denselben Kartendaten).",
   "setup.progressFallbackSlow": "{from} braucht lange, deshalb wird zusätzlich {to} gefragt (ein anderer Server mit denselben Kartendaten).",
+  "setup.progressFallbackTiles": "Alle Overpass-Server sind ausgelastet, deshalb kommen die Gebäude jetzt aus den Kartenkacheln von {to}: dieselben OpenStreetMap-Daten, Umrisse leicht gerundet.",
   "setup.progressDone": "Alle Schritte erledigt. Du kannst jeden Schritt jederzeit wieder öffnen und ändern.",
   "setup.progressFailed": "{source}: nicht erreichbar",
   "setup.progressSeconds": "{seconds} s",
