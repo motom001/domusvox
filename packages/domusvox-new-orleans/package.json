@@ -1,0 +1,21 @@
+{
+  "name": "@domusvox/new-orleans",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox New Orleans source: official building footprints of the City of New Orleans. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./manifest": "./src/manifest.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-new-orleans"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}
