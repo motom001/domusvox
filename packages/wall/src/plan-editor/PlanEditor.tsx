@@ -4,7 +4,7 @@ import {
   shiftOntoPlan,
   cornerAngles,
   RIGHT_ANGLE_TOLERANCE,
-  squareCorner,
+  squareFloor,
   pointInPolygon,
   setOpeningProperties,
   addRoom,
@@ -982,14 +982,8 @@ export function PlanEditor({
     (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
   );
   const squareAll = () => {
-    let next = house;
-    for (let round = 0; round < 4; round++) {
-      const off = cornerAngles(next, floor.id).filter(
-        (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
-      );
-      if (off.length === 0) break;
-      for (const a of off) next = squareCorner(next, floor.id, a.point);
-    }
+    // All at once onto one grid (#315); corner by corner the plan grew with every press.
+    const next = squareFloor(house, floor.id);
     const left = cornerAngles(next, floor.id).filter(
       (a) => Math.abs(a.degrees - 90) > RIGHT_ANGLE_TOLERANCE && Math.abs(a.degrees - 90) <= 15,
     ).length;
