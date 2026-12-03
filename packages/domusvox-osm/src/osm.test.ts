@@ -196,10 +196,22 @@ describe("OpenStreetMap source", () => {
       ],
     });
     const at = { lat: 51.0466, lon: 13.7424 }; // pii-check: ignore (synthetic)
-    expect(await osm.buildings?.(at, { fetch })).toHaveLength(3);
+    const fallbacks: unknown[] = [];
+    expect(
+      await osm.buildings?.(at, {
+        fetch,
+        onFallback: (f) => {
+          fallbacks.push(f);
+        },
+      }),
+    ).toHaveLength(3);
     expect(urls).toEqual([
       "https://first.example/api/interpreter",
       "https://second.example/api/interpreter",
+    ]);
+    // Said why and where to (#312).
+    expect(fallbacks).toEqual([
+      { source: "osm", from: "first.example", to: "second.example", reason: "slow" },
     ]);
   });
 

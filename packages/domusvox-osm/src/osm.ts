@@ -306,6 +306,7 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
         return await ask(location, options);
       } catch (error) {
         if (!(error instanceof SiteSourceError) || attempt >= (config.retries ?? 2)) throw error;
+        options.onRetry?.({ source: "osm", waitMs: wait, code: error.code });
         await new Promise((resolve) => setTimeout(resolve, wait));
         wait *= 2;
       }
@@ -339,13 +340,24 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
           );
         }
       };
-      const start = () => {
+      /** Asks the next server, and says why when it is not the first one. */
+      const start = (reason?: SiteSourceError["code"] | "slow") => {
         if (done || next >= overpass.length) return;
         const i = next++;
         const url = overpass[i] ?? "";
         const host = hostOf(url);
+        if (i > 0 && reason) {
+          options.onFallback?.({
+            source: "osm",
+            from: hostOf(overpass[i - 1] ?? ""),
+            to: host,
+            reason,
+          });
+        }
         running++;
-        const hedge = setTimeout(start, config.hedgeMs ?? 5_000);
+        const hedge = setTimeout(() => {
+          start("slow");
+        }, config.hedgeMs ?? 5_000);
         within(
           requestJson(
             "osm",
@@ -380,7 +392,7 @@ export function createOsmSource(config: OsmOptions = {}): SiteSource {
               : error.message;
             errors[i] = `${host}: ${message}`;
             code = error.code;
-            start();
+            start(error.code);
           })
           .finally(() => {
             clearTimeout(hedge);

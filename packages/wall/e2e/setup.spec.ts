@@ -665,6 +665,54 @@ test.describe("Setup assistant", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("shows what the house search waits for, and lets me stop it (#312)", async ({ page }) => {
+    await page.clock.install();
+    await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("nominatim-town-hall.json") }),
+    );
+    // Every Overpass server is at capacity.
+    let overpass = 0;
+    let silent = false;
+    await page.route(/overpass/, (route) => {
+      overpass += 1;
+      // Later the servers do not answer at all.
+      if (silent) return new Promise<void>(() => undefined);
+      return route.fulfill({ status: 502, body: "server at capacity" });
+    });
+
+    await page.goto("./setup.html");
+    await page.getByLabel("Street, house number and town").fill("Example Square 1");
+    await page.getByRole("button", { name: "Find my house" }).click();
+    const progress = page.getByRole("region", { name: "Looking for your house" });
+    await expect(progress).toContainText("Address found");
+    // The busy service is named, with the seconds until it is asked again.
+    await expect(progress).toContainText("OpenStreetMap: busy, asking again shortly");
+    await expect(progress).toContainText(/next try in \d+ s/);
+    // It turned to the other Overpass servers first, and said where and why.
+    await expect(progress).toContainText(/is busy, so .+ is asked now/);
+    expect(overpass).toBeGreaterThan(0);
+    // The regional package is offered while waiting; it often answers faster.
+    await expect(
+      progress.getByRole("region", { name: "More data for this area: Saxony (GeoSN)" }),
+    ).toBeVisible();
+    await page.clock.runFor(16_000);
+    await expect(progress).toContainText("The public map servers are often busy");
+    await expectNoA11yViolations(page);
+
+    await progress.getByRole("button", { name: "Stop" }).click();
+    await expect(progress).toHaveCount(0);
+    await expect(page.getByText(/^Stopped\./)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Find my house" })).toBeEnabled();
+
+    // Searched again and no answer at all: after 45 seconds it stops and says why.
+    silent = true;
+    await page.getByRole("button", { name: "Find my house" }).click();
+    await expect(progress).toBeVisible();
+    await page.clock.runFor(46_000);
+    await expect(progress).toHaveCount(0);
+    await expect(page.getByText(/did not answer within 45 seconds/)).toBeVisible();
+  });
+
   test("says plainly when the map service is busy", async ({ page }) => {
     await page.route("https://nominatim.openstreetmap.org/**", (route) =>
       route.fulfill({ status: 429, body: "" }),
