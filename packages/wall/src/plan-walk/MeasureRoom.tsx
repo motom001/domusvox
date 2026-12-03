@@ -253,10 +253,13 @@ export function MeasureRoom({
           !laser && (
             <button
               type="button"
+              class="measure__connect"
               onClick={() => {
                 void connect();
               }}
             >
+              {/* The laserlog mark: the same laser connection as in laserlog (#291). */}
+              <img src="./laserlog-mark.svg" alt="" width={20} height={20} />
               {t("walk.laserConnect")}
             </button>
           )

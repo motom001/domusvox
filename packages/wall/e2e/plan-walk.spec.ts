@@ -145,6 +145,12 @@ test.describe("Walk through your home (#178)", () => {
     await expect(page.getByRole("textbox")).toBeFocused();
 
     // From the laser: it fills the open measure.
+    // It carries the laserlog mark, as in laserlog (#291).
+    await expect(
+      page
+        .getByRole("button", { name: "Connect laser meter" })
+        .locator('img[src$="laserlog-mark.svg"]'),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Connect laser meter" }).click();
     await expect(page.getByText("UD 50C test is connected.")).toBeVisible();
     await page.getByRole("button", { name: "Measure with the laser" }).click();
