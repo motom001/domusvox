@@ -199,6 +199,8 @@ export interface Device {
    * opening or of a piece of furniture (a garden gate placed as furniture).
    * The plan then draws that part open, tilted or closed.
    * Cameras: the camera placed as furniture, which shows where it looks.
+   * Lights: the light fitting they sit in; shutters: their window.
+   * Temperature sensors sit on nothing.
    */
   readonly attachedTo?: string;
   /**

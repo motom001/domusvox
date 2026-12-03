@@ -236,4 +236,39 @@ describe("placing one device by hand", () => {
     const t = placeDevice(house(), thermometer, { roomId: "kitchen", attachedTo: "x" });
     expect(t.household.devices[0]?.attachedTo).toBeUndefined();
   });
+
+  // #289: the house with a lamp in its fitting was refused as a whole, and Home
+  // showed the demo house in its place. Whatever placing allows must stay readable.
+  it("keeps the house readable with a lamp in its fitting and a shutter on its window", () => {
+    const base: House = {
+      ...house(),
+      apartment: {
+        ...house().apartment,
+        furniture: [
+          ...(house().apartment.furniture ?? []),
+          {
+            id: "kitchen-pendant",
+            roomId: "kitchen",
+            category: "pendantLamp",
+            footprint: [
+              { x: 1, y: 1 },
+              { x: 1.4, y: 1 },
+              { x: 1.4, y: 1.4 },
+            ],
+            height: 0.3,
+          },
+        ],
+      },
+    };
+    const [light] = bridge([byName("Kitchen light")], zones);
+    const opening = base.apartment.openings?.find(
+      (o) => o.kind === "window" && o.roomIds.includes("kitchen"),
+    );
+    if (!light || !opening) throw new Error("no light or window");
+    let h = placeDevice(base, light, { roomId: "kitchen", attachedTo: "kitchen-pendant" });
+    const shutter = { ...light, id: "homey-shutter", kind: "shutter" as const };
+    h = placeDevice(h, shutter, { roomId: "kitchen", attachedTo: opening.id });
+    expect(h.household.devices.map((d) => d.attachedTo)).toEqual(["kitchen-pendant", opening.id]);
+    expect(() => parseHouse(h)).not.toThrow();
+  });
 });

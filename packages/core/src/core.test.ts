@@ -290,12 +290,35 @@ describe("windows, doors and gates that stand open (#210)", () => {
     expect(() => parseHouse({ ...wrong, household: { devices } })).toThrow(
       /attachedTo must name an existing opening or piece of furniture/,
     );
-    const light = wrong.household.devices.map((d) =>
-      d.id === "kitchen-light" ? { ...d, attachedTo: "drive-gate" } : d,
-    );
-    expect(() => parseHouse({ ...wrong, household: { devices: light } })).toThrow(
-      /only for windows, doors, gates and cameras/,
-    );
+    const thermometer = {
+      id: "hall-temperature",
+      roomId: "hall",
+      kind: "temperature" as const,
+      name: "Hall",
+      attachedTo: "drive-gate",
+    };
+    expect(() =>
+      parseHouse({ ...wrong, household: { devices: [...wrong.household.devices, thermometer] } }),
+    ).toThrow(/attachedTo is not for temperature sensors/);
+  });
+
+  // #289: a lamp put into its fitting in Workbench → Smart home made the whole house
+  // unreadable, and Home showed the demo house instead.
+  it("lets a lamp sit in its light fitting and a shutter on its window", () => {
+    const h = withParts();
+    const devices = [
+      ...h.household.devices.map((d) =>
+        d.id === "kitchen-light" ? { ...d, attachedTo: "drive-gate" } : d,
+      ),
+      {
+        id: "kitchen-shutter",
+        roomId: "kitchen",
+        kind: "shutter" as const,
+        name: "Kitchen shutter",
+        attachedTo: "kitchen-window-opening",
+      },
+    ];
+    expect(() => parseHouse({ ...h, household: { devices } })).not.toThrow();
   });
 
   it("lets a camera sit on its piece of furniture and keep a stream address", () => {

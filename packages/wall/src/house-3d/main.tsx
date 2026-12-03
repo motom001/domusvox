@@ -1,8 +1,9 @@
-import { parseHouse, type DeviceStates, type House } from "@domusvox/core";
+import type { DeviceStates, House } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
 import { render } from "preact";
 import { applyDisplay, loadSettings } from "../settings.ts";
-import { loadSetup } from "../setup/state.ts";
+import { UnreadableHome } from "../components/UnreadableHome.tsx";
+import { loadOwnHouse } from "../setup/state.ts";
 import { connectSmartHome } from "../smart-home/connection.ts";
 import { House3D, type HouseChoice } from "./House3D.tsx";
 import { loadLook } from "./looks.ts";
@@ -21,13 +22,9 @@ const choices: HouseChoice[] = [];
 
 // The person's own house from the setup assistant, if they went through it.
 // It stays in this browser; the 3D preview only reads it.
-let mine: House | undefined;
-try {
-  const stored = loadSetup().house;
-  mine = stored ? parseHouse(stored) : undefined;
-} catch {
-  mine = undefined;
-}
+// A stored house that cannot be read is never swapped for the demo house (#289).
+const own = loadOwnHouse();
+const mine: House | undefined = own.kind === "mine" ? own.house : undefined;
 if (mine) {
   // Live states from the smart home (Workbench → Smart home), as in the Hallway View.
   const smartHome = await connectSmartHome();
@@ -46,7 +43,7 @@ if (mine) {
   );
 }
 // Home always shows the own house once there is one (D49); the demo house is for trying out.
-if (!mine)
+if (own.kind === "none")
   choices.push({
     id: "demo",
     house: demoHouse,
@@ -58,10 +55,19 @@ if (!mine)
 const root = document.getElementById("app");
 if (root)
   render(
-    <House3D
-      choices={choices}
-      initialLanguage={settings.language}
-      initialLook={loadLook(settings.appearance === "contrast")}
-    />,
+    own.kind === "unreadable" ? (
+      <UnreadableHome
+        area="home"
+        current="3d"
+        initialLanguage={settings.language}
+        problems={own.problems}
+      />
+    ) : (
+      <House3D
+        choices={choices}
+        initialLanguage={settings.language}
+        initialLook={loadLook(settings.appearance === "contrast")}
+      />
+    ),
     root,
   );

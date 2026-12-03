@@ -1,10 +1,11 @@
-import { parseHouse, type DeviceStates, type House } from "@domusvox/core";
+import type { DeviceStates, House } from "@domusvox/core";
 import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
 import { render } from "preact";
 import { App, type Home } from "./App.tsx";
 import { installBundled } from "./packages/bundled.ts";
 import { initialView, loadSettings } from "./settings.ts";
-import { loadSetup } from "./setup/state.ts";
+import { UnreadableHome } from "./components/UnreadableHome.tsx";
+import { loadOwnHouse } from "./setup/state.ts";
 import { connectSmartHome } from "./smart-home/connection.ts";
 import "./styles.css";
 import { isInstalledApp, isWallMode, keepScreenOn } from "./wall-tablet.ts";
@@ -27,13 +28,9 @@ if (isInstalledApp() || wall) keepScreenOn();
 // The person's own house from the setup assistant, if they went through it. It
 // stays in this browser. Its devices come from Homey when the DomusVox server
 // this page came from is connected to one (#47); the API key stays there.
-let mine: House | undefined;
-try {
-  const stored = loadSetup().house;
-  mine = stored ? parseHouse(stored) : undefined;
-} catch {
-  mine = undefined;
-}
+// A stored house that cannot be read is never swapped for another one (#289).
+const stored = loadOwnHouse();
+const mine: House | undefined = stored.kind === "mine" ? stored.house : undefined;
 const none: DeviceStates = new Map();
 let own: Home | undefined = mine && {
   id: "mine",
@@ -52,7 +49,17 @@ const smartHome = mine ? await connectSmartHome() : undefined;
 if (mine && smartHome) own = { id: "mine", house: mine, integration: smartHome };
 
 const root = document.getElementById("app");
-if (root) {
+if (root && stored.kind === "unreadable") {
+  render(
+    <UnreadableHome
+      area="home"
+      current={initialView()}
+      initialLanguage={loadSettings().language}
+      problems={stored.problems}
+    />,
+    root,
+  );
+} else if (root) {
   render(
     <App
       mine={own}

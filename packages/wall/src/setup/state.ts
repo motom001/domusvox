@@ -1,3 +1,4 @@
+import { parseHouse } from "@domusvox/core";
 import type {
   FloorKind,
   GeoPoint,
@@ -135,6 +136,28 @@ export function loadSetup(): SetupState {
     return state;
   } catch {
     return INITIAL;
+  }
+}
+
+/**
+ * The own house of the open home, if there is one (#289). "unreadable" means a
+ * house is stored but does not pass the checks: pages then say so and point to
+ * the versions, and never show the demo house or start an empty one in its
+ * place, because saving that would replace the person's house.
+ */
+export type OwnHouse =
+  | { readonly kind: "none" }
+  | { readonly kind: "mine"; readonly house: House }
+  | { readonly kind: "unreadable"; readonly problems: readonly string[] };
+
+export function loadOwnHouse(): OwnHouse {
+  const stored = loadSetup().house;
+  if (stored === undefined) return { kind: "none" };
+  try {
+    return { kind: "mine", house: parseHouse(stored) };
+  } catch (error) {
+    const problems = (error as { problems?: readonly string[] }).problems;
+    return { kind: "unreadable", problems: problems ?? [String(error)] };
   }
 }
 

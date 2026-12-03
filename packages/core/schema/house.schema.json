@@ -536,7 +536,7 @@
                 "enum": ["light", "window", "door", "gate", "shutter", "temperature", "camera"]
               },
               "attachedTo": {
-                "description": "Windows, doors and gates: the id of the opening or piece of furniture (a garden gate) the sensor sits on. Cameras: the camera placed as furniture.",
+                "description": "Windows, doors and gates: the id of the opening or piece of furniture (a garden gate) the sensor sits on. Cameras: the camera placed as furniture. Lights: the light fitting they sit in; shutters: their window. Not for temperature sensors.",
                 "$ref": "#/$defs/id"
               },
               "stream": {
