@@ -125,6 +125,43 @@ export interface Furniture {
   readonly variant?: string;
   /** Optional: chosen colour per slot of that element, slot → option key, e.g. { front: "oak" }. */
   readonly colours?: Readonly<Record<string, string>>;
+  /**
+   * Optional: tilt in degrees, 0 to 90 (#262). A turn about the piece's width
+   * axis at its lower front edge, raising its back edge, e.g. a solar module on
+   * a stand. The footprint stays the untilted one. The front is the side from
+   * the first two footprint corners to the last two; see furnitureFacing.
+   */
+  readonly tilt?: number;
+  /** Optional: what a solar module delivers and how it is mounted (#262). */
+  readonly solar?: SolarModule;
+}
+
+/** How a solar module is mounted (#262). */
+export const SOLAR_MOUNTINGS = ["stand", "roof", "railing", "facade"] as const;
+export type SolarMounting = (typeof SOLAR_MOUNTINGS)[number];
+
+/** A solar module's data for a yield forecast (#262, #263). */
+export interface SolarModule {
+  /** Peak power in watts peak (Wp). */
+  readonly peakPower?: number;
+  /** On a stand, flush on a roof, on a balcony railing or on a façade. */
+  readonly mounting?: SolarMounting;
+}
+
+/**
+ * The compass bearing the front of a piece faces, in degrees (0 north, 90
+ * east), from its footprint on the north-up plan: the way from the first two
+ * corners to the last two. For a tilted solar module this is its azimuth.
+ */
+export function furnitureFacing(furniture: Pick<Furniture, "footprint">): number | undefined {
+  const [a, b, c, d] = furniture.footprint;
+  if (!a || !b || !c || !d) return undefined;
+  const dx = (c.x + d.x - a.x - b.x) / 2;
+  const dy = (c.y + d.y - a.y - b.y) / 2;
+  if (Math.hypot(dx, dy) < 1e-9) return undefined;
+  // Plan y grows to the south, so north is -y.
+  const bearing = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  return Math.round((((bearing % 360) + 360) % 360) * 10) / 10;
 }
 
 export function furnitureInRoom(house: House, roomId: string): Furniture[] {
