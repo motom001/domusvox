@@ -256,6 +256,8 @@
   "setup.parcelHint": "Die gestrichelte Linie ist dein Grundstück laut Liegenschaftskataster.",
   "setup.parcelHintOthers": "Die gestrichelte Linie ist dein Grundstück laut Liegenschaftskataster. Gebäude darauf schlagen wir unten als Teil deines Grundstücks vor.",
   "setup.parcelLoading": "Flurstücke werden aus dem Liegenschaftskataster geladen …",
+  "setup.groundLevel": "Der Boden liegt hier etwa {height} m über dem Meeresspiegel und ist fast eben.",
+  "setup.groundSlope": "Der Boden liegt hier etwa {height} m über dem Meeresspiegel und fällt auf {across} m etwa {fall} m nach {direction} ab.",
   "setup.parcelFailed": "Dein Flurstück konnte gerade nicht aus dem Liegenschaftskataster geladen werden.",
   "setup.parcelRetry": "Nochmal versuchen",
   "setup.parcelsQuestion": "Welche Flurstücke gehören zu deinem Grundstück?",

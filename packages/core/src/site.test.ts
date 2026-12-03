@@ -13,12 +13,14 @@ import {
   roundLocation,
   siteProblems,
   toLocalMetres,
+  type GeoPoint,
   type Site,
 } from "./site.ts";
 import {
   buildingsOnParcels,
   candidateToSite,
   findParcels,
+  groundAt,
   parcelsTouch,
   lookupBuildings,
   packagesFor,
@@ -494,5 +496,32 @@ describe("several buildings on one plot (#77)", () => {
       parcels: [],
       failed: ["state"],
     });
+  });
+});
+
+describe("ground heights (#302)", () => {
+  it("works out how high the ground lies and which way it falls", async () => {
+    const asked: GeoPoint[] = [];
+    // A synthetic slope: 1 m lower per 10 m towards the east.
+    const origin = { lat: 40, lon: -100 }; // pii-check: ignore (synthetic)
+    const ground: SiteSource = {
+      id: "ground",
+      name: "ground",
+      regions: ["US"],
+      attribution: { source: "test", licence: "test", text: "test" },
+      sends: "nothing",
+      groundHeight: (p) => {
+        asked.push(p);
+        const [local] = toLocalMetres([p], origin);
+        return Promise.resolve(100 - (local?.x ?? 0) / 10);
+      },
+    };
+    const found = await groundAt([ground], { country: "US" }, origin);
+    expect(asked).toHaveLength(5);
+    expect(found?.height).toBe(100);
+    expect(found?.fall).toBe(3);
+    expect(found?.across).toBe(30);
+    expect(found?.towards).toBe(90);
+    expect(await groundAt([ground], { country: "DE" }, origin)).toBeUndefined();
   });
 });

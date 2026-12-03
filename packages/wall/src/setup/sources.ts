@@ -3,13 +3,19 @@ import { createOsmSource } from "@domusvox/osm";
 import { newOrleansPackage } from "@domusvox/new-orleans/manifest";
 import { nycPackage } from "@domusvox/nyc/manifest";
 import { sachsenPackage } from "@domusvox/sachsen/manifest";
+import { usgsPackage } from "@domusvox/usgs/manifest";
 
 /**
  * The regional data packages the assistant can offer (#299). OpenStreetMap is
  * built in; these are offered once an address in their region is found, and
  * loaded only after a yes.
  */
-export const CATALOGUE: readonly RegionPackage[] = [sachsenPackage, nycPackage, newOrleansPackage];
+export const CATALOGUE: readonly RegionPackage[] = [
+  sachsenPackage,
+  nycPackage,
+  newOrleansPackage,
+  usgsPackage,
+];
 
 /**
  * Which data sources the setup assistant asks (#91). By default all of them,

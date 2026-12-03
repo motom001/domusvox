@@ -256,6 +256,8 @@
   "setup.parcelHint": "The dashed line is your plot from the land register.",
   "setup.parcelHintOthers": "The dashed line is your plot from the land register. Buildings on it are suggested below as part of your plot.",
   "setup.parcelLoading": "Fetching your parcels from the land register …",
+  "setup.groundLevel": "The ground here lies about {height} m above sea level and is almost level.",
+  "setup.groundSlope": "The ground here lies about {height} m above sea level and falls about {fall} m over {across} m towards the {direction}.",
   "setup.parcelFailed": "Your parcel could not be fetched from the land register just now.",
   "setup.parcelRetry": "Try again",
   "setup.parcelsQuestion": "Which parcels belong to your plot?",

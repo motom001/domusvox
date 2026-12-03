@@ -1,6 +1,7 @@
 import type {
   FloorKind,
   GeoPoint,
+  Ground,
   House,
   OutdoorUse,
   RankedBuilding,
@@ -71,6 +72,8 @@ export interface SetupState {
         readonly numbers?: readonly string[];
       }
     | undefined;
+  /** The ground at the chosen building (#302): height above sea level and slope. */
+  readonly ground?: (Ground & { readonly buildingId: string }) | undefined;
   /** Further buildings on the same plot, by id, with the names the person gave them (#77). */
   readonly plot?: Readonly<Record<string, string>> | undefined;
   /** Floors above ground of further buildings on the plot, by id, where the person set them (#77). */
