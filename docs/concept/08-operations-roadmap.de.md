@@ -15,7 +15,7 @@ Issue → Branch → Pull Request → Checks (automatisch) → Review → Merge 
 | KI-Assistent | Claude | Konzept, Code, Erst-Reviews je Blickwinkel | nur über Branches und Pull Requests; Autor eines Commits ist immer ein Mensch, Claude steht als Co-Autor darin; darf als Blickwinkel Entwicklung eigene Pull Requests nach grüner CI mergen (D37) |
 | Community | alle | Issues, Diskussionen, Übersetzungen, Pakete | Fork und Pull Request |
 
-**Die vier Blickwinkel als Review-Rollen.** Zum Start tragen Maintainer und Mitwirkender sie gemeinsam. Claude kann jeden Blickwinkel als Erst-Review übernehmen; die Freigabe bleibt beim Menschen.
+**Die fünf Blickwinkel als Review-Rollen.** Zum Start tragen Maintainer und Mitwirkender sie gemeinsam. Claude kann jeden Blickwinkel als Erst-Review übernehmen; die Freigabe bleibt beim Menschen.
 
 | Blickwinkel | Prüft | Wann | Label |
 | --- | --- | --- | --- |
@@ -23,6 +23,7 @@ Issue → Branch → Pull Request → Checks (automatisch) → Review → Merge 
 | Sicherheit | Datenschutz, Zugänge, Angriffsflächen, Abhängigkeiten | primär rückblickend vor jedem Release; bei Zugängen, Schlüsseln und Netzwerk vorher als Sparringspartner | `review:security` |
 | Barrierefreiheit | Screenreader, Zwei-Kanal-Signale, Motorik, Einfache Sprache; Abgleich mit Jonas und Selin | Anforderung vor dem Feature, Test vor dem Release | `review:accessibility` |
 | Entwicklung | Architektur, Code, Tests, Performance-Budget | in jedem Pull Request | `review:dev` |
+| Architekt | Baustandards (IFC/IFCX, bSDD, IDS, BCF, DIN 277), Import und Export, Datenmodell und Abweichungen vom Standard, amtliche Quellen statt Handeingabe, „gibt es schon“; Fachsprache in Menschensprache übersetzt; Abgleich mit Arne | wenn sich Hausmodell, Import oder Export ändern; beim Datenmodell vorher als Sparringspartner | `review:architect` |
 
 ## Dokumentation
 
@@ -51,7 +52,7 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 - Kurze Branches je Issue: `feat/F17-status-line`, `fix/...`, `docs/...`; Merge per Squash.
 - Commit-Nachrichten auf Englisch nach Conventional Commits (`feat:`, `fix:`, `docs:`); daraus entstehen Versionsnummer und Changelog.
 - Autor jedes Commits ist ein Mensch. Arbeit von Claude trägt eine `Co-Authored-By`-Zeile. DCO-Sign-off für jeden Commit *(Annahme, offen)*.
-- Pull-Request-Vorlage: Issue-Link, Persona, Screenshots aus dem Demo-Haus, Checkliste der vier Blickwinkel.
+- Pull-Request-Vorlage: Issue-Link, Persona, Screenshots aus dem Demo-Haus, Checkliste der fünf Blickwinkel.
 - Mindestens ein Review durch einen Menschen; CODEOWNERS je Schicht. **Ausnahme (D37):** Pull Requests des Blickwinkels Entwicklung (Claude) darf Claude nach grüner CI selbst mergen, wenn Commits, PR-Text und Code keine Session-Links und keine Verweise auf Claude-Sitzungen oder -Artefakte enthalten; die Co-Autor-Zeile bleibt. Ein CI-Check für solche Links ist geplant.
 
 ## Releases und Versionierung
@@ -121,13 +122,13 @@ Jedes Issue trägt die folgenden Labels und einen Meilenstein (D38). Die Labels 
 
 | Gruppe | Labels | Regel |
 | --- | --- | --- |
-| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:jonas`, `persona:selin` | mindestens eins: für wen |
+| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:arne`, `persona:jonas`, `persona:selin` | mindestens eins: für wen |
 | Art | `type:feature`, `type:bug`, `type:docs`, `type:security`, `type:chore` | genau eins: welche Art von Arbeit |
 | Umfang | `size:S` (bis etwa ein Tag), `size:M` (einige Tage), `size:L` (eine Woche oder mehr, besser aufteilen) | genau eins, bei der Sichtung |
 | Schwere | `severity:critical`, `severity:high`, `severity:medium`, `severity:low` | nur bei Bugs und Sicherheitsthemen |
 | Meilenstein | siehe [Meilensteine](#meilensteine) | genau einer, bei der Sichtung |
 | Schicht | `layer:data`, `layer:integrations`, `layer:presentation`, `layer:operations` | empfohlen |
-| Blickwinkel | `perspective:quality`, `perspective:security`, `perspective:development`, `perspective:accessibility` | empfohlen: wer draufschauen soll |
+| Blickwinkel | `perspective:quality`, `perspective:security`, `perspective:development`, `perspective:accessibility`, `perspective:architect` | empfohlen: wer draufschauen soll |
 | Funktion | `feature:F1` bis `feature:F28` | empfohlen: Verweis auf [Funktionen](03-features.md) |
 
 Neue Issues kommen mit `status:triage` an. Ein Workflow liest die Antworten des Issue-Formulars und setzt Persona-, Schicht-, Blickwinkel- und Funktions-Labels automatisch. Bei der Sichtung ergänzt der Maintainer Art, Umfang, Schwere und Meilenstein und entfernt `status:triage`.

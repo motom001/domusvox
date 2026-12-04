@@ -19,7 +19,7 @@ Goal: nobody needs a manual. The manual exists anyway, as a by-product, always u
 
 ## Accessibility
 
-If the house speaks human, it has to reach every person, including those who cannot see, cannot hear or cannot grip finely. Accessibility is therefore a perspective of its own alongside quality, security and development. The focus personas for it are Jonas (blind) and Selin (deaf).
+If the house speaks human, it has to reach every person, including those who cannot see, cannot hear or cannot grip finely. Accessibility is therefore a perspective of its own alongside quality, security, development and the architect. The focus personas for it are Jonas (blind) and Selin (deaf).
 
 - **Standard:** WCAG 2.2 level AA as the minimum, oriented towards EN 301 549 and BITV 2.0 *(assumption)*.
 - **Two-channel principle:** Every message is visible and audible; important messages are additionally tangible (vibration) or shown as a light signal in the house. Never colour only, never sound only.
@@ -28,6 +28,17 @@ If the house speaks human, it has to reach every person, including those who can
 - **Motor skills:** no required gestures, no time limits, full operation via keyboard and switch control.
 - **Cognition and language:** Easy Language as a switchable variant, symbols always with text. Flashing warnings at most three times per second (epilepsy protection); the system's reduced motion setting is respected.
 - **Checks:** automatic accessibility check (e.g. axe-core) on every pull request, a screen reader walkthrough before every release, manual screenshots with alt text, tests with affected people from the community *(assumption)*.
+
+## Building standards (architect perspective)
+
+People who plan and build houses already have a language, programs and standards for all of this. DomusVox does not rebuild what exists; it takes it over and translates it. The architect perspective looks at DomusVox the way an external architect would who gets a brief from a private person or a small business, starts with the requirements for a new build or a conversion and delivers a finished plan from his standard program. The focus persona is Arne, the architect (D56).
+
+- **Standards before our own:** Before we model, store or exchange something, we check whether a standard covers it: IFC and IFCX (buildingSMART) for the building model, bSDD for terms and properties, IDS for what a handover must contain, BCF for notes on a component, DIN 277 and the German living space ordinance (WoFlV) for areas, CityGML/LoD2 and ALKIS for the building from official data. Where we deviate, the decision log says why.
+- **"This already exists":** The perspective says so openly, also late: "you are rebuilding something that has existed for years", with a link to it. Then we decide whether we take it over, wrap it or really need our own.
+- **Official sources before hand entry:** Address, parcel, outline, height, year of construction and similar come from official or open data where available (cadastre, LoD2, OpenStreetMap, energy certificate) and keep their source and licence.
+- **Import and export without loss:** A plan from an architect's program comes in and goes back out. What DomusVox does not take over is listed, never dropped silently; element IDs stay the same on the way back.
+- **Jargon in, plain words out:** Technical terms never reach the app. Every term has a plain word in the [glossary](../guides/glossary.md); an architect's handbook explains both directions so architects find their own words and see how they map to "homes speak human".
+- **Checks:** a review by the architect perspective for every change to the house model, import or export; round-trip tests with example files from common CAD programs *(assumption)*; later feedback from practising architects in the community.
 
 ## Privacy and security
 
