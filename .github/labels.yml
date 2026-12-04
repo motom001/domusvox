@@ -22,6 +22,7 @@
 - {name: "persona:arne", color: "1d76db", description: "Arne, the architect: plans, standards, import and export"}
 - {name: "persona:jonas", color: "1d76db", description: "Jonas, who is blind: screen reader"}
 - {name: "persona:selin", color: "1d76db", description: "Selin, who is deaf: light and vibration"}
+- {name: "persona:klaus", color: "1d76db", description: "Klaus, who needs care: barrier-free conversion"}
 
 # Type: what kind of work
 - {name: "type:feature", color: "0e8a16", description: "New capability for a persona", aliases: ["enhancement"]}

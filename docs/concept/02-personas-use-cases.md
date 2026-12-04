@@ -4,7 +4,7 @@ Every feature refers to a persona and a use case from this part. All personas ar
 
 ## Personas
 
-Ten personas cover the people in the house (use), the landlord and the architect (provision) and the people behind the project (community). Two focus personas check every feature: Mara for everyday use of the tablet, Renate for getting started. Jonas and Selin additionally check every feature for accessibility: not everyone can see or hear.
+Eleven personas cover the people in the house (use), the landlord and the architect (provision) and the people behind the project (community). Two focus personas check every feature: Mara for everyday use of the tablet, Renate for getting started. Jonas and Selin additionally check every feature for accessibility: not everyone can see or hear.
 
 ![Nine personas check every feature: Mara, Renate, Lio, Greta, Jonas, Selin, Ben, Viktor and Pia (fictional, consistent illustration style; Arne, the architect, is not drawn yet)](../assets/personas/personas-overview.svg)
 
@@ -18,6 +18,7 @@ Ten personas cover the people in the house (use), the landlord and the architect
 | **Pia, the contributor** | developer from the community or co-maintainer | English | high | understand quickly, start locally, contribute safely | setup takes longer than 15 minutes |
 | **Viktor, the landlord** | owns a small multi-family house with four apartments, provides the twin to his tenants as a service | German | medium | tenant changes without effort, keep an eye on building and energy, make apartments more attractive | extra work per apartment, privacy disputes, suspicion of monitoring tenants |
 | **Arne, the architect** | external architect with a small office; gets a brief from a private person or a small business (often a new build or a conversion) and delivers finished plans from his standard CAD program (IFC, DWG/DXF, PDF) | German, technical jargon, some English | high in his CAD program, low in smart home | hand over his plan without redrawing it, get changes back in a format his program reads, see that the model follows the standards he knows | data lost on the way in or out, a home-made format where a standard exists, things entered by hand that official sources already provide |
+| **Klaus, who needs care** (focus barrier-free conversion) | 76, has used a wheelchair since a stroke; his daughter Sabine plans the conversion of his home with him and a craftsman | German | low (Klaus), medium (Sabine) | find out what has to change so he can stay at home (wider doors, a level-access shower, a stair lift) and in which order | rules nobody explains, a plan that ignores the real house, changes that cannot be undone |
 | **Jonas, who is blind** (focus accessibility) | lives in the house, blind from birth, uses smartphone and tablet with a screen reader (VoiceOver, TalkBack) and a voice assistant | German | medium, very practised with screen readers | hear the state of the house instead of seeing it: "Is everything closed, is a light on anywhere?" | operation only via image or floor plan, unlabelled buttons, information only through colour |
 | **Selin, who is deaf** (focus accessibility) | lives in the house, deaf since childhood, relies on light and vibration signals | German Sign Language, written German as a second language | medium | see and feel the doorbell, smoke alarm or finished washing machine instead of hearing them | notices only as sound, long nested texts, videos without subtitles |
 
@@ -28,6 +29,7 @@ Ten personas cover the people in the house (use), the landlord and the architect
 - **Ben and Pia:** Code, issues, manual and discussions in English so the international community can contribute.
 - **Viktor:** The model needs levels. Building and apartment belong to the landlord and pass to the next tenant on move-out; furniture, own devices, history and documents belong to the household and are deleted or taken along on move-out. Viktor never sees his tenants' data without their consent.
 - **Arne:** Standards come before our own inventions: IFC and IFCX for exchange, bSDD terms, IDS for what a handover must contain, official data instead of hand entry. Every technical term he uses has a plain word in the app and a line in the [glossary](../guides/glossary.md), later in an architect's handbook, that translates between the two ("homes speak human"). Nothing he hands over is lost silently: what DomusVox does not take over is listed.
+- **Klaus:** A conversion is a branch of the house: the recorded state stays, the planned one sits next to it. A rule package (e.g. barrier-free living to DIN 18040-2) becomes a checklist with a suggestion per point, such as which side a door can be widened to or which shower fits. A hint, never a ban. Before and after can be compared and handed to the craftsman or architect.
 
 ## Use cases
 
@@ -92,6 +94,9 @@ Prioritised by release: **P1** = first release, **P2** = shortly after, **P3** =
 | AR2 | Arne | Get the changed house back as IFC with the same element IDs, so the next plan revision builds on it | Data foundation | P3 |
 | AR3 | Arne, Ben | Find his technical terms in an architect's handbook: which plain word DomusVox uses for which term, and which standard sits behind it | Operations | P2 |
 | AR4 | Arne, Viktor | Check a handover against a requirement list (IDS) before it is sent, and see in plain words what is still missing | Data foundation | P3 |
+| K1 | Klaus | Start a barrier-free conversion as a branch of the recorded house and work through a checklist from a rule package (door widths, movement areas, thresholds), each point with a suggestion | Data foundation | P3 |
+| K2 | Klaus, Renate | Swap objects for barrier-free ones (shower tray for a level-access shower, grab bars, raised toilet) and see whether the space is enough | Data foundation | P3 |
+| K3 | Renate, Klaus | Hand a stair-lift company just the excerpt it needs: the staircase with number of steps, rise and going, width, turns, the floors it connects and the free space at the top and bottom, as a standard file (IFC, later IFCX) without anything else from the house | Data foundation | P3 |
 
 ![Four hallway scenes for the use cases A1, Z3, Z4 and R1](../assets/scenes/scenes-a1-z3-z4-r1.svg)
 

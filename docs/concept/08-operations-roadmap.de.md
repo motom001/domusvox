@@ -122,7 +122,7 @@ Jedes Issue trägt die folgenden Labels und einen Meilenstein (D38). Die Labels 
 
 | Gruppe | Labels | Regel |
 | --- | --- | --- |
-| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:arne`, `persona:jonas`, `persona:selin` | mindestens eins: für wen |
+| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:arne`, `persona:jonas`, `persona:selin`, `persona:klaus` | mindestens eins: für wen |
 | Art | `type:feature`, `type:bug`, `type:docs`, `type:security`, `type:chore` | genau eins: welche Art von Arbeit |
 | Umfang | `size:S` (bis etwa ein Tag), `size:M` (einige Tage), `size:L` (eine Woche oder mehr, besser aufteilen) | genau eins, bei der Sichtung |
 | Schwere | `severity:critical`, `severity:high`, `severity:medium`, `severity:low` | nur bei Bugs und Sicherheitsthemen |
