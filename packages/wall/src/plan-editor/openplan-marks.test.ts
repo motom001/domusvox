@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkPlausibility, HOUSE_SCHEMA, type House } from "@domusvox/core";
 import { createTranslator } from "../i18n/index.ts";
-import { planMarks, withoutOldOutlines } from "./OpenPlan3D.tsx";
+import { onFloor, planMarks, withoutOldOutlines } from "./OpenPlan3D.tsx";
 
 /** Made up: a 10 x 8 m house, the upper floor's bedroom 0.8 m beyond its east side. */
 const house: House = {
@@ -68,5 +68,20 @@ describe("marks over openPlan3D", () => {
     expect(withoutOldOutlines(project)).toEqual({
       floors: [{ annotations: [{ id: "mine" }], textAnnotations: [] }],
     });
+  });
+});
+
+describe("opening openPlan3D on the home's floor (#298)", () => {
+  it("makes the floor of that level the active one", () => {
+    const project = {
+      activeFloorId: "g",
+      floors: [
+        { id: "g", level: 0 },
+        { id: "f", level: 1 },
+      ],
+    };
+    expect(onFloor(project, 1)).toEqual({ ...project, activeFloorId: "f" });
+    expect(onFloor(project, 4)).toBe(project);
+    expect(onFloor(null, 1)).toBeNull();
   });
 });
