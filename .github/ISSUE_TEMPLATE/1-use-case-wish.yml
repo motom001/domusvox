@@ -28,6 +28,7 @@ body:
         - Arne, the architect (plans, standards, import and export)
         - Jonas, who is blind (screen reader)
         - Selin, who is deaf (light and vibration)
+        - Klaus, who needs care (barrier-free conversion)
     validations:
       required: true
   - type: textarea

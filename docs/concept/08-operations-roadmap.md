@@ -122,7 +122,7 @@ Every issue carries the following labels and a milestone (D38). The labels are d
 
 | Group | Labels | Rule |
 | --- | --- | --- |
-| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:arne`, `persona:jonas`, `persona:selin` | at least one: who is it for |
+| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:arne`, `persona:jonas`, `persona:selin`, `persona:klaus` | at least one: who is it for |
 | Type | `type:feature`, `type:bug`, `type:docs`, `type:security`, `type:chore` | exactly one: what kind of work |
 | Size | `size:S` (up to a day), `size:M` (a few days), `size:L` (a week or more, consider splitting) | exactly one, set during triage |
 | Severity | `severity:critical`, `severity:high`, `severity:medium`, `severity:low` | bugs and security issues only |

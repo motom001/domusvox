@@ -30,7 +30,7 @@ jobs:
             const text = (key) => (sections[key] || []).join('\n');
 
             const wanted = new Set();
-            const personas = ['mara', 'renate', 'ben', 'lio', 'greta', 'pia', 'viktor', 'arne', 'jonas', 'selin'];
+            const personas = ['mara', 'renate', 'ben', 'lio', 'greta', 'pia', 'viktor', 'arne', 'jonas', 'selin', 'klaus'];
             const who = text('as ...').toLowerCase();
             for (const p of personas) {
               if (new RegExp(`\\b${p}\\b`).test(who)) wanted.add(`persona:${p}`);
