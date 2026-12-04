@@ -19,7 +19,7 @@ Ziel: Niemand braucht ein Handbuch. Das Handbuch gibt es trotzdem, als Nebenprod
 
 ## Barrierefreiheit
 
-Wenn das Haus Menschensprache spricht, muss es jeden Menschen erreichen, auch wer nicht sehen, nicht hören oder nicht fein greifen kann. Barrierefreiheit ist deshalb ein eigener Blickwinkel neben Qualität, Sicherheit und Entwicklung. Die Fokus-Personas dafür sind Jonas (blind) und Selin (gehörlos).
+Wenn das Haus Menschensprache spricht, muss es jeden Menschen erreichen, auch wer nicht sehen, nicht hören oder nicht fein greifen kann. Barrierefreiheit ist deshalb ein eigener Blickwinkel neben Qualität, Sicherheit, Entwicklung und Architekt. Die Fokus-Personas dafür sind Jonas (blind) und Selin (gehörlos).
 
 - **Maßstab:** WCAG 2.2 Stufe AA als Mindestmaß, orientiert an EN 301 549 und BITV 2.0 *(Annahme)*.
 - **Zwei-Kanal-Prinzip:** Jede Meldung ist sichtbar und hörbar, wichtige Meldungen zusätzlich spürbar (Vibration) oder als Lichtsignal im Haus. Nie nur Farbe, nie nur Ton.
@@ -28,6 +28,17 @@ Wenn das Haus Menschensprache spricht, muss es jeden Menschen erreichen, auch we
 - **Motorik:** keine Pflicht-Gesten, keine Zeitlimits, vollständige Bedienung per Tastatur und Schaltersteuerung.
 - **Kognition und Sprache:** Einfache Sprache als umschaltbare Variante, Symbole immer mit Text. Blinkende Warnungen höchstens dreimal pro Sekunde (Schutz bei Epilepsie), reduzierte Bewegung des Systems wird respektiert.
 - **Prüfung:** automatischer Accessibility-Check (z. B. axe-core) bei jedem Pull Request, Screenreader-Durchlauf vor jedem Release, Handbuch-Screenshots mit Alternativtext, Tests mit betroffenen Menschen aus der Community *(Annahme)*.
+
+## Baustandards (Blickwinkel Architekt)
+
+Wer Häuser plant und baut, hat für all das schon eine Sprache, Programme und Standards. DomusVox baut nicht nach, was es gibt, sondern übernimmt es und übersetzt. Der Blickwinkel Architekt schaut auf DomusVox wie ein externer Architekt, der von einer Privatperson oder einem kleinen Unternehmen einen Auftrag bekommt, mit den Anforderungen an einen Neubau oder Umbau beginnt und einen fertigen Plan aus seinem Standardprogramm liefert. Die Fokus-Persona ist Arne, der Architekt (D56).
+
+- **Standards vor Eigenem:** Bevor wir etwas modellieren, speichern oder austauschen, prüfen wir, ob ein Standard es abdeckt: IFC und IFCX (buildingSMART) für das Gebäudemodell, bSDD für Begriffe und Eigenschaften, IDS für das, was eine Übergabe enthalten muss, BCF für Hinweise an einem Bauteil, DIN 277 und Wohnflächenverordnung (WoFlV) für Flächen, CityGML/LoD2 und ALKIS für das Gebäude aus amtlichen Daten. Wo wir abweichen, steht im Entscheidungslog, warum.
+- **„Gibt es schon“:** Der Blickwinkel sagt es offen, auch spät: „Ihr baut etwas nach, was es schon lange gibt“, mit Link darauf. Dann entscheiden wir, ob wir es übernehmen, einbinden oder wirklich Eigenes brauchen.
+- **Amtliche Quellen vor Handeingabe:** Adresse, Flurstück, Umriss, Höhe, Baujahr und Ähnliches kommen aus amtlichen oder offenen Daten, wo es sie gibt (Kataster, LoD2, OpenStreetMap, Energieausweis), und behalten Quelle und Lizenz.
+- **Import und Export ohne Verlust:** Ein Plan aus einem Architektenprogramm kommt herein und geht wieder hinaus. Was DomusVox nicht übernimmt, wird aufgelistet, nie stillschweigend verworfen; Bauteil-IDs bleiben auf dem Rückweg gleich.
+- **Fachsprache rein, Menschensprache raus:** Fachbegriffe erreichen die App nie. Jeder Begriff hat ein einfaches Wort im [Glossar](../guides/glossary.md); ein Handbuch für Architekten erklärt beide Richtungen, damit sich Architekten in ihren Begriffen wiederfinden und sehen, wie sie zu „Häuser sprechen Menschensprache“ passen.
+- **Prüfung:** ein Review durch den Blickwinkel Architekt bei jeder Änderung an Hausmodell, Import oder Export; Rundreise-Tests mit Beispieldateien aus gängigen CAD-Programmen *(Annahme)*; später Rückmeldung von praktizierenden Architekten aus der Community.
 
 ## Datenschutz und Sicherheit
 

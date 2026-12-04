@@ -4,9 +4,9 @@ Every feature refers to a persona and a use case from this part. All personas ar
 
 ## Personas
 
-Nine personas cover the people in the house (use), the landlord (provision) and the people behind the project (community). Two focus personas check every feature: Mara for everyday use of the tablet, Renate for getting started. Jonas and Selin additionally check every feature for accessibility: not everyone can see or hear.
+Ten personas cover the people in the house (use), the landlord and the architect (provision) and the people behind the project (community). Two focus personas check every feature: Mara for everyday use of the tablet, Renate for getting started. Jonas and Selin additionally check every feature for accessibility: not everyone can see or hear.
 
-![Nine personas check every feature: Mara, Renate, Lio, Greta, Jonas, Selin, Ben, Viktor and Pia (fictional, consistent illustration style)](../assets/personas/personas-overview.svg)
+![Nine personas check every feature: Mara, Renate, Lio, Greta, Jonas, Selin, Ben, Viktor and Pia (fictional, consistent illustration style; Arne, the architect, is not drawn yet)](../assets/personas/personas-overview.svg)
 
 | Persona | Role | Language | Tech affinity | Core need | Deal breaker |
 | --- | --- | --- | --- | --- | --- |
@@ -17,6 +17,7 @@ Nine personas cover the people in the house (use), the landlord (provision) and 
 | **Greta, the guest** | visitor, babysitter, house sitter | any | unknown | find light and heating without asking | sees private information of the residents |
 | **Pia, the contributor** | developer from the community or co-maintainer | English | high | understand quickly, start locally, contribute safely | setup takes longer than 15 minutes |
 | **Viktor, the landlord** | owns a small multi-family house with four apartments, provides the twin to his tenants as a service | German | medium | tenant changes without effort, keep an eye on building and energy, make apartments more attractive | extra work per apartment, privacy disputes, suspicion of monitoring tenants |
+| **Arne, the architect** | external architect with a small office; gets a brief from a private person or a small business (often a new build or a conversion) and delivers finished plans from his standard CAD program (IFC, DWG/DXF, PDF) | German, technical jargon, some English | high in his CAD program, low in smart home | hand over his plan without redrawing it, get changes back in a format his program reads, see that the model follows the standards he knows | data lost on the way in or out, a home-made format where a standard exists, things entered by hand that official sources already provide |
 | **Jonas, who is blind** (focus accessibility) | lives in the house, blind from birth, uses smartphone and tablet with a screen reader (VoiceOver, TalkBack) and a voice assistant | German | medium, very practised with screen readers | hear the state of the house instead of seeing it: "Is everything closed, is a light on anywhere?" | operation only via image or floor plan, unlabelled buttons, information only through colour |
 | **Selin, who is deaf** (focus accessibility) | lives in the house, deaf since childhood, relies on light and vibration signals | German Sign Language, written German as a second language | medium | see and feel the doorbell, smoke alarm or finished washing machine instead of hearing them | notices only as sound, long nested texts, videos without subtitles |
 
@@ -26,6 +27,7 @@ Nine personas cover the people in the house (use), the landlord (provision) and 
 - **Renate:** Large text and controls, high contrast, one step per screen, "Back" and "Continue later" at any time, visible progress. She is the yardstick for onboarding.
 - **Ben and Pia:** Code, issues, manual and discussions in English so the international community can contribute.
 - **Viktor:** The model needs levels. Building and apartment belong to the landlord and pass to the next tenant on move-out; furniture, own devices, history and documents belong to the household and are deleted or taken along on move-out. Viktor never sees his tenants' data without their consent.
+- **Arne:** Standards come before our own inventions: IFC and IFCX for exchange, bSDD terms, IDS for what a handover must contain, official data instead of hand entry. Every technical term he uses has a plain word in the app and a line in the [glossary](../guides/glossary.md), later in an architect's handbook, that translates between the two ("homes speak human"). Nothing he hands over is lost silently: what DomusVox does not take over is listed.
 
 ## Use cases
 
@@ -86,6 +88,10 @@ Prioritised by release: **P1** = first release, **P2** = shortly after, **P3** =
 | Z4 | Selin | Make sounds visible: doorbell, smoke alarm, water alarm or finished washing machine as flashing on the tablet, a light signal in the house and vibration on the phone | Integrations | P2 |
 | Z5 | Selin, Renate, Lio | Easy Language and symbols, switchable on request; short sentences, one idea per notice | Presentation | P2 |
 | Z6 | Jonas | Onboarding fully with a screen reader: enter the address, choose the apartment from a list instead of drawing on the map, create rooms by name and size | Data foundation | P2 |
+| AR1 | Arne, Renate | Take over a plan from the architect's CAD program (IFC now, IFCX later); DomusVox lists what it took over and what not | Data foundation | P3 |
+| AR2 | Arne | Get the changed house back as IFC with the same element IDs, so the next plan revision builds on it | Data foundation | P3 |
+| AR3 | Arne, Ben | Find his technical terms in an architect's handbook: which plain word DomusVox uses for which term, and which standard sits behind it | Operations | P2 |
+| AR4 | Arne, Viktor | Check a handover against a requirement list (IDS) before it is sent, and see in plain words what is still missing | Data foundation | P3 |
 
 ![Four hallway scenes for the use cases A1, Z3, Z4 and R1](../assets/scenes/scenes-a1-z3-z4-r1.svg)
 

@@ -25,6 +25,7 @@ body:
         - Greta, the guest
         - Pia, the contributor (developer)
         - Viktor, the landlord
+        - Arne, the architect (plans, standards, import and export)
         - Jonas, who is blind (screen reader)
         - Selin, who is deaf (light and vibration)
     validations:
@@ -70,12 +71,13 @@ body:
     id: perspectives
     attributes:
       label: Perspectives that should look at this
-      description: Every feature is checked by the four perspectives (D5, D29).
+      description: Every feature is checked by the five perspectives (D5, D29, D56).
       options:
         - label: Quality (usability, user guidance, manual)
         - label: Security (review, privacy)
         - label: Development (implementation, performance)
         - label: Accessibility (screen reader, two-channel signals, Easy Language)
+        - label: Architect (building standards, import and export, official sources)
   - type: input
     id: references
     attributes:
