@@ -8,9 +8,10 @@
 // Homey Pro (optional): HOMEY_ADDRESS and HOMEY_API_KEY (or HOMEY_API_KEY_FILE)
 // connect the house to Homey; the key stays on this server (docs/guides/homey.md).
 // --data <folder> or DOMUSVOX_DATA: where the server keeps what it caches
-// (answers from OpenStreetMap's Overpass, #209); without it, in memory only.
+// (answers from OpenStreetMap's Overpass, #209) and the house's versions and branches
+// (homes/<home>.sqlite, #52); without it, in memory only.
 import { createReadStream, readFileSync } from "node:fs";
-import { stat } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { createServer, request as httpRequest } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
@@ -19,6 +20,8 @@ import { parseArgs } from "node:util";
 import { HomeyBridge, homeyConfigFromEnv, homeySourceKind } from "../lib/homey/server.js";
 import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
+import { handleHouseRequest } from "../lib/hub/house-server.js";
+import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
 
 const { values } = parseArgs({
@@ -125,6 +128,38 @@ const overpass = new OverpassCache({
   userAgent: `DomusVox/${version} (+https://github.com/motom001/domusvox)`,
 });
 
+/**
+ * The versions and branches of each home (#52, D57): one SQLite file per home in the data
+ * folder (homes/<home>.sqlite), a copy of which is a backup; in memory only without a data
+ * folder or where Node.js has no SQLite.
+ */
+let SqliteLayerStore;
+let houseKept = "memory";
+if (values.data) {
+  try {
+    ({ SqliteLayerStore } = await import("../lib/hub/sqlite-layer-store.js"));
+    // The data folder is the person's own choice (--data or DOMUSVOX_DATA).
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    await mkdir(join(values.data, "homes"), { recursive: true });
+    houseKept = "disk";
+  } catch (error) {
+    console.error(`✗ House versions: cannot use the data folder (${error.code ?? error.message}).`);
+  }
+}
+const houseStores = new Map();
+/** The store of one home; `homeId` is checked by handleHouseRequest (letters, digits, dashes). */
+function houseStore(homeId) {
+  let store = houseStores.get(homeId);
+  if (!store) {
+    store =
+      houseKept === "disk"
+        ? new SqliteLayerStore(join(values.data, "homes", `${homeId}.sqlite`))
+        : new MemoryLayerStore();
+    houseStores.set(homeId, store);
+  }
+  return store;
+}
+
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -173,6 +208,7 @@ const server = createServer(async (req, res) => {
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
+  if (await handleHouseRequest(req, res, houseStore, headers)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
     return;
@@ -221,6 +257,11 @@ server.listen(port, values.host, () => {
       if (setup.set && !setup.locked) console.log(`${setup.name}: set up in the Workbench.`);
     }
   });
+  console.log(
+    houseKept === "disk"
+      ? "House versions are kept in the data folder (homes/)."
+      : "House versions are kept in memory only (no writable data folder).",
+  );
   console.log("Press Ctrl+C to stop.");
 });
 
@@ -228,6 +269,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     planServer?.kill(signal);
     hub.stop();
+    for (const store of houseStores.values()) store.close?.();
     server.closeAllConnections();
     server.close(() => process.exit(0));
   });
