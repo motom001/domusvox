@@ -99,6 +99,13 @@ export function socketUrl(address: string): string {
   return url.toString();
 }
 
+/** A time from the other side, kept between 1 s and 1 min; the fallback if it is no number. */
+export function within(ms: unknown, fallback: number): number {
+  return typeof ms === "number" && Number.isFinite(ms)
+    ? Math.min(60_000, Math.max(1000, ms))
+    : fallback;
+}
+
 const DEVICES_URI = "homey:manager:devices";
 const DEVICE_URI = "homey:device:";
 
@@ -182,11 +189,12 @@ export class HomeyRealtime {
       let timeout = 20_000;
       try {
         const open = JSON.parse(message.slice(1)) as {
-          pingInterval?: number;
-          pingTimeout?: number;
+          pingInterval?: unknown;
+          pingTimeout?: unknown;
         };
-        interval = open.pingInterval ?? interval;
-        timeout = open.pingTimeout ?? timeout;
+        // Whatever the other side says, the times stay sensible (1 s to 1 min).
+        interval = within(open.pingInterval, interval);
+        timeout = within(open.pingTimeout, timeout);
       } catch {
         // keep the defaults
       }
