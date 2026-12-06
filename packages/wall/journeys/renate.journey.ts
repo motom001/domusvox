@@ -56,3 +56,17 @@ journey(
     await shot("One tap brings the home back");
   },
 );
+
+journey(
+  { id: "renate-leaving", persona: "Renate", title: "checks the house before leaving" },
+  async ({ page, shot }) => {
+    await page.goto("./?demo=still&wall#plan");
+    await page.getByRole("button", { name: "Ich gehe" }).click();
+    await expect(page.getByRole("region", { name: "Bevor du gehst" })).toBeVisible();
+    await shot("What is still open or on, with its room");
+
+    await page.getByRole("button", { name: "Alle 2 Lichter ausschalten" }).click();
+    await expect(page.getByText("Noch 1 Sache offen oder an.")).toBeVisible();
+    await shot("All lights off from the door");
+  },
+);

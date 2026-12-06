@@ -92,7 +92,8 @@ This keeps the twin understandable for Mara and Renate ("Air the bathroom now") 
 | Task | Ablago | DomusVox |
 | --- | --- | --- |
 | Documents, invoices, warranties, manuals, contracts | stores and files them in folders (e.g. house, system, contract) | stores no documents, only links to folders |
-| Deadlines and reminders (maintenance, end of warranty) | detects and manages them | shows due deadlines in the status line and at the device |
+| Maintenance plan (what, how often, last done) | – | keeps it at the part of the house, shows due maintenance calmly (D60, [House memory](15-house-memory.md)) |
+| Deadlines and reminders (end of warranty, notice periods) | detects and manages them | shows them at the device later (#412), never twice |
 | Devices and systems | folder with records | location in the house and live state from the smart home system |
 | Renovations | folder with quotes, invoices, acceptance reports, photos | affected rooms, floor plan before and after, house chronicle |
 | Rooms, floor plan, state | – | core task |
@@ -105,7 +106,7 @@ This keeps the twin understandable for Mara and Renate ("Air the bathroom now") 
 | Store documents in the twin itself | one installation | rebuilds Ablago; contradicts the scope |
 | Twin as a package in Ablago | one UI for documents | the hallway check and onboarding do not fit into a document store |
 
-*(Assumption)* The scope and permissions of the Ablago interface (read access per folder, events for new deadlines) have not been checked; the public website mentions the interface but does not describe it. Further ideas: an Ablago package "House and devices" with matching folders and deadlines, and a way back that shows in Ablago where a device is in the house.
+Ablago's interface was checked on 2026-12-06: `/api/v1` with read-only API keys, folders, documents, reminders and tasks; how DomusVox uses it is in [The house memory](15-house-memory.md). Further ideas: an Ablago package "House and devices" with matching folders and deadlines, and a way back that shows in Ablago where a device is in the house.
 
 ## Users, roles and access
 

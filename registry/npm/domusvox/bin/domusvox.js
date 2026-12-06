@@ -7,6 +7,9 @@
 // either by starting its built server from <dir> on 127.0.0.1 or by forwarding to <url>.
 // Homey Pro (optional): HOMEY_ADDRESS and HOMEY_API_KEY (or HOMEY_API_KEY_FILE)
 // connect the house to Homey; the key stays on this server (docs/guides/homey.md).
+// Home Assistant (optional): HOMEASSISTANT_ADDRESS and HOMEASSISTANT_TOKEN (or
+// HOMEASSISTANT_TOKEN_FILE); as a Home Assistant add-on it connects by itself
+// (docs/guides/home-assistant.md). Both can also be added in the Workbench.
 // --data <folder> or DOMUSVOX_DATA: where the server keeps what it caches
 // (answers from OpenStreetMap's Overpass, #209) and the house's versions and branches
 // (homes/<home>.sqlite, #52); without it, in memory only.
@@ -21,6 +24,11 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { HomeyBridge, homeyConfigFromEnv, homeySourceKind } from "../lib/homey/server.js";
+import {
+  HomeAssistantBridge,
+  homeAssistantConfigFromEnv,
+  homeAssistantSourceKind,
+} from "../lib/homeassistant/server.js";
 import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
 import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
@@ -29,6 +37,7 @@ import { TabletRegistry } from "../lib/hub/tablets.js";
 import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.js";
 import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
+import { handleDiscoverRequest } from "../lib/hub/discover.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
 
@@ -119,13 +128,22 @@ try {
   console.error(`✗ Homey: cannot read HOMEY_API_KEY_FILE (${error.code ?? "error"})`);
   process.exit(1);
 }
+let homeAssistantConfig;
+try {
+  homeAssistantConfig = homeAssistantConfigFromEnv();
+} catch (error) {
+  console.error(
+    `✗ Home Assistant: cannot read HOMEASSISTANT_TOKEN_FILE (${error.code ?? "error"})`,
+  );
+  process.exit(1);
+}
 // Every smart home system feeds the device hub; the views only talk to the hub (D53).
 const hub = new DeviceHub();
 // Systems added in the Workbench are kept in the data folder; environment variables win.
 const sourceSettings = new SourceSettings(hub, {
-  kinds: [homeySourceKind(homeyConfig?.pollMs)],
+  kinds: [homeySourceKind(homeyConfig?.pollMs), homeAssistantSourceKind()],
   dir: values.data ? join(values.data, "integrations") : undefined,
-  locked: homeyConfig ? ["homey"] : [],
+  locked: [...(homeyConfig ? ["homey"] : []), ...(homeAssistantConfig ? ["homeassistant"] : [])],
 });
 const version = JSON.parse(
   // The package's own package.json, a fixed path.
@@ -240,6 +258,7 @@ const server = createServer(async (req, res) => {
   }
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
+  if (await handleDiscoverRequest(req, res, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (await handleHouseRequest(req, res, houseStore, headers, homeDirectory)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -284,6 +303,12 @@ server.listen(port, values.host, () => {
   if (homeyConfig) {
     hub.add(new HomeyBridge(homeyConfig));
     console.log(`Homey: connecting to ${homeyConfig.address} (the API key stays on this server).`);
+  }
+  if (homeAssistantConfig) {
+    hub.add(new HomeAssistantBridge(homeAssistantConfig));
+    console.log(
+      `Home Assistant: connecting to ${homeAssistantConfig.address} (the token stays on this server).`,
+    );
   }
   void sourceSettings.load().then(() => {
     for (const setup of sourceSettings.setups()) {

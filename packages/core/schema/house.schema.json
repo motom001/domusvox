@@ -578,6 +578,106 @@
           }
         }
       }
+    },
+    "memory": {
+      "description": "What the house remembers about its parts: maintenance, links to documents, notes (#406).",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["id", "about", "title", "kind", "everyMonths", "done"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "about": {
+                "description": "Id of a part of the house, or \"house\".",
+                "type": "string"
+              },
+              "title": {
+                "$ref": "#/$defs/name"
+              },
+              "kind": {
+                "const": "maintenance"
+              },
+              "everyMonths": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
+              },
+              "done": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["date"],
+                  "properties": {
+                    "date": {
+                      "$ref": "#/$defs/day"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "proof": {
+                      "$ref": "#/$defs/documentTarget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["id", "about", "title", "kind", "documentKind", "target"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "about": {
+                "description": "Id of a part of the house, or \"house\".",
+                "type": "string"
+              },
+              "title": {
+                "$ref": "#/$defs/name"
+              },
+              "kind": {
+                "const": "document"
+              },
+              "documentKind": {
+                "enum": ["manual", "datasheet", "warranty", "invoice", "contract", "photo", "other"]
+              },
+              "target": {
+                "$ref": "#/$defs/documentTarget"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["id", "about", "title", "kind", "text", "date"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "about": {
+                "description": "Id of a part of the house, or \"house\".",
+                "type": "string"
+              },
+              "title": {
+                "$ref": "#/$defs/name"
+              },
+              "kind": {
+                "const": "note"
+              },
+              "text": {
+                "$ref": "#/$defs/name"
+              },
+              "date": {
+                "$ref": "#/$defs/day"
+              }
+            }
+          }
+        ]
+      }
     }
   },
   "$defs": {
@@ -637,6 +737,46 @@
           "type": "string"
         }
       }
+    },
+    "day": {
+      "description": "A calendar day as YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "documentTarget": {
+      "description": "Where a document is: a web address, or a folder (and maybe one document) in Ablago.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["url"],
+          "properties": {
+            "url": {
+              "type": "string",
+              "pattern": "^https?://"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["ablago"],
+          "properties": {
+            "ablago": {
+              "type": "object",
+              "required": ["folderId"],
+              "properties": {
+                "folderId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "documentId": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
