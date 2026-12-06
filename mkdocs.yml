@@ -77,6 +77,7 @@ plugins:
             13 Plan elements: 13 Plan-Elemente
             14 Measuring with laserlog: 14 Messen mit laserlog
             15 The house memory: 15 Das Hausgedächtnis
+            16 Tablets: 16 Tablets
 
 nav:
   - Home: index.md
@@ -107,6 +108,7 @@ nav:
       - 13 Plan elements: concept/13-plan-elements.md
       - 14 Measuring with laserlog: concept/14-laserlog.md
       - 15 The house memory: concept/15-house-memory.md
+      - 16 Tablets: concept/16-tablets.md
 
 markdown_extensions:
   - admonition
