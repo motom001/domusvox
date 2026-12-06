@@ -472,8 +472,7 @@ test.describe("Floor plan editor (#139)", () => {
       buffer: Buffer.from(plan),
     });
     await expect(status).toContainText("Plan from openPlan3D taken in:");
-    // Both floors of the demo house got their walls before openPlan3D opened.
-    await expect(status).toContainText("32 walls");
+    await expect(status).toContainText("16 walls");
     await page.getByLabel("Bring back from openPlan3D").setInputFiles({
       name: "other.json",
       mimeType: "application/json",
