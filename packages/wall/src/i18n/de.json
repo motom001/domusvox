@@ -1433,5 +1433,12 @@
   "memory.text": "Notiz",
   "memory.save": "Speichern",
   "homes.source.memory": "Hausgedächtnis",
-  "memory.urlPlaceholder": "https://"
+  "memory.urlPlaceholder": "https://",
+  "memory.dueItem": "{title} ({place})",
+  "memory.dueLine": {
+    "one": "Fällig: {items}",
+    "other": "{count} fällig: {items}"
+  },
+  "memory.nothingDue": "Hausgedächtnis: nichts fällig",
+  "memory.open": "Hausgedächtnis öffnen"
 }

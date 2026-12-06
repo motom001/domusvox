@@ -1,5 +1,6 @@
 import {
   WHOLE_HOUSE,
+  dueMaintenance,
   localize,
   maintenanceStatus,
   nextDue,
@@ -8,7 +9,7 @@ import {
   type Maintenance,
   type MemoryEntry,
 } from "@domusvox/core";
-import type { Language, Translate } from "../i18n/index.ts";
+import { formatList, type Language, type Translate } from "../i18n/index.ts";
 
 /** A day as people read it, e.g. "15 November 2026"; the day stays the day in every time zone. */
 export function formatDay(language: Language, day: string): string {
@@ -87,4 +88,25 @@ export function memoryOrder(entries: readonly MemoryEntry[], today: string): Mem
     if (a.kind === "note" && b.kind === "note") return b.date.localeCompare(a.date);
     return localize(a.title, "en").localeCompare(localize(b.title, "en"));
   });
+}
+
+/**
+ * One calm line about the house memory (#408): what is due, with where, or
+ * undefined when nothing is due.
+ */
+export function dueLine(
+  house: House,
+  today: string,
+  language: Language,
+  t: Translate,
+): string | undefined {
+  const due = dueMaintenance(house.memory ?? [], today);
+  if (due.length === 0) return undefined;
+  const items = due.map(({ entry }) =>
+    t("memory.dueItem", {
+      title: localize(entry.title, language),
+      place: partName(house, entry.about, language, t),
+    }),
+  );
+  return t("memory.dueLine", { count: due.length, items: formatList(language, items) });
 }

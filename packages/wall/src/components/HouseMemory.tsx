@@ -41,6 +41,8 @@ export interface HouseMemoryProps {
   readonly ablago?: string | undefined;
   /** Id prefix, so two lists on one page keep their field ids apart. */
   readonly idPrefix: string;
+  /** The panel around already says "House memory": the heading is then only read, not shown. */
+  readonly ownPanel?: boolean;
 }
 
 const DOC_KEY: Record<DocumentKind, MessageKey> = {
@@ -73,6 +75,7 @@ export function HouseMemory({
   onChange,
   ablago,
   idPrefix,
+  ownPanel = false,
 }: HouseMemoryProps) {
   const [doing, setDoing] = useState<string | undefined>(undefined);
   const [removing, setRemoving] = useState<string | undefined>(undefined);
@@ -82,8 +85,13 @@ export function HouseMemory({
   const showPart = (entry: MemoryEntry) => parts.length > 1 && entry.about !== parts[0];
 
   return (
-    <section class="memory" aria-labelledby={`${idPrefix}-memory`}>
-      <h3 id={`${idPrefix}-memory`}>{t("memory.heading")}</h3>
+    <section
+      class={`memory${ownPanel ? " memory--own" : ""}`}
+      aria-labelledby={`${idPrefix}-memory`}
+    >
+      <h3 id={`${idPrefix}-memory`} class={ownPanel ? "visually-hidden" : undefined}>
+        {t("memory.heading")}
+      </h3>
       {ordered.length === 0 && !adding && <p class="memory__empty">{t("memory.empty")}</p>}
       {ordered.length > 0 && (
         <ul class="memory__list">
