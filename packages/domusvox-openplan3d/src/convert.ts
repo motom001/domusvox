@@ -726,76 +726,83 @@ function fromPlanFile(plan: Rec): OpenPlan {
 /** openPlan3D's web project (its JSON export, web.json in its ZIP): centimetres, floors. */
 function fromWebProject(project: Rec): OpenPlan {
   const cm = 0.01;
+  // Only the house: other buildings on the plot (fork #203) are the first building's neighbours.
+  const buildings = list(project.buildings).map((b) => str(b.id));
+  const house = buildings[0];
+  const ofHouse = (floor: Rec) =>
+    house === undefined || !buildings.includes(str(floor.buildingId)) || floor.buildingId === house;
   // What openPlan3D kept for each object beside its project (#262).
   const kept =
     isRec(project.interchange) && isRec(project.interchange.attributes)
       ? project.interchange.attributes
       : {};
   return fromNative(
-    list(project.floors).map((floor) => ({
-      level: num(floor.level),
-      name: str(floor.name),
-      walls: list(floor.walls).map((w) => ({
-        id: str(w.id),
-        start: pt(w.start, cm),
-        end: pt(w.end, cm),
-        height: num(w.height, WALL_HEIGHT / cm) * cm,
-        thickness: num(w.thickness, WALL_THICKNESS / cm) * cm,
-        ...(w.locked === true ? { locked: true } : {}),
-      })),
-      openings: [
-        ...list(floor.doors).map((d) => ({
-          id: str(d.id),
-          wallId: str(d.wallId),
-          kind: d.type === "opening" ? ("opening" as const) : ("door" as const),
-          position: num(d.position, 0.5),
-          width: num(d.width, 90) * cm,
-          height: num(d.height, DOOR_HEIGHT / cm) * cm,
-          // Hinged on the right seen from the wall's start is our hinge at its start.
-          hingeLeft: d.swingDirection !== "left",
-          opensInward: d.flipSide !== true,
-        })),
-        ...list(floor.windows).map((w) => ({
+    list(project.floors)
+      .filter(ofHouse)
+      .map((floor) => ({
+        level: num(floor.level),
+        name: str(floor.name),
+        walls: list(floor.walls).map((w) => ({
           id: str(w.id),
-          wallId: str(w.wallId),
-          kind: "window" as const,
-          position: num(w.position, 0.5),
-          width: num(w.width, 100) * cm,
-          height: num(w.height, WINDOW_HEIGHT / cm) * cm,
-          sill: num(w.sillHeight, WINDOW_SILL / cm) * cm,
+          start: pt(w.start, cm),
+          end: pt(w.end, cm),
+          height: num(w.height, WALL_HEIGHT / cm) * cm,
+          thickness: num(w.thickness, WALL_THICKNESS / cm) * cm,
+          ...(w.locked === true ? { locked: true } : {}),
         })),
-      ],
-      rooms: list(floor.rooms).map((r) => ({
-        name: str(r.name),
-        wallIds: Array.isArray(r.walls) ? r.walls.map(str) : [],
-        // A point inside, as openPlan3D tells it beside the project (withEditorExtras).
-        ...(isRec(r.inside) ? { center: pt(r.inside, cm) } : {}),
+        openings: [
+          ...list(floor.doors).map((d) => ({
+            id: str(d.id),
+            wallId: str(d.wallId),
+            kind: d.type === "opening" ? ("opening" as const) : ("door" as const),
+            position: num(d.position, 0.5),
+            width: num(d.width, 90) * cm,
+            height: num(d.height, DOOR_HEIGHT / cm) * cm,
+            // Hinged on the right seen from the wall's start is our hinge at its start.
+            hingeLeft: d.swingDirection !== "left",
+            opensInward: d.flipSide !== true,
+          })),
+          ...list(floor.windows).map((w) => ({
+            id: str(w.id),
+            wallId: str(w.wallId),
+            kind: "window" as const,
+            position: num(w.position, 0.5),
+            width: num(w.width, 100) * cm,
+            height: num(w.height, WINDOW_HEIGHT / cm) * cm,
+            sill: num(w.sillHeight, WINDOW_SILL / cm) * cm,
+          })),
+        ],
+        rooms: list(floor.rooms).map((r) => ({
+          name: str(r.name),
+          wallIds: Array.isArray(r.walls) ? r.walls.map(str) : [],
+          // A point inside, as openPlan3D tells it beside the project (withEditorExtras).
+          ...(isRec(r.inside) ? { center: pt(r.inside, cm) } : {}),
+        })),
+        furniture: list(floor.furniture).map((f) => {
+          // The size openPlan3D tells beside the project, or the item's own, scaled.
+          const told = isRec(f.size) ? f.size : undefined;
+          const scale = isRec(f.scale) ? f.scale : {};
+          const sized = (
+            key: "width" | "depth" | "height",
+            axis: "x" | "y" | "z",
+            fallback: number,
+          ) =>
+            told ? num(told[key], fallback) : num(f[key], fallback) * Math.abs(num(scale[axis], 1));
+          return {
+            id: str(f.id),
+            category: str(f.catalogId),
+            center: pt(f.position, cm),
+            angle: (num(f.rotation) * Math.PI) / 180,
+            width: sized("width", "x", 50) * cm,
+            depth: sized("depth", "y", 50) * cm,
+            height: sized("height", "z", 80) * cm,
+            tilt: tiltOf(f.tilt),
+            solar: solarModuleOf(
+              isRec(kept[str(f.id)]) ? (kept[str(f.id)] as Rec)[SOLAR_ATTRIBUTE] : undefined,
+            ),
+          };
+        }),
       })),
-      furniture: list(floor.furniture).map((f) => {
-        // The size openPlan3D tells beside the project, or the item's own, scaled.
-        const told = isRec(f.size) ? f.size : undefined;
-        const scale = isRec(f.scale) ? f.scale : {};
-        const sized = (
-          key: "width" | "depth" | "height",
-          axis: "x" | "y" | "z",
-          fallback: number,
-        ) =>
-          told ? num(told[key], fallback) : num(f[key], fallback) * Math.abs(num(scale[axis], 1));
-        return {
-          id: str(f.id),
-          category: str(f.catalogId),
-          center: pt(f.position, cm),
-          angle: (num(f.rotation) * Math.PI) / 180,
-          width: sized("width", "x", 50) * cm,
-          depth: sized("depth", "y", 50) * cm,
-          height: sized("height", "z", 80) * cm,
-          tilt: tiltOf(f.tilt),
-          solar: solarModuleOf(
-            isRec(kept[str(f.id)]) ? (kept[str(f.id)] as Rec)[SOLAR_ATTRIBUTE] : undefined,
-          ),
-        };
-      }),
-    })),
   );
 }
 
@@ -839,6 +846,136 @@ export function withEditorExtras(project: unknown, extras: EditorExtras): unknow
           : f;
       }),
     })),
+  };
+}
+
+/** The house among the buildings of openPlan3D's project, when DomusVox names it. */
+export const HOUSE_BUILDING = "domusvox-house";
+/** The plot in openPlan3D's project. */
+export const SITE_ID = "domusvox-site";
+
+/**
+ * The whole plot in openPlan3D's own project (fork #203): the house as the
+ * first building, every further building of the plot (garage, shed) as a
+ * building of its own beside it, shown grey and locked, and the parcel as the
+ * plot boundary. `plan` is the plan as handed over, already laid straight: its
+ * walls named with PLOT_PREFIX are the further buildings. `boundary` is the
+ * parcel in metres on that plan, `language` the one the names are shown in. Buildings someone added in openPlan3D stay.
+ * What DomusVox put there before is replaced, so this can run on every load.
+ */
+export function withPlot(
+  project: unknown,
+  house: House,
+  plan: OpenPlan,
+  options: {
+    readonly boundary?: readonly (readonly [number, number])[] | undefined;
+    readonly language?: string;
+  } = {},
+): unknown {
+  const { boundary, language = "en" } = options;
+  if (!isRec(project) || !Array.isArray(project.floors)) return project;
+  const cm = (m: number) => Math.round(m * 1000) / 10;
+  const ours = (id: unknown) => typeof id === "string" && id.startsWith(PLOT_PREFIX);
+  const before = list(project.buildings);
+  const houseId = str(before[0]?.id) || HOUSE_BUILDING;
+  const added = before.filter((b) => !ours(b.id) && str(b.id) !== houseId);
+  const addedIds = new Set(added.map((b) => str(b.id)));
+  const houseFloors = list(project.floors)
+    .filter((f) => !ours(f.buildingId))
+    .map((f): Rec => ({
+      ...f,
+      walls: list(f.walls).filter((w) => !ours(w.id)),
+      ...(addedIds.has(str(f.buildingId)) ? {} : { buildingId: houseId }),
+    }));
+
+  const plotWalls = (plan.walls ?? []).filter((s) => ours(s.identifier));
+  const buildings: Rec[] = [];
+  const plotFloors: Rec[] = [];
+  for (const building of house.building.site?.plot ?? []) {
+    const id = `${PLOT_PREFIX}${building.id}`;
+    const mine = plotWalls.filter(
+      (s) => /^\d+$/.test(s.identifier.slice(id.length + 1)) && s.identifier.startsWith(`${id}-`),
+    );
+    if (mine.length === 0) continue;
+    buildings.push({ id, name: building.name, ifcClass: "IfcBuilding", locked: true });
+    const levels = Math.max(1, Math.round(building.levels ?? 1));
+    for (let level = 0; level < levels; level++) {
+      plotFloors.push({
+        id: `${id}-level-${String(level)}`,
+        name: levels === 1 ? building.name : `${building.name} ${String(level + 1)}`,
+        level,
+        elevation: cm(level * PLOT_STOREY),
+        wallHeight: cm(PLOT_STOREY),
+        buildingId: id,
+        walls: mine.map((s) => {
+          const { middle, dir } = placeOf(s);
+          const half = size(s, 0, 0) / 2;
+          return {
+            id: `${s.identifier}-${String(level)}`,
+            start: { x: cm(middle.x - dir.x * half), y: cm(middle.y - dir.y * half) },
+            end: { x: cm(middle.x + dir.x * half), y: cm(middle.y + dir.y * half) },
+            thickness: cm(size(s, 2, PLOT_WALL_THICKNESS)),
+            height: cm(PLOT_STOREY),
+            color: "#cccccc",
+          };
+        }),
+        rooms: [],
+        doors: [],
+        windows: [],
+        furniture: [],
+        stairs: [],
+        columns: [],
+        guides: [],
+        measurements: [],
+        annotations: [],
+        textAnnotations: [],
+        groups: [],
+      });
+    }
+  }
+
+  const without = (value: Rec, keys: readonly string[]): Rec =>
+    Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
+  const oldSite = project.site;
+  const rest = without(project, ["buildings", "activeBuildingId", "site"]);
+  const site =
+    boundary && boundary.length >= 3
+      ? {
+          ...(isRec(oldSite) ? oldSite : {}),
+          id: (isRec(oldSite) && str(oldSite.id)) || SITE_ID,
+          boundary: boundary.map(([x, y]) => ({ x: cm(x), y: cm(y) })),
+        }
+      : oldSite;
+  const floors = [...houseFloors, ...plotFloors];
+  const wasActive = str(project.activeFloorId);
+  const active = floors.some((f) => f.id === wasActive && !ours(f.buildingId))
+    ? wasActive
+    : str(houseFloors[0]?.id);
+  if (buildings.length === 0 && added.length === 0) {
+    return {
+      ...rest,
+      floors: houseFloors.map((f) => without(f, ["buildingId"])),
+      activeFloorId: active,
+      ...(site === undefined ? {} : { site }),
+    };
+  }
+  const activeFloor = floors.find((f) => f.id === active);
+  return {
+    ...rest,
+    buildings: [
+      {
+        ...(before[0] ?? {}),
+        id: houseId,
+        name: localize(house.building.name, language),
+        ifcClass: "IfcBuilding",
+      },
+      ...added,
+      ...buildings,
+    ],
+    floors,
+    activeFloorId: active,
+    activeBuildingId: str(activeFloor?.buildingId) || houseId,
+    ...(site === undefined ? {} : { site }),
   };
 }
 

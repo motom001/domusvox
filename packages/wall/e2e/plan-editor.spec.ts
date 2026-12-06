@@ -486,12 +486,13 @@ test.describe("Floor plan editor (#139)", () => {
   test("opens openPlan3D in the work area and takes every save over (#187)", async ({ page }) => {
     // Stands in for openPlan3D under /plan/: says it is ready; on "load" it
     // saves what it got, and the button saves an edit, as the embed mode does.
-    const fake = `<!doctype html><title>openPlan3D</title><button>Save an edit</button><script>
+    const fake = `<!doctype html><title>openPlan3D</title><button>Save an edit</button><output></output><script>
       const say = (project) => parent.postMessage(
         { type: "openplan3d", version: 1, kind: "changed", project }, location.origin);
       addEventListener("message", (e) => {
         if (e.data?.kind !== "load") return;
         const plan = e.data.project ?? e.data.roomPlan;
+        document.querySelector("output").textContent = "walls=" + (plan.walls?.length ?? 0);
         say(plan);
         document.querySelector("button").onclick = () => say({ ...plan, edited: true });
       });
@@ -515,15 +516,11 @@ test.describe("Floor plan editor (#139)", () => {
     // The header and the views stay in sight.
     await expect(page.locator(".appbar")).toBeInViewport();
     await page.frameLocator("iframe").getByRole("button", { name: "Save an edit" }).click();
-    // Everything is saved as it changes: no Done, the simple editor is one step aside.
+    // Everything is saved as it changes: no Done, and no second editor to switch to.
     await expect(page.getByRole("link", { name: "Done" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Simple editor" }).click();
-    await expect(editor).toBeHidden();
-    const status = page.getByRole("status");
-    await expect(status).toContainText("Plan from openPlan3D taken in:");
+    await expect(page.getByRole("button", { name: "Simple editor" })).toHaveCount(0);
     // Both floors of the demo house got their walls before openPlan3D opened.
-    await expect(status).toContainText("32 walls");
-    await expect(page.getByRole("button", { name: "Edit here in openPlan3D" })).toBeFocused();
+    await expect(page.frameLocator("iframe").locator("output")).toHaveText("walls=32");
   });
 
   test("asks how to start when nothing is drawn yet (#356)", async ({ page }) => {
@@ -613,6 +610,74 @@ test.describe("Floor plan editor (#139)", () => {
     await page.goto("./plan-editor.html");
     await page.getByRole("button", { name: /^Start from a template/ }).click();
     await expect(page.frameLocator("iframe").locator("output")).toHaveText("start=templates");
+  });
+
+  test("hands the garage over as a building beside the house (openPlan3D #203)", async ({
+    page,
+  }) => {
+    // Stands in for openPlan3D: reads a plan into its own project, then shows the buildings.
+    const fake = `<!doctype html><title>openPlan3D</title><output></output><script>
+      addEventListener("message", (e) => {
+        if (e.data?.kind !== "load") return;
+        if (e.data.roomPlan) {
+          const floor = { id: "f", name: "Ground floor", level: 0, walls: [], rooms: [], doors: [],
+            windows: [], furniture: [], stairs: [], columns: [], guides: [], measurements: [],
+            annotations: [], textAnnotations: [], groups: [] };
+          parent.postMessage({ type: "openplan3d", version: 1, kind: "changed",
+            project: { id: "p", name: "Test", activeFloorId: "f", floors: [floor] } }, location.origin);
+          return;
+        }
+        const p = e.data.project;
+        document.querySelector("output").textContent =
+          p.buildings.map((b) => b.name + (b.locked ? " (locked)" : "")).join(", ") +
+          " | floors " + p.floors.length;
+      });
+      parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+    </script>`;
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: fake,
+      }),
+    );
+    await page.addInitScript(() => {
+      const ring = (x: number, y: number, w: number, d: number) => [
+        { x, y },
+        { x: x + w, y },
+        { x: x + w, y: y + d },
+        { x, y: y + d },
+      ];
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: {
+          name: "Test",
+          floors: [{ id: "ground", level: 0, name: "Ground floor" }],
+          site: {
+            outline: ring(0, 0, 8, 6),
+            sources: [],
+            plot: [{ id: "garage", name: "Garage", outline: ring(10, 0, 3, 6) }],
+          },
+        },
+        apartment: {
+          rooms: [
+            {
+              id: "living",
+              floorId: "ground",
+              name: "Living room",
+              use: "living",
+              area: { x: 0, y: 0, width: 8, depth: 6 },
+            },
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    await expect(page.frameLocator("iframe").locator("output")).toHaveText(
+      "Test, Garage (locked) | floors 2",
+    );
   });
 
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {

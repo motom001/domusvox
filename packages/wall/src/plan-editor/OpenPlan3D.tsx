@@ -26,6 +26,7 @@ import {
   type PlanTurn,
   trimChar,
   withEditorExtras,
+  withPlot,
   type EditorExtras,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -182,16 +183,19 @@ export function planMarks(
       });
     }
   }
-  parcelRings(house).forEach((ring, i) => {
-    marks.push({
-      id: `parcel-${String(i + 1)}`,
-      level: 0,
-      points: turnPoints(ring, turn),
-      closed: true,
-      tone: "frame",
-      label: t("edit.openPlanParcel"),
+  const parcels = parcelRings(house);
+  // A single parcel is the plot's boundary in openPlan3D itself (`site`, fork #203).
+  if (parcels.length > 1)
+    parcels.forEach((ring, i) => {
+      marks.push({
+        id: `parcel-${String(i + 1)}`,
+        level: 0,
+        points: turnPoints(ring, turn),
+        closed: true,
+        tone: "frame",
+        label: t("edit.openPlanParcel"),
+      });
     });
-  });
   const name = roomNames(house, language, t);
   for (const f of findings) {
     if (f.code !== "room-outside" || !f.roomId) continue;
@@ -431,7 +435,6 @@ function EmbeddedOpenPlan({
   t,
   newName,
   onLoad,
-  onClose,
   templates = false,
 }: {
   house: House;
@@ -439,7 +442,6 @@ function EmbeddedOpenPlan({
   t: Translate;
   newName: (n: number) => LocalizedName;
   onLoad: (house: House, said: string) => void;
-  onClose: (said: string | undefined) => void;
   /** Offer openPlan3D's floor plan templates once the plan is in (#356). */
   templates?: boolean;
 }) {
@@ -447,7 +449,6 @@ function EmbeddedOpenPlan({
   const frame = useRef<HTMLIFrameElement>(null);
   // The house as it was handed over; every plan coming back replaces its floor plan.
   const start = useRef(house);
-  const said = useRef<string | undefined>(undefined);
   // openPlan3D once it said it is ready, and how the plan was laid straight for it.
   const editor = useRef<Window | undefined>(undefined);
   const turnRef = useRef<PlanTurn | undefined>(undefined);
@@ -485,7 +486,32 @@ function EmbeddedOpenPlan({
     const resume = kept?.plan === handedOver ? kept : undefined;
     const turn = resume ? resume.turn : straighteningTurn(unturned);
     turnRef.current = turn;
+    // The whole plot in openPlan3D's project (fork #203): the house, the further buildings
+    // beside it and the parcel as its boundary.
+    const handed = turnPlan(unturned, turn);
+    const parcels = parcelRings(start.current);
+    const boundary = parcels.length === 1 && parcels[0] ? turnPoints(parcels[0], turn) : undefined;
+    const onPlot = (project: unknown) =>
+      withPlot(project, start.current, handed, { boundary, language });
+    const hasPlot = (start.current.building.site?.plot?.length ?? 0) > 0 || boundary !== undefined;
+    // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
+    let plotPending = !resume && hasPlot;
     let baseline: string | undefined;
+    const loadMessage = () => ({
+      type: "openplan3d",
+      version: 1,
+      kind: "load",
+      id: embedProjectId(),
+      name: localize(house.building.name, language),
+      language,
+      theme: isDark() ? "dark" : "light",
+      // DomusVox's own colours, so the editor looks like part of it (#356).
+      look: hostLook(),
+      // Walls, doors and windows measured face to face, as with a tape measure inside.
+      wallMeasure: "edge",
+      // The way back is DomusVox's own button above.
+      done: false,
+    });
     const take = (project: unknown, extras: EditorExtras = {}) => {
       const back = turnPlan(
         readOpenPlan(withEditorExtras(project, extras)),
@@ -502,13 +528,7 @@ function EmbeddedOpenPlan({
         project,
         turn,
       });
-      said.current = t("edit.saidOpenPlanBack", {
-        walls: result.walls,
-        openings: result.openings,
-        rooms: result.rooms,
-        furniture: result.furniture,
-      });
-      // Quietly, as it is drawn: the summary is said once, on the way back.
+      // Quietly, as it is drawn.
       onLoad(result.house, "");
     };
     const onMessage = (event: MessageEvent) => {
@@ -517,36 +537,37 @@ function EmbeddedOpenPlan({
       const message = editorMessage(event.data);
       if (!message) return;
       if (message.kind === "ready") {
-        const dark = isDark();
         target.postMessage(
           {
-            type: "openplan3d",
-            version: 1,
-            kind: "load",
+            ...loadMessage(),
             ...(resume
-              ? { project: withoutOldOutlines(resume.project) }
+              ? { project: onPlot(withoutOldOutlines(resume.project)) }
               : {
-                  roomPlan: turnPlan(unturned, turn),
+                  roomPlan: handed,
                   // Where north is once the plan is laid straight (degrees clockwise from up).
                   north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
                 }),
-            id: embedProjectId(),
-            name: localize(house.building.name, language),
-            language,
-            theme: dark ? "dark" : "light",
-            // DomusVox's own colours, so the editor looks like part of it (#356).
-            look: hostLook(),
-            // Walls, doors and windows measured face to face, as with a tape measure inside.
-            wallMeasure: "edge",
-            // The way back is DomusVox's own button above.
-            done: false,
-            ...(templates ? { start: "templates" } : {}),
+            // Templates once the plot is in too, so they are not offered twice.
+            ...(templates && !plotPending ? { start: "templates" } : {}),
           },
           window.location.origin,
         );
         // The outline of the house, the parcels and what sticks out, drawn over the plan.
         editor.current = target;
         sendMarks();
+        return;
+      }
+      if (plotPending) {
+        // openPlan3D read the plan; now the same project again, with the plot around the house.
+        plotPending = false;
+        frame.current?.contentWindow?.postMessage(
+          {
+            ...loadMessage(),
+            project: onPlot(message.project),
+            ...(templates ? { start: "templates" } : {}),
+          },
+          window.location.origin,
+        );
         return;
       }
       // The first save only stores what was handed over; nothing to take yet.
@@ -601,16 +622,7 @@ function EmbeddedOpenPlan({
         {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <p class="openplan__ways">
           {t("edit.otherWays")} <a href="./plan-walk.html">{t("view.walk")}</a> ·{" "}
-          <a href="./scan-check.html">{t("view.scan")}</a> ·{" "}
-          <button
-            type="button"
-            class="openplan__simple"
-            onClick={() => {
-              onClose(said.current);
-            }}
-          >
-            {t("edit.openPlanClose")}
-          </button>
+          <a href="./scan-check.html">{t("view.scan")}</a>
         </p>
       </div>
       <iframe
@@ -748,12 +760,10 @@ export function OpenPlan3D({
   const [templates, setTemplates] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   // The floor plan is drawn in one editor (#356): openPlan3D opens at once wherever it is
-  // shipped. "?simple" keeps the simple editor until its tools live in openPlan3D;
-  // "?openplan3d" (from the setup's floor plan frame, #206) is the default now.
+  // shipped. "?openplan3d" (from the setup's floor plan frame, #206) is the default now.
   useEffect(() => {
     if (!embedAvailable) return;
     const url = new URL(window.location.href);
-    if (url.searchParams.has("simple")) return;
     if (url.searchParams.has("openplan3d")) {
       url.searchParams.delete("openplan3d");
       window.history.replaceState(null, "", url);
@@ -922,11 +932,6 @@ export function OpenPlan3D({
           newName={newName}
           onLoad={onLoad}
           templates={templates}
-          onClose={(said) => {
-            setEmbedded(false);
-            if (said) onSay(said);
-            opener.current?.focus();
-          }}
         />
       )}
       {problem && (

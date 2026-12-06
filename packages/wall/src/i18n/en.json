@@ -791,7 +791,6 @@
     "one": "{count} thing does not fit yet",
     "other": "{count} things do not fit yet"
   },
-  "edit.openPlanClose": "Simple editor",
   "edit.openPlanOpenTab": "Open in a new tab",
   "edit.openPlanBack": "Bring back from openPlan3D",
   "edit.openPlanWhere": "Where openPlan3D runs",

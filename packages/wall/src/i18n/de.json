@@ -791,7 +791,6 @@
     "one": "{count} Hinweis: Noch passt nicht alles",
     "other": "{count} Hinweise: Noch passt nicht alles"
   },
-  "edit.openPlanClose": "Zum einfachen Editor",
   "edit.openPlanOpenTab": "In neuem Tab öffnen",
   "edit.openPlanBack": "Aus openPlan3D zurückholen",
   "edit.openPlanWhere": "Wo openPlan3D läuft",
