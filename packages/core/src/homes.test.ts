@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   activeHome,
   addHome,
+  adoptHome,
   cleanName,
   EMPTY_INDEX,
   finishRemovals,
@@ -19,6 +20,23 @@ const T0 = "2026-12-01T10:00:00.000Z";
 const later = (seconds: number) => new Date(Date.parse(T0) + seconds * 1000).toISOString();
 
 describe("homes", () => {
+  it("takes over a home from the server under its own id, open (#52)", () => {
+    const { index } = addHome(EMPTY_INDEX, "Haus 48", T0);
+    const adopted = adoptHome(index, { id: "zuhause", name: "Haus 48" }, later(1));
+    expect(adopted.homes.map((h) => [h.id, h.name])).toEqual([
+      ["haus-48", "Haus 48"],
+      ["zuhause", "Haus 48 2"],
+    ]);
+    expect(adopted.active).toBe("zuhause");
+    expect(adoptHome(adopted, { id: "zuhause", name: "x" }, later(2))).toEqual(adopted);
+    expect(adoptHome(index, { id: "Not an id!", name: "x" }, later(2))).toBe(index);
+    // Deleted here a moment ago: taken over, and not deleted when deletions become final.
+    const removed = removeHome(adopted, "zuhause", later(3));
+    const back = adoptHome(removed, { id: "zuhause", name: "Zuhause" }, later(4));
+    expect(finishRemovals(back).gone).toEqual([]);
+    expect(back.active).toBe("zuhause");
+  });
+
   it("adds homes with unique names and readable ids, the new one open", () => {
     let { index, home } = addHome(EMPTY_INDEX, "Haus 48", T0);
     expect(home).toMatchObject({ id: "haus-48", name: "Haus 48" });

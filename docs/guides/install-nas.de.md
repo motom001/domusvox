@@ -24,7 +24,7 @@ Auf einem Synology-NAS funktioniert dieselbe Datei im **Container Manager → Pr
 | Einstellung | Warum |
 | --- | --- |
 | Port 8080 | Adresse für das Tablet. Ist 8080 auf dem NAS belegt, die linke Zahl ändern, z. B. `"8090:8080"` |
-| Ordner `domusvox-data` | Antworten von OpenStreetMap, 30 Tage aufbewahrt (`cache/overpass`, nur das ungefähre Gebiet, keine Adresse), und die Versionen deines Hauses (`homes/`, eine Datei je Zuhause, von den Apps gespeichert ab den nächsten Versionen). In die NAS-Sicherung aufnehmen |
+| Ordner `domusvox-data` | Antworten von OpenStreetMap, 30 Tage aufbewahrt (`cache/overpass`, nur das ungefähre Gebiet, keine Adresse), und die Versionen deiner Häuser (`homes/`, eine Datei je Haus, dazu `homes/index.json` mit ihren Namen, damit jedes Gerät im Haus sie findet). In die NAS-Sicherung aufnehmen |
 | `restart: unless-stopped` | Startet nach einem Update oder Stromausfall wieder |
 | Gesundheitsprüfung | Das NAS zeigt, ob DomusVox läuft |
 | Nur lesen, keine Zusatzrechte | Der Container kann weder sich selbst noch das NAS verändern |

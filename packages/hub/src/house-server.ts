@@ -3,6 +3,8 @@
  * every app in the home network reads and saves the same house here. A home
  * is named by its id (the homes list, D51); each has a store of its own.
  *
+ *   GET    /api/homes                                  the homes on the server, with their newest version
+ *   PUT    /api/homes/<home>                           { name }: add a home or rename it
  *   GET    /api/homes/<home>/branches                  the branches, main first
  *   POST   /api/homes/<home>/branches                  { name, from }: start a branch
  *   DELETE /api/homes/<home>/branches/<name>           drop a branch (not main)
@@ -27,6 +29,7 @@ import {
   type LayerStore,
   type NewVersion,
 } from "@domusvox/core";
+import { JsonHomeDirectory, type HomeDirectory } from "./home-directory.ts";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
 
 /** A whole house with furniture and devices stays far below this. */
@@ -63,15 +66,34 @@ function parseVersion(
   };
 }
 
+/** Where no directory is given (tests, a server without a data folder): in memory. */
+const memoryDirectory = new JsonHomeDirectory();
+
 /** Answers the requests under /api/homes. Returns false for every other path. */
 export async function handleHouseRequest(
   req: IncomingMessage,
   res: ServerResponse,
   storeFor: (homeId: string) => LayerStore,
   headers: Readonly<Record<string, string>> = {},
+  directory: HomeDirectory = memoryDirectory,
 ): Promise<boolean> {
   const url = new URL(req.url ?? "/", "http://domusvox");
   if (url.pathname !== "/api/homes" && !url.pathname.startsWith("/api/homes/")) return false;
+  const reading = req.method === "GET" || req.method === "HEAD";
+  if (url.pathname === "/api/homes" || url.pathname === "/api/homes/") {
+    if (!reading) {
+      sendJson(res, 405, { error: "Not allowed." }, headers);
+      return true;
+    }
+    const homes = await Promise.all(
+      (await directory.list()).map(async (home) => {
+        const newest = (await storeFor(home.id).history(MAIN_BRANCH))[0];
+        return { ...home, ...(newest && { newest: { id: newest.id, at: newest.at } }) };
+      }),
+    );
+    sendJson(res, 200, { homes }, headers);
+    return true;
+  }
   const rest = url.pathname.slice("/api/homes/".length);
   const slash = rest.indexOf("/");
   const homeId = slash < 0 ? rest : rest.slice(0, slash);
@@ -80,7 +102,6 @@ export async function handleHouseRequest(
     return true;
   }
   const path = `/api/house${slash < 0 ? "" : rest.slice(slash)}`;
-  const reading = req.method === "GET" || req.method === "HEAD";
   if (!reading && !sameOrigin(req)) {
     sendJson(res, 403, { error: "Changes are only accepted from DomusVox itself." }, headers);
     return true;
@@ -95,6 +116,16 @@ export async function handleHouseRequest(
   };
 
   try {
+    if (path === "/api/house" && req.method === "PUT") {
+      const body = (await readJson(req)) as { name?: unknown } | undefined;
+      if (typeof body?.name !== "string") {
+        sendJson(res, 400, { error: "A home needs a name." }, headers);
+        return true;
+      }
+      await directory.put(homeId, body.name);
+      res.writeHead(204, headers).end();
+      return true;
+    }
     if (path === "/api/house/branches" && reading) {
       sendJson(res, 200, { branches: await store.branches() }, headers);
       return true;
@@ -130,7 +161,10 @@ export async function handleHouseRequest(
         sendJson(res, 400, { error: "Not a house version DomusVox understands." }, headers);
         return true;
       }
-      sendJson(res, 201, await store.commit(parsed.branch, parsed.version), headers);
+      const saved = await store.commit(parsed.branch, parsed.version);
+      // A home that keeps versions is listed, under its id until it is given a name.
+      await directory.put(homeId, "");
+      sendJson(res, 201, saved, headers);
       return true;
     }
     const match = /^\/api\/house\/versions\/([\w-]+)(\/export\.ifcx)?$/u.exec(path);
