@@ -1,5 +1,5 @@
 /**
- * What this browser may do (#413, #414, D60), asked once per page. Until the
+ * What this browser may do (#413, #414, D61), asked once per page. Until the
  * server answers, everything shows as before; a page then hides what the
  * tablet may not do. The server checks every request on its own.
  */

@@ -1,5 +1,5 @@
 /**
- * The views' side of tablets (#413, #414, D60): what this browser may do,
+ * The views' side of tablets (#413, #414, D61): what this browser may do,
  * pairing it, and the list of tablets in the Workbench. No Node.js here.
  */
 import type { Role, TabletInfo, TabletStart } from "./tablets.ts";
