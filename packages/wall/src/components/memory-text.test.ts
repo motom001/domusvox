@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createTranslator } from "../i18n/index.ts";
 import {
   documentHref,
+  dueLine,
   formatDay,
   intervalText,
   maintenanceText,
@@ -69,5 +70,14 @@ describe("house memory in words (#407)", () => {
       "memory-help",
       "memory-fuse-box",
     ]);
+  });
+
+  it("sums up what is due in one line, or nothing", () => {
+    const house = createDemoHouse();
+    expect(dueLine(house, "2026-12-06", "de", de)).toBe("Fällig: Rauchmelder prüfen (Flur)");
+    expect(dueLine(house, "2027-02-01", "de", de)).toBe(
+      "2 fällig: Rauchmelder prüfen (Flur) und Heizung warten lassen (Ganzes Haus)",
+    );
+    expect(dueLine(house, "2026-06-01", "de", de)).toBeUndefined();
   });
 });

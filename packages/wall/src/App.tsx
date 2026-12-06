@@ -21,6 +21,8 @@ import { DeviceSearch } from "./components/DeviceSearch.tsx";
 import { CalmScreen } from "./components/CalmScreen.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
 import { LeavingCheck } from "./components/LeavingCheck.tsx";
+import { MemoryLine, MemoryPanel } from "./components/MemoryPanel.tsx";
+import { dueLine } from "./components/memory-text.ts";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
@@ -262,6 +264,20 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   }, [place, goToStart]);
   const states = useStates(integration);
 
+  // The house memory (#408): one calm line under the status, and its panel.
+  const today = dayOf(new Date());
+  const memoryDue = dueLine(house, today, language, t);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const closeMemory = useCallback(() => {
+    setMemoryOpen(false);
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(".memory-line button")?.focus();
+    });
+  }, []);
+  useEffect(() => {
+    if (openRoom) setMemoryOpen(false);
+  }, [openRoom]);
+
   const summary = summarize(house, states);
   const text = statusText(summary, house, t, language, states);
   const floor = house.building.floors.find((f) => f.id === floorId) ?? readingOrder[0];
@@ -320,10 +336,30 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
               t={t}
               onCommand={onCommand}
             />
+            <MemoryLine
+              line={memoryDue}
+              open={memoryOpen}
+              t={t}
+              onOpen={() => {
+                setOpenRoom(undefined);
+                setMemoryOpen(true);
+              }}
+            />
 
             <div role="alert" class={error ? "alert" : "visually-hidden"}>
               {error}
             </div>
+
+            {memoryOpen && (
+              <MemoryPanel
+                house={house}
+                today={today}
+                language={language}
+                t={t}
+                onHouseChange={changeHouse}
+                onClose={closeMemory}
+              />
+            )}
 
             {view === "plan" && openRoom && (
               <RoomPanel
@@ -334,7 +370,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 t={t}
                 onCommand={onCommand}
                 onClose={closeRoom}
-                today={dayOf(new Date())}
+                today={today}
                 onHouseChange={changeHouse}
               />
             )}
@@ -396,8 +432,10 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
           language={language}
           // The demo house stands at a made-up place in the middle of Germany.
           place={house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)}
+          memoryLine={memoryDue}
           onCalm={() => {
             closeRoom();
+            setMemoryOpen(false);
             goToStart();
           }}
         />

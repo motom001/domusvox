@@ -1433,5 +1433,12 @@
   "memory.text": "Note",
   "memory.save": "Save",
   "homes.source.memory": "house memory",
-  "memory.urlPlaceholder": "https://"
+  "memory.urlPlaceholder": "https://",
+  "memory.dueItem": "{title} ({place})",
+  "memory.dueLine": {
+    "one": "Due: {items}",
+    "other": "{count} due: {items}"
+  },
+  "memory.nothingDue": "House memory: nothing due",
+  "memory.open": "Open house memory"
 }
