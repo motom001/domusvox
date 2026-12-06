@@ -44,6 +44,19 @@
     "one": "{source} nicht erreichbar: {count} Gerät unbekannt",
     "other": "{source} nicht erreichbar: {count} Geräte unbekannt"
   },
+  "leaving.button": "Ich gehe",
+  "leaving.title": "Bevor du gehst",
+  "leaving.allDone": "Alles ist zu und alle Lichter sind aus.",
+  "leaving.left": {
+    "one": "Noch {count} Sache offen oder an.",
+    "other": "Noch {count} Sachen offen oder an."
+  },
+  "leaving.closeByHand": "Fenster und Türen musst du selbst schließen.",
+  "leaving.allLightsOff": {
+    "one": "{count} Licht ausschalten",
+    "other": "Alle {count} Lichter ausschalten"
+  },
+  "leaving.done": "Fertig",
   "view.label": "Anzeigen als",
   "view.plan": "Grundriss",
   "view.list": "Liste",
