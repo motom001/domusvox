@@ -526,6 +526,64 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(page.getByRole("button", { name: "Edit here in openPlan3D" })).toBeFocused();
   });
 
+  test("asks how to start when nothing is drawn yet (#356)", async ({ page }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: "<!doctype html><title>openPlan3D</title><p>Editor</p>",
+      }),
+    );
+    // An own house after the setup: only the locked outer walls along the outline.
+    await page.addInitScript(() => {
+      const wall = (id: string, start: number[], end: number[]) => ({
+        id,
+        floorId: "ground",
+        roomIds: [],
+        start: { x: start[0], y: start[1] },
+        end: { x: end[0], y: end[1] },
+        locked: true,
+      });
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: {
+          rooms: [],
+          walls: [
+            wall("a", [0, 0], [10, 0]),
+            wall("b", [10, 0], [10, 8]),
+            wall("c", [10, 8], [0, 8]),
+            wall("d", [0, 8], [0, 0]),
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    const start = page.getByRole("region", { name: "How do you want to start?" });
+    await expect(start.getByRole("heading", { name: "How do you want to start?" })).toBeFocused();
+    // Every way leads to the same floor plan.
+    await expect(start.getByRole("button", { name: /^Draw the rooms/ })).toBeVisible();
+    await expect(
+      start.getByRole("link", { name: /^Walk through with your phone/ }),
+    ).toHaveAttribute("href", "./plan-walk.html");
+    await expect(start.getByRole("link", { name: /^Measure with a laser/ })).toHaveAttribute(
+      "href",
+      /#\/domusvox\/v1\//,
+    );
+    await expect(start.getByRole("link", { name: /^Load a room scan/ })).toHaveAttribute(
+      "href",
+      "./scan-check.html",
+    );
+    await expect(page.locator(".appbar")).toBeInViewport();
+    await expectNoA11yViolations(page);
+    // Drawing opens the one editor right here.
+    await start.getByRole("button", { name: /^Draw the rooms/ }).click();
+    await expect(start).toBeHidden();
+    await expect(page.getByRole("region", { name: "Floor plan", exact: true })).toBeVisible();
+  });
+
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {
     // An own house with one empty floor, as after the setup assistant.
     await page.addInitScript(() => {

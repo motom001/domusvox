@@ -171,7 +171,7 @@ test.describe("Setup assistant", () => {
     await expect(page.getByRole("img", { name: /^Floor plan frame:/ })).toBeVisible();
     await expect(page.getByText("Outer walls on: Attic")).toBeVisible();
     await expect(page.getByText("Further buildings with their own walls: Garage")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Go on in openPlan3D" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Go on to the floor plan" })).toHaveAttribute(
       "href",
       "./plan-editor.html?openplan3d",
     );
