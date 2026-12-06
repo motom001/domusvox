@@ -20,6 +20,7 @@ import { PendingContext, useCommands } from "./use-commands.ts";
 import { loadLook, saveLook, type LookId } from "./house-3d/looks.ts";
 import { useStates } from "./use-states.ts";
 import { PictureContext } from "./components/CameraView.tsx";
+import { DoorbellAlert } from "./components/DoorbellAlert.tsx";
 
 /** Entry level first, then upwards, then basements: the order people walk a house. */
 function floorsInReadingOrder(house: House): Floor[] {
@@ -271,6 +272,14 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
       >
         <PendingContext.Provider value={pending}>
           <PictureContext.Provider value={pictureOf}>
+            <DoorbellAlert
+              house={house}
+              states={states}
+              language={language}
+              t={t}
+              pictureOf={pictureOf}
+              cameraOf={integration.cameraOf?.bind(integration)}
+            />
             <div class="hallway">
               <div class="main__title">
                 <h1>{t("app.title")}</h1>

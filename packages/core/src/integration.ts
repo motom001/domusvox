@@ -25,6 +25,13 @@ export type DeviceState =
     }
   | { readonly kind: "temperature"; readonly celsius: number }
   | {
+      readonly kind: "doorbell";
+      /** Someone rang a moment ago; clears by itself after a minute (#264). */
+      readonly ringing: boolean;
+      /** When it last rang, as an ISO time, if the system says. */
+      readonly since?: string;
+    }
+  | {
       readonly kind: "unavailable";
       /**
        * Set when the whole smart home system cannot be reached (its name, e.g. "Homey"),
@@ -32,6 +39,9 @@ export type DeviceState =
        */
       readonly offline?: string;
     };
+
+/** How long a doorbell counts as ringing after a ring (#264). */
+export const RING_MS = 60_000;
 
 export type DeviceStates = ReadonlyMap<string, DeviceState>;
 
@@ -73,6 +83,8 @@ export interface Integration {
    * a still picture, and a live one if the system has it. Undefined if none.
    */
   picture?(deviceId: string): CameraPicture | undefined;
+  /** Doorbells: the camera the system knows to belong to it (a video doorbell, #264). */
+  cameraOf?(deviceId: string): string | undefined;
   /** Called when the system refused or could not carry out an accepted command. */
   onCommandFailed?(listener: (failed: { readonly deviceId: string }) => void): () => void;
 }

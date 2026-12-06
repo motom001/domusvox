@@ -27,6 +27,7 @@ import {
   domusvoxId,
   EMPTY_REGISTRY,
   indexRegistry,
+  nextRingEnd,
   picturePath,
   placesOf,
   serviceFor,
@@ -177,6 +178,7 @@ export class HomeAssistantBridge implements Source {
   private authTimer: ReturnType<typeof setTimeout> | undefined;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private registryTimer: ReturnType<typeof setTimeout> | undefined;
+  private ringTimer: ReturnType<typeof setTimeout> | undefined;
   private awaitingPong = false;
   private failures = 0;
   private stopped = true;
@@ -445,6 +447,7 @@ export class HomeAssistantBridge implements Source {
   private dropSocket(): void {
     clearTimeout(this.authTimer);
     clearTimeout(this.registryTimer);
+    clearTimeout(this.ringTimer);
     clearInterval(this.pingTimer);
     const socket = this.socket;
     this.socket = undefined;
@@ -460,6 +463,17 @@ export class HomeAssistantBridge implements Source {
   }
 
   private publishAll(connected: boolean): void {
+    // A doorbell stops ringing by itself: tell the views when it does (#264).
+    clearTimeout(this.ringTimer);
+    const ringEnd = nextRingEnd(this.states.values());
+    if (ringEnd !== undefined && connected) {
+      this.ringTimer = setTimeout(
+        () => {
+          if (this.current.connected) this.publishAll(true);
+        },
+        Math.max(0, ringEnd - Date.now()) + 50,
+      );
+    }
     this.publish({
       connected,
       devices: bridge(this.states.values(), this.index),

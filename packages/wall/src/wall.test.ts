@@ -11,6 +11,7 @@ import {
 import { planLeaves } from "./components/leaves.ts";
 import { liveLink } from "./components/DeviceControl.tsx";
 import { stillProblem } from "./components/CameraView.tsx";
+import { doorbellCamera, newRings } from "./components/DoorbellAlert.tsx";
 import { statusText } from "./status-text.ts";
 
 describe("i18n", () => {
@@ -150,5 +151,64 @@ describe("cameras", () => {
     );
     expect(liveLink({ ...camera, stream: "rtsp://nvr.local/yard" })).toBeUndefined();
     expect(liveLink(camera)).toBeUndefined();
+  });
+});
+
+describe("doorbells (#264)", () => {
+  const base = createDemoHouse();
+  const house = {
+    ...base,
+    household: {
+      devices: [
+        {
+          id: "bell",
+          roomId: "hall",
+          kind: "doorbell" as const,
+          name: "Front door",
+          attachedTo: "front-door",
+        },
+        {
+          id: "cam-door",
+          roomId: "garden",
+          kind: "camera" as const,
+          name: "Door camera",
+          attachedTo: "front-door",
+        },
+        { id: "cam-hall", roomId: "hall", kind: "camera" as const, name: "Hall" },
+        { id: "cam-yard", roomId: "garden", kind: "camera" as const, name: "Yard" },
+      ],
+    },
+  };
+  const all = (id: string) => (id === "bell" ? undefined : { still: `/api/devices/${id}/picture` });
+  const bell = house.household.devices[0]!;
+
+  it("show the camera that looks at the door", () => {
+    // The system's own camera first, then one on the same door, then the only one in the room.
+    expect(doorbellCamera(house, bell, "en", all, "cam-yard")?.id).toBe("cam-yard");
+    expect(doorbellCamera(house, bell, "en", all)?.id).toBe("cam-door");
+    expect(
+      doorbellCamera(
+        house,
+        { id: "bell", roomId: "hall", kind: "doorbell", name: "Bell" },
+        "en",
+        all,
+      )?.id,
+    ).toBe("cam-hall");
+    // A video doorbell shows its own picture.
+    expect(
+      doorbellCamera(house, bell, "en", (id) => (id === "bell" ? { still: "/bell" } : undefined))
+        ?.id,
+    ).toBe("bell");
+    expect(doorbellCamera(house, bell, "en", () => undefined)).toBeUndefined();
+  });
+
+  it("notice a new ring, not the same one twice", () => {
+    const quiet = new Map([["bell", { kind: "doorbell" as const, ringing: false }]]);
+    const rings = new Map([["bell", { kind: "doorbell" as const, ringing: true, since: "a" }]]);
+    const again = new Map([["bell", { kind: "doorbell" as const, ringing: true, since: "b" }]]);
+    expect(newRings(quiet, rings)).toEqual(["bell"]);
+    expect(newRings(rings, rings)).toEqual([]);
+    expect(newRings(rings, again)).toEqual(["bell"]);
+    expect(newRings(undefined, quiet)).toEqual([]);
   });
 });

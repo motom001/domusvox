@@ -85,6 +85,14 @@ Assistant und reicht es an das Tablet weiter: Der Token bleibt auf dem
 DomusVox-Server, nichts wird gespeichert. Kamerabilder sehen nur Tablets, die
 schalten dürfen.
 
+## Klingeln
+
+Klingeln und Sprechanlagen, die Home Assistant als Ereignis-Entität der Klasse
+*doorbell* zeigt, klingeln auf dem Wand-Tablet: Eine Minute lang sagt der ganze
+Bildschirm „Es klingelt“ mit dem Namen der Tür und der Uhrzeit, nie nur mit Ton.
+**Wer ist da?** zeigt die Kamera desselben Geräts (Video-Klingel), sonst eine
+Kamera an derselben Tür, sonst die einzige Kamera im Raum.
+
 ## Datenschutz und Sicherheit
 
 - DomusVox spricht nur mit Home Assistant und mit den Browsern in deinem Heimnetz. Gib seinen Port im Internet-Router nicht frei.

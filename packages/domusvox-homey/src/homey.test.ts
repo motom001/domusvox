@@ -293,3 +293,26 @@ describe("placing one device by hand", () => {
     expect(() => parseHouse(h)).not.toThrow();
   });
 });
+
+describe("doorbells in Homey (#264)", () => {
+  const doorbell: HomeyDevice = {
+    id: "bell-1",
+    name: "Front door bell",
+    zone: "z",
+    class: "doorbell",
+    capabilities: ["alarm_generic"],
+    capabilitiesObj: { alarm_generic: { value: true } },
+  };
+
+  it("ring while Homey raises their alarm, and keep their picture", () => {
+    expect(kindOf(doorbell)).toBe("doorbell");
+    expect(stateOf(doorbell, "doorbell")).toEqual({ kind: "doorbell", ringing: true });
+    expect(
+      stateOf({ ...doorbell, capabilitiesObj: { alarm_generic: { value: false } } }, "doorbell"),
+    ).toEqual({ kind: "doorbell", ringing: false });
+    // A doorbell with a door contact stays a door.
+    expect(kindOf({ ...doorbell, capabilities: ["alarm_contact"] })).toBe("door");
+    const withImage = { ...doorbell, images: [{ id: "snap", imageObj: { id: "img-1" } }] };
+    expect(bridge([withImage], zones)[0]?.picture).toBe("still");
+  });
+});

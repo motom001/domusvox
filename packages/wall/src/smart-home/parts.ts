@@ -29,7 +29,7 @@ export function partsInRoom(house: House, roomId: string, kind: Device["kind"]):
       parts.push({ id: opening.id, kind: k, number: counts[k] });
     }
   }
-  if (kind === "light" || kind === "gate" || kind === "camera") {
+  if (kind === "light" || kind === "gate" || kind === "camera" || kind === "doorbell") {
     for (const furniture of house.apartment.furniture ?? []) {
       if (furniture.roomId !== roomId) continue;
       const what = furniture.element?.split(":").pop() ?? furniture.category;

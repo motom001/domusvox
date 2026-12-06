@@ -118,6 +118,8 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
     if (said) return said;
     return cls === "doorbell" || cls === "lock" ? "door" : "window";
   }
+  // A doorbell without a door contact rings (#264).
+  if (cls === "doorbell") return "doorbell";
   if (has("measure_temperature") && (cls === "sensor" || cls === "thermostat")) {
     return "temperature";
   }
@@ -158,6 +160,11 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
     }
     case "camera":
       return unavailable;
+    case "doorbell": {
+      // Doorbell apps in Homey raise alarm_generic for a moment when someone rings.
+      const ringing = value(device, "alarm_generic");
+      return { kind: "doorbell", ringing: ringing === true };
+    }
   }
 }
 
@@ -243,7 +250,10 @@ export function bridge(
       zones: zonePath(device.zone, zones),
       state: stateOf(device, kind),
       // Homey keeps a still picture of a camera; it has no live one (#438).
-      ...(kind === "camera" && picturePathOf(device) ? { picture: "still" as const } : {}),
+      // A video doorbell in Homey keeps its picture too (#264).
+      ...((kind === "camera" || kind === "doorbell") && picturePathOf(device)
+        ? { picture: "still" as const }
+        : {}),
     });
   }
   return out.sort((a, b) => a.id.localeCompare(b.id));

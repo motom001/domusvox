@@ -29,7 +29,8 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
 
   for (const device of house.household.devices) {
     // A camera only shows where it looks; it has nothing to report before leaving.
-    if (device.kind === "camera") continue;
+    // Nor has a doorbell: a ring shows on its own (#264).
+    if (device.kind === "camera" || device.kind === "doorbell") continue;
     const state = states.get(device.id);
     if (!state || state.kind === "unavailable") {
       unavailable.push(device);

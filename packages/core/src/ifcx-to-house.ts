@@ -141,6 +141,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "shutter",
   "temperature",
   "camera",
+  "doorbell",
 ];
 const DOOR_HEIGHT = 2.0;
 const WINDOW_SILL = 0.9;

@@ -99,6 +99,12 @@ with the time DomusVox fetched it. Homey has no live picture. The key stays on
 the DomusVox server, nothing is kept. Only tablets that may switch see camera
 pictures.
 
+## Doorbells
+
+A Homey device of class *doorbell* rings on the wall tablet while Homey raises
+its alarm (`alarm_generic`). If the doorbell keeps a picture in Homey, **Who
+is there?** shows it. Not yet tried with a real doorbell in Homey.
+
 ## Privacy and safety
 
 - DomusVox only talks to Homey and to the browsers in your home network. Do not forward its port on your internet router.

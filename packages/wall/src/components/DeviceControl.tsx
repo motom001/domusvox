@@ -24,6 +24,7 @@ const icons: Record<Device["kind"], IconName> = {
   shutter: "shutter",
   temperature: "temperature",
   camera: "camera",
+  doorbell: "bell",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -58,6 +59,8 @@ export function stateLabel(
       return t("device.shutterPartly", { percent: state.position });
     case "temperature":
       return formatTemperature(language, state.celsius);
+    case "doorbell":
+      return state.ringing ? t("device.ringing") : t("device.quiet");
   }
 }
 
