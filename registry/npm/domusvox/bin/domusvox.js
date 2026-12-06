@@ -10,6 +10,8 @@
 // Home Assistant (optional): HOMEASSISTANT_ADDRESS and HOMEASSISTANT_TOKEN (or
 // HOMEASSISTANT_TOKEN_FILE); as a Home Assistant add-on it connects by itself
 // (docs/guides/home-assistant.md). Both can also be added in the Workbench.
+// Ablago (optional): ABLAGO_ADDRESS and ABLAGO_API_KEY (or ABLAGO_API_KEY_FILE) link
+// documents into the house memory; the key stays on this server (docs/guides/ablago.md).
 // --data <folder> or DOMUSVOX_DATA: where the server keeps what it caches
 // (answers from OpenStreetMap's Overpass, #209) and the house's versions and branches
 // (homes/<home>.sqlite, #52); without it, in memory only.
@@ -31,6 +33,7 @@ import {
 } from "../lib/homeassistant/server.js";
 import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
+import { AblagoLink, ablagoConfigFromEnv, handleAblagoRequest } from "../lib/hub/ablago.js";
 import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
 import { accessGate, handleTabletRequest, whoIs } from "../lib/hub/access.js";
 import { TabletRegistry } from "../lib/hub/tablets.js";
@@ -143,6 +146,19 @@ const sourceSettings = new SourceSettings(hub, {
   dir: values.data ? join(values.data, "integrations") : undefined,
   locked: [...(homeyConfig ? ["homey"] : []), ...(homeAssistantConfig ? ["homeassistant"] : [])],
 });
+// Ablago for the house memory (#409): set up in the house memory or through the environment.
+let ablagoEnv;
+try {
+  ablagoEnv = await ablagoConfigFromEnv(process.env);
+} catch (error) {
+  console.error(`✗ Ablago: cannot read ABLAGO_API_KEY_FILE (${error.code ?? "error"})`);
+  process.exit(1);
+}
+const ablago = new AblagoLink({
+  dir: values.data ? join(values.data, "integrations") : undefined,
+  fromEnv: ablagoEnv,
+});
+await ablago.load();
 const version = JSON.parse(
   // The package's own package.json, a fixed path.
   // eslint-disable-next-line security/detect-non-literal-fs-filename
@@ -245,6 +261,7 @@ const server = createServer(async (req, res) => {
   }
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
+  if (await handleAblagoRequest(req, res, ablago, headers)) return;
   if (await handleDiscoverRequest(req, res, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (await handleHouseRequest(req, res, houseStore, headers, homeDirectory)) return;

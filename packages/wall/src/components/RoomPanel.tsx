@@ -13,6 +13,7 @@ import { useMaySwitch } from "../access.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
 import { HouseMemory } from "./HouseMemory.tsx";
+import type { AblagoInfo } from "./ablago-client.ts";
 
 export interface RoomPanelProps {
   readonly house: House;
@@ -26,8 +27,9 @@ export interface RoomPanelProps {
   readonly today: string;
   /** Saves a change in the house memory (#407); without it the memory is only shown. */
   readonly onHouseChange?: ((house: House) => void) | undefined;
-  /** Address of Ablago, to open linked folders (#409). */
-  readonly ablago?: string | undefined;
+  /** Ablago through the DomusVox server (#409). */
+  readonly ablago?: AblagoInfo | undefined;
+  readonly onAblago?: ((info: AblagoInfo) => void) | undefined;
 }
 
 /**
@@ -47,6 +49,7 @@ export function RoomPanel({
   today,
   onHouseChange,
   ablago,
+  onAblago,
 }: RoomPanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const room = house.apartment.rooms.find((r) => r.id === roomId);
@@ -130,6 +133,7 @@ export function RoomPanel({
         t={t}
         onChange={onHouseChange}
         ablago={ablago}
+        onAblago={onAblago}
         idPrefix={`room-${room.id}`}
       />
     </section>

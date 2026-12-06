@@ -3,6 +3,7 @@ import {
   WHOLE_HOUSE,
   isDay,
   isDocumentUrl,
+  lastDone,
   localize,
   maintenanceStatus,
   maintenanceSuggestions,
@@ -11,10 +12,13 @@ import {
   putMemoryEntry,
   removeMemoryEntry,
   type DocumentKind,
+  type DocumentTarget,
   type House,
   type MemoryEntry,
 } from "@domusvox/core";
 import { useState } from "preact/hooks";
+import type { AblagoInfo } from "./ablago-client.ts";
+import { AblagoPicker, type AblagoChoice } from "./AblagoPicker.tsx";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import {
   documentHref,
@@ -37,8 +41,10 @@ export interface HouseMemoryProps {
   readonly t: Translate;
   /** Saves the changed house; undefined shows the memory without changing it (demo). */
   readonly onChange: ((house: House) => void) | undefined;
-  /** Address of the Ablago installation, to open linked folders. */
-  readonly ablago?: string | undefined;
+  /** Ablago through the DomusVox server (#409); undefined where there is no server. */
+  readonly ablago?: AblagoInfo | undefined;
+  /** Ablago was connected from the form. */
+  readonly onAblago?: ((info: AblagoInfo) => void) | undefined;
   /** Id prefix, so two lists on one page keep their field ids apart. */
   readonly idPrefix: string;
   /** The panel around already says "House memory": the heading is then only read, not shown. */
@@ -54,6 +60,13 @@ const DOC_KEY: Record<DocumentKind, MessageKey> = {
   photo: "memory.doc.photo",
   other: "memory.doc.other",
 };
+
+const ablagoTarget = (choice: AblagoChoice): DocumentTarget => ({
+  ablago: {
+    folderId: choice.folderId,
+    ...(choice.documentId && { documentId: choice.documentId }),
+  },
+});
 
 const INTERVALS = [1, 3, 6, 12, 24, 36, 60] as const;
 
@@ -74,9 +87,11 @@ export function HouseMemory({
   t,
   onChange,
   ablago,
+  onAblago,
   idPrefix,
   ownPanel = false,
 }: HouseMemoryProps) {
+  const ablagoAddress = ablago?.address;
   const [doing, setDoing] = useState<string | undefined>(undefined);
   const [removing, setRemoving] = useState<string | undefined>(undefined);
   const [adding, setAdding] = useState<Adding | undefined>(undefined);
@@ -97,7 +112,9 @@ export function HouseMemory({
         <ul class="memory__list">
           {ordered.map((entry) => {
             const status = entry.kind === "maintenance" ? maintenanceStatus(entry, today) : "ok";
-            const href = entry.kind === "document" ? documentHref(entry.target, ablago) : "";
+            const href = entry.kind === "document" ? documentHref(entry.target, ablagoAddress) : "";
+            const proof = entry.kind === "maintenance" ? lastDone(entry)?.proof : undefined;
+            const proofHref = proof ? documentHref(proof, ablagoAddress) : undefined;
             return (
               <li key={entry.id} class={`memory__item memory__item--${status}`}>
                 <div class="memory__main">
@@ -113,6 +130,14 @@ export function HouseMemory({
                     <span class="memory__when">
                       {maintenanceText(entry, today, language, t)} ·{" "}
                       {intervalText(entry.everyMonths, t)}
+                      {proofHref && (
+                        <>
+                          {" · "}
+                          <a href={proofHref} target="_blank" rel="noopener noreferrer">
+                            {t("memory.proof")}
+                          </a>
+                        </>
+                      )}
                     </span>
                   )}
                   {entry.kind === "document" && (
@@ -184,14 +209,20 @@ export function HouseMemory({
                   <DoneForm
                     today={today}
                     t={t}
+                    ablago={ablago}
+                    onAblago={onAblago}
                     idPrefix={`${idPrefix}-${entry.id}`}
                     onCancel={() => {
                       setDoing(undefined);
                     }}
-                    onDone={(date, note) => {
+                    onDone={(date, note, proof) => {
                       setDoing(undefined);
                       onChange(
-                        markMaintenanceDone(house, entry.id, { date, ...(note && { note }) }),
+                        markMaintenanceDone(house, entry.id, {
+                          date,
+                          ...(note && { note }),
+                          ...(proof && { proof }),
+                        }),
                       );
                     }}
                   />
@@ -211,6 +242,8 @@ export function HouseMemory({
             language={language}
             t={t}
             idPrefix={idPrefix}
+            ablago={ablago}
+            onAblago={onAblago}
             onKind={setAdding}
             onCancel={() => {
               setAdding(undefined);
@@ -239,24 +272,30 @@ function DoneForm({
   today,
   t,
   idPrefix,
+  ablago,
+  onAblago,
   onDone,
   onCancel,
 }: {
   readonly today: string;
   readonly t: Translate;
   readonly idPrefix: string;
-  readonly onDone: (date: string, note: string) => void;
+  readonly ablago: AblagoInfo | undefined;
+  readonly onAblago: ((info: AblagoInfo) => void) | undefined;
+  readonly onDone: (date: string, note: string, proof: DocumentTarget | undefined) => void;
   readonly onCancel: () => void;
 }) {
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
+  const [withProof, setWithProof] = useState(false);
+  const [proof, setProof] = useState<AblagoChoice | undefined>(undefined);
   return (
     <form
       class="memory__form"
       aria-label={t("memory.doneHeading")}
       onSubmit={(event) => {
         event.preventDefault();
-        if (isDay(date)) onDone(date, note.trim());
+        if (isDay(date)) onDone(date, note.trim(), proof && ablagoTarget(proof));
       }}
     >
       <label for={`${idPrefix}-date`}>{t("memory.doneOn")}</label>
@@ -281,6 +320,26 @@ function DoneForm({
           setNote(event.currentTarget.value);
         }}
       />
+      {ablago &&
+        (withProof ? (
+          <AblagoPicker
+            info={ablago}
+            t={t}
+            idPrefix={`${idPrefix}-proof`}
+            onInfo={(info) => onAblago?.(info)}
+            onChoice={setProof}
+          />
+        ) : (
+          <button
+            type="button"
+            class="secondary memory__add"
+            onClick={() => {
+              setWithProof(true);
+            }}
+          >
+            {t("memory.addProof")}
+          </button>
+        ))}
       <div class="memory__buttons">
         <button type="submit" class="primary" disabled={!isDay(date)}>
           {t("memory.doneSave")}
@@ -301,10 +360,14 @@ function AddForm({
   language,
   t,
   idPrefix,
+  ablago,
+  onAblago,
   onKind,
   onAdd,
   onCancel,
 }: {
+  readonly ablago: AblagoInfo | undefined;
+  readonly onAblago: ((info: AblagoInfo) => void) | undefined;
   readonly house: House;
   readonly kind: Adding;
   readonly parts: readonly string[];
@@ -323,6 +386,8 @@ function AddForm({
   const [docKind, setDocKind] = useState<DocumentKind>("manual");
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
+  const [fromAblago, setFromAblago] = useState(false);
+  const [choice, setChoice] = useState<AblagoChoice | undefined>(undefined);
   const id = (field: string) => `${idPrefix}-add-${field}`;
   const suggestions = kind === "maintenance" ? maintenanceSuggestions(house, about) : [];
   const ready =
@@ -330,7 +395,9 @@ function AddForm({
     (kind === "maintenance"
       ? last === "" || isDay(last)
       : kind === "document"
-        ? isDocumentUrl(url.trim())
+        ? fromAblago
+          ? choice !== undefined
+          : isDocumentUrl(url.trim())
         : text.trim() !== "");
 
   return (
@@ -345,7 +412,12 @@ function AddForm({
           kind === "maintenance"
             ? { ...base, kind, everyMonths: every, done: last ? [{ date: last }] : [] }
             : kind === "document"
-              ? { ...base, kind, documentKind: docKind, target: { url: url.trim() } }
+              ? {
+                  ...base,
+                  kind,
+                  documentKind: docKind,
+                  target: fromAblago && choice ? ablagoTarget(choice) : { url: url.trim() },
+                }
               : { ...base, kind, text: text.trim(), date: today },
         );
       }}
@@ -462,6 +534,44 @@ function AddForm({
               </option>
             ))}
           </select>
+          {ablago && (
+            <div class="segmented" role="group" aria-label={t("memory.where")}>
+              <button
+                type="button"
+                aria-pressed={!fromAblago}
+                onClick={() => {
+                  setFromAblago(false);
+                }}
+              >
+                {t("memory.url")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={fromAblago}
+                onClick={() => {
+                  setFromAblago(true);
+                }}
+              >
+                {t("memory.fromAblago")}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {kind === "document" && fromAblago && ablago && (
+        <AblagoPicker
+          info={ablago}
+          t={t}
+          idPrefix={idPrefix}
+          onInfo={(info) => onAblago?.(info)}
+          onChoice={(c) => {
+            setChoice(c);
+            if (c && title.trim() === "") setTitle(c.title);
+          }}
+        />
+      )}
+      {kind === "document" && !fromAblago && (
+        <>
           <label for={id("url")}>{t("memory.url")}</label>
           <input
             id={id("url")}
