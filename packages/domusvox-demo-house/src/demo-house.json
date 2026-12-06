@@ -141,7 +141,7 @@
         },
         "use": "hallway",
         "area": {
-          "x": 0,
+          "x": 3,
           "y": 5,
           "width": 4,
           "depth": 3
@@ -156,7 +156,7 @@
         },
         "use": "bathroom",
         "area": {
-          "x": 4,
+          "x": 0,
           "y": 5,
           "width": 3,
           "depth": 3
@@ -269,11 +269,11 @@
         "kind": "window",
         "roomIds": ["bathroom"],
         "start": {
-          "x": 5.1,
+          "x": 1.1,
           "y": 8
         },
         "end": {
-          "x": 5.9,
+          "x": 1.9,
           "y": 8
         }
       },
@@ -319,6 +319,118 @@
           "y": 3.5
         },
         "height": 2.1
+      },
+      {
+        "id": "hallway-living-room-door",
+        "floorId": "ground-floor",
+        "kind": "door",
+        "roomIds": ["hallway", "living-room"],
+        "start": {
+          "x": 2,
+          "y": 5
+        },
+        "end": {
+          "x": 2.9,
+          "y": 5
+        }
+      },
+      {
+        "id": "living-room-kitchen-door",
+        "floorId": "ground-floor",
+        "kind": "door",
+        "roomIds": ["living-room", "kitchen"],
+        "start": {
+          "x": 6,
+          "y": 2
+        },
+        "end": {
+          "x": 6,
+          "y": 2.9
+        }
+      },
+      {
+        "id": "hallway-guest-wc-door",
+        "floorId": "ground-floor",
+        "kind": "door",
+        "roomIds": ["hallway", "guest-wc"],
+        "start": {
+          "x": 5,
+          "y": 6
+        },
+        "end": {
+          "x": 5,
+          "y": 6.9
+        }
+      },
+      {
+        "id": "kitchen-laundry-door",
+        "floorId": "ground-floor",
+        "kind": "door",
+        "roomIds": ["kitchen", "laundry"],
+        "start": {
+          "x": 8,
+          "y": 5
+        },
+        "end": {
+          "x": 8.9,
+          "y": 5
+        }
+      },
+      {
+        "id": "landing-bedroom-door",
+        "floorId": "upper-floor",
+        "kind": "door",
+        "roomIds": ["landing", "bedroom"],
+        "start": {
+          "x": 3.5,
+          "y": 5
+        },
+        "end": {
+          "x": 4.4,
+          "y": 5
+        }
+      },
+      {
+        "id": "landing-childrens-room-door",
+        "floorId": "upper-floor",
+        "kind": "door",
+        "roomIds": ["landing", "childrens-room"],
+        "start": {
+          "x": 5.5,
+          "y": 5
+        },
+        "end": {
+          "x": 6.4,
+          "y": 5
+        }
+      },
+      {
+        "id": "landing-bathroom-door",
+        "floorId": "upper-floor",
+        "kind": "door",
+        "roomIds": ["landing", "bathroom"],
+        "start": {
+          "x": 3,
+          "y": 6
+        },
+        "end": {
+          "x": 3,
+          "y": 6.9
+        }
+      },
+      {
+        "id": "landing-study-door",
+        "floorId": "upper-floor",
+        "kind": "door",
+        "roomIds": ["landing", "study"],
+        "start": {
+          "x": 7,
+          "y": 6
+        },
+        "end": {
+          "x": 7,
+          "y": 6.9
+        }
       }
     ],
     "furniture": [
@@ -688,19 +800,19 @@
         "category": "bathtub",
         "footprint": [
           {
-            "x": 4.2,
+            "x": 0.2,
             "y": 7.1
           },
           {
-            "x": 5.9,
+            "x": 1.9,
             "y": 7.1
           },
           {
-            "x": 5.9,
+            "x": 1.9,
             "y": 7.8
           },
           {
-            "x": 4.2,
+            "x": 0.2,
             "y": 7.8
           }
         ],
@@ -712,19 +824,19 @@
         "category": "sink",
         "footprint": [
           {
-            "x": 6.3,
+            "x": 2.3,
             "y": 5.2
           },
           {
-            "x": 6.8,
+            "x": 2.8,
             "y": 5.2
           },
           {
-            "x": 6.8,
+            "x": 2.8,
             "y": 5.7
           },
           {
-            "x": 6.3,
+            "x": 2.3,
             "y": 5.7
           }
         ],
@@ -736,19 +848,19 @@
         "category": "toilet",
         "footprint": [
           {
-            "x": 6.3,
+            "x": 2.3,
             "y": 6.5
           },
           {
-            "x": 6.8,
+            "x": 2.8,
             "y": 6.5
           },
           {
-            "x": 6.8,
+            "x": 2.8,
             "y": 7
           },
           {
-            "x": 6.3,
+            "x": 2.3,
             "y": 7
           }
         ],
@@ -887,7 +999,7 @@
           "de": "Deckenlicht"
         },
         "position": {
-          "x": 5.5,
+          "x": 1.5,
           "y": 6.2
         }
       },
@@ -993,7 +1105,7 @@
           "de": "Fenster"
         },
         "position": {
-          "x": 5.5,
+          "x": 1.5,
           "y": 8
         },
         "attachedTo": "bathroom-window-opening"
@@ -1114,7 +1226,7 @@
           "de": "Temperatur"
         },
         "position": {
-          "x": 5.5,
+          "x": 1.5,
           "y": 7.3
         }
       }
