@@ -4,7 +4,7 @@ Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht tri
 
 ## Beginnen
 
-- Ein Haus, in dem noch nichts gezeichnet ist, fragt zuerst **Wie willst du anfangen?**: Räume gleich hier zeichnen, mit dem Handy durchgehen, mit dem Laser messen (laserlog) oder einen Raumscan laden. Jeder Weg führt zum selben Grundriss.
+- Ein Haus, in dem noch nichts gezeichnet ist, fragt zuerst **Wie willst du anfangen?**: Räume gleich hier zeichnen, mit einer Vorlage beginnen (solange es keinen Umriss gibt), mit dem Handy durchgehen, mit dem Laser messen (laserlog) oder einen Raumscan laden. Jeder Weg führt zum selben Grundriss.
 - Mit deinem eigenen Zuhause aus **Zuhause einrichten** zeigt der Editor dessen Wände. Jede Änderung wird sofort in diesem Browser gespeichert.
 - Ohne eigenes Zuhause zeigt er das Musterhaus. Du kannst alles ausprobieren; nichts wird gespeichert.
 - Ein Geschoss ohne Wände bietet **Wänden um die Räume** (aus gezeichneten oder gescannten Räumen) und **Wänden entlang des Hausumrisses** (aus öffentlichen Kartendaten) an.

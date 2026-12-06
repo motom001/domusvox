@@ -745,6 +745,8 @@
   "edit.start.note": "Every way ends in the same floor plan. You can change and add to it at any time.",
   "edit.start.draw": "Draw the rooms",
   "edit.start.drawHint": "Drag rooms on the plan, right here.",
+  "edit.start.template": "Start from a template",
+  "edit.start.templateHint": "A typical home from 38 to 140 m², to change room by room.",
   "edit.start.walk": "Walk through with your phone",
   "edit.start.walkHint": "Room by room: name it, guess or measure its size.",
   "edit.start.laser": "Measure with a laser",

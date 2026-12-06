@@ -578,10 +578,41 @@ test.describe("Floor plan editor (#139)", () => {
     );
     await expect(page.locator(".appbar")).toBeInViewport();
     await expectNoA11yViolations(page);
+    // A template would not fit the outline, so it is not offered here.
+    await expect(start.getByRole("button", { name: /^Start from a template/ })).toHaveCount(0);
     // Drawing opens the one editor right here.
     await start.getByRole("button", { name: /^Draw the rooms/ }).click();
     await expect(start).toBeHidden();
     await expect(page.getByRole("region", { name: "Floor plan", exact: true })).toBeVisible();
+  });
+
+  test("starts from a template in openPlan3D when there is no outline (#356)", async ({ page }) => {
+    // Stands in for openPlan3D: shows what came with "load".
+    const fake = `<!doctype html><title>openPlan3D</title><output></output><script>
+      addEventListener("message", (e) => {
+        if (e.data?.kind === "load") document.querySelector("output").textContent = "start=" + e.data.start;
+      });
+      parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+    </script>`;
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: fake,
+      }),
+    );
+    await page.addInitScript(() => {
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: { rooms: [], walls: [] },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: /^Start from a template/ }).click();
+    await expect(page.frameLocator("iframe").locator("output")).toHaveText("start=templates");
   });
 
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {

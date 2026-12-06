@@ -4,7 +4,7 @@ Room scans are rarely perfect: a wall a little off, a corner that does not meet,
 
 ## Start
 
-- A house with nothing drawn yet first asks **How do you want to start?**: draw the rooms right here, walk through with your phone, measure with a laser (laserlog) or load a room scan. Every way ends in the same floor plan.
+- A house with nothing drawn yet first asks **How do you want to start?**: draw the rooms right here, start from a template (when there is no outline yet), walk through with your phone, measure with a laser (laserlog) or load a room scan. Every way ends in the same floor plan.
 - With your own home from **Set up the home**, the editor shows its walls. Every change is saved in this browser right away.
 - Without your own home, it shows the demo house. You can try everything; nothing is saved.
 - A floor without walls offers **Walls around the rooms** (from drawn or scanned rooms) and **Walls along the house outline** (from public map data).
