@@ -1,0 +1,28 @@
+/* Bring a plan from 3D Floorplan (#401). Builds on the scan check page (scan-check.css). */
+.import__room {
+  fill: var(--accent-soft);
+}
+
+.import__wall {
+  stroke: var(--text);
+  stroke-width: 0.12;
+  stroke-linecap: square;
+}
+
+/* A door is a gap in the wall, as on a printed plan. */
+.import__door {
+  stroke: var(--surface);
+  stroke-width: 0.16;
+}
+
+.import__window {
+  stroke: var(--accent);
+  stroke-width: 0.16;
+}
+
+.import__label {
+  fill: var(--text);
+  font-size: 0.35px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}

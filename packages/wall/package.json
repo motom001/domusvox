@@ -17,6 +17,7 @@
     "@domusvox/core": "0.1.0-dev",
     "@domusvox/demo-house": "0.1.0-dev",
     "@domusvox/facade-photo": "0.1.0-dev",
+    "@domusvox/floorplan3d": "0.1.0-dev",
     "@domusvox/homey": "0.1.0-dev",
     "@domusvox/hub": "0.1.0-dev",
     "@domusvox/new-orleans": "0.1.0-dev",
