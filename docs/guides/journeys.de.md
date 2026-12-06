@@ -20,7 +20,7 @@ Die Bilder in voller Größe und eine Seite mit allen (`index.html`) liegen im A
 | Mara | öffnet DomusVox zum ersten Mal und schaut sich um (Musterhaus, Raum, Liste, 3D) |
 | Mara | richtet ihr Zuhause ab der Adresse ein, bis openPlan3D und zurück zum Flurblick |
 | Mara | schaut auf dem Handy nach ihrem Zuhause |
-| Renate | liest das Tablet im Flur: Wandmodus, Etagen, große Schrift, hoher Kontrast |
+| Renate | liest das Tablet im Flur: Wandmodus, Geschosse, große Schrift, hoher Kontrast |
 | Renate | sieht das Tablet abends (dunkel) und geht am ruhigen Bildschirm vorbei |
 | Ben | zeichnet den Grundriss in openPlan3D und sieht ihn in 3D |
 | Ben | verbindet Homey (ein erfundenes Homey, im Browser beantwortet) |

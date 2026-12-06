@@ -8,7 +8,7 @@ DomusVox uses plain words. This list says which word we use for what, in English
 | status line | Statuszeile | The sentence at the top that says whether everything is fine, e.g. "Before you leave: 1 window open: Kitchen". |
 | floor plan | Grundriss | The drawing of one floor, seen from above, with the rooms and devices. |
 | list | Liste | The same as the floor plan, as a list of floors and rooms. Best for screen readers and small screens. |
-| floor | Etage | A level of the building: ground floor (Erdgeschoss), upper floor (Obergeschoss), basement (Keller). |
+| floor | Geschoss | A level of the building: ground floor (Erdgeschoss), upper floor (Obergeschoss), basement (Keller). |
 | device | Gerät | Anything DomusVox shows or switches: a light, a window or door contact, a shutter, a thermometer. |
 | light | Licht | A lamp DomusVox can switch on and off. |
 | window, door | Fenster, Tür | Shown as open or closed (from a contact on the window or door). |
@@ -28,5 +28,9 @@ DomusVox uses plain words. This list says which word we use for what, in English
 | entity, sensor, actuator | device, window, light … | Jargon. Name the thing people see. |
 | offline, unavailable | not responding | Says what happens, without technical terms. |
 | digital twin (in the app) | your home, Hallway View | Fine for the project, too abstract on the wall. |
+| German: Etage, Stockwerk | Geschoss | One word for one thing. The app checks this in CI. |
+| German: Projekt (for a home) | Haus | People own a house, not a project. |
+| German: Objekte (in a room) | Einrichtung | Says what it is: furniture and fittings. |
+| "in openPlan3D", "simple editor" | floor plan | There is one editor; its name is not the user's concern. |
 | OK, error codes | a full sentence | "Everything is closed and all lights are off." |
 | Rolladen (German) | Rollladen | Correct spelling since the 1996 reform. |
