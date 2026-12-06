@@ -1308,5 +1308,19 @@
   "tablets.startRoom": "Room (marked “You are here”)",
   "tablets.startView": "View",
   "tablets.startAny": "any",
-  "tablets.startSave": "Save start"
+  "tablets.startSave": "Save start",
+  "tablets.online": "Online",
+  "tablets.offline": "Not connected",
+  "tablets.onlineNow": "now",
+  "tablets.version": "version {version}",
+  "tablets.battery": "battery {percent} %",
+  "tablets.batteryCharging": "battery {percent} %, charging",
+  "tablets.care.reload": "Reload",
+  "tablets.care.start": "To start",
+  "tablets.care.wake": "Wake",
+  "tablets.care.on": "{action}: {name}",
+  "tablets.care.reloaded": "{name} reloads.",
+  "tablets.care.started": "{name} goes to its start.",
+  "tablets.care.woken": "{name} wakes up.",
+  "tablets.care.offline": "{name} is not connected right now."
 }

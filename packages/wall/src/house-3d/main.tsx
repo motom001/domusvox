@@ -8,6 +8,7 @@ import { connectSmartHome } from "../smart-home/connection.ts";
 import { House3D, type HouseChoice } from "./House3D.tsx";
 import { loadLook } from "./looks.ts";
 import "../styles.css";
+import { connectCare } from "../care.ts";
 import "./house-3d.css";
 
 const settings = loadSettings();
@@ -71,3 +72,6 @@ if (root)
     ),
     root,
   );
+
+// A paired tablet can be looked after from the Workbench (#416).
+void connectCare();

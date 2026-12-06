@@ -65,6 +65,8 @@ export function whoIs(req: IncomingMessage, registry: TabletRegistry): Requester
 export function neededRole(method: string, url: string): Role | undefined {
   const path = url.split("?")[0] ?? "/";
   if (path === "/api/me" || path === "/api/pair") return undefined;
+  // A tablet's own event stream and its reports (#416).
+  if (path === "/api/me/events" || path === "/api/me/report") return "view";
   if (path === "/plan" || path.startsWith("/plan/")) return "view";
   if (!path.startsWith("/api/")) return undefined;
   if (path === "/api/devices/command") return "switch";

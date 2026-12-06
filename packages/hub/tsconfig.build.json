@@ -17,6 +17,7 @@
     "src/home-directory.ts",
     "src/sqlite-layer-store.ts",
     "src/tablets.ts",
-    "src/access.ts"
+    "src/access.ts",
+    "src/tablet-care.ts"
   ]
 }
