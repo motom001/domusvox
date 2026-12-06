@@ -4,6 +4,8 @@
  * - messages.ts: what the core and the views say to each other
  * - server.ts: the device hub in the DomusVox server, fed by the integrations
  * - browser.ts: the views' connection to it
+ * - tablets-browser.ts: what this browser may do, pairing and the tablets (#413)
  */
 export type * from "./messages.ts";
 export * from "./browser.ts";
+export * from "./tablets-browser.ts";

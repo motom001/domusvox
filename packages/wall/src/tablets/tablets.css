@@ -1,0 +1,75 @@
+/* Tablets in the Workbench and the pairing page (#413, #414). */
+.tablets,
+.pair {
+  max-width: 52rem;
+}
+
+.pair {
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.tablets__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+.tablets__form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.tablets__roles {
+  flex-basis: 100%;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tablets__roles legend {
+  margin-bottom: 0.25rem;
+}
+
+.tablets__form .tablets__role {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.tablets__first,
+.tablets__add {
+  margin-top: 1.5rem;
+}
+
+.tablets__pairing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.tablets__pairing .qr {
+  width: 14rem;
+  height: 14rem;
+  border-radius: 4px;
+}
+
+.tablets__code,
+.tablets__code-input {
+  font-family: ui-monospace, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.1em;
+}
+
+.tablets__self {
+  font-weight: normal;
+  color: var(--muted, inherit);
+}
+
+.access-note {
+  max-width: 40rem;
+}

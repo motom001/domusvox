@@ -1,0 +1,49 @@
+/**
+ * What this browser may do (#413, #414, D60), asked once per page. Until the
+ * server answers, everything shows as before; a page then hides what the
+ * tablet may not do. The server checks every request on its own.
+ */
+import { roleAllows, whoAmI, type Me, type Role } from "@domusvox/hub";
+import { createContext } from "preact";
+import { useContext, useEffect, useState } from "preact/hooks";
+
+let asked: Promise<Me> | undefined;
+
+/** The answer for this page; asked only once. */
+export function me(): Promise<Me> {
+  asked ??= whoAmI({ base: "." });
+  return asked;
+}
+
+/** Asks again, e.g. after this browser was paired. */
+export function askAgain(): Promise<Me> {
+  asked = undefined;
+  return me();
+}
+
+/** What this browser may do, or undefined while the server has not answered. */
+export function useMe(): Me | undefined {
+  const [value, setValue] = useState<Me | undefined>();
+  useEffect(() => {
+    let gone = false;
+    void me().then((answer) => {
+      if (!gone) setValue(answer);
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return value;
+}
+
+/** True unless the server said this browser may not do it. */
+export function mayDo(answer: Me | undefined, needed: Role): boolean {
+  return answer === undefined || roleAllows(answer.role, needed);
+}
+
+/** False on a tablet that may only view: switches show their state only (#414). */
+export const MaySwitchContext = createContext(true);
+
+export function useMaySwitch(): boolean {
+  return useContext(MaySwitchContext);
+}

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
 import { ViewsNav, type Area, type ViewId } from "./AppHeader.tsx";
 import type { SubViews } from "./subviews.ts";
+import { mayDo, useMe } from "../access.ts";
 
 const WIDTH_KEY = "domusvox.viewsWidth";
 /** Width of the views column in rem: the default, the narrowest and the widest. */
@@ -58,6 +59,10 @@ export function Workspace({ area, current, t, sub, startFolded, children }: Work
   const [lastOpen, setLastOpen] = useState(() => saved().open);
   const drag = useRef<{ startX: number; startWidth: number } | null>(null);
   const folded = width === 0;
+  // What this browser may do (#413, #414): the server refuses the rest anyway.
+  const access = useMe();
+  const notPaired = access?.server === true && access.role === undefined;
+  const noSetup = area === "workbench" && !notPaired && !mayDo(access, "setup");
 
   // Kept right away (not after the next frame), so a page opened next already has it.
   useLayoutEffect(() => {
@@ -137,7 +142,35 @@ export function Workspace({ area, current, t, sub, startFolded, children }: Work
         </span>
       </div>
       {/* eslint-enable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
-      <div class="workspace__main">{children}</div>
+      <div class="workspace__main">
+        {notPaired ? <NotPaired t={t} /> : noSetup ? <NoSetup t={t} /> : children}
+      </div>
     </main>
+  );
+}
+
+/** A browser the server does not know (#413): the way to pair it, nothing else. */
+function NotPaired({ t }: { readonly t: Translate }) {
+  return (
+    <section class="access-note" aria-labelledby="access-title">
+      <h1 id="access-title">{t("access.notPairedTitle")}</h1>
+      <p>{t("access.notPaired")}</p>
+      <p>
+        <a href="./pair.html">{t("access.pair")}</a>
+      </p>
+    </section>
+  );
+}
+
+/** A tablet that may not set up opened a Workbench page (#414). */
+function NoSetup({ t }: { readonly t: Translate }) {
+  return (
+    <section class="access-note" aria-labelledby="access-title">
+      <h1 id="access-title">{t("access.noSetupTitle")}</h1>
+      <p>{t("access.noSetup")}</p>
+      <p>
+        <a href="./">{t("access.backHome")}</a>
+      </p>
+    </section>
   );
 }
