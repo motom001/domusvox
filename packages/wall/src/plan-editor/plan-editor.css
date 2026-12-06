@@ -620,23 +620,31 @@
   border-left: 1px solid var(--line);
 }
 
+/* One slim line above the editor: whether it fits together, and the other ways in (#356). */
 .openplan__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1rem;
-  padding: 0.5rem 1rem;
+  padding: 0.35rem 1rem;
   border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
 }
 
-.openplan__bar h2 {
-  margin: 0;
-  font-size: 1rem;
+.openplan__ways {
+  margin: 0 0 0 auto;
+  color: var(--muted);
 }
 
-.openplan__bar p {
-  flex: 1 1 12rem;
-  margin: 0;
+/* A way, not an action: written like the links beside it. */
+.openplan__simple {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
 }
 
 html.openplan-open {
@@ -653,7 +661,7 @@ html.openplan-open {
 
 /* Does everything fit together? Live while drawing in openPlan3D. */
 .openplan__findings {
-  flex: 1 1 100%;
+  flex: 0 1 auto;
 }
 
 .openplan__findings p,

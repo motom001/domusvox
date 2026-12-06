@@ -31,10 +31,7 @@ journey(
   async ({ page, shot }) => {
     await page.goto("./?demo=still");
     await page.goto("./plan-editor.html");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await shot("Workbench: edit the floor plan");
-
-    await page.getByRole("button", { name: "Hier in openPlan3D bearbeiten" }).click();
+    // The floor plan is one editor (#356): openPlan3D opens at once, no button to press.
     const editor = page.locator("iframe").first().contentFrame();
     await expect(editor.locator("canvas, svg").first()).toBeVisible({ timeout: 30_000 });
     await shot("openPlan3D inside DomusVox");

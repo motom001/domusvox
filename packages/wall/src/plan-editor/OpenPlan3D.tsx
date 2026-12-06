@@ -29,6 +29,7 @@ import {
   type EditorExtras,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { wallsFromRooms } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { currentHome } from "../homes/store.ts";
 import { findingTexts } from "../setup/Findings.tsx";
@@ -476,9 +477,11 @@ function EmbeddedOpenPlan({
       aria-labelledby="openplan-title"
       style={{ top: `${String(place.top)}px`, left: `${String(place.left)}px` }}
     >
+      {/* One slim line: does it fit together, and the other ways to the same plan (#356). */}
       <div class="openplan__bar">
-        <h2 id="openplan-title">{t("edit.openPlanLayer")}</h2>
-        <p>{t("edit.openPlanLive")}</p>
+        <h2 id="openplan-title" class="visually-hidden">
+          {t("edit.openPlanLayer")}
+        </h2>
         <LiveFindings
           t={t}
           language={language}
@@ -493,14 +496,19 @@ function EmbeddedOpenPlan({
           }}
         />
         {/* Everything drawn is saved as it changes, so there is no "Done". */}
-        <button
-          type="button"
-          onClick={() => {
-            onClose(said.current);
-          }}
-        >
-          {t("edit.openPlanClose")}
-        </button>
+        <p class="openplan__ways">
+          {t("edit.otherWays")} <a href="./plan-walk.html">{t("view.walk")}</a> ·{" "}
+          <a href="./scan-check.html">{t("view.scan")}</a> ·{" "}
+          <button
+            type="button"
+            class="openplan__simple"
+            onClick={() => {
+              onClose(said.current);
+            }}
+          >
+            {t("edit.openPlanClose")}
+          </button>
+        </p>
       </div>
       <iframe
         ref={frame}
@@ -634,15 +642,30 @@ export function OpenPlan3D({
   const embedAvailable = useEmbedAvailable();
   const [embedded, setEmbedded] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
-  // Straight on from the setup's floor plan frame (#206): "?openplan3d" opens it at once.
+  // The floor plan is drawn in one editor (#356): openPlan3D opens at once wherever it is
+  // shipped. "?simple" keeps the simple editor until its tools live in openPlan3D;
+  // "?openplan3d" (from the setup's floor plan frame, #206) is the default now.
   useEffect(() => {
     if (!embedAvailable) return;
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("openplan3d")) return;
-    url.searchParams.delete("openplan3d");
-    window.history.replaceState(null, "", url);
-    setEmbedded(true);
+    if (url.searchParams.has("simple")) return;
+    if (url.searchParams.has("openplan3d")) {
+      url.searchParams.delete("openplan3d");
+      window.history.replaceState(null, "", url);
+    }
+    openEmbedded();
   }, [embedAvailable]);
+  /** Rooms without walls show as nothing in openPlan3D: they get their walls first. */
+  const openEmbedded = () => {
+    let next = house;
+    for (const floor of house.building.floors) {
+      const rooms = next.apartment.rooms.some((r) => r.floorId === floor.id);
+      const walls = (next.apartment.walls ?? []).some((w) => w.floorId === floor.id);
+      if (rooms && !walls) next = wallsFromRooms(next, floor.id);
+    }
+    if (next !== house) onLoad(next, "");
+    setEmbedded(true);
+  };
   const [address, setAddress] = useState(loadAddress);
   const [draft, setDraft] = useState(address);
   const draftOk = validAddress(draft) !== undefined;
@@ -689,14 +712,7 @@ export function OpenPlan3D({
       <p class="editor__keys">{t(embedAvailable ? "edit.openPlanHere" : "edit.openPlanNote")}</p>
       <div class="toolbar">
         {embedAvailable && (
-          <button
-            type="button"
-            class="primary"
-            ref={opener}
-            onClick={() => {
-              setEmbedded(true);
-            }}
-          >
+          <button type="button" class="primary" ref={opener} onClick={openEmbedded}>
             {t("edit.openPlanEdit")}
           </button>
         )}

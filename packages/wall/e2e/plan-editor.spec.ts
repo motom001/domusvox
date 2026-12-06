@@ -504,11 +504,12 @@ test.describe("Floor plan editor (#139)", () => {
         body: fake,
       }),
     );
+    // The floor plan is one editor (#356): openPlan3D opens at once, and the demo house's
+    // rooms get their walls first, so they show there.
     await page.goto("./plan-editor.html");
-    await page.getByRole("button", { name: "Walls around the rooms" }).click();
-    await page.getByRole("button", { name: "Edit here in openPlan3D" }).click();
-    const editor = page.getByRole("region", { name: "Floor plan in openPlan3D" });
+    const editor = page.getByRole("region", { name: "Floor plan", exact: true });
     await expect(editor).toBeVisible();
+    await expect(editor.getByRole("link", { name: "Walk through your home" })).toBeVisible();
     // The laser meter in openPlan3D needs Web Bluetooth inside the frame (#249).
     await expect(editor.locator("iframe")).toHaveAttribute("allow", "bluetooth");
     // The header and the views stay in sight.
@@ -520,7 +521,8 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(editor).toBeHidden();
     const status = page.getByRole("status");
     await expect(status).toContainText("Plan from openPlan3D taken in:");
-    await expect(status).toContainText("16 walls");
+    // Both floors of the demo house got their walls before openPlan3D opened.
+    await expect(status).toContainText("32 walls");
     await expect(page.getByRole("button", { name: "Edit here in openPlan3D" })).toBeFocused();
   });
 
