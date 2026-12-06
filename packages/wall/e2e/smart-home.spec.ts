@@ -186,4 +186,57 @@ test.describe("Smart home in the Workbench (#47)", () => {
     await expect(page.getByRole("button", { name: "Remove" })).toBeVisible();
     await expect(page.getByLabel("API key")).toHaveCount(0);
   });
+  test("takes over the floors and rooms Homey knows (#366)", async ({ page }) => {
+    const withPlaces = {
+      ...status,
+      places: [
+        { id: "home", name: "Home", source: "homey" },
+        { id: "eg", name: "Ground floor", parent: "home", source: "homey" },
+        { id: "kitchen", name: "Kitchen", parent: "eg", source: "homey" },
+        { id: "office", name: "Office", parent: "eg", source: "homey" },
+        { id: "og", name: "Upper floor", parent: "home", source: "homey" },
+        { id: "bedroom", name: "Bedroom", parent: "og", source: "homey" },
+        { id: "garden", name: "Garden", parent: "home", source: "homey" },
+      ],
+    };
+    await page.route("**/api/devices", (route) => route.fulfill({ json: withPlaces }));
+    await page.route("**/api/devices/events", (route) =>
+      route.fulfill({
+        contentType: "text/event-stream",
+        body: `event: status\ndata: ${JSON.stringify(withPlaces)}\n\n`,
+      }),
+    );
+    await page.goto("./smart-home.html");
+    const card = page.getByRole("region", { name: "Rooms from Homey" });
+    await expect(card).toContainText("Homey already knows 2 floors and 3 rooms.");
+    await expect(card).toContainText("Left out, as they are outside the house: Garden.");
+    await expectNoA11yViolations(page);
+    // The kitchen is there already; the office and the bedroom are new.
+    await card.getByRole("button", { name: "Take over 2 rooms" }).click();
+    await expect(page.getByText("2 rooms taken over.")).toBeVisible();
+
+    const house = await page.evaluate(() => {
+      const homes = JSON.parse(localStorage.getItem("domusvox.homes") ?? "{}") as {
+        active?: string;
+      };
+      const key = Object.keys(localStorage).find(
+        (k) => k.startsWith("domusvox.setup.") && k.includes(homes.active ?? "-"),
+      );
+      return (
+        JSON.parse(localStorage.getItem(key ?? "") ?? "{}") as {
+          house?: {
+            building: { floors: { id: string }[] };
+            apartment: { rooms: { name: string; floorId: string }[] };
+          };
+        }
+      ).house;
+    });
+    expect(house?.building.floors.map((f) => f.id)).toEqual(["ground", "floor-1"]);
+    expect(house?.apartment.rooms.map((r) => [r.name, r.floorId])).toEqual([
+      ["Kitchen", "ground"],
+      ["Study", "ground"],
+      ["Office", "ground"],
+      ["Bedroom", "floor-1"],
+    ]);
+  });
 });

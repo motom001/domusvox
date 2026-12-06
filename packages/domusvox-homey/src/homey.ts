@@ -179,6 +179,17 @@ export interface BridgedDevice {
   readonly state: DeviceState;
 }
 
+/** Homey's zones as places for the hub (#366): id, name and the zone they lie in. */
+export function placesOf(
+  zones: ReadonlyMap<string, HomeyZone>,
+): { id: string; name: string; parent?: string }[] {
+  return [...zones.values()].map((zone) => ({
+    id: zone.id,
+    name: zone.name,
+    ...(zone.parent && zones.has(zone.parent) ? { parent: zone.parent } : {}),
+  }));
+}
+
 /** The zone path of a device, innermost first; stops at loops and unknown zones. */
 export function zonePath(zoneId: string, zones: ReadonlyMap<string, HomeyZone>): string[] {
   const names: string[] = [];

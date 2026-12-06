@@ -77,7 +77,7 @@ export class CoreLink implements Integration {
       // The DomusVox server itself is gone (or restarting): nobody can say how the
       // devices are. What it last said about each system stays.
       this.update({
-        sources: this.current.sources,
+        ...this.current,
         devices: this.current.devices.map((d) => ({
           ...d,
           state: { kind: "unavailable", offline: "DomusVox" },
