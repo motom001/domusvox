@@ -10,6 +10,7 @@ import {
 } from "./i18n/index.ts";
 import { planLeaves } from "./components/leaves.ts";
 import { liveLink } from "./components/DeviceControl.tsx";
+import { stillProblem } from "./components/CameraView.tsx";
 import { statusText } from "./status-text.ts";
 
 describe("i18n", () => {
@@ -128,6 +129,16 @@ describe("open and tilted on the plan (#211)", () => {
     const upper = planLeaves(house, "upper-floor", integration.states());
     expect(upper.map((l) => [l.key, l.state])).toEqual([["bathroom-window-0", "tilted"]]);
     expect(upper[0]?.arc).toBeUndefined();
+  });
+});
+
+describe("camera pictures (#438)", () => {
+  it("say calmly why there is no picture", () => {
+    expect(stillProblem(200)).toBeUndefined();
+    expect(stillProblem(401)).toBe("forbidden");
+    expect(stillProblem(403)).toBe("forbidden");
+    expect(stillProblem(404)).toBe("failed");
+    expect(stillProblem(502)).toBe("failed");
   });
 });
 

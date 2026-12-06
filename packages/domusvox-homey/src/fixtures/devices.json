@@ -159,6 +159,16 @@
     "capabilities": [],
     "capabilitiesObj": {},
     "available": true,
+    "images": [
+      {
+        "id": "snapshot",
+        "imageObj": {
+          "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00901",
+          "url": "/api/image/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00901",
+          "lastUpdated": "2026-12-06T22:00:00.000Z"
+        }
+      }
+    ],
     "driverId": "homey:app:example:driver",
     "ready": true
   },

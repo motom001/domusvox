@@ -76,6 +76,15 @@ Geräte kommen wie bei Homey in die Räume: Eine Lampe im Bereich „Küche“ k
 
 Ausgeblendete und deaktivierte Entitäten sowie Einstellungen und Diagnosewerte eines Geräts (Batterie, Signal) bleiben weg. Einen Zustand, den Home Assistant nicht kennt (`unavailable`, `unknown`), zeigt DomusVox als „antwortet nicht“, nie geraten. Bricht die Verbindung ab, zeigen alle Geräte „antwortet nicht“, und DomusVox verbindet sich von selbst wieder.
 
+## Kamerabilder
+
+Ein Tipp auf eine Kamera im Flurblick zeigt ihr Bild mit der Uhrzeit, zu der es
+aufgenommen wurde. **Live ansehen** zeigt das bewegte Bild; es endet nach zwei
+Minuten von selbst. DomusVox holt das Bild über den Kamera-Proxy von Home
+Assistant und reicht es an das Tablet weiter: Der Token bleibt auf dem
+DomusVox-Server, nichts wird gespeichert. Kamerabilder sehen nur Tablets, die
+schalten dürfen.
+
 ## Datenschutz und Sicherheit
 
 - DomusVox spricht nur mit Home Assistant und mit den Browsern in deinem Heimnetz. Gib seinen Port im Internet-Router nicht frei.

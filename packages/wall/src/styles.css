@@ -2188,3 +2188,69 @@ button.calm--night:hover:not(:disabled) {
   stroke: var(--accent);
   stroke-width: 5px;
 }
+
+/*
+ * A camera's picture (#438): one calm card above everything, the picture as
+ * large as the screen allows, the time below it, two buttons.
+ */
+.camera-view {
+  width: min(52rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.286rem 1.429rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--select-line);
+  border-radius: var(--radius-card);
+}
+
+.camera-view::backdrop {
+  background: rgb(23 32 43 / 55%);
+}
+
+.camera-view__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.camera-view__head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.camera-view__picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 12rem;
+  overflow: hidden;
+  background: var(--sink);
+  border-radius: var(--radius);
+}
+
+.camera-view__picture img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 14rem);
+  object-fit: contain;
+}
+
+.camera-view__message {
+  margin: 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.camera-view__note {
+  min-height: 1.4em;
+  margin: 0.5rem 0;
+  color: var(--muted);
+}
+
+.camera-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -8,6 +8,7 @@ import {
   domusvoxId,
   kindOf,
   normalizeName,
+  picturePathOf,
   placeDevice,
   placeInHouse,
   stateOf,
@@ -26,6 +27,26 @@ const byName = (name: string) => {
   if (!d) throw new Error(name);
   return d;
 };
+
+describe("camera pictures in Homey (#438)", () => {
+  it("come from the device's first image, on the Homey itself", () => {
+    const camera = byName("Driveway camera");
+    expect(picturePathOf(camera)).toBe("/api/image/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00901");
+    expect(bridge([camera], zones)[0]?.picture).toBe("still");
+    expect(picturePathOf({ ...camera, images: [] })).toBeUndefined();
+    expect(bridge([{ ...camera, images: null }], zones)[0]?.picture).toBeUndefined();
+    // A full address elsewhere is never asked for; the image id is used instead.
+    expect(
+      picturePathOf({
+        ...camera,
+        images: [{ id: "x", imageObj: { id: "abc-1", url: "http://elsewhere.example/x" } }],
+      }),
+    ).toBe("/api/image/abc-1");
+    expect(
+      picturePathOf({ ...camera, images: [{ id: "../manager", imageObj: null }] }),
+    ).toBeUndefined();
+  });
+});
 
 describe("Homey devices in DomusVox terms", () => {
   it("knows lights, contacts, gates, shutters, temperatures and cameras", () => {

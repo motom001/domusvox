@@ -27,6 +27,7 @@ import {
   domusvoxId,
   EMPTY_REGISTRY,
   indexRegistry,
+  picturePath,
   placesOf,
   serviceFor,
   type HaArea,
@@ -54,6 +55,10 @@ export interface HomeAssistantConfig {
   readonly token: string;
   /** The WebSocket address; derived from the address if left out. */
   readonly websocketUrl?: string;
+  /** Where its HTTP API is (camera pictures); the address if left out. */
+  readonly httpUrl?: string;
+  /** For tests: a fetch that answers like Home Assistant. */
+  readonly fetch?: typeof fetch;
   /** For tests: a socket that answers like Home Assistant. */
   readonly socket?: SocketFactory;
   /** For tests: how long to wait before connecting again, in ms (default 1000, doubling). */
@@ -98,6 +103,7 @@ export function homeAssistantConfigFromEnv(
       address: "Home Assistant (add-on)",
       token: supervisor,
       websocketUrl: "ws://supervisor/core/websocket",
+      httpUrl: "http://supervisor/core",
     };
   }
   return undefined;
@@ -200,6 +206,28 @@ export class HomeAssistantBridge implements Source {
     this.stopped = true;
     clearTimeout(this.retryTimer);
     this.dropSocket();
+  }
+
+  /**
+   * A camera's picture from Home Assistant's camera proxy (#438). The token
+   * goes to Home Assistant only; the picture is passed on, never kept.
+   */
+  async picture(
+    deviceId: string,
+    live: boolean,
+    signal: AbortSignal,
+  ): Promise<Response | undefined> {
+    const state = [...this.states.values()].find(
+      (s) => domusvoxId(s.entity_id) === deviceId && s.entity_id.startsWith("camera."),
+    );
+    if (!state) return undefined;
+    const base = this.config.httpUrl ?? normalizeAddress(this.config.address);
+    const doFetch = this.config.fetch ?? globalThis.fetch.bind(globalThis);
+    return doFetch(`${base}${picturePath(state.entity_id, live)}`, {
+      headers: { Authorization: `Bearer ${this.config.token}` },
+      signal,
+      redirect: "error",
+    });
   }
 
   /** Asks Home Assistant to carry out a command; the result arrives as a state change. */

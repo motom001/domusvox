@@ -34,6 +34,28 @@ export interface HomeyDevice {
   readonly capabilitiesObj?: Readonly<Record<string, HomeyCapability | undefined>> | null;
   /** False when Homey cannot reach the device. */
   readonly available?: boolean;
+  /** Cameras: the pictures the device's app keeps up to date in Homey (#438). */
+  readonly images?: readonly HomeyDeviceImage[] | null;
+}
+
+/** One picture of a device, as Homey lists it. */
+export interface HomeyDeviceImage {
+  readonly id: string;
+  readonly imageObj?: { readonly id?: string; readonly url?: string } | null;
+}
+
+/**
+ * Where Homey serves a camera's picture: the first image of the device, as a
+ * path on the Homey itself ("/api/image/…"). Nothing else is ever asked for,
+ * so a device cannot send DomusVox elsewhere.
+ */
+export function picturePathOf(device: HomeyDevice): string | undefined {
+  const image = device.images?.find((i) => typeof i.id === "string");
+  if (!image) return undefined;
+  const url = image.imageObj?.url;
+  if (typeof url === "string" && /^\/api\/image\/[A-Za-z0-9-]+$/u.test(url)) return url;
+  const id = image.imageObj?.id ?? image.id;
+  return /^[A-Za-z0-9-]+$/u.test(id) ? `/api/image/${id}` : undefined;
 }
 
 /** A zone from `GET /api/manager/zones/zone`. */
@@ -177,6 +199,8 @@ export interface BridgedDevice {
   /** Zone names from the device's own zone up to the top ("Kitchen", "Ground floor", "Home"). */
   readonly zones: readonly string[];
   readonly state: DeviceState;
+  /** Cameras with a picture in Homey (#438); Homey itself only keeps still ones. */
+  readonly picture?: "still" | "live";
 }
 
 /** Homey's zones as places for the hub (#366): id, name and the zone they lie in. */
@@ -218,6 +242,8 @@ export function bridge(
       kind,
       zones: zonePath(device.zone, zones),
       state: stateOf(device, kind),
+      // Homey keeps a still picture of a camera; it has no live one (#438).
+      ...(kind === "camera" && picturePathOf(device) ? { picture: "still" as const } : {}),
     });
   }
   return out.sort((a, b) => a.id.localeCompare(b.id));

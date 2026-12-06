@@ -17,7 +17,15 @@ export interface SourceDevice {
   /** Where the system keeps it, innermost first ("Kitchen", "Ground floor"). */
   readonly zones: readonly string[];
   readonly state: DeviceState;
+  /**
+   * Cameras: the core can show their picture (#438). "still" for a single
+   * picture, "live" when the system can also send a moving one.
+   */
+  readonly picture?: PictureKind;
 }
+
+/** What picture a camera offers through the core: a single one, or also a live one. */
+export type PictureKind = "still" | "live";
 
 /**
  * A place the system knows, such as a floor or a room (Homey zones, Home

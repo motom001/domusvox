@@ -92,6 +92,13 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 
 When Homey does not answer, every device shows as "not answering", never as a guessed state, and DomusVox keeps trying by itself.
 
+## Camera pictures
+
+A tap on a camera in the Hallway View shows the picture its Homey app keeps,
+with the time DomusVox fetched it. Homey has no live picture. The key stays on
+the DomusVox server, nothing is kept. Only tablets that may switch see camera
+pictures.
+
 ## Privacy and safety
 
 - DomusVox only talks to Homey and to the browsers in your home network. Do not forward its port on your internet router.
