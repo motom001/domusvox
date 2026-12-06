@@ -21,6 +21,7 @@ import { HomeyBridge, homeyConfigFromEnv, homeySourceKind } from "../lib/homey/s
 import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
+import { handleDiscoverRequest } from "../lib/hub/discover.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
 
@@ -207,6 +208,7 @@ const server = createServer(async (req, res) => {
   }
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
+  if (await handleDiscoverRequest(req, res, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (await handleHouseRequest(req, res, houseStore, headers)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {

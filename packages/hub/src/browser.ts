@@ -240,3 +240,40 @@ export async function removeSource(id: string, options: FetchOptions = {}): Prom
   });
   if (!response.ok) throw new Error(`Not removed (${response.status})`);
 }
+
+/** A smart home system the server found in the home network (GET /api/discover, #366). */
+export interface FoundSmartHome {
+  readonly system: "home-assistant" | "homey";
+  readonly name: string;
+  readonly host: string;
+  readonly port: number;
+  readonly url?: string;
+}
+
+/**
+ * Asks the server to look for smart home systems in the home network. Resolves
+ * with an empty list when nothing answers or there is no server part.
+ */
+export async function findSmartHomes(options: FetchOptions = {}): Promise<FoundSmartHome[]> {
+  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  try {
+    const response = await doFetch(`${options.base ?? ""}/api/discover`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+    });
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || !type.includes("json")) return [];
+    const body = (await response.json()) as { found?: unknown };
+    return Array.isArray(body.found)
+      ? ((body.found as Record<string, unknown>[]).filter(
+          (found) =>
+            (found.system === "homey" || found.system === "home-assistant") &&
+            typeof found.name === "string" &&
+            typeof found.host === "string" &&
+            Number.isInteger(found.port),
+        ) as unknown as FoundSmartHome[])
+      : [];
+  } catch {
+    return [];
+  }
+}
