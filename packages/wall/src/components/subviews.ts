@@ -1,8 +1,8 @@
 import { localize, type Floor, type House } from "@domusvox/core";
-import type { Language, MessageKey, Translate } from "../i18n/index.ts";
-import { STEPS, type SetupState, type Step } from "../setup/state.ts";
+import type { Language, Translate } from "../i18n/index.ts";
+import { STEPS, type Step } from "../setup/state.ts";
 
-/** One entry under a view in the views tree: a floor, a setup step. */
+/** One entry under a view in the views tree: a floor. */
 export interface SubView {
   readonly id: string;
   readonly label: string;
@@ -14,7 +14,7 @@ export interface SubView {
 }
 
 /** The entries under each view that has some. */
-export type SubViews = Partial<Record<"plan" | "3d" | "setup", readonly SubView[]>>;
+export type SubViews = Partial<Record<"plan" | "3d", readonly SubView[]>>;
 
 /** Top floor first, basements last: the order a house stands in. */
 export function floorsTopDown(house: House): Floor[] {
@@ -78,32 +78,8 @@ export function homeSubViews(
   };
 }
 
-const STEP_TITLE: Record<Step, MessageKey> = {
-  address: "setup.step.address",
-  house: "setup.step.house",
-  area: "setup.step.area",
-  done: "setup.step.frame",
-};
-
 /** The setup step a "#<step>" address names, if any. */
 export function stepFromHash(hash: string): Step | undefined {
   const name = hash.slice(1);
   return (STEPS as readonly string[]).includes(name) ? (name as Step) : undefined;
-}
-
-/**
- * The steps of the setup assistant under "Set up the home": steps reached can
- * be opened again, later ones wait for the earlier answers (plain text).
- */
-export function setupSubViews(state: SetupState, t: Translate, onSetup: boolean): SubViews {
-  const reached = Math.max(STEPS.indexOf(state.step), STEPS.indexOf(state.reached ?? "address"));
-  return {
-    setup: STEPS.map((step, i) => ({
-      id: step,
-      label: t(step === "house" && state.scratch ? "setup.step.describe" : STEP_TITLE[step]),
-      ...(i <= reached ? { href: `${onSetup ? "" : "./setup.html"}#${step}` } : {}),
-      current: onSetup && step === state.step,
-      ...(state.toCheck?.includes(step) ? { note: t("setup.checkAgain") } : {}),
-    })),
-  };
 }
