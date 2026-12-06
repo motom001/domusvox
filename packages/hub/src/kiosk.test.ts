@@ -39,7 +39,7 @@ describe("Fully Kiosk (#417)", () => {
     expect(cleanAddress("192.168.1.20")).toBe("http://192.168.1.20:2323");
     expect(cleanAddress("https://tablet.local:2324")).toBe("https://tablet.local:2324");
     expect(cleanAddress("file:///etc/passwd")).toBeUndefined();
-    expect(cleanAddress("http://a:b@tablet.local:2323")).toBeUndefined();
+    expect(cleanAddress("http://a:b@tablet.local:2323")).toBeUndefined(); // pii-check: ignore
     expect(cleanAddress("http://tablet.local:2323/x")).toBeUndefined();
   });
 
