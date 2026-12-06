@@ -61,6 +61,27 @@ for (const pkg of ["hub", "domusvox-homey", "domusvox-osm"]) {
   );
 }
 
+// The server's own copy of the core (lib/core): the house versions (#52) need it at run time,
+// and the container installs no npm packages. Imports of "@domusvox/core" point at it.
+cpSync(coreDist, at("registry/npm/domusvox/lib/core"), {
+  recursive: true,
+  filter: (source) => !source.endsWith(".d.ts") && !source.includes("contract"),
+});
+for (const pkg of ["hub", "homey", "osm"]) {
+  const dir = at("registry/npm/domusvox/lib", pkg);
+  if (!existsSync(dir)) continue;
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".js"))) {
+    const path = join(dir, file);
+    writeFileSync(
+      path,
+      readFileSync(path, "utf8").replace(
+        /(from\s+["'])@domusvox\/core(["'])/g,
+        "$1../core/index.js$2",
+      ),
+    );
+  }
+}
+
 console.log(
   "✓ registry/npm/core/dist, registry/npm/core/schema, registry/npm/domusvox/demo and registry/npm/domusvox/lib are ready.",
 );
