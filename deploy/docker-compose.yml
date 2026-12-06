@@ -20,6 +20,11 @@ services:
       # "homey.env" next to it and uncomment env_file below.
       # HOMEY_ADDRESS: 192.168.1.20
       # HOMEY_API_KEY: ...
+      # Home Assistant (optional, docs/guides/home-assistant.md): its address
+      # and a long-lived access token (your profile → Security). Same advice:
+      # keep the token in an env file.
+      # HOMEASSISTANT_ADDRESS: http://192.168.1.30:8123
+      # HOMEASSISTANT_TOKEN: ...
     # env_file:
     #   - homey.env
     # DomusVox keeps answers from OpenStreetMap here (cache/overpass), so the

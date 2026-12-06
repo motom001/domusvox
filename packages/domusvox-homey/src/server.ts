@@ -10,18 +10,23 @@
  *   HOMEY_ADDRESS       address of the Homey Pro on the home network, e.g. 192.168.1.20
  *   HOMEY_API_KEY       an API key made in Homey (Settings, API Keys), or
  *   HOMEY_API_KEY_FILE  a file holding it (Docker secrets)
- *   HOMEY_POLL_MS       how often states are read, default 1000
+ *   HOMEY_POLL_MS       how often states are read while the realtime channel is down, default 1000
+ *   HOMEY_REALTIME      "off" to only ask, never listen
  *
- * States are read by asking Homey every second. Homey's realtime channel
- * (socket.io) can replace that later without changing what the view sees.
+ * States come over Homey's realtime channel (socket.io, #402) the moment they
+ * change. Asking for every device each second is the fallback while that
+ * channel is down; with it up, a slow round every minute keeps names, zones
+ * and new devices current.
  */
 import { readFileSync } from "node:fs";
 import type { Command } from "@domusvox/core";
 import type { Source, SourceStatus } from "@domusvox/hub/server";
 import type { SourceKind } from "@domusvox/hub/settings";
+import { HomeyRealtime, type CapabilityChange, type WebSocketLike } from "./realtime.ts";
 import {
   bridge,
   domusvoxId,
+  kindOf,
   placesOf,
   writeFor,
   type HomeyDevice,
@@ -33,8 +38,14 @@ export interface HomeyConfig {
   readonly address: string;
   readonly apiKey: string;
   readonly pollMs?: number;
+  /** Listen to Homey's realtime channel (default true). */
+  readonly realtime?: boolean;
+  /** How often everything is read while the realtime channel is up, in ms (default 60000). */
+  readonly slowPollMs?: number;
   /** For tests: a fetch that answers like a Homey. */
   readonly fetch?: typeof fetch;
+  /** For tests: opens a fake WebSocket. */
+  readonly webSocket?: (url: string) => WebSocketLike;
 }
 
 /** Reads the configuration from the environment; undefined if Homey is not set up. */
@@ -52,6 +63,7 @@ export function homeyConfigFromEnv(env: NodeJS.ProcessEnv = process.env): HomeyC
     address: normalizeAddress(address),
     apiKey,
     ...(Number.isFinite(pollMs) && pollMs >= 250 ? { pollMs } : {}),
+    ...(env.HOMEY_REALTIME?.trim().toLowerCase() === "off" ? { realtime: false } : {}),
   };
 }
 
@@ -111,6 +123,15 @@ export class HomeyClient {
     if (!response.ok) throw new HomeyHttpError(response.status);
     const text = await response.text();
     return text ? (JSON.parse(text) as unknown) : undefined;
+  }
+
+  /** Homey's id, which the realtime handshake asks for; undefined if Homey does not say. */
+  async homeyId(): Promise<string | undefined> {
+    const response = await this.fetch(`${this.config.address}/api/manager/system/ping`, {
+      headers: { Authorization: `Bearer ${this.config.apiKey}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    return response.headers.get("x-homey-id") ?? undefined;
   }
 
   async devices(): Promise<HomeyDevice[]> {
@@ -179,6 +200,13 @@ export class HomeyBridge implements Source {
   readonly name = "Homey";
   private readonly client: HomeyClient;
   private readonly pollMs: number;
+  private readonly slowPollMs: number;
+  private realtime: HomeyRealtime | undefined;
+  private realtimeUp = false;
+  private realtimeFailures = 0;
+  private realtimeTimer: ReturnType<typeof setTimeout> | undefined;
+  private running = false;
+  private wantSoon = false;
   private homeyDevices = new Map<string, HomeyDevice>();
   private zones = new Map<string, HomeyZone>();
   private zonesReadAt = 0;
@@ -191,9 +219,15 @@ export class HomeyBridge implements Source {
   private failures = 0;
   private stopped = true;
 
-  constructor(config: HomeyConfig) {
+  constructor(private readonly config: HomeyConfig) {
     this.client = new HomeyClient(config);
     this.pollMs = config.pollMs ?? 1000;
+    this.slowPollMs = config.slowPollMs ?? 60_000;
+  }
+
+  /** True while Homey tells about changes by itself. */
+  get live(): boolean {
+    return this.realtimeUp;
   }
 
   status(): HomeyStatus {
@@ -209,11 +243,103 @@ export class HomeyBridge implements Source {
     if (!this.stopped) return;
     this.stopped = false;
     void this.tick();
+    if (this.config.realtime !== false) void this.listen();
   }
 
   stop(): void {
     this.stopped = true;
     clearTimeout(this.timer);
+    clearTimeout(this.realtimeTimer);
+    this.realtime?.close();
+    this.realtime = undefined;
+    this.realtimeUp = false;
+  }
+
+  /** Opens Homey's realtime channel; when it goes, tries again, waiting longer each time. */
+  private async listen(): Promise<void> {
+    if (this.stopped) return;
+    let homeyId: string | undefined;
+    try {
+      homeyId = await this.client.homeyId();
+    } catch {
+      // Homey is not there; the channel will not open either, and says so.
+    }
+    // stop() may have come while waiting for Homey.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (this.stopped) return;
+    const realtime = new HomeyRealtime({
+      address: this.config.address,
+      apiKey: this.config.apiKey,
+      homeyId,
+      ...(this.config.webSocket ? { webSocket: this.config.webSocket } : {}),
+      onCapability: (change) => {
+        this.onCapability(change);
+      },
+      onDevices: () => {
+        this.soon();
+      },
+      onConnected: (up) => {
+        if (this.realtime !== realtime) return;
+        this.realtimeUp = up;
+        if (up) {
+          this.realtimeFailures = 0;
+          realtime.watch(this.shownIds());
+          // Read everything once more: what changed while nobody listened.
+          this.soon();
+          return;
+        }
+        this.realtime = undefined;
+        this.realtimeFailures += 1;
+        // Ask every second again until the channel is back.
+        this.soon();
+        if (this.stopped) return;
+        const wait = Math.min(60_000, 2000 * 2 ** (this.realtimeFailures - 1));
+        this.realtimeTimer = setTimeout(() => void this.listen(), wait);
+      },
+    });
+    this.realtime = realtime;
+    realtime.open();
+  }
+
+  /** The Homey ids of the devices DomusVox shows. */
+  private shownIds(): string[] {
+    return [...this.homeyDevices.values()].filter((d) => kindOf(d)).map((d) => d.id);
+  }
+
+  /** A capability changed in Homey: pass the new state on at once. */
+  private onCapability({ deviceId, capabilityId, value }: CapabilityChange): void {
+    const device = this.homeyDevices.get(deviceId);
+    if (!device || !this.current.connected) return;
+    if (typeof value !== "boolean" && typeof value !== "number" && value !== null) return;
+    const capability = device.capabilitiesObj?.[capabilityId];
+    this.homeyDevices.set(deviceId, {
+      ...device,
+      capabilitiesObj: {
+        ...device.capabilitiesObj,
+        [capabilityId]: { ...capability, value },
+      },
+    });
+    this.lookedAt.set(deviceId, Date.now());
+    this.publishDevices();
+  }
+
+  /** Reads everything again shortly, e.g. after Homey said a device was added. */
+  private soon(): void {
+    if (this.stopped) return;
+    if (this.running) {
+      this.wantSoon = true;
+      return;
+    }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.tick(), 200);
+  }
+
+  private publishDevices(): void {
+    this.publish({
+      connected: true,
+      devices: bridge(this.homeyDevices.values(), this.zones),
+      places: placesOf(this.zones),
+    });
   }
 
   /** Reads everything once; used by start() and by tests. */
@@ -233,11 +359,8 @@ export class HomeyBridge implements Source {
       }
       this.homeyDevices = read;
       this.failures = 0;
-      this.publish({
-        connected: true,
-        devices: bridge(this.homeyDevices.values(), this.zones),
-        places: placesOf(this.zones),
-      });
+      this.publishDevices();
+      this.realtime?.watch(this.shownIds());
     } catch (error) {
       this.failures += 1;
       this.publish({
@@ -260,7 +383,8 @@ export class HomeyBridge implements Source {
     await this.client.setCapability(write.homeyId, write.capability, write.value);
     // Show the result soon: look at this one device a few times instead of
     // waiting for the next round over all devices, which can take a while.
-    for (const ms of FOLLOW_UP_MS) {
+    // With the realtime channel up, Homey tells by itself; one look later is enough.
+    for (const ms of this.realtimeUp ? FOLLOW_UP_MS.slice(-1) : FOLLOW_UP_MS) {
       setTimeout(() => void this.lookAt(write.homeyId), ms);
     }
   }
@@ -273,21 +397,31 @@ export class HomeyBridge implements Source {
       if (!device || !this.current.connected) return;
       this.homeyDevices.set(homeyId, device);
       this.lookedAt.set(homeyId, Date.now());
-      this.publish({
-        connected: true,
-        devices: bridge(this.homeyDevices.values(), this.zones),
-        places: placesOf(this.zones),
-      });
+      this.publishDevices();
     } catch {
       // The next round over all devices will tell.
     }
   }
 
   private async tick(): Promise<void> {
+    if (this.running) {
+      this.wantSoon = true;
+      return;
+    }
+    this.running = true;
+    this.wantSoon = false;
     await this.refresh();
+    this.running = false;
     if (this.stopped) return;
-    const wait =
-      this.failures === 0 ? this.pollMs : Math.min(30_000, this.pollMs * 2 ** this.failures);
+    const steady = this.realtimeUp ? this.slowPollMs : this.pollMs;
+    // soon() may have asked for another round while this one ran.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const wait = this.wantSoon
+      ? 0
+      : this.failures === 0
+        ? steady
+        : Math.min(30_000, this.pollMs * 2 ** this.failures);
+    clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.tick(), wait);
   }
 

@@ -134,6 +134,7 @@ describe("HomeyBridge", () => {
       apiKey: KEY,
       fetch: homey.fetch,
       pollMs: 60_000,
+      realtime: false,
     });
     bridge.start();
     await new Promise((r) => setTimeout(r, 20));
