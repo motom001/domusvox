@@ -255,9 +255,25 @@ export function viewLoad(
       name: localize(house.building.name, language),
       language,
       theme: isDark() ? "dark" : "light",
+      look: hostLook(),
       wallMeasure: "edge",
       done: false,
     },
+  };
+}
+
+/** DomusVox's colours as openPlan3D takes them (`look`, openPlan3D #207): read from the page. */
+function hostLook(): Record<string, string> | undefined {
+  if (typeof document === "undefined") return undefined;
+  const style = getComputedStyle(document.documentElement);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    accent: read("--accent"),
+    accentSoft: read("--accent-soft"),
+    ink: read("--text"),
+    muted: read("--muted"),
+    line: read("--line"),
+    surface: read("--surface"),
   };
 }
 
@@ -415,6 +431,8 @@ function EmbeddedOpenPlan({
             name: localize(house.building.name, language),
             language,
             theme: dark ? "dark" : "light",
+            // DomusVox's own colours, so the editor looks like part of it (#356).
+            look: hostLook(),
             // Walls, doors and windows measured face to face, as with a tape measure inside.
             wallMeasure: "edge",
             // The way back is DomusVox's own button above.
