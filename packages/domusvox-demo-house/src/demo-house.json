@@ -341,11 +341,11 @@
         "roomIds": ["living-room", "kitchen"],
         "start": {
           "x": 6,
-          "y": 2
+          "y": 3.6
         },
         "end": {
           "x": 6,
-          "y": 2.9
+          "y": 4.5
         }
       },
       {

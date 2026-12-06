@@ -70,6 +70,7 @@ test.describe("Floor plan editor (#139)", () => {
   test("puts a door into a wall, slides it and sets its width (#141)", async ({ page }) => {
     await page.goto("./plan-editor.html");
     await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    // Wall 2 is the one between living room and kitchen; their door sits at its south end.
     await page.getByRole("button", { name: /^Wall 2, 5 m, north to south/ }).click();
     await page.getByRole("button", { name: "Add a door" }).click();
     const status = page.getByRole("status");
@@ -95,7 +96,7 @@ test.describe("Floor plan editor (#139)", () => {
 
     await form.getByRole("button", { name: "Delete door" }).click();
     await expect(
-      page.getByRole("heading", { name: "0 doors and windows in this wall" }),
+      page.getByRole("heading", { name: "1 door or window in this wall" }),
     ).toBeVisible();
   });
 
