@@ -1,0 +1,160 @@
+/**
+ * The views' side of tablets (#413, #414, D61): what this browser may do,
+ * pairing it, and the list of tablets in the Workbench. No Node.js here.
+ */
+import type { Role, TabletInfo, TabletStart } from "./tablets.ts";
+
+export type { Role, TabletInfo, TabletStart } from "./tablets.ts";
+
+/** What this browser may do on the DomusVox server. */
+export interface Me {
+  /** False for a static copy without server (the online demo): everything stays in the browser. */
+  readonly server: boolean;
+  /** No tablet paired yet: everyone may do everything. */
+  readonly open: boolean;
+  /** Undefined: this browser is not paired and may see nothing. */
+  readonly role: Role | undefined;
+  readonly tablet?: TabletInfo | undefined;
+}
+
+export interface Pairing {
+  readonly code: string;
+  readonly expires: string;
+  readonly name: string;
+  readonly role: Role;
+}
+
+interface FetchOptions {
+  readonly base?: string;
+  readonly fetch?: typeof fetch;
+}
+
+const NO_SERVER: Me = { server: false, open: true, role: "setup" };
+
+function doFetch(options: FetchOptions): typeof fetch {
+  return options.fetch ?? globalThis.fetch.bind(globalThis);
+}
+
+/** Asks the server what this browser may do; without a server, everything. */
+export async function whoAmI(options: FetchOptions = {}): Promise<Me> {
+  try {
+    const response = await doFetch(options)(`${options.base ?? ""}/api/me`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(3000),
+    });
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || !type.includes("json")) return NO_SERVER;
+    const me = (await response.json()) as {
+      open?: unknown;
+      role?: Role | null;
+      tablet?: TabletInfo;
+    };
+    if (typeof me.open !== "boolean") return NO_SERVER;
+    return {
+      server: true,
+      open: me.open,
+      role: me.role ?? undefined,
+      ...(me.tablet && { tablet: me.tablet }),
+    };
+  } catch {
+    // A server that does not answer: nothing is shown as forbidden; its requests fail on their own.
+    return NO_SERVER;
+  }
+}
+
+/** Thrown with the server's reason ("unknown", "expired", "blocked", "lastSetup" …). */
+export class TabletError extends Error {
+  constructor(
+    readonly status: number,
+    readonly reason: string | undefined,
+  ) {
+    super(`Tablet request failed (${String(status)}${reason ? `, ${reason}` : ""})`);
+  }
+}
+
+async function send<T>(
+  path: string,
+  init: RequestInit,
+  options: FetchOptions,
+): Promise<T | undefined> {
+  const response = await doFetch(options)(`${options.base ?? ""}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { reason?: string };
+    throw new TabletError(response.status, body.reason);
+  }
+  if (response.status === 204) return undefined;
+  return (await response.json()) as T;
+}
+
+/** Pairs this browser with a code from the Workbench; the server keeps its key in a cookie. */
+export async function pairThisDevice(
+  code: string,
+  start: TabletStart = {},
+  options: FetchOptions = {},
+): Promise<TabletInfo> {
+  const answer = await send<{ tablet: TabletInfo }>(
+    "/api/pair",
+    { method: "POST", body: JSON.stringify({ code, start }) },
+    options,
+  );
+  if (!answer) throw new TabletError(500, undefined);
+  return answer.tablet;
+}
+
+export async function listTablets(
+  options: FetchOptions = {},
+): Promise<{ readonly tablets: readonly TabletInfo[]; readonly kept: "disk" | "memory" }> {
+  const answer = await send<{ tablets: TabletInfo[]; kept: "disk" | "memory" }>(
+    "/api/tablets",
+    { method: "GET" },
+    options,
+  );
+  return answer ?? { tablets: [], kept: "memory" };
+}
+
+/** A code that pairs one tablet with this name and role within 10 minutes. */
+export async function createPairing(
+  name: string,
+  role: Role,
+  options: FetchOptions = {},
+): Promise<Pairing> {
+  const answer = await send<Pairing>(
+    "/api/tablets/pairings",
+    { method: "POST", body: JSON.stringify({ name, role }) },
+    options,
+  );
+  if (!answer) throw new TabletError(500, undefined);
+  return answer;
+}
+
+export async function cancelPairing(code: string, options: FetchOptions = {}): Promise<void> {
+  await send(`/api/tablets/pairings/${encodeURIComponent(code)}`, { method: "DELETE" }, options);
+}
+
+export async function changeTablet(
+  id: string,
+  change: { readonly name?: string; readonly role?: Role; readonly start?: TabletStart },
+  options: FetchOptions = {},
+): Promise<TabletInfo> {
+  const answer = await send<{ tablet: TabletInfo }>(
+    `/api/tablets/${encodeURIComponent(id)}`,
+    { method: "PATCH", body: JSON.stringify(change) },
+    options,
+  );
+  if (!answer) throw new TabletError(500, undefined);
+  return answer.tablet;
+}
+
+/** Removes a tablet; its key stops working at once. */
+export async function removeTablet(id: string, options: FetchOptions = {}): Promise<void> {
+  await send(`/api/tablets/${encodeURIComponent(id)}`, { method: "DELETE" }, options);
+}
+
+/** True if `role` includes `needed` (view < switch < setup). */
+export function roleAllows(role: Role | undefined, needed: Role): boolean {
+  const order: readonly Role[] = ["view", "switch", "setup"];
+  return role !== undefined && order.indexOf(role) >= order.indexOf(needed);
+}

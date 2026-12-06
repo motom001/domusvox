@@ -6,7 +6,7 @@
  * its WebSocket API. Home Assistant's data shapes are described here only as
  * far as DomusVox reads them.
  */
-import type { Command, DeviceKind, DeviceState } from "@domusvox/core";
+import { takesCommand, type Command, type DeviceKind, type DeviceState } from "@domusvox/core";
 import type { SourceDevice, SourcePlace } from "@domusvox/hub";
 
 /** One entity state from `get_states` or a `state_changed` event. */
@@ -210,6 +210,9 @@ export interface HaServiceCall {
 /** Turns a DomusVox command into a service call, or undefined if the entity cannot do it. */
 export function serviceFor(command: Command, state: HaState): HaServiceCall | undefined {
   if (command.deviceId !== domusvoxId(state.entity_id)) return undefined;
+  // Only what the capability vocabulary allows for this kind (#435): a garage door is no shutter.
+  const kind = kindOf(state);
+  if (!kind || !takesCommand(kind, command.action)) return undefined;
   const domain = domainOf(state.entity_id);
   const entityId = state.entity_id;
   switch (command.action) {

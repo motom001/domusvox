@@ -17,6 +17,7 @@
     "@domusvox/core": "0.1.0-dev",
     "@domusvox/demo-house": "0.1.0-dev",
     "@domusvox/facade-photo": "0.1.0-dev",
+    "@domusvox/floorplan3d": "0.1.0-dev",
     "@domusvox/homey": "0.1.0-dev",
     "@domusvox/hub": "0.1.0-dev",
     "@domusvox/new-orleans": "0.1.0-dev",
@@ -29,7 +30,8 @@
     "@domusvox/usgs": "0.1.0-dev",
     "fflate": "^0.8.3",
     "preact": "^11.2.0",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "uqr": "^0.1.3"
   },
   "repository": {
     "type": "git",

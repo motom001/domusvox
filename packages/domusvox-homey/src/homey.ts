@@ -5,6 +5,7 @@
  * and by the Hallway View (which places the devices in the rooms of the house).
  * Homey's own data shapes are described here only as far as DomusVox reads them.
  */
+import { takesCommand } from "@domusvox/core";
 import type {
   Command,
   Device,
@@ -178,6 +179,9 @@ export interface HomeyWrite {
 /** Turns a DomusVox command into a capability write, or undefined if Homey cannot do it. */
 export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | undefined {
   if (command.deviceId !== domusvoxId(device.id)) return undefined;
+  // Only what the capability vocabulary allows for this kind (#435).
+  const kind = kindOf(device);
+  if (!kind || !takesCommand(kind, command.action)) return undefined;
   const id = device.id;
   switch (command.action) {
     case "turn_on":

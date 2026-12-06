@@ -62,6 +62,17 @@ Die **Etagen** und **Bereiche** von Home Assistant werden zu Geschossen und Räu
 
 Geräte kommen wie bei Homey in die Räume: Eine Lampe im Bereich „Küche“ kommt in den Raum „Küche“; hat eine Entität keinen eigenen Bereich, zählt der Bereich ihres Geräts. Wie du Räume wählst und woran ein Gerät sitzt, steht unter [Homey Pro verbinden, Schritt 4](homey.md#4-gerate-in-raume-legen).
 
+## Von 3D Floorplan kommend
+
+Hast du dein Haus in 3D Floorplan gezeichnet, dem Grundriss-Planer für Home Assistant, bringst du es mit, statt es neu zu zeichnen:
+
+1. Exportiere das Haus in 3D Floorplan (dasselbe JSON-Format, das sein Import liest, `schemaVersion` 1).
+2. Öffne in DomusVox **Werkbank → Grundriss**. Unter **Wie willst du anfangen?** wähle **Plan aus 3D Floorplan mitbringen**, oder öffne direkt `plan-import.html`.
+3. Wähle die Datei. DomusVox liest sie im Browser und zeigt, was mitkommt (Geschosse, Räume, Türen, Fenster, Geräte), eine Zeichnung je Geschoss und was zurückbleibt und warum.
+4. **Plan übernehmen**. Er wird eine neue Version des geöffneten Zuhauses: Name und Adresse bleiben, und der bisherige Plan bleibt in den Versionen.
+
+Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sitzen in der nächsten Wand mit der Größe ihrer Vorlage. Lampen, Fenstersensoren, Rollläden, Temperatursensoren und Kameras, die eine Home-Assistant-Entität nennen, werden Geräte mit denselben Kennungen wie über die Verbindung oben, ihre Live-Zustände erscheinen also sofort. Grundstück, Dach, Treppen und Möbel bleiben vorerst zurück; die Prüfung listet sie auf. DomusVox liest nur das Dateiformat: Code von 3D Floorplan ist nicht Teil von DomusVox.
+
 ## Was DomusVox liest
 
 | Home Assistant | DomusVox |

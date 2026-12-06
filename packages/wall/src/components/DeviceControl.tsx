@@ -2,6 +2,7 @@ import { localize, openness, type Command, type Device, type DeviceState } from 
 import type { ComponentChildren } from "preact";
 import { formatTemperature, type Language, type Translate } from "../i18n/index.ts";
 import { useContext, useState } from "preact/hooks";
+import { useMaySwitch } from "../access.ts";
 import { CameraView, PictureContext } from "./CameraView.tsx";
 import { PendingContext } from "../use-commands.ts";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -80,6 +81,8 @@ export function DeviceControl(props: DeviceControlProps) {
   const name = localize(device.name, language);
   // A command on its way (D53): "switching" until the state answers.
   const pending = useContext(PendingContext).has(device.id);
+  // A tablet that may only view (#414) shows the state, without a switch that does nothing.
+  const maySwitch = useMaySwitch();
   const label = pending ? t("device.switching") : stateLabel(state, language, t);
   const active =
     (state?.kind === "light" && state.on) ||
@@ -107,7 +110,8 @@ export function DeviceControl(props: DeviceControlProps) {
   if (device.kind === "camera") {
     return <CameraControl {...props} name={name} context={context} />;
   }
-  if (state?.kind === "light") {
+
+  if (state?.kind === "light" && maySwitch) {
     return (
       <button
         type="button"
@@ -125,7 +129,7 @@ export function DeviceControl(props: DeviceControlProps) {
     );
   }
 
-  if (state?.kind === "cover") {
+  if (state?.kind === "cover" && maySwitch) {
     const target = shutterTarget(state);
     return (
       <button
@@ -163,7 +167,10 @@ function CameraControl(
   props: DeviceControlProps & { readonly name: string; readonly context: ComponentChildren },
 ) {
   const { device, language, t, variant, name, context } = props;
-  const picture = useContext(PictureContext)(device.id);
+  // A tablet that may only view does not see camera pictures (#414); the server checks too.
+  const maySwitch = useMaySwitch();
+  const pictureOf = useContext(PictureContext);
+  const picture = maySwitch ? pictureOf(device.id) : undefined;
   const [open, setOpen] = useState(false);
   const live = liveLink(device);
   const cameraClasses = `device device--${variant} device--camera`;

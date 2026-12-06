@@ -15,6 +15,7 @@ import type { SubViews } from "./subviews.ts";
 import { currentHome, loadHomes, saveHomes } from "../homes/store.ts";
 import { openHome } from "@domusvox/core";
 import { LOOKS, type LookId } from "../house-3d/looks.ts";
+import { mayDo, useMe } from "../access.ts";
 
 /** True in the online demo at app.domusvox.de (DOMUSVOX_ONLINE_DEMO=true at build time). */
 const ONLINE_DEMO = (import.meta.env.DOMUSVOX_ONLINE_DEMO as boolean | undefined) === true;
@@ -40,6 +41,7 @@ export type ViewId =
   | "walk"
   | "devices"
   | "packages"
+  | "tablets"
   | "scan";
 
 export interface AppHeaderProps {
@@ -87,6 +89,8 @@ export function AppHeader({
   search,
 }: AppHeaderProps) {
   const name = homeName === undefined ? currentHome()?.name : (homeName ?? undefined);
+  // A tablet that may not set up (#414) does not offer the Workbench.
+  const mayOpenWorkbench = mayDo(useMe(), "setup");
   const [display, setDisplay] = useState(() => {
     const { appearance, textSize } = loadSettings();
     return { appearance, textSize };
@@ -111,9 +115,11 @@ export function AppHeader({
         <a href="./" aria-current={area === "home" ? "page" : undefined}>
           {t("nav.home")}
         </a>
-        <a href="./setup.html" aria-current={area === "workbench" ? "page" : undefined}>
-          {t("nav.workbench")}
-        </a>
+        {(mayOpenWorkbench || area === "workbench") && (
+          <a href="./setup.html" aria-current={area === "workbench" ? "page" : undefined}>
+            {t("nav.workbench")}
+          </a>
+        )}
       </nav>
       {search}
       {quickDisplay && (
@@ -358,7 +364,7 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d"],
   // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
   // The homes are switched and managed from the menu at the home's name (#356).
-  workbench: ["setup", "plan-edit", "devices", "packages"],
+  workbench: ["setup", "plan-edit", "devices", "packages", "tablets"],
 };
 
 /**
@@ -394,6 +400,7 @@ const VIEW_KEY = {
   walk: "view.walk",
   devices: "view.smartHome",
   packages: "view.packages",
+  tablets: "view.tablets",
   scan: "view.scan",
 } as const;
 
@@ -417,6 +424,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./smart-home.html";
     case "packages":
       return "./packages.html";
+    case "tablets":
+      return "./tablets.html";
     case "scan":
       return "./scan-check.html";
   }

@@ -21,6 +21,7 @@ import { loadLook, saveLook, type LookId } from "./house-3d/looks.ts";
 import { useStates } from "./use-states.ts";
 import { PictureContext } from "./components/CameraView.tsx";
 import { DoorbellAlert } from "./components/DoorbellAlert.tsx";
+import { MaySwitchContext, mayDo, useMe } from "./access.ts";
 
 /** Entry level first, then upwards, then basements: the order people walk a house. */
 function floorsInReadingOrder(house: House): Floor[] {
@@ -243,11 +244,16 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
     [integration],
   );
 
+  // A tablet that may only view shows states without switches (#414); the demo house is
+  // simulated in this browser, so it can always be tried.
+  const access = useMe();
+  const maySwitch = home.id === "demo" || mayDo(access, "switch");
+
   // Rooms with search results light up in the floor plan (#127).
   const [found, setFound] = useState<ReadonlySet<string>>(new Set());
 
   return (
-    <>
+    <MaySwitchContext.Provider value={maySwitch}>
       {header(
         <DeviceSearch
           house={house}
@@ -375,6 +381,6 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
           onCalm={closeRoom}
         />
       )}
-    </>
+    </MaySwitchContext.Provider>
   );
 }

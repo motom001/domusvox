@@ -53,12 +53,17 @@ test("shows a ring on the whole screen and who is there with one tap", async ({ 
         constructor() {
           Object.assign(window, {
             ring: () => {
-              const status = structuredClone(initial);
-              status.devices[0].state = {
-                kind: "doorbell",
-                ringing: true,
-                since: "2026-12-06T22:00:00Z",
+              const status = structuredClone(initial) as {
+                devices: { state: Record<string, unknown> }[];
               };
+              const bellDevice = status.devices[0];
+              if (bellDevice) {
+                bellDevice.state = {
+                  kind: "doorbell",
+                  ringing: true,
+                  since: "2026-12-06T22:00:00Z",
+                };
+              }
               this.handlers.get("status")?.({ data: JSON.stringify(status) });
             },
           });

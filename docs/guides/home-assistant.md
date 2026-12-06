@@ -62,6 +62,17 @@ Home Assistant's **floors** and **areas** become DomusVox's floors and rooms: an
 
 Devices go into rooms the same way as with Homey: a lamp in the area "Kitchen" goes into the room "Kitchen", the area of its device counts if the entity has none of its own. How to choose rooms and what a device sits on is described in [Connect Homey Pro, step 4](homey.md#4-put-the-devices-into-rooms).
 
+## Coming from 3D Floorplan
+
+If you drew your house in 3D Floorplan, the floor planner for Home Assistant, you can bring it along instead of drawing it again:
+
+1. In 3D Floorplan, export the house (the same JSON format its import reads, `schemaVersion` 1).
+2. In DomusVox, open **Workbench → Floor plan**. Under **How do you want to start?** choose **Bring a plan from 3D Floorplan**, or open `plan-import.html` directly.
+3. Choose the file. DomusVox reads it in the browser and shows what comes over (floors, rooms, doors, windows, devices), a drawing of each floor, and what stays behind and why.
+4. **Take over the plan**. It becomes a new version of the open home: its name and address stay, and the plan before stays in the versions.
+
+Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the nearest wall with their preset size. Lamps, window sensors, shutters, temperature sensors and cameras that name a Home Assistant entity become devices with the same ids as through the connection above, so their live states show at once. The plot, the roof, stairs and furniture stay behind for now; the check lists them. DomusVox only reads the file format: 3D Floorplan's code is not part of DomusVox.
+
 ## What DomusVox reads
 
 | Home Assistant | DomusVox |

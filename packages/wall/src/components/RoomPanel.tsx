@@ -7,6 +7,7 @@ import {
   type House,
 } from "@domusvox/core";
 import { useEffect, useRef } from "preact/hooks";
+import { useMaySwitch } from "../access.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
 
@@ -37,6 +38,7 @@ export function RoomPanel({
 }: RoomPanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const room = house.apartment.rooms.find((r) => r.id === roomId);
+  const maySwitch = useMaySwitch();
 
   useEffect(() => {
     heading.current?.focus();
@@ -70,7 +72,7 @@ export function RoomPanel({
           {t("roomPanel.close")}
         </button>
       </div>
-      {lightsOn.length > 0 && (
+      {lightsOn.length > 0 && maySwitch && (
         <button
           type="button"
           class="primary room-panel__all"
