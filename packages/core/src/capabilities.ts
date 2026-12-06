@@ -1,0 +1,110 @@
+/**
+ * The capabilities DomusVox knows, written down once in Matter's terms
+ * (decision D53, issue #435). Every integration (Homey, Home Assistant …)
+ * maps its devices onto these, so they cannot drift apart; a test checks the
+ * names against Matter's own published data model.
+ *
+ * DomusVox keeps its own, simpler values for people (a shutter's position
+ * counts how far it is open), and the conversions to and from Matter live
+ * here, where the differences are written down:
+ * - Matter's lift percentage counts how far a covering is closed (0 is open).
+ * - A Matter contact sensor's StateValue is true while there is contact,
+ *   which means closed.
+ * - Matter measures temperatures in 1/100 °C.
+ */
+import type { Command, DeviceState } from "./integration.ts";
+import type { DeviceKind } from "./model.ts";
+
+/** A Matter attribute or command, by the cluster and element names of the Matter specification. */
+export interface MatterElement {
+  readonly cluster: string;
+  readonly element: string;
+}
+
+export interface Capability {
+  /** Matter device types a device of this kind is, the most common first. */
+  readonly deviceTypes: readonly string[];
+  /** Where its state is in Matter; none for cameras (their picture is a stream). */
+  readonly state?: MatterElement;
+  /** The DomusVox commands it takes, and the Matter command each one is. */
+  readonly commands: Readonly<Partial<Record<Command["action"], MatterElement>>>;
+}
+
+const contact: Capability = {
+  deviceTypes: ["ContactSensor"],
+  state: { cluster: "BooleanState", element: "StateValue" },
+  commands: {},
+};
+
+export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
+  light: {
+    deviceTypes: ["OnOffLight", "DimmableLight", "ColorTemperatureLight", "ExtendedColorLight"],
+    state: { cluster: "OnOff", element: "OnOff" },
+    commands: {
+      turn_on: { cluster: "OnOff", element: "On" },
+      turn_off: { cluster: "OnOff", element: "Off" },
+    },
+  },
+  window: contact,
+  door: contact,
+  // Matter has no garage door device type yet: a gate is a contact sensor.
+  gate: contact,
+  shutter: {
+    deviceTypes: ["WindowCovering"],
+    state: { cluster: "WindowCovering", element: "CurrentPositionLiftPercentage" },
+    commands: { set_position: { cluster: "WindowCovering", element: "GoToLiftPercentage" } },
+  },
+  temperature: {
+    deviceTypes: ["TemperatureSensor"],
+    state: { cluster: "TemperatureMeasurement", element: "MeasuredValue" },
+    commands: {},
+  },
+  camera: {
+    deviceTypes: ["Camera"],
+    commands: {},
+  },
+};
+
+/** Whether a device of this kind takes this command. */
+export function takesCommand(kind: DeviceKind, action: Command["action"]): boolean {
+  return CAPABILITIES[kind].commands[action] !== undefined;
+}
+
+/** A DomusVox state as the value of its Matter attribute; undefined when it has none. */
+export function toMatterValue(state: DeviceState): boolean | number | undefined {
+  switch (state.kind) {
+    case "light":
+      return state.on;
+    case "contact":
+      return !state.open;
+    case "cover":
+      return 100 - state.position;
+    case "temperature":
+      return Math.round(state.celsius * 100);
+    case "unavailable":
+      return undefined;
+  }
+}
+
+/** The value of a Matter attribute as the DomusVox state of a device of this kind. */
+export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
+  const unavailable: DeviceState = { kind: "unavailable" };
+  switch (kind) {
+    case "light":
+      return typeof value === "boolean" ? { kind: "light", on: value } : unavailable;
+    case "window":
+    case "door":
+    case "gate":
+      return typeof value === "boolean" ? { kind: "contact", open: !value } : unavailable;
+    case "shutter":
+      return typeof value === "number" && value >= 0 && value <= 100
+        ? { kind: "cover", position: 100 - value }
+        : unavailable;
+    case "temperature":
+      return typeof value === "number"
+        ? { kind: "temperature", celsius: value / 100 }
+        : unavailable;
+    case "camera":
+      return unavailable;
+  }
+}

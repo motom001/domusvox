@@ -792,6 +792,51 @@
   "edit.start.laserHint": "Mit laserlog und einem Bluetooth-Laser, Wand für Wand.",
   "edit.start.scan": "Raumscan laden",
   "edit.start.scanHint": "Eine Datei aus RoomPlan oder Polycam, gemacht mit einem iPhone mit LiDAR.",
+  "edit.start.import": "Plan aus 3D Floorplan mitbringen",
+  "edit.start.importHint": "Die Datei, die du aus dem Grundriss-Planer für Home Assistant exportiert hast.",
+  "import.title": "Plan aus 3D Floorplan mitbringen",
+  "import.intro": "Wähle die Datei, die du aus 3D Floorplan exportiert hast, dem Grundriss-Planer für Home Assistant (eine .json-Datei). DomusVox prüft sie zuerst und zeigt, was es gefunden hat; es ändert sich nichts, bis du sie übernimmst.",
+  "import.choose": "Grundriss-Datei (JSON)",
+  "import.found": "{file}: Geschosse {floors}, Räume {rooms}, Smart-Home-Geräte {devices}.",
+  "import.check": "Was mitkommt",
+  "import.floorLine": "Räume {rooms} · Türen {doors} · Fenster {windows} · Geräte {devices}",
+  "import.unversioned": "Die Datei sagt nicht, welche Version des Formats sie nutzt. DomusVox hat sie als Version 1 gelesen.",
+  "import.leftOut": "Was zurückbleibt",
+  "import.left.plot": "Das Grundstück und der Garten. DomusVox holt das Grundstück über die Adresse.",
+  "import.left.roof": "Das Dach ({names}). DomusVox nimmt die Dachform aus der Einrichtung.",
+  "import.left.stairs": {
+    "one": "Eine Treppe. Zeichne sie im Grundriss ein.",
+    "other": "{count} Treppen. Zeichne sie im Grundriss ein."
+  },
+  "import.left.furniture": {
+    "one": "Ein Möbelstück ({names}). Füge es im Grundriss aus dem Katalog hinzu.",
+    "other": "{count} Möbel ({names}). Füge sie im Grundriss aus dem Katalog hinzu."
+  },
+  "import.left.device": {
+    "one": "Ein Gerät ohne eine Home-Assistant-Entität, die DomusVox zeigt, oder außerhalb aller Räume ({names}).",
+    "other": "{count} Geräte ohne eine Home-Assistant-Entität, die DomusVox zeigt, oder außerhalb aller Räume ({names})."
+  },
+  "import.left.opening": {
+    "one": "Eine Tür oder ein Fenster, das an keiner Wand sitzt oder unbekannter Art ist ({names}).",
+    "other": "{count} Türen oder Fenster, die an keiner Wand sitzen oder unbekannter Art sind ({names})."
+  },
+  "import.left.room": {
+    "one": "Ein Raum, kleiner als ein halber Quadratmeter oder ohne brauchbaren Umriss ({names}).",
+    "other": "{count} Räume, kleiner als ein halber Quadratmeter oder ohne brauchbaren Umriss ({names})."
+  },
+  "import.left.walls": "Von Hand gezeichnete Wände in {names}. DomusVox macht die Wände stattdessen aus den Räumen.",
+  "import.preview": "Vorschau",
+  "import.takeHeading": "Übernehmen",
+  "import.replaces": "Das ersetzt den Grundriss von „{name}“. Name und Adresse bleiben, und der bisherige Plan bleibt in den Versionen, du kannst also zu ihm zurück.",
+  "import.newHouse": "Das wird der Grundriss deines Zuhauses.",
+  "import.take": "Plan übernehmen",
+  "import.done": "Der Plan ist übernommen.",
+  "import.toPlan": "Grundriss öffnen",
+  "import.error.notJson": "Das ist keine Datei aus 3D Floorplan. Exportiere das Haus in 3D Floorplan und wähle diese Datei.",
+  "import.error.noBuilding": "In der Datei ist kein Haus.",
+  "import.error.noFloors": "In der Datei sind keine Geschosse.",
+  "import.error.noRooms": "In der Datei sind keine Räume, die DomusVox lesen kann.",
+  "import.error.newer": "Die Datei stammt aus einem neueren 3D Floorplan, als DomusVox kennt. Sag uns bitte Bescheid, damit DomusVox es lernt.",
   "edit.demoNote": "Das ist das Musterhaus. Probier alles aus; Änderungen bleiben auf dieser Seite und werden nicht gespeichert.",
   "edit.savedNote": "Jede Änderung wird sofort in diesem Browser gespeichert. „Rückgängig“ nimmt sie zurück.",
   "edit.floor": "Geschoss",

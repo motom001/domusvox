@@ -450,6 +450,12 @@ function StartChoice({
               <span class="start__hint">{t("edit.start.scanHint")}</span>
             </a>
           </li>
+          <li>
+            <a class="start__way" href="./plan-import.html">
+              <span class="start__name">{t("edit.start.import")}</span>
+              <span class="start__hint">{t("edit.start.importHint")}</span>
+            </a>
+          </li>
         </ul>
       </div>
     </section>
