@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import demo from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
-import { diff } from "./ifcx.ts";
-import { houseToIfcx, ifcxPath } from "./ifcx-house.ts";
+import { diff, schemaProblems } from "./ifcx.ts";
+import { DOMUSVOX_SCHEMAS, houseToIfcx, IFCX_STANDARD_SCHEMAS, ifcxPath } from "./ifcx-house.ts";
 import { ifcxToHouse } from "./ifcx-to-house.ts";
 import type { House } from "./model.ts";
 import { wallsFromRooms } from "./plan-edit.ts";
@@ -23,6 +23,17 @@ describe("ifcxToHouse (#344)", () => {
   it("gives back the same house it was written from", () => {
     const house = sample();
     expect(ifcxToHouse(stack(house), house)).toEqual(house);
+  });
+
+  it("gives back the whole house from DomusVox's own layer, without the house itself", () => {
+    const house = sample();
+    const layers = houseToIfcx(house);
+    expect(
+      ifcxToHouse([layers.built, layers.furnishing, layers.smartHome, layers.domusvox]),
+    ).toEqual(house);
+    expect(
+      schemaProblems([layers.domusvox], { ...IFCX_STANDARD_SCHEMAS, ...DOMUSVOX_SCHEMAS }),
+    ).toEqual([]);
   });
 
   it("reads the parts IFCX carries without the house it came from", () => {
