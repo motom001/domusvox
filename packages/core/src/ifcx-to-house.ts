@@ -7,8 +7,8 @@
  * room use, where measurements come from, wall axis, width and height, the
  * size of doors and windows, furniture and device placement. What it does not
  * carry (a door's swing, the rooms a wall bounds, the site from the address
- * search …) comes from `base`, the house the layers were made from, when it
- * has the same part. A part IFCX no longer has is gone; a new part gets what
+ * search …) comes from `base`, the house the layers were made from, or else
+ * from the house DomusVox kept in its own layer, when it has the same part. A part IFCX no longer has is gone; a new part gets what
  * IFCX tells about it and plain defaults for the rest.
  */
 import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
@@ -150,8 +150,12 @@ const WINDOW_HEIGHT = 1.2;
  * layer on top), merged into the house model. `base` is the house the layers
  * were written from, if there is one.
  */
-export function ifcxToHouse(layers: readonly IfcxFile[], base?: House): House {
+export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
   const project = compose(layers).find((tree) => classOf(tree) === "IfcProject");
+  // Without a house to start from: the one DomusVox kept in its own layer, if it is there.
+  const kept = project?.attributes["domusvox::house"];
+  const base =
+    given ?? (isRec(kept) && isRec(kept.building) ? (kept as unknown as House) : undefined);
   const building = project
     ? kids(project, "IfcSite").flatMap((site) => kids(site, "IfcBuilding"))[0]
     : undefined;

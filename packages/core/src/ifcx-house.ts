@@ -8,6 +8,10 @@
  *   values and mesh to tell later which one another program changed.
  * - "furnishing": furniture as children of the spaces.
  * - "smart home": devices as children of the spaces.
+ * - "domusvox": the house as DomusVox keeps it (`domusvox::house` on the
+ *   project), for what IFCX has no place for: a door's swing, the site from
+ *   the address search. Other programs can ignore it; DomusVox reads the
+ *   other layers over it (ifcxToHouse). Left out of a file for others.
  *
  * Paths are stable UUIDs computed from the DomusVox ids, so the same house
  * always gives the same paths and layers from different sources meet.
@@ -82,6 +86,7 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   "domusvox::fingerprint": object({ values: S("String"), mesh: S("String") }),
   "domusvox::package": object({ element: S("String"), variant: S("String", { optional: true }) }),
   "domusvox::device": object({ kind: S("String") }),
+  "domusvox::house": { value: S("Object") },
   "domusvox::origin": object({
     origin: S("Enum", { enumRestrictions: { options: [...MEASURE_ORIGINS] } }),
     accuracy: S("Real", { optional: true }),
@@ -98,7 +103,12 @@ export interface HouseLayers {
   readonly built: IfcxFile;
   readonly furnishing: IfcxFile;
   readonly smartHome: IfcxFile;
+  /** The house as DomusVox keeps it; only for DomusVox (see above). */
+  readonly domusvox: IfcxFile;
 }
+
+/** The name of the layer that carries the house as DomusVox keeps it. */
+export const DOMUSVOX_LAYER = "domusvox";
 
 /** 128-bit FNV-1a over UTF-16 code units, enough for stable ids and change fingerprints; works in browsers. */
 export function hash128(text: string): string {
@@ -412,5 +422,6 @@ export function houseToIfcx(
     built: layer("built", built),
     furnishing: layer("furnishing", furnishing),
     smartHome: layer("smart-home", smartHome),
+    domusvox: layer(DOMUSVOX_LAYER, [node(project, { "domusvox::house": house })]),
   };
 }
