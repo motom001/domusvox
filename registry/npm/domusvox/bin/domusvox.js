@@ -13,6 +13,9 @@
 // --data <folder> or DOMUSVOX_DATA: where the server keeps what it caches
 // (answers from OpenStreetMap's Overpass, #209) and the house's versions and branches
 // (homes/<home>.sqlite, #52); without it, in memory only.
+// Tablets (#413, D60): until the first tablet is paired in the Workbench, everyone in the
+// network may do everything. --recover (or DOMUSVOX_RECOVER=1) prints a setup code in the log
+// to pair a device that may set up again; it is printed anyway while no such device exists.
 import { createReadStream, readFileSync } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
@@ -29,6 +32,8 @@ import {
 import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
 import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
+import { accessGate, handleTabletRequest, whoIs } from "../lib/hub/access.js";
+import { TabletRegistry } from "../lib/hub/tablets.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
@@ -40,13 +45,14 @@ const { values } = parseArgs({
     host: { type: "string", default: process.env.HOST ?? "127.0.0.1" },
     openplan3d: { type: "string", default: process.env.OPENPLAN3D ?? "" },
     data: { type: "string", default: process.env.DOMUSVOX_DATA },
+    recover: { type: "boolean", default: process.env.DOMUSVOX_RECOVER === "1" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
 
 if (values.help) {
   console.log(
-    "Usage: domusvox [--port 4173] [--host 127.0.0.1] [--openplan3d <dir|url>] [--data <folder>]",
+    "Usage: domusvox [--port 4173] [--host 127.0.0.1] [--openplan3d <dir|url>] [--data <folder>] [--recover]",
   );
   process.exit(0);
 }
@@ -183,6 +189,12 @@ function houseStore(homeId) {
   return store;
 }
 
+/** The tablets paired with this server and what each may do (#413, #414). */
+const tablets = new TabletRegistry({
+  file: values.data ? join(values.data, "tablets", "tablets.json") : undefined,
+});
+const tabletsKept = await tablets.load();
+
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -221,6 +233,9 @@ function resolve(urlPath) {
 }
 
 const server = createServer(async (req, res) => {
+  const requester = whoIs(req, tablets);
+  if (accessGate(req, res, requester, headers)) return;
+  if (await handleTabletRequest(req, res, tablets, requester, headers)) return;
   if (
     planTarget &&
     (req.url === "/plan" || req.url?.startsWith("/plan/") || req.url?.startsWith("/plan?"))
@@ -292,6 +307,18 @@ server.listen(port, values.host, () => {
       ? "House versions are kept in the data folder (homes/)."
       : "House versions are kept in memory only (no writable data folder).",
   );
+  if (tablets.isOpen()) {
+    console.log(
+      tabletsKept === "disk"
+        ? "Tablets: none paired yet, so everyone in the network may do everything. Pair one in the Workbench."
+        : "Tablets: none paired; without a writable data folder pairings last until restart.",
+    );
+  } else if (values.recover || !tablets.hasSetup()) {
+    const { code, expires } = tablets.createPairing("Setup", "setup");
+    console.log(
+      `Tablets: setup code ${code} (once, until ${expires}). Open /pair.html on the device that should set up DomusVox.`,
+    );
+  }
   console.log("Press Ctrl+C to stop.");
 });
 

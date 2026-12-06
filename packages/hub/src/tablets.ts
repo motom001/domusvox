@@ -1,0 +1,331 @@
+/**
+ * Tablets paired with the DomusVox server (#413, #414, D61). Until there are
+ * user accounts the tablet is the unit: it has a name, a role and a start.
+ *
+ * A tablet joins with a pairing code that works once and for 10 minutes and
+ * gets its own device key (`dvx_…`, 32 random bytes). Only the key's SHA-256
+ * hash is kept, in the data folder (tablets/tablets.json). The server stays
+ * open, as before, until the first tablet is paired; from then on it denies
+ * what it does not know.
+ */
+/* The file name is the configured data folder plus a fixed name, never text from a request. */
+/* eslint-disable security/detect-non-literal-fs-filename */
+import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+
+/** What a tablet may do; each role includes the ones before it. */
+export const ROLES = ["view", "switch", "setup"] as const;
+export type Role = (typeof ROLES)[number];
+
+export function isRole(value: unknown): value is Role {
+  return typeof value === "string" && (ROLES as readonly string[]).includes(value);
+}
+
+/** True if `role` includes `needed`. */
+export function allows(role: Role | undefined, needed: Role): boolean {
+  return role !== undefined && ROLES.indexOf(role) >= ROLES.indexOf(needed);
+}
+
+/** Where a tablet opens (#415); every part is optional. */
+export interface TabletStart {
+  readonly home?: string;
+  readonly floor?: string;
+  readonly room?: string;
+  readonly view?: "plan" | "3d" | "list";
+}
+
+/** What the views learn about a tablet: never its key or the key's hash. */
+export interface TabletInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly role: Role;
+  readonly start: TabletStart;
+  readonly created: string;
+  readonly lastSeen?: string | undefined;
+}
+
+interface StoredTablet extends TabletInfo {
+  readonly keyHash: string;
+}
+
+export interface Pairing {
+  readonly code: string;
+  readonly expires: string;
+  readonly name: string;
+  readonly role: Role;
+}
+
+export type PairResult =
+  | { readonly ok: true; readonly tablet: TabletInfo; readonly key: string }
+  | { readonly ok: false; readonly reason: "unknown" | "expired" | "blocked" };
+
+export const KEY_PREFIX = "dvx_";
+/** A pairing code is valid this long. */
+export const PAIRING_MS = 10 * 60_000;
+/** After this many wrong codes within PAIRING_MS every open code is dropped. */
+export const MAX_WRONG_CODES = 10;
+/** Last seen is written to disk at most this often per tablet. */
+const SEEN_WRITE_MS = 5 * 60_000;
+
+/** Letters and digits that cannot be mixed up when typed (no 0/O, 1/I/L, U). */
+const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+const CODE_LENGTH = 8;
+
+const hash = (key: string) => createHash("sha256").update(key).digest("hex");
+
+/** Upper case, without spaces and dashes: "abcd-efgh" and "ABCDEFGH" are the same code. */
+export function normalizeCode(code: string): string {
+  return code.toUpperCase().replace(/[\s-]/gu, "");
+}
+
+function newCode(): string {
+  let code = "";
+  for (let i = 0; i < CODE_LENGTH; i++)
+    code += CODE_ALPHABET.charAt(randomInt(CODE_ALPHABET.length));
+  return code;
+}
+
+/** A tablet's name: trimmed, at most 60 characters, never empty. */
+export function cleanName(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const name = value.replace(/\s+/gu, " ").trim().slice(0, 60);
+  return name === "" ? undefined : name;
+}
+
+const ID = /^[\w-]{1,64}$/u;
+
+/** A start from a request; undefined if it is not one. */
+export function parseStart(value: unknown): TabletStart | undefined {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== "object") return undefined;
+  const v = value as Record<string, unknown>;
+  const start: {
+    home?: string;
+    floor?: string;
+    room?: string;
+    view?: "plan" | "3d" | "list";
+  } = {};
+  for (const part of ["home", "floor", "room"] as const) {
+    const given = v[part];
+    if (given === undefined || given === "") continue;
+    if (typeof given !== "string" || !ID.test(given)) return undefined;
+    start[part] = given;
+  }
+  if (v.view !== undefined) {
+    if (v.view !== "plan" && v.view !== "3d" && v.view !== "list") return undefined;
+    start.view = v.view;
+  }
+  return start;
+}
+
+export interface TabletRegistryOptions {
+  /** The JSON file; leave out to keep tablets in memory only. */
+  readonly file?: string | undefined;
+  readonly now?: () => number;
+}
+
+export class TabletRegistry {
+  private tablets: StoredTablet[] = [];
+  private readonly pairings = new Map<string, Pairing & { readonly until: number }>();
+  private wrong: number[] = [];
+  private readonly written = new Map<string, number>();
+  private kept: "disk" | "memory" = "memory";
+  private saving: Promise<void> = Promise.resolve();
+  private readonly now: () => number;
+
+  constructor(private readonly options: TabletRegistryOptions = {}) {
+    this.now = options.now ?? Date.now;
+  }
+
+  /** Reads the paired tablets; call once at start. */
+  async load(): Promise<"disk" | "memory"> {
+    const file = this.options.file;
+    if (!file) return this.kept;
+    try {
+      await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+      this.kept = "disk";
+    } catch {
+      return this.kept;
+    }
+    try {
+      const data = JSON.parse(await readFile(file, "utf8")) as { tablets?: unknown };
+      if (Array.isArray(data.tablets)) {
+        this.tablets = (data.tablets as StoredTablet[]).filter(
+          (t) =>
+            typeof t.id === "string" &&
+            typeof t.keyHash === "string" &&
+            isRole(t.role) &&
+            typeof t.name === "string",
+        );
+      }
+    } catch {
+      // No tablet paired yet, or a file that cannot be read: start open.
+    }
+    return this.kept;
+  }
+
+  /** True while no tablet is paired: everyone may do everything, as before D61. */
+  isOpen(): boolean {
+    return this.tablets.length === 0;
+  }
+
+  /** True if at least one tablet may set up. */
+  hasSetup(): boolean {
+    return this.tablets.some((t) => t.role === "setup");
+  }
+
+  list(): TabletInfo[] {
+    return this.tablets.map(info);
+  }
+
+  get(id: string): TabletInfo | undefined {
+    const tablet = this.tablets.find((t) => t.id === id);
+    return tablet && info(tablet);
+  }
+
+  /** A code that pairs one tablet with this name and role within 10 minutes. */
+  createPairing(name: string, role: Role): Pairing {
+    this.dropExpired();
+    let code = newCode();
+    while (this.pairings.has(code)) code = newCode();
+    const until = this.now() + PAIRING_MS;
+    const pairing = { code, name, role, expires: new Date(until).toISOString(), until };
+    this.pairings.set(code, pairing);
+    return { code, name, role, expires: pairing.expires };
+  }
+
+  /** Drops a code before it is used (e.g. the dialog was closed). */
+  cancelPairing(code: string): void {
+    this.pairings.delete(normalizeCode(code));
+  }
+
+  /** Pairs a tablet with a code; the key in the answer is never shown again. */
+  async pair(code: string, start: TabletStart = {}): Promise<PairResult> {
+    const now = this.now();
+    this.wrong = this.wrong.filter((at) => now - at < PAIRING_MS);
+    if (this.wrong.length >= MAX_WRONG_CODES) return { ok: false, reason: "blocked" };
+    const wanted = normalizeCode(code);
+    const pairing = [...this.pairings.values()].find((p) => sameText(p.code, wanted));
+    if (!pairing) {
+      this.wrong.push(now);
+      // Too many wrong guesses: no open code can be guessed any more.
+      if (this.wrong.length >= MAX_WRONG_CODES) this.pairings.clear();
+      return { ok: false, reason: "unknown" };
+    }
+    this.pairings.delete(pairing.code);
+    if (pairing.until < now) return { ok: false, reason: "expired" };
+    const key = KEY_PREFIX + randomBytes(32).toString("base64url");
+    const tablet: StoredTablet = {
+      id: randomUUID(),
+      name: pairing.name,
+      role: pairing.role,
+      start,
+      created: new Date(now).toISOString(),
+      lastSeen: new Date(now).toISOString(),
+      keyHash: hash(key),
+    };
+    this.tablets = [...this.tablets, tablet];
+    this.written.set(tablet.id, now);
+    await this.save();
+    return { ok: true, tablet: info(tablet), key };
+  }
+
+  /** The tablet with this key, or undefined. Notes when it was last seen. */
+  authenticate(key: string | undefined): TabletInfo | undefined {
+    if (!key?.startsWith(KEY_PREFIX)) return undefined;
+    const wanted = hash(key);
+    const index = this.tablets.findIndex((t) => sameText(t.keyHash, wanted));
+    if (index < 0) return undefined;
+    const now = this.now();
+    const found = this.tablets[index];
+    if (!found) return undefined;
+    const tablet: StoredTablet = { ...found, lastSeen: new Date(now).toISOString() };
+    this.tablets = this.tablets.map((t, i) => (i === index ? tablet : t));
+    if (now - (this.written.get(tablet.id) ?? 0) > SEEN_WRITE_MS) {
+      this.written.set(tablet.id, now);
+      void this.save();
+    }
+    return info(tablet);
+  }
+
+  /**
+   * Changes a tablet's name, role or start. Throws "unknown" for an unknown id
+   * and "lastSetup" if no tablet could set up afterwards.
+   */
+  async update(
+    id: string,
+    change: { readonly name?: string; readonly role?: Role; readonly start?: TabletStart },
+  ): Promise<TabletInfo> {
+    const tablet = this.tablets.find((t) => t.id === id);
+    if (!tablet) throw new Error("unknown");
+    const next: StoredTablet = {
+      ...tablet,
+      ...(change.name !== undefined && { name: change.name }),
+      ...(change.role !== undefined && { role: change.role }),
+      ...(change.start !== undefined && { start: change.start }),
+    };
+    const after = this.tablets.map((t) => (t.id === id ? next : t));
+    if (tablet.role === "setup" && !after.some((t) => t.role === "setup")) {
+      throw new Error("lastSetup");
+    }
+    this.tablets = after;
+    await this.save();
+    return info(next);
+  }
+
+  /** Removes a tablet; its key stops working at once. Throws like update(). */
+  async remove(id: string): Promise<void> {
+    const tablet = this.tablets.find((t) => t.id === id);
+    if (!tablet) throw new Error("unknown");
+    const after = this.tablets.filter((t) => t.id !== id);
+    if (tablet.role === "setup" && after.length > 0 && !after.some((t) => t.role === "setup")) {
+      throw new Error("lastSetup");
+    }
+    this.tablets = after;
+    this.written.delete(id);
+    await this.save();
+  }
+
+  keptOn(): "disk" | "memory" {
+    return this.kept;
+  }
+
+  private dropExpired(): void {
+    const now = this.now();
+    for (const [code, p] of this.pairings) if (p.until < now) this.pairings.delete(code);
+  }
+
+  /** Writes the file through a temporary file, one write after the other. */
+  private save(): Promise<void> {
+    const file = this.options.file;
+    if (!file || this.kept !== "disk") return Promise.resolve();
+    const text = `${JSON.stringify({ tablets: this.tablets }, null, 2)}\n`;
+    this.saving = this.saving
+      .catch(() => undefined)
+      .then(async () => {
+        const temp = `${file}.tmp`;
+        await writeFile(temp, text, { mode: 0o600 });
+        await rename(temp, file);
+      });
+    return this.saving;
+  }
+}
+
+function info(t: StoredTablet): TabletInfo {
+  return {
+    id: t.id,
+    name: t.name,
+    role: t.role,
+    start: t.start,
+    created: t.created,
+    ...(t.lastSeen !== undefined && { lastSeen: t.lastSeen }),
+  };
+}
+
+/** Compares two strings in constant time for equal lengths. */
+function sameText(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
