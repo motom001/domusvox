@@ -916,6 +916,13 @@ export function withPlot(
   const plotFloors: Rec[] = [];
   for (const building of house.building.site?.plot ?? []) {
     const id = `${PLOT_PREFIX}${building.id}`;
+    // Unlocked in the editor and changed there (fork #204): the person's version stays.
+    const unlocked = before.find((b) => b.id === id && b.locked === false);
+    if (unlocked) {
+      buildings.push(unlocked);
+      plotFloors.push(...list(project.floors).filter((f) => f.buildingId === id));
+      continue;
+    }
     const mine = plotWalls.filter(
       (s) => /^\d+$/.test(s.identifier.slice(id.length + 1)) && s.identifier.startsWith(`${id}-`),
     );
@@ -961,8 +968,10 @@ export function withPlot(
     Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
   const oldSite = project.site;
   const rest = without(project, ["buildings", "activeBuildingId", "site"]);
+  // The parcel from the official map is a start: a boundary drawn in the editor stays.
+  const drawnBoundary = isRec(oldSite) && list(oldSite.boundary).length >= 3;
   const site =
-    boundary && boundary.length >= 3
+    boundary && boundary.length >= 3 && !drawnBoundary
       ? {
           ...(isRec(oldSite) ? oldSite : {}),
           id: (isRec(oldSite) && str(oldSite.id)) || SITE_ID,

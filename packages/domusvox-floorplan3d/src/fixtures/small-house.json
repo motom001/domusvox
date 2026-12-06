@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "name": "Small test house",
+  "plot": {
+    "boundary": [
+      [-5, -5],
+      [15, -5],
+      [15, 15],
+      [-5, 15]
+    ],
+    "objects": [{ "type": "tree", "x": -2, "z": -2 }]
+  },
+  "building": {
+    "wallHeight": 2.5,
+    "outerWall": 0.3,
+    "innerWall": 0.12,
+    "footprint": [
+      [0, 0],
+      [8, 0],
+      [8, 6],
+      [0, 6]
+    ],
+    "roof": { "type": "gable", "pitch": 35, "overhang": 0.4 },
+    "floors": [
+      {
+        "name": "Ground floor",
+        "kind": "floor",
+        "rooms": [
+          {
+            "name": "Living",
+            "points": [
+              [0, 0],
+              [5, 0],
+              [5, 6],
+              [0, 6]
+            ],
+            "area": "living_room"
+          },
+          {
+            "name": "Kitchen",
+            "points": [
+              [5, 0],
+              [8, 0],
+              [8, 3],
+              [5, 3]
+            ]
+          },
+          {
+            "name": "Hall",
+            "points": [
+              [5, 3],
+              [8, 3],
+              [8, 6],
+              [5, 6]
+            ],
+            "area": "flur"
+          },
+          {
+            "name": "Tiny",
+            "points": [
+              [0, 0],
+              [0.5, 0],
+              [0.5, 0.5]
+            ]
+          }
+        ],
+        "openings": [
+          { "preset": "doorEntry", "at": [6.5, 6] },
+          { "preset": "door", "at": [5, 1.5] },
+          {
+            "preset": "window2",
+            "at": [2.5, 0.05],
+            "entity": "binary_sensor.living_window",
+            "shutterEntity": "cover.living_shutter",
+            "name": "Living window"
+          },
+          { "preset": "window", "at": [8, 1.5], "width": 1.2 },
+          { "preset": "window", "at": [20, 20] },
+          { "preset": "skylight", "at": [1, 1] }
+        ],
+        "devices": [
+          {
+            "type": "light",
+            "x": 2.5,
+            "z": 3,
+            "entity": "light.living_ceiling",
+            "name": "Ceiling"
+          },
+          { "type": "sofa2", "x": 1.5, "z": 4 },
+          { "type": "kitchen", "x": 6.5, "z": 0.5 },
+          {
+            "type": "sensor",
+            "x": 6.5,
+            "z": 1.5,
+            "entity": "sensor.kitchen_temperature",
+            "name": "Kitchen temperature"
+          },
+          { "type": "light", "x": 30, "z": 30, "entity": "light.lost" },
+          { "type": "socket", "x": 6, "z": 4, "entity": "switch.hall_socket" }
+        ],
+        "stairs": [{ "type": "straight", "x": 7, "z": 4, "rot": 0, "w": 0.9 }]
+      },
+      {
+        "name": "Cellar",
+        "kind": "basement",
+        "rooms": [
+          {
+            "name": "Storage",
+            "points": [
+              [0, 0],
+              [8, 0],
+              [8, 6],
+              [0, 6]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Attic",
+        "kind": "roof",
+        "rooms": [
+          {
+            "name": "Bedroom",
+            "points": [
+              [0, 0],
+              [8, 0],
+              [8, 6],
+              [0, 6]
+            ],
+            "area": "schlafzimmer"
+          }
+        ],
+        "devices": [{ "type": "light", "x": 4, "z": 3, "entity": "light.living_ceiling" }]
+      }
+    ]
+  }
+}

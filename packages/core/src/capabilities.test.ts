@@ -1,0 +1,63 @@
+import { Matter } from "@matter/model";
+import { describe, expect, it } from "vitest";
+import { CAPABILITIES, fromMatterValue, takesCommand, toMatterValue } from "./capabilities.ts";
+import { DEVICE_KINDS } from "./model.ts";
+
+// Matter's own data model from matter.js (@matter/model, Apache-2.0), a dev dependency only.
+const cluster = (name: string) => Matter.clusters.find((c) => c.name === name);
+
+describe("the capability vocabulary (#435)", () => {
+  it("covers every device kind", () => {
+    expect(Object.keys(CAPABILITIES).sort()).toEqual([...DEVICE_KINDS].sort());
+  });
+
+  it("names only Matter device types, clusters, attributes and commands that exist", () => {
+    const deviceTypes = new Set(Matter.deviceTypes.map((d) => d.name));
+    for (const [kind, capability] of Object.entries(CAPABILITIES)) {
+      for (const type of capability.deviceTypes) {
+        expect(deviceTypes.has(type), `${kind}: device type ${type}`).toBe(true);
+      }
+      if (capability.state) {
+        const { cluster: name, element } = capability.state;
+        const attributes = cluster(name)?.attributes.map((a) => a.name) ?? [];
+        expect(attributes, `${kind}: ${name}.${element}`).toContain(element);
+      }
+      for (const [action, command] of Object.entries(capability.commands)) {
+        const commands = cluster(command.cluster)?.commands.map((c) => c.name) ?? [];
+        expect(commands, `${kind} ${action}: ${command.cluster}.${command.element}`).toContain(
+          command.element,
+        );
+      }
+    }
+  });
+
+  it("uses clusters that each device type really has", () => {
+    for (const [kind, capability] of Object.entries(CAPABILITIES)) {
+      if (!capability.state) continue;
+      const wanted = capability.state.cluster;
+      const type = Matter.deviceTypes.find((d) => d.name === capability.deviceTypes[0]);
+      const clusters = type?.requirements.map((r) => r.name) ?? [];
+      expect(clusters, `${kind}: ${String(capability.deviceTypes[0])} has ${wanted}`).toContain(
+        wanted,
+      );
+    }
+  });
+
+  it("converts to Matter's values and back", () => {
+    expect(toMatterValue({ kind: "cover", position: 70 })).toBe(30);
+    expect(fromMatterValue("shutter", 30)).toEqual({ kind: "cover", position: 70 });
+    expect(toMatterValue({ kind: "contact", open: true })).toBe(false);
+    expect(fromMatterValue("window", true)).toEqual({ kind: "contact", open: false });
+    expect(toMatterValue({ kind: "temperature", celsius: 21.5 })).toBe(2150);
+    expect(fromMatterValue("temperature", 2150)).toEqual({ kind: "temperature", celsius: 21.5 });
+    expect(fromMatterValue("shutter", 140)).toEqual({ kind: "unavailable" });
+    expect(toMatterValue({ kind: "unavailable" })).toBeUndefined();
+  });
+
+  it("says which kinds take which commands", () => {
+    expect(takesCommand("light", "turn_on")).toBe(true);
+    expect(takesCommand("shutter", "set_position")).toBe(true);
+    expect(takesCommand("gate", "set_position")).toBe(false);
+    expect(takesCommand("window", "turn_on")).toBe(false);
+  });
+});

@@ -57,6 +57,7 @@ export default defineConfig({
       input: {
         main: new URL("index.html", import.meta.url).pathname,
         scanCheck: new URL("scan-check.html", import.meta.url).pathname,
+        planImport: new URL("plan-import.html", import.meta.url).pathname,
         setup: new URL("setup.html", import.meta.url).pathname,
         homes: new URL("homes.html", import.meta.url).pathname,
         house3d: new URL("house-3d.html", import.meta.url).pathname,
