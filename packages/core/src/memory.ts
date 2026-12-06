@@ -1,0 +1,360 @@
+/**
+ * The house memory (#405, #406): what the house should remember about a room,
+ * a device, a building part or itself. Maintenance with an interval, links to
+ * documents (a manual, a warranty, a photo) and short notes.
+ *
+ * Documents are never copied into the house: an entry links to a web address
+ * or to a folder or document in Ablago, the self-hosted filing system that is
+ * DomusVox's partner for documents (docs/concept/15-house-memory.md).
+ *
+ * Dates are calendar days as "YYYY-MM-DD", without a time or a time zone:
+ * "the heating was serviced on 3 March" is a day, not an instant.
+ */
+import type { DeviceKind, House, LocalizedName, RoomUse } from "./model.ts";
+
+/** An entry about the whole house rather than one part of it. */
+export const WHOLE_HOUSE = "house";
+
+/** What kind of document a link points to. */
+export const DOCUMENT_KINDS = [
+  "manual",
+  "datasheet",
+  "warranty",
+  "invoice",
+  "contract",
+  "photo",
+  "other",
+] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+
+/** Where a document is: a web address, or a folder (and maybe one document) in Ablago. */
+export type DocumentTarget =
+  | { readonly url: string }
+  | { readonly ablago: { readonly folderId: string; readonly documentId?: string } };
+
+/** One time a maintenance was done. */
+export interface MaintenanceDone {
+  readonly date: string;
+  readonly note?: string;
+  /** The proof, e.g. the invoice of the heating engineer in Ablago. */
+  readonly proof?: DocumentTarget;
+}
+
+interface EntryBase {
+  readonly id: string;
+  /** The id of the room, device, piece of furniture, opening, wall or floor; "house" for the whole house. */
+  readonly about: string;
+  readonly title: LocalizedName;
+}
+
+/** Something to do again and again, e.g. "Check the smoke alarms" every 12 months. */
+export interface Maintenance extends EntryBase {
+  readonly kind: "maintenance";
+  readonly everyMonths: number;
+  /** When it was done, oldest first. Empty: not known, so it counts as due. */
+  readonly done: readonly MaintenanceDone[];
+}
+
+/** A link to a manual, data sheet, warranty, invoice, contract or photo. */
+export interface DocumentLink extends EntryBase {
+  readonly kind: "document";
+  readonly documentKind: DocumentKind;
+  readonly target: DocumentTarget;
+}
+
+/** A short note, e.g. "Water pipe runs 30 cm left of the socket". */
+export interface Note extends EntryBase {
+  readonly kind: "note";
+  readonly text: LocalizedName;
+  readonly date: string;
+}
+
+export type MemoryEntry = Maintenance | DocumentLink | Note;
+export const MEMORY_ENTRY_KINDS = ["maintenance", "document", "note"] as const;
+
+/** Due: the date has come or was never known. Soon: within SOON_DAYS. */
+export type MaintenanceStatus = "due" | "soon" | "ok";
+export const SOON_DAYS = 30;
+
+const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** True for a real calendar day written as YYYY-MM-DD. */
+export function isDay(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const m = DAY_PATTERN.exec(value);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+}
+
+/** The calendar day of a moment in the place's own time, as YYYY-MM-DD. */
+export function dayOf(moment: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${String(moment.getFullYear())}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
+}
+
+const toUtc = (day: string) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1);
+};
+
+/** Adds whole months; the 31st becomes the last day of a shorter month. */
+export function addMonths(day: string, months: number): string {
+  const [y = 0, m = 1, d = 1] = day.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d, last));
+  return first.toISOString().slice(0, 10);
+}
+
+/** Days from one day to another; negative if the second lies before the first. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((toUtc(to) - toUtc(from)) / 86_400_000);
+}
+
+/** The last time it was done, if ever. */
+export function lastDone(entry: Maintenance): MaintenanceDone | undefined {
+  return [...entry.done].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+}
+
+/** When it is due next; undefined if it was never done (then it is due now). */
+export function nextDue(entry: Maintenance): string | undefined {
+  const last = lastDone(entry);
+  return last ? addMonths(last.date, entry.everyMonths) : undefined;
+}
+
+export function maintenanceStatus(entry: Maintenance, today: string): MaintenanceStatus {
+  const next = nextDue(entry);
+  if (next === undefined) return "due";
+  const days = daysBetween(today, next);
+  if (days <= 0) return "due";
+  return days <= SOON_DAYS ? "soon" : "ok";
+}
+
+export function memoryOf(house: House): readonly MemoryEntry[] {
+  return house.memory ?? [];
+}
+
+/** The entries about one part of the house (or "house"), in the order they were added. */
+export function memoryAbout(house: House, about: string): MemoryEntry[] {
+  return memoryOf(house).filter((entry) => entry.about === about);
+}
+
+/** The ids an entry in a room is about: the room and everything in it. */
+export function partsInRoom(house: House, roomId: string): Set<string> {
+  const ids = new Set<string>([roomId]);
+  for (const device of house.household.devices) if (device.roomId === roomId) ids.add(device.id);
+  for (const item of house.apartment.furniture ?? []) if (item.roomId === roomId) ids.add(item.id);
+  for (const wall of house.apartment.walls ?? [])
+    if (wall.roomIds.includes(roomId)) ids.add(wall.id);
+  for (const opening of house.apartment.openings ?? []) {
+    if (opening.roomIds.includes(roomId)) ids.add(opening.id);
+  }
+  return ids;
+}
+
+/** Everything the house remembers about a room and what is in it. */
+export function memoryInRoom(house: House, roomId: string): MemoryEntry[] {
+  const ids = partsInRoom(house, roomId);
+  return memoryOf(house).filter((entry) => ids.has(entry.about));
+}
+
+export interface DueMaintenance {
+  readonly entry: Maintenance;
+  readonly status: Exclude<MaintenanceStatus, "ok">;
+  /** Undefined: never done, so due now. */
+  readonly next: string | undefined;
+}
+
+/** Maintenance that is due or soon due, most urgent first. */
+export function dueMaintenance(
+  entries: readonly MemoryEntry[],
+  today: string,
+  options: { readonly includeSoon?: boolean } = {},
+): DueMaintenance[] {
+  const result: DueMaintenance[] = [];
+  for (const entry of entries) {
+    if (entry.kind !== "maintenance") continue;
+    const status = maintenanceStatus(entry, today);
+    if (status === "ok" || (status === "soon" && !options.includeSoon)) continue;
+    result.push({ entry, status, next: nextDue(entry) });
+  }
+  return result.sort((a, b) => (a.next ?? "").localeCompare(b.next ?? ""));
+}
+
+const withMemory = (house: House, memory: readonly MemoryEntry[]): House => ({
+  ...house,
+  memory,
+});
+
+/** Adds an entry, or replaces the one with the same id. */
+export function putMemoryEntry(house: House, entry: MemoryEntry): House {
+  const memory = memoryOf(house);
+  const at = memory.findIndex((e) => e.id === entry.id);
+  return withMemory(
+    house,
+    at < 0 ? [...memory, entry] : memory.map((e, i) => (i === at ? entry : e)),
+  );
+}
+
+export function removeMemoryEntry(house: House, id: string): House {
+  return withMemory(
+    house,
+    memoryOf(house).filter((e) => e.id !== id),
+  );
+}
+
+/** Notes that a maintenance was done; the next date follows from it. */
+export function markMaintenanceDone(house: House, id: string, done: MaintenanceDone): House {
+  return withMemory(
+    house,
+    memoryOf(house).map((e) =>
+      e.id === id && e.kind === "maintenance" ? { ...e, done: [...e.done, done] } : e,
+    ),
+  );
+}
+
+/** A new id for an entry, unused in the house. */
+export function newMemoryId(house: House, random: () => number = Math.random): string {
+  const used = new Set<string>(memoryOf(house).map((e) => e.id));
+  for (;;) {
+    const id = `memory-${Math.floor(random() * 36 ** 6)
+      .toString(36)
+      .padStart(6, "0")}`;
+    if (!used.has(id)) return id;
+  }
+}
+
+/** Entries whose part no longer exists, e.g. after a device was removed. */
+export function orphanedMemory(house: House): MemoryEntry[] {
+  const ids = new Set<string>([WHOLE_HOUSE]);
+  for (const f of house.building.floors) ids.add(f.id);
+  for (const r of house.apartment.rooms) ids.add(r.id);
+  for (const w of house.apartment.walls ?? []) ids.add(w.id);
+  for (const o of house.apartment.openings ?? []) ids.add(o.id);
+  for (const f of house.apartment.furniture ?? []) ids.add(f.id);
+  for (const d of house.household.devices) ids.add(d.id);
+  return memoryOf(house).filter((e) => !ids.has(e.about));
+}
+
+/**
+ * A maintenance that is common for a kind of part, offered when someone adds
+ * one; never set on its own. `why` names the rule or the usual advice.
+ */
+export interface MaintenanceSuggestion {
+  readonly key: string;
+  readonly title: LocalizedName;
+  readonly everyMonths: number;
+  readonly why: LocalizedName;
+  readonly forDevice?: readonly DeviceKind[];
+  readonly forFurniture?: readonly string[];
+  readonly forRoom?: readonly RoomUse[];
+  readonly forHouse?: boolean;
+}
+
+export const MAINTENANCE_SUGGESTIONS: readonly MaintenanceSuggestion[] = [
+  {
+    key: "smoke-alarms",
+    title: { en: "Check the smoke alarms", de: "Rauchmelder prüfen" },
+    everyMonths: 12,
+    why: { en: "Once a year, DIN 14676", de: "Einmal im Jahr, DIN 14676" },
+    forRoom: ["bedroom", "children", "hallway", "living"],
+    forHouse: true,
+  },
+  {
+    key: "heating-service",
+    title: { en: "Service the heating", de: "Heizung warten lassen" },
+    everyMonths: 12,
+    why: {
+      en: "Once a year, as most makers ask for the warranty",
+      de: "Einmal im Jahr, wie es die meisten Hersteller für die Garantie verlangen",
+    },
+    forHouse: true,
+  },
+  {
+    key: "gutters",
+    title: { en: "Clean the gutters", de: "Dachrinnen reinigen" },
+    everyMonths: 12,
+    why: { en: "Every autumn, after the leaves", de: "Jeden Herbst, nach dem Laub" },
+    forHouse: true,
+  },
+  {
+    key: "water-filter",
+    title: { en: "Backwash the water filter", de: "Wasserfilter rückspülen" },
+    everyMonths: 6,
+    why: { en: "Every six months, DIN EN 806-5", de: "Alle sechs Monate, DIN EN 806-5" },
+    forRoom: ["laundry", "storage"],
+    forHouse: true,
+  },
+  {
+    key: "window-fittings",
+    title: { en: "Oil the window fittings", de: "Fensterbeschläge ölen" },
+    everyMonths: 12,
+    why: { en: "Once a year, makers' advice", de: "Einmal im Jahr, Rat der Hersteller" },
+    forDevice: ["window"],
+  },
+  {
+    key: "gate-check",
+    title: { en: "Check the gate drive", de: "Torantrieb prüfen" },
+    everyMonths: 12,
+    why: { en: "Once a year, makers' advice", de: "Einmal im Jahr, Rat der Hersteller" },
+    forDevice: ["gate"],
+  },
+  {
+    key: "joints",
+    title: { en: "Check the silicone joints", de: "Silikonfugen prüfen" },
+    everyMonths: 12,
+    why: {
+      en: "Once a year, so no water gets behind the tiles",
+      de: "Einmal im Jahr, damit kein Wasser hinter die Fliesen läuft",
+    },
+    forRoom: ["bathroom"],
+    forFurniture: ["bathtub", "shower"],
+  },
+  {
+    key: "washer-filter",
+    title: { en: "Clean the lint filter", de: "Flusensieb reinigen" },
+    everyMonths: 3,
+    why: { en: "Every few months, makers' advice", de: "Alle paar Monate, Rat der Hersteller" },
+    forFurniture: ["washerDryer"],
+  },
+  {
+    key: "fridge-defrost",
+    title: { en: "Clean the fridge drain", de: "Tauwasserablauf im Kühlschrank reinigen" },
+    everyMonths: 6,
+    why: { en: "Twice a year, makers' advice", de: "Zweimal im Jahr, Rat der Hersteller" },
+    forFurniture: ["refrigerator"],
+  },
+];
+
+/**
+ * The suggestions that fit a part of the house, leaving out those already
+ * there with the same title.
+ */
+export function maintenanceSuggestions(house: House, about: string): MaintenanceSuggestion[] {
+  const device = house.household.devices.find((d) => d.id === about);
+  const furniture = (house.apartment.furniture ?? []).find((f) => f.id === about);
+  const room = house.apartment.rooms.find((r) => r.id === about);
+  const fits = (s: MaintenanceSuggestion) =>
+    about === WHOLE_HOUSE
+      ? s.forHouse === true
+      : device
+        ? (s.forDevice?.includes(device.kind) ?? false)
+        : furniture
+          ? (s.forFurniture?.includes(furniture.category) ?? false)
+          : room?.use
+            ? (s.forRoom?.includes(room.use) ?? false)
+            : false;
+  const have = new Set(
+    memoryAbout(house, about)
+      .filter((e) => e.kind === "maintenance")
+      .map((e) => JSON.stringify(e.title)),
+  );
+  return MAINTENANCE_SUGGESTIONS.filter((s) => fits(s) && !have.has(JSON.stringify(s.title)));
+}
+
+/** A web address that may be opened from the house memory: http or https only. */
+export function isDocumentUrl(value: unknown): value is string {
+  return typeof value === "string" && /^https?:\/\/[^\s/?#]/i.test(value) && !/\s/.test(value);
+}

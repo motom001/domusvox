@@ -15,6 +15,7 @@ import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
 import { compose, type ComposedNode, type IfcxFile } from "./ifcx.ts";
 import { DEFAULT_STOREY_HEIGHT, DEFAULT_WALL_WIDTH } from "./ifcx-house.ts";
 import { isMeasureOrigin, type Provenance } from "./measure-origin.ts";
+import type { MemoryEntry } from "./memory.ts";
 import {
   boundingRect,
   HOUSE_SCHEMA,
@@ -383,5 +384,27 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
         : {}),
     },
     household: { devices: byOrder(devices, base?.household.devices) },
+    ...memoryPart(project, base, byOrder),
   };
+}
+
+/** The house memory from the "memory" layer, else the one the house had (#406). */
+function memoryPart(
+  project: ComposedNode | undefined,
+  base: House | undefined,
+  byOrder: (items: MemoryEntry[], baseItems: readonly MemoryEntry[] | undefined) => MemoryEntry[],
+) {
+  const found: MemoryEntry[] = [];
+  const seen = new Set<string>();
+  const walk = (node: ComposedNode) => {
+    const entry = node.attributes["domusvox::memory"];
+    if (isRec(entry) && typeof entry.id === "string" && !seen.has(entry.id)) {
+      seen.add(entry.id);
+      found.push(entry as unknown as MemoryEntry);
+    }
+    for (const child of node.children.values()) walk(child);
+  };
+  if (project) walk(project);
+  const memory = found.length > 0 ? byOrder(found, base?.memory) : base?.memory;
+  return memory && memory.length > 0 ? { memory } : {};
 }
