@@ -1,0 +1,13 @@
+{
+  // Builds the Home Assistant bridge that the `domusvox` server runs
+  // (registry/npm/domusvox/lib/homeassistant). Only the server side.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "../../registry/npm/domusvox/lib/homeassistant"
+  },
+  "include": [],
+  "files": ["src/server.ts"]
+}

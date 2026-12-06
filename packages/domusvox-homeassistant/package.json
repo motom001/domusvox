@@ -1,0 +1,22 @@
+{
+  "name": "@domusvox/homeassistant",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox and Home Assistant: floors, areas, device states and switching through Home Assistant's WebSocket API, live and without a cloud account. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-homeassistant"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev",
+    "@domusvox/hub": "0.1.0-dev"
+  }
+}

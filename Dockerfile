@@ -1,7 +1,7 @@
 # DomusVox Wall with the demo house as a container image (ghcr.io/motom001/domusvox).
 # Build: docker build -t domusvox .   Run: docker run -p 8080:8080 domusvox
-# The image serves the app and, when set up, talks to Homey and keeps OpenStreetMap
-# answers in /data (#47, #209). It holds no house data and no secrets.
+# The image serves the app and, when set up, talks to Homey and Home Assistant and keeps
+# OpenStreetMap answers in /data (#47, #12, #209). It holds no house data and no secrets.
 
 # Base images are pinned by digest; Dependabot (docker) moves tag and digest together.
 
