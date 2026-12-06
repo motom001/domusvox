@@ -27,6 +27,7 @@
  */
 import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
 import { MEASURE_ORIGINS, type Provenance } from "./measure-origin.ts";
+import { IFC_ROOF_TYPES, roofShapeOf } from "./roof.ts";
 import {
   ifcxLayer,
   type IfcxFile,
@@ -80,6 +81,7 @@ export const IFCX_STANDARD_SCHEMAS: IfcxSchemas = {
   "bsi::ifc::prop::Width": { value: S("Real") },
   "bsi::ifc::prop::Height": { value: S("Real") },
   "bsi::ifc::prop::IsMilestone": { value: S("Boolean") },
+  "bsi::ifc::prop::PredefinedType": { value: S("String") },
   "bsi::ifc::prop::Location": { value: S("String") },
   "bsi::ifc::prop::NominalCurrent": { value: S("Real") },
   "bsi::ifc::presentation::diffuseColor": { value: list(S("Real")) },
@@ -100,6 +102,14 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   "domusvox::package": object({ element: S("String"), variant: S("String", { optional: true }) }),
   "domusvox::device": object({ kind: S("String") }),
   "domusvox::house": { value: S("Object") },
+  /** The roof's shape (OpenStreetMap names) and measures; IfcRoof and PredefinedType carry the standard part. */
+  "domusvox::roof": object({
+    shape: S("String"),
+    pitch: S("Real", { optional: true }),
+    upperPitch: S("Real", { optional: true }),
+    overhang: S("Real", { optional: true }),
+    color: S("String", { optional: true }),
+  }),
   /** A house memory entry as DomusVox keeps it (#406); Name and class carry the standard part. */
   "domusvox::memory": { value: S("Object") },
   /** A board, module, circuit or switch link as DomusVox keeps it (#440), with its IFC predefined type. */
@@ -520,6 +530,30 @@ export function houseToIfcx(
     ),
     node(site, ifcClass("IfcSite"), { Building: building }),
   ];
+  // The roof sits on the top floor that has walls (D57), with its standard type.
+  const houseSite = house.building.site;
+  const roofShape = roofShapeOf(houseSite?.roof);
+  const walled = floors.filter((f) => walls.some((w) => w.floorId === f.id));
+  const roofFloor = roofShape
+    ? [...(walled.length > 0 ? walled : floors)].sort((a, b) => b.level - a.level)[0]
+    : undefined;
+  if (houseSite && roofShape && roofFloor) {
+    built.push(
+      node(ifcxPath("roof", id), {
+        ...ifcClass("IfcRoof"),
+        "domusvox::id": "roof",
+        "bsi::ifc::prop::PredefinedType": IFC_ROOF_TYPES[roofShape],
+        "domusvox::roof": {
+          shape: roofShape,
+          ...(houseSite.roofPitch !== undefined && { pitch: houseSite.roofPitch }),
+          ...(houseSite.roofUpperPitch !== undefined && { upperPitch: houseSite.roofUpperPitch }),
+          ...(houseSite.roofOverhang !== undefined && { overhang: houseSite.roofOverhang }),
+          ...(houseSite.roofColor !== undefined && { color: houseSite.roofColor }),
+        },
+        ...origin(houseSite.roofProvenance),
+      }),
+    );
+  }
   const storeys: Record<string, string> = {};
   for (const floor of floors) {
     const z = elevation.get(floor.id) ?? 0;
@@ -557,6 +591,7 @@ export function houseToIfcx(
       }
       built.push(openingNode(opening, z));
     }
+    if (floor === roofFloor && houseSite) children.Roof = ifcxPath("roof", id);
     built.push(
       node(
         storey,

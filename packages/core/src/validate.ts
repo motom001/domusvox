@@ -73,6 +73,10 @@ export function parseHouse(input: unknown): House {
 
   if (!isName(building.name)) problem("building.name is missing");
   if (building.site !== undefined) siteProblems(building.site).forEach(problem);
+  const roofFrom = isObject(building.site) ? building.site.roofProvenance : undefined;
+  if (roofFrom !== undefined && !(isObject(roofFrom) && isMeasureOrigin(roofFrom.origin))) {
+    problem(`building.site.roofProvenance.origin must be one of ${MEASURE_ORIGINS.join(", ")}`);
+  }
 
   const list = (owner: Json, key: string, path: string): Json[] => {
     const value = owner[key];

@@ -109,6 +109,32 @@
                 "minimum": 0
               }
             },
+            "roofPitch": {
+              "description": "Roof pitch in degrees; on a mansard roof its steep lower part.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 80
+            },
+            "roofUpperPitch": {
+              "description": "Pitch of the upper part of a mansard roof, in degrees.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 80
+            },
+            "roofOverhang": {
+              "description": "How far the roof reaches past the walls, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "roofColor": {
+              "description": "Colour of the roof covering.",
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "roofProvenance": {
+              "$ref": "#/$defs/provenance"
+            },
             "sources": {
               "type": "array",
               "items": {
