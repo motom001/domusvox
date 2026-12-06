@@ -271,7 +271,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   const closeMemory = useCallback(() => {
     setMemoryOpen(false);
     requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>(".memory-line button")?.focus();
+      document.querySelector<HTMLElement>("button.memory-line")?.focus();
     });
   }, []);
   useEffect(() => {

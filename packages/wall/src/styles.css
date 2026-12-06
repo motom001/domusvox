@@ -2311,15 +2311,25 @@ button.calm--night:hover:not(:disabled) {
 /* The house memory line under the status (#408): quiet, due in the attention colour and in words. */
 .memory-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
   margin: 0;
-  padding: 0.4rem 0.4rem 0.4rem 1rem;
+  padding: 0.4rem 1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  background: transparent;
   color: var(--muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.memory-line__more {
+  font-size: 1.4em;
+  line-height: 1;
 }
 
 .memory-line--due {

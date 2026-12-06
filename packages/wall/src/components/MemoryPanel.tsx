@@ -68,7 +68,10 @@ export function MemoryPanel({
   );
 }
 
-/** The calm line under the status: what is due, or that nothing is, and the way in. */
+/**
+ * The calm line under the status: what is due, or that nothing is. The whole line is the way in,
+ * one compact button, so it fits the hallway tablet even with larger text.
+ */
 export function MemoryLine({
   line,
   open,
@@ -81,11 +84,17 @@ export function MemoryLine({
   readonly onOpen: () => void;
 }) {
   return (
-    <p class={`memory-line${line ? " memory-line--due" : ""}`}>
+    <button
+      type="button"
+      class={`memory-line${line ? " memory-line--due" : ""}`}
+      aria-expanded={open}
+      onClick={onOpen}
+    >
       <span>{line ?? t("memory.nothingDue")}</span>
-      <button type="button" class="secondary" aria-expanded={open} onClick={onOpen}>
-        {t("memory.open")}
-      </button>
-    </p>
+      <span class="visually-hidden"> · {t("memory.open")}</span>
+      <span class="memory-line__more" aria-hidden="true">
+        ›
+      </span>
+    </button>
   );
 }

@@ -12,7 +12,7 @@ test.describe("House memory line in English", () => {
     await page.goto(STILL);
     const line = page.locator(".memory-line");
     await expect(line).toContainText("Due: Check the smoke alarms (Hallway)");
-    await line.getByRole("button", { name: "Open house memory" }).click();
+    await page.getByRole("button", { name: /Open house memory/ }).click();
     const panel = page.getByRole("region", { name: "House memory" }).first();
     await expect(panel.getByRole("heading", { name: "House memory", level: 2 })).toBeFocused();
     await expect(panel).toContainText("Service the heating");
