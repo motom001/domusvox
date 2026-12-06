@@ -792,6 +792,51 @@
   "edit.start.laserHint": "With laserlog and a Bluetooth laser meter, wall by wall.",
   "edit.start.scan": "Load a room scan",
   "edit.start.scanHint": "A file from RoomPlan or Polycam, made with an iPhone with LiDAR.",
+  "edit.start.import": "Bring a plan from 3D Floorplan",
+  "edit.start.importHint": "The file you exported from the Home Assistant floor planner.",
+  "import.title": "Bring a plan from 3D Floorplan",
+  "import.intro": "Choose the file you exported from 3D Floorplan, the floor planner for Home Assistant (a .json file). DomusVox checks it first and shows what it found; nothing changes until you take it over.",
+  "import.choose": "Floor plan file (JSON)",
+  "import.found": "{file}: floors {floors}, rooms {rooms}, smart home devices {devices}.",
+  "import.check": "What comes over",
+  "import.floorLine": "rooms {rooms} · doors {doors} · windows {windows} · devices {devices}",
+  "import.unversioned": "The file does not say which version of the format it uses. DomusVox read it as version 1.",
+  "import.leftOut": "What stays behind",
+  "import.left.plot": "The plot and garden. DomusVox takes the plot from the address.",
+  "import.left.roof": "The roof ({names}). DomusVox takes the roof shape from the setup.",
+  "import.left.stairs": {
+    "one": "One stair. Draw it in the floor plan.",
+    "other": "{count} stairs. Draw them in the floor plan."
+  },
+  "import.left.furniture": {
+    "one": "One piece of furniture ({names}). Add it in the floor plan from the catalogue.",
+    "other": "{count} pieces of furniture ({names}). Add them in the floor plan from the catalogue."
+  },
+  "import.left.device": {
+    "one": "One device without a Home Assistant entity DomusVox shows, or outside every room ({names}).",
+    "other": "{count} devices without a Home Assistant entity DomusVox shows, or outside every room ({names})."
+  },
+  "import.left.opening": {
+    "one": "One door or window that sits on no wall or is of an unknown kind ({names}).",
+    "other": "{count} doors or windows that sit on no wall or are of an unknown kind ({names})."
+  },
+  "import.left.room": {
+    "one": "One room smaller than half a square metre or without a usable outline ({names}).",
+    "other": "{count} rooms smaller than half a square metre or without a usable outline ({names})."
+  },
+  "import.left.walls": "Walls drawn by hand on {names}. DomusVox makes the walls from the rooms instead.",
+  "import.preview": "Preview",
+  "import.takeHeading": "Take it over",
+  "import.replaces": "This replaces the floor plan of “{name}”. Its name and its address stay, and the plan so far stays in the versions, so you can go back to it.",
+  "import.newHouse": "This becomes the floor plan of your home.",
+  "import.take": "Take over the plan",
+  "import.done": "The plan is taken over.",
+  "import.toPlan": "Open the floor plan",
+  "import.error.notJson": "This is not a 3D Floorplan file. Export the house in 3D Floorplan and choose that file.",
+  "import.error.noBuilding": "The file has no house in it.",
+  "import.error.noFloors": "The file has no floors in it.",
+  "import.error.noRooms": "The file has no rooms DomusVox can read.",
+  "import.error.newer": "The file was made by a newer 3D Floorplan than DomusVox knows. Please tell us, so DomusVox learns it.",
   "edit.demoNote": "This is the example house. Try everything; changes stay on this page and are not saved.",
   "edit.savedNote": "Every change is saved in this browser right away. Undo takes it back.",
   "edit.floor": "Floor",

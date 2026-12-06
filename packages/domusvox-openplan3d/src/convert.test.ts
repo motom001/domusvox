@@ -501,6 +501,35 @@ describe("the plot in openPlan3D (#77, #187)", () => {
     expect(readOpenPlan(again).walls).toHaveLength(houseWalls.length);
   });
 
+  it("keeps a boundary drawn in the editor and a building unlocked there (fork #204)", () => {
+    const house = withPlot();
+    const plan = houseToOpenPlan(house, { plot: true });
+    const parcel = parcelRings(house)[0];
+    const once = plotInProject(editorProject(house), house, plan, { boundary: parcel }) as Project;
+    const drawnBoundary = [
+      { x: 0, y: 0 },
+      { x: 900, y: 0 },
+      { x: 900, y: 900 },
+    ];
+    const moved = {
+      ...once,
+      site: { ...once.site, boundary: drawnBoundary },
+      buildings: once.buildings?.map((b) => (b.locked ? { ...b, locked: false } : b)),
+      floors: once.floors.map((f) =>
+        f.buildingId === `${PLOT_PREFIX}garage`
+          ? { ...f, walls: f.walls.map((w) => ({ ...w, start: { x: 0, y: 0 } })) }
+          : f,
+      ),
+    };
+    const again = plotInProject(moved, house, plan, { boundary: parcel }) as Project;
+    expect(again.site?.boundary).toEqual(drawnBoundary);
+    expect(again.buildings?.find((b) => b.id === `${PLOT_PREFIX}garage`)?.locked).toBe(false);
+    expect(
+      again.floors.find((f) => f.buildingId === `${PLOT_PREFIX}garage`)?.walls[0]?.start,
+    ).toEqual({ x: 0, y: 0 });
+    expect(plotInProject(again, house, plan, { boundary: parcel })).toEqual(again);
+  });
+
   it("leaves the plot's own floor alone and reads none of it back (fork #204)", () => {
     const house = withPlot();
     const plan = houseToOpenPlan(house, { plot: true });
