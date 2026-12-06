@@ -107,10 +107,21 @@ export function houseFromSetup(
 }
 
 /**
+ * Floors of other households that get the building's outer walls as a shell
+ * (#298): full floors and basements, so the home does not float in the air in
+ * 3D. Not the attic or the loft: there the roof shapes the space, with sloping
+ * ceilings that straight walls of full height would get wrong.
+ */
+export function isShellFloor(floor: Floor): boolean {
+  return floor.kind === undefined || floor.kind === "full" || floor.kind === "basement";
+}
+
+/**
  * The floor plan frame (#206): the outer walls along the outline found for
  * the address, on every floor that is the person's own (all floors of a
  * house; for an apartment only its floors and its part of the outline).
- * Floors that already have walls keep them as they are.
+ * Other households' full floors and basements get the whole outline as a
+ * locked shell (#298). Floors that already have walls keep them as they are.
  */
 export function withOuterWalls(house: House): House {
   const site = house.building.site;
@@ -123,10 +134,16 @@ export function withOuterWalls(house: House): House {
   const floors = own
     ? house.building.floors.filter((f) => own.includes(f.id))
     : house.building.floors;
+  const shell = own
+    ? house.building.floors.filter((f) => !own.includes(f.id) && isShellFloor(f))
+    : [];
   let next = house;
-  for (const floor of floors) {
+  for (const [floor, walls] of [
+    ...floors.map((f) => [f, ring] as const),
+    ...shell.map((f) => [f, outline] as const),
+  ]) {
     if ((next.apartment.walls ?? []).some((w) => w.floorId === floor.id)) continue;
-    next = wallsFromOutline(next, floor.id, ring);
+    next = wallsFromOutline(next, floor.id, walls);
   }
   return next;
 }

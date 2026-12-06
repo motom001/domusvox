@@ -3,6 +3,7 @@ import { createDemoHouse } from "@domusvox/demo-house";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
+  openingStory,
   applyOpenPlan,
   houseToOpenPlan,
   OpenPlanError,
@@ -505,5 +506,19 @@ describe("the plot in openPlan3D (#77, #187)", () => {
     const project = plotInProject(editorProject(house), house, houseToOpenPlan(house)) as Project;
     expect(project.buildings).toBeUndefined();
     expect(project.floors[0]?.buildingId).toBeUndefined();
+  });
+});
+
+describe("the floor openPlan3D opens on (#298)", () => {
+  it("is the lowest of the home's floors with walls", () => {
+    const house = createDemoHouse();
+    const lowest = Math.min(...house.building.floors.map((f) => f.level));
+    expect(openingStory(house)).toBe(lowest);
+    expect(houseToOpenPlan(house).story).toBe(lowest);
+    // A flat on the upper floor only: openPlan3D opens there.
+    const upper = [...house.building.floors].sort((a, b) => b.level - a.level)[0];
+    if (!upper) return;
+    const flat: House = { ...house, apartment: { ...house.apartment, floorIds: [upper.id] } };
+    expect(openingStory(flat)).toBe(upper.level);
   });
 });

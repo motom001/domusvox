@@ -51,6 +51,12 @@ export function FrameStep({
   const walled = floors.filter((f) =>
     (house.apartment.walls ?? []).some((w) => w.floorId === f.id),
   );
+  // Other households' floors with the building's outer walls as a shell (#298).
+  const shell = own
+    ? house.building.floors.filter(
+        (f) => !own.includes(f.id) && (house.apartment.walls ?? []).some((w) => w.floorId === f.id),
+      )
+    : [];
 
   const all = [...outline, ...plot.flatMap((b) => b.ring), ...parcels.flat()];
   const xs = all.map((p) => p.x);
@@ -118,6 +124,16 @@ export function FrameStep({
               })
             : t("setup.frameNoWalls")}
         </li>
+        {shell.length > 0 && (
+          <li>
+            {t("setup.frameShell", {
+              floors: formatList(
+                language,
+                shell.map((f) => localize(f.name, language)),
+              ),
+            })}
+          </li>
+        )}
         {plot.length > 0 && (
           <li>
             {t("setup.framePlot", {

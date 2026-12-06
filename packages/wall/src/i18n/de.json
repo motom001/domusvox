@@ -303,6 +303,7 @@
   },
   "setup.frameWalls": "Außenwände auf: {floors}",
   "setup.frameNoWalls": "Noch keine Außenwände: Der Umriss des Hauses fehlt.",
+  "setup.frameShell": "Nur Außenwände als Hülle um andere Wohnungen: {floors}",
   "setup.framePlot": "Weitere Gebäude mit eigenen Wänden: {names}",
   "setup.frameTurned": "Gerade gedreht; der Pfeil zeigt, wo Norden ist.",
   "setup.frameNext": "Als Nächstes öffnet sich der Grundriss, mit allem auf dem Grundstück. Jedes Geschoss hat dort seine eigene Ebene.",
