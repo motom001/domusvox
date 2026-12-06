@@ -1,5 +1,7 @@
 import {
   houseToIfcx,
+  ifcxToHouse,
+  type IfcxFile,
   MAIN_BRANCH,
   type House,
   type HouseLayers,
@@ -17,6 +19,8 @@ import {
  * because of it.
  */
 export const QUIET_MS = 3000;
+
+const homePath = (homeId: string) => `./api/homes/${encodeURIComponent(homeId)}`;
 
 interface Pending {
   readonly house: House;
@@ -72,7 +76,7 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
   if (sent.get(homeId) === json) return;
   try {
     const layers = houseToIfcx(house, { id: homeId });
-    const response = await fetch(`./api/homes/${encodeURIComponent(homeId)}/versions`, {
+    const response = await fetch(`${homePath(homeId)}/versions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -90,6 +94,62 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
   } catch {
     // Offline or no server: the version in this browser is kept all the same.
   }
+}
+
+/** A version on the server, as the Homes page lists it. */
+export interface ServerVersion {
+  readonly id: string;
+  /** ISO 8601. */
+  readonly at: string;
+  /** Where it came from: "setup", "openplan3d" … */
+  readonly origin: string;
+}
+
+/** Reads JSON from the server; undefined where there is none (404, 405, a page instead of JSON). */
+async function getJson(url: string): Promise<unknown> {
+  if (noServer || typeof fetch === "undefined") return undefined;
+  try {
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    if (response.status === 404 || response.status === 405) {
+      noServer = true;
+      return undefined;
+    }
+    if (!response.ok) return undefined;
+    return (await response.json()) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The versions of a home on the server's main branch, newest first; undefined
+ * where this copy of DomusVox has no server.
+ */
+export async function serverHistory(homeId: string): Promise<readonly ServerVersion[] | undefined> {
+  const body = await getJson(`${homePath(homeId)}/history`);
+  if (typeof body !== "object" || body === null) return undefined;
+  const versions = (body as { versions?: unknown }).versions;
+  if (!Array.isArray(versions)) return undefined;
+  return versions.flatMap((v: unknown): ServerVersion[] => {
+    if (typeof v !== "object" || v === null) return [];
+    const { id, at, origin } = v as Record<string, unknown>;
+    return typeof id === "string" && typeof at === "string" && typeof origin === "string"
+      ? [{ id, at, origin }]
+      : [];
+  });
+}
+
+/** The house of a version on the server, read back from its layers. */
+export async function serverHouse(homeId: string, versionId: string): Promise<House> {
+  const body = await getJson(`${homePath(homeId)}/versions/${encodeURIComponent(versionId)}`);
+  const layers = (body as { layers?: unknown } | undefined)?.layers;
+  if (!Array.isArray(layers)) throw new Error("No such version on the server.");
+  return ifcxToHouse(layers.map((l) => (l as { file: IfcxFile }).file));
+}
+
+/** Where a version can be downloaded as one .ifcx file, e.g. for an architect. */
+export function serverExportUrl(homeId: string, versionId: string): string {
+  return `${homePath(homeId)}/versions/${encodeURIComponent(versionId)}/export.ifcx`;
 }
 
 /** For tests: forget what was sent and whether there is a server. */
