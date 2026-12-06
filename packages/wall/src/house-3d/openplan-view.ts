@@ -33,6 +33,8 @@ export interface OpenPlanStates {
   readonly kind: "states";
   readonly openings: Record<string, { open: boolean; tilted?: boolean; position?: number }>;
   readonly lights: Record<string, { on: boolean; at?: { x: number; y: number }; floor?: number }>;
+  /** Roller shutters by window id: how far open, 0 down to 100 up. */
+  readonly shutters: Record<string, number>;
   readonly sun?: { azimuth: number; elevation: number };
 }
 
@@ -43,8 +45,9 @@ function toPlan(point: { x: number; y: number }, turn: PlanTurn | undefined) {
 }
 
 /**
- * What openPlan3D draws live: open windows and doors, lights that are on (on
- * the lamp when the light sits on one, else glowing in its room), and the sun.
+ * What openPlan3D draws live: open windows and doors, roller shutters on their
+ * window (#436), lights that are on (on the lamp when the light sits on one,
+ * else glowing in its room), and the sun.
  */
 export function viewStates(
   house: House,
@@ -54,6 +57,7 @@ export function viewStates(
 ): OpenPlanStates {
   const openings: OpenPlanStates["openings"] = {};
   const lights: OpenPlanStates["lights"] = {};
+  const shutters: OpenPlanStates["shutters"] = {};
   const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
   const floorOf = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
   for (const device of house.household.devices) {
@@ -65,6 +69,10 @@ export function viewStates(
         ...(state.position !== undefined ? { position: state.position } : {}),
       };
       for (const id of openPlanIds(house, device.attachedTo)) openings[id] = open;
+    }
+    if (state?.kind === "cover" && device.attachedTo) {
+      const position = Math.round(Math.max(0, Math.min(100, state.position)));
+      for (const id of openPlanIds(house, device.attachedTo)) shutters[id] = position;
     }
     if (state?.kind === "light") {
       if (device.attachedTo && partById(house, device.attachedTo)?.type === "furniture") {
@@ -86,6 +94,7 @@ export function viewStates(
     kind: "states",
     openings,
     lights,
+    shutters,
     ...(sun
       ? {
           sun: {
