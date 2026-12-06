@@ -33,6 +33,8 @@ import { wallsFromRooms } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { currentHome } from "../homes/store.ts";
 import { findingTexts } from "../setup/Findings.tsx";
+import { floorsTopDown } from "../components/subviews.ts";
+import { useLaserlogLink } from "./Laserlog.tsx";
 import { roomNames } from "../room-words.ts";
 
 const ADDRESS_KEY = "domusvox.openplan3d.origin";
@@ -298,6 +300,114 @@ export function useEmbedAvailable(): boolean {
 }
 
 /**
+ * Lays a layer over the work area only: below the header, right of the views,
+ * following the divider. The page behind it does not scroll while it is there.
+ */
+function useOverWorkArea(root: { current: HTMLElement | null }): { top: number; left: number } {
+  const [place, setPlace] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  useLayoutEffect(() => {
+    const main = root.current?.closest(".workspace__main");
+    if (!main) return;
+    window.scrollTo(0, 0);
+    document.documentElement.classList.add("openplan-open");
+    const measure = () => {
+      const area = main.getBoundingClientRect();
+      const header = document.querySelector(".appbar")?.getBoundingClientRect();
+      setPlace({ top: Math.max(0, header?.bottom ?? area.top), left: Math.max(0, area.left) });
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(main);
+    window.addEventListener("resize", measure);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", measure);
+      document.documentElement.classList.remove("openplan-open");
+    };
+  }, []);
+  return place;
+}
+
+/**
+ * Nothing drawn yet: no rooms, and no walls but the locked outer walls the setup draws
+ * along the measured outline.
+ */
+export function nothingDrawn(house: House): boolean {
+  return (
+    house.apartment.rooms.length === 0 &&
+    (house.apartment.walls ?? []).every((wall) => wall.locked === true)
+  );
+}
+
+/**
+ * "How do you want to start?" (#356): an empty house first asks for the way in. Every
+ * way ends in the same floor plan; drawing opens the editor right here.
+ */
+function StartChoice({
+  house,
+  language,
+  t,
+  onDraw,
+}: {
+  house: House;
+  language: Language;
+  t: Translate;
+  onDraw: () => void;
+}) {
+  const root = useRef<HTMLElement>(null);
+  const place = useOverWorkArea(root);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  const ground = house.building.floors.find((f) => f.level === 0) ?? floorsTopDown(house).at(-1);
+  const laser = useLaserlogLink(house, ground?.id, language);
+  return (
+    <section
+      ref={root}
+      class="openplan openplan--start"
+      aria-labelledby="openplan-start"
+      style={{ top: `${String(place.top)}px`, left: `${String(place.left)}px` }}
+    >
+      <div class="start">
+        <h2 id="openplan-start" ref={heading} tabIndex={-1}>
+          {t("edit.start.title")}
+        </h2>
+        <p class="start__note">{t("edit.start.note")}</p>
+        <ul class="start__ways">
+          <li>
+            <button type="button" class="start__way start__way--main" onClick={onDraw}>
+              <span class="start__name">{t("edit.start.draw")}</span>
+              <span class="start__hint">{t("edit.start.drawHint")}</span>
+            </button>
+          </li>
+          <li>
+            <a class="start__way" href="./plan-walk.html">
+              <span class="start__name">{t("edit.start.walk")}</span>
+              <span class="start__hint">{t("edit.start.walkHint")}</span>
+            </a>
+          </li>
+          {laser.link && (
+            <li>
+              <a class="start__way" href={laser.link} target="_blank" rel="noopener noreferrer">
+                <span class="start__name">{t("edit.start.laser")}</span>
+                <span class="start__hint">{t("edit.start.laserHint")}</span>
+              </a>
+            </li>
+          )}
+          <li>
+            <a class="start__way" href="./scan-check.html">
+              <span class="start__name">{t("edit.start.scan")}</span>
+              <span class="start__hint">{t("edit.start.scanHint")}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/**
  * openPlan3D inside DomusVox, in the work area: the header and the views stay,
  * so it is plainly still DomusVox. The plan goes over as a message, laid
  * straight along the axes (a house drawn after the map stands at the angle of
@@ -348,29 +458,7 @@ function EmbeddedOpenPlan({
   useEffect(() => {
     sendMarks();
   }, [house]);
-  const [place, setPlace] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
-
-  // Over the work area only: below the header, right of the views, following the divider.
-  useLayoutEffect(() => {
-    const main = root.current?.closest(".workspace__main");
-    if (!main) return;
-    window.scrollTo(0, 0);
-    document.documentElement.classList.add("openplan-open");
-    const measure = () => {
-      const area = main.getBoundingClientRect();
-      const header = document.querySelector(".appbar")?.getBoundingClientRect();
-      setPlace({ top: Math.max(0, header?.bottom ?? area.top), left: Math.max(0, area.left) });
-    };
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(main);
-    window.addEventListener("resize", measure);
-    return () => {
-      watch.disconnect();
-      window.removeEventListener("resize", measure);
-      document.documentElement.classList.remove("openplan-open");
-    };
-  }, []);
+  const place = useOverWorkArea(root);
 
   useEffect(() => {
     const unturned = houseToOpenPlan(start.current, { language, plot: true });
@@ -641,6 +729,7 @@ export function OpenPlan3D({
   const [problem, setProblem] = useState("");
   const embedAvailable = useEmbedAvailable();
   const [embedded, setEmbedded] = useState(false);
+  const [starting, setStarting] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   // The floor plan is drawn in one editor (#356): openPlan3D opens at once wherever it is
   // shipped. "?simple" keeps the simple editor until its tools live in openPlan3D;
@@ -653,7 +742,8 @@ export function OpenPlan3D({
       url.searchParams.delete("openplan3d");
       window.history.replaceState(null, "", url);
     }
-    openEmbedded();
+    if (nothingDrawn(house)) setStarting(true);
+    else openEmbedded();
   }, [embedAvailable]);
   /** Rooms without walls show as nothing in openPlan3D: they get their walls first. */
   const openEmbedded = () => {
@@ -664,6 +754,7 @@ export function OpenPlan3D({
       if (rooms && !walls) next = wallsFromRooms(next, floor.id);
     }
     if (next !== house) onLoad(next, "");
+    setStarting(false);
     setEmbedded(true);
   };
   const [address, setAddress] = useState(loadAddress);
@@ -786,6 +877,9 @@ export function OpenPlan3D({
           </button>
         </form>
       </details>
+      {starting && !embedded && (
+        <StartChoice house={house} language={language} t={t} onDraw={openEmbedded} />
+      )}
       {embedded && (
         <EmbeddedOpenPlan
           house={house}
