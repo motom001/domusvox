@@ -18,6 +18,7 @@ No real addresses, names, photos, floor plans, scans, device IDs or tokens, not 
 ## Workflow
 
 - Work on a branch and open a pull request against `main`; `main` is protected.
+- Name the branch after the issue it works on: `issue-<number>-<short-topic>`, for example `issue-356-flat-workbench`; for several issues `issue-344-345-<topic>`. Then anyone can see from the name alone which issue a branch belongs to. The pull request names the issue too ("Closes #<number>"), and GitHub deletes the branch after the merge.
 - Code, commits, issues and docs are in English. Concept pages have a German version as `*.de.md` next to the English file.
 - Preview the website locally:
 
