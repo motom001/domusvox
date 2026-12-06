@@ -1344,10 +1344,6 @@
         "slot": 0,
         "width": 4,
         "kind": "main_switch",
-        "name": {
-          "en": "Main switch",
-          "de": "Hauptschalter"
-        },
         "ratedCurrent": 63,
         "poles": 4
       },
@@ -1357,11 +1353,7 @@
         "row": 0,
         "slot": 4,
         "width": 4,
-        "kind": "surge",
-        "name": {
-          "en": "Surge protection",
-          "de": "Überspannungsschutz"
-        }
+        "kind": "surge"
       },
       {
         "id": "rcd-1",
