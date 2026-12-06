@@ -15,7 +15,7 @@ const wall = (width: number) =>
     },
   ]);
 
-describe("/api/house on the DomusVox server (#52)", () => {
+describe("/api/homes on the DomusVox server (#52)", () => {
   let server: Server | undefined;
   afterEach(() => {
     server?.closeAllConnections();
@@ -23,8 +23,14 @@ describe("/api/house on the DomusVox server (#52)", () => {
   });
 
   async function serve(store: LayerStore): Promise<string> {
+    const stores = new Map<string, LayerStore>([["my-home", store]]);
+    const storeFor = (id: string) => {
+      const found = stores.get(id) ?? new MemoryLayerStore();
+      stores.set(id, found);
+      return found;
+    };
     const created = createServer((req, res) => {
-      void handleHouseRequest(req, res, store).then((handled) => {
+      void handleHouseRequest(req, res, storeFor).then((handled) => {
         if (!handled) res.writeHead(404).end();
       });
     });
@@ -34,7 +40,7 @@ describe("/api/house on the DomusVox server (#52)", () => {
   }
   const json = { "Content-Type": "application/json" };
   const save = (base: string, body: unknown, headers: Record<string, string> = json) =>
-    fetch(`${base}/api/house/versions`, {
+    fetch(`${base}/api/homes/my-home/versions`, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
@@ -42,7 +48,9 @@ describe("/api/house on the DomusVox server (#52)", () => {
 
   it("saves versions, lists them and gives each back with its layers", async () => {
     const base = await serve(new MemoryLayerStore());
-    expect(await (await fetch(`${base}/api/house/branches`)).json()).toEqual({ branches: [] });
+    expect(await (await fetch(`${base}/api/homes/my-home/branches`)).json()).toEqual({
+      branches: [],
+    });
     const first = await save(base, {
       origin: "setup",
       layers: [{ name: "built", file: wall(0.2) }],
@@ -55,27 +63,27 @@ describe("/api/house on the DomusVox server (#52)", () => {
     });
     const v2 = (await second.json()) as { id: string; parent: string };
     expect(v2.parent).toBe("v1");
-    const history = (await (await fetch(`${base}/api/house/history`)).json()) as {
+    const history = (await (await fetch(`${base}/api/homes/my-home/history`)).json()) as {
       versions: { id: string }[];
     };
     expect(history.versions.map((v) => v.id)).toEqual([v2.id, "v1"]);
-    const read = (await (await fetch(`${base}/api/house/versions/${v2.id}`)).json()) as {
+    const read = (await (await fetch(`${base}/api/homes/my-home/versions/${v2.id}`)).json()) as {
       layers: { name: string; file: { data: { attributes: Record<string, unknown> }[] } }[];
     };
     expect(read.layers[0]?.file.data[0]?.attributes["bsi::ifc::prop::Width"]).toBe(0.3);
-    const exported = await fetch(`${base}/api/house/versions/${v2.id}/export.ifcx`);
+    const exported = await fetch(`${base}/api/homes/my-home/versions/${v2.id}/export.ifcx`);
     expect(exported.headers.get("content-disposition")).toContain(`house-${v2.id}.ifcx`);
     expect(((await exported.json()) as { header: { author: string } }).header.author).toBe(
       "openPlan3D",
     );
-    expect((await fetch(`${base}/api/house/versions/v9`)).status).toBe(404);
+    expect((await fetch(`${base}/api/homes/my-home/versions/v9`)).status).toBe(404);
   });
 
   it("starts and drops branches, but keeps main", async () => {
     const base = await serve(new MemoryLayerStore());
     await save(base, { origin: "setup", layers: [{ name: "built", file: wall(0.2) }] });
     const branch = (body: unknown) =>
-      fetch(`${base}/api/house/branches`, {
+      fetch(`${base}/api/homes/my-home/branches`, {
         method: "POST",
         headers: json,
         body: JSON.stringify(body),
@@ -89,11 +97,13 @@ describe("/api/house on the DomusVox server (#52)", () => {
       layers: [{ name: "built", file: wall(0.3) }],
     });
     expect(((await onBranch.json()) as { branch: string }).branch).toBe("Barrier-free");
-    expect((await fetch(`${base}/api/house/branches/main`, { method: "DELETE" })).status).toBe(409);
     expect(
-      (await fetch(`${base}/api/house/branches/Barrier-free`, { method: "DELETE" })).status,
+      (await fetch(`${base}/api/homes/my-home/branches/main`, { method: "DELETE" })).status,
+    ).toBe(409);
+    expect(
+      (await fetch(`${base}/api/homes/my-home/branches/Barrier-free`, { method: "DELETE" })).status,
     ).toBe(204);
-    const { branches } = (await (await fetch(`${base}/api/house/branches`)).json()) as {
+    const { branches } = (await (await fetch(`${base}/api/homes/my-home/branches`)).json()) as {
       branches: { name: string }[];
     };
     expect(branches.map((b) => b.name)).toEqual(["main"]);
@@ -109,7 +119,16 @@ describe("/api/house on the DomusVox server (#52)", () => {
       400,
     );
     expect((await save(base, { ...body, branch: "nowhere" })).status).toBe(409);
-    expect((await fetch(`${base}/api/house/versions`, { method: "PUT" })).status).toBe(405);
+    expect((await fetch(`${base}/api/homes/my-home/versions`, { method: "PUT" })).status).toBe(405);
     expect((await fetch(`${base}/index.html`)).status).toBe(404);
+  });
+
+  it("keeps each home apart and refuses names that are no home", async () => {
+    const base = await serve(new MemoryLayerStore());
+    await save(base, { origin: "setup", layers: [{ name: "built", file: wall(0.2) }] });
+    const other = await fetch(`${base}/api/homes/holiday-flat/history`);
+    expect(await other.json()).toEqual({ versions: [] });
+    expect((await fetch(`${base}/api/homes/..%2Fx/history`)).status).toBe(404);
+    expect((await fetch(`${base}/api/homes/My_Home/history`)).status).toBe(404);
   });
 });

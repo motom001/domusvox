@@ -1,14 +1,15 @@
 /**
- * The house's versions and branches on the DomusVox server (#52, D57):
- * every app in the home network reads and saves the same house here.
+ * The versions and branches of each home on the DomusVox server (#52, D57):
+ * every app in the home network reads and saves the same house here. A home
+ * is named by its id (the homes list, D51); each has a store of its own.
  *
- *   GET    /api/house/branches                  the branches, main first
- *   POST   /api/house/branches                  { name, from }: start a branch
- *   DELETE /api/house/branches/<name>           drop a branch (not main)
- *   GET    /api/house/history?branch=<name>     versions of a branch, newest first
- *   GET    /api/house/versions/<id>             a version with its layers
- *   GET    /api/house/versions/<id>/export.ifcx the version as one plain .ifcx file
- *   POST   /api/house/versions                  { branch, origin, message?, layers }: save
+ *   GET    /api/homes/<home>/branches                  the branches, main first
+ *   POST   /api/homes/<home>/branches                  { name, from }: start a branch
+ *   DELETE /api/homes/<home>/branches/<name>           drop a branch (not main)
+ *   GET    /api/homes/<home>/history?branch=<name>     versions of a branch, newest first
+ *   GET    /api/homes/<home>/versions/<id>             a version with its layers
+ *   GET    /api/homes/<home>/versions/<id>/export.ifcx the version as one plain .ifcx file
+ *   POST   /api/homes/<home>/versions                  { branch, origin, message?, layers }: save
  *
  * Changes are only accepted from DomusVox's own pages. The layers are IFCX
  * files; the apps turn the house into layers and back (houseToIfcx, ifcxToHouse).
@@ -20,6 +21,7 @@ import {
   MAIN_BRANCH,
   assertIfcxFile,
   exportIfcx,
+  isHomeId,
   type IfcxFile,
   type LayerStore,
   type NewVersion,
@@ -60,21 +62,29 @@ function parseVersion(
   };
 }
 
-/** Answers the requests under /api/house. Returns false for every other path. */
+/** Answers the requests under /api/homes. Returns false for every other path. */
 export async function handleHouseRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  store: LayerStore,
+  storeFor: (homeId: string) => LayerStore,
   headers: Readonly<Record<string, string>> = {},
 ): Promise<boolean> {
   const url = new URL(req.url ?? "/", "http://domusvox");
-  const path = url.pathname;
-  if (path !== "/api/house" && !path.startsWith("/api/house/")) return false;
+  if (url.pathname !== "/api/homes" && !url.pathname.startsWith("/api/homes/")) return false;
+  const rest = url.pathname.slice("/api/homes/".length);
+  const slash = rest.indexOf("/");
+  const homeId = slash < 0 ? rest : rest.slice(0, slash);
+  if (!isHomeId(homeId)) {
+    sendJson(res, 404, { error: "No such home." }, headers);
+    return true;
+  }
+  const path = `/api/house${slash < 0 ? "" : rest.slice(slash)}`;
   const reading = req.method === "GET" || req.method === "HEAD";
   if (!reading && !sameOrigin(req)) {
     sendJson(res, 403, { error: "Changes are only accepted from DomusVox itself." }, headers);
     return true;
   }
+  const store = storeFor(homeId);
   const fail = (error: unknown) => {
     if (error instanceof LayerStoreError || error instanceof IfcxError) {
       sendJson(res, 409, { error: error.message }, headers);

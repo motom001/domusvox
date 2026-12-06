@@ -9,7 +9,7 @@
 // connect the house to Homey; the key stays on this server (docs/guides/homey.md).
 // --data <folder> or DOMUSVOX_DATA: where the server keeps what it caches
 // (answers from OpenStreetMap's Overpass, #209) and the house's versions and branches
-// (house.sqlite, #52); without it, in memory only.
+// (homes/<home>.sqlite, #52); without it, in memory only.
 import { createReadStream, readFileSync } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
@@ -129,22 +129,35 @@ const overpass = new OverpassCache({
 });
 
 /**
- * The house's versions and branches (#52, D57): one SQLite file in the data folder, a copy
- * of which is a backup; in memory only without a data folder or where Node.js has no SQLite.
+ * The versions and branches of each home (#52, D57): one SQLite file per home in the data
+ * folder (homes/<home>.sqlite), a copy of which is a backup; in memory only without a data
+ * folder or where Node.js has no SQLite.
  */
-let houseStore = new MemoryLayerStore();
+let SqliteLayerStore;
 let houseKept = "memory";
 if (values.data) {
   try {
-    const { SqliteLayerStore } = await import("../lib/hub/sqlite-layer-store.js");
+    ({ SqliteLayerStore } = await import("../lib/hub/sqlite-layer-store.js"));
     // The data folder is the person's own choice (--data or DOMUSVOX_DATA).
     // eslint-disable-next-line security/detect-non-literal-fs-filename
-    await mkdir(values.data, { recursive: true });
-    houseStore = new SqliteLayerStore(join(values.data, "house.sqlite"));
+    await mkdir(join(values.data, "homes"), { recursive: true });
     houseKept = "disk";
   } catch (error) {
     console.error(`✗ House versions: cannot use the data folder (${error.code ?? error.message}).`);
   }
+}
+const houseStores = new Map();
+/** The store of one home; `homeId` is checked by handleHouseRequest (letters, digits, dashes). */
+function houseStore(homeId) {
+  let store = houseStores.get(homeId);
+  if (!store) {
+    store =
+      houseKept === "disk"
+        ? new SqliteLayerStore(join(values.data, "homes", `${homeId}.sqlite`))
+        : new MemoryLayerStore();
+    houseStores.set(homeId, store);
+  }
+  return store;
 }
 
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
@@ -246,7 +259,7 @@ server.listen(port, values.host, () => {
   });
   console.log(
     houseKept === "disk"
-      ? "House versions are kept in the data folder (house.sqlite)."
+      ? "House versions are kept in the data folder (homes/)."
       : "House versions are kept in memory only (no writable data folder).",
   );
   console.log("Press Ctrl+C to stop.");
@@ -256,7 +269,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     planServer?.kill(signal);
     hub.stop();
-    houseStore.close?.();
+    for (const store of houseStores.values()) store.close?.();
     server.closeAllConnections();
     server.close(() => process.exit(0));
   });
