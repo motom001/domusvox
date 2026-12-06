@@ -33,6 +33,27 @@ test.beforeEach(async ({ page }) => {
       },
       household: { devices: [] },
     };
+    if (location.search.includes("drawn")) {
+      Object.assign(house.apartment, {
+        furniture: [
+          ["socket-1", "electrical:socket"],
+          ["switch-1", "electrical:light_switch"],
+          ["lamp-1", "electrical:pendant_light"],
+        ].map(([id, element]) => ({
+          id,
+          roomId: "kitchen",
+          category: "other",
+          element,
+          footprint: [
+            { x: 3, y: 1 },
+            { x: 3.1, y: 1 },
+            { x: 3.1, y: 1.1 },
+            { x: 3, y: 1.1 },
+          ],
+          height: 0.1,
+        })),
+      });
+    }
     localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
   });
 });
@@ -86,7 +107,9 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.getByLabel("Rated current (A)").fill("16");
     await page.getByLabel("Rated current (A)").press("Tab");
     await page.getByLabel("Curve").selectOption("B");
-    await page.getByLabel("Behind").selectOption({ label: "F1, Residual current device" });
+    await page
+      .getByRole("combobox", { name: /^Behind/ })
+      .selectOption({ label: "F1, Residual current device" });
     const legend = page.getByRole("region", { name: "Labels" });
     await expect(
       legend.getByRole("row", { name: /F2 Circuit breaker B16 Kitchen sockets/ }),
@@ -111,5 +134,38 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await expect(
       page.getByRole("status").filter({ hasText: "It does not fit there" }),
     ).toBeVisible();
+  });
+
+  test("gives a breaker its circuit, cable and sockets, and a switch its light", async ({
+    page,
+  }) => {
+    await page.goto("./fuse-box.html?drawn");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await page.getByRole("button", { name: "Circuit breaker", exact: true }).click();
+    await page.getByRole("button", { name: "Row 1, place 1, free" }).click();
+
+    await page.getByRole("button", { name: "Add a circuit" }).click();
+    await page.getByLabel("Circuit", { exact: true }).fill("Kitchen sockets");
+    await page.getByLabel("Circuit", { exact: true }).press("Tab");
+    await page.getByLabel("Feeds").selectOption({ label: "Socket 1 · Kitchen" });
+    await page.getByLabel("Feeds").selectOption({ label: "Hallway (whole room)" });
+    await expect(page.getByRole("button", { name: "Remove Socket 1 · Kitchen" })).toBeVisible();
+    await page.getByLabel("Cores").selectOption("3");
+    await page.getByLabel("Cross-section").selectOption("2.5");
+    await page.getByLabel("Type").fill("NYM-J");
+    await page.getByLabel("Type").press("Tab");
+    const legend = page.getByRole("region", { name: "Labels" });
+    await expect(legend.getByRole("cell", { name: "NYM-J 3 × 2.5 mm²" })).toBeVisible();
+
+    const switches = page.getByRole("region", { name: "Switches and lights" });
+    await switches
+      .getByLabel("Switches")
+      .selectOption({ label: "Light 1 · Kitchen (pendant light)" });
+    await expect(
+      switches.getByRole("button", { name: "Remove Light 1 · Kitchen (pendant light)" }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(legend.getByRole("cell", { name: "NYM-J 3 × 2.5 mm²" })).toBeVisible();
+    await expectNoA11yViolations(page);
   });
 });

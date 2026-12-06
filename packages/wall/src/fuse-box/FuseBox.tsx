@@ -1,5 +1,8 @@
 import {
+  PROTECTIVE_KINDS,
   activeHome,
+  cableText,
+  circuitsOf,
   electricalOf,
   fits,
   localize,
@@ -25,6 +28,7 @@ import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { BoardForm } from "./BoardForm.tsx";
 import { BoardView, type Armed } from "./BoardView.tsx";
 import { ModuleDetails } from "./ModuleDetails.tsx";
+import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
 
@@ -308,7 +312,18 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
                   />
                 )}
 
+                {chosen && PROTECTIVE_KINDS.has(chosen.kind) && (
+                  <CircuitsPanel
+                    house={house}
+                    module={chosen}
+                    language={language}
+                    t={t}
+                    onHouse={save}
+                  />
+                )}
+
                 <Legend house={house} board={board} language={language} t={t} />
+                <SwitchesPanel house={house} language={language} t={t} onHouse={save} />
               </>
             )
           )}
@@ -343,6 +358,7 @@ function Legend({
             <th scope="col">{t("fuse.kind")}</th>
             <th scope="col">{t("fuse.rating")}</th>
             <th scope="col">{t("fuse.name")}</th>
+            <th scope="col">{t("fuse.cable")}</th>
           </tr>
         </thead>
         <tbody>
@@ -352,6 +368,11 @@ function Legend({
               <td>{kindName(m.kind, t)}</td>
               <td>{moduleText(house, m, t, language, { ratingOnly: true })}</td>
               <td>{m.name ? localize(m.name, language) : ""}</td>
+              <td>
+                {circuitsOf(house, m.id)
+                  .flatMap((c) => (c.cable ? [cableText(c.cable, language)] : []))
+                  .join(", ")}
+              </td>
             </tr>
           ))}
         </tbody>

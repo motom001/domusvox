@@ -124,6 +124,8 @@ export interface SwitchLink {
   /** The switch: a piece of furniture (electrical:light_switch) or a device. */
   readonly switchId: string;
   readonly lights: readonly string[];
+  /** The cable from the switch to its lights, e.g. 3 × 1.5 mm². */
+  readonly cable?: Cable;
 }
 
 export interface Electrical {
@@ -355,15 +357,33 @@ export function removeCircuit(house: House, circuitId: string): House {
   return withElectrical(house, { ...e, circuits: e.circuits.filter((c) => c.id !== circuitId) });
 }
 
-/** Sets the lights a switch switches; an empty list removes the link. */
-export function setSwitchLights(house: House, switchId: string, lights: readonly string[]): House {
+/**
+ * Sets the lights a switch switches and the cable to them; an empty list
+ * removes the link (and its cable). The order of the links is kept.
+ */
+export function setSwitchLights(
+  house: House,
+  switchId: string,
+  lights: readonly string[],
+  cable?: Cable,
+): House {
   const e = electricalOf(house);
-  const others = (e.controls ?? []).filter((c) => c.switchId !== switchId);
+  const all = e.controls ?? [];
   const unique = [...new Set(lights)].filter((id) => id !== switchId);
-  return withElectrical(house, {
-    ...e,
-    controls: unique.length > 0 ? [...others, { switchId, lights: unique }] : others,
-  });
+  const link: SwitchLink = { switchId, lights: unique, ...(cable && { cable }) };
+  const at = all.findIndex((c) => c.switchId === switchId);
+  const controls =
+    unique.length === 0
+      ? all.filter((c) => c.switchId !== switchId)
+      : at < 0
+        ? [...all, link]
+        : all.map((c, i) => (i === at ? link : c));
+  return withElectrical(house, { ...e, controls });
+}
+
+/** The link of a switch, if it has one. */
+export function switchLink(house: House, switchId: string): SwitchLink | undefined {
+  return electricalOf(house).controls?.find((c) => c.switchId === switchId);
 }
 
 /** The circuits a breaker protects. */
@@ -491,6 +511,19 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       return isObj(v) ? v : {};
     });
   };
+  const checkCable = (cable: unknown, path: string) => {
+    if (!isObj(cable)) {
+      problem(`${path} must be an object`);
+      return;
+    }
+    if (!isInt(cable.cores, 1, 12)) problem(`${path}.cores must be 1 to 12`);
+    if (!isPositive(cable.crossSection))
+      problem(`${path}.crossSection must be a positive number of mm²`);
+    if (cable.type !== undefined && typeof cable.type !== "string")
+      problem(`${path}.type must be text`);
+    if (cable.length !== undefined && !isPositive(cable.length))
+      problem(`${path}.length must be a positive number of metres`);
+  };
   const boards = list("boards");
   const modules = list("modules");
   const circuits = list("circuits");
@@ -592,23 +625,12 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       c.feeds.forEach((id, j) => {
         if (typeof id !== "string") problem(`${path}.feeds[${String(j)}] must be an id`);
       });
-    if (c.cable !== undefined) {
-      const cable = c.cable;
-      if (!isObj(cable)) problem(`${path}.cable must be an object`);
-      else {
-        if (!isInt(cable.cores, 1, 12)) problem(`${path}.cable.cores must be 1 to 12`);
-        if (!isPositive(cable.crossSection))
-          problem(`${path}.cable.crossSection must be a positive number of mm²`);
-        if (cable.type !== undefined && typeof cable.type !== "string")
-          problem(`${path}.cable.type must be text`);
-        if (cable.length !== undefined && !isPositive(cable.length))
-          problem(`${path}.cable.length must be a positive number of metres`);
-      }
-    }
+    if (c.cable !== undefined) checkCable(c.cable, `${path}.cable`);
   });
 
   controls.forEach((c, i) => {
     const path = `electrical.controls[${String(i)}]`;
+    if (c.cable !== undefined) checkCable(c.cable, `${path}.cable`);
     if (typeof c.switchId !== "string") problem(`${path}.switchId must be an id`);
     if (!Array.isArray(c.lights) || c.lights.length === 0)
       problem(`${path}.lights must name at least one light`);

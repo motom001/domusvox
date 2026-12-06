@@ -21,6 +21,7 @@ import {
   removeBoard,
   removeModule,
   setSwitchLights,
+  switchLink,
   upstreamOf,
   usualWidth,
   type BoardModule,
@@ -159,6 +160,23 @@ describe("the fuse box (#440)", () => {
     h = setSwitchLights(h, "hallway-light", []);
     expect(lightsOf(h, "hallway-light")).toEqual([]);
     expect(electricalOf(h).controls).toEqual([]);
+  });
+
+  it("keeps the cable from a switch to its lights, and the order of the switches", () => {
+    let h = setSwitchLights(house(), "hallway-light", ["landing-light"]);
+    h = setSwitchLights(h, "kitchen-light", ["living-room-light"]);
+    h = setSwitchLights(h, "hallway-light", ["landing-light"], { cores: 3, crossSection: 1.5 });
+    expect(electricalOf(h).controls?.map((c) => c.switchId)).toEqual([
+      "hallway-light",
+      "kitchen-light",
+    ]);
+    expect(switchLink(h, "hallway-light")?.cable).toEqual({ cores: 3, crossSection: 1.5 });
+    expect(() => parseHouse(h)).not.toThrow();
+    const bad = setSwitchLights(h, "kitchen-light", ["living-room-light"], {
+      cores: 3,
+      crossSection: 0,
+    });
+    expect(() => parseHouse(bad)).toThrow(/controls\[1\]\.cable\.crossSection/);
   });
 
   it("writes cables as people do", () => {
