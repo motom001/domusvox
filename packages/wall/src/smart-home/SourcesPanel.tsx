@@ -20,6 +20,20 @@ const HINT_KEY: Record<string, MessageKey> = {
 const GUIDE = "https://app.domusvox.de/help/guides/homey/";
 
 /**
+ * A system found in the home network and handed over by the Workbench (#366):
+ * `?connect=homey&address=host:port` opens that system's form with the address in.
+ */
+export function connectRequest(search: string): { id: string; address: string } | undefined {
+  const query = new URLSearchParams(search);
+  const id = query.get("connect");
+  const address = query.get("address");
+  if (!id || !address || !/^[a-z-]+$/u.test(id) || !/^[\w.:[\]-]{1,100}$/u.test(address)) {
+    return undefined;
+  }
+  return { id, address };
+}
+
+/**
  * The smart home systems of this DomusVox (D53): add Homey with its address
  * and API key, change or remove it. The key goes to the server and never comes
  * back to a browser.
@@ -34,12 +48,22 @@ export function SourcesPanel({
   /** Called after a system was added, changed or removed. */
   readonly onChanged: () => void;
 }) {
+  const request = typeof location === "undefined" ? undefined : connectRequest(location.search);
   return (
     <section class="smart-home__systems" aria-labelledby="smart-systems">
       <h2 id="smart-systems">{t("smart.systems")}</h2>
-      {setups.map((setup) => (
-        <SourceCard key={setup.id} setup={setup} t={t} onChanged={onChanged} />
-      ))}
+      {setups.map((setup) => {
+        const found = request?.id === setup.id && !setup.set ? request : undefined;
+        return (
+          <SourceCard
+            key={setup.id}
+            setup={setup}
+            t={t}
+            onChanged={onChanged}
+            found={found?.address}
+          />
+        );
+      })}
     </section>
   );
 }
@@ -48,13 +72,18 @@ function SourceCard({
   setup,
   t,
   onChanged,
+  found,
 }: {
   readonly setup: SourceSetupView;
   readonly t: Translate;
   readonly onChanged: () => void;
+  /** The address the Workbench found in the home network; the form opens with it (#366). */
+  readonly found?: string | undefined;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [values, setValues] = useState<Record<string, string>>({ ...setup.values });
+  const [editing, setEditing] = useState(found !== undefined && !setup.locked);
+  const [values, setValues] = useState<Record<string, string>>(
+    found === undefined ? { ...setup.values } : { ...setup.values, address: found },
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const source = setup.name;
@@ -127,6 +156,7 @@ function SourceCard({
       )}
       {!setup.locked && editing && (
         <form id={formId} class="smart-home__form" onSubmit={(event) => void submit(event)}>
+          {found !== undefined && <p class="note">{t("smart.foundHere", { source })}</p>}
           {setup.fields.map((field) => {
             const id = `${formId}-${field}`;
             const secret = field === "apiKey";

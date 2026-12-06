@@ -39,6 +39,58 @@ async function withSaxony(page: Page) {
 test.describe("Setup assistant", () => {
   test.use({ locale: "en-GB" });
 
+  test("starts with a Homey found in the home network (#366)", async ({ page }) => {
+    const setup = {
+      id: "homey",
+      name: "Homey",
+      fields: ["address", "apiKey"],
+      set: false,
+      locked: false,
+      values: {},
+      kept: "disk",
+    };
+    await page.route("**/api/discover", (route) =>
+      route.fulfill({
+        json: {
+          found: [
+            { system: "homey", name: "Made-up Homey", host: "192.168.1.20", port: 4859 },
+            {
+              system: "home-assistant",
+              name: "Somewhere",
+              host: "192.168.1.30",
+              port: 8123,
+              url: "http://192.168.1.30:8123",
+            },
+          ],
+        },
+      }),
+    );
+    await page.route("**/api/sources", (route) => route.fulfill({ json: [setup] }));
+
+    await page.goto("./setup.html");
+    const found = page.getByRole("region", { name: "Start with your smart home?" });
+    await expect(found).toContainText(
+      "I found a Homey called “Made-up Homey” (192.168.1.20:4859).",
+    );
+    await expect(found).toContainText("DomusVox cannot connect Home Assistant yet");
+    await expectNoA11yViolations(page);
+    await found.getByRole("link", { name: "Start with Homey" }).click();
+
+    await expect(page).toHaveURL(
+      /smart-home\.html\?connect=homey&address=192\.168\.1\.20%3A4859$/u,
+    );
+    await expect(page.getByLabel("Address on the home network")).toHaveValue("192.168.1.20:4859");
+    await expect(page.getByText("Found in your home network.")).toBeVisible();
+    await expect(page.getByLabel("API key")).toBeVisible();
+  });
+
+  test("goes on with the address when nothing is found (#366)", async ({ page }) => {
+    await page.route("**/api/discover", (route) => route.fulfill({ json: { found: [] } }));
+    await page.goto("./setup.html");
+    await expect(page.getByLabel("Street, house number and town")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Start with your smart home?" })).toHaveCount(0);
+  });
+
   test("finds the example house and marks an apartment, without sending anything (R1, Z6)", async ({
     page,
   }) => {
