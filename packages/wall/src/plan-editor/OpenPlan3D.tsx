@@ -278,8 +278,27 @@ export function viewLoad(
       language,
       theme: isDark() ? "dark" : "light",
       look: hostLook(),
+      ...editorVoice(language),
       wallMeasure: "edge",
       done: false,
+    },
+  };
+}
+
+/**
+ * DomusVox's voice in the editor (openPlan3D #225): German says "du", and the editor's words
+ * follow the glossary (Einrichtung, not Objekte). Without the Look/Edit switch (openPlan3D #224),
+ * the 3D view only looks, so its hint points to the floor plan.
+ */
+function editorVoice(language: string): { address: "informal"; words?: Record<string, string> } {
+  if (language !== "de") return { address: "informal" };
+  return {
+    address: "informal",
+    words: {
+      "buildTools.objects": "Einrichtung",
+      "elements.groupObjects": "Einrichtung",
+      "propertiesDock.select3d":
+        "Wähl im Grundriss (2D) eine Wand, eine Tür, ein Fenster, einen Raum oder ein Möbelstück, um die Eigenschaften hier zu sehen und zu ändern.",
     },
   };
 }
@@ -522,6 +541,7 @@ function EmbeddedOpenPlan({
       theme: isDark() ? "dark" : "light",
       // DomusVox's own colours, so the editor looks like part of it (#356).
       look: hostLook(),
+      ...editorVoice(language),
       // Walls, doors and windows measured face to face, as with a tape measure inside.
       wallMeasure: "edge",
       // The way back is DomusVox's own button above.

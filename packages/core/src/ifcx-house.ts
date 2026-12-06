@@ -8,6 +8,9 @@
  *   values and mesh to tell later which one another program changed.
  * - "furnishing": furniture as children of the spaces.
  * - "smart home": devices as children of the spaces.
+ * - "memory": the house memory (#406) as children of the part they are
+ *   about: maintenance as `IfcTask`, links to documents as
+ *   `IfcDocumentReference` (with `Location`), notes without a class.
  * - "domusvox": the house as DomusVox keeps it (`domusvox::house` on the
  *   project), for what IFCX has no place for: a door's swing, the site from
  *   the address search. Other programs can ignore it; DomusVox reads the
@@ -26,6 +29,7 @@ import {
   type IfcxSchemas,
   type IfcxValueDescription,
 } from "./ifcx.ts";
+import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
 import {
   localize,
   roomOutline,
@@ -69,6 +73,8 @@ export const IFCX_STANDARD_SCHEMAS: IfcxSchemas = {
   "bsi::ifc::prop::IsExternal": { value: S("Boolean") },
   "bsi::ifc::prop::Width": { value: S("Real") },
   "bsi::ifc::prop::Height": { value: S("Real") },
+  "bsi::ifc::prop::IsMilestone": { value: S("Boolean") },
+  "bsi::ifc::prop::Location": { value: S("String") },
   "bsi::ifc::presentation::diffuseColor": { value: list(S("Real")) },
   "bsi::ifc::presentation::opacity": { value: S("Real") },
   "usd::usdgeom::mesh": object({ points: list(point3), faceVertexIndices: list(S("Integer")) }),
@@ -87,6 +93,8 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   "domusvox::package": object({ element: S("String"), variant: S("String", { optional: true }) }),
   "domusvox::device": object({ kind: S("String") }),
   "domusvox::house": { value: S("Object") },
+  /** A house memory entry as DomusVox keeps it (#406); Name and class carry the standard part. */
+  "domusvox::memory": { value: S("Object") },
   "domusvox::origin": object({
     origin: S("Enum", { enumRestrictions: { options: [...MEASURE_ORIGINS] } }),
     accuracy: S("Real", { optional: true }),
@@ -103,6 +111,8 @@ export interface HouseLayers {
   readonly built: IfcxFile;
   readonly furnishing: IfcxFile;
   readonly smartHome: IfcxFile;
+  /** The house memory (#406): maintenance as IfcTask, documents as IfcDocumentReference. */
+  readonly memory: IfcxFile;
   /** The house as DomusVox keeps it; only for DomusVox (see above). */
   readonly domusvox: IfcxFile;
 }
@@ -303,6 +313,62 @@ function deviceNode(device: Device, z: number): IfcxNode {
   });
 }
 
+/** The IFCX path of the part a memory entry is about. */
+function memoryParent(house: House, about: string, building: string): string | undefined {
+  if (about === WHOLE_HOUSE) return building;
+  const has = (items: readonly { id: string }[] | undefined) =>
+    (items ?? []).some((item) => item.id === about);
+  if (has(house.apartment.rooms)) return ifcxPath("space", about);
+  if (has(house.household.devices)) return ifcxPath("device", about);
+  if (has(house.apartment.furniture)) return ifcxPath("furniture", about);
+  if (has(house.apartment.walls)) return ifcxPath("wall", about);
+  if (has(house.apartment.openings)) return ifcxPath("opening", about);
+  if (has(house.building.floors)) return ifcxPath("storey", about);
+  return undefined;
+}
+
+const documentLocation = (target: DocumentTarget) =>
+  "url" in target
+    ? target.url
+    : `ablago:${target.ablago.folderId}${target.ablago.documentId ? `/${target.ablago.documentId}` : ""}`;
+
+function memoryNodes(house: House, building: string): IfcxNode[] {
+  const nodes: IfcxNode[] = [];
+  const byParent = new Map<string, Record<string, string>>();
+  for (const entry of memoryOf(house)) {
+    const parent = memoryParent(house, entry.about, building);
+    if (!parent) continue;
+    const path = ifcxPath("memory", entry.id);
+    const children = byParent.get(parent) ?? {};
+    children[childName("Memory", entry.id)] = path;
+    byParent.set(parent, children);
+    const standard =
+      entry.kind === "maintenance"
+        ? {
+            ...ifcClass("IfcTask"),
+            "bsi::ifc::prop::IsMilestone": false,
+          }
+        : entry.kind === "document"
+          ? {
+              ...ifcClass("IfcDocumentReference"),
+              "bsi::ifc::prop::Location": documentLocation(entry.target),
+            }
+          : {};
+    nodes.push(
+      node(path, {
+        ...standard,
+        "domusvox::id": entry.id,
+        "bsi::ifc::prop::Name": localize(entry.title, "en"),
+        "domusvox::memory": entry,
+      }),
+    );
+  }
+  return [
+    ...[...byParent].map(([parent, children]) => node(parent, undefined, children)),
+    ...nodes,
+  ];
+}
+
 /**
  * Writes a house as its IFCX layers. The storey elevation follows the
  * floor level (level × DEFAULT_STOREY_HEIGHT) until storeys carry their own.
@@ -422,6 +488,7 @@ export function houseToIfcx(
     built: layer("built", built),
     furnishing: layer("furnishing", furnishing),
     smartHome: layer("smart-home", smartHome),
+    memory: layer("memory", memoryNodes(house, building)),
     domusvox: layer(DOMUSVOX_LAYER, [node(project, { "domusvox::house": house })]),
   };
 }

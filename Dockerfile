@@ -1,7 +1,7 @@
 # DomusVox Wall with the demo house as a container image (ghcr.io/motom001/domusvox).
 # Build: docker build -t domusvox .   Run: docker run -p 8080:8080 domusvox
-# The image serves the app and, when set up, talks to Homey and keeps OpenStreetMap
-# answers in /data (#47, #209). It holds no house data and no secrets.
+# The image serves the app and, when set up, talks to Homey and Home Assistant and keeps
+# OpenStreetMap answers in /data (#47, #12, #209). It holds no house data and no secrets.
 
 # Base images are pinned by digest; Dependabot (docker) moves tag and digest together.
 
@@ -24,7 +24,7 @@ RUN npm run build && node scripts/build-packages.mjs
 # A fixed commit of the fork motom001/openplan3d (branch embed-mode, which adds the
 # embed mode). Never "the newest": a new commit comes as a pull request the CI checks.
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS openplan3d
-ARG OPENPLAN3D_COMMIT=e28dacc83f02e73eb5bf54349c871b11b2bc48c0
+ARG OPENPLAN3D_COMMIT=40b83cf5624e7830544293443629e5d3e90fa2b3
 WORKDIR /src
 ADD --keep-git-dir=false https://github.com/motom001/openPlan3D.git#${OPENPLAN3D_COMMIT} ./
 # No Firebase, no analytics, served under /plan; then only what its server needs at run time.

@@ -55,6 +55,7 @@ plugins:
             Install on a NAS with Docker: Auf einem NAS mit Docker installieren
             Set up the hallway tablet: Flur-Tablet einrichten
             Connect Homey Pro: Homey Pro verbinden
+            Connect Home Assistant: Home Assistant verbinden
             Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
@@ -75,6 +76,8 @@ plugins:
             12 Packages and the registry: 12 Pakete und die Registry
             13 Plan elements: 13 Plan-Elemente
             14 Measuring with laserlog: 14 Messen mit laserlog
+            15 The house memory: 15 Das Hausgedächtnis
+            16 Tablets: 16 Tablets
 
 nav:
   - Home: index.md
@@ -82,6 +85,7 @@ nav:
       - Install on a NAS with Docker: guides/install-nas.md
       - Set up the hallway tablet: guides/hallway-tablet.md
       - Connect Homey Pro: guides/homey.md
+      - Connect Home Assistant: guides/home-assistant.md
       - Edit the floor plan: guides/floor-plan-editor.md
       - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md
@@ -103,6 +107,8 @@ nav:
       - 12 Packages and the registry: concept/12-packages.md
       - 13 Plan elements: concept/13-plan-elements.md
       - 14 Measuring with laserlog: concept/14-laserlog.md
+      - 15 The house memory: concept/15-house-memory.md
+      - 16 Tablets: concept/16-tablets.md
 
 markdown_extensions:
   - admonition

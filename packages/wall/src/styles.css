@@ -957,6 +957,54 @@ button.menu__row:hover:not(:disabled) {
   font-size: 1.1rem;
 }
 
+/* "I'm leaving" (#403): one calm list under the status line */
+.leaving {
+  margin-top: 0.75rem;
+}
+
+.leaving__panel {
+  margin-top: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: var(--frame) solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.leaving__panel h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.leaving__summary {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.leaving__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.leaving__item {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.leaving__room {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.leaving__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
 .alert {
   margin-top: 0.75rem;
   padding: 0.75rem 1rem;

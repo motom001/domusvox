@@ -1,0 +1,89 @@
+[
+  {
+    "entity_id": "light.kitchen_ceiling",
+    "state": "off",
+    "attributes": { "friendly_name": "Kitchen ceiling", "supported_color_modes": ["onoff"] }
+  },
+  {
+    "entity_id": "light.living_room_floor_lamp",
+    "state": "on",
+    "attributes": { "friendly_name": "Floor lamp", "brightness": 180 }
+  },
+  {
+    "entity_id": "light.hallway",
+    "state": "unavailable",
+    "attributes": { "friendly_name": "Hallway light" }
+  },
+  {
+    "entity_id": "cover.living_room_shutter",
+    "state": "open",
+    "attributes": {
+      "friendly_name": "Living room shutter",
+      "device_class": "shutter",
+      "current_position": 70,
+      "supported_features": 15
+    }
+  },
+  {
+    "entity_id": "cover.bedroom_blind",
+    "state": "closed",
+    "attributes": {
+      "friendly_name": "Bedroom blind",
+      "device_class": "blind",
+      "supported_features": 3
+    }
+  },
+  {
+    "entity_id": "cover.garage_door",
+    "state": "closed",
+    "attributes": {
+      "friendly_name": "Garage door",
+      "device_class": "garage",
+      "supported_features": 3
+    }
+  },
+  {
+    "entity_id": "binary_sensor.kitchen_window",
+    "state": "on",
+    "attributes": { "friendly_name": "Kitchen window", "device_class": "window" }
+  },
+  {
+    "entity_id": "binary_sensor.front_door",
+    "state": "off",
+    "attributes": { "friendly_name": "Front door", "device_class": "door" }
+  },
+  {
+    "entity_id": "binary_sensor.bedroom_window_battery",
+    "state": "off",
+    "attributes": { "friendly_name": "Bedroom window battery", "device_class": "battery" }
+  },
+  {
+    "entity_id": "sensor.bedroom_temperature",
+    "state": "19.5",
+    "attributes": {
+      "friendly_name": "Bedroom temperature",
+      "device_class": "temperature",
+      "unit_of_measurement": "°C"
+    }
+  },
+  {
+    "entity_id": "sensor.bedroom_temperature_signal",
+    "state": "-71",
+    "attributes": { "friendly_name": "Bedroom signal", "device_class": "signal_strength" }
+  },
+  {
+    "entity_id": "camera.driveway",
+    "state": "idle",
+    "attributes": { "friendly_name": "Driveway" }
+  },
+  {
+    "entity_id": "switch.coffee_machine",
+    "state": "on",
+    "attributes": { "friendly_name": "Coffee machine" }
+  },
+  {
+    "entity_id": "light.old_lamp",
+    "state": "off",
+    "attributes": { "friendly_name": "Old lamp" }
+  }
+]

@@ -1231,5 +1231,83 @@
         }
       }
     ]
-  }
+  },
+  "memory": [
+    {
+      "id": "memory-heating",
+      "about": "house",
+      "kind": "maintenance",
+      "title": {
+        "en": "Service the heating",
+        "de": "Heizung warten lassen"
+      },
+      "everyMonths": 12,
+      "done": [
+        {
+          "date": "2025-01-21"
+        },
+        {
+          "date": "2026-01-20",
+          "note": "Burner cleaned"
+        }
+      ]
+    },
+    {
+      "id": "memory-smoke-alarms",
+      "about": "hallway",
+      "kind": "maintenance",
+      "title": {
+        "en": "Check the smoke alarms",
+        "de": "Rauchmelder prüfen"
+      },
+      "everyMonths": 12,
+      "done": [
+        {
+          "date": "2025-11-15"
+        }
+      ]
+    },
+    {
+      "id": "memory-bathroom-joints",
+      "about": "bathroom",
+      "kind": "maintenance",
+      "title": {
+        "en": "Check the silicone joints",
+        "de": "Silikonfugen prüfen"
+      },
+      "everyMonths": 12,
+      "done": [
+        {
+          "date": "2026-04-02"
+        }
+      ]
+    },
+    {
+      "id": "memory-fuse-box",
+      "about": "hallway",
+      "kind": "note",
+      "title": {
+        "en": "Fuse box",
+        "de": "Sicherungskasten"
+      },
+      "text": {
+        "en": "Behind the coat rack, top left.",
+        "de": "Hinter der Garderobe, oben links."
+      },
+      "date": "2026-02-08"
+    },
+    {
+      "id": "memory-help",
+      "about": "house",
+      "kind": "document",
+      "title": {
+        "en": "What the house memory is",
+        "de": "Was das Haus-Gedächtnis ist"
+      },
+      "documentKind": "manual",
+      "target": {
+        "url": "https://app.domusvox.de/help/concept/15-house-memory/"
+      }
+    }
+  ]
 }

@@ -47,6 +47,7 @@ import {
 import { ChoiceList } from "../components/ChoiceList.tsx";
 import { floorKindsOf, gablesOf, RoofFloors, roofOf } from "./RoofFloors.tsx";
 import { AdvancedSources } from "./AdvancedSources.tsx";
+import { FoundSmartHome } from "./FoundSmartHome.tsx";
 import { BuildingMap } from "./BuildingMap.tsx";
 import {
   ParcelChoices,
@@ -831,6 +832,8 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               )}
             </h2>
 
+            {/* Smart home first, when the server finds one in the home network (#366). */}
+            {state.step === "address" && state.scratch === undefined && <FoundSmartHome t={t} />}
             {state.step === "address" && (
               <AddressStep
                 t={t}

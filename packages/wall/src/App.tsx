@@ -12,6 +12,7 @@ import { RoomPanel } from "./components/RoomPanel.tsx";
 import { DeviceSearch } from "./components/DeviceSearch.tsx";
 import { CalmScreen } from "./components/CalmScreen.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
+import { LeavingCheck } from "./components/LeavingCheck.tsx";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
@@ -292,6 +293,14 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
               <p class="main__house">{localize(house.building.name, language)}</p>
             </div>
             <StatusLine summary={summary} text={text} heading={t("status.heading")} />
+            <LeavingCheck
+              house={house}
+              summary={summary}
+              states={states}
+              language={language}
+              t={t}
+              onCommand={onCommand}
+            />
 
             <div role="alert" class={error ? "alert" : "visually-hidden"}>
               {error}
