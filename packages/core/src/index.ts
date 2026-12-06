@@ -24,4 +24,6 @@ export * from "./room-measures.ts";
 export * from "./ifcx.ts";
 export * from "./ifcx-house.ts";
 export * from "./measure-origin.ts";
+export * from "./plan-rules.ts";
+export * from "./ifcx-requirements.ts";
 export * from "./layer-store.ts";
