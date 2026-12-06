@@ -745,6 +745,8 @@
   "edit.start.note": "Jeder Weg führt zum selben Grundriss. Du kannst ihn danach jederzeit ändern und ergänzen.",
   "edit.start.draw": "Räume zeichnen",
   "edit.start.drawHint": "Räume direkt auf dem Plan aufziehen, gleich hier.",
+  "edit.start.template": "Mit einer Vorlage beginnen",
+  "edit.start.templateHint": "Ein typisches Zuhause von 38 bis 140 m², Raum für Raum anzupassen.",
   "edit.start.walk": "Mit dem Handy durchgehen",
   "edit.start.walkHint": "Raum für Raum: benennen, Größe schätzen oder messen.",
   "edit.start.laser": "Mit dem Laser messen",

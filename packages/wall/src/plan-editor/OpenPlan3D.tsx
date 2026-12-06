@@ -348,11 +348,13 @@ function StartChoice({
   language,
   t,
   onDraw,
+  onTemplate,
 }: {
   house: House;
   language: Language;
   t: Translate;
   onDraw: () => void;
+  onTemplate: () => void;
 }) {
   const root = useRef<HTMLElement>(null);
   const place = useOverWorkArea(root);
@@ -381,6 +383,15 @@ function StartChoice({
               <span class="start__hint">{t("edit.start.drawHint")}</span>
             </button>
           </li>
+          {/* A template sits wherever openPlan3D puts it, so only without an outline to fit. */}
+          {(house.apartment.walls ?? []).length === 0 && (
+            <li>
+              <button type="button" class="start__way" onClick={onTemplate}>
+                <span class="start__name">{t("edit.start.template")}</span>
+                <span class="start__hint">{t("edit.start.templateHint")}</span>
+              </button>
+            </li>
+          )}
           <li>
             <a class="start__way" href="./plan-walk.html">
               <span class="start__name">{t("edit.start.walk")}</span>
@@ -421,6 +432,7 @@ function EmbeddedOpenPlan({
   newName,
   onLoad,
   onClose,
+  templates = false,
 }: {
   house: House;
   language: Language;
@@ -428,6 +440,8 @@ function EmbeddedOpenPlan({
   newName: (n: number) => LocalizedName;
   onLoad: (house: House, said: string) => void;
   onClose: (said: string | undefined) => void;
+  /** Offer openPlan3D's floor plan templates once the plan is in (#356). */
+  templates?: boolean;
 }) {
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -526,6 +540,7 @@ function EmbeddedOpenPlan({
             wallMeasure: "edge",
             // The way back is DomusVox's own button above.
             done: false,
+            ...(templates ? { start: "templates" } : {}),
           },
           window.location.origin,
         );
@@ -730,6 +745,7 @@ export function OpenPlan3D({
   const embedAvailable = useEmbedAvailable();
   const [embedded, setEmbedded] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [templates, setTemplates] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   // The floor plan is drawn in one editor (#356): openPlan3D opens at once wherever it is
   // shipped. "?simple" keeps the simple editor until its tools live in openPlan3D;
@@ -746,7 +762,8 @@ export function OpenPlan3D({
     else openEmbedded();
   }, [embedAvailable]);
   /** Rooms without walls show as nothing in openPlan3D: they get their walls first. */
-  const openEmbedded = () => {
+  const openEmbedded = (fromTemplate = false) => {
+    setTemplates(fromTemplate);
     let next = house;
     for (const floor of house.building.floors) {
       const rooms = next.apartment.rooms.some((r) => r.floorId === floor.id);
@@ -803,7 +820,14 @@ export function OpenPlan3D({
       <p class="editor__keys">{t(embedAvailable ? "edit.openPlanHere" : "edit.openPlanNote")}</p>
       <div class="toolbar">
         {embedAvailable && (
-          <button type="button" class="primary" ref={opener} onClick={openEmbedded}>
+          <button
+            type="button"
+            class="primary"
+            ref={opener}
+            onClick={() => {
+              openEmbedded();
+            }}
+          >
             {t("edit.openPlanEdit")}
           </button>
         )}
@@ -878,7 +902,17 @@ export function OpenPlan3D({
         </form>
       </details>
       {starting && !embedded && (
-        <StartChoice house={house} language={language} t={t} onDraw={openEmbedded} />
+        <StartChoice
+          house={house}
+          language={language}
+          t={t}
+          onDraw={() => {
+            openEmbedded();
+          }}
+          onTemplate={() => {
+            openEmbedded(true);
+          }}
+        />
       )}
       {embedded && (
         <EmbeddedOpenPlan
@@ -887,6 +921,7 @@ export function OpenPlan3D({
           t={t}
           newName={newName}
           onLoad={onLoad}
+          templates={templates}
           onClose={(said) => {
             setEmbedded(false);
             if (said) onSay(said);
