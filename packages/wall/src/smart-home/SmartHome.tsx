@@ -145,7 +145,9 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
           {setups === null && status === null && (
             <p class="note">
               {t("smart.noServer")}{" "}
-              <a href="https://app.domusvox.de/help/guides/homey/">{t("smart.guide")}</a>
+              <a href="https://app.domusvox.de/help/guides/homey/">
+                {t("smart.guide", { source: "Homey" })}
+              </a>
             </p>
           )}
           {setups && (
@@ -261,6 +263,9 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                             <DeviceRow
                               key={device.id}
                               device={device}
+                              sourceName={
+                                status.sources.find((x) => x.id === device.source)?.name ?? ""
+                              }
                               house={house}
                               state={states.get(device.id) ?? device.state}
                               suggestion={suggestedRoom(house, device)}
@@ -289,6 +294,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
 
 function DeviceRow({
   device,
+  sourceName,
   house,
   state,
   suggestion,
@@ -297,6 +303,8 @@ function DeviceRow({
   onSave,
 }: {
   readonly device: BridgedDevice;
+  /** The system it comes from, "Homey" or "Home Assistant". */
+  readonly sourceName: string;
   readonly house: House;
   readonly state: BridgedDevice["state"];
   readonly suggestion: string | undefined;
@@ -328,7 +336,9 @@ function DeviceRow({
         {device.name}
         <span class="smart-home__zone">
           {t(KIND_KEY[device.kind])}
-          {device.zones[0] ? ` · ${t("smart.zone", { zone: device.zones[0] })}` : ""}
+          {device.zones[0]
+            ? ` · ${t("smart.zone", { source: sourceName, zone: device.zones[0] })}`
+            : ""}
         </span>
       </th>
       <td>{device.kind === "camera" ? t("device.camera") : stateLabel(state, language, t)}</td>

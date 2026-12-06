@@ -1,0 +1,64 @@
+{
+  "floors": [
+    { "floor_id": "upstairs", "name": "Upper floor", "level": 1 },
+    { "floor_id": "ground_floor", "name": "Ground floor", "level": 0 }
+  ],
+  "areas": [
+    { "area_id": "kitchen", "name": "Kitchen", "floor_id": "ground_floor" },
+    { "area_id": "living_room", "name": "Living room", "floor_id": "ground_floor" },
+    { "area_id": "hallway", "name": "Hallway", "floor_id": "ground_floor" },
+    { "area_id": "bedroom", "name": "Bedroom", "floor_id": "upstairs" },
+    { "area_id": "garden", "name": "Garden", "floor_id": null }
+  ],
+  "devices": [
+    {
+      "id": "d0000000000000000000000000000001",
+      "area_id": "kitchen",
+      "name": "Ceiling light",
+      "name_by_user": null
+    },
+    {
+      "id": "d0000000000000000000000000000002",
+      "area_id": "bedroom",
+      "name": "Window contact",
+      "name_by_user": "Bedroom window"
+    },
+    {
+      "id": "d0000000000000000000000000000003",
+      "area_id": "bedroom",
+      "name": "Climate sensor",
+      "name_by_user": null
+    }
+  ],
+  "entities": [
+    {
+      "entity_id": "light.kitchen_ceiling",
+      "device_id": "d0000000000000000000000000000001",
+      "area_id": null
+    },
+    { "entity_id": "light.living_room_floor_lamp", "device_id": null, "area_id": "living_room" },
+    { "entity_id": "light.hallway", "device_id": null, "area_id": "hallway" },
+    { "entity_id": "cover.living_room_shutter", "device_id": null, "area_id": "living_room" },
+    { "entity_id": "cover.bedroom_blind", "device_id": null, "area_id": "bedroom" },
+    { "entity_id": "binary_sensor.kitchen_window", "device_id": null, "area_id": "kitchen" },
+    { "entity_id": "binary_sensor.front_door", "device_id": null, "area_id": "hallway" },
+    {
+      "entity_id": "binary_sensor.bedroom_window_battery",
+      "device_id": "d0000000000000000000000000000002",
+      "entity_category": "diagnostic"
+    },
+    {
+      "entity_id": "sensor.bedroom_temperature",
+      "device_id": "d0000000000000000000000000000003",
+      "area_id": null
+    },
+    { "entity_id": "camera.driveway", "device_id": null, "area_id": "garden" },
+    {
+      "entity_id": "light.old_lamp",
+      "device_id": null,
+      "area_id": "kitchen",
+      "disabled_by": null,
+      "hidden_by": "user"
+    }
+  ]
+}

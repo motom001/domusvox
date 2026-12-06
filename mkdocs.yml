@@ -55,6 +55,7 @@ plugins:
             Install on a NAS with Docker: Auf einem NAS mit Docker installieren
             Set up the hallway tablet: Flur-Tablet einrichten
             Connect Homey Pro: Homey Pro verbinden
+            Connect Home Assistant: Home Assistant verbinden
             Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
@@ -82,6 +83,7 @@ nav:
       - Install on a NAS with Docker: guides/install-nas.md
       - Set up the hallway tablet: guides/hallway-tablet.md
       - Connect Homey Pro: guides/homey.md
+      - Connect Home Assistant: guides/home-assistant.md
       - Edit the floor plan: guides/floor-plan-editor.md
       - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md

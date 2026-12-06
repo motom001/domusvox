@@ -8,21 +8,41 @@ const PROBLEM_KEY: Record<"unauthorized" | "unreachable" | "error", MessageKey> 
   error: "smart.problem.error",
 };
 
-const FIELD_KEY: Record<string, MessageKey> = {
-  address: "smart.address",
-  apiKey: "smart.apiKey",
+/** Words that differ between systems: Homey has an API key, Home Assistant a token. */
+interface SourceWords {
+  readonly fields: Readonly<Record<string, MessageKey>>;
+  readonly addressHint: MessageKey;
+  readonly secretHint: MessageKey;
+  readonly secretKeep: MessageKey;
+  readonly unauthorized: MessageKey;
+  readonly guide: string;
+}
+
+const HOMEY: SourceWords = {
+  fields: { address: "smart.address", apiKey: "smart.apiKey" },
+  addressHint: "smart.addressHint",
+  secretHint: "smart.apiKeyHint",
+  secretKeep: "smart.apiKeyKeep",
+  unauthorized: "smart.problem.unauthorized",
+  guide: "https://app.domusvox.de/help/guides/homey/",
 };
 
-const HINT_KEY: Record<string, MessageKey> = {
-  address: "smart.addressHint",
+const WORDS: Readonly<Record<string, SourceWords>> = {
+  homey: HOMEY,
+  homeassistant: {
+    fields: { address: "smart.address", token: "smart.ha.token" },
+    addressHint: "smart.ha.addressHint",
+    secretHint: "smart.ha.tokenHint",
+    secretKeep: "smart.ha.tokenKeep",
+    unauthorized: "smart.ha.unauthorized",
+    guide: "https://app.domusvox.de/help/guides/home-assistant/",
+  },
 };
-
-const GUIDE = "https://app.domusvox.de/help/guides/homey/";
 
 /**
  * The smart home systems of this DomusVox (D53): add Homey with its address
- * and API key, change or remove it. The key goes to the server and never comes
- * back to a browser.
+ * and API key, or Home Assistant with its address and a token; change or
+ * remove them. Keys and tokens go to the server and never come back to a browser.
  */
 export function SourcesPanel({
   setups,
@@ -59,6 +79,7 @@ function SourceCard({
   const [message, setMessage] = useState<string | null>(null);
   const source = setup.name;
   const formId = `source-${setup.id}`;
+  const words = WORDS[setup.id] ?? HOMEY;
 
   const submit = async (event: Event) => {
     event.preventDefault();
@@ -98,7 +119,9 @@ function SourceCard({
     ? t("smart.notAdded", { source })
     : setup.status?.connected
       ? t("smart.isConnected", { source })
-      : t(PROBLEM_KEY[setup.status?.problem ?? "unreachable"], { source });
+      : setup.status?.problem === "unauthorized"
+        ? t(words.unauthorized, { source })
+        : t(PROBLEM_KEY[setup.status?.problem ?? "unreachable"], { source });
 
   return (
     <div class="smart-home__system">
@@ -129,11 +152,11 @@ function SourceCard({
         <form id={formId} class="smart-home__form" onSubmit={(event) => void submit(event)}>
           {setup.fields.map((field) => {
             const id = `${formId}-${field}`;
-            const secret = field === "apiKey";
-            const hint = HINT_KEY[field];
+            const secret = field === "apiKey" || field === "token";
+            const hint = field === "address" ? words.addressHint : undefined;
             return (
               <div key={field} class="smart-home__field">
-                <label for={id}>{t(FIELD_KEY[field] ?? "smart.address")}</label>
+                <label for={id}>{t(words.fields[field] ?? "smart.address")}</label>
                 {secret ? (
                   <input
                     id={id}
@@ -169,8 +192,8 @@ function SourceCard({
                 )}
                 {secret && (
                   <p id={`${id}-hint`} class="note">
-                    {setup.set ? t("smart.apiKeyKeep") : t("smart.apiKeyHint")}{" "}
-                    <a href={GUIDE}>{t("smart.guide")}</a>
+                    {setup.set ? t(words.secretKeep) : t(words.secretHint)}{" "}
+                    <a href={words.guide}>{t("smart.guide", { source })}</a>
                   </p>
                 )}
               </div>
