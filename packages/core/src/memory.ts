@@ -337,11 +337,15 @@ export function maintenanceSuggestions(house: House, about: string): Maintenance
   const device = house.household.devices.find((d) => d.id === about);
   const furniture = (house.apartment.furniture ?? []).find((f) => f.id === about);
   const room = house.apartment.rooms.find((r) => r.id === about);
+  // A window or door without a sensor gets what a window or door device would get.
+  const opening = (house.apartment.openings ?? []).find((o) => o.id === about);
+  const kind: DeviceKind | undefined =
+    device?.kind ?? (opening ? (opening.kind === "window" ? "window" : "door") : undefined);
   const fits = (s: MaintenanceSuggestion) =>
     about === WHOLE_HOUSE
       ? s.forHouse === true
-      : device
-        ? (s.forDevice?.includes(device.kind) ?? false)
+      : kind
+        ? (s.forDevice?.includes(kind) ?? false)
         : furniture
           ? (s.forFurniture?.includes(furniture.category) ?? false)
           : room?.use
