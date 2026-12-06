@@ -1,0 +1,274 @@
+/**
+ * Who may do what on the DomusVox server (#413, #414, D60).
+ *
+ *   GET    /api/me                  { open, role, tablet? }: what this browser may do
+ *   POST   /api/pair                { code, start? }: pairs this browser, sets its key as cookie
+ *   GET    /api/tablets             the paired tablets                       (set up)
+ *   POST   /api/tablets/pairings    { name, role }: a code for a new tablet  (set up)
+ *   DELETE /api/tablets/pairings/<code>  drops a code that was not used     (set up)
+ *   PATCH  /api/tablets/<id>        { name?, role?, start? }                 (set up)
+ *   DELETE /api/tablets/<id>        removes a tablet, its key stops working  (set up)
+ *
+ * accessGate() runs before every other handler: while no tablet is paired
+ * everyone may do everything, as before; from the first tablet on, every
+ * request under /api/ and /plan/ needs a tablet whose role allows it.
+ */
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { readJson, sameOrigin, sendJson } from "./server.ts";
+import {
+  allows,
+  cleanName,
+  isRole,
+  KEY_PREFIX,
+  parseStart,
+  type Role,
+  type TabletInfo,
+  type TabletRegistry,
+  type TabletStart,
+} from "./tablets.ts";
+
+/** The cookie that carries a browser's device key; page scripts cannot read it. */
+export const KEY_COOKIE = "domusvox_tablet";
+/** Ten years: a tablet stays paired until it is removed. */
+const COOKIE_SECONDS = 10 * 365 * 24 * 3600;
+
+/** What this request is allowed: the role, and the tablet if it is a paired one. */
+export interface Requester {
+  /** No tablet paired yet: everyone may do everything. */
+  readonly open: boolean;
+  readonly role: Role | undefined;
+  readonly tablet?: TabletInfo | undefined;
+}
+
+/** The device key of a request: "Authorization: Bearer dvx_…" or the cookie. */
+export function tabletKey(req: IncomingMessage): string | undefined {
+  const auth = req.headers.authorization;
+  if (auth?.startsWith(`Bearer ${KEY_PREFIX}`)) return auth.slice("Bearer ".length).trim();
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [name, ...value] = part.trim().split("=");
+    if (name === KEY_COOKIE) return value.join("=");
+  }
+  return undefined;
+}
+
+export function whoIs(req: IncomingMessage, registry: TabletRegistry): Requester {
+  const tablet = registry.authenticate(tabletKey(req));
+  if (tablet) return { open: registry.isOpen(), role: tablet.role, tablet };
+  return { open: registry.isOpen(), role: registry.isOpen() ? "setup" : undefined };
+}
+
+/**
+ * The role a request needs, or undefined if anyone may make it (the pages
+ * themselves, pairing, health check). Paths not named here under /api/ need
+ * "setup", so a new interface is closed until it is listed.
+ */
+export function neededRole(method: string, url: string): Role | undefined {
+  const path = url.split("?")[0] ?? "/";
+  if (path === "/api/me" || path === "/api/pair") return undefined;
+  if (path === "/plan" || path.startsWith("/plan/")) return "view";
+  if (!path.startsWith("/api/")) return undefined;
+  if (path === "/api/devices/command") return "switch";
+  if (path === "/api/devices" || path.startsWith("/api/devices/")) return "view";
+  if (path === "/api/overpass") return "view";
+  if (path === "/api/homes" || path.startsWith("/api/homes/")) {
+    return method === "GET" || method === "HEAD" ? "view" : "setup";
+  }
+  return "setup";
+}
+
+/**
+ * Answers a request the requester may not make (401 without a tablet, 403
+ * with too small a role) and returns true; returns false if it may go on.
+ */
+export function accessGate(
+  req: IncomingMessage,
+  res: ServerResponse,
+  requester: Requester,
+  headers: Readonly<Record<string, string>> = {},
+): boolean {
+  const needed = neededRole(req.method ?? "GET", req.url ?? "/");
+  if (!needed || allows(requester.role, needed)) return false;
+  if (!requester.role) {
+    sendJson(res, 401, { error: "This device is not paired with DomusVox.", needed }, headers);
+  } else {
+    sendJson(res, 403, { error: "This tablet may not do that.", needed }, headers);
+  }
+  return true;
+}
+
+function keyCookie(req: IncomingMessage, key: string): string {
+  const encrypted =
+    (req.socket as { encrypted?: boolean }).encrypted === true ||
+    req.headers["x-forwarded-proto"] === "https";
+  return `${KEY_COOKIE}=${key}; Path=/; Max-Age=${COOKIE_SECONDS}; HttpOnly; SameSite=Strict${encrypted ? "; Secure" : ""}`;
+}
+
+function parseChange(
+  data: unknown,
+): { name?: string; role?: Role; start?: TabletStart } | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const d = data as Record<string, unknown>;
+  const change: { name?: string; role?: Role; start?: TabletStart } = {};
+  if (d.name !== undefined) {
+    const name = cleanName(d.name);
+    if (!name) return undefined;
+    change.name = name;
+  }
+  if (d.role !== undefined) {
+    if (!isRole(d.role)) return undefined;
+    change.role = d.role;
+  }
+  if (d.start !== undefined) {
+    const start = parseStart(d.start);
+    if (!start) return undefined;
+    change.start = start;
+  }
+  return change;
+}
+
+const PAIR_ERRORS = {
+  unknown: "This code is not known. Check it or create a new one in the Workbench.",
+  expired: "This code has expired. Create a new one in the Workbench.",
+  blocked: "Too many wrong codes. Wait ten minutes and create a new code in the Workbench.",
+} as const;
+
+/**
+ * Answers /api/me, /api/pair and /api/tablets. Returns false for every other
+ * path. Call accessGate() first: /api/tablets needs "setup".
+ */
+export async function handleTabletRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  registry: TabletRegistry,
+  requester: Requester,
+  headers: Readonly<Record<string, string>> = {},
+): Promise<boolean> {
+  const path = (req.url ?? "/").split("?")[0] ?? "/";
+  const method = req.method ?? "GET";
+
+  if (path === "/api/me") {
+    if (method !== "GET") return notAllowed(res, headers);
+    sendJson(
+      res,
+      200,
+      {
+        open: requester.open,
+        role: requester.role ?? null,
+        ...(requester.tablet && { tablet: requester.tablet }),
+      },
+      headers,
+    );
+    return true;
+  }
+
+  if (path === "/api/pair") {
+    if (method !== "POST") return notAllowed(res, headers);
+    if (!sameOrigin(req)) return foreign(res, headers);
+    const data = (await readJson(req)) as { code?: unknown; start?: unknown } | undefined;
+    const start = parseStart(data?.start);
+    if (typeof data?.code !== "string" || data.code.length > 40 || !start) {
+      sendJson(res, 400, { error: "Please enter the code from the Workbench." }, headers);
+      return true;
+    }
+    const result = await registry.pair(data.code, start);
+    if (!result.ok) {
+      sendJson(
+        res,
+        result.reason === "blocked" ? 429 : 400,
+        {
+          error: PAIR_ERRORS[result.reason],
+          reason: result.reason,
+        },
+        headers,
+      );
+      return true;
+    }
+    sendJson(
+      res,
+      201,
+      { tablet: result.tablet },
+      {
+        ...headers,
+        "Set-Cookie": keyCookie(req, result.key),
+      },
+    );
+    return true;
+  }
+
+  if (path !== "/api/tablets" && !path.startsWith("/api/tablets/")) return false;
+
+  if (path === "/api/tablets") {
+    if (method !== "GET") return notAllowed(res, headers);
+    sendJson(res, 200, { tablets: registry.list(), kept: registry.keptOn() }, headers);
+    return true;
+  }
+  if (!sameOrigin(req)) return foreign(res, headers);
+
+  if (path === "/api/tablets/pairings" && method === "POST") {
+    const data = (await readJson(req)) as { name?: unknown; role?: unknown } | undefined;
+    const name = cleanName(data?.name);
+    if (!name || !isRole(data?.role)) {
+      sendJson(res, 400, { error: "A tablet needs a name and a role." }, headers);
+      return true;
+    }
+    sendJson(res, 201, registry.createPairing(name, data.role), headers);
+    return true;
+  }
+
+  const pairing = /^\/api\/tablets\/pairings\/([\w-]{1,40})$/u.exec(path);
+  if (pairing?.[1] && method === "DELETE") {
+    registry.cancelPairing(pairing[1]);
+    res.writeHead(204, headers).end();
+    return true;
+  }
+
+  const one = /^\/api\/tablets\/([\w-]{1,64})$/u.exec(path);
+  const id = one?.[1];
+  if (!id) return notAllowed(res, headers);
+  try {
+    if (method === "PATCH") {
+      const change = parseChange(await readJson(req));
+      if (!change) {
+        sendJson(res, 400, { error: "Not a change DomusVox understands." }, headers);
+        return true;
+      }
+      sendJson(res, 200, { tablet: await registry.update(id, change) }, headers);
+      return true;
+    }
+    if (method === "DELETE") {
+      await registry.remove(id);
+      res.writeHead(204, headers).end();
+      return true;
+    }
+  } catch (error) {
+    const reason = (error as Error).message;
+    if (reason === "unknown") {
+      sendJson(res, 404, { error: "No such tablet." }, headers);
+      return true;
+    }
+    if (reason === "lastSetup") {
+      sendJson(
+        res,
+        409,
+        {
+          error: "At least one tablet must still be able to set up DomusVox.",
+          reason,
+        },
+        headers,
+      );
+      return true;
+    }
+    throw error;
+  }
+  return notAllowed(res, headers);
+}
+
+function notAllowed(res: ServerResponse, headers: Readonly<Record<string, string>>): true {
+  sendJson(res, 405, { error: "Not allowed." }, headers);
+  return true;
+}
+
+function foreign(res: ServerResponse, headers: Readonly<Record<string, string>>): true {
+  sendJson(res, 403, { error: "Changes are only accepted from DomusVox itself." }, headers);
+  return true;
+}
