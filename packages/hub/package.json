@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/server.ts",
-    "./settings": "./src/settings.ts"
+    "./settings": "./src/settings.ts",
+    "./layer-store": "./src/sqlite-layer-store.ts"
   },
   "repository": {
     "type": "git",
