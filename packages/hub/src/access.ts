@@ -1,5 +1,5 @@
 /**
- * Who may do what on the DomusVox server (#413, #414, D60).
+ * Who may do what on the DomusVox server (#413, #414, D61).
  *
  *   GET    /api/me                  { open, role, tablet? }: what this browser may do
  *   POST   /api/pair                { code, start? }: pairs this browser, sets its key as cookie

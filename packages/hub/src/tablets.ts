@@ -1,5 +1,5 @@
 /**
- * Tablets paired with the DomusVox server (#413, #414, D60). Until there are
+ * Tablets paired with the DomusVox server (#413, #414, D61). Until there are
  * user accounts the tablet is the unit: it has a name, a role and a start.
  *
  * A tablet joins with a pairing code that works once and for 10 minutes and
@@ -165,7 +165,7 @@ export class TabletRegistry {
     return this.kept;
   }
 
-  /** True while no tablet is paired: everyone may do everything, as before D60. */
+  /** True while no tablet is paired: everyone may do everything, as before D61. */
   isOpen(): boolean {
     return this.tablets.length === 0;
   }
