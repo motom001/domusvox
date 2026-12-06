@@ -11,7 +11,7 @@
  *   GET    /api/homes/<home>/history?branch=<name>     versions of a branch, newest first
  *   GET    /api/homes/<home>/versions/<id>             a version with its layers
  *   GET    /api/homes/<home>/versions/<id>/export.ifcx the version as one plain .ifcx file
- *   POST   /api/homes/<home>/versions                  { branch, origin, message?, layers }: save
+ *   POST   /api/homes/<home>/versions                  { branch, origin, message?, homeName?, layers }: save
  *
  * Changes are only accepted from DomusVox's own pages. The layers are IFCX
  * files; the apps turn the house into layers and back (houseToIfcx, ifcxToHouse).
@@ -37,7 +37,8 @@ export const HOUSE_BODY_LIMIT = 20 * 1024 * 1024;
 
 function parseVersion(
   data: unknown,
-): { readonly branch: string; readonly version: NewVersion } | undefined {
+):
+  { readonly branch: string; readonly version: NewVersion; readonly homeName: string } | undefined {
   if (typeof data !== "object" || data === null) return undefined;
   const d = data as Record<string, unknown>;
   if (typeof d.origin !== "string" || d.origin.length === 0 || d.origin.length > 200)
@@ -58,6 +59,8 @@ function parseVersion(
   }
   return {
     branch: typeof d.branch === "string" ? d.branch : MAIN_BRANCH,
+    // The home's name, so other devices find it under that name; checked by the directory.
+    homeName: typeof d.homeName === "string" ? d.homeName : "",
     version: {
       origin: d.origin,
       ...(typeof d.message === "string" && { message: d.message }),
@@ -163,7 +166,7 @@ export async function handleHouseRequest(
       }
       const saved = await store.commit(parsed.branch, parsed.version);
       // A home that keeps versions is listed, under its id until it is given a name.
-      await directory.put(homeId, "");
+      await directory.put(homeId, parsed.homeName);
       sendJson(res, 201, saved, headers);
       return true;
     }

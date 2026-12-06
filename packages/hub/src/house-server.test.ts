@@ -104,9 +104,15 @@ describe("/api/homes on the DomusVox server (#52)", () => {
     expect(((await homes()) as { name: string }[])[0]?.name).toBe("Haus 48");
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- a temporary folder
     expect(JSON.parse(await readFile(file, "utf8"))).toEqual([{ id: "my-home", name: "Haus 48" }]);
-    // Saving again keeps the name.
+    // Saving again keeps the name; a name sent with a version renames it.
     await save(base, { origin: "setup", layers: [{ name: "built", file: wall(0.3) }] });
     expect(((await homes()) as { name: string }[])[0]?.name).toBe("Haus 48");
+    await save(base, {
+      origin: "setup",
+      homeName: "Zuhause",
+      layers: [{ name: "built", file: wall(0.4) }],
+    });
+    expect(((await homes()) as { name: string }[])[0]?.name).toBe("Zuhause");
     expect((await fetch(`${base}/api/homes`, { method: "POST", headers: json })).status).toBe(405);
   });
 

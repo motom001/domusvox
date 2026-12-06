@@ -40,6 +40,8 @@ const LAYER_ORDER: readonly (keyof HouseLayers)[] = [
 const pending = new Map<string, Pending>();
 /** The house last sent per home, as JSON, so an unchanged house is not sent twice. */
 const sent = new Map<string, string>();
+/** The name each home last had on the server, so it is sent only when it changes. */
+const named = new Map<string, string>();
 let noServer = false;
 let listening = false;
 
@@ -77,12 +79,15 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
   if (sent.get(homeId) === json) return;
   try {
     const layers = houseToIfcx(house, { id: homeId });
+    // The name goes along, so other devices find the home under it (#52).
+    const homeName = loadHomes().homes.find((h) => h.id === homeId)?.name;
     const response = await fetch(`${homePath(homeId)}/versions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         branch: MAIN_BRANCH,
         origin: source,
+        ...(homeName && { homeName }),
         layers: LAYER_ORDER.map((name) => ({ name, file: layers[name] })),
       }),
       keepalive: json.length < 60_000,
@@ -93,15 +98,11 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
     }
     if (!response.ok) return;
     sent.set(homeId, json);
-    const name = loadHomes().homes.find((h) => h.id === homeId)?.name;
-    if (name) await nameOnServer(homeId, name);
+    if (homeName) named.set(homeId, homeName);
   } catch {
     // Offline or no server: the version in this browser is kept all the same.
   }
 }
-
-/** The name each home last had on the server, so it is sent only when it changes. */
-const named = new Map<string, string>();
 
 /** Gives a home its name on the server, so other devices find it under that name. */
 export async function nameOnServer(homeId: string, name: string): Promise<void> {
