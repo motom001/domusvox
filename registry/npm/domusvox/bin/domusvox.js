@@ -27,6 +27,7 @@ import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
 import { accessGate, handleTabletRequest, whoIs } from "../lib/hub/access.js";
 import { TabletRegistry } from "../lib/hub/tablets.js";
 import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.js";
+import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
@@ -180,6 +181,11 @@ const tabletsKept = await tablets.load();
 /** Which tablets are online and what they reported, to look after them (#416). */
 const presence = new TabletPresence();
 const tabletIds = () => tablets.list().map((t) => t.id);
+/** Fully Kiosk on a tablet, if set up in the Workbench (#417); the password stays here. */
+const kiosk = new KioskLink({
+  file: values.data ? join(values.data, "tablets", "kiosk.json") : undefined,
+});
+await kiosk.load();
 
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
 const types = {
@@ -222,6 +228,8 @@ const server = createServer(async (req, res) => {
   const requester = whoIs(req, tablets);
   if (accessGate(req, res, requester, headers)) return;
   if (await handleTabletCareRequest(req, res, presence, requester, tabletIds, headers)) return;
+  if (await handleKioskRequest(req, res, kiosk, (id) => tablets.get(id) !== undefined, headers))
+    return;
   if (await handleTabletRequest(req, res, tablets, requester, headers)) return;
   if (
     planTarget &&

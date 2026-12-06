@@ -2,11 +2,13 @@
  * The views' side of tablets (#413, #414, D61): what this browser may do,
  * pairing it, and the list of tablets in the Workbench. No Node.js here.
  */
+import type { KioskAction, KioskView } from "./kiosk.ts";
 import type { TabletAction, TabletStatus } from "./tablet-care.ts";
 import type { Role, TabletInfo, TabletStart } from "./tablets.ts";
 
 export type { Role, TabletInfo, TabletStart } from "./tablets.ts";
 export type { TabletAction, TabletReport, TabletStatus } from "./tablet-care.ts";
+export type { KioskAction, KioskInfo, KioskProblem, KioskView } from "./kiosk.ts";
 
 /** What this browser may do on the DomusVox server. */
 export interface Me {
@@ -199,4 +201,45 @@ export async function reportThisTablet(
   } catch {
     // Only for the Workbench's overview; the tablet works without it.
   }
+}
+
+const kioskPath = (id: string) => `/api/tablets/${encodeURIComponent(id)}/kiosk`;
+
+/** Fully Kiosk on a tablet (#417): set up or not, and what it says now. */
+export async function kioskView(id: string, options: FetchOptions = {}): Promise<KioskView> {
+  return (await send<KioskView>(kioskPath(id), { method: "GET" }, options)) ?? { set: false };
+}
+
+/** Sets up Fully Kiosk for a tablet; an empty password keeps the one the server has. */
+export async function saveKiosk(
+  id: string,
+  address: string,
+  password: string,
+  options: FetchOptions = {},
+): Promise<KioskView> {
+  return (
+    (await send<KioskView>(
+      kioskPath(id),
+      { method: "PUT", body: JSON.stringify({ address, password }) },
+      options,
+    )) ?? { set: false }
+  );
+}
+
+export async function removeKiosk(id: string, options: FetchOptions = {}): Promise<void> {
+  await send(kioskPath(id), { method: "DELETE" }, options);
+}
+
+/** Restart the app, screen on or off, restart the tablet, or brightness (0 to 255). */
+export async function kioskCommand(
+  id: string,
+  action: KioskAction,
+  value?: number,
+  options: FetchOptions = {},
+): Promise<void> {
+  await send(
+    `${kioskPath(id)}/command`,
+    { method: "POST", body: JSON.stringify({ action, ...(value !== undefined && { value }) }) },
+    options,
+  );
 }

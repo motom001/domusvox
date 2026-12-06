@@ -26,6 +26,7 @@ import { localize, type House } from "@domusvox/core";
 import type { TabletStart } from "@domusvox/hub";
 import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 import { QrCode } from "./qr.tsx";
+import { KioskPanel } from "./KioskPanel.tsx";
 
 const ROLE_KEY: Record<Role, MessageKey> = {
   view: "tablets.role.view",
@@ -216,6 +217,8 @@ function TabletList({
 }) {
   const [removing, setRemoving] = useState<string | undefined>();
   const [starting, setStarting] = useState<string | undefined>();
+  // The tablet whose Fully Kiosk panel is open (#417).
+  const [kiosk, setKiosk] = useState<string | undefined>();
   // The floors and rooms of the open home, to choose a start from (#415).
   const house = useMemo(() => {
     const own = loadOwnHouse();
@@ -341,6 +344,18 @@ function TabletList({
                           {!self && status[tablet.id]?.online && (
                             <CareButtons tablet={tablet} t={t} onMessage={onMessage} />
                           )}
+                          {!self && (
+                            <button
+                              type="button"
+                              aria-expanded={kiosk === tablet.id}
+                              aria-label={t("kiosk.title", { name: tablet.name })}
+                              onClick={() => {
+                                setKiosk(kiosk === tablet.id ? undefined : tablet.id);
+                              }}
+                            >
+                              {t("kiosk.open")}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -354,6 +369,13 @@ function TabletList({
                     </div>
                   </td>
                 </tr>
+                {kiosk === tablet.id && (
+                  <tr class="homes__panel">
+                    <td colSpan={5}>
+                      <KioskPanel tablet={tablet} t={t} />
+                    </td>
+                  </tr>
+                )}
                 {starting === tablet.id && (
                   <tr class="homes__panel">
                     <td colSpan={5}>
