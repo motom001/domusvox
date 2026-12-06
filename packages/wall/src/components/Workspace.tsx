@@ -4,6 +4,7 @@ import type { Translate } from "../i18n/index.ts";
 import { ViewsNav, type Area, type ViewId } from "./AppHeader.tsx";
 import type { SubViews } from "./subviews.ts";
 import { mayDo, useMe } from "../access.ts";
+import { lockWorkbench, TabletError, unlockWithPin } from "@domusvox/hub";
 
 const WIDTH_KEY = "domusvox.viewsWidth";
 /** Width of the views column in rem: the default, the narrowest and the widest. */
@@ -143,7 +144,16 @@ export function Workspace({ area, current, t, sub, startFolded, children }: Work
       </div>
       {/* eslint-enable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
       <div class="workspace__main">
-        {notPaired ? <NotPaired t={t} /> : noSetup ? <NoSetup t={t} /> : children}
+        {area === "workbench" && access?.unlockedUntil && (
+          <Unlocked t={t} until={access.unlockedUntil} />
+        )}
+        {notPaired ? (
+          <NotPaired t={t} />
+        ) : noSetup ? (
+          <NoSetup t={t} pin={access?.pin === true} />
+        ) : (
+          children
+        )}
       </div>
     </main>
   );
@@ -162,15 +172,84 @@ function NotPaired({ t }: { readonly t: Translate }) {
   );
 }
 
-/** A tablet that may not set up opened a Workbench page (#414). */
-function NoSetup({ t }: { readonly t: Translate }) {
+/** A tablet that may not set up opened a Workbench page (#414); with a PIN it can be unlocked (#129). */
+function NoSetup({ t, pin }: { readonly t: Translate; readonly pin: boolean }) {
+  const [value, setValue] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   return (
     <section class="access-note" aria-labelledby="access-title">
-      <h1 id="access-title">{t("access.noSetupTitle")}</h1>
-      <p>{t("access.noSetup")}</p>
+      <h1 id="access-title">{t(pin ? "pin.title" : "access.noSetupTitle")}</h1>
+      <p>{t(pin ? "pin.intro" : "access.noSetup")}</p>
+      {pin && (
+        <form
+          class="tablets__form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setBusy(true);
+            setProblem(null);
+            unlockWithPin(value, { base: "." })
+              .then(() => {
+                window.location.reload();
+              })
+              .catch((error: unknown) => {
+                setValue("");
+                const reason = error instanceof TabletError ? error.reason : undefined;
+                setProblem(t(reason === "locked" ? "pin.locked" : "pin.wrong"));
+              })
+              .finally(() => {
+                setBusy(false);
+              });
+          }}
+        >
+          <label>
+            {t("pin.label")}
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              pattern="[0-9]{4,8}"
+              maxLength={8}
+              required
+              value={value}
+              onInput={(e) => {
+                setValue(e.currentTarget.value.replace(/\D/gu, ""));
+              }}
+            />
+          </label>
+          <button type="submit" class="primary" disabled={busy}>
+            {t("pin.unlock")}
+          </button>
+        </form>
+      )}
+      <p role="alert" class={problem ? "result result--bad" : "visually-hidden"}>
+        {problem}
+      </p>
       <p>
         <a href="./">{t("access.backHome")}</a>
       </p>
     </section>
+  );
+}
+
+/** The Workbench is open on this tablet thanks to the PIN (#129): until when, and lock it now. */
+function Unlocked({ t, until }: { readonly t: Translate; readonly until: string }) {
+  const time = new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date(until));
+  return (
+    <p class="result result--info access-unlocked">
+      {t("pin.unlockedUntil", { time })}{" "}
+      <button
+        type="button"
+        onClick={() => {
+          void lockWorkbench({ base: "." })
+            .catch(() => undefined)
+            .then(() => {
+              window.location.assign("./");
+            });
+        }}
+      >
+        {t("pin.lockNow")}
+      </button>
+    </p>
   );
 }

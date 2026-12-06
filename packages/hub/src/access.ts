@@ -38,6 +38,10 @@ export interface Requester {
   readonly open: boolean;
   readonly role: Role | undefined;
   readonly tablet?: TabletInfo | undefined;
+  /** A PIN unlocks the Workbench on the wall (#129). */
+  readonly pinSet?: boolean;
+  /** This tablet was unlocked with the PIN and may set up until then. */
+  readonly unlockedUntil?: string;
 }
 
 /** The device key of a request: "Authorization: Bearer dvx_…" or the cookie. */
@@ -67,6 +71,9 @@ export function neededRole(method: string, url: string): Role | undefined {
   if (path === "/api/me" || path === "/api/pair") return undefined;
   // A tablet's own event stream and its reports (#416).
   if (path === "/api/me/events" || path === "/api/me/report") return "view";
+  // The PIN for the Workbench on the wall (#129): asked and used by any paired tablet.
+  if (path === "/api/pin" && method !== "GET" && method !== "HEAD") return "setup";
+  if (path === "/api/pin" || path === "/api/pin/unlock" || path === "/api/pin/lock") return "view";
   if (path === "/plan" || path.startsWith("/plan/")) return "view";
   if (!path.startsWith("/api/")) return undefined;
   if (path === "/api/devices/command") return "switch";
@@ -157,6 +164,8 @@ export async function handleTabletRequest(
         open: requester.open,
         role: requester.role ?? null,
         ...(requester.tablet && { tablet: requester.tablet }),
+        ...(requester.pinSet !== undefined && { pin: requester.pinSet }),
+        ...(requester.unlockedUntil && { unlockedUntil: requester.unlockedUntil }),
       },
       headers,
     );

@@ -2159,3 +2159,16 @@ button.calm--night:hover:not(:disabled) {
   stroke: var(--accent);
   stroke-width: 5px;
 }
+
+/* Short forms of the tablets (#413) and the PIN on Workbench pages (#129): label above field. */
+.tablets__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+.tablets__form label {
+  display: grid;
+  gap: 0.25rem;
+}

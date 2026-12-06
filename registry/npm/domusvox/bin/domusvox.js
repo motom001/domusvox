@@ -28,6 +28,7 @@ import { accessGate, handleTabletRequest, whoIs } from "../lib/hub/access.js";
 import { TabletRegistry } from "../lib/hub/tablets.js";
 import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.js";
 import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
+import { handlePinRequest, PinLock, withPin } from "../lib/hub/pin.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
@@ -186,6 +187,11 @@ const kiosk = new KioskLink({
   file: values.data ? join(values.data, "tablets", "kiosk.json") : undefined,
 });
 await kiosk.load();
+/** The PIN that unlocks the Workbench on a wall tablet for 15 minutes (#129). */
+const pin = new PinLock({
+  file: values.data ? join(values.data, "tablets", "pin.json") : undefined,
+});
+await pin.load();
 
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
 const types = {
@@ -225,8 +231,9 @@ function resolve(urlPath) {
 }
 
 const server = createServer(async (req, res) => {
-  const requester = whoIs(req, tablets);
+  const requester = withPin(whoIs(req, tablets), pin);
   if (accessGate(req, res, requester, headers)) return;
+  if (await handlePinRequest(req, res, pin, requester, headers)) return;
   if (await handleTabletCareRequest(req, res, presence, requester, tabletIds, headers)) return;
   if (await handleKioskRequest(req, res, kiosk, (id) => tablets.get(id) !== undefined, headers))
     return;

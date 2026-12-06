@@ -19,6 +19,7 @@
     "src/tablets.ts",
     "src/access.ts",
     "src/tablet-care.ts",
-    "src/kiosk.ts"
+    "src/kiosk.ts",
+    "src/pin.ts"
   ]
 }
