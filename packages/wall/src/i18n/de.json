@@ -1066,6 +1066,10 @@
     "other": "{count} Versionen auf dem DomusVox-Server"
   },
   "homes.exportIfcx": "Als .ifcx herunterladen",
+  "homes.elsewhere": "Häuser auf dem DomusVox-Server",
+  "homes.elsewhereHint": "Auf einem anderen Gerät eingerichtet, etwa am Handy oder am Rechner. Übernimm eines, um es auch hier zu sehen und zu ändern. Beide speichern dann in dieselben Versionen.",
+  "homes.takeOver": "{name} übernehmen",
+  "homes.takeOverFailed": "Dieses Haus ließ sich nicht vom Server lesen. Es wurde nichts geändert.",
   "homes.latest": "aktuell",
   "homes.restore": "Auf diesen Stand zurück",
   "homes.restored": "{name} ist wieder auf dem Stand von {time}.",

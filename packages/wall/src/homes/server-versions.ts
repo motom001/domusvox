@@ -7,6 +7,7 @@ import {
   type HouseLayers,
   type VersionSource,
 } from "@domusvox/core";
+import { loadHomes } from "./store.ts";
 
 /**
  * Keeps the house's versions on the DomusVox server too (#52, D57), as IFCX
@@ -39,6 +40,8 @@ const LAYER_ORDER: readonly (keyof HouseLayers)[] = [
 const pending = new Map<string, Pending>();
 /** The house last sent per home, as JSON, so an unchanged house is not sent twice. */
 const sent = new Map<string, string>();
+/** The name each home last had on the server, so it is sent only when it changes. */
+const named = new Map<string, string>();
 let noServer = false;
 let listening = false;
 
@@ -76,12 +79,15 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
   if (sent.get(homeId) === json) return;
   try {
     const layers = houseToIfcx(house, { id: homeId });
+    // The name goes along, so other devices find the home under it (#52).
+    const homeName = loadHomes().homes.find((h) => h.id === homeId)?.name;
     const response = await fetch(`${homePath(homeId)}/versions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         branch: MAIN_BRANCH,
         origin: source,
+        ...(homeName && { homeName }),
         layers: LAYER_ORDER.map((name) => ({ name, file: layers[name] })),
       }),
       keepalive: json.length < 60_000,
@@ -90,10 +96,57 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
       noServer = true;
       return;
     }
-    if (response.ok) sent.set(homeId, json);
+    if (!response.ok) return;
+    sent.set(homeId, json);
+    if (homeName) named.set(homeId, homeName);
   } catch {
     // Offline or no server: the version in this browser is kept all the same.
   }
+}
+
+/** Gives a home its name on the server, so other devices find it under that name. */
+export async function nameOnServer(homeId: string, name: string): Promise<void> {
+  if (noServer || typeof fetch === "undefined" || named.get(homeId) === name) return;
+  try {
+    const response = await fetch(homePath(homeId), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    if (response.ok) named.set(homeId, name);
+  } catch {
+    // Sent with the next version.
+  }
+}
+
+/** A home on the server, with its newest version if it has one. */
+export interface ServerHome {
+  readonly id: string;
+  readonly name: string;
+  readonly newest?: { readonly id: string; readonly at: string } | undefined;
+}
+
+/** The homes on the server; undefined where this copy of DomusVox has no server. */
+export async function serverHomes(): Promise<readonly ServerHome[] | undefined> {
+  const body = await getJson("./api/homes");
+  const homes = (body as { homes?: unknown } | undefined)?.homes;
+  if (!Array.isArray(homes)) return undefined;
+  return homes.flatMap((h: unknown): ServerHome[] => {
+    if (typeof h !== "object" || h === null) return [];
+    const { id, name, newest } = h as Record<string, unknown>;
+    if (typeof id !== "string" || typeof name !== "string") return [];
+    const n = newest as { id?: unknown; at?: unknown } | undefined;
+    return [
+      {
+        id,
+        name,
+        newest:
+          typeof n?.id === "string" && typeof n.at === "string"
+            ? { id: n.id, at: n.at }
+            : undefined,
+      },
+    ];
+  });
 }
 
 /** A version on the server, as the Homes page lists it. */
@@ -157,5 +210,6 @@ export function resetServerVersions(): void {
   for (const { timer } of pending.values()) clearTimeout(timer);
   pending.clear();
   sent.clear();
+  named.clear();
   noServer = false;
 }

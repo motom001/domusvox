@@ -113,6 +113,32 @@ export function addHome(
   return { index: { ...index, homes: [...index.homes, home], active: home.id }, home };
 }
 
+/**
+ * Takes over a home another device set up, under the same id, so both save into
+ * the same versions on the DomusVox server (#52). It opens. A home with that id
+ * that was just deleted here is replaced, not deleted later.
+ */
+export function adoptHome(
+  index: HomeIndex,
+  home: { readonly id: string; readonly name: string },
+  now: string,
+): HomeIndex {
+  if (!isHomeId(home.id)) return index;
+  if (index.homes.some((h) => h.id === home.id)) return openHome(index, home.id);
+  const entry: HomeEntry = {
+    id: home.id,
+    name: uniqueName(index, cleanName(home.name) || home.id),
+    createdAt: now,
+    changedAt: now,
+  };
+  const removed = index.removed?.filter((h) => h.id !== home.id);
+  return {
+    homes: [...index.homes, entry],
+    active: home.id,
+    ...(removed && removed.length > 0 && { removed }),
+  };
+}
+
 export function renameHome(index: HomeIndex, id: string, name: string): HomeIndex {
   const clean = cleanName(name);
   if (!clean) return index;

@@ -1,6 +1,7 @@
 import {
   activeHome,
   addHome,
+  adoptHome,
   openHome,
   removeHome,
   renameHome,
@@ -26,9 +27,12 @@ import {
 } from "./store.ts";
 import {
   mirrorToServer,
+  nameOnServer,
   serverExportUrl,
   serverHistory,
+  serverHomes,
   serverHouse,
+  type ServerHome,
   type ServerVersion,
 } from "./server-versions.ts";
 
@@ -85,17 +89,45 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
   const open = activeHome(index);
   const openName = open?.name ?? null;
 
-  const openId = open?.id;
+  /** The homes on the server, also those set up on another device; none without a server. */
+  const [fromServer, setFromServer] = useState<readonly ServerHome[]>([]);
+  const [takingOver, setTakingOver] = useState<string | undefined>();
+  const [takeOverFailed, setTakeOverFailed] = useState(false);
   useEffect(() => {
-    if (!openId) return;
     let live = true;
-    void serverHistory(openId).then((list) => {
-      if (live) setOnServer(list !== undefined);
+    void serverHomes().then((homes) => {
+      if (!live) return;
+      setOnServer(homes !== undefined);
+      setFromServer(homes ?? []);
     });
     return () => {
       live = false;
     };
-  }, [openId]);
+  }, []);
+  const elsewhere = fromServer.filter(
+    (h) => h.newest !== undefined && !index.homes.some((own) => own.id === h.id),
+  );
+
+  /** Takes over a home from the server with its newest house, and opens it. */
+  const takeOver = async (home: ServerHome) => {
+    if (!home.newest) return;
+    setTakingOver(home.id);
+    setTakeOverFailed(false);
+    try {
+      const house = await serverHouse(home.id, home.newest.id);
+      const content: HomeSnapshot = { step: "done", example: false, house };
+      const next = adoptHome(index, home, now());
+      localStorage.setItem(setupKey(home.id), JSON.stringify(content));
+      setIndex(next);
+      await versionStore().save(home.id, content, { source: "import" });
+      const entry = next.homes.find((h) => h.id === home.id);
+      if (entry) setNotice({ kind: "opened", home: entry });
+    } catch {
+      setTakeOverFailed(true);
+    } finally {
+      setTakingOver(undefined);
+    }
+  };
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -169,7 +201,10 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
                         const next = renameHome(index, home.id, name);
                         setIndex(next);
                         const renamed = next.homes.find((h) => h.id === home.id);
-                        if (renamed) setNotice({ kind: "renamed", home: renamed });
+                        if (renamed) {
+                          setNotice({ kind: "renamed", home: renamed });
+                          void nameOnServer(renamed.id, renamed.name);
+                        }
                       }}
                       onRemove={() => {
                         setIndex(removeHome(index, home.id, now()));
@@ -214,6 +249,37 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
               </>
             )}
           </p>
+
+          {elsewhere.length > 0 && (
+            <section class="homes__elsewhere" aria-labelledby="homes-elsewhere">
+              <h2 id="homes-elsewhere">{t("homes.elsewhere")}</h2>
+              <p class="note">{t("homes.elsewhereHint")}</p>
+              <ul class="homes__version-list">
+                {elsewhere.map((home) => (
+                  <li key={home.id}>
+                    <span>
+                      <strong>{home.name}</strong>
+                      {home.newest && formatTime(home.newest.at, language)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={takingOver !== undefined}
+                      onClick={() => {
+                        void takeOver(home);
+                      }}
+                    >
+                      {takingOver === home.id
+                        ? t("homes.working")
+                        : t("homes.takeOver", { name: home.name })}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p role="status">
+                {takeOverFailed && <span class="homes__error">{t("homes.takeOverFailed")}</span>}
+              </p>
+            </section>
+          )}
 
           <form class="homes__new" onSubmit={add}>
             <h2>{t("homes.add")}</h2>
