@@ -1,0 +1,109 @@
+name: Review list
+
+# Twice a week a fixed review slot of about 20 minutes (docs/guides/review-slots.md).
+# An hour before, this opens one issue with everything collected since the last
+# slot: merged and open pull requests with what changed on screen, decisions
+# waiting, and how main's persona journeys stand. The previous list is closed.
+on:
+  schedule:
+    # Monday and Thursday 18:30 Berlin in winter (17:30 UTC), for the slot at 19:30.
+    - cron: "30 17 * * 1,4"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: review-list
+  cancel-in-progress: false
+
+jobs:
+  list:
+    name: Open the review list
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const base = `https://github.com/${owner}/${repo}`;
+            const day = (d) => new Date(d).toISOString().slice(0, 10);
+
+            // Since the last list, or a week back for the first one.
+            const lists = await github.rest.issues.listForRepo({
+              owner, repo, labels: "review", state: "all", sort: "created", direction: "desc", per_page: 5,
+            });
+            const last = lists.data[0];
+            const since = last ? new Date(last.created_at) : new Date(Date.now() - 7 * 864e5);
+
+            /** The first line of the persona journeys comment, e.g. "31 screens … · 2 changed". */
+            async function screens(number) {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: number, per_page: 100,
+              });
+              const mine = comments.find((c) => c.body?.startsWith("<!-- domusvox-journeys -->"));
+              const line = mine?.body.split("\n").find((l) => /screens in \d+ journeys/.test(l));
+              return line ? ` — ${line.replace(/\*\*/g, "")}` : "";
+            }
+
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: "all", sort: "updated", direction: "desc", per_page: 100,
+            });
+            const merged = pulls.filter((p) => p.merged_at && new Date(p.merged_at) > since);
+            const open = pulls.filter((p) => p.state === "open" && !p.draft);
+
+            const decisions = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, labels: "status:needs-decision", state: "open", per_page: 100,
+            });
+
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: "journeys.yml", branch: "main", event: "push", per_page: 1,
+            });
+            const run = runs.data.workflow_runs[0];
+
+            const lines = [
+              `As the maintainer I look at what changed since ${day(since)} in one fixed slot of about 20 minutes, so that I judge changes from the screenshots instead of trying each one out, and what matters to me is that nothing waits for me without my knowing.`,
+              "",
+              "Tick what you have seen. Anything that looks wrong: comment on the pull request or open an issue; it is fixed after the slot, not before.",
+              "",
+              `### Merged since ${day(since)} (${merged.length})`,
+              "",
+            ];
+            for (const p of merged.sort((a, b) => a.number - b.number)) {
+              lines.push(`- [ ] #${p.number} ${p.title}${await screens(p.number)}`);
+            }
+            if (!merged.length) lines.push("Nothing merged.");
+            lines.push("", `### Open pull requests (${open.length})`, "");
+            for (const p of open.sort((a, b) => a.number - b.number)) {
+              lines.push(`- [ ] #${p.number} ${p.title}${await screens(p.number)}`);
+            }
+            if (!open.length) lines.push("None open.");
+            lines.push("", `### Decisions waiting for you (${decisions.length})`, "");
+            for (const i of decisions.filter((i) => !i.pull_request)) {
+              lines.push(`- [ ] #${i.number} ${i.title}`);
+            }
+            if (!decisions.length) lines.push("None. Mark an issue with `status:needs-decision` to bring it here.");
+            lines.push("", "### Persona journeys on main", "");
+            lines.push(run
+              ? `Last run ${day(run.created_at)}: **${run.conclusion ?? run.status}** — [screens and summary](${run.html_url}). Live to try: \`ghcr.io/motom001/domusvox:next\` (on the NAS from 04:30 if Watchtower runs).`
+              : "No run on main yet.");
+            if (last && last.state === "open") lines.push("", `Previous list: #${last.number}`);
+
+            const created = await github.rest.issues.create({
+              owner, repo,
+              title: `Review ${day(new Date())}`,
+              body: lines.join("\n"),
+              labels: ["review", "type:chore"],
+              assignees: [owner],
+            });
+            if (last && last.state === "open") {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: last.number,
+                body: `Followed by #${created.data.number}. Unticked items appear there again if they are still open.`,
+              });
+              await github.rest.issues.update({ owner, repo, issue_number: last.number, state: "closed", state_reason: "completed" });
+            }
+            core.summary.addRaw(`Opened ${base}/issues/${created.data.number}`).write();

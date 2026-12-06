@@ -57,6 +57,8 @@
 
 # Status
 - {name: "status:triage", color: "fbca04", description: "New, needs size and milestone", aliases: ["needs triage"]}
+- {name: "status:needs-decision", color: "d93f0b", description: "Waits for a decision by the maintainer, comes up in the next review"}
+- {name: "review", color: "5319e7", description: "Review list for a fixed review slot (docs/guides/review-slots.md)"}
 
 # Features (docs/concept/03-features.md)
 - {name: "feature:F1", color: "ededed", description: "House model with levels"}
