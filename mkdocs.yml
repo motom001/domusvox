@@ -57,6 +57,7 @@ plugins:
             Connect Homey Pro: Homey Pro verbinden
             Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
+            See a change without trying it out: Änderungen sehen ohne Ausprobieren
             Glossary: Glossar
             Concept: Konzept
             1 Overview: 1 Überblick
@@ -83,6 +84,7 @@ nav:
       - Edit the floor plan: guides/floor-plan-editor.md
       - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md
+      - See a change without trying it out: guides/journeys.md
       - Glossary: guides/glossary.md
   - Concept:
       - 1 Overview: concept/01-overview.md

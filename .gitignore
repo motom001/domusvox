@@ -55,3 +55,4 @@ Thumbs.db
 # Playwright output
 test-results/
 playwright-report/
+journeys-out/
