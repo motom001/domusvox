@@ -1,5 +1,5 @@
 import { createDemoHouse } from "@domusvox/demo-house";
-import { parseHouse, type House } from "@domusvox/core";
+import { parseHouse, takesCommand, type House } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import devicesJson from "./fixtures/devices.json" with { type: "json" };
 import zonesJson from "./fixtures/zones.json" with { type: "json" };
@@ -291,5 +291,25 @@ describe("placing one device by hand", () => {
     h = placeDevice(h, shutter, { roomId: "kitchen", attachedTo: opening.id });
     expect(h.household.devices.map((d) => d.attachedTo)).toEqual(["kitchen-pendant", opening.id]);
     expect(() => parseHouse(h)).not.toThrow();
+  });
+});
+
+describe("the capability vocabulary (#435)", () => {
+  it("is all Homey is asked to do", () => {
+    const devices = Object.values(devicesJson as Record<string, HomeyDevice>);
+    // A socket with onoff that is no lamp must not be switched as one.
+    devices.push({ id: "x1", name: "Socket", zone: "z", class: "socket", capabilities: ["onoff"] });
+    const actions = [
+      { action: "turn_on" },
+      { action: "turn_off" },
+      { action: "set_position", position: 50 },
+    ] as const;
+    for (const device of devices) {
+      const kind = kindOf(device);
+      for (const command of actions) {
+        const write = writeFor({ ...command, deviceId: domusvoxId(device.id) }, device);
+        if (write) expect(kind && takesCommand(kind, command.action), device.name).toBe(true);
+      }
+    }
   });
 });

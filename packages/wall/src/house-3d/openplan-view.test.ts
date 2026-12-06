@@ -58,6 +58,28 @@ describe("openPlan3D view of the hallway tablet (#298)", () => {
     );
   });
 
+  it("sends a shutter on its window, as far open as it is now (#436)", () => {
+    // The demo house keeps its shutters apart from the windows; here one sits on its window.
+    const found = house.household.devices.find((d) => d.id === "bedroom-shutter");
+    expect(found).toBeDefined();
+    if (!found) return;
+    const shutter = { ...found, attachedTo: "bedroom-window-opening" };
+    const withShutter: House = {
+      ...house,
+      household: {
+        devices: house.household.devices.map((d) => (d.id === shutter.id ? shutter : d)),
+      },
+    };
+    const message = viewStates(
+      withShutter,
+      new Map([[shutter.id, { kind: "cover", position: 30.4, moving: "closing" }]]),
+      undefined,
+    );
+    for (const id of openPlanIds(withShutter, shutter.attachedTo))
+      expect(message.shutters[id]).toBe(30);
+    expect(viewStates(house, new Map(), undefined).shutters).toEqual({});
+  });
+
   it("sends the sun as compass angles", () => {
     const message = viewStates(house, new Map(), undefined, { azimuth: 181.234, altitude: 30.06 });
     expect(message.sun).toEqual({ azimuth: 181.2, elevation: 30.1 });
