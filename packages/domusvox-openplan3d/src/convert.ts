@@ -5,6 +5,7 @@ import {
   reattachSensors,
   roomOutline,
   roomsFromWalls,
+  roofShapeOf,
   type Floor,
   type Furniture,
   type House,
@@ -12,7 +13,9 @@ import {
   type Opening,
   type OpeningKind,
   type Point,
+  type Provenance,
   type Room,
+  type RoofShape,
   type RoomUse,
   type SolarModule,
   type Wall,
@@ -889,9 +892,11 @@ export function withPlot(
   options: {
     readonly boundary?: readonly (readonly [number, number])[] | undefined;
     readonly language?: string;
+    /** The roof to put on the house's top floor, unless the editor has one there already. */
+    readonly roof?: Rec | undefined;
   } = {},
 ): unknown {
-  const { boundary, language = "en" } = options;
+  const { boundary, language = "en", roof } = options;
   if (!isRec(project) || !Array.isArray(project.floors)) return project;
   const cm = (m: number) => Math.round(m * 1000) / 10;
   const ours = (id: unknown) => typeof id === "string" && id.startsWith(PLOT_PREFIX);
@@ -903,13 +908,17 @@ export function withPlot(
   const siteId = isRec(project.site) ? str(project.site.id) : "";
   const onSite = (f: Rec) => siteId !== "" && f.buildingId === siteId;
   const siteFloors = list(project.floors).filter(onSite);
-  const houseFloors = list(project.floors)
-    .filter((f) => !ours(f.buildingId) && !onSite(f))
-    .map((f): Rec => ({
-      ...f,
-      walls: list(f.walls).filter((w) => !ours(w.id)),
-      ...(addedIds.has(str(f.buildingId)) ? {} : { buildingId: houseId }),
-    }));
+  const houseFloors = withRoof(
+    list(project.floors)
+      .filter((f) => !ours(f.buildingId) && !onSite(f))
+      .map((f): Rec => ({
+        ...f,
+        walls: list(f.walls).filter((w) => !ours(w.id)),
+        ...(addedIds.has(str(f.buildingId)) ? {} : { buildingId: houseId }),
+      })),
+    roof,
+    addedIds,
+  );
 
   const plotWalls = (plan.walls ?? []).filter((s) => ours(s.identifier));
   const buildings: Rec[] = [];
@@ -1009,6 +1018,110 @@ export function withPlot(
     activeBuildingId: str(activeFloor?.buildingId) || houseId,
     ...(site === undefined ? {} : { site }),
   };
+}
+
+/** Our roof shapes (OpenStreetMap names) as openPlan3D calls them (fork #230). */
+const EDITOR_ROOF: Readonly<Record<RoofShape, string>> = {
+  gabled: "gable",
+  hipped: "hip",
+  "half-hipped": "halfHip",
+  flat: "flat",
+  skillion: "shed",
+  mansard: "mansard",
+  pyramidal: "pyramid",
+};
+/** A pitch to start from where nobody knows it, in degrees (lower and upper part). */
+const USUAL_PITCH: Readonly<Record<RoofShape, readonly [number, number?]>> = {
+  gabled: [40],
+  hipped: [35],
+  "half-hipped": [40],
+  flat: [0],
+  skillion: [15],
+  mansard: [70, 25],
+  pyramidal: [35],
+};
+/** Overhang where nobody knows it, in metres; openPlan3D's own default. */
+const USUAL_OVERHANG = 0.4;
+
+/**
+ * The roof of the house as openPlan3D keeps it on a floor (fork #230): shape,
+ * pitch in degrees, overhang in centimetres, colour, and where the values come
+ * from (D59), which openPlan3D keeps untouched. Undefined without a known shape.
+ */
+export function editorRoof(house: House): Rec | undefined {
+  const site = house.building.site;
+  const shape = roofShapeOf(site?.roof);
+  if (!site || !shape) return undefined;
+  const [pitch, upper] = USUAL_PITCH[shape];
+  return {
+    shape: EDITOR_ROOF[shape],
+    pitch: site.roofPitch ?? pitch,
+    ...((site.roofUpperPitch ?? upper) !== undefined && {
+      upperPitch: site.roofUpperPitch ?? upper,
+    }),
+    overhang: Math.round((site.roofOverhang ?? USUAL_OVERHANG) * 100),
+    ...(site.roofColor && { color: site.roofColor }),
+    provenance: site.roofProvenance ?? { origin: "estimated" },
+  };
+}
+
+/** Puts the roof on the top floor of the house with walls, unless one of its floors has one. */
+function withRoof(
+  floors: Rec[],
+  roof: Rec | undefined,
+  otherBuildings: ReadonlySet<string>,
+): Rec[] {
+  const house = floors.filter((f) => !otherBuildings.has(str(f.buildingId)));
+  if (!roof || house.some((f) => isRec(f.roof))) return floors;
+  const walled = house.filter((f) => list(f.walls).length > 0);
+  const top = [...(walled.length > 0 ? walled : house)].sort(
+    (a, b) => num(b.level) - num(a.level),
+  )[0];
+  return floors.map((f) => (f === top ? { ...f, roof } : f));
+}
+
+/**
+ * The roof from openPlan3D's project back into the house (fork #230): the roof
+ * on the house's top floor that has one. A pitch or overhang changed there
+ * came from a plan (D59); unchanged values keep where they came from.
+ */
+export function roofFromProject(house: House, project: unknown, handed: Rec | undefined): House {
+  const site = house.building.site;
+  if (!site || !isRec(project)) return house;
+  const buildings = list(project.buildings).map((b) => str(b.id));
+  const siteId = isRec(project.site) ? str(project.site.id) : "";
+  const houseId = buildings[0];
+  const floors = list(project.floors)
+    .filter((f) => str(f.buildingId) !== siteId || siteId === "")
+    .filter((f) => houseId === undefined || !f.buildingId || f.buildingId === houseId)
+    .filter((f) => isRec(f.roof))
+    .sort((a, b) => num(b.level) - num(a.level));
+  const roof = floors[0]?.roof;
+  if (!isRec(roof)) return house;
+  const shape = (Object.keys(EDITOR_ROOF) as RoofShape[]).find(
+    (key) => EDITOR_ROOF[key] === roof.shape,
+  );
+  if (!shape) return house;
+  const same = (key: string) => isRec(handed) && handed[key] === roof[key];
+  const pitch = typeof roof.pitch === "number" ? roof.pitch : undefined;
+  const upper = typeof roof.upperPitch === "number" ? roof.upperPitch : undefined;
+  const overhang = typeof roof.overhang === "number" ? roof.overhang / 100 : undefined;
+  const changed = !same("pitch") || !same("upperPitch") || !same("overhang");
+  const provenance: Provenance | undefined = changed ? { origin: "plan" } : site.roofProvenance;
+  const next = {
+    ...site,
+    // The site's own word for the same shape ("Satteldach") stays.
+    roof: roofShapeOf(site.roof) === shape ? site.roof : shape,
+    ...(same("pitch") ? {} : { roofPitch: pitch }),
+    ...(same("upperPitch") ? {} : { roofUpperPitch: upper }),
+    ...(same("overhang") ? {} : { roofOverhang: overhang }),
+    ...(typeof roof.color === "string" ? { roofColor: roof.color } : {}),
+    ...(provenance ? { roofProvenance: provenance } : {}),
+  };
+  const clean = Object.fromEntries(
+    Object.entries(next).filter(([, value]) => value !== undefined),
+  ) as unknown as typeof site;
+  return { ...house, building: { ...house.building, site: clean } };
 }
 
 /** Which of openPlan3D's formats a value is in, if any. */
