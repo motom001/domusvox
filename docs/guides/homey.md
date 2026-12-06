@@ -22,7 +22,7 @@ In the Homey app under **Settings → General** (or in your router's device list
 - Usually the NAS's own address with port 4859 works.
 - If not (for example with a macvlan network), run DomusVox with `network_mode: host` as well and use `127.0.0.1:4859`, or add `extra_hosts: ["host.docker.internal:host-gateway"]` and use `host.docker.internal:4859`.
 
-Do not use a public internet address: Homey and DomusVox sit side by side, and the key would travel over the internet every second. `https://` works only when Homey's certificate matches the address, which a plain IP address never does.
+Do not use a public internet address: Homey and DomusVox sit side by side, and the key would travel over the internet. `https://` works only when Homey's certificate matches the address, which a plain IP address never does.
 
 ## 3. Tell DomusVox
 
@@ -52,7 +52,10 @@ Environment variables win over the Workbench: Homey then shows as set up there, 
 | `HOMEY_ADDRESS` | Homey's address in the home network (`http://` is added if missing) |
 | `HOMEY_API_KEY` | The key from step 1 |
 | `HOMEY_API_KEY_FILE` | Instead of the key itself: a file holding it (Docker secrets) |
-| `HOMEY_POLL_MS` | How often DomusVox reads the states, in milliseconds (default 1000) |
+| `HOMEY_POLL_MS` | How often DomusVox reads the states while Homey's realtime channel is down, in milliseconds (default 1000) |
+| `HOMEY_REALTIME` | `off` to only read the states, never listen to Homey's realtime channel |
+
+DomusVox listens to Homey's realtime channel, the one the Homey app uses too: a lamp switched with the app or a wall switch shows on the hall tablet within a moment. If that channel is down, DomusVox reads every state once a second until it is back.
 
 ## 4. Put the devices into rooms
 
