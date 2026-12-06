@@ -1612,5 +1612,12 @@
   "fuse.removeCircuit": "Stromkreis entfernen",
   "fuse.switches": "Schalter und Lampen",
   "fuse.noSwitches": "Zeichne Schalter und Lampen im Grundriss ein; dann kannst du hier sagen, welcher Schalter welche Lampe schaltet.",
-  "fuse.switchesLights": "Schaltet"
+  "fuse.switchesLights": "Schaltet",
+  "fuse.introHome": "Dein Sicherungskasten, wie er an der Wand hängt. Tipp ein Teil an, um zu sehen, was es abschaltet.",
+  "fuse.noBoardYet": "Der Sicherungskasten ist noch nicht eingetragen.",
+  "fuse.setUpInWorkbench": "In der Werkbank eintragen",
+  "fuse.print": "Beschriftung drucken",
+  "fuse.behindText": "Hinter {what}.",
+  "fuse.nothingKnown": "Noch hat niemand eingetragen, was dieses Teil abschaltet.",
+  "fuse.cableText": "Kabel: {cable}"
 }

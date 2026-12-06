@@ -1,0 +1,35 @@
+# Enter the fuse box
+
+DomusVox shows your fuse box as it hangs on the wall and tells you which breaker switches off which socket or light. You enter it once in the Workbench; at Home everyone can look it up.
+
+> This overview does not replace an electrician. Work on mains power only by qualified people.
+
+## 1. Describe the box
+
+Open **Workbench → Fuse box**. DomusVox asks:
+
+- **Rows**: how many rows of parts are in the box.
+- **Places per row**: how many narrow places (module widths, "TE") fit in one row. Usual boxes have 12, wide ones 18 or 24. Rows may differ: untick "All rows have the same number of places".
+- **Labels**: how the sticker counts. *Counted through* gives F1, F2, … across all rows (the letter can be changed, e.g. Q). *Row and place* gives 1.1, 1.2, … 2.1. *Only what I type* leaves labels to you.
+
+A second box (meter cabinet, sub-board in the cellar) is added with **Add another box**.
+
+## 2. Put the parts in
+
+Drag a part from the list into a row, with a finger or the mouse. Or tap the part and then a free place. A part that is already in the box can be dragged elsewhere; with a keyboard, choose it and use the arrow keys.
+
+Tap a part to give its values: what it is for ("Kitchen sockets"), rated current, curve (B16), poles, residual current (30 mA) and the RCD it sits behind. Its own label always wins over the counted one.
+
+## 3. Say what each circuit feeds
+
+Choose a circuit breaker and **Add a circuit**. Under **Feeds** pick a whole room or the sockets, lights and appliances drawn in the floor plan, and smart lamps from Homey or Home Assistant. Give the **cable**: cores × cross-section (e.g. 3 × 1.5 mm² or 5 × 2.5 mm²), type and length if known.
+
+Under **Switches and lights** each switch drawn in the plan gets the lights it switches and the cable to them.
+
+What you do not know stays empty. Nothing is guessed.
+
+## 4. Look it up and print it
+
+At **Home → Fuse box** the box is only shown: tap a part to see what it switches off. **Print labels** prints the box and the list of labels for the box door.
+
+Photos of the box and test reports (E-Check) belong in the house memory at the box.

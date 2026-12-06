@@ -168,4 +168,25 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await expect(legend.getByRole("cell", { name: "NYM-J 3 × 2.5 mm²" })).toBeVisible();
     await expectNoA11yViolations(page);
   });
+
+  test("shows the box at Home: tap a part to see what it switches off", async ({ page }) => {
+    await page.goto("./fuse-box.html?drawn");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await page.getByRole("button", { name: "Circuit breaker", exact: true }).click();
+    await page.getByRole("button", { name: "Row 1, place 1, free" }).click();
+    await page.getByRole("button", { name: "Add a circuit" }).click();
+    await page.getByLabel("Feeds").selectOption({ label: "Socket 1 · Kitchen" });
+
+    await page.goto("./fuse-box.html?home");
+    await expect(page.getByRole("link", { name: "Fuse box", exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByRole("group", { name: "Parts to drag in" })).toHaveCount(0);
+    await page.getByRole("button", { name: /^F1 Circuit breaker/ }).click();
+    const info = page.getByRole("region", { name: /^F1, Circuit breaker/ });
+    await expect(info.getByText("Socket 1 · Kitchen")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print labels" })).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
 });

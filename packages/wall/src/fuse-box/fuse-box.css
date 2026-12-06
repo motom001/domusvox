@@ -373,3 +373,56 @@
   margin-bottom: 0.3rem;
   font-weight: 600;
 }
+
+/* Home: the box is only shown, so a finger on a part may scroll the page. */
+.fuse-box__work--view {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fuse-box__board--view .fuse-box__module {
+  touch-action: auto;
+}
+
+/* Printing: the box and its labels for the door, nothing else. */
+@media print {
+  .appbar,
+  .workspace__side,
+  .workspace__divider,
+  .fuse-box > p,
+  .fuse-box__bar button,
+  .fuse-box__boards,
+  .fuse-box__palette,
+  .fuse-box__message,
+  .fuse-box__details,
+  .fuse-box__circuits,
+  .fuse-box__switches,
+  .fuse-box__free {
+    display: none !important;
+  }
+
+  .fuse-box > p.note {
+    display: block !important;
+  }
+
+  .fuse-box__work {
+    display: block;
+  }
+
+  .fuse-box__board {
+    overflow: visible;
+    break-inside: avoid;
+  }
+
+  .fuse-box__module {
+    outline: none;
+    background: #fff;
+  }
+
+  .fuse-box__legend {
+    break-inside: avoid;
+  }
+}
+
+.fuse-box__legend td:last-child {
+  white-space: nowrap;
+}

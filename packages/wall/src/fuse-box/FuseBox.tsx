@@ -29,6 +29,7 @@ import { BoardForm } from "./BoardForm.tsx";
 import { BoardView, type Armed } from "./BoardView.tsx";
 import { ModuleDetails } from "./ModuleDetails.tsx";
 import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
+import { ModuleInfo, feedsText } from "./ModuleInfo.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
 
@@ -38,7 +39,16 @@ import { useRailDrag } from "./useRailDrag.ts";
  * palette (finger or mouse), or tapped and then placed with a tap on a free
  * place, or moved with the arrow keys.
  */
-export function FuseBox({ initialLanguage }: { readonly initialLanguage: Language }) {
+export function FuseBox({
+  initialLanguage,
+  atHome = false,
+}: {
+  readonly initialLanguage: Language;
+  /** In Home the box is only shown: what each part is for, to find the right breaker (#440). */
+  readonly atHome?: boolean;
+}) {
+  const area = atHome ? "home" : "workbench";
+  const current = atHome ? "fuse-box-home" : "fuse-box";
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
   const index = useMemo(loadHomes, []);
@@ -51,7 +61,7 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
   const [boardId, setBoardId] = useState<string | undefined>(boards[0]?.id);
   const board = boards.find((b) => b.id === boardId) ?? boards[0];
   const [editing, setEditing] = useState<"new" | "board" | undefined>(
-    boards.length === 0 ? "new" : undefined,
+    boards.length === 0 && !atHome ? "new" : undefined,
   );
   const [selected, setSelected] = useState<string | undefined>();
   const [armed, setArmed] = useState<Armed | undefined>();
@@ -107,7 +117,7 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
 
   const header = (
     <AppHeader
-      area="workbench"
+      area={area}
       t={t}
       language={language}
       onLanguage={setLanguage}
@@ -119,7 +129,7 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
     return (
       <>
         {header}
-        <Workspace area="workbench" current="fuse-box" t={t}>
+        <Workspace area={area} current={current} t={t}>
           <div class="fuse-box">
             <h1>{t("view.fuseBox")}</h1>
             <p>
@@ -137,11 +147,16 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
   return (
     <>
       {header}
-      <Workspace area="workbench" current="fuse-box" t={t}>
+      <Workspace area={area} current={current} t={t}>
         <div class="fuse-box">
           <h1>{t("view.fuseBox")}</h1>
           <UpdateNotice t={t} />
-          <p>{t("fuse.intro")}</p>
+          <p>{atHome ? t("fuse.introHome") : t("fuse.intro")}</p>
+          {atHome && boards.length === 0 && (
+            <p>
+              {t("fuse.noBoardYet")} <a href="./fuse-box.html">{t("fuse.setUpInWorkbench")}</a>
+            </p>
+          )}
 
           {boards.length > 1 && !editing && (
             <div class="fuse-box__boards" role="group" aria-label={t("fuse.boards")}>
@@ -200,50 +215,64 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
                   <button
                     type="button"
                     onClick={() => {
-                      setEditing("board");
+                      window.print();
                     }}
                   >
-                    {t("fuse.changeBoard")}
+                    {t("fuse.print")}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditing("new");
-                    }}
-                  >
-                    {t("fuse.addBoard")}
-                  </button>
-                </div>
-
-                <div class="fuse-box__work">
-                  <div class="fuse-box__palette" role="group" aria-label={t("fuse.palette")}>
-                    <p class="note">{t("fuse.paletteHint")}</p>
-                    {PALETTE.map((kind: ModuleKind) => (
+                  {!atHome && (
+                    <>
                       <button
-                        key={kind}
                         type="button"
-                        class="fuse-box__pick"
-                        data-kind={kind}
-                        aria-pressed={armed?.type === "kind" && armed.kind === kind}
                         onClick={() => {
-                          setArmed(
-                            armed?.type === "kind" && armed.kind === kind
-                              ? undefined
-                              : { type: "kind", kind },
-                          );
-                          setMessage(t("fuse.pickPlace", { what: kindName(kind, t) }));
-                        }}
-                        onPointerDown={(event) => {
-                          drag.start(event, { type: "kind", kind }, usualWidth(kind));
+                          setEditing("board");
                         }}
                       >
-                        <span class="fuse-box__pick-symbol" aria-hidden="true">
-                          {t(`fuse.short.${kind}`)}
-                        </span>
-                        {kindName(kind, t)}
+                        {t("fuse.changeBoard")}
                       </button>
-                    ))}
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditing("new");
+                        }}
+                      >
+                        {t("fuse.addBoard")}
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div class={atHome ? "fuse-box__work fuse-box__work--view" : "fuse-box__work"}>
+                  {!atHome && (
+                    <div class="fuse-box__palette" role="group" aria-label={t("fuse.palette")}>
+                      <p class="note">{t("fuse.paletteHint")}</p>
+                      {PALETTE.map((kind: ModuleKind) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          class="fuse-box__pick"
+                          data-kind={kind}
+                          aria-pressed={armed?.type === "kind" && armed.kind === kind}
+                          onClick={() => {
+                            setArmed(
+                              armed?.type === "kind" && armed.kind === kind
+                                ? undefined
+                                : { type: "kind", kind },
+                            );
+                            setMessage(t("fuse.pickPlace", { what: kindName(kind, t) }));
+                          }}
+                          onPointerDown={(event) => {
+                            drag.start(event, { type: "kind", kind }, usualWidth(kind));
+                          }}
+                        >
+                          <span class="fuse-box__pick-symbol" aria-hidden="true">
+                            {t(`fuse.short.${kind}`)}
+                          </span>
+                          {kindName(kind, t)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <BoardView
                     house={house}
@@ -257,7 +286,8 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
                       setArmed(undefined);
                     }}
                     preview={drag.preview}
-                    onDragStart={drag.start}
+                    readOnly={atHome}
+                    onDragStart={atHome ? () => undefined : drag.start}
                     onPlace={(target, what) => {
                       if (place(target, what)) setArmed(undefined);
                     }}
@@ -283,7 +313,10 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
                   )}
                 </p>
 
-                {chosen && (
+                {chosen && atHome && (
+                  <ModuleInfo house={house} module={chosen} language={language} t={t} />
+                )}
+                {chosen && !atHome && (
                   <ModuleDetails
                     house={house}
                     module={chosen}
@@ -312,7 +345,7 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
                   />
                 )}
 
-                {chosen && PROTECTIVE_KINDS.has(chosen.kind) && (
+                {chosen && !atHome && PROTECTIVE_KINDS.has(chosen.kind) && (
                   <CircuitsPanel
                     house={house}
                     module={chosen}
@@ -323,7 +356,9 @@ export function FuseBox({ initialLanguage }: { readonly initialLanguage: Languag
                 )}
 
                 <Legend house={house} board={board} language={language} t={t} />
-                <SwitchesPanel house={house} language={language} t={t} onHouse={save} />
+                {!atHome && (
+                  <SwitchesPanel house={house} language={language} t={t} onHouse={save} />
+                )}
               </>
             )
           )}
@@ -358,6 +393,7 @@ function Legend({
             <th scope="col">{t("fuse.kind")}</th>
             <th scope="col">{t("fuse.rating")}</th>
             <th scope="col">{t("fuse.name")}</th>
+            <th scope="col">{t("fuse.feeds")}</th>
             <th scope="col">{t("fuse.cable")}</th>
           </tr>
         </thead>
@@ -368,6 +404,7 @@ function Legend({
               <td>{kindName(m.kind, t)}</td>
               <td>{moduleText(house, m, t, language, { ratingOnly: true })}</td>
               <td>{m.name ? localize(m.name, language) : ""}</td>
+              <td>{feedsText(house, m.id, language, t)}</td>
               <td>
                 {circuitsOf(house, m.id)
                   .flatMap((c) => (c.cable ? [cableText(c.cable, language)] : []))
