@@ -371,6 +371,9 @@
               "overhang": {
                 "description": "The room really reaches beyond the outline of the house (an oriel, a part built out over the floor below).",
                 "type": "boolean"
+              },
+              "provenance": {
+                "$ref": "#/$defs/provenance"
               }
             }
           }
@@ -410,6 +413,9 @@
               "locked": {
                 "description": "Drawn along the measured outline; editors that know locking keep it from being moved.",
                 "type": "boolean"
+              },
+              "provenance": {
+                "$ref": "#/$defs/provenance"
               }
             }
           }
@@ -460,6 +466,9 @@
               "swing": {
                 "description": "Doors and windows: the side the leaf opens to, looking from start to end.",
                 "enum": ["left", "right"]
+              },
+              "provenance": {
+                "$ref": "#/$defs/provenance"
               }
             }
           }
@@ -506,8 +515,13 @@
               "colours": {
                 "description": "Optional: chosen colour per colour slot of the element, slot to colour key, e.g. {\"front\": \"oak\"}.",
                 "type": "object",
-                "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,19}$" },
-                "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9_]{0,19}$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                }
               }
             }
           }
@@ -606,6 +620,23 @@
       "description": "A length in metres.",
       "type": "number",
       "minimum": 0
+    },
+    "provenance": {
+      "description": "Where the measurements come from (D59). Accuracy in metres, at as ISO 8601 date.",
+      "type": "object",
+      "required": ["origin"],
+      "properties": {
+        "origin": {
+          "enum": ["estimated", "map", "scan", "plan", "laser"]
+        },
+        "accuracy": {
+          "type": "number",
+          "minimum": 0
+        },
+        "at": {
+          "type": "string"
+        }
+      }
     }
   }
 }

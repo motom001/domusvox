@@ -10,6 +10,7 @@ import {
 import { extentProblems } from "./extent.ts";
 import { siteProblems } from "./site.ts";
 import { isElementRef } from "./package.ts";
+import { MEASURE_ORIGINS, isMeasureOrigin } from "./measure-origin.ts";
 
 export class HouseValidationError extends Error {
   constructor(readonly problems: readonly string[]) {
@@ -120,6 +121,20 @@ export function parseHouse(input: unknown): House {
   }
   if (apartment.extent !== undefined) extentProblems(apartment.extent).forEach(problem);
 
+  /** Where measurements come from (D59): optional, but well formed. */
+  const provenance = (item: Json, path: string) => {
+    const value = item.provenance;
+    if (value === undefined) return;
+    if (!isObject(value) || !isMeasureOrigin(value.origin)) {
+      problem(`${path}.provenance.origin must be one of ${MEASURE_ORIGINS.join(", ")}`);
+    } else if (
+      value.accuracy !== undefined &&
+      (!isFiniteNumber(value.accuracy) || value.accuracy < 0)
+    ) {
+      problem(`${path}.provenance.accuracy must be a number >= 0 in metres`);
+    }
+  };
+
   const roomIds = new Set<string>();
   list(apartment, "rooms", "apartment.rooms").forEach((room, i) => {
     const path = `apartment.rooms[${i}]`;
@@ -159,11 +174,13 @@ export function parseHouse(input: unknown): House {
     if (room.overhang !== undefined && typeof room.overhang !== "boolean") {
       problem(`${path}.overhang must be true or false`);
     }
+    provenance(room, path);
   });
 
   /** Walls and openings: optional lists of parts on a floor, tied to rooms. */
   const part = (item: Json, path: string) => {
     checkId(item, path);
+    provenance(item, path);
     if (typeof item.floorId !== "string" || !floorIds.has(item.floorId)) {
       problem(`${path}.floorId must name an existing floor`);
     }

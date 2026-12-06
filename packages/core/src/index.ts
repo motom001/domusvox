@@ -22,3 +22,5 @@ export * from "./package.ts";
 export * from "./catalog.ts";
 export * from "./room-measures.ts";
 export * from "./ifcx.ts";
+export * from "./ifcx-house.ts";
+export * from "./measure-origin.ts";

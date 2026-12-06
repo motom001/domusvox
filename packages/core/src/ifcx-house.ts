@@ -1,0 +1,414 @@
+/**
+ * The DomusVox house model as IFCX layers (decision D57, #344).
+ *
+ * - "built": project → site → building → storeys → spaces and walls; doors
+ *   and windows are children of their wall, as in the official Hello Wall.
+ *   A wall is its axis plus `Width` and `Height`; the body mesh is derived
+ *   from them and marked so (`domusvox::derived`), with a fingerprint of
+ *   values and mesh to tell later which one another program changed.
+ * - "furnishing": furniture as children of the spaces.
+ * - "smart home": devices as children of the spaces.
+ *
+ * Paths are stable UUIDs computed from the DomusVox ids, so the same house
+ * always gives the same paths and layers from different sources meet.
+ * Coordinates: metres, x east, y north (plan y points south), z up.
+ */
+import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
+import { MEASURE_ORIGINS, type Provenance } from "./measure-origin.ts";
+import {
+  ifcxLayer,
+  type IfcxFile,
+  type IfcxNode,
+  type IfcxSchemas,
+  type IfcxValueDescription,
+} from "./ifcx.ts";
+import {
+  localize,
+  roomOutline,
+  type Device,
+  type DeviceKind,
+  type Furniture,
+  type House,
+  type Opening,
+  type Point,
+  type Wall,
+} from "./model.ts";
+
+/** Height from one storey's floor to the next, when nothing better is known. */
+export const DEFAULT_STOREY_HEIGHT = 2.8;
+/** Wall width when a scan did not measure it. */
+export const DEFAULT_WALL_WIDTH = 0.1;
+const DOOR_HEIGHT = 2.0;
+const WINDOW_SILL = 0.9;
+const WINDOW_HEIGHT = 1.2;
+
+const IFC_CLASS = "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/";
+
+const S = (dataType: IfcxValueDescription["dataType"], extra = {}): IfcxValueDescription => ({
+  dataType,
+  ...extra,
+});
+const list = (value: IfcxValueDescription) => S("Array", { arrayRestrictions: { value } });
+const object = (values: Record<string, IfcxValueDescription>) => ({
+  value: S("Object", { objectRestrictions: { values } }),
+});
+const point3 = list(S("Real"));
+
+/**
+ * The standard schemas DomusVox writes, mirrored from ifcx.dev (ifc, prop
+ * and usd, alpha versions). Kept here so checks work offline; the files still
+ * import the originals.
+ */
+export const IFCX_STANDARD_SCHEMAS: IfcxSchemas = {
+  "bsi::ifc::class": object({ code: S("String"), uri: S("String") }),
+  "bsi::ifc::prop::Name": { value: S("String") },
+  "bsi::ifc::prop::IsExternal": { value: S("Boolean") },
+  "bsi::ifc::prop::Width": { value: S("Real") },
+  "bsi::ifc::prop::Height": { value: S("Real") },
+  "bsi::ifc::presentation::diffuseColor": { value: list(S("Real")) },
+  "bsi::ifc::presentation::opacity": { value: S("Real") },
+  "usd::usdgeom::mesh": object({ points: list(point3), faceVertexIndices: list(S("Integer")) }),
+  "usd::usdgeom::basiscurves": object({ points: list(point3) }),
+  "usd::usdgeom::visibility": object({ visibility: S("String") }),
+  "usd::xformop": object({ transform: list(list(S("Real"))) }),
+};
+
+/** DomusVox's own attributes: only what no standard attribute covers (D57). */
+export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
+  "domusvox::id": { value: S("String") },
+  "domusvox::name": { value: S("Object") },
+  "domusvox::room": object({ use: S("String") }),
+  "domusvox::derived": object({ from: list(S("String")) }),
+  "domusvox::fingerprint": object({ values: S("String"), mesh: S("String") }),
+  "domusvox::package": object({ element: S("String"), variant: S("String", { optional: true }) }),
+  "domusvox::device": object({ kind: S("String") }),
+  "domusvox::origin": object({
+    origin: S("Enum", { enumRestrictions: { options: [...MEASURE_ORIGINS] } }),
+    accuracy: S("Real", { optional: true }),
+    at: S("String", { optional: true }),
+  }),
+};
+
+/** Where a part's measurements come from (D59); estimated when nobody said. */
+const origin = (provenance: Provenance | undefined) => ({
+  "domusvox::origin": provenance ?? { origin: "estimated" },
+});
+
+export interface HouseLayers {
+  readonly built: IfcxFile;
+  readonly furnishing: IfcxFile;
+  readonly smartHome: IfcxFile;
+}
+
+/** 128-bit FNV-1a over UTF-16 code units, enough for stable ids and change fingerprints; works in browsers. */
+export function hash128(text: string): string {
+  let h = 0x6c62272e07bb014262b821756295c58dn;
+  const prime = 0x0000000001000000000000000000013bn;
+  const mask = (1n << 128n) - 1n;
+  for (let i = 0; i < text.length; i++) {
+    h ^= BigInt(text.charCodeAt(i));
+    h = (h * prime) & mask;
+  }
+  return h.toString(16).padStart(32, "0");
+}
+
+/** A stable UUID-shaped path for a DomusVox id. */
+export function ifcxPath(kind: string, id: string): string {
+  const h = hash128(`domusvox:${kind}:${id}`);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+const fingerprint = (value: unknown) => hash128(JSON.stringify(value)).slice(0, 12);
+const ifcClass = (code: string) => ({ "bsi::ifc::class": { code, uri: IFC_CLASS + code } });
+/** A child name: the id with only letters, digits and underscores. */
+const childName = (prefix: string, id: string) => `${prefix}_${id.replace(/[^A-Za-z0-9_]/g, "_")}`;
+
+interface MeshData {
+  readonly points: number[][];
+  readonly faceVertexIndices: number[];
+}
+
+/** A prism over a plan polygon from z0 to z1 (plan y south → IFCX y north). */
+export function prism(polygon: readonly Point[], z0: number, z1: number): MeshData {
+  const n = polygon.length;
+  const points = [...polygon.map((p) => [p.x, -p.y, z0]), ...polygon.map((p) => [p.x, -p.y, z1])];
+  const faceVertexIndices: number[] = [];
+  for (let i = 1; i < n - 1; i++) faceVertexIndices.push(0, i + 1, i, n, n + i, n + i + 1);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    faceVertexIndices.push(i, j, n + j, i, n + j, n + i);
+  }
+  return { points, faceVertexIndices };
+}
+
+/** The band of `width` along a→b, as four plan corners. */
+function band(a: Point, b: Point, width: number): Point[] {
+  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const nx = (-(b.y - a.y) / length) * (width / 2);
+  const ny = ((b.x - a.x) / length) * (width / 2);
+  return [
+    { x: a.x + nx, y: a.y + ny },
+    { x: b.x + nx, y: b.y + ny },
+    { x: b.x - nx, y: b.y - ny },
+    { x: a.x - nx, y: a.y - ny },
+  ];
+}
+
+const DEVICE_CLASS: Record<DeviceKind, string> = {
+  light: "IfcLightFixture",
+  window: "IfcSensor",
+  door: "IfcSensor",
+  gate: "IfcSensor",
+  shutter: "IfcActuator",
+  temperature: "IfcSensor",
+  camera: "IfcAudioVisualAppliance",
+};
+
+const node = (
+  path: string,
+  attributes?: Record<string, unknown>,
+  children?: Record<string, string>,
+): IfcxNode => ({
+  path,
+  ...(children && Object.keys(children).length > 0 && { children }),
+  ...(attributes && { attributes }),
+});
+
+function wallNodes(wall: Wall, z: number, openings: readonly Opening[]): IfcxNode[] {
+  const path = ifcxPath("wall", wall.id);
+  const width = wall.thickness && wall.thickness > 0 ? wall.thickness : DEFAULT_WALL_WIDTH;
+  const height = wall.height ?? DEFAULT_WALL_HEIGHT;
+  const axis = {
+    points: [
+      [wall.start.x, -wall.start.y, z],
+      [wall.end.x, -wall.end.y, z],
+    ],
+  };
+  const body = prism(band(wall.start, wall.end, width), z, z + height);
+  const axisPath = ifcxPath("wall-axis", wall.id);
+  const bodyPath = ifcxPath("wall-body", wall.id);
+  const children: Record<string, string> = { Axis: axisPath, Body: bodyPath };
+  for (const opening of openings) {
+    children[childName(opening.kind === "window" ? "Window" : "Door", opening.id)] = ifcxPath(
+      "opening",
+      opening.id,
+    );
+  }
+  return [
+    node(
+      path,
+      {
+        ...ifcClass("IfcWall"),
+        "domusvox::id": wall.id,
+        "bsi::ifc::prop::Width": width,
+        "bsi::ifc::prop::Height": height,
+        ...origin(wall.provenance),
+        "domusvox::fingerprint": {
+          values: fingerprint([axis.points, width, height]),
+          mesh: fingerprint(body),
+        },
+      },
+      children,
+    ),
+    node(axisPath, { "usd::usdgeom::basiscurves": axis }),
+    node(bodyPath, {
+      "usd::usdgeom::mesh": body,
+      "domusvox::derived": { from: ["Axis", "bsi::ifc::prop::Width", "bsi::ifc::prop::Height"] },
+    }),
+  ];
+}
+
+function openingNode(opening: Opening, z: number): IfcxNode {
+  const window = opening.kind === "window";
+  const sill = opening.sillHeight ?? (window ? WINDOW_SILL : 0);
+  const height = opening.height ?? (window ? WINDOW_HEIGHT : DOOR_HEIGHT);
+  const width = Math.hypot(opening.end.x - opening.start.x, opening.end.y - opening.start.y);
+  return node(ifcxPath("opening", opening.id), {
+    ...ifcClass(window ? "IfcWindow" : "IfcDoor"),
+    "domusvox::id": opening.id,
+    "bsi::ifc::prop::Width": width,
+    "bsi::ifc::prop::Height": height,
+    ...origin(opening.provenance),
+    "usd::usdgeom::mesh": prism(band(opening.start, opening.end, 0.3), z + sill, z + sill + height),
+    "domusvox::derived": { from: ["bsi::ifc::prop::Width", "bsi::ifc::prop::Height"] },
+  });
+}
+
+/** Furniture footprint corners a, b, …, d: a box placed by a transform of the unit cube. */
+function furnitureNode(item: Furniture, z: number): IfcxNode {
+  const [a, b, , d] = item.footprint;
+  const at = a ?? { x: 0, y: 0 };
+  const u = b ?? at;
+  const v = d ?? at;
+  return node(ifcxPath("furniture", item.id), {
+    ...ifcClass("IfcFurniture"),
+    "domusvox::id": item.id,
+    "bsi::ifc::prop::Name": item.category,
+    ...(item.element && {
+      "domusvox::package": {
+        element: item.element,
+        ...(item.variant && { variant: item.variant }),
+      },
+    }),
+    "usd::xformop": {
+      transform: [
+        [u.x - at.x, -(u.y - at.y), 0, 0],
+        [v.x - at.x, -(v.y - at.y), 0, 0],
+        [0, 0, item.height, 0],
+        [at.x, -at.y, z, 1],
+      ],
+    },
+    "usd::usdgeom::mesh": prism(
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: 1, y: -1 },
+        { x: 0, y: -1 },
+      ],
+      0,
+      1,
+    ),
+  });
+}
+
+function deviceNode(device: Device, z: number): IfcxNode {
+  return node(ifcxPath("device", device.id), {
+    ...ifcClass(DEVICE_CLASS[device.kind]),
+    "domusvox::id": device.id,
+    "bsi::ifc::prop::Name": localize(device.name, "en"),
+    "domusvox::name": typeof device.name === "string" ? { en: device.name } : device.name,
+    "domusvox::device": { kind: device.kind },
+    ...(device.position && {
+      "usd::xformop": {
+        transform: [
+          [1, 0, 0, 0],
+          [0, 1, 0, 0],
+          [0, 0, 1, 0],
+          [device.position.x, -device.position.y, z, 1],
+        ],
+      },
+    }),
+  });
+}
+
+/**
+ * Writes a house as its IFCX layers. The storey elevation follows the
+ * floor level (level × DEFAULT_STOREY_HEIGHT) until storeys carry their own.
+ */
+export function houseToIfcx(
+  house: House,
+  options: { readonly id?: string; readonly timestamp?: string } = {},
+): HouseLayers {
+  const id = options.id ?? "house";
+  const schemas = { ...IFCX_STANDARD_SCHEMAS, ...DOMUSVOX_SCHEMAS };
+  const layer = (name: string, data: IfcxNode[]) =>
+    ifcxLayer(`${id}/${name}`, data, {
+      ...(options.timestamp && { timestamp: options.timestamp }),
+      schemas,
+    });
+  const { floors } = house.building;
+  const { rooms, walls = [], openings = [], furniture = [] } = house.apartment;
+  const elevation = new Map(floors.map((f) => [f.id, f.level * DEFAULT_STOREY_HEIGHT]));
+  const roomFloor = new Map(rooms.map((r) => [r.id, r.floorId]));
+  const zOfRoom = (roomId: string) => elevation.get(roomFloor.get(roomId) ?? "") ?? 0;
+
+  const project = ifcxPath("project", id);
+  const site = ifcxPath("site", id);
+  const building = ifcxPath("building", id);
+  const built: IfcxNode[] = [
+    node(
+      project,
+      { ...ifcClass("IfcProject"), "bsi::ifc::prop::Name": "DomusVox" },
+      { Site: site },
+    ),
+    node(site, ifcClass("IfcSite"), { Building: building }),
+  ];
+  const storeys: Record<string, string> = {};
+  for (const floor of floors) {
+    const z = elevation.get(floor.id) ?? 0;
+    const storey = ifcxPath("storey", floor.id);
+    storeys[childName("Storey", floor.id)] = storey;
+    const children: Record<string, string> = {};
+    for (const room of rooms.filter((r) => r.floorId === floor.id)) {
+      const path = ifcxPath("space", room.id);
+      children[childName("Space", room.id)] = path;
+      built.push(
+        node(path, {
+          ...ifcClass("IfcSpace"),
+          "domusvox::id": room.id,
+          "bsi::ifc::prop::Name": localize(room.name, "en"),
+          "domusvox::name": typeof room.name === "string" ? { en: room.name } : room.name,
+          "domusvox::room": { use: room.use ?? "other" },
+          ...origin(room.provenance),
+          "usd::usdgeom::mesh": prism(roomOutline(room), z, z + 0.02),
+        }),
+      );
+    }
+    const onFloor = openings.filter((o) => o.floorId === floor.id);
+    for (const wall of walls.filter((w) => w.floorId === floor.id)) {
+      const hosted = onFloor.filter((o) => o.wallId === wall.id);
+      children[childName("Wall", wall.id)] = ifcxPath("wall", wall.id);
+      built.push(...wallNodes(wall, z, hosted));
+    }
+    const wallIds = new Set(walls.map((w) => w.id));
+    for (const opening of onFloor) {
+      if (!opening.wallId || !wallIds.has(opening.wallId)) {
+        children[childName(opening.kind === "window" ? "Window" : "Door", opening.id)] = ifcxPath(
+          "opening",
+          opening.id,
+        );
+      }
+      built.push(openingNode(opening, z));
+    }
+    built.push(
+      node(
+        storey,
+        {
+          ...ifcClass("IfcBuildingStorey"),
+          "domusvox::id": floor.id,
+          "bsi::ifc::prop::Name": localize(floor.name, "en"),
+          "domusvox::name": typeof floor.name === "string" ? { en: floor.name } : floor.name,
+        },
+        children,
+      ),
+    );
+  }
+  built.splice(
+    2,
+    0,
+    node(
+      building,
+      {
+        ...ifcClass("IfcBuilding"),
+        "bsi::ifc::prop::Name": localize(house.building.name, "en"),
+      },
+      storeys,
+    ),
+  );
+
+  const inRooms = (items: { id: string; roomId: string }[], prefix: string, kind: string) => {
+    const byRoom = new Map<string, Record<string, string>>();
+    for (const item of items) {
+      const children = byRoom.get(item.roomId) ?? {};
+      children[childName(prefix, item.id)] = ifcxPath(kind, item.id);
+      byRoom.set(item.roomId, children);
+    }
+    return [...byRoom].map(([roomId, children]) =>
+      node(ifcxPath("space", roomId), undefined, children),
+    );
+  };
+  const furnishing = [
+    ...inRooms([...furniture], "Furniture", "furniture"),
+    ...furniture.map((item) => furnitureNode(item, zOfRoom(item.roomId))),
+  ];
+  const devices = house.household.devices;
+  const smartHome = [
+    ...inRooms([...devices], "Device", "device"),
+    ...devices.map((device) => deviceNode(device, zOfRoom(device.roomId))),
+  ];
+  return {
+    built: layer("built", built),
+    furnishing: layer("furnishing", furnishing),
+    smartHome: layer("smart-home", smartHome),
+  };
+}
