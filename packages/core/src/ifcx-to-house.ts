@@ -15,6 +15,8 @@ import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
 import { compose, type ComposedNode, type IfcxFile } from "./ifcx.ts";
 import { DEFAULT_STOREY_HEIGHT, DEFAULT_WALL_WIDTH } from "./ifcx-house.ts";
 import { isMeasureOrigin, type Provenance } from "./measure-origin.ts";
+import { roofShapeOf, roofShapeOfIfc } from "./roof.ts";
+import type { Site } from "./site.ts";
 import type { MemoryEntry } from "./memory.ts";
 import {
   boundingRect,
@@ -362,6 +364,10 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
   const buildingName = building
     ? nameOf(building.attributes, base?.building.name)
     : (base?.building.name ?? "");
+  const site = roofOnSite(
+    base?.building.site,
+    building ? [building, ...storeys].flatMap((node) => kids(node, "IfcRoof"))[0] : undefined,
+  );
   const apartment = base?.apartment;
   return {
     schema: HOUSE_SCHEMA,
@@ -372,6 +378,7 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
           ? base.building.name
           : buildingName,
       floors,
+      ...optional("site", building ? site : base?.building.site),
     },
     apartment: {
       ...optional("floorIds", apartment?.floorIds),
@@ -385,6 +392,39 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     },
     household: { devices: byOrder(devices, base?.household.devices) },
     ...memoryPart(project, base, byOrder),
+  };
+}
+
+/**
+ * The roof back onto the site (D57): DomusVox's own values where they are,
+ * else the shape from IFC's predefined type, as an architect's file has it.
+ * No IfcRoof any more: the roof is gone from the site too.
+ */
+function roofOnSite(site: Site | undefined, roof: ComposedNode | undefined): Site | undefined {
+  if (!site) return undefined;
+  // A shape DomusVox does not know is not written as IfcRoof: it stays as it was.
+  if (!roof && roofShapeOf(site.roof) === undefined) return site;
+  const roofKeys = new Set(["roof", "roofPitch", "roofUpperPitch", "roofOverhang", "roofColor"]);
+  const rest = Object.fromEntries(
+    Object.entries(site).filter(([key]) => !roofKeys.has(key) && key !== "roofProvenance"),
+  ) as unknown as Site;
+  if (!roof) return rest;
+  const own = isRec(roof.attributes["domusvox::roof"]) ? roof.attributes["domusvox::roof"] : {};
+  const read =
+    typeof own.shape === "string"
+      ? own.shape
+      : (roofShapeOfIfc(roof.attributes["bsi::ifc::prop::PredefinedType"]) ?? site.roof);
+  // The same shape as the site names it ("Satteldach", "gabled"): kept in its words.
+  const shape =
+    read !== undefined && roofShapeOf(site.roof) === roofShapeOf(read) ? site.roof : read;
+  return {
+    ...rest,
+    ...optional("roof", shape),
+    ...optional("roofPitch", num(own.pitch)),
+    ...optional("roofUpperPitch", num(own.upperPitch)),
+    ...optional("roofOverhang", num(own.overhang)),
+    ...optional("roofColor", typeof own.color === "string" ? own.color : undefined),
+    ...optional("roofProvenance", provenanceOf(roof.attributes, site.roofProvenance)),
   };
 }
 

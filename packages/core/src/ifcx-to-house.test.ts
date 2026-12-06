@@ -124,4 +124,80 @@ describe("ifcxToHouse (#344)", () => {
     expect(read.household.devices.map((d) => d.id)).not.toContain(device.id);
     expect(read.household.devices).toEqual(fewer.household.devices);
   });
+
+  describe("the roof (D57)", () => {
+    const roofed = (): House => {
+      const house = sample();
+      return {
+        ...house,
+        building: {
+          ...house.building,
+          site: {
+            outline: [
+              { x: 0, y: 0 },
+              { x: 10, y: 0 },
+              { x: 10, y: 8 },
+            ],
+            sources: [],
+            roof: "Satteldach",
+            roofPitch: 38,
+            roofOverhang: 0.4,
+            roofColor: "#8a4b3c",
+            roofProvenance: { origin: "plan" },
+          },
+        },
+      };
+    };
+    const roofNode = (layers: ReturnType<typeof stack>) =>
+      layers[0]!.data.find((n) => n.path === ifcxPath("roof", "demo"));
+
+    it("is an IfcRoof of its standard type on the top floor with walls, and comes back", () => {
+      const house = roofed();
+      const layers = stack(house);
+      const roof = roofNode(layers);
+      expect(roof?.attributes?.["bsi::ifc::prop::PredefinedType"]).toBe("GABLE_ROOF");
+      expect(roof?.attributes?.["domusvox::roof"]).toEqual({
+        shape: "gabled",
+        pitch: 38,
+        overhang: 0.4,
+        color: "#8a4b3c",
+      });
+      const top = [...house.building.floors].sort((a, b) => b.level - a.level)[0]!;
+      const storey = layers[0]!.data.find(
+        (n) => n.path === ifcxPath("storey", top.id) && n.children?.Roof,
+      );
+      expect(storey?.children?.Roof).toBe(ifcxPath("roof", "demo"));
+      expect(schemaProblems(layers, { ...IFCX_STANDARD_SCHEMAS, ...DOMUSVOX_SCHEMAS })).toEqual([]);
+      expect(ifcxToHouse(layers, house)).toEqual(house);
+    });
+
+    it("takes the shape from an architect's predefined type, and drops a removed roof", () => {
+      const house = roofed();
+      const layers = stack(house);
+      const roof = ifcxPath("roof", "demo");
+      const architect = {
+        ...layers[0]!,
+        header: { ...layers[0]!.header, id: "demo/architect" },
+        data: [
+          {
+            path: roof,
+            attributes: { "bsi::ifc::prop::PredefinedType": "HIP_ROOF", "domusvox::roof": null },
+          },
+        ],
+      };
+      const read = ifcxToHouse([...layers, architect], house);
+      expect(read.building.site?.roof).toBe("hipped");
+      expect(read.building.site?.roofPitch).toBeUndefined();
+      expect(read.building.site?.roofProvenance).toEqual({ origin: "plan" });
+
+      const plain = { ...house.building.site! };
+      delete (plain as { roof?: string }).roof;
+      const without = stack({ ...house, building: { ...house.building, site: plain } });
+      const removal = diff(layers, without, "demo/no-roof");
+      const gone = ifcxToHouse([...layers, removal], house).building.site;
+      expect(gone?.roof).toBeUndefined();
+      expect(gone?.roofPitch).toBeUndefined();
+      expect(gone?.outline).toEqual(house.building.site?.outline);
+    });
+  });
 });
