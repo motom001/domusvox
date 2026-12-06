@@ -58,6 +58,7 @@ plugins:
             Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
+            Fixed review slots: Feste Prüftermine
             Glossary: Glossar
             Concept: Konzept
             1 Overview: 1 Überblick
@@ -85,6 +86,7 @@ nav:
       - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md
       - See a change without trying it out: guides/journeys.md
+      - Fixed review slots: guides/review-slots.md
       - Glossary: guides/glossary.md
   - Concept:
       - 1 Overview: concept/01-overview.md
