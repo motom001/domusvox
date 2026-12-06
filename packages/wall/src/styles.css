@@ -1925,6 +1925,25 @@ input[type="file"]:disabled::file-selector-button {
   pointer-events: none;
 }
 
+/* Where this tablet hangs (#415): a quiet tag at the bottom of the room. */
+.room__here {
+  position: absolute;
+  bottom: 0.3rem;
+  left: 0.35rem;
+  max-width: calc(100% - 0.7rem);
+  padding: 0 0.4rem;
+  border: 1px solid var(--accent, currentColor);
+  border-radius: 999px;
+  background: var(--surface, Canvas);
+  color: var(--accent, CanvasText);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
 .room--open {
   box-shadow:
     inset 0 0 0 3px var(--plan-wall, var(--wall)),

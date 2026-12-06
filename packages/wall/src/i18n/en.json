@@ -1368,5 +1368,16 @@
   "pair.unknown": "This code is not known. Check it, or make a new one in the Workbench.",
   "pair.expired": "This code has expired. Make a new one in the Workbench.",
   "pair.blocked": "Too many wrong codes. Wait ten minutes and make a new code in the Workbench.",
-  "pair.failed": "Pairing did not work. Please try again."
+  "pair.failed": "Pairing did not work. Please try again.",
+  "plan.youAreHere": "You are here",
+  "tablets.start": "Start",
+  "tablets.startOf": "Start of {name}: {start}",
+  "tablets.startNone": "as before",
+  "tablets.startSaved": "{name} now starts there. It goes there on its next start and whenever it calms down.",
+  "tablets.startNoHouse": "Set up a home first; then its floors and rooms can be chosen here.",
+  "tablets.startFloor": "Floor",
+  "tablets.startRoom": "Room (marked “You are here”)",
+  "tablets.startView": "View",
+  "tablets.startAny": "any",
+  "tablets.startSave": "Save start"
 }

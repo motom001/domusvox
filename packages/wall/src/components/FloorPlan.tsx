@@ -49,9 +49,12 @@ export function FloorPlan(props: {
    * stay, and high contrast always wins.
    */
   look?: LookId | undefined;
+  /** The room where this tablet hangs (#415), marked "You are here". */
+  hereRoomId?: string | undefined;
 }) {
   const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId, look, found } =
     props;
+  const { hereRoomId } = props;
   // The rooms may sit anywhere on the plan (e.g. fitted into the house outline): show their box.
   const rooms = roomsOnFloor(house, floor.id);
   const extent =
@@ -188,6 +191,7 @@ export function FloorPlan(props: {
               >
                 {roomName}
               </span>
+              {room.id === hereRoomId && <span class="room__here">{t("plan.youAreHere")}</span>}
               {devicesInRoom(house, room.id).map((device) => {
                 const p = devicePosition(house, device);
                 return (
