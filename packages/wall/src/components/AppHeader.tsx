@@ -310,7 +310,31 @@ function DisplayMenu(props: DisplayMenuProps) {
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d"],
-  workbench: ["homes", "setup", "walk", "plan-edit", "devices", "packages", "scan"],
+  // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
+  workbench: ["setup", "plan-edit", "devices", "packages", "homes"],
+};
+
+/**
+ * The Workbench is a short path: these views are its numbered steps, in this
+ * order, each with a line on what it holds. The views after them stand below a
+ * line, as in Ablago.
+ */
+const STEPS: readonly ViewId[] = ["setup", "plan-edit", "devices"];
+
+const STEP_HINT = {
+  setup: "view.setupHint",
+  "plan-edit": "view.planEditHint",
+  devices: "view.smartHomeHint",
+} as const;
+
+/**
+ * Pages that are a way into a view rather than a view of their own: the walk
+ * through the home and the room scan check both make the floor plan, so the
+ * floor plan stays marked while they are open.
+ */
+const PART_OF: Partial<Record<ViewId, ViewId>> = {
+  walk: "plan-edit",
+  scan: "plan-edit",
 };
 
 const VIEW_KEY = {
@@ -377,8 +401,9 @@ function closedViews(): readonly string[] {
  * folds them away and back, and the choice is kept on this device. On narrow
  * screens only the views show, as a row; the pages keep their own choice there.
  */
-export function ViewsNav({ area, current, t, sub }: ViewsNavProps) {
-  const onHallway = current === "plan" || current === "list";
+export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
+  const onHallway = page === "plan" || page === "list";
+  const current = PART_OF[page] ?? page;
   const [closed, setClosed] = useState(closedViews);
   const toggle = (view: string) => {
     const next = closed.includes(view) ? closed.filter((v) => v !== view) : [...closed, view];
@@ -392,16 +417,25 @@ export function ViewsNav({ area, current, t, sub }: ViewsNavProps) {
   return (
     <nav class="views" aria-label={t("nav.views")}>
       <p class="views__title" aria-hidden="true">
-        {t("nav.views")}
+        {t(area === "workbench" ? "nav.setUp" : "nav.views")}
       </p>
       <ul>
         {VIEWS[area].map((view) => {
           const label = t(VIEW_KEY[view]);
+          const step = area === "workbench" ? STEPS.indexOf(view) : -1;
+          const firstAfterSteps = area === "workbench" && view === VIEWS[area][STEPS.length];
           const kids = sub?.[view as keyof SubViews] ?? [];
           const open = !closed.includes(view);
           const childCurrent = kids.some((k) => k.current);
           return (
-            <li key={view} class={kids.length > 0 ? "views__group" : undefined}>
+            <li
+              key={view}
+              class={
+                [kids.length > 0 && "views__group", firstAfterSteps && "views__after-steps"]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+            >
               <div class="views__row">
                 {kids.length > 0 ? (
                   <button
@@ -415,14 +449,28 @@ export function ViewsNav({ area, current, t, sub }: ViewsNavProps) {
                     }}
                   />
                 ) : (
-                  <span class="views__spacer" aria-hidden="true" />
+                  step < 0 && <span class="views__spacer" aria-hidden="true" />
                 )}
                 <a
                   href={viewHref(view, onHallway)}
                   aria-current={view === current ? "page" : undefined}
                   class={view === current && childCurrent ? "is-within" : undefined}
                 >
-                  {label}
+                  {step >= 0 && (
+                    <span class="views__step" aria-hidden="true">
+                      {step + 1}
+                    </span>
+                  )}
+                  {step >= 0 ? (
+                    <span class="views__label">
+                      {label}
+                      <span class="views__hint">
+                        {t(STEP_HINT[view as keyof typeof STEP_HINT])}
+                      </span>
+                    </span>
+                  ) : (
+                    label
+                  )}
                 </a>
               </div>
               {kids.length > 0 && (
@@ -430,12 +478,7 @@ export function ViewsNav({ area, current, t, sub }: ViewsNavProps) {
                   {kids.map((k) => (
                     <li key={k.id}>
                       {k.href ? (
-                        <a
-                          href={k.href}
-                          aria-current={
-                            k.current ? (view === "setup" ? "step" : "location") : undefined
-                          }
-                        >
+                        <a href={k.href} aria-current={k.current ? "location" : undefined}>
                           {k.label}
                           {k.note && <span class="views__note"> · {k.note}</span>}
                         </a>
