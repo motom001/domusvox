@@ -708,6 +708,36 @@ button.menu__row:hover:not(:disabled) {
   width: 2rem;
 }
 
+/* The Workbench is a short path (#356): its steps carry a number, with a line on what each holds. */
+.views__step {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: 0.6rem;
+  border: 1.5px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.views__label {
+  display: flex;
+  flex-direction: column;
+}
+
+.views__hint {
+  display: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
 .views__toggle {
   flex: none;
   justify-content: center;
@@ -1360,6 +1390,38 @@ button.device--list {
 
   .workspace__side .views :is(.views__toggle, .views__spacer) {
     display: inline-flex;
+  }
+
+  .workspace__side .views .views__step {
+    display: inline-flex;
+  }
+
+  .workspace__side .views a[aria-current="page"] .views__step {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .workspace__side .views .views__hint {
+    display: block;
+  }
+
+  .workspace__side .views .views__label {
+    padding: 0.45rem 0;
+  }
+
+  .workspace__side .views a:has(.views__step) {
+    align-items: flex-start;
+  }
+
+  .workspace__side .views a .views__step {
+    margin-top: 0.5rem;
+  }
+
+  /* What is needed now and then stands below a line, after the steps (as in Ablago). */
+  .workspace__side .views .views__after-steps {
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--line);
   }
 
   .workspace__side .views .views__sub:not([hidden]) {

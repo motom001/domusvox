@@ -694,3 +694,9 @@ html.openplan-open {
   min-height: 2rem;
   padding: 0.15rem 0.7rem;
 }
+
+/* Other ways to the same floor plan (#356): the walk and the scan check. */
+.editor__ways {
+  margin: 0;
+  color: var(--muted);
+}

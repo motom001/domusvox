@@ -58,8 +58,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
-import { setupSubViews } from "../components/subviews.ts";
-import { loadSetup } from "../setup/state.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { DIRECTION_KEY, direction, distance, endNames, USE_KEY } from "./words.ts";
 import { OpeningsPanel, wallDirection } from "./OpeningsPanel.tsx";
@@ -1001,17 +999,17 @@ export function PlanEditor({
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace
-        area="workbench"
-        current="plan-edit"
-        t={t}
-        sub={setupSubViews(loadSetup(), t, false)}
-      >
+      <Workspace area="workbench" current="plan-edit" t={t}>
         <div class="editor">
           <UpdateNotice t={t} />
           <h1>{t("edit.title")}</h1>
           <p class={source === "demo" ? "editor__note" : "editor__note"}>
             {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
+          </p>
+          {/* The walk and the scan check make the same floor plan; they are ways in, not views (#356). */}
+          <p class="editor__ways">
+            {t("edit.otherWays")} <a href="./plan-walk.html">{t("view.walk")}</a> ·{" "}
+            <a href="./scan-check.html">{t("view.scan")}</a>
           </p>
           <LaserlogBack
             house={house}
