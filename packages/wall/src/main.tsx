@@ -8,6 +8,8 @@ import { UnreadableHome } from "./components/UnreadableHome.tsx";
 import { loadOwnHouse } from "./setup/state.ts";
 import { connectSmartHome } from "./smart-home/connection.ts";
 import "./styles.css";
+import { me } from "./access.ts";
+import { openStartHome } from "./start.ts";
 import { isInstalledApp, isWallMode, keepScreenOn } from "./wall-tablet.ts";
 
 // The demo house, always there to look around. Real homes connect through an
@@ -24,6 +26,12 @@ if (new URLSearchParams(window.location.search).get("demo") !== "still") {
 const wall = isWallMode();
 if (wall) document.documentElement.classList.add("wall");
 if (isInstalledApp() || wall) keepScreenOn();
+
+// A paired tablet opens its own home, or its 3D view (#415); the address wins.
+if (!openStartHome((await me()).tablet?.start, window.location.hash)) {
+  // Left for the 3D page; nothing more to load here.
+  await new Promise<never>(() => undefined);
+}
 
 // The person's own house from the setup assistant, if they went through it. It
 // stays in this browser. Its devices come from Homey when the DomusVox server

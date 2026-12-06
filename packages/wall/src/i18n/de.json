@@ -1382,5 +1382,16 @@
   "pair.unknown": "Diesen Code gibt es nicht. Prüfe ihn oder erstelle in der Werkbank einen neuen.",
   "pair.expired": "Dieser Code ist abgelaufen. Erstelle in der Werkbank einen neuen.",
   "pair.blocked": "Zu viele falsche Codes. Warte zehn Minuten und erstelle in der Werkbank einen neuen Code.",
-  "pair.failed": "Das Koppeln hat nicht geklappt. Bitte noch einmal versuchen."
+  "pair.failed": "Das Koppeln hat nicht geklappt. Bitte noch einmal versuchen.",
+  "plan.youAreHere": "Du bist hier",
+  "tablets.start": "Start",
+  "tablets.startOf": "Start von {name}: {start}",
+  "tablets.startNone": "wie bisher",
+  "tablets.startSaved": "{name} startet jetzt dort. Es geht beim nächsten Start dorthin und jedes Mal, wenn es zur Ruhe kommt.",
+  "tablets.startNoHouse": "Richte zuerst ein Zuhause ein; dann lassen sich hier seine Geschosse und Räume wählen.",
+  "tablets.startFloor": "Geschoss",
+  "tablets.startRoom": "Raum (markiert mit „Du bist hier“)",
+  "tablets.startView": "Ansicht",
+  "tablets.startAny": "beliebig",
+  "tablets.startSave": "Start speichern"
 }
