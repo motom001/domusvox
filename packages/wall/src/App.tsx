@@ -2,7 +2,15 @@ import { setPageTitle } from "./homes/store.ts";
 import { AppHeader } from "./components/AppHeader.tsx";
 import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
-import { localize, summarize, type Floor, type House, type Integration } from "@domusvox/core";
+import {
+  dayOf,
+  localize,
+  summarize,
+  type Floor,
+  type House,
+  type Integration,
+} from "@domusvox/core";
+import { loadSetup, saveSetup } from "./setup/state.ts";
 import type { ComponentChildren } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
@@ -188,7 +196,18 @@ interface HomeViewProps {
 }
 
 function HomeView({ home, header, t, language, initialView, wall, look }: HomeViewProps) {
-  const { house, integration } = home;
+  const { integration } = home;
+  // A change in the house memory (#407) shows at once; the own house keeps it as a new version.
+  // In the demo house it lasts for this visit only, to try it out.
+  const [edited, setEdited] = useState<House | undefined>(undefined);
+  const house = edited ?? home.house;
+  const changeHouse = useCallback(
+    (next: House) => {
+      setEdited(next);
+      if (home.id === "mine") saveSetup({ ...loadSetup(), house: next }, "memory");
+    },
+    [home.id],
+  );
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
   const readingOrder = useMemo(() => floorsInReadingOrder(house), [house]);
@@ -315,6 +334,8 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 t={t}
                 onCommand={onCommand}
                 onClose={closeRoom}
+                today={dayOf(new Date())}
+                onHouseChange={changeHouse}
               />
             )}
 

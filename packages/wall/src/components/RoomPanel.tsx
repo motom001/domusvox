@@ -1,6 +1,8 @@
 import {
   devicesInRoom,
   localize,
+  memoryInRoom,
+  partsInRoom,
   type Command,
   type Device,
   type DeviceStates,
@@ -10,6 +12,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { useMaySwitch } from "../access.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
+import { HouseMemory } from "./HouseMemory.tsx";
 
 export interface RoomPanelProps {
   readonly house: House;
@@ -19,6 +22,12 @@ export interface RoomPanelProps {
   readonly t: Translate;
   readonly onCommand: (device: Device, command: Command) => void;
   readonly onClose: () => void;
+  /** Today as YYYY-MM-DD, for what is due in the house memory. */
+  readonly today: string;
+  /** Saves a change in the house memory (#407); without it the memory is only shown. */
+  readonly onHouseChange?: ((house: House) => void) | undefined;
+  /** Address of Ablago, to open linked folders (#409). */
+  readonly ablago?: string | undefined;
 }
 
 /**
@@ -35,6 +44,9 @@ export function RoomPanel({
   t,
   onCommand,
   onClose,
+  today,
+  onHouseChange,
+  ablago,
 }: RoomPanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const room = house.apartment.rooms.find((r) => r.id === roomId);
@@ -56,6 +68,12 @@ export function RoomPanel({
 
   if (!room) return null;
   const roomName = localize(room.name, language);
+  // Left out of "about" in the form: walls (people think of the room) and the
+  // doors and windows a sensor already stands for, so "Window" is there once.
+  const hidden = new Set([
+    ...(house.apartment.walls ?? []).map((w) => w.id),
+    ...house.household.devices.flatMap((d) => (d.attachedTo ? [d.attachedTo] : [])),
+  ]);
   const devices = devicesInRoom(house, room.id);
   const lightsOn = devices.filter((d) => {
     const s = states.get(d.id);
@@ -103,6 +121,17 @@ export function RoomPanel({
       ) : (
         <p class="empty">{t("roomPanel.empty")}</p>
       )}
+      <HouseMemory
+        house={house}
+        entries={memoryInRoom(house, room.id)}
+        parts={[...partsInRoom(house, room.id)].filter((id) => !hidden.has(id))}
+        today={today}
+        language={language}
+        t={t}
+        onChange={onHouseChange}
+        ablago={ablago}
+        idPrefix={`room-${room.id}`}
+      />
     </section>
   );
 }
