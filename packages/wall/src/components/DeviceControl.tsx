@@ -1,6 +1,7 @@
 import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
 import { formatTemperature, type Language, type Translate } from "../i18n/index.ts";
 import { useContext } from "preact/hooks";
+import { useMaySwitch } from "../access.ts";
 import { PendingContext } from "../use-commands.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
@@ -75,6 +76,8 @@ export function DeviceControl(props: DeviceControlProps) {
   const name = localize(device.name, language);
   // A command on its way (D53): "switching" until the state answers.
   const pending = useContext(PendingContext).has(device.id);
+  // A tablet that may only view (#414) shows the state, without a switch that does nothing.
+  const maySwitch = useMaySwitch();
   const label = pending ? t("device.switching") : stateLabel(state, language, t);
   const active =
     (state?.kind === "light" && state.on) ||
@@ -120,7 +123,7 @@ export function DeviceControl(props: DeviceControlProps) {
     );
   }
 
-  if (state?.kind === "light") {
+  if (state?.kind === "light" && maySwitch) {
     return (
       <button
         type="button"
@@ -138,7 +141,7 @@ export function DeviceControl(props: DeviceControlProps) {
     );
   }
 
-  if (state?.kind === "cover") {
+  if (state?.kind === "cover" && maySwitch) {
     const target = shutterTarget(state);
     return (
       <button

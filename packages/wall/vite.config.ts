@@ -64,6 +64,8 @@ export default defineConfig({
         planEditor: new URL("plan-editor.html", import.meta.url).pathname,
         planWalk: new URL("plan-walk.html", import.meta.url).pathname,
         smartHome: new URL("smart-home.html", import.meta.url).pathname,
+        tablets: new URL("tablets.html", import.meta.url).pathname,
+        pair: new URL("pair.html", import.meta.url).pathname,
         packages: new URL("packages.html", import.meta.url).pathname,
       },
     },
