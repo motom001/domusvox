@@ -21,7 +21,7 @@ Beide sind kostenlose MIT-Projekte für Home Assistant, erst seit Herbst 2026 ö
 
 **[Diorama](https://github.com/CarlesRojas/ha-diorama)** ist eine HACS-Karte von Carles Rojas ([simon42-Artikel](https://www.simon42.com/diorama-home-assistant-3d-karte/), 29.10.2026). Räume werden im eingebauten Vollbild-Editor auf einem Raster gezeichnet, Möbel und Lampen platziert und mit Entitäten verknüpft. Lampen leuchten im Modell, die Sonne wandert mit der Uhrzeit, eine Seitenleiste zeigt Widgets pro Gerät. Das Repo existiert seit Mitte September 2026 (Version 1.8.29), hat wenige Sterne und laut Autor noch „Ecken und Kanten“.
 
-**[NextFloor](https://github.com/therealMRBK/NextFloor)** ist eine HACS-Integration mit Karte, ein Fork von [NeonPlan 3D](https://github.com/Mastershort/neonplan3d) ([simon42-Artikel](https://www.simon42.com/nextfloor-home-assistant-3d-plan/), 02.11.2026). Der Funktionsumfang ist sehr breit: Etagen, Dach, Garten, Sweet-Home-3D-Import, Heatmaps (Temperatur, Feuchte, CO2), Zeitreise durch die letzten Stunden, Alarme, Durchsagen, Kiosk-Modus mit Nachtdimmung und Sparstufe für Fire-Tablets. Version 0.16.1 nach knapp vier Wochen, rund 60 Sterne, laut Entwickler komplett mit KI-Unterstützung gebaut, Ein-Personen-Projekt.
+**[NextFloor](https://github.com/therealMRBK/NextFloor)** ist eine HACS-Integration mit Karte, ein Fork von [NeonPlan 3D](https://github.com/Mastershort/neonplan3d) ([simon42-Artikel](https://www.simon42.com/nextfloor-home-assistant-3d-plan/), 02.11.2026). Der Funktionsumfang ist sehr breit: Geschosse, Dach, Garten, Sweet-Home-3D-Import, Heatmaps (Temperatur, Feuchte, CO2), Zeitreise durch die letzten Stunden, Alarme, Durchsagen, Kiosk-Modus mit Nachtdimmung und Sparstufe für Fire-Tablets. Version 0.16.1 nach knapp vier Wochen, rund 60 Sterne, laut Entwickler komplett mit KI-Unterstützung gebaut, Ein-Personen-Projekt.
 
 ### Vergleich der Alternativen
 
@@ -113,7 +113,7 @@ Die drei Funktionen, die jede Lösung laut eigener Beschreibung und Community am
 | NextFloor | Zeitreise durch die letzten Stunden | Heatmaps für Temperatur, Feuchte, CO2 | Alarme und Durchsagen auf Lautsprechern |
 | Diorama | Raster-Editor mit einrastenden Möbeln | Geräte-Widgets je Raum in der Seitenleiste | Lampen beleuchten den Raum, Sonne folgt der Uhrzeit |
 | ha-floorplan | Beliebige SVG-Elemente an Entitäten binden | Regeln für Farbe, Text, Bild je Zustand | Leicht und schnell, auch als Vollbild-Panel |
-| floor3d-card | Objekte aus Sweet Home 3D an Entitäten binden | Licht, Türen, Rollos, Farben als Zustand | Ebenen-Umschalter für mehrere Stockwerke |
+| floor3d-card | Objekte aus Sweet Home 3D an Entitäten binden | Licht, Türen, Rollos, Farben als Zustand | Ebenen-Umschalter für mehrere Geschosse |
 | floor3d-card mod | Sonnenlicht mit Schatten nach Sonnenstand | Personen-Tracking per Radarsensor | Neuer Editor mit Antippen in der Vorschau |
 | Floor3DX | Video und Bilder auf beliebigen Flächen | 2D-Snapshot-Karte fürs Wandtablet | Lernender Zeitplan mit Simulation im Modell |
 | floor3dpro-card | Kamera-Anzeige per Klick | Raumtemperaturen im Modell | Mobil-Profil und Mehrgeschoss-Filter |

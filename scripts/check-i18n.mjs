@@ -60,6 +60,26 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "
   console.log(`${file}: checked ${Object.keys(source).length} texts`);
 }
 
+// --- One word for one thing (docs/guides/glossary.md) ---
+// German texts say "Geschoss", never "Etage" or "Stockwerk", and "Einrichtung",
+// never "Objekt" for things in a room.
+const AVOID_DE = [
+  [/\b(Etage|Etagen|Stockwerk|Stockwerke|Stockwerks)\b/u, "Geschoss"],
+  [/\b(Objekt|Objekte|Objekten)\b/u, "Einrichtung"],
+];
+const german = load("de.json");
+for (const [key, value] of Object.entries(german)) {
+  for (const text of typeof value === "string" ? [value] : Object.values(value)) {
+    for (const [pattern, instead] of AVOID_DE) {
+      const found = text.match(pattern);
+      if (found)
+        report(
+          `de.json: "${key}" says "${found[0]}". Say "${instead}" (see docs/guides/glossary.de.md).`,
+        );
+    }
+  }
+}
+
 // --- Hard-coded UI text ---
 // Names and symbols that are the same in every language.
 const ALLOWED_TEXT = new Set(["DomusVox", "Apache-2.0", "·"]);
