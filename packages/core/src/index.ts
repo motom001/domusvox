@@ -21,3 +21,4 @@ export * from "./glb.ts";
 export * from "./package.ts";
 export * from "./catalog.ts";
 export * from "./room-measures.ts";
+export * from "./ifcx.ts";
