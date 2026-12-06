@@ -20,6 +20,8 @@ import { loadSetup, saveSetup } from "../setup/state.ts";
 import { connectedHomeId, setConnectedHome } from "./connection.ts";
 import { partsInRoom, type Part } from "./parts.ts";
 import { SourcesPanel } from "./SourcesPanel.tsx";
+import { TakeOverPlaces } from "./TakeOverPlaces.tsx";
+import { emptyHouse } from "../plan-walk/PlanWalk.tsx";
 
 const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   light: "smart.kind.light",
@@ -169,10 +171,27 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
               </p>
             ))}
 
+          {/* Smart home first (#366): its floors and rooms, before anything else. */}
+          {status && (
+            <TakeOverPlaces
+              status={status}
+              house={house ?? emptyHouse()}
+              t={t}
+              onTakeOver={(next) => {
+                save(next);
+                // Without a home yet, saving made one: show it.
+                if (!open) window.location.reload();
+              }}
+            />
+          )}
+
           {!open || !house ? (
-            <p>
-              {t("smart.noHome")} <a href="./setup.html">{t("view.setup")}</a>
-            </p>
+            // With rooms to take over above, that is the way to start; no second hint.
+            (status?.places?.length ?? 0) > 0 ? null : (
+              <p>
+                {t("smart.noHome")} <a href="./setup.html">{t("view.setup")}</a>
+              </p>
+            )
           ) : (
             <>
               <label class="smart-home__connect">
