@@ -10,5 +10,11 @@
     "outDir": "../../registry/npm/domusvox/lib/hub"
   },
   "include": [],
-  "files": ["src/server.ts", "src/settings.ts", "src/discover.ts", "src/house-server.ts", "src/sqlite-layer-store.ts"]
+  "files": [
+    "src/server.ts",
+    "src/settings.ts",
+    "src/discover.ts",
+    "src/house-server.ts",
+    "src/sqlite-layer-store.ts"
+  ]
 }
