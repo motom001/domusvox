@@ -1,0 +1,201 @@
+import { describe, expect, it } from "vitest";
+import registryJson from "./fixtures/registry.json" with { type: "json" };
+import statesJson from "./fixtures/states.json" with { type: "json" };
+import {
+  bridge,
+  domusvoxId,
+  indexRegistry,
+  kindOf,
+  placesOf,
+  serviceFor,
+  stateOf,
+  type HaRegistry,
+  type HaState,
+} from "./homeassistant.ts";
+
+const registry = registryJson as HaRegistry;
+const states = statesJson as HaState[];
+const index = indexRegistry(registry);
+const state = (id: string) => {
+  const found = states.find((s) => s.entity_id === id);
+  if (!found) throw new Error(id);
+  return found;
+};
+
+describe("entities", () => {
+  it("become DomusVox devices with live states, in their areas and floors", () => {
+    const devices = bridge(states, index);
+    expect(devices.map((d) => d.id)).toEqual([
+      "homeassistant-binary-sensor-front-door",
+      "homeassistant-binary-sensor-kitchen-window",
+      "homeassistant-camera-driveway",
+      "homeassistant-cover-bedroom-blind",
+      "homeassistant-cover-garage-door",
+      "homeassistant-cover-living-room-shutter",
+      "homeassistant-light-hallway",
+      "homeassistant-light-kitchen-ceiling",
+      "homeassistant-light-living-room-floor-lamp",
+      "homeassistant-sensor-bedroom-temperature",
+    ]);
+    const byId = new Map(devices.map((d) => [d.id, d]));
+    expect(byId.get("homeassistant-light-living-room-floor-lamp")).toEqual({
+      id: "homeassistant-light-living-room-floor-lamp",
+      name: "Floor lamp",
+      kind: "light",
+      zones: ["Living room", "Ground floor"],
+      state: { kind: "light", on: true },
+    });
+    // The area comes from the device when the entity has none of its own.
+    expect(byId.get("homeassistant-light-kitchen-ceiling")?.zones).toEqual([
+      "Kitchen",
+      "Ground floor",
+    ]);
+    expect(byId.get("homeassistant-sensor-bedroom-temperature")?.zones).toEqual([
+      "Bedroom",
+      "Upper floor",
+    ]);
+    // An area without a floor.
+    expect(byId.get("homeassistant-camera-driveway")?.zones).toEqual(["Garden"]);
+    // No area at all.
+    expect(byId.get("homeassistant-cover-garage-door")?.zones).toEqual([]);
+  });
+
+  it("leaves out hidden and disabled entities, settings and things DomusVox does not show", () => {
+    const ids = bridge(states, index).map((d) => d.id);
+    expect(ids).not.toContain("homeassistant-light-old-lamp");
+    expect(ids).not.toContain("homeassistant-binary-sensor-bedroom-window-battery");
+    expect(ids).not.toContain("homeassistant-sensor-bedroom-temperature-signal");
+    expect(ids).not.toContain("homeassistant-switch-coffee-machine");
+  });
+
+  it("know what they are", () => {
+    expect(kindOf(state("cover.garage_door"))).toBe("gate");
+    expect(kindOf(state("cover.bedroom_blind"))).toBe("shutter");
+    expect(kindOf(state("binary_sensor.front_door"))).toBe("door");
+    expect(kindOf(state("binary_sensor.kitchen_window"))).toBe("window");
+    expect(
+      kindOf({
+        entity_id: "binary_sensor.x",
+        state: "on",
+        attributes: { device_class: "opening" },
+      }),
+    ).toBe("window");
+    expect(
+      kindOf({
+        entity_id: "binary_sensor.x",
+        state: "on",
+        attributes: { device_class: "garage_door" },
+      }),
+    ).toBe("gate");
+    expect(
+      kindOf({ entity_id: "cover.x", state: "open", attributes: { device_class: "damper" } }),
+    ).toBeUndefined();
+  });
+
+  it("never guess a state", () => {
+    expect(stateOf(state("light.hallway"), "light")).toEqual({ kind: "unavailable" });
+    expect(stateOf({ entity_id: "sensor.t", state: "unknown" }, "temperature")).toEqual({
+      kind: "unavailable",
+    });
+    expect(stateOf({ entity_id: "binary_sensor.w", state: "unavailable" }, "window")).toEqual({
+      kind: "unavailable",
+    });
+    expect(stateOf(state("camera.driveway"), "camera")).toEqual({ kind: "unavailable" });
+  });
+
+  it("read contacts, covers and temperatures", () => {
+    expect(stateOf(state("binary_sensor.kitchen_window"), "window")).toEqual({
+      kind: "contact",
+      open: true,
+    });
+    expect(stateOf(state("cover.garage_door"), "gate")).toEqual({ kind: "contact", open: false });
+    expect(
+      stateOf(
+        { entity_id: "cover.g", state: "opening", attributes: { current_position: 40 } },
+        "gate",
+      ),
+    ).toEqual({ kind: "contact", open: true, position: 40 });
+    expect(stateOf(state("cover.living_room_shutter"), "shutter")).toEqual({
+      kind: "cover",
+      position: 70,
+    });
+    expect(stateOf(state("cover.bedroom_blind"), "shutter")).toEqual({
+      kind: "cover",
+      position: 0,
+    });
+    expect(
+      stateOf(
+        { entity_id: "cover.s", state: "closing", attributes: { current_position: 30 } },
+        "shutter",
+      ),
+    ).toEqual({ kind: "cover", position: 30, moving: "closing" });
+    expect(stateOf(state("sensor.bedroom_temperature"), "temperature")).toEqual({
+      kind: "temperature",
+      celsius: 19.5,
+    });
+    expect(
+      stateOf(
+        { entity_id: "sensor.t", state: "68", attributes: { unit_of_measurement: "°F" } },
+        "temperature",
+      ),
+    ).toEqual({ kind: "temperature", celsius: 20 });
+  });
+});
+
+describe("commands", () => {
+  it("switch lights", () => {
+    const lamp = state("light.kitchen_ceiling");
+    expect(serviceFor({ deviceId: domusvoxId(lamp.entity_id), action: "turn_on" }, lamp)).toEqual({
+      domain: "light",
+      service: "turn_on",
+      entityId: "light.kitchen_ceiling",
+    });
+    expect(serviceFor({ deviceId: "homeassistant-light-other", action: "turn_on" }, lamp)).toBe(
+      undefined,
+    );
+  });
+
+  it("move shutters to a position, or open and close those that cannot", () => {
+    const shutter = state("cover.living_room_shutter");
+    expect(
+      serviceFor(
+        { deviceId: domusvoxId(shutter.entity_id), action: "set_position", position: 33.4 },
+        shutter,
+      ),
+    ).toEqual({
+      domain: "cover",
+      service: "set_cover_position",
+      entityId: "cover.living_room_shutter",
+      data: { position: 33 },
+    });
+    const blind = state("cover.bedroom_blind");
+    const id = domusvoxId(blind.entity_id);
+    expect(serviceFor({ deviceId: id, action: "set_position", position: 80 }, blind)?.service).toBe(
+      "open_cover",
+    );
+    expect(serviceFor({ deviceId: id, action: "set_position", position: 10 }, blind)?.service).toBe(
+      "close_cover",
+    );
+  });
+
+  it("do not switch what is not a lamp", () => {
+    const window = state("binary_sensor.kitchen_window");
+    expect(
+      serviceFor({ deviceId: domusvoxId(window.entity_id), action: "turn_on" }, window),
+    ).toBeUndefined();
+  });
+});
+
+describe("places", () => {
+  it("are floors by level with their areas inside", () => {
+    expect(placesOf(registry)).toEqual([
+      { id: "floor-ground_floor", name: "Ground floor" },
+      { id: "floor-upstairs", name: "Upper floor" },
+      { id: "area-kitchen", name: "Kitchen", parent: "floor-ground_floor" },
+      { id: "area-living_room", name: "Living room", parent: "floor-ground_floor" },
+      { id: "area-hallway", name: "Hallway", parent: "floor-ground_floor" },
+      { id: "area-bedroom", name: "Bedroom", parent: "floor-upstairs" },
+      { id: "area-garden", name: "Garden" },
+    ]);
+  });
+});

@@ -29,6 +29,29 @@ test.describe("Hallway View in English", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("lists what is still open or on before leaving, and turns the lights off (#403)", async ({
+    page,
+  }) => {
+    await page.goto(STILL);
+    const leaving = page.getByRole("button", { name: "I'm leaving" });
+    await expect(leaving).toHaveAttribute("aria-expanded", "false");
+    await leaving.click();
+    const panel = page.getByRole("region", { name: "Before you leave" });
+    await expect(panel.getByRole("heading", { name: "Before you leave" })).toBeFocused();
+    await expect(
+      panel.getByRole("button", { name: /Ceiling light|Floor lamp|light/ }),
+    ).not.toHaveCount(0);
+    await expect(panel).toContainText("Windows and doors need closing by hand.");
+    await expectNoA11yViolations(page);
+    await panel.getByRole("button", { name: "Turn off all 2 lights" }).click();
+    // The lights stay in the list, now off; only the window is left.
+    await expect(panel.getByRole("status")).toHaveText("1 thing still open or on.");
+    await expect(page.getByRole("status").first()).not.toContainText("lights on");
+    await panel.getByRole("button", { name: "Done" }).click();
+    await expect(panel).toBeHidden();
+    await expect(leaving).toBeFocused();
+  });
+
   test("switches a light on the floor plan (A2) and updates the status line (A1)", async ({
     page,
   }) => {
@@ -272,8 +295,9 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
       previousTop = focused.top;
     }
     expect(reached.size).toBe(controls);
-    // Header, then the left column, then the plan: focus jumps back up at most twice.
-    expect(backwards).toBeLessThanOrEqual(2);
+    // Header, then the left column, then the status column with "I'm leaving" (#403),
+    // then the plan: focus jumps back up at most three times.
+    expect(backwards).toBeLessThanOrEqual(3);
   });
 
   test("finds lights by finger and lights up their rooms (#127)", async ({ page }) => {

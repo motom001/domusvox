@@ -2,7 +2,8 @@
 // Builds the contents of the published npm packages in registry/npm/:
 //   @domusvox/core  compiled JavaScript, type declarations and the JSON Schema from packages/core
 //   domusvox        the built Hallway View with the demo house (run `npm run build` first)
-//                   and the server side: Homey bridge (lib/homey), Overpass cache (lib/osm)
+//                   and the server side: Homey bridge (lib/homey), Home Assistant
+//                   bridge (lib/homeassistant), Overpass cache (lib/osm)
 // The output folders are git-ignored; the release workflow runs this before packing.
 // All paths are fixed inside the repository, not user input.
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -50,10 +51,11 @@ cpSync(wallDist, demo, { recursive: true });
 
 // domusvox: what the server runs besides the files, the device hub
 // (packages/hub/src/server.ts), the Homey bridge
-// (packages/domusvox-homey/src/server.ts) and the Overpass cache
+// (packages/domusvox-homey/src/server.ts), the Home Assistant bridge
+// (packages/domusvox-homeassistant/src/server.ts) and the Overpass cache
 // (packages/domusvox-osm/src/cache-server.ts)
 rmSync(at("registry/npm/domusvox/lib"), { recursive: true, force: true });
-for (const pkg of ["hub", "domusvox-homey", "domusvox-osm"]) {
+for (const pkg of ["hub", "domusvox-homey", "domusvox-homeassistant", "domusvox-osm"]) {
   execFileSync(
     process.execPath,
     [at("node_modules/typescript/bin/tsc"), "-p", at(`packages/${pkg}/tsconfig.build.json`)],
@@ -67,7 +69,7 @@ cpSync(coreDist, at("registry/npm/domusvox/lib/core"), {
   recursive: true,
   filter: (source) => !source.endsWith(".d.ts") && !source.includes("contract"),
 });
-for (const pkg of ["hub", "homey", "osm"]) {
+for (const pkg of ["hub", "homey", "homeassistant", "osm"]) {
   const dir = at("registry/npm/domusvox/lib", pkg);
   if (!existsSync(dir)) continue;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".js"))) {

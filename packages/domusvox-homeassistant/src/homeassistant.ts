@@ -1,0 +1,294 @@
+/**
+ * How Home Assistant's entities, devices, areas and floors become DomusVox
+ * devices, states and places (feature F9, issue #12).
+ *
+ * Pure functions, used by the server bridge, which talks to Home Assistant over
+ * its WebSocket API. Home Assistant's data shapes are described here only as
+ * far as DomusVox reads them.
+ */
+import type { Command, DeviceKind, DeviceState } from "@domusvox/core";
+import type { SourceDevice, SourcePlace } from "@domusvox/hub";
+
+/** One entity state from `get_states` or a `state_changed` event. */
+export interface HaState {
+  readonly entity_id: string;
+  /** "on", "off", "open", "closed", "21.5", "unavailable", "unknown" … */
+  readonly state: string;
+  readonly attributes?: Readonly<Record<string, unknown>> | null;
+}
+
+/** An entry of `config/entity_registry/list`, only the fields DomusVox reads. */
+export interface HaEntityEntry {
+  readonly entity_id: string;
+  readonly device_id?: string | null;
+  readonly area_id?: string | null;
+  readonly name?: string | null;
+  readonly disabled_by?: string | null;
+  readonly hidden_by?: string | null;
+  /** "config" or "diagnostic": settings and health values, not the device itself. */
+  readonly entity_category?: string | null;
+}
+
+/** An entry of `config/device_registry/list`. */
+export interface HaDeviceEntry {
+  readonly id: string;
+  readonly area_id?: string | null;
+  readonly name?: string | null;
+  readonly name_by_user?: string | null;
+}
+
+/** An entry of `config/area_registry/list`. */
+export interface HaArea {
+  readonly area_id: string;
+  readonly name: string;
+  readonly floor_id?: string | null;
+}
+
+/** An entry of `config/floor_registry/list` (Home Assistant 2024.4 and later). */
+export interface HaFloor {
+  readonly floor_id: string;
+  readonly name: string;
+  readonly level?: number | null;
+}
+
+/** What Home Assistant keeps about the house, apart from the states. */
+export interface HaRegistry {
+  readonly floors: readonly HaFloor[];
+  readonly areas: readonly HaArea[];
+  readonly devices: readonly HaDeviceEntry[];
+  readonly entities: readonly HaEntityEntry[];
+}
+
+export const EMPTY_REGISTRY: HaRegistry = { floors: [], areas: [], devices: [], entities: [] };
+
+/**
+ * DomusVox device ids for Home Assistant entities: "homeassistant-" and the
+ * entity id with its dot as a dash ("light.kitchen" → "homeassistant-light-kitchen").
+ */
+export const ID_PREFIX = "homeassistant-";
+
+export function domusvoxId(entityId: string): string {
+  return ID_PREFIX + entityId.toLowerCase().replace(/[^a-z0-9-]/gu, "-");
+}
+
+const attribute = (state: HaState, name: string): unknown => state.attributes?.[name];
+
+const domainOf = (entityId: string) => entityId.slice(0, entityId.indexOf("."));
+
+/** Cover features (CoverEntityFeature): set_position is 4. */
+const COVER_SET_POSITION = 4;
+
+const SHUTTERS = new Set(["shutter", "blind", "shade", "curtain", "awning", "window", ""]);
+
+/**
+ * What a Home Assistant entity is in DomusVox terms, or undefined if DomusVox
+ * does not show it (yet). Opening sensors without a kind are windows, like
+ * contact sensors from Homey; the person can correct that later.
+ */
+export function kindOf(state: HaState): DeviceKind | undefined {
+  const domain = domainOf(state.entity_id);
+  const declared = attribute(state, "device_class");
+  const deviceClass = typeof declared === "string" ? declared : "";
+  switch (domain) {
+    case "light":
+      return "light";
+    case "camera":
+      return "camera";
+    case "cover":
+      if (deviceClass === "garage" || deviceClass === "gate") return "gate";
+      if (deviceClass === "door") return "door";
+      return SHUTTERS.has(deviceClass) ? "shutter" : undefined;
+    case "binary_sensor":
+      if (deviceClass === "window" || deviceClass === "opening") return "window";
+      if (deviceClass === "door") return "door";
+      if (deviceClass === "garage_door") return "gate";
+      return undefined;
+    case "sensor":
+      return deviceClass === "temperature" ? "temperature" : undefined;
+    default:
+      return undefined;
+  }
+}
+
+const clampPercent = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
+
+/** Celsius from a temperature sensor's value and unit; undefined if it is no number. */
+function celsiusOf(state: HaState): number | undefined {
+  const value = Number.parseFloat(state.state);
+  if (!Number.isFinite(value)) return undefined;
+  const unit = attribute(state, "unit_of_measurement");
+  if (unit === "°F") return Math.round(((value - 32) * 5 * 10) / 9) / 10;
+  if (unit === "K") return Math.round((value - 273.15) * 10) / 10;
+  return value;
+}
+
+/**
+ * The state of a Home Assistant entity as DomusVox sees it. "unavailable",
+ * "unknown" and values DomusVox does not understand are "unavailable":
+ * DomusVox never guesses.
+ */
+export function stateOf(state: HaState, kind: DeviceKind): DeviceState {
+  const unavailable: DeviceState = { kind: "unavailable" };
+  const domain = domainOf(state.entity_id);
+  const s = state.state;
+  switch (kind) {
+    case "light":
+      return s === "on" || s === "off" ? { kind: "light", on: s === "on" } : unavailable;
+    case "window":
+    case "door":
+    case "gate": {
+      if (domain === "binary_sensor") {
+        return s === "on" || s === "off" ? { kind: "contact", open: s === "on" } : unavailable;
+      }
+      // A garage door or gate as a cover: opening and closing count as open.
+      if (!["open", "closed", "opening", "closing"].includes(s)) return unavailable;
+      const position = attribute(state, "current_position");
+      return {
+        kind: "contact",
+        open: s !== "closed",
+        ...(typeof position === "number" ? { position: clampPercent(position) } : {}),
+      };
+    }
+    case "shutter": {
+      const position = attribute(state, "current_position");
+      const moving =
+        s === "opening"
+          ? { moving: "opening" as const }
+          : s === "closing"
+            ? { moving: "closing" as const }
+            : {};
+      if (typeof position === "number") {
+        return { kind: "cover", position: clampPercent(position), ...moving };
+      }
+      // Covers that only know open and closed.
+      if (s === "open" || s === "opening") return { kind: "cover", position: 100, ...moving };
+      if (s === "closed" || s === "closing") return { kind: "cover", position: 0, ...moving };
+      return unavailable;
+    }
+    case "temperature": {
+      const celsius = celsiusOf(state);
+      return celsius === undefined ? unavailable : { kind: "temperature", celsius };
+    }
+    case "camera":
+      return unavailable;
+  }
+}
+
+/** A service call for Home Assistant: `call_service` with domain, service and data. */
+export interface HaServiceCall {
+  readonly domain: string;
+  readonly service: string;
+  readonly entityId: string;
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+/** Turns a DomusVox command into a service call, or undefined if the entity cannot do it. */
+export function serviceFor(command: Command, state: HaState): HaServiceCall | undefined {
+  if (command.deviceId !== domusvoxId(state.entity_id)) return undefined;
+  const domain = domainOf(state.entity_id);
+  const entityId = state.entity_id;
+  switch (command.action) {
+    case "turn_on":
+    case "turn_off":
+      return domain === "light" ? { domain, service: command.action, entityId } : undefined;
+    case "set_position": {
+      if (domain !== "cover" || !Number.isFinite(command.position)) return undefined;
+      const position = clampPercent(command.position);
+      const features = Number(attribute(state, "supported_features") ?? 0);
+      if (features & COVER_SET_POSITION) {
+        return { domain, service: "set_cover_position", entityId, data: { position } };
+      }
+      return { domain, service: position >= 50 ? "open_cover" : "close_cover", entityId };
+    }
+  }
+}
+
+/** Place ids are unique across floors and areas: "floor-…" and "area-…". */
+export const floorPlaceId = (floorId: string) => `floor-${floorId}`;
+export const areaPlaceId = (areaId: string) => `area-${areaId}`;
+
+/**
+ * Home Assistant's floors and areas as places for the hub (#366): floors at
+ * the top, ordered by level, areas inside their floor.
+ */
+export function placesOf(registry: HaRegistry): SourcePlace[] {
+  const floors = new Set(registry.floors.map((f) => f.floor_id));
+  const byLevel = [...registry.floors].sort(
+    (a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name),
+  );
+  return [
+    ...byLevel.map((floor) => ({ id: floorPlaceId(floor.floor_id), name: floor.name })),
+    ...registry.areas.map((area) => ({
+      id: areaPlaceId(area.area_id),
+      name: area.name,
+      ...(area.floor_id && floors.has(area.floor_id)
+        ? { parent: floorPlaceId(area.floor_id) }
+        : {}),
+    })),
+  ];
+}
+
+/** Lookup tables for one registry, built once per change. */
+export interface RegistryIndex {
+  readonly entities: ReadonlyMap<string, HaEntityEntry>;
+  readonly devices: ReadonlyMap<string, HaDeviceEntry>;
+  readonly areas: ReadonlyMap<string, HaArea>;
+  readonly floors: ReadonlyMap<string, HaFloor>;
+}
+
+export function indexRegistry(registry: HaRegistry): RegistryIndex {
+  return {
+    entities: new Map(registry.entities.map((e) => [e.entity_id, e])),
+    devices: new Map(registry.devices.map((d) => [d.id, d])),
+    areas: new Map(registry.areas.map((a) => [a.area_id, a])),
+    floors: new Map(registry.floors.map((f) => [f.floor_id, f])),
+  };
+}
+
+/** Area and floor of an entity, innermost first: its own area, else its device's. */
+export function zonesOf(entityId: string, index: RegistryIndex): string[] {
+  const entry = index.entities.get(entityId);
+  const device = entry?.device_id ? index.devices.get(entry.device_id) : undefined;
+  const area = index.areas.get(entry?.area_id ?? device?.area_id ?? "");
+  if (!area) return [];
+  const floor = area.floor_id ? index.floors.get(area.floor_id) : undefined;
+  return floor ? [area.name, floor.name] : [area.name];
+}
+
+/** Whether DomusVox leaves an entity out: switched off, hidden, or a setting of its device. */
+function leftOut(entry: HaEntityEntry | undefined): boolean {
+  return !!entry && [entry.disabled_by, entry.hidden_by, entry.entity_category].some(Boolean);
+}
+
+/** The name people see: the friendly name, else the registry's, else the entity id. */
+function nameOf(state: HaState, index: RegistryIndex): string {
+  const friendly = attribute(state, "friendly_name");
+  if (typeof friendly === "string" && friendly.trim()) return friendly.trim();
+  const entry = index.entities.get(state.entity_id);
+  const device = entry?.device_id ? index.devices.get(entry.device_id) : undefined;
+  return entry?.name ?? device?.name_by_user ?? device?.name ?? state.entity_id;
+}
+
+/** One entity as the hub sees it, or undefined if DomusVox does not show it. */
+export function deviceOf(state: HaState, index: RegistryIndex): SourceDevice | undefined {
+  if (leftOut(index.entities.get(state.entity_id))) return undefined;
+  const kind = kindOf(state);
+  if (!kind) return undefined;
+  return {
+    id: domusvoxId(state.entity_id),
+    name: nameOf(state, index),
+    kind,
+    zones: zonesOf(state.entity_id, index),
+    state: stateOf(state, kind),
+  };
+}
+
+/** The Home Assistant entities DomusVox shows, with their states, in a stable order. */
+export function bridge(states: Iterable<HaState>, index: RegistryIndex): SourceDevice[] {
+  const out: SourceDevice[] = [];
+  for (const state of states) {
+    const device = deviceOf(state, index);
+    if (device) out.push(device);
+  }
+  return out.sort((a, b) => a.id.localeCompare(b.id));
+}
