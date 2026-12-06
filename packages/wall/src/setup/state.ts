@@ -18,6 +18,7 @@ import {
   versionStore,
   type HomeSnapshot,
 } from "../homes/store.ts";
+import { mirrorToServer } from "../homes/server-versions.ts";
 
 /**
  * The steps of the setup assistant. "done" is the floor plan frame (#206), from
@@ -180,6 +181,7 @@ export function saveSetup(state: SetupState, source: VersionSource = "setup"): v
   void versionStore()
     .save(home.id, state as unknown as HomeSnapshot, { source })
     .catch(() => undefined);
+  mirrorToServer(home.id, state.house, source);
 }
 
 /** A house saved before there were versions gets one, so there is a state to go back to. */
