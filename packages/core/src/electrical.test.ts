@@ -1,0 +1,326 @@
+import { describe, expect, it } from "vitest";
+import demo from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
+import { schemaProblems } from "./ifcx.ts";
+import { houseToIfcx, ifcxPath } from "./ifcx-house.ts";
+import { ifcxToHouse } from "./ifcx-to-house.ts";
+import {
+  cableText,
+  circuitsFeeding,
+  circuitsOf,
+  electricalOf,
+  firstFreeSlot,
+  fits,
+  lightsOf,
+  moduleLabel,
+  modulesOn,
+  newElectricalId,
+  pruneElectrical,
+  putBoard,
+  putCircuit,
+  putModule,
+  removeBoard,
+  removeModule,
+  setSwitchLights,
+  upstreamOf,
+  usualWidth,
+  type BoardModule,
+} from "./electrical.ts";
+import { orphanedMemory, putMemoryEntry } from "./memory.ts";
+import type { House } from "./model.ts";
+import { HouseValidationError, parseHouse } from "./validate.ts";
+
+const house = (): House =>
+  JSON.parse(
+    JSON.stringify(Object.fromEntries(Object.entries(demo).filter(([key]) => key !== "$comment"))),
+  ) as House;
+
+const board = "hallway-board";
+const label = (h: House, id: string) => {
+  const m = electricalOf(h).modules.find((x) => x.id === id);
+  if (!m) throw new Error(id);
+  return moduleLabel(h, m);
+};
+const withScheme = (h: House, scheme: "continuous" | "row" | "free", prefix?: string) => {
+  const b = electricalOf(h).boards[0];
+  if (!b) throw new Error("no board");
+  return putBoard(h, { ...b, labels: { scheme, ...(prefix && { prefix }) } });
+};
+
+describe("the fuse box (#440)", () => {
+  it("is part of the demo house and passes the checks", () => {
+    expect(() => parseHouse(house())).not.toThrow();
+    expect(modulesOn(house(), board).map((m) => m.id)).toEqual([
+      "main-switch",
+      "surge-protection",
+      "rcd-1",
+      "breaker-kitchen",
+      "breaker-cooker",
+      "breaker-lights-ground",
+      "rcd-2",
+      "breaker-bathroom",
+      "breaker-lights-upper",
+    ]);
+  });
+
+  it("counts the labels as the sticker does: across rows, per row, or free", () => {
+    const h = house();
+    expect(label(h, "main-switch")).toBe("F1");
+    expect(label(h, "breaker-kitchen")).toBe("F4");
+    expect(label(h, "breaker-lights-upper")).toBe("F9");
+    const perRow = withScheme(h, "row");
+    expect(label(perRow, "rcd-2")).toBe("3.1");
+    expect(label(perRow, "breaker-bathroom")).toBe("3.2");
+    expect(label(withScheme(h, "continuous", "Q"), "breaker-cooker")).toBe("Q5");
+    expect(label(withScheme(h, "free"), "breaker-cooker")).toBe("");
+    const own = putModule(h, {
+      ...electricalOf(h).modules.find((m) => m.id === "breaker-cooker")!,
+      label: "-F7",
+    });
+    expect(label(own, "breaker-cooker")).toBe("-F7");
+  });
+
+  it("gives blanks no number", () => {
+    const h = putModule(house(), {
+      id: "blank-1",
+      boardId: board,
+      row: 1,
+      slot: 9,
+      width: 1,
+      kind: "blank",
+    });
+    expect(label(h, "blank-1")).toBe("");
+    expect(label(h, "rcd-2")).toBe("F7");
+  });
+
+  it("places modules only where they fit and finds the first free place", () => {
+    const h = house();
+    expect(fits(h, board, { row: 1, slot: 8, width: 1 })).toBe(false);
+    expect(fits(h, board, { row: 1, slot: 9, width: 3 })).toBe(true);
+    expect(fits(h, board, { row: 1, slot: 10, width: 3 })).toBe(false);
+    expect(fits(h, board, { row: 3, slot: 0, width: 1 })).toBe(false);
+    expect(fits(h, board, { row: 1, slot: 4, width: 1 }, "breaker-kitchen")).toBe(true);
+    expect(firstFreeSlot(h, board, 4)).toEqual({ row: 0, slot: 8 });
+    expect(firstFreeSlot(h, board, 13)).toBeUndefined();
+    const overlap = putModule(h, {
+      id: "x",
+      boardId: board,
+      row: 0,
+      slot: 2,
+      width: 1,
+      kind: "mcb",
+    });
+    expect(overlap).toBe(h);
+  });
+
+  it("knows the usual widths", () => {
+    expect(usualWidth("mcb")).toBe(1);
+    expect(usualWidth("mcb", 3)).toBe(3);
+    expect(usualWidth("rcd")).toBe(4);
+    expect(usualWidth("rcd", 2)).toBe(2);
+    expect(usualWidth("rcbo", 1)).toBe(2);
+  });
+
+  it("forgets a removed module wherever it was named", () => {
+    const h = removeModule(house(), "rcd-1");
+    const e = electricalOf(h);
+    expect(e.modules.find((m) => m.id === "breaker-kitchen")?.fedBy).toBeUndefined();
+    const g = removeModule(h, "breaker-kitchen");
+    expect(electricalOf(g).circuits.find((c) => c.id === "circuit-kitchen")?.protectedBy).toBe(
+      undefined,
+    );
+    expect(() => parseHouse(g)).not.toThrow();
+  });
+
+  it("takes modules off when a row gets shorter, and all of them with the board", () => {
+    const h = house();
+    const b = electricalOf(h).boards[0];
+    if (!b) throw new Error("no board");
+    const shorter = putBoard(h, { ...b, rows: [{ modules: 12 }, { modules: 6 }, { modules: 12 }] });
+    expect(modulesOn(shorter, board).map((m) => m.id)).not.toContain("breaker-cooker");
+    expect(modulesOn(shorter, board).map((m) => m.id)).toContain("breaker-kitchen");
+    const gone = removeBoard(h, board);
+    expect(electricalOf(gone).modules).toEqual([]);
+    expect(electricalOf(gone).circuits).toHaveLength(5);
+    expect(electricalOf(gone).circuits.every((c) => c.protectedBy === undefined)).toBe(true);
+    expect(() => parseHouse(gone)).not.toThrow();
+  });
+
+  it("tells which breaker feeds a light or a room, and what is upstream", () => {
+    const h = house();
+    expect(circuitsFeeding(h, "kitchen-light").map((c) => c.id)).toEqual(["circuit-lights-ground"]);
+    expect(circuitsFeeding(h, "kitchen-window").map((c) => c.id)).toEqual(["circuit-kitchen"]);
+    expect(circuitsOf(h, "breaker-bathroom").map((c) => c.id)).toEqual(["circuit-bathroom"]);
+    expect(upstreamOf(h, "breaker-kitchen").map((m) => m.id)).toEqual(["rcd-1"]);
+  });
+
+  it("links a switch to its lights", () => {
+    let h = setSwitchLights(house(), "hallway-light", ["landing-light", "landing-light"]);
+    expect(lightsOf(h, "hallway-light")).toEqual(["landing-light"]);
+    h = setSwitchLights(h, "hallway-light", []);
+    expect(lightsOf(h, "hallway-light")).toEqual([]);
+    expect(electricalOf(h).controls).toEqual([]);
+  });
+
+  it("writes cables as people do", () => {
+    expect(cableText({ cores: 3, crossSection: 1.5, type: "NYM-J" })).toBe("NYM-J 3 × 1.5 mm²");
+    expect(cableText({ cores: 5, crossSection: 2.5 }, "de")).toBe("5 × 2,5 mm²");
+  });
+
+  it("drops links to parts that are gone, and keeps the rest", () => {
+    const h = house();
+    const without = {
+      ...h,
+      household: { devices: h.household.devices.filter((d) => d.id !== "kitchen-light") },
+    };
+    expect(() => parseHouse(without)).not.toThrow();
+    const pruned = pruneElectrical(without);
+    expect(
+      electricalOf(pruned).circuits.find((c) => c.id === "circuit-lights-ground")?.feeds,
+    ).toEqual(["living-room-light", "hallway-light", "guest-wc-light"]);
+    expect(pruneElectrical(h)).toBe(h);
+  });
+
+  it("refuses overlapping modules, unknown links and bad values", () => {
+    const h = house();
+    const e = electricalOf(h);
+    const bad: House = {
+      ...h,
+      electrical: {
+        ...e,
+        modules: [
+          ...e.modules,
+          { id: "x1", boardId: board, row: 0, slot: 1, width: 1, kind: "mcb" },
+          { id: "x2", boardId: "nowhere", row: 0, slot: 0, width: 1, kind: "mcb" },
+          {
+            id: "x3",
+            boardId: board,
+            row: 2,
+            slot: 11,
+            width: 2,
+            kind: "fuse",
+            characteristic: "Q",
+          } as unknown as BoardModule,
+        ],
+        circuits: [
+          ...e.circuits,
+          { id: "kitchen", name: "Twice", feeds: [], protectedBy: "nothing" },
+          { id: "c2", name: "Thin", feeds: [], cable: { cores: 0, crossSection: -1 } },
+        ],
+      },
+    };
+    try {
+      parseHouse(bad);
+      expect.unreachable();
+    } catch (error) {
+      const problems = (error as HouseValidationError).problems.join("\n");
+      expect(problems).toContain("lies over");
+      expect(problems).toContain("boardId is unknown");
+      expect(problems).toContain("does not fit in its row");
+      expect(problems).toContain('id "kitchen" is used twice');
+      expect(problems).toContain("protectedBy is unknown");
+      expect(problems).toContain("cable.cores");
+      expect(problems).toContain("cable.crossSection");
+    }
+  });
+
+  it("makes new ids that are free", () => {
+    const h = house();
+    let n = 0;
+    const id = newElectricalId(h, "module", () => [0, 0.5][n++ % 2] ?? 0);
+    expect(id).toMatch(/^module-/);
+    expect(electricalOf(h).modules.some((m) => m.id === id)).toBe(false);
+  });
+
+  it("lets the house memory hang photos and test reports at the board", () => {
+    const h = putMemoryEntry(house(), {
+      id: "memory-e-check",
+      about: board,
+      kind: "document",
+      title: "E-Check 2026",
+      documentKind: "other",
+      target: { url: "https://example.org/e-check.pdf" },
+    });
+    expect(() => parseHouse(h)).not.toThrow();
+    expect(orphanedMemory(h).map((e) => e.id)).not.toContain("memory-e-check");
+    const layers = houseToIfcx(h, { id: "demo" });
+    const boardNode = layers.memory.data.find((n) => n.path === ifcxPath("board", board));
+    expect(boardNode?.children).toEqual({
+      Memory_memory_e_check: ifcxPath("memory", "memory-e-check"),
+    });
+  });
+});
+
+describe("the fuse box as an IFCX layer (#440)", () => {
+  const layers = houseToIfcx(
+    putCircuit(setSwitchLights(house(), "hallway-light", ["landing-light"]), {
+      id: "circuit-garden",
+      name: "Garden",
+      feeds: [],
+      cable: { cores: 3, crossSection: 2.5, type: "NYY-J", length: 25 },
+    }),
+    { id: "demo" },
+  );
+  const data = layers.electrical.data;
+  const at = (kind: string, id: string) => data.find((n) => n.path === ifcxPath(kind, id));
+
+  it("uses the IFC classes and keeps to the schemas", () => {
+    expect(schemaProblems([layers.electrical])).toEqual([]);
+    expect(at("board", board)?.attributes?.["bsi::ifc::class"]).toMatchObject({
+      code: "IfcElectricDistributionBoard",
+    });
+    expect(at("module", "rcd-1")?.attributes?.["bsi::ifc::class"]).toMatchObject({
+      code: "IfcProtectiveDevice",
+    });
+    expect(at("module", "rcd-1")?.attributes?.["domusvox::electrical"]).toMatchObject({
+      predefinedType: "RESIDUALCURRENTSWITCH",
+    });
+    expect(at("module", "main-switch")?.attributes?.["bsi::ifc::class"]).toMatchObject({
+      code: "IfcSwitchingDevice",
+    });
+    expect(at("module", "breaker-kitchen")?.attributes?.["bsi::ifc::prop::NominalCurrent"]).toBe(
+      16,
+    );
+    expect(at("circuit", "circuit-kitchen")?.attributes?.["bsi::ifc::class"]).toMatchObject({
+      code: "IfcDistributionCircuit",
+    });
+  });
+
+  it("hangs the board in its room, modules and circuits in the board", () => {
+    const hallway = data.find((n) => n.path === ifcxPath("space", "hallway"));
+    expect(hallway?.children).toEqual({ Board_hallway_board: ifcxPath("board", board) });
+    const boardChildren = data.find((n) => n.path === ifcxPath("board", board) && n.children);
+    expect(Object.keys(boardChildren?.children ?? {})).toContain("Module_rcd_1");
+    expect(Object.keys(boardChildren?.children ?? {})).toContain("Circuit_circuit_kitchen");
+  });
+
+  it("names the links after Brick: feeds and controls", () => {
+    expect(at("module", "rcd-1")?.attributes?.["domusvox::feeds"]).toEqual([
+      ifcxPath("module", "breaker-kitchen"),
+      ifcxPath("module", "breaker-cooker"),
+      ifcxPath("module", "breaker-lights-ground"),
+    ]);
+    expect(at("module", "breaker-kitchen")?.attributes?.["domusvox::feeds"]).toEqual([
+      ifcxPath("circuit", "circuit-kitchen"),
+    ]);
+    expect(at("circuit", "circuit-kitchen")?.attributes?.["domusvox::feeds"]).toEqual([
+      ifcxPath("space", "kitchen"),
+    ]);
+    expect(at("device", "hallway-light")?.attributes?.["domusvox::controls"]).toEqual([
+      ifcxPath("device", "landing-light"),
+    ]);
+  });
+
+  it("comes back the same from the layers", () => {
+    const h = setSwitchLights(house(), "hallway-light", ["landing-light"]);
+    const l = houseToIfcx(h, { id: "demo" });
+    const back = ifcxToHouse([l.built, l.furnishing, l.smartHome, l.memory, l.electrical]);
+    expect(back.electrical?.boards).toEqual(electricalOf(h).boards);
+    expect(back.electrical?.circuits).toEqual(electricalOf(h).circuits);
+    expect(back.electrical?.controls).toEqual(electricalOf(h).controls);
+    expect([...(back.electrical?.modules ?? [])].sort((a, b) => a.id.localeCompare(b.id))).toEqual(
+      [...electricalOf(h).modules].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+    const kept = ifcxToHouse([l.built], h);
+    expect(kept.electrical).toEqual(h.electrical);
+  });
+});

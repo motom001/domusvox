@@ -235,6 +235,7 @@ export function orphanedMemory(house: House): MemoryEntry[] {
   for (const o of house.apartment.openings ?? []) ids.add(o.id);
   for (const f of house.apartment.furniture ?? []) ids.add(f.id);
   for (const d of house.household.devices) ids.add(d.id);
+  for (const b of house.electrical?.boards ?? []) ids.add(b.id);
   return memoryOf(house).filter((e) => !ids.has(e.about));
 }
 
