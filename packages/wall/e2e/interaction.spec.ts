@@ -41,9 +41,10 @@ test.describe("Header bar (D49)", () => {
     // Home is named after the home shown (#214): the demo house here, "Home" while there is none.
     { path: "./?demo=still", home: "Demo house", area: "Demo house", view: "Floor plan" },
     { path: "./house-3d.html?demo=still", home: "Home", area: "Home", view: "3D (early)" },
-    { path: "./setup.html", home: "Home", area: "Workbench", view: "Set up the home" },
-    { path: "./scan-check.html", home: "Home", area: "Workbench", view: "Check a room scan" },
-    { path: "./plan-editor.html", home: "Home", area: "Workbench", view: "Edit the floor plan" },
+    { path: "./setup.html", home: "Home", area: "Workbench", view: "Home and plot" },
+    // The scan check is a way into the floor plan, so the floor plan stays marked (#356).
+    { path: "./scan-check.html", home: "Home", area: "Workbench", view: "Floor plan" },
+    { path: "./plan-editor.html", home: "Home", area: "Workbench", view: "Floor plan" },
   ];
 
   for (const { path, home, area, view } of pages) {
@@ -69,6 +70,10 @@ test.describe("Header bar (D49)", () => {
     const areas = page.getByRole("navigation", { name: "Areas" });
     await areas.getByRole("link", { name: "Workbench" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Set up your home" })).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Views" })
+      .getByRole("link", { name: "Floor plan" })
+      .click();
     await page.getByRole("link", { name: "Check a room scan" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Check a room scan" })).toBeVisible();
     await areas.getByRole("link", { name: "Home" }).click();
@@ -111,17 +116,24 @@ test.describe("Same frame on every page (D49)", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
-  test("the setup steps stand in the views tree; later ones are not links yet", async ({
+  test("the Workbench is three numbered steps, then the rest below a line (#356)", async ({
     page,
   }) => {
-    await page.goto("./plan-editor.html");
+    await page.goto("./plan-walk.html");
     const views = page.getByRole("navigation", { name: "Views" });
-    await expect(views.getByRole("link", { name: "Your address" })).toHaveAttribute(
-      "href",
-      "./setup.html#address",
+    await expect(views.getByRole("link")).toHaveText([
+      /^1Home and plot/,
+      /^2Floor plan/,
+      /^3Smart home/,
+      "Packages",
+      "Homes",
+    ]);
+    // The walk is a way into the floor plan, not a view of its own.
+    await expect(views.getByRole("link", { name: /Floor plan/ })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    await expect(views.getByRole("link", { name: "Your floor plan frame" })).toHaveCount(0);
-    await expect(views.getByText("Your floor plan frame")).toBeVisible();
+    await expect(views.getByText("Your address")).toHaveCount(0);
   });
 
   test("the divider moves with the keyboard, folds away and is remembered", async ({ page }) => {

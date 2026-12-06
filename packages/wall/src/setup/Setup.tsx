@@ -1,7 +1,7 @@
 import { setPageTitle } from "../homes/store.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
-import { setupSubViews, stepFromHash } from "../components/subviews.ts";
+import { stepFromHash } from "../components/subviews.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   SiteSourceError,
@@ -765,7 +765,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
-      <Workspace area="workbench" current="setup" t={t} sub={setupSubViews(state, t, true)}>
+      <Workspace area="workbench" current="setup" t={t}>
         <div class="setup">
           <header class="setup__header">
             {/* Once every step is done, the assistant is where the house is changed later. */}
@@ -781,8 +781,10 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
             </span>
             <progress max={STEPS.length} value={reachedIndex + 1} aria-hidden="true" />
           </p>
-          {/* Steps already reached can be opened again; later ones wait for the earlier answers. */}
-          <nav class="setup__steps only-narrow" aria-label={t("setup.stepsLabel")}>
+          {/* Steps already reached can be opened again; later ones wait for the earlier answers.
+              They stand here on every screen: the views on the left keep only the three steps
+              of the Workbench (#356). */}
+          <nav class="setup__steps" aria-label={t("setup.stepsLabel")}>
             <ol>
               {STEPS.map((step, i) => {
                 const title = t(

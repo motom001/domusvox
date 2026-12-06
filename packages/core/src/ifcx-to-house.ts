@@ -1,0 +1,383 @@
+/**
+ * Back from IFCX layers to the house model (#344, D57): the way a stored
+ * version, or a model another program changed, becomes the house the apps
+ * show again.
+ *
+ * Every part is found by its `domusvox::id`. What IFCX carries wins: names,
+ * room use, where measurements come from, wall axis, width and height, the
+ * size of doors and windows, furniture and device placement. What it does not
+ * carry (a door's swing, the rooms a wall bounds, the site from the address
+ * search …) comes from `base`, the house the layers were made from, when it
+ * has the same part. A part IFCX no longer has is gone; a new part gets what
+ * IFCX tells about it and plain defaults for the rest.
+ */
+import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
+import { compose, type ComposedNode, type IfcxFile } from "./ifcx.ts";
+import { DEFAULT_STOREY_HEIGHT, DEFAULT_WALL_WIDTH } from "./ifcx-house.ts";
+import { isMeasureOrigin, type Provenance } from "./measure-origin.ts";
+import {
+  boundingRect,
+  HOUSE_SCHEMA,
+  localize,
+  roomOutline,
+  type Device,
+  type DeviceKind,
+  type Floor,
+  type Furniture,
+  type House,
+  type LocalizedName,
+  type Opening,
+  type Point,
+  type Room,
+  type RoomUse,
+  type Wall,
+} from "./model.ts";
+
+type Attributes = Readonly<Record<string, unknown>>;
+type Rec = Readonly<Record<string, unknown>>;
+
+const isRec = (value: unknown): value is Rec =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const num = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) ? value : undefined;
+const classOf = (node: ComposedNode): string | undefined => {
+  const value = node.attributes["bsi::ifc::class"];
+  return isRec(value) && typeof value.code === "string" ? value.code : undefined;
+};
+const idOf = (node: ComposedNode): string => {
+  const id = node.attributes["domusvox::id"];
+  return typeof id === "string" ? id : node.path;
+};
+const kids = (node: ComposedNode, ...classes: string[]) =>
+  [...node.children.values()].filter((child) => classes.includes(classOf(child) ?? ""));
+
+/** Close enough to be the same length or point: IFCX may have rounded it. */
+const EPSILON = 1e-6;
+const near = (a: number, b: number) => Math.abs(a - b) < EPSILON;
+const nearPoint = (a: Point, b: Point) => near(a.x, b.x) && near(a.y, b.y);
+const samePolygon = (a: readonly Point[], b: readonly Point[]) =>
+  a.length === b.length && a.every((p, i) => nearPoint(p, b[i] ?? { x: NaN, y: NaN }));
+
+/** IFCX coordinates (y north) to plan coordinates (y south). */
+const plan = (p: unknown): Point | undefined => {
+  if (!Array.isArray(p)) return undefined;
+  const x = num(p[0]);
+  const y = num(p[1]);
+  return x === undefined || y === undefined ? undefined : { x, y: y === 0 ? 0 : -y };
+};
+const meshPoints = (attributes: Attributes): unknown[] => {
+  const mesh = attributes["usd::usdgeom::mesh"];
+  return isRec(mesh) && Array.isArray(mesh.points) ? mesh.points : [];
+};
+/** The plan polygon under a prism: the first half of its points. */
+const footprint = (attributes: Attributes): Point[] => {
+  const points = meshPoints(attributes);
+  return points
+    .slice(0, points.length / 2)
+    .map(plan)
+    .filter((p): p is Point => p !== undefined);
+};
+const lowestZ = (attributes: Attributes): number | undefined => {
+  const zs = meshPoints(attributes)
+    .map((p) => (Array.isArray(p) ? num(p[2]) : undefined))
+    .filter((z): z is number => z !== undefined);
+  return zs.length > 0 ? Math.min(...zs) : undefined;
+};
+const transformOf = (attributes: Attributes): number[][] | undefined => {
+  const op = attributes["usd::xformop"];
+  if (!isRec(op) || !Array.isArray(op.transform)) return undefined;
+  const rows = op.transform.map((row) =>
+    Array.isArray(row) ? row.map((v) => num(v) ?? 0) : [0, 0, 0, 0],
+  );
+  return rows.length === 4 ? rows : undefined;
+};
+
+const optional = <K extends string, V>(key: K, value: V | undefined) =>
+  (value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
+
+/** The name IFCX gives, kept as the base wrote it when it says the same. */
+function nameOf(attributes: Attributes, base: LocalizedName | undefined): LocalizedName {
+  const own = attributes["domusvox::name"];
+  const name: LocalizedName | undefined =
+    isRec(own) && Object.values(own).every((v) => typeof v === "string")
+      ? (own as Readonly<Record<string, string>>)
+      : typeof attributes["bsi::ifc::prop::Name"] === "string"
+        ? attributes["bsi::ifc::prop::Name"]
+        : undefined;
+  if (name === undefined) return base ?? "";
+  if (base !== undefined && JSON.stringify(normal(base)) === JSON.stringify(normal(name)))
+    return base;
+  return name;
+}
+const normal = (name: LocalizedName) => (typeof name === "string" ? { en: name } : name);
+
+/** Where measurements come from; "estimated" is what a part without one says. */
+function provenanceOf(attributes: Attributes, base: Provenance | undefined) {
+  const value = attributes["domusvox::origin"];
+  if (!isRec(value) || !isMeasureOrigin(value.origin)) return base;
+  const provenance: Provenance = {
+    origin: value.origin,
+    ...optional("accuracy", num(value.accuracy)),
+    ...(typeof value.at === "string" && { at: value.at }),
+  };
+  const plain = provenance.origin === "estimated" && Object.keys(provenance).length === 1;
+  if (plain) return base;
+  return JSON.stringify(provenance) === JSON.stringify(base) ? base : provenance;
+}
+
+/** A value IFCX always writes: kept unset when the base left it unset and IFCX has the default. */
+const orDefault = (value: number | undefined, base: number | undefined, fallback: number) => {
+  if (value === undefined) return base;
+  if (base !== undefined && near(base, value)) return base;
+  return base === undefined && near(value, fallback) ? undefined : value;
+};
+
+const DEVICE_KINDS: readonly DeviceKind[] = [
+  "light",
+  "window",
+  "door",
+  "gate",
+  "shutter",
+  "temperature",
+  "camera",
+];
+const DOOR_HEIGHT = 2.0;
+const WINDOW_SILL = 0.9;
+const WINDOW_HEIGHT = 1.2;
+
+/**
+ * The house in IFCX layers (built, furnishing, smart home, and any later
+ * layer on top), merged into the house model. `base` is the house the layers
+ * were written from, if there is one.
+ */
+export function ifcxToHouse(layers: readonly IfcxFile[], base?: House): House {
+  const project = compose(layers).find((tree) => classOf(tree) === "IfcProject");
+  const building = project
+    ? kids(project, "IfcSite").flatMap((site) => kids(site, "IfcBuilding"))[0]
+    : undefined;
+  const byId = <T extends { id: string }>(items: readonly T[] | undefined) =>
+    new Map((items ?? []).map((item) => [item.id, item]));
+  const baseFloors = byId(base?.building.floors);
+  const baseRooms = byId(base?.apartment.rooms);
+  const baseWalls = byId(base?.apartment.walls);
+  const baseOpenings = byId(base?.apartment.openings);
+  const baseFurniture = byId(base?.apartment.furniture);
+  const baseDevices = byId(base?.household.devices);
+
+  const floors: Floor[] = [];
+  const rooms: Room[] = [];
+  const walls: Wall[] = [];
+  const openings: Opening[] = [];
+  const furniture: Furniture[] = [];
+  const devices: Device[] = [];
+
+  const opening = (node: ComposedNode, floorId: string, z: number, wallId?: string) => {
+    const id = idOf(node);
+    const old = baseOpenings.get(id);
+    const window = classOf(node) === "IfcWindow";
+    const kind = window ? "window" : old && old.kind !== "window" ? old.kind : "door";
+    const corners = footprint(node.attributes);
+    const [p0, p1, p2, p3] = corners;
+    const mid = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    let start = p0 && p3 ? mid(p0, p3) : (old?.start ?? { x: 0, y: 0 });
+    let end = p1 && p2 ? mid(p1, p2) : (old?.end ?? start);
+    if (old && nearPoint(old.start, start) && nearPoint(old.end, end)) {
+      start = old.start;
+      end = old.end;
+    }
+    const bottom = lowestZ(node.attributes);
+    const sill = bottom === undefined ? undefined : Math.round((bottom - z) * 1000) / 1000;
+    openings.push({
+      ...old,
+      id,
+      floorId,
+      kind,
+      ...optional("wallId", wallId ?? old?.wallId),
+      roomIds: old?.roomIds ?? [],
+      start,
+      end,
+      ...optional(
+        "height",
+        orDefault(
+          num(node.attributes["bsi::ifc::prop::Height"]),
+          old?.height,
+          window ? WINDOW_HEIGHT : DOOR_HEIGHT,
+        ),
+      ),
+      ...optional("sillHeight", orDefault(sill, old?.sillHeight, window ? WINDOW_SILL : 0)),
+      ...optional("provenance", provenanceOf(node.attributes, old?.provenance)),
+    });
+  };
+
+  const storeys = building ? kids(building, "IfcBuildingStorey") : [];
+  storeys.forEach((storey, index) => {
+    const floorId = idOf(storey);
+    const old = baseFloors.get(floorId);
+    const level = old?.level ?? index;
+    const z = level * DEFAULT_STOREY_HEIGHT;
+    floors.push({
+      ...old,
+      id: floorId,
+      name: nameOf(storey.attributes, old?.name),
+      level,
+    });
+
+    for (const space of kids(storey, "IfcSpace")) {
+      const id = idOf(space);
+      const was = baseRooms.get(id);
+      const polygon = footprint(space.attributes);
+      const keep = was && samePolygon(roomOutline(was), polygon);
+      const rectangle =
+        polygon.length === 4 &&
+        samePolygon(roomOutline({ area: boundingRect(polygon) } as Room), polygon);
+      const use = (space.attributes["domusvox::room"] as { use?: unknown } | undefined)?.use;
+      rooms.push({
+        ...was,
+        id,
+        floorId,
+        name: nameOf(space.attributes, was?.name),
+        ...optional(
+          "use",
+          typeof use === "string" && !(use === "other" && was?.use === undefined)
+            ? (use as RoomUse)
+            : was?.use,
+        ),
+        area: keep ? was.area : boundingRect(polygon),
+        ...optional("outline", keep ? was.outline : rectangle ? undefined : polygon),
+        ...optional("provenance", provenanceOf(space.attributes, was?.provenance)),
+      });
+
+      for (const item of kids(space, "IfcFurniture")) {
+        const itemId = idOf(item);
+        const had = baseFurniture.get(itemId);
+        const t = transformOf(item.attributes);
+        let corners = had?.footprint ?? [];
+        let height = had?.height ?? 0;
+        if (t) {
+          const [u = [], v = [], w = [], at = []] = t;
+          const a = { x: at[0] ?? 0, y: -(at[1] ?? 0) };
+          const b = { x: a.x + (u[0] ?? 0), y: a.y - (u[1] ?? 0) };
+          const d = { x: a.x + (v[0] ?? 0), y: a.y - (v[1] ?? 0) };
+          const c = { x: b.x + d.x - a.x, y: b.y + d.y - a.y };
+          const found = [a, b, c, d];
+          if (!had || !samePolygon(had.footprint, found)) corners = found;
+          if (!had || !near(had.height, w[2] ?? 0)) height = w[2] ?? 0;
+        }
+        const pack = item.attributes["domusvox::package"];
+        const name = item.attributes["bsi::ifc::prop::Name"];
+        furniture.push({
+          ...had,
+          id: itemId,
+          roomId: id,
+          category: typeof name === "string" ? name : (had?.category ?? "object"),
+          footprint: corners,
+          height,
+          ...optional(
+            "element",
+            isRec(pack) && typeof pack.element === "string" ? pack.element : undefined,
+          ),
+          ...optional(
+            "variant",
+            isRec(pack) && typeof pack.variant === "string" ? pack.variant : undefined,
+          ),
+        });
+      }
+
+      for (const device of [...space.children.values()].filter((n) =>
+        isRec(n.attributes["domusvox::device"]),
+      )) {
+        const deviceId = idOf(device);
+        const had = baseDevices.get(deviceId);
+        const kind = (device.attributes["domusvox::device"] as { kind?: unknown }).kind;
+        const t = transformOf(device.attributes);
+        const at = t?.[3];
+        const found = at ? { x: at[0] ?? 0, y: -(at[1] ?? 0) } : undefined;
+        const position =
+          found && had?.position && nearPoint(found, had.position) ? had.position : found;
+        devices.push({
+          ...had,
+          id: deviceId,
+          roomId: id,
+          kind: DEVICE_KINDS.includes(kind as DeviceKind)
+            ? (kind as DeviceKind)
+            : (had?.kind ?? "light"),
+          name: nameOf(device.attributes, had?.name),
+          ...optional("position", position),
+        });
+      }
+    }
+
+    for (const node of kids(storey, "IfcWall")) {
+      const id = idOf(node);
+      const was = baseWalls.get(id);
+      const curve = node.children.get("Axis")?.attributes["usd::usdgeom::basiscurves"];
+      const ends = isRec(curve) && Array.isArray(curve.points) ? curve.points.map(plan) : [];
+      const [first, last] = [ends[0], ends[ends.length - 1]];
+      const start = first && !(was && nearPoint(was.start, first)) ? first : (was?.start ?? first);
+      const end = last && !(was && nearPoint(was.end, last)) ? last : (was?.end ?? last);
+      if (!start || !end) continue;
+      walls.push({
+        ...was,
+        id,
+        floorId,
+        roomIds: was?.roomIds ?? [],
+        start,
+        end,
+        ...optional(
+          "thickness",
+          orDefault(
+            num(node.attributes["bsi::ifc::prop::Width"]),
+            was?.thickness,
+            DEFAULT_WALL_WIDTH,
+          ),
+        ),
+        ...optional(
+          "height",
+          orDefault(
+            num(node.attributes["bsi::ifc::prop::Height"]),
+            was?.height,
+            DEFAULT_WALL_HEIGHT,
+          ),
+        ),
+        ...optional("provenance", provenanceOf(node.attributes, was?.provenance)),
+      });
+      for (const hosted of kids(node, "IfcDoor", "IfcWindow")) opening(hosted, floorId, z, id);
+    }
+    for (const free of kids(storey, "IfcDoor", "IfcWindow")) opening(free, floorId, z);
+  });
+
+  // Openings in the order the base had them: walls are walked before free openings.
+  const order = new Map((base?.apartment.openings ?? []).map((o, i) => [o.id, i]));
+  openings.sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
+  const byOrder = <T extends { id: string }>(items: T[], baseItems: readonly T[] | undefined) => {
+    const at = new Map((baseItems ?? []).map((item, i) => [item.id, i]));
+    return items.sort((a, b) => (at.get(a.id) ?? Infinity) - (at.get(b.id) ?? Infinity));
+  };
+
+  const buildingName = building
+    ? nameOf(building.attributes, base?.building.name)
+    : (base?.building.name ?? "");
+  const apartment = base?.apartment;
+  return {
+    schema: HOUSE_SCHEMA,
+    building: {
+      ...base?.building,
+      name:
+        base && localize(base.building.name, "en") === localize(buildingName, "en")
+          ? base.building.name
+          : buildingName,
+      floors,
+    },
+    apartment: {
+      ...optional("floorIds", apartment?.floorIds),
+      ...optional("extent", apartment?.extent),
+      rooms: byOrder(rooms, apartment?.rooms),
+      ...(walls.length > 0 || apartment?.walls ? { walls: byOrder(walls, apartment?.walls) } : {}),
+      ...(openings.length > 0 || apartment?.openings ? { openings } : {}),
+      ...(furniture.length > 0 || apartment?.furniture
+        ? { furniture: byOrder(furniture, apartment?.furniture) }
+        : {}),
+    },
+    household: { devices: byOrder(devices, base?.household.devices) },
+  };
+}

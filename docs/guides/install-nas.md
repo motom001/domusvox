@@ -41,6 +41,41 @@ docker compose pull && docker compose up -d
 
 Use a fixed version such as `ghcr.io/motom001/domusvox:0.3.0` in the file if you want to decide yourself when to update. Every release lists its changes on [GitHub](https://github.com/motom001/domusvox/releases) and can be verified with `gh attestation verify`.
 
+### Update by itself every night
+
+If you want to follow a channel without doing anything, let a second container pull the new image and restart DomusVox. Watchtower does that; the original project is no longer maintained, so take the maintained fork [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower). Add this to the same `docker-compose.yml`:
+
+```yaml
+services:
+  domusvox:
+    image: ghcr.io/motom001/domusvox:next   # or :beta, :latest
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    # … everything else as before
+
+  watchtower:
+    image: nickfedor/watchtower:latest
+    container_name: watchtower
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+    # Only containers with the label above, every night at 04:30, old images removed.
+    command: --label-enable --cleanup --schedule "0 30 4 * * *"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+```
+
+Then `docker compose up -d` once. From then on the NAS fetches the new image at 04:30, after the night's `next` (03:00) is out, and DomusVox starts again with it; your data folder stays as it is. `docker logs watchtower` shows what it did.
+
+| Channel | New image | Good for |
+| --- | --- | --- |
+| `next` | every night with changes on main | trying the newest state on your own NAS |
+| `beta` | Mondays | early users |
+| `latest` | a beta after 7 days without a critical bug | everyone |
+
+!!! warning "Watchtower may control Docker"
+    Watchtower needs the Docker socket and can therefore start and stop every container on the NAS. The label keeps it to DomusVox. Leave it out if you do not want that, and update by hand as above.
+
 ## Privacy
 
 DomusVox runs only in your home network. Do not forward port 8080 on your internet router.

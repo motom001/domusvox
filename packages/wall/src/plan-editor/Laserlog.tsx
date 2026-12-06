@@ -17,17 +17,12 @@ import { currentHome } from "../homes/store.ts";
  * shown floor in laserlog, which measures it room by room and brings it back here.
  * The floor travels after the `#`, so nothing is uploaded.
  */
-export function Laserlog({
-  house,
-  floorId,
-  language,
-  t,
-}: {
-  house: House;
-  floorId: string;
-  language: Language;
-  t: Translate;
-}) {
+/** The link that opens a floor in laserlog, or `failed` when this browser cannot make it. */
+export function useLaserlogLink(
+  house: House,
+  floorId: string | undefined,
+  language: Language,
+): { link: string | undefined; failed: boolean } {
   const [link, setLink] = useState<string | undefined>();
   const [failed, setFailed] = useState(false);
   const floor = house.building.floors.find((f) => f.id === floorId);
@@ -64,6 +59,22 @@ export function Laserlog({
       current = false;
     };
   }, [house, floor, language]);
+  return { link, failed };
+}
+
+export function Laserlog({
+  house,
+  floorId,
+  language,
+  t,
+}: {
+  house: House;
+  floorId: string;
+  language: Language;
+  t: Translate;
+}) {
+  const { link, failed } = useLaserlogLink(house, floorId, language);
+  const floor = house.building.floors.find((f) => f.id === floorId);
   if (!floor) return null;
   const name = localize(floor.name, language);
   return (

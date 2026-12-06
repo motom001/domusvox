@@ -28,7 +28,7 @@ Das Äußere eines Hauses in Deutschland lässt sich weitgehend automatisch vorb
 
 | Quelle | Was sie liefert | Zugang | Einschränkung |
 | --- | --- | --- | --- |
-| OpenStreetMap | Gebäudeumriss, oft Stockwerke, Adresse, Umgebung | frei (ODbL), weltweit | Qualität schwankt, Höhen fehlen oft |
+| OpenStreetMap | Gebäudeumriss, oft Geschosse, Adresse, Umgebung | frei (ODbL), weltweit | Qualität schwankt, Höhen fehlen oft |
 | [LoD2-DE](https://sg.geodatenzentrum.de/web_public/gdz/dokumentation/deu/lod2-de_info.pdf) (BKG, aus den Ländern) | 3D-Gebäude mit Dachform, ca. 58,6 Mio. Gebäude (Stand 06/2026) | je Bundesland, viele als Open Data | Lizenz und Bezugsweg je Land unterschiedlich |
 | [LoD1-DE](https://sg.geodatenzentrum.de/web_public/gdz/dokumentation/deu/lod1-de.pdf) | Blockmodell mit Gebäudehöhe, ohne Dachform | CityGML, bundesweit | nur Klötzchen |
 | [Flurstücke (ALKIS / FS-DE)](https://sg.geodatenzentrum.de/public/gdz/dokumentation/deu/fs-de.pdf) | Grundstücksgrenzen, Lagebezeichnung | Landesportale; bundesweiter Satz nur auf Datenträger | FS-DE enthält **kein Bayern** |
@@ -38,7 +38,7 @@ Das Äußere eines Hauses in Deutschland lässt sich weitgehend automatisch vorb
 
 **Rückenwind durch die EU:** Die [HVD-Durchführungsverordnung (EU) 2023/138](https://open.rlp.de/fileadmin/open.rlp/Downloads/OpenData/Handreichung-HVD.pdf) verpflichtet Behörden, Adressen, Gebäude und Katasterparzellen kostenfrei, maschinenlesbar, per API und unter offener Lizenz bereitzustellen. Ob das LoD2 umfasst, ist dort nicht ausdrücklich geregelt.
 
-**iPhone-Scan:** Seit iOS 17 fügt RoomPlan mehrere Raumscans zu einem Stockwerk zusammen, erkennt schräge und runde Wände und unterscheidet Möbelarten und Raumtypen ([WWDC23](https://developer.apple.com/wwdc23/10192)). Apple empfiehlt das für einstöckige Bereiche bis etwa 186 m² bei mindestens 50 Lux. Dachschrägen erwähnt Apple nicht. Für Android und Geräte ohne LiDAR gibt es den manuellen Weg (Bauplan-Foto oder Rechtecke).
+**iPhone-Scan:** Seit iOS 17 fügt RoomPlan mehrere Raumscans zu einem Geschoss zusammen, erkennt schräge und runde Wände und unterscheidet Möbelarten und Raumtypen ([WWDC23](https://developer.apple.com/wwdc23/10192)). Apple empfiehlt das für einstöckige Bereiche bis etwa 186 m² bei mindestens 50 Lux. Dachschrägen erwähnt Apple nicht. Für Android und Geräte ohne LiDAR gibt es den manuellen Weg (Bauplan-Foto oder Rechtecke).
 
 ## Modell aktuell halten
 

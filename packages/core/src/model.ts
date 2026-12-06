@@ -9,6 +9,7 @@
  * Coordinates are in metres, measured from the top left corner of a floor
  * as seen on the floor plan (x to the right, y downwards).
  */
+import type { Provenance } from "./measure-origin.ts";
 
 import type { ApartmentExtent } from "./extent.ts";
 import type { Site } from "./site.ts";
@@ -99,6 +100,8 @@ export interface Room {
    * built out over the floor below), so the hint about it is not shown.
    */
   readonly overhang?: boolean;
+  /** Where the measurements come from (D59): estimated, map, scan, plan or laser. */
+  readonly provenance?: Provenance;
 }
 
 /** A wall on the floor plan as its centre line. */
@@ -183,6 +186,8 @@ export interface Wall {
    * gets it locked against moving, so the outline stays as measured.
    */
   readonly locked?: boolean;
+  /** Where the measurements come from (D59): estimated, map, scan, plan or laser. */
+  readonly provenance?: Provenance;
 }
 
 export const OPENING_KINDS = ["door", "window", "opening"] as const;
@@ -206,6 +211,8 @@ export interface Opening {
   readonly hinge?: "start" | "end";
   /** Doors and windows: the side the leaf opens to, looking from start to end; left if missing. */
   readonly swing?: "left" | "right";
+  /** Where the measurements come from (D59): estimated, map, scan, plan or laser. */
+  readonly provenance?: Provenance;
 }
 
 /**

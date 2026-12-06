@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "journeys": "playwright test -c playwright.journeys.config.ts"
   },
   "dependencies": {
     "@domusvox/core": "0.1.0-dev",

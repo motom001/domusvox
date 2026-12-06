@@ -19,8 +19,10 @@
 - {name: "persona:greta", color: "1d76db", description: "Greta, the guest"}
 - {name: "persona:pia", color: "1d76db", description: "Pia, the contributor (developer)"}
 - {name: "persona:viktor", color: "1d76db", description: "Viktor, the landlord"}
+- {name: "persona:arne", color: "1d76db", description: "Arne, the architect: plans, standards, import and export"}
 - {name: "persona:jonas", color: "1d76db", description: "Jonas, who is blind: screen reader"}
 - {name: "persona:selin", color: "1d76db", description: "Selin, who is deaf: light and vibration"}
+- {name: "persona:klaus", color: "1d76db", description: "Klaus, who needs care: barrier-free conversion"}
 
 # Type: what kind of work
 - {name: "type:feature", color: "0e8a16", description: "New capability for a persona", aliases: ["enhancement"]}
@@ -40,11 +42,12 @@
 - {name: "severity:medium", color: "fbca04", description: "Function impaired, workaround exists"}
 - {name: "severity:low", color: "fef2c0", description: "Cosmetic or minor"}
 
-# Perspective: who should look at it (D5, D29)
+# Perspective: who should look at it (D5, D29, D56)
 - {name: "perspective:quality", color: "5319e7", description: "Usability, user guidance, manual"}
 - {name: "perspective:security", color: "5319e7", description: "Critical review, privacy"}
 - {name: "perspective:development", color: "5319e7", description: "Implementation, performance, operating model"}
 - {name: "perspective:accessibility", color: "5319e7", description: "Screen reader, two-channel signals, Easy Language", aliases: ["accessibility"]}
+- {name: "perspective:architect", color: "5319e7", description: "Building standards, import and export, official sources"}
 
 # Layer: where it belongs (docs/concept/05-architecture.md)
 - {name: "layer:data", color: "bfdadc", description: "Data foundation: what the house is"}
@@ -54,6 +57,8 @@
 
 # Status
 - {name: "status:triage", color: "fbca04", description: "New, needs size and milestone", aliases: ["needs triage"]}
+- {name: "status:needs-decision", color: "d93f0b", description: "Waits for a decision by the maintainer, comes up in the next review"}
+- {name: "review", color: "5319e7", description: "Review list for a fixed review slot (docs/guides/review-slots.md)"}
 
 # Features (docs/concept/03-features.md)
 - {name: "feature:F1", color: "ededed", description: "House model with levels"}

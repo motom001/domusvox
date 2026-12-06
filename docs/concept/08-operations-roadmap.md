@@ -15,7 +15,7 @@ Issue → Branch → Pull request → Checks (auto) → Review → Merge (auto: 
 | AI assistant | Claude | concept, code, first reviews per perspective | works only via branches and pull requests; the author of a commit is always a human, Claude appears as co-author; may merge its own pull requests as the development perspective after green CI (D37) |
 | Community | everyone | issues, discussions, translations, packages | fork and pull request |
 
-**The four perspectives as review roles.** At the start, maintainer and collaborator share them. Claude can take on any perspective as a first review; approval stays with a human.
+**The five perspectives as review roles.** At the start, maintainer and collaborator share them. Claude can take on any perspective as a first review; approval stays with a human.
 
 | Perspective | Checks | When | Label |
 | --- | --- | --- | --- |
@@ -23,6 +23,7 @@ Issue → Branch → Pull request → Checks (auto) → Review → Merge (auto: 
 | Security | privacy, access, attack surface, dependencies | primarily after the fact before each release; beforehand as a sparring partner for access, keys and network | `review:security` |
 | Accessibility | screen reader, two-channel signals, motor skills, Easy Language; alignment with Jonas and Selin | requirement before the feature, test before the release | `review:accessibility` |
 | Development | architecture, code, tests, performance budget | in every pull request | `review:dev` |
+| Architect | building standards (IFC/IFCX, bSDD, IDS, BCF, DIN 277), import and export, data model and deviations from standards, official sources instead of hand entry, "this already exists"; jargon translated into plain words; alignment with Arne | when the house model, an import or an export changes; beforehand as a sparring partner for the data model | `review:architect` |
 
 ## Documentation
 
@@ -51,7 +52,7 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 - Short branches per issue: `feat/F17-status-line`, `fix/...`, `docs/...`; squash merge.
 - Commit messages in English following Conventional Commits (`feat:`, `fix:`, `docs:`); version number and changelog are derived from them.
 - The author of every commit is a human. Work by Claude carries a `Co-Authored-By` line. DCO sign-off on every commit *(assumption, open)*.
-- Pull request template: issue link, persona, screenshots from the demo house, checklist of the four perspectives.
+- Pull request template: issue link, persona, screenshots from the demo house, checklist of the five perspectives.
 - At least one review by a human; CODEOWNERS per layer. **Exception (D37):** pull requests of the development perspective (Claude) may be merged by Claude after green CI if commits, PR text and code contain no session links and no links to Claude sessions or artifacts; the co-author line stays. A CI check for such links is planned.
 
 ## Releases and versioning
@@ -121,13 +122,13 @@ Every issue carries the following labels and a milestone (D38). The labels are d
 
 | Group | Labels | Rule |
 | --- | --- | --- |
-| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:jonas`, `persona:selin` | at least one: who is it for |
+| Persona | `persona:mara`, `persona:renate`, `persona:ben`, `persona:lio`, `persona:greta`, `persona:pia`, `persona:viktor`, `persona:arne`, `persona:jonas`, `persona:selin`, `persona:klaus` | at least one: who is it for |
 | Type | `type:feature`, `type:bug`, `type:docs`, `type:security`, `type:chore` | exactly one: what kind of work |
 | Size | `size:S` (up to a day), `size:M` (a few days), `size:L` (a week or more, consider splitting) | exactly one, set during triage |
 | Severity | `severity:critical`, `severity:high`, `severity:medium`, `severity:low` | bugs and security issues only |
 | Milestone | see [Milestones](#milestones) | exactly one, set during triage |
 | Layer | `layer:data`, `layer:integrations`, `layer:presentation`, `layer:operations` | recommended |
-| Perspective | `perspective:quality`, `perspective:security`, `perspective:development`, `perspective:accessibility` | recommended: who should look at it |
+| Perspective | `perspective:quality`, `perspective:security`, `perspective:development`, `perspective:accessibility`, `perspective:architect` | recommended: who should look at it |
 | Feature | `feature:F1` to `feature:F28` | recommended: link to [Features](03-features.md) |
 
 New issues arrive with `status:triage`. A workflow reads the answers of the issue form and adds persona, layer, perspective and feature labels automatically. During triage the maintainer adds type, size, severity and milestone and removes `status:triage`.

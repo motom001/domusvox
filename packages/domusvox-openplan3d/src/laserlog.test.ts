@@ -122,7 +122,16 @@ describe("a floor back from laserlog (#297)", () => {
       readFileSync(new URL("../fixtures/laserlog-demo-ground-floor.json", import.meta.url), "utf8"),
     ),
   );
-  const demo = createDemoHouse();
+  // The fixture was made before the sample house got its inside doors (#346), so they are
+  // left out here; outside doors and windows are the same.
+  const full = createDemoHouse();
+  const demo: House = {
+    ...full,
+    apartment: {
+      ...full.apartment,
+      openings: (full.apartment.openings ?? []).filter((o) => o.roomIds.length === 1),
+    },
+  };
   const floor = demo.building.floors.find((f) => f.level === 0)!;
   const house = wallsFromRooms(demo, floor.id);
   const furnished: House = {

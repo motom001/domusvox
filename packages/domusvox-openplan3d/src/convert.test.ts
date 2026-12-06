@@ -9,7 +9,9 @@ import {
   OpenPlanError,
   parcelRings,
   PLOT_PREFIX,
+  readOpenPlan,
   uuidFor,
+  withPlot as plotInProject,
 } from "./convert.ts";
 import { openPlanFileName, openPlanLink, planFromLink, trimChar } from "./link.ts";
 
@@ -397,6 +399,113 @@ describe("the plot in openPlan3D (#77, #187)", () => {
       ],
     ]);
     expect(parcelRings(small())).toEqual([]);
+  });
+
+  /** openPlan3D's own project after it read the plan: one floor, with the garage's walls on it. */
+  function editorProject(house: House) {
+    const plan = houseToOpenPlan(house, { plot: true });
+    return {
+      id: "p",
+      name: "Small",
+      activeFloorId: "f0",
+      floors: [
+        {
+          id: "f0",
+          name: "Ground floor",
+          level: 0,
+          walls: (plan.walls ?? []).map((w, i) => ({
+            id: w.identifier,
+            start: { x: i * 100, y: 0 },
+            end: { x: i * 100 + 100, y: 0 },
+            thickness: 20,
+            height: 250,
+            color: "#444444",
+          })),
+          rooms: [],
+          doors: [],
+          windows: [],
+          furniture: [],
+          stairs: [],
+          columns: [],
+          guides: [],
+          measurements: [],
+          annotations: [],
+          textAnnotations: [],
+          groups: [],
+        },
+      ],
+    };
+  }
+
+  interface Project {
+    buildings?: { id: string; name: string; locked?: boolean }[];
+    floors: { id: string; buildingId?: string; walls: { id: string; start: unknown }[] }[];
+    activeBuildingId?: string;
+    site?: { id: string; boundary: unknown[]; terrain?: unknown };
+  }
+
+  it("hands the garage over as a building of its own beside the house (fork #203)", () => {
+    const house = withPlot();
+    const plan = houseToOpenPlan(house, { plot: true });
+    const project = plotInProject(editorProject(house), house, plan, {
+      boundary: parcelRings(house)[0],
+    }) as Project;
+    expect(project.buildings?.map((b) => [b.name, b.locked ?? false])).toEqual([
+      ["Test", false],
+      ["Garage", true],
+    ]);
+    const [own, garage] = project.floors;
+    expect(own?.buildingId).toBe(project.buildings?.[0]?.id);
+    expect(own?.walls.some((w) => w.id.startsWith(PLOT_PREFIX))).toBe(false);
+    expect(garage?.buildingId).toBe(`${PLOT_PREFIX}garage`);
+    expect(garage?.walls.map((w) => w.start)).toEqual([
+      { x: 800, y: -100 },
+      { x: 1100, y: -100 },
+      { x: 1100, y: 500 },
+      { x: 800, y: 500 },
+    ]);
+    expect(project.activeBuildingId).toBe(project.buildings?.[0]?.id);
+    expect(project.site?.boundary[1]).toEqual({ x: 1400, y: -400 });
+  });
+
+  it("gives the same project again, keeps what the editor added and reads back only the house", () => {
+    const house = withPlot();
+    const plan = houseToOpenPlan(house, { plot: true });
+    const once = plotInProject(editorProject(house), house, plan) as Project;
+    expect(plotInProject(once, house, plan)).toEqual(once);
+    const shed = { id: "shed", name: "Shed" };
+    const drawn = {
+      ...once,
+      buildings: [...(once.buildings ?? []), shed],
+      floors: [...once.floors, { ...once.floors[0], id: "s0", buildingId: "shed" }],
+      site: { id: "s", boundary: [], terrain: { points: [] } },
+    };
+    const again = plotInProject(drawn, house, plan, {
+      boundary: [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+    }) as Project;
+    expect(again.buildings?.map((b) => b.id)).toContain("shed");
+    expect(again.site).toEqual({
+      id: "s",
+      boundary: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+      ],
+      terrain: { points: [] },
+    });
+    const houseWalls = (plan.walls ?? []).filter((w) => !w.identifier.startsWith(PLOT_PREFIX));
+    expect(readOpenPlan(again).walls).toHaveLength(houseWalls.length);
+  });
+
+  it("leaves a house without further buildings as one building", () => {
+    const house = small();
+    const project = plotInProject(editorProject(house), house, houseToOpenPlan(house)) as Project;
+    expect(project.buildings).toBeUndefined();
+    expect(project.floors[0]?.buildingId).toBeUndefined();
   });
 });
 

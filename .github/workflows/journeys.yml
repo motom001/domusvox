@@ -1,0 +1,239 @@
+name: Persona journeys
+
+# Walks the persona journeys (packages/wall/journeys) through the container image
+# of the change, openPlan3D included, and shows every screen in the pull request:
+# one comment with what changed against main (before and after), the rest folded
+# away. Nobody has to try a change out to see it (docs/guides/journeys.md).
+#
+# The screenshots live on the branch journey-screens, which always holds a single
+# commit: main/ (the latest main) and pr-<number>/<commit>/ for open pull requests.
+# A closed pull request's folder is removed. Pull requests from forks and from
+# Dependabot get the check and the artifact, but no comment (read-only token).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths-ignore: ["docs/**", "**/*.md"]
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: journeys-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  SCREENS_BRANCH: journey-screens
+
+jobs:
+  journeys:
+    name: Walk the persona journeys
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the container image of this change
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: domusvox:journeys
+          provenance: false
+          cache-from: type=gha
+      - name: Start DomusVox
+        run: |
+          docker run -d --name domusvox -p 8080:8080 domusvox:journeys
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/healthz > /dev/null \
+              && curl -fsS -o /dev/null http://localhost:8080/plan/editor; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs domusvox
+          exit 1
+      - run: npx playwright install --with-deps chromium
+      - name: Walk the journeys
+        run: npm run journeys -w @domusvox/wall
+      - name: Server log
+        if: failure()
+        run: docker logs domusvox
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: journeys
+          path: packages/wall/journeys-out/
+          retention-days: 14
+          if-no-files-found: warn
+
+  report:
+    name: Show the screens in the pull request
+    needs: journeys
+    if: >-
+      always() && needs.journeys.result != 'cancelled' && needs.journeys.result != 'skipped' &&
+      (github.event_name != 'pull_request' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: npm
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: journeys
+          path: current
+      - name: Compare with main and publish the screens
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          short="${HEAD_SHA:0:7}"
+          if [ "$EVENT" = "pull_request" ]; then
+            target="pr-${PR}/${short}"
+            title="What this change looks like (commit ${short})"
+          else
+            target="main"
+            title="Persona journeys on main (commit ${short})"
+          fi
+          raw="https://raw.githubusercontent.com/${REPO}/${SCREENS_BRANCH}"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+
+          # Five tries: other pull requests may publish at the same moment.
+          for attempt in 1 2 3 4 5; do
+            rm -rf screens report
+            if git ls-remote --exit-code --heads "https://github.com/${REPO}.git" "$SCREENS_BRANCH" > /dev/null; then
+              git -c "http.extraheader=$auth" clone --quiet --depth 1 --branch "$SCREENS_BRANCH" \
+                "https://github.com/${REPO}.git" screens
+              lease="$(git -C screens rev-parse HEAD)"
+            else
+              git init --quiet -b "$SCREENS_BRANCH" screens
+              lease=""
+            fi
+
+            node scripts/journeys-report.mjs --current current --baseline screens/main --out report \
+              --current-url "${raw}/${target}" --baseline-url "${raw}/main" \
+              --title "$title" --details "$RUN_URL"
+            cp -r current report/screens
+
+            # One folder per pull request, only its newest commit.
+            if [ "$EVENT" = "pull_request" ]; then rm -rf "screens/pr-${PR}"; else rm -rf screens/main; fi
+            mkdir -p "screens/${target}"
+            cp -r current/. "screens/${target}/"
+            if [ "$EVENT" = "pull_request" ]; then cp -r report/diff "screens/${target}/diff"; fi
+
+            cd screens
+            git checkout --quiet --orphan next
+            git add -A
+            git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Screens of the persona journeys" -m "Latest: ${target}"
+            if git -c "http.extraheader=$auth" push --quiet \
+              --force-with-lease="refs/heads/${SCREENS_BRANCH}:${lease}" \
+              "https://github.com/${REPO}.git" "HEAD:refs/heads/${SCREENS_BRANCH}"; then
+              cd ..
+              cat report/comment.md >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            cd ..
+            echo "Someone else published at the same time (try ${attempt}); again."
+            sleep $((attempt * 5))
+          done
+          exit 1
+      - name: Comment on the pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require("node:fs");
+            const marker = "<!-- domusvox-journeys -->";
+            const body = `${marker}\n${fs.readFileSync("report/comment.md", "utf8")}`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const mine = comments.find((c) => c.body?.startsWith(marker));
+            if (mine) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+      - name: Keep the report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: journeys-report
+          path: |
+            report/
+          retention-days: 14
+
+  cleanup:
+    name: Remove the screens of a closed pull request
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Remove pr-${{ github.event.pull_request.number }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          for attempt in 1 2 3 4 5; do
+            rm -rf screens
+            git ls-remote --exit-code --heads "https://github.com/${REPO}.git" "$SCREENS_BRANCH" > /dev/null || exit 0
+            git -c "http.extraheader=$auth" clone --quiet --depth 1 --branch "$SCREENS_BRANCH" \
+              "https://github.com/${REPO}.git" screens
+            [ -d "screens/pr-${PR}" ] || exit 0
+            lease="$(git -C screens rev-parse HEAD)"
+            cd screens
+            rm -rf "pr-${PR}"
+            git checkout --quiet --orphan next
+            git add -A
+            git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Screens of the persona journeys" -m "Removed: pr-${PR}"
+            if git -c "http.extraheader=$auth" push --quiet \
+              --force-with-lease="refs/heads/${SCREENS_BRANCH}:${lease}" \
+              "https://github.com/${REPO}.git" "HEAD:refs/heads/${SCREENS_BRANCH}"; then
+              exit 0
+            fi
+            cd ..
+            sleep $((attempt * 5))
+          done
+          exit 1

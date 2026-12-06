@@ -620,23 +620,31 @@
   border-left: 1px solid var(--line);
 }
 
+/* One slim line above the editor: whether it fits together, and the other ways in (#356). */
 .openplan__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1rem;
-  padding: 0.5rem 1rem;
+  padding: 0.35rem 1rem;
   border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
 }
 
-.openplan__bar h2 {
-  margin: 0;
-  font-size: 1rem;
+.openplan__ways {
+  margin: 0 0 0 auto;
+  color: var(--muted);
 }
 
-.openplan__bar p {
-  flex: 1 1 12rem;
-  margin: 0;
+/* A way, not an action: written like the links beside it. */
+.openplan__simple {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
 }
 
 html.openplan-open {
@@ -653,7 +661,7 @@ html.openplan-open {
 
 /* Does everything fit together? Live while drawing in openPlan3D. */
 .openplan__findings {
-  flex: 1 1 100%;
+  flex: 0 1 auto;
 }
 
 .openplan__findings p,
@@ -693,4 +701,80 @@ html.openplan-open {
 .openplan__finding-actions button {
   min-height: 2rem;
   padding: 0.15rem 0.7rem;
+}
+
+/* Other ways to the same floor plan (#356): the walk and the scan check. */
+.editor__ways {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* "How do you want to start?" (#356): the ways into the one floor plan, for an empty house. */
+.openplan--start {
+  overflow: auto;
+}
+
+.start {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.start h2 {
+  margin: 0 0 0.25rem;
+}
+
+.start h2:focus {
+  outline: none;
+}
+
+.start__note {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+
+.start__ways {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start__way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.start__way:hover,
+.start__way:focus-visible {
+  border-color: var(--accent);
+}
+
+.start__way--main {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.start__name {
+  font-weight: 600;
+}
+
+.start__hint {
+  color: var(--muted);
+  font-size: 0.9rem;
 }

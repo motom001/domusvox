@@ -70,6 +70,7 @@ test.describe("Floor plan editor (#139)", () => {
   test("puts a door into a wall, slides it and sets its width (#141)", async ({ page }) => {
     await page.goto("./plan-editor.html");
     await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    // Wall 2 is the one between living room and kitchen; their door sits at its south end.
     await page.getByRole("button", { name: /^Wall 2, 5 m, north to south/ }).click();
     await page.getByRole("button", { name: "Add a door" }).click();
     const status = page.getByRole("status");
@@ -95,7 +96,7 @@ test.describe("Floor plan editor (#139)", () => {
 
     await form.getByRole("button", { name: "Delete door" }).click();
     await expect(
-      page.getByRole("heading", { name: "0 doors and windows in this wall" }),
+      page.getByRole("heading", { name: "1 door or window in this wall" }),
     ).toBeVisible();
   });
 
@@ -503,11 +504,12 @@ test.describe("Floor plan editor (#139)", () => {
         body: fake,
       }),
     );
+    // The floor plan is one editor (#356): openPlan3D opens at once, and the demo house's
+    // rooms get their walls first, so they show there.
     await page.goto("./plan-editor.html");
-    await page.getByRole("button", { name: "Walls around the rooms" }).click();
-    await page.getByRole("button", { name: "Edit here in openPlan3D" }).click();
-    const editor = page.getByRole("region", { name: "Floor plan in openPlan3D" });
+    const editor = page.getByRole("region", { name: "Floor plan", exact: true });
     await expect(editor).toBeVisible();
+    await expect(editor.getByRole("link", { name: "Walk through your home" })).toBeVisible();
     // The laser meter in openPlan3D needs Web Bluetooth inside the frame (#249).
     await expect(editor.locator("iframe")).toHaveAttribute("allow", "bluetooth");
     // The header and the views stay in sight.
@@ -519,8 +521,166 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(editor).toBeHidden();
     const status = page.getByRole("status");
     await expect(status).toContainText("Plan from openPlan3D taken in:");
-    await expect(status).toContainText("16 walls");
+    // Both floors of the demo house got their walls before openPlan3D opened.
+    await expect(status).toContainText("32 walls");
     await expect(page.getByRole("button", { name: "Edit here in openPlan3D" })).toBeFocused();
+  });
+
+  test("asks how to start when nothing is drawn yet (#356)", async ({ page }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: "<!doctype html><title>openPlan3D</title><p>Editor</p>",
+      }),
+    );
+    // An own house after the setup: only the locked outer walls along the outline.
+    await page.addInitScript(() => {
+      const wall = (id: string, start: number[], end: number[]) => ({
+        id,
+        floorId: "ground",
+        roomIds: [],
+        start: { x: start[0], y: start[1] },
+        end: { x: end[0], y: end[1] },
+        locked: true,
+      });
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: {
+          rooms: [],
+          walls: [
+            wall("a", [0, 0], [10, 0]),
+            wall("b", [10, 0], [10, 8]),
+            wall("c", [10, 8], [0, 8]),
+            wall("d", [0, 8], [0, 0]),
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    const start = page.getByRole("region", { name: "How do you want to start?" });
+    await expect(start.getByRole("heading", { name: "How do you want to start?" })).toBeFocused();
+    // Every way leads to the same floor plan.
+    await expect(start.getByRole("button", { name: /^Draw the rooms/ })).toBeVisible();
+    await expect(
+      start.getByRole("link", { name: /^Walk through with your phone/ }),
+    ).toHaveAttribute("href", "./plan-walk.html");
+    await expect(start.getByRole("link", { name: /^Measure with a laser/ })).toHaveAttribute(
+      "href",
+      /#\/domusvox\/v1\//,
+    );
+    await expect(start.getByRole("link", { name: /^Load a room scan/ })).toHaveAttribute(
+      "href",
+      "./scan-check.html",
+    );
+    await expect(page.locator(".appbar")).toBeInViewport();
+    await expectNoA11yViolations(page);
+    // A template would not fit the outline, so it is not offered here.
+    await expect(start.getByRole("button", { name: /^Start from a template/ })).toHaveCount(0);
+    // Drawing opens the one editor right here.
+    await start.getByRole("button", { name: /^Draw the rooms/ }).click();
+    await expect(start).toBeHidden();
+    await expect(page.getByRole("region", { name: "Floor plan", exact: true })).toBeVisible();
+  });
+
+  test("starts from a template in openPlan3D when there is no outline (#356)", async ({ page }) => {
+    // Stands in for openPlan3D: shows what came with "load".
+    const fake = `<!doctype html><title>openPlan3D</title><output></output><script>
+      addEventListener("message", (e) => {
+        if (e.data?.kind === "load") document.querySelector("output").textContent = "start=" + e.data.start;
+      });
+      parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+    </script>`;
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: fake,
+      }),
+    );
+    await page.addInitScript(() => {
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: { rooms: [], walls: [] },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: /^Start from a template/ }).click();
+    await expect(page.frameLocator("iframe").locator("output")).toHaveText("start=templates");
+  });
+
+  test("hands the garage over as a building beside the house (openPlan3D #203)", async ({
+    page,
+  }) => {
+    // Stands in for openPlan3D: reads a plan into its own project, then shows the buildings.
+    const fake = `<!doctype html><title>openPlan3D</title><output></output><script>
+      addEventListener("message", (e) => {
+        if (e.data?.kind !== "load") return;
+        if (e.data.roomPlan) {
+          const floor = { id: "f", name: "Ground floor", level: 0, walls: [], rooms: [], doors: [],
+            windows: [], furniture: [], stairs: [], columns: [], guides: [], measurements: [],
+            annotations: [], textAnnotations: [], groups: [] };
+          parent.postMessage({ type: "openplan3d", version: 1, kind: "changed",
+            project: { id: "p", name: "Test", activeFloorId: "f", floors: [floor] } }, location.origin);
+          return;
+        }
+        const p = e.data.project;
+        document.querySelector("output").textContent =
+          p.buildings.map((b) => b.name + (b.locked ? " (locked)" : "")).join(", ") +
+          " | floors " + p.floors.length;
+      });
+      parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+    </script>`;
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: fake,
+      }),
+    );
+    await page.addInitScript(() => {
+      const ring = (x: number, y: number, w: number, d: number) => [
+        { x, y },
+        { x: x + w, y },
+        { x: x + w, y: y + d },
+        { x, y: y + d },
+      ];
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: {
+          name: "Test",
+          floors: [{ id: "ground", level: 0, name: "Ground floor" }],
+          site: {
+            outline: ring(0, 0, 8, 6),
+            sources: [],
+            plot: [{ id: "garage", name: "Garage", outline: ring(10, 0, 3, 6) }],
+          },
+        },
+        apartment: {
+          rooms: [
+            {
+              id: "living",
+              floorId: "ground",
+              name: "Living room",
+              use: "living",
+              area: { x: 0, y: 0, width: 8, depth: 6 },
+            },
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    await expect(page.frameLocator("iframe").locator("output")).toHaveText(
+      "Test, Garage (locked) | floors 2",
+    );
   });
 
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {

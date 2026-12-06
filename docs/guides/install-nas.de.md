@@ -41,6 +41,41 @@ docker compose pull && docker compose up -d
 
 Trag eine feste Version wie `ghcr.io/motom001/domusvox:0.3.0` in die Datei ein, wenn du selbst entscheiden willst, wann aktualisiert wird. Jedes Release nennt seine Änderungen auf [GitHub](https://github.com/motom001/domusvox/releases) und lässt sich mit `gh attestation verify` prüfen.
 
+### Jede Nacht von selbst aktualisieren
+
+Wenn du einem Kanal folgen willst, ohne etwas zu tun, lass einen zweiten Container das neue Image holen und DomusVox neu starten. Das macht Watchtower; das ursprüngliche Projekt wird nicht mehr gepflegt, nimm deshalb den gepflegten Fork [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower). Ergänze in derselben `docker-compose.yml`:
+
+```yaml
+services:
+  domusvox:
+    image: ghcr.io/motom001/domusvox:next   # oder :beta, :latest
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    # … alles andere wie bisher
+
+  watchtower:
+    image: nickfedor/watchtower:latest
+    container_name: watchtower
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+    # Nur Container mit dem Label oben, jede Nacht um 04:30, alte Images werden entfernt.
+    command: --label-enable --cleanup --schedule "0 30 4 * * *"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+```
+
+Danach einmal `docker compose up -d`. Ab dann holt der NAS um 04:30 das neue Image, nachdem das nächtliche `next` (03:00) erschienen ist, und startet DomusVox damit neu; dein Datenordner bleibt, wie er ist. `docker logs watchtower` zeigt, was passiert ist.
+
+| Kanal | Neues Image | Gut für |
+| --- | --- | --- |
+| `next` | jede Nacht, wenn sich main geändert hat | den neuesten Stand auf dem eigenen NAS ausprobieren |
+| `beta` | montags | frühe Nutzer |
+| `latest` | eine Beta nach 7 Tagen ohne kritischen Fehler | alle |
+
+!!! warning "Watchtower darf Docker steuern"
+    Watchtower braucht den Docker-Socket und kann damit jeden Container auf dem NAS starten und stoppen. Das Label beschränkt es auf DomusVox. Lass es weg, wenn du das nicht willst, und aktualisiere wie oben von Hand.
+
 ## Datenschutz
 
 DomusVox läuft nur in deinem Heimnetz. Gib Port 8080 nicht im Internet-Router frei.
