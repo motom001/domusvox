@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { ifcxLayer, MemoryLayerStore, type LayerStore } from "@domusvox/core";
+import { DOMUSVOX_LAYER, ifcxLayer, MemoryLayerStore, type LayerStore } from "@domusvox/core";
 import { handleHouseRequest } from "./house-server.ts";
 
 const wall = (width: number) =>
@@ -77,6 +77,21 @@ describe("/api/homes on the DomusVox server (#52)", () => {
       "openPlan3D",
     );
     expect((await fetch(`${base}/api/homes/my-home/versions/v9`)).status).toBe(404);
+  });
+
+  it("leaves the DomusVox layer out of the .ifcx export", async () => {
+    const base = await serve(new MemoryLayerStore());
+    await save(base, {
+      origin: "setup",
+      layers: [
+        { name: "built", file: wall(0.2) },
+        { name: DOMUSVOX_LAYER, file: wall(0.5) },
+      ],
+    });
+    const exported = (await (
+      await fetch(`${base}/api/homes/my-home/versions/v1/export.ifcx`)
+    ).json()) as { data: { attributes: Record<string, unknown> }[] };
+    expect(exported.data[0]?.attributes["bsi::ifc::prop::Width"]).toBe(0.2);
   });
 
   it("starts and drops branches, but keeps main", async () => {

@@ -20,6 +20,7 @@ import {
   LayerStoreError,
   MAIN_BRANCH,
   assertIfcxFile,
+  DOMUSVOX_LAYER,
   exportIfcx,
   isHomeId,
   type IfcxFile,
@@ -141,8 +142,9 @@ export async function handleHouseRequest(
       }
       const layers = await store.layers(version.id);
       if (match[2]) {
+        // The DomusVox layer is the house as DomusVox keeps it, for DomusVox only.
         const file = exportIfcx(
-          layers.map((l) => l.file),
+          layers.filter((l) => l.name !== DOMUSVOX_LAYER).map((l) => l.file),
           `domusvox-${version.id}`,
           { author: version.origin, timestamp: version.at },
         );
