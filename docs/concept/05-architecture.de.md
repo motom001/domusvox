@@ -92,7 +92,8 @@ Damit bleibt der Zwilling verständlich für Mara und Renate („Bad jetzt lüft
 | Aufgabe | Ablago | DomusVox |
 | --- | --- | --- |
 | Dokumente, Rechnungen, Garantien, Handbücher, Verträge | speichert und ordnet sie in Mappen (z. B. Haus, Anlage, Vertrag) | speichert keine Dokumente, nur Verknüpfungen zu Mappen |
-| Fristen und Erinnerungen (Wartung, Garantieende) | erkennt und verwaltet sie | zeigt fällige Fristen in der Statuszeile und am Gerät |
+| Wartungsplan (was, wie oft, zuletzt erledigt) | – | führt ihn am Teil des Hauses, zeigt fällige Wartung in Ruhe (D60, [Hausgedächtnis](15-house-memory.md)) |
+| Fristen und Erinnerungen (Garantieende, Kündigungsfristen) | erkennt und verwaltet sie | zeigt sie später am Gerät (#412), nie doppelt |
 | Geräte und Anlagen | Mappe mit Unterlagen | Ort im Haus und Live-Zustand aus dem Smart-Home-System |
 | Umbauten | Mappe mit Angeboten, Rechnungen, Abnahmeprotokollen, Fotos | betroffene Räume, Grundriss vorher und nachher, Hauschronik |
 | Räume, Grundriss, Zustand | – | Kernaufgabe |
@@ -105,7 +106,7 @@ Damit bleibt der Zwilling verständlich für Mara und Renate („Bad jetzt lüft
 | Dokumente im Zwilling selbst ablegen | eine Installation | baut Ablago nach; widerspricht der Abgrenzung |
 | Zwilling als Paket in Ablago | eine Oberfläche für Dokumente | Flur-Check und Onboarding passen nicht in eine Dokumentenablage |
 
-*(Annahme)* Umfang und Rechte der Ablago-Schnittstelle (Lesezugriff je Mappe, Ereignisse bei neuen Fristen) habe ich nicht geprüft; die öffentliche Seite nennt die Schnittstelle, beschreibt sie aber nicht. Weitere Ideen: ein Ablago-Paket „Haus und Geräte“ mit passenden Mappen und Fristen, und ein Rückweg, der in Ablago anzeigt, wo im Haus ein Gerät steht.
+Ablagos Schnittstelle wurde am 06.12.2026 geprüft: `/api/v1` mit nur lesenden API-Schlüsseln, Mappen, Dokumenten, Erinnerungen und Aufgaben; wie DomusVox sie nutzt, steht in [Das Hausgedächtnis](15-house-memory.md). Weitere Ideen: ein Ablago-Paket „Haus und Geräte“ mit passenden Mappen und Fristen und ein Rückweg, der in Ablago zeigt, wo ein Gerät im Haus ist.
 
 ## Benutzer, Rollen und Zugänge
 

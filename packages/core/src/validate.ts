@@ -8,6 +8,7 @@ import {
   type House,
 } from "./model.ts";
 import { extentProblems } from "./extent.ts";
+import { DOCUMENT_KINDS, MEMORY_ENTRY_KINDS, WHOLE_HOUSE, isDay, isDocumentUrl } from "./memory.ts";
 import { siteProblems } from "./site.ts";
 import { isElementRef } from "./package.ts";
 import { MEASURE_ORIGINS, isMeasureOrigin } from "./measure-origin.ts";
@@ -341,6 +342,54 @@ export function parseHouse(input: unknown): House {
       }
     }
   });
+
+  if (input.memory !== undefined) {
+    const known = new Set<unknown>([WHOLE_HOUSE, ...ids]);
+    list(input, "memory", "memory").forEach((entry, i) => {
+      const path = `memory[${i}]`;
+      checkId(entry, path);
+      if (typeof entry.about !== "string" || !known.has(entry.about)) {
+        problem(`${path}.about must name a part of the house or "${WHOLE_HOUSE}"`);
+      }
+      if (!isName(entry.title)) problem(`${path}.title is missing`);
+      const target = (value: unknown, where: string) => {
+        if (isObject(value) && "url" in value) {
+          if (!isDocumentUrl(value.url)) problem(`${where}.url must be an http or https address`);
+        } else if (isObject(value) && isObject(value.ablago)) {
+          const { folderId, documentId } = value.ablago;
+          if (typeof folderId !== "string" || folderId.trim() === "") {
+            problem(`${where}.ablago.folderId is missing`);
+          }
+          if (documentId !== undefined && (typeof documentId !== "string" || documentId === "")) {
+            problem(`${where}.ablago.documentId must be text`);
+          }
+        } else problem(`${where} needs a url or an ablago folder`);
+      };
+      if (entry.kind === "maintenance") {
+        const every = entry.everyMonths;
+        if (!Number.isInteger(every) || (every as number) < 1 || (every as number) > 120) {
+          problem(`${path}.everyMonths must be a whole number from 1 to 120`);
+        }
+        list(entry, "done", `${path}.done`).forEach((done, j) => {
+          if (!isDay(done.date)) problem(`${path}.done[${j}].date must be a day as YYYY-MM-DD`);
+          if (done.note !== undefined && typeof done.note !== "string") {
+            problem(`${path}.done[${j}].note must be text`);
+          }
+          if (done.proof !== undefined) target(done.proof, `${path}.done[${j}].proof`);
+        });
+      } else if (entry.kind === "document") {
+        if (!(DOCUMENT_KINDS as readonly unknown[]).includes(entry.documentKind)) {
+          problem(`${path}.documentKind must be one of ${DOCUMENT_KINDS.join(", ")}`);
+        }
+        target(entry.target, `${path}.target`);
+      } else if (entry.kind === "note") {
+        if (!isName(entry.text)) problem(`${path}.text is missing`);
+        if (!isDay(entry.date)) problem(`${path}.date must be a day as YYYY-MM-DD`);
+      } else {
+        problem(`${path}.kind must be one of ${MEMORY_ENTRY_KINDS.join(", ")}`);
+      }
+    });
+  }
 
   if (problems.length > 0) throw new HouseValidationError(problems);
   return input as unknown as House;

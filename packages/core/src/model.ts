@@ -9,6 +9,7 @@
  * Coordinates are in metres, measured from the top left corner of a floor
  * as seen on the floor plan (x to the right, y downwards).
  */
+import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
 
 import type { ApartmentExtent } from "./extent.ts";
@@ -277,6 +278,12 @@ export interface House {
   readonly household: {
     readonly devices: readonly Device[];
   };
+  /**
+   * What the house remembers about its parts (#406): maintenance, links to
+   * documents and notes. Kept apart from building and apartment, so a handover
+   * of the plan does not take private notes along.
+   */
+  readonly memory?: readonly MemoryEntry[];
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */
