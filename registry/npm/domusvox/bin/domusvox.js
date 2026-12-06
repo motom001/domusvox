@@ -20,6 +20,7 @@ import { parseArgs } from "node:util";
 import { HomeyBridge, homeyConfigFromEnv, homeySourceKind } from "../lib/homey/server.js";
 import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
+import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
@@ -146,6 +147,10 @@ if (values.data) {
     console.error(`✗ House versions: cannot use the data folder (${error.code ?? error.message}).`);
   }
 }
+/** Which homes there are and what they are called, so every device finds them (homes/index.json). */
+const homeDirectory = new JsonHomeDirectory(
+  houseKept === "disk" ? join(values.data, "homes", "index.json") : undefined,
+);
 const houseStores = new Map();
 /** The store of one home; `homeId` is checked by handleHouseRequest (letters, digits, dashes). */
 function houseStore(homeId) {
@@ -208,7 +213,7 @@ const server = createServer(async (req, res) => {
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
-  if (await handleHouseRequest(req, res, houseStore, headers)) return;
+  if (await handleHouseRequest(req, res, houseStore, headers, homeDirectory)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
     return;

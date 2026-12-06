@@ -2,6 +2,10 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { DOMUSVOX_LAYER, ifcxLayer, MemoryLayerStore, type LayerStore } from "@domusvox/core";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { JsonHomeDirectory, type HomeDirectory } from "./home-directory.ts";
 import { handleHouseRequest } from "./house-server.ts";
 
 const wall = (width: number) =>
@@ -22,7 +26,10 @@ describe("/api/homes on the DomusVox server (#52)", () => {
     server?.close();
   });
 
-  async function serve(store: LayerStore): Promise<string> {
+  async function serve(
+    store: LayerStore,
+    directory: HomeDirectory = new JsonHomeDirectory(),
+  ): Promise<string> {
     const stores = new Map<string, LayerStore>([["my-home", store]]);
     const storeFor = (id: string) => {
       const found = stores.get(id) ?? new MemoryLayerStore();
@@ -30,7 +37,7 @@ describe("/api/homes on the DomusVox server (#52)", () => {
       return found;
     };
     const created = createServer((req, res) => {
-      void handleHouseRequest(req, res, storeFor).then((handled) => {
+      void handleHouseRequest(req, res, storeFor, {}, directory).then((handled) => {
         if (!handled) res.writeHead(404).end();
       });
     });
@@ -77,6 +84,36 @@ describe("/api/homes on the DomusVox server (#52)", () => {
       "openPlan3D",
     );
     expect((await fetch(`${base}/api/homes/my-home/versions/v9`)).status).toBe(404);
+  });
+
+  it("lists the homes with their names and newest version, kept in a file", async () => {
+    const file = join(await mkdtemp(join(tmpdir(), "domusvox-homes-")), "index.json");
+    const base = await serve(new MemoryLayerStore(), new JsonHomeDirectory(file));
+    const homes = async () =>
+      ((await (await fetch(`${base}/api/homes`)).json()) as { homes: unknown[] }).homes;
+    expect(await homes()).toEqual([]);
+    await save(base, { origin: "setup", layers: [{ name: "built", file: wall(0.2) }] });
+    const listed = (await homes()) as { id: string; name: string; newest?: { id: string } }[];
+    expect(listed.map((h) => [h.id, h.name, h.newest?.id])).toEqual([["my-home", "my-home", "v1"]]);
+    const named = await fetch(`${base}/api/homes/my-home`, {
+      method: "PUT",
+      headers: json,
+      body: JSON.stringify({ name: "  Haus   48 " }),
+    });
+    expect(named.status).toBe(204);
+    expect(((await homes()) as { name: string }[])[0]?.name).toBe("Haus 48");
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- a temporary folder
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual([{ id: "my-home", name: "Haus 48" }]);
+    // Saving again keeps the name; a name sent with a version renames it.
+    await save(base, { origin: "setup", layers: [{ name: "built", file: wall(0.3) }] });
+    expect(((await homes()) as { name: string }[])[0]?.name).toBe("Haus 48");
+    await save(base, {
+      origin: "setup",
+      homeName: "Zuhause",
+      layers: [{ name: "built", file: wall(0.4) }],
+    });
+    expect(((await homes()) as { name: string }[])[0]?.name).toBe("Zuhause");
+    expect((await fetch(`${base}/api/homes`, { method: "POST", headers: json })).status).toBe(405);
   });
 
   it("leaves the DomusVox layer out of the .ifcx export", async () => {

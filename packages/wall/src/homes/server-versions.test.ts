@@ -6,7 +6,9 @@ import {
   mirrorToServer,
   QUIET_MS,
   resetServerVersions,
+  nameOnServer,
   serverHistory,
+  serverHomes,
   serverHouse,
 } from "./server-versions.ts";
 
@@ -114,5 +116,33 @@ describe("versions on the DomusVox server (#52)", () => {
       vi.fn(() => Promise.resolve(new Response("", { status: 404 }))),
     );
     expect(await serverHistory("zuhause")).toBeUndefined();
+  });
+
+  it("lists the homes on the server and names a home once", async () => {
+    const fetched = vi.fn((_url: string, init?: RequestInit) =>
+      Promise.resolve(
+        init?.method === "PUT"
+          ? new Response(null, { status: 204 })
+          : Response.json({
+              homes: [
+                {
+                  id: "zuhause",
+                  name: "Zuhause",
+                  newest: { id: "v3", at: "2026-12-06T21:00:00Z" },
+                },
+                { id: "leer", name: "Leer" },
+                { name: "no id" },
+              ],
+            }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetched);
+    expect(await serverHomes()).toEqual([
+      { id: "zuhause", name: "Zuhause", newest: { id: "v3", at: "2026-12-06T21:00:00Z" } },
+      { id: "leer", name: "Leer", newest: undefined },
+    ]);
+    await nameOnServer("zuhause", "Zuhause");
+    await nameOnServer("zuhause", "Zuhause");
+    expect(fetched.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(1);
   });
 });
