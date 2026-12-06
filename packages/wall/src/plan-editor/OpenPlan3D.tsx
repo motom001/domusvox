@@ -431,7 +431,6 @@ function EmbeddedOpenPlan({
   t,
   newName,
   onLoad,
-  onClose,
   templates = false,
 }: {
   house: House;
@@ -439,7 +438,6 @@ function EmbeddedOpenPlan({
   t: Translate;
   newName: (n: number) => LocalizedName;
   onLoad: (house: House, said: string) => void;
-  onClose: (said: string | undefined) => void;
   /** Offer openPlan3D's floor plan templates once the plan is in (#356). */
   templates?: boolean;
 }) {
@@ -447,7 +445,6 @@ function EmbeddedOpenPlan({
   const frame = useRef<HTMLIFrameElement>(null);
   // The house as it was handed over; every plan coming back replaces its floor plan.
   const start = useRef(house);
-  const said = useRef<string | undefined>(undefined);
   // openPlan3D once it said it is ready, and how the plan was laid straight for it.
   const editor = useRef<Window | undefined>(undefined);
   const turnRef = useRef<PlanTurn | undefined>(undefined);
@@ -502,13 +499,7 @@ function EmbeddedOpenPlan({
         project,
         turn,
       });
-      said.current = t("edit.saidOpenPlanBack", {
-        walls: result.walls,
-        openings: result.openings,
-        rooms: result.rooms,
-        furniture: result.furniture,
-      });
-      // Quietly, as it is drawn: the summary is said once, on the way back.
+      // Quietly, as it is drawn.
       onLoad(result.house, "");
     };
     const onMessage = (event: MessageEvent) => {
@@ -601,16 +592,7 @@ function EmbeddedOpenPlan({
         {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <p class="openplan__ways">
           {t("edit.otherWays")} <a href="./plan-walk.html">{t("view.walk")}</a> ·{" "}
-          <a href="./scan-check.html">{t("view.scan")}</a> ·{" "}
-          <button
-            type="button"
-            class="openplan__simple"
-            onClick={() => {
-              onClose(said.current);
-            }}
-          >
-            {t("edit.openPlanClose")}
-          </button>
+          <a href="./scan-check.html">{t("view.scan")}</a>
         </p>
       </div>
       <iframe
@@ -748,12 +730,10 @@ export function OpenPlan3D({
   const [templates, setTemplates] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   // The floor plan is drawn in one editor (#356): openPlan3D opens at once wherever it is
-  // shipped. "?simple" keeps the simple editor until its tools live in openPlan3D;
-  // "?openplan3d" (from the setup's floor plan frame, #206) is the default now.
+  // shipped. "?openplan3d" (from the setup's floor plan frame, #206) is the default now.
   useEffect(() => {
     if (!embedAvailable) return;
     const url = new URL(window.location.href);
-    if (url.searchParams.has("simple")) return;
     if (url.searchParams.has("openplan3d")) {
       url.searchParams.delete("openplan3d");
       window.history.replaceState(null, "", url);
@@ -922,11 +902,6 @@ export function OpenPlan3D({
           newName={newName}
           onLoad={onLoad}
           templates={templates}
-          onClose={(said) => {
-            setEmbedded(false);
-            if (said) onSay(said);
-            opener.current?.focus();
-          }}
         />
       )}
       {problem && (
