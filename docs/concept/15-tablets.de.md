@@ -13,9 +13,9 @@ Benutzerkonten (Menschen mit Passwort, Passkeys, Rollen je Person, #14) kommen s
 
 Der Geräteschlüssel besteht aus 32 Zufallsbytes mit dem Präfix `dvx_`. Der Server speichert nur seinen SHA-256-Hash, wie Ablago bei API-Schlüsseln; der Schlüssel selbst wird nie wieder gezeigt. Im Browser liegt er in einem `HttpOnly`-, `SameSite=Strict`-Cookie, Skripte der Seite können ihn nicht lesen; Skripte nutzen `Authorization: Bearer dvx_…`.
 
-**Das erste Tablet** und **ein verlorenes letztes Einrichtungsgerät** werden mit einem **Einrichtungscode** gekoppelt, den nur das Protokoll des Servers zeigt. Der Server gibt ihn beim Start aus, solange kein Einrichtungsgerät gekoppelt ist, oder wenn er mit `--recover` (`DOMUSVOX_RECOVER=1`) startet. Wer das Protokoll des NAS liest, hat den Server ohnehin in der Hand.
+**Bis das erste Tablet gekoppelt ist, bleibt der Server offen** wie heute: Jeder im Heimnetz darf alles. Die Werkbank sagt das ruhig und bietet an, dieses Gerät zuerst zu koppeln, als das, das einrichtet. Ab dem ersten Tablet **verweigert der Server alles Unbekannte**: Ein fremder Browser sieht nur die Kopplungsseite.
 
-**Bis das erste Tablet gekoppelt ist, bleibt der Server offen** wie heute: Jeder im Heimnetz darf alles. Die Werkbank sagt das ruhig und bietet an, dieses Gerät zuerst zu koppeln. Ab dem ersten Tablet **verweigert der Server alles Unbekannte**: Ein fremder Browser sieht nur die Kopplungsseite.
+**Ein verlorenes letztes Einrichtungsgerät** wird mit einem **Einrichtungscode** ersetzt, den nur das Protokoll des Servers zeigt. Der Server gibt ihn beim Start aus, solange kein Tablet einrichten darf, oder wenn er mit `--recover` (`DOMUSVOX_RECOVER=1`) startet. Wer das Protokoll des NAS liest, hat den Server ohnehin in der Hand. Das letzte Tablet, das einrichten darf, lässt sich nicht herabstufen oder entfernen, solange es andere gibt.
 
 ## Rollen (#414)
 
@@ -30,9 +30,9 @@ Der **Server** prüft die Rolle bei jeder Anfrage; die Seiten blenden nur aus, w
 | Anfrage | Braucht |
 | --- | --- |
 | Seiten und die App selbst, `/pair.html`, `/api/pair` | nichts |
-| `GET /api/devices`, Ereignisse, `GET /api/homes…`, Kartenspeicher | Ansehen |
+| `GET /api/devices`, Ereignisse, `GET /api/homes…`, Kartenspeicher, `/plan/` (3D-Ansicht) | Ansehen |
 | `POST /api/devices/command` | Schalten |
-| `/api/sources`, Änderungen unter `/api/homes`, `/api/tablets`, `/plan/` | Einrichten |
+| `/api/sources`, Änderungen unter `/api/homes`, `/api/tablets`, jedes andere `/api/` | Einrichten |
 
 ## Die Werkbank an der Wand (#129)
 
@@ -65,7 +65,7 @@ Was nur die Software des Tablets kann, bietet DomusVox **wahlweise über Fully K
 | Ein Besucher am Wand-Tablet | Rolle „Schalten“ ohne Werkbank; PIN mit Sperre |
 | Ein gestohlenes Tablet | **Entfernen** in der Liste; der Schlüssel wirkt sofort nicht mehr |
 | Eine geleakte Datenbank oder Sicherung | nur Hashes von Schlüsseln und PIN |
-| Raten eines Kopplungscodes | einmal, 10 Minuten, höchstens 5 Versuche je Code |
-| Der Einrichtungscode im Protokoll | nur ausgegeben, solange kein Einrichtungsgerät existiert, oder bei `--recover` |
+| Raten eines Kopplungscodes | 8 Zeichen, einmal, 10 Minuten; nach 10 falschen Codes verfallen alle offenen |
+| Der Einrichtungscode im Protokoll | nur ausgegeben, solange kein Tablet einrichten darf, oder bei `--recover` |
 
 Noch nicht abgedeckt: Verschlüsselung auf dem Weg. Im Heimnetz spricht DomusVox wie die meisten Heimserver einfaches HTTP; wer es ins Internet öffnet, stellt einen Reverse Proxy mit TLS davor.

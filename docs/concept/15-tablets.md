@@ -13,9 +13,9 @@ User accounts (people with passwords, passkeys, roles per person, #14) come late
 
 The device key is 32 random bytes with the prefix `dvx_`. The server keeps only its SHA-256 hash, as Ablago does with API keys; the key itself is never shown again. In a browser the key lives in an `HttpOnly`, `SameSite=Strict` cookie, so page scripts cannot read it; scripts use `Authorization: Bearer dvx_…`.
 
-**The first tablet** and **a lost last setup device** are paired with a **setup code** that only the server's log shows. The server prints it at start while no setup device is paired, or when started with `--recover` (`DOMUSVOX_RECOVER=1`). Whoever reads the NAS's log owns the server anyway.
+**Until the first tablet is paired the server stays open**, as today: everyone in the home network may do everything. The Workbench says so calmly and offers to pair this device first, as the one that sets up. Once one tablet is paired, the server **denies by default**: an unknown browser sees only the pairing page.
 
-**Until the first tablet is paired the server stays open**, as today: everyone in the home network may do everything. The Workbench says so calmly and offers to pair this device first. Once one tablet is paired, the server **denies by default**: an unknown browser sees only the pairing page.
+**A lost last setup device** is replaced with a **setup code** that only the server's log shows. The server prints it at start while no tablet may set up, or when started with `--recover` (`DOMUSVOX_RECOVER=1`). Whoever reads the NAS's log owns the server anyway. The last tablet that may set up cannot be demoted or removed while others remain.
 
 ## Roles (#414)
 
@@ -30,9 +30,9 @@ The **server** checks the role on every request; the pages only hide what is not
 | Request | Needs |
 | --- | --- |
 | Pages and the app itself, `/pair.html`, `/api/pair` | nothing |
-| `GET /api/devices`, events, `GET /api/homes…`, map cache | View |
+| `GET /api/devices`, events, `GET /api/homes…`, map cache, `/plan/` (3D view) | View |
 | `POST /api/devices/command` | Switch |
-| `/api/sources`, changes under `/api/homes`, `/api/tablets`, `/plan/` | Set up |
+| `/api/sources`, changes under `/api/homes`, `/api/tablets`, every other `/api/` | Set up |
 
 ## The Workbench on the wall (#129)
 
@@ -65,7 +65,7 @@ What only the tablet's own software can do, DomusVox offers **optionally through
 | A visitor at the wall tablet | role "Switch" without Workbench; PIN with lockout |
 | A stolen tablet | **Remove** in the list; the key stops working at once |
 | A leaked database or backup | only hashes of keys and PIN |
-| Guessing a pairing code | once, 10 minutes, at most 5 tries per code |
-| The setup code in the log | printed only while no setup device exists or on `--recover` |
+| Guessing a pairing code | 8 characters, once, 10 minutes; after 10 wrong codes every open code is dropped |
+| The setup code in the log | printed only while no tablet may set up, or on `--recover` |
 
 Not covered yet: encryption on the way. In the home network DomusVox speaks plain HTTP like most home servers; whoever opens it to the internet puts a reverse proxy with TLS in front.
