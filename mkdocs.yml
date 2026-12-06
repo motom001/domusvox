@@ -75,6 +75,7 @@ plugins:
             12 Packages and the registry: 12 Pakete und die Registry
             13 Plan elements: 13 Plan-Elemente
             14 Measuring with laserlog: 14 Messen mit laserlog
+            15 Tablets: 15 Tablets
 
 nav:
   - Home: index.md
@@ -103,6 +104,7 @@ nav:
       - 12 Packages and the registry: concept/12-packages.md
       - 13 Plan elements: concept/13-plan-elements.md
       - 14 Measuring with laserlog: concept/14-laserlog.md
+      - 15 Tablets: concept/15-tablets.md
 
 markdown_extensions:
   - admonition
