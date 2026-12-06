@@ -729,8 +729,13 @@ function fromWebProject(project: Rec): OpenPlan {
   // Only the house: other buildings on the plot (fork #203) are the first building's neighbours.
   const buildings = list(project.buildings).map((b) => str(b.id));
   const house = buildings[0];
+  // The plot's own floor (garden walls, paths, trees; fork #204) belongs to no building.
+  const site = isRec(project.site) ? str(project.site.id) : "";
   const ofHouse = (floor: Rec) =>
-    house === undefined || !buildings.includes(str(floor.buildingId)) || floor.buildingId === house;
+    (site === "" || floor.buildingId !== site) &&
+    (house === undefined ||
+      !buildings.includes(str(floor.buildingId)) ||
+      floor.buildingId === house);
   // What openPlan3D kept for each object beside its project (#262).
   const kept =
     isRec(project.interchange) && isRec(project.interchange.attributes)
@@ -880,8 +885,12 @@ export function withPlot(
   const houseId = str(before[0]?.id) || HOUSE_BUILDING;
   const added = before.filter((b) => !ours(b.id) && str(b.id) !== houseId);
   const addedIds = new Set(added.map((b) => str(b.id)));
+  // The plot's own floor (fork #204) stays as the editor keeps it.
+  const siteId = isRec(project.site) ? str(project.site.id) : "";
+  const onSite = (f: Rec) => siteId !== "" && f.buildingId === siteId;
+  const siteFloors = list(project.floors).filter(onSite);
   const houseFloors = list(project.floors)
-    .filter((f) => !ours(f.buildingId))
+    .filter((f) => !ours(f.buildingId) && !onSite(f))
     .map((f): Rec => ({
       ...f,
       walls: list(f.walls).filter((w) => !ours(w.id)),
@@ -946,7 +955,7 @@ export function withPlot(
           boundary: boundary.map(([x, y]) => ({ x: cm(x), y: cm(y) })),
         }
       : oldSite;
-  const floors = [...houseFloors, ...plotFloors];
+  const floors = [...houseFloors, ...plotFloors, ...siteFloors];
   const wasActive = str(project.activeFloorId);
   const active = floors.some((f) => f.id === wasActive && !ours(f.buildingId))
     ? wasActive
@@ -954,7 +963,7 @@ export function withPlot(
   if (buildings.length === 0 && added.length === 0) {
     return {
       ...rest,
-      floors: houseFloors.map((f) => without(f, ["buildingId"])),
+      floors: [...houseFloors.map((f) => without(f, ["buildingId"])), ...siteFloors],
       activeFloorId: active,
       ...(site === undefined ? {} : { site }),
     };

@@ -500,6 +500,25 @@ describe("the plot in openPlan3D (#77, #187)", () => {
     expect(readOpenPlan(again).walls).toHaveLength(houseWalls.length);
   });
 
+  it("leaves the plot's own floor alone and reads none of it back (fork #204)", () => {
+    const house = withPlot();
+    const plan = houseToOpenPlan(house, { plot: true });
+    const once = plotInProject(editorProject(house), house, plan) as Project;
+    const fence = { id: "fence", start: { x: 0, y: 0 }, end: { x: 500, y: 0 } };
+    const drawn = {
+      ...once,
+      site: { id: "plot", boundary: [] },
+      floors: [...once.floors, { ...once.floors[0], id: "g", buildingId: "plot", walls: [fence] }],
+    };
+    const again = plotInProject(drawn, house, plan) as Project;
+    expect(again.floors.find((f) => f.id === "g")).toEqual(drawn.floors.at(-1));
+    expect(plotInProject(again, house, plan)).toEqual(again);
+    const houseWalls = (plan.walls ?? []).filter((w) => !w.identifier.startsWith(PLOT_PREFIX));
+    expect(readOpenPlan(again).walls).toHaveLength(houseWalls.length);
+    const alone = plotInProject(drawn, small(), houseToOpenPlan(small())) as Project;
+    expect(alone.floors.find((f) => f.id === "g")?.buildingId).toBe("plot");
+  });
+
   it("leaves a house without further buildings as one building", () => {
     const house = small();
     const project = plotInProject(editorProject(house), house, houseToOpenPlan(house)) as Project;
