@@ -60,6 +60,14 @@ describe("houseToIfcx", () => {
     for (const device of house.household.devices) expect(seen).toContain(device.id);
   });
 
+  it("writes opening widths to the millimetre, so an IDS check of 0.9 m passes (#373)", () => {
+    const flat = flatten(stack);
+    for (const opening of house.apartment.openings ?? []) {
+      const width = flat.get(ifcxPath("opening", opening.id))?.attributes["bsi::ifc::prop::Width"];
+      expect(width).toBe(Math.round((width as number) * 1000) / 1000);
+    }
+  });
+
   it("gives the same paths every time", () => {
     const again = houseToIfcx(house, { id: "demo", timestamp: "2026-12-06T00:00:00Z" });
     expect(again).toEqual(layers);
