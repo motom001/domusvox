@@ -19,6 +19,18 @@ export interface SourceDevice {
   readonly state: DeviceState;
 }
 
+/**
+ * A place the system knows, such as a floor or a room (Homey zones, Home
+ * Assistant floors and areas), so a house can start from it (#366).
+ */
+export interface SourcePlace {
+  /** The system's own id, unique within the system. */
+  readonly id: string;
+  readonly name: string;
+  /** The place it lies in; none for the top. */
+  readonly parent?: string;
+}
+
 /** One device as the core hands it to the views: with the system it comes from. */
 export interface HubDevice extends SourceDevice {
   /** Id of the integration, e.g. "homey". */
@@ -38,6 +50,8 @@ export interface SourceInfo {
 export interface HubStatus {
   readonly sources: readonly SourceInfo[];
   readonly devices: readonly HubDevice[];
+  /** The places of every connected system, with the system they come from (#366). */
+  readonly places?: readonly (SourcePlace & { readonly source: string })[];
 }
 
 /** The answer to POST /api/devices/command: accepted, the result follows as states. */

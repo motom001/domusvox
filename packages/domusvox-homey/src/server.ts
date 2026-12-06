@@ -19,7 +19,14 @@ import { readFileSync } from "node:fs";
 import type { Command } from "@domusvox/core";
 import type { Source, SourceStatus } from "@domusvox/hub/server";
 import type { SourceKind } from "@domusvox/hub/settings";
-import { bridge, domusvoxId, writeFor, type HomeyDevice, type HomeyZone } from "./homey.ts";
+import {
+  bridge,
+  domusvoxId,
+  placesOf,
+  writeFor,
+  type HomeyDevice,
+  type HomeyZone,
+} from "./homey.ts";
 
 export interface HomeyConfig {
   /** Base URL of the Homey Pro, e.g. "http://192.168.1.20". */
@@ -229,6 +236,7 @@ export class HomeyBridge implements Source {
       this.publish({
         connected: true,
         devices: bridge(this.homeyDevices.values(), this.zones),
+        places: placesOf(this.zones),
       });
     } catch (error) {
       this.failures += 1;
@@ -237,6 +245,7 @@ export class HomeyBridge implements Source {
         problem: problemOf(error),
         // Known devices stay, but nobody can say how they are now.
         devices: this.current.devices.map((d) => ({ ...d, state: { kind: "unavailable" } })),
+        places: this.current.places,
       });
     }
   }
@@ -267,6 +276,7 @@ export class HomeyBridge implements Source {
       this.publish({
         connected: true,
         devices: bridge(this.homeyDevices.values(), this.zones),
+        places: placesOf(this.zones),
       });
     } catch {
       // The next round over all devices will tell.

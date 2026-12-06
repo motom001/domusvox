@@ -19,6 +19,7 @@ import type {
   HubStatus,
   SourceDevice,
   SourceInfo,
+  SourcePlace,
   SourceProblem,
 } from "./messages.ts";
 
@@ -27,6 +28,8 @@ export interface SourceStatus {
   readonly connected: boolean;
   readonly problem?: SourceProblem | undefined;
   readonly devices: readonly SourceDevice[];
+  /** Floors and rooms as the system keeps them (#366). */
+  readonly places?: readonly SourcePlace[] | undefined;
 }
 
 export interface Source {
@@ -83,8 +86,10 @@ export class DeviceHub {
   status(): HubStatus {
     const sources: SourceInfo[] = [];
     const devices: HubDevice[] = [];
+    const places: (SourcePlace & { source: string })[] = [];
     for (const { source } of this.sources.values()) {
       const status = source.status();
+      for (const place of status.places ?? []) places.push({ ...place, source: source.id });
       sources.push({
         id: source.id,
         name: source.name,
@@ -100,7 +105,11 @@ export class DeviceHub {
         devices.push({ ...device, state, source: source.id });
       }
     }
-    return { sources, devices: devices.sort((a, b) => a.id.localeCompare(b.id)) };
+    return {
+      sources,
+      devices: devices.sort((a, b) => a.id.localeCompare(b.id)),
+      ...(places.length > 0 ? { places } : {}),
+    };
   }
 
   subscribe(listener: HubListener): () => void {
