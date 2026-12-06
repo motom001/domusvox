@@ -44,6 +44,19 @@
     "one": "{source} not reachable: {count} device unknown",
     "other": "{source} not reachable: {count} devices unknown"
   },
+  "leaving.button": "I'm leaving",
+  "leaving.title": "Before you leave",
+  "leaving.allDone": "Everything is closed and all lights are off.",
+  "leaving.left": {
+    "one": "{count} thing still open or on.",
+    "other": "{count} things still open or on."
+  },
+  "leaving.closeByHand": "Windows and doors need closing by hand.",
+  "leaving.allLightsOff": {
+    "one": "Turn off {count} light",
+    "other": "Turn off all {count} lights"
+  },
+  "leaving.done": "Done",
   "view.label": "Show as",
   "view.plan": "Floor plan",
   "view.list": "List",
