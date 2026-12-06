@@ -76,6 +76,7 @@ import { ScratchStep } from "./ScratchStep.tsx";
 import { SourceComparison } from "./SourceComparison.tsx";
 import { Findings } from "./Findings.tsx";
 import { FrameStep } from "./FrameStep.tsx";
+import { detectLocateDevice, LocateHelp } from "./LocateHelp.tsx";
 import {
   INITIAL,
   STEPS,
@@ -841,6 +842,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 busy={busy !== undefined}
                 status={busy ? t(busy) : undefined}
                 problem={problem ? t(problem) : undefined}
+                locateDenied={problem === "setup.locateDenied"}
                 onLocate={locate}
                 matches={matches}
                 onSearch={(example) => void search(example ? EXAMPLE_ADDRESS : query, example)}
@@ -1099,6 +1101,7 @@ function AddressStep({
   busy,
   status,
   problem,
+  locateDenied = false,
   onLocate,
   matches,
   onSearch,
@@ -1116,6 +1119,8 @@ function AddressStep({
   /** What is happening right now, shown at the buttons that started it. */
   status: string | undefined;
   problem: string | undefined;
+  /** The browser refused the position without asking: show how to allow it (#399). */
+  locateDenied?: boolean;
   onLocate: () => void;
   matches: readonly AddressMatch[];
   onSearch: (example: boolean) => void;
@@ -1167,6 +1172,12 @@ function AddressStep({
           {status && <p class="result result--info">{status}</p>}
           {problem && <p class="result result--warn">{problem}</p>}
         </div>
+        {locateDenied && (
+          <LocateHelp
+            t={t}
+            device={detectLocateDevice(navigator.userAgent, navigator.maxTouchPoints)}
+          />
+        )}
       </form>
       {progress}
 
