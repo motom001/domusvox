@@ -486,12 +486,13 @@ test.describe("Floor plan editor (#139)", () => {
   test("opens openPlan3D in the work area and takes every save over (#187)", async ({ page }) => {
     // Stands in for openPlan3D under /plan/: says it is ready; on "load" it
     // saves what it got, and the button saves an edit, as the embed mode does.
-    const fake = `<!doctype html><title>openPlan3D</title><button>Save an edit</button><script>
+    const fake = `<!doctype html><title>openPlan3D</title><button>Save an edit</button><output></output><script>
       const say = (project) => parent.postMessage(
         { type: "openplan3d", version: 1, kind: "changed", project }, location.origin);
       addEventListener("message", (e) => {
         if (e.data?.kind !== "load") return;
         const plan = e.data.project ?? e.data.roomPlan;
+        document.querySelector("output").textContent = "walls=" + (plan.walls?.length ?? 0);
         say(plan);
         document.querySelector("button").onclick = () => say({ ...plan, edited: true });
       });
@@ -515,15 +516,11 @@ test.describe("Floor plan editor (#139)", () => {
     // The header and the views stay in sight.
     await expect(page.locator(".appbar")).toBeInViewport();
     await page.frameLocator("iframe").getByRole("button", { name: "Save an edit" }).click();
-    // Everything is saved as it changes: no Done, the simple editor is one step aside.
+    // Everything is saved as it changes: no Done, and no second editor to switch to.
     await expect(page.getByRole("link", { name: "Done" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Simple editor" }).click();
-    await expect(editor).toBeHidden();
-    const status = page.getByRole("status");
-    await expect(status).toContainText("Plan from openPlan3D taken in:");
+    await expect(page.getByRole("button", { name: "Simple editor" })).toHaveCount(0);
     // Both floors of the demo house got their walls before openPlan3D opened.
-    await expect(status).toContainText("32 walls");
-    await expect(page.getByRole("button", { name: "Edit here in openPlan3D" })).toBeFocused();
+    await expect(page.frameLocator("iframe").locator("output")).toHaveText("walls=32");
   });
 
   test("asks how to start when nothing is drawn yet (#356)", async ({ page }) => {
