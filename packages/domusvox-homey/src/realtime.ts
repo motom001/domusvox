@@ -99,12 +99,10 @@ export function socketUrl(address: string): string {
   return url.toString();
 }
 
-/** A time from the other side, kept between 1 s and 1 min; the fallback if it is no number. */
-export function within(ms: unknown, fallback: number): number {
-  return typeof ms === "number" && Number.isFinite(ms)
-    ? Math.min(60_000, Math.max(1000, ms))
-    : fallback;
-}
+/** How often the client pings; below Engine.IO's usual 25 s. */
+const PING_MS = 20_000;
+/** How long the line may stay silent once ready (a pong answers every ping). */
+const SILENCE_MS = 60_000;
 
 const DEVICES_URI = "homey:manager:devices";
 const DEVICE_URI = "homey:device:";
@@ -125,8 +123,6 @@ export class HomeyRealtime {
   private ready = false;
   private alive = false;
   private closed = false;
-  /** How long the line may stay silent once open (ping interval plus timeout). */
-  private silenceMs = 0;
 
   constructor(private readonly options: HomeyRealtimeOptions) {}
 
@@ -181,27 +177,14 @@ export class HomeyRealtime {
 
   private receive(message: string): void {
     // Once ready, any message (a pong at least) shows the line still lives.
-    if (this.ready) this.expectWithin(this.silenceMs || 45_000);
+    if (this.ready) this.expectWithin(SILENCE_MS);
     const kind = message[0];
     if (kind === "0") {
-      // Engine.IO open: the client keeps the line alive with pings.
-      let interval = 25_000;
-      let timeout = 20_000;
-      try {
-        const open = JSON.parse(message.slice(1)) as {
-          pingInterval?: unknown;
-          pingTimeout?: unknown;
-        };
-        // Whatever the other side says, the times stay sensible (1 s to 1 min).
-        interval = within(open.pingInterval, interval);
-        timeout = within(open.pingTimeout, timeout);
-      } catch {
-        // keep the defaults
-      }
-      this.silenceMs = interval + timeout;
+      // Engine.IO open: the client keeps the line alive with pings. Fixed times
+      // instead of the ones the other side names (25 s and 5 s on Homey).
       this.pingTimer = setInterval(() => {
         this.socket?.send("2");
-      }, interval);
+      }, PING_MS);
       return;
     }
     if (kind === "3") return; // pong
@@ -252,7 +235,7 @@ export class HomeyRealtime {
 
   private onReady(): void {
     this.ready = true;
-    this.expectWithin(this.silenceMs || 45_000);
+    this.expectWithin(SILENCE_MS);
     this.subscribe(DEVICES_URI);
     for (const id of this.watched) this.subscribe(`${DEVICE_URI}${id}`);
     this.options.onConnected(true);

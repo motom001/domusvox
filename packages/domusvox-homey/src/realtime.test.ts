@@ -6,7 +6,6 @@ import {
   HomeyRealtime,
   parsePacket,
   socketUrl,
-  within,
   type WebSocketLike,
 } from "./realtime.ts";
 import { HomeyBridge } from "./server.ts";
@@ -119,13 +118,6 @@ describe("socket.io v2 packets", () => {
     expect(encodePacket({ type: 2, nsp: "/", id: 1, data: ["a"] })).toBe('421["a"]');
     expect(encodePacket({ type: 2, nsp: "/api", id: 7, data: ["a"] })).toBe('42/api,7["a"]');
     expect(encodePacket({ type: 0, nsp: "/api" })).toBe("40/api");
-  });
-
-  it("keeps the ping times from the other side sensible", () => {
-    expect(within(25_000, 1)).toBe(25_000);
-    expect(within(1e12, 1)).toBe(60_000);
-    expect(within(0, 1)).toBe(1000);
-    expect(within("x", 5)).toBe(5);
   });
 
   it("opens the socket where Homey listens", () => {
