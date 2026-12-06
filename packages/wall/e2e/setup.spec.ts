@@ -486,6 +486,32 @@ test.describe("Setup assistant", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("explains why no question came and how to allow the position (#399)", async ({ page }) => {
+    // Like an iPhone with Chrome where location is off for the app: refused at once.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgent", {
+        get: () =>
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0 Mobile/15E148 Safari/604.1",
+      });
+      Object.defineProperty(navigator, "geolocation", {
+        value: {
+          getCurrentPosition: (_ok: unknown, fail: (error: { code: number }) => void) => {
+            fail({ code: 1 });
+          },
+        },
+      });
+    });
+    await page.goto("./setup.html");
+    await page.getByRole("button", { name: "Use my current position" }).click();
+    await expect(page.getByText(/so it did not ask/)).toBeVisible();
+    const help = page.getByRole("region", { name: "How to allow your position" });
+    await expect(help).toContainText("For your iPhone or iPad with Chrome:");
+    await expect(help.getByRole("listitem").nth(1)).toContainText("tap “Chrome”");
+    await help.getByText("Another device or browser").click();
+    await expect(help.getByRole("heading", { level: 4 })).toHaveCount(3);
+    await expectNoA11yViolations(page);
+  });
+
   test("shows what it is doing right at the button", async ({ page }) => {
     await page.route("https://nominatim.openstreetmap.org/**", () => new Promise(() => undefined));
     await page.goto("./setup.html");
