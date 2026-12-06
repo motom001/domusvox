@@ -128,6 +128,11 @@ describe("changing the house memory (#406)", () => {
     ).toEqual(["light-note", "memory-fuse-box", "memory-smoke-alarms"]);
   });
 
+  it("counts the fuse box among what is in its room", () => {
+    const h = putMemoryEntry(house(), { ...smoke, id: "e-check", about: "hallway-board" });
+    expect(memoryInRoom(h, "hallway").map((e) => e.id)).toContain("e-check");
+  });
+
   it("names entries whose part is gone", () => {
     const h = putMemoryEntry(house(), { ...smoke, id: "gone", about: "old-boiler" });
     expect(orphanedMemory(h).map((e) => e.id)).toEqual(["gone"]);

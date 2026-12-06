@@ -53,6 +53,7 @@ export function partName(house: House, about: string, language: Language, t: Tra
     ...house.apartment.rooms,
     ...house.household.devices,
     ...house.building.floors,
+    ...(house.electrical?.boards ?? []),
   ].find((part) => part.id === about);
   if (named) return localize(named.name, language);
   const furniture = (house.apartment.furniture ?? []).find((f) => f.id === about);
