@@ -13,6 +13,7 @@
   "files": [
     "src/server.ts",
     "src/settings.ts",
+    "src/discover.ts",
     "src/house-server.ts",
     "src/home-directory.ts",
     "src/sqlite-layer-store.ts"

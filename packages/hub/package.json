@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./server": "./src/server.ts",
     "./settings": "./src/settings.ts",
+    "./discover": "./src/discover.ts",
     "./layer-store": "./src/sqlite-layer-store.ts"
   },
   "repository": {

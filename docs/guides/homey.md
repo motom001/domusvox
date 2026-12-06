@@ -15,6 +15,8 @@ The API key stays on the device that runs DomusVox (your NAS, say). The hallway 
 
 ## 2. Find Homey's address
 
+DomusVox may find Homey by itself: when you open **Workbench → Home and plot**, the DomusVox server asks the home network (mDNS) once and offers a Homey it finds, with its address filled in. In Docker this works only with `network_mode: host`. If nothing is offered, find the address as follows.
+
 In the Homey app under **Settings → General** (or in your router's device list) you see Homey's IP address, for example `192.168.1.20`. Give Homey a fixed address in your router, so it does not change.
 
 **Homey Self-Hosted Server** (Homey in a Docker container) listens on port **4859**. Add the port: `192.168.1.20:4859`. If it runs on the same NAS as DomusVox:
