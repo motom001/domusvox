@@ -21,9 +21,9 @@ export const IFCX_VERSION = "ifcx_alpha";
 
 /** Standard schema files the official examples import. */
 export const IFCX_STANDARD_IMPORTS: readonly string[] = [
-  "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx",
-  "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx",
-  "https://ifcx.dev/@openusd.org/usd@v1.ifcx",
+  "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx", // pii-check: ignore
+  "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx", // pii-check: ignore
+  "https://ifcx.dev/@openusd.org/usd@v1.ifcx", // pii-check: ignore
 ];
 
 export interface IfcxHeader {
