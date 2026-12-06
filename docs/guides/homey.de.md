@@ -24,7 +24,7 @@ In der Homey-App unter **Einstellungen → Allgemein** (oder in der Geräteliste
 - Meist klappt die eigene Adresse des NAS mit Port 4859.
 - Wenn nicht (zum Beispiel bei einem macvlan-Netz), starte DomusVox ebenfalls mit `network_mode: host` und nimm `127.0.0.1:4859`, oder ergänze `extra_hosts: ["host.docker.internal:host-gateway"]` und nimm `host.docker.internal:4859`.
 
-Nimm keine öffentliche Internetadresse: Homey und DomusVox stehen nebeneinander, und der Schlüssel ginge jede Sekunde über das Internet. `https://` klappt nur, wenn Homeys Zertifikat zur Adresse passt, und bei einer reinen IP-Adresse passt es nie.
+Nimm keine öffentliche Internetadresse: Homey und DomusVox stehen nebeneinander, und der Schlüssel ginge über das Internet. `https://` klappt nur, wenn Homeys Zertifikat zur Adresse passt, und bei einer reinen IP-Adresse passt es nie.
 
 ## 3. DomusVox Bescheid geben
 
@@ -54,7 +54,10 @@ Umgebungsvariablen haben Vorrang vor der Werkbank: Homey steht dort dann als ein
 | `HOMEY_ADDRESS` | Homeys Adresse im Heimnetz (`http://` wird ergänzt, wenn es fehlt) |
 | `HOMEY_API_KEY` | Der Schlüssel aus Schritt 1 |
 | `HOMEY_API_KEY_FILE` | Statt des Schlüssels selbst: eine Datei, die ihn enthält (Docker Secrets) |
-| `HOMEY_POLL_MS` | Wie oft DomusVox die Zustände liest, in Millisekunden (Standard 1000) |
+| `HOMEY_POLL_MS` | Wie oft DomusVox die Zustände liest, solange Homeys Echtzeit-Kanal nicht steht, in Millisekunden (Standard 1000) |
+| `HOMEY_REALTIME` | `off`, um die Zustände nur abzufragen und nie Homeys Echtzeit-Kanal zu hören |
+
+DomusVox hört Homeys Echtzeit-Kanal, den auch die Homey-App nutzt: Eine Lampe, die du mit der App oder am Schalter schaltest, zeigt das Flur-Tablet sofort. Steht dieser Kanal nicht, liest DomusVox jede Sekunde alle Zustände, bis er wieder da ist.
 
 ## 4. Geräte in Räume legen
 
