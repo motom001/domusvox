@@ -12,7 +12,8 @@ import {
   type TextSize,
 } from "../settings.ts";
 import type { SubViews } from "./subviews.ts";
-import { currentHome } from "../homes/store.ts";
+import { currentHome, loadHomes, saveHomes } from "../homes/store.ts";
+import { openHome } from "@domusvox/core";
 import { LOOKS, type LookId } from "../house-3d/looks.ts";
 
 /** True in the online demo at app.domusvox.de (DOMUSVOX_ONLINE_DEMO=true at build time). */
@@ -58,6 +59,8 @@ export interface AppHeaderProps {
    * it, the name of the open home; null shows "Home".
    */
   readonly homeName?: string | null | undefined;
+  /** The name is the demo house's, which is no home of one's own to switch from. */
+  readonly demoHome?: boolean | undefined;
   /** The look of the floor plan and the 3D view (#192), offered in the Display menu when given. */
   readonly look?: LookId | undefined;
   readonly onLook?: ((look: LookId) => void) | undefined;
@@ -78,6 +81,7 @@ export function AppHeader({
   quickDisplay,
   about,
   homeName,
+  demoHome,
   look,
   onLook,
   search,
@@ -100,10 +104,12 @@ export function AppHeader({
         <img src="./icon.svg" alt="" width={32} height={32} />
         <span>DomusVox</span>
       </p>
+      {/* Which home is open, and the way to the others (#214, #356). */}
+      {name !== undefined &&
+        (demoHome ? <p class="appbar__home">{name}</p> : <HomesMenu t={t} name={name} />)}
       <nav class="appbar__areas" aria-label={t("nav.areas")}>
-        {/* Home is named after the open home (#214), so the bar says which home one is in. */}
         <a href="./" aria-current={area === "home" ? "page" : undefined}>
-          {name ?? t("nav.home")}
+          {t("nav.home")}
         </a>
         <a href="./setup.html" aria-current={area === "workbench" ? "page" : undefined}>
           {t("nav.workbench")}
@@ -226,12 +232,9 @@ function MenuGroup(props: {
   );
 }
 
-/** Language, appearance, text size and the look, folded away behind one line. */
-function DisplayMenu(props: DisplayMenuProps) {
-  const { t, language } = props;
+/** A menu that closes when someone taps elsewhere or presses Escape, giving the focus back. */
+function useMenuBox() {
   const box = useRef<HTMLDetailsElement>(null);
-
-  // Closes when someone taps elsewhere or presses Escape, and gives the focus back.
   useEffect(() => {
     const close = (event: Event) => {
       const el = box.current;
@@ -254,6 +257,49 @@ function DisplayMenu(props: DisplayMenuProps) {
       document.removeEventListener("keydown", close);
     };
   }, []);
+  return box;
+}
+
+/**
+ * The open home, as a menu at its name (#356): switch to another home or manage them all.
+ * Shown once there is a home of one's own.
+ */
+function HomesMenu({ t, name }: { readonly t: Translate; readonly name: string }) {
+  const box = useMenuBox();
+  const index = loadHomes();
+  return (
+    <details class="menu appbar__homes" ref={box}>
+      <summary aria-label={t("nav.homesMenu", { name })}>{name}</summary>
+      <div class="menu__scrim" aria-hidden="true" />
+      <div class="menu__panel">
+        <MenuGroup
+          heading={t("view.homes")}
+          choices={index.homes.map((home) => ({ id: home.id, label: home.name }))}
+          chosen={index.active ?? ""}
+          onChoose={(id) => {
+            if (id === index.active) {
+              if (box.current) box.current.open = false;
+              return;
+            }
+            saveHomes(openHome(index, id));
+            window.location.reload();
+          }}
+        />
+        <div class="menu__group">
+          <a class="menu__row" href="./homes.html">
+            <span class="menu__tick" aria-hidden="true" />
+            <span>{t("nav.manageHomes")}</span>
+          </a>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+/** Language, appearance, text size and the look, folded away behind one line. */
+function DisplayMenu(props: DisplayMenuProps) {
+  const { t, language } = props;
+  const box = useMenuBox();
 
   return (
     <details class="menu appbar__display" ref={box}>
@@ -311,7 +357,8 @@ function DisplayMenu(props: DisplayMenuProps) {
 const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d"],
   // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
-  workbench: ["setup", "plan-edit", "devices", "packages", "homes"],
+  // The homes are switched and managed from the menu at the home's name (#356).
+  workbench: ["setup", "plan-edit", "devices", "packages"],
 };
 
 /**

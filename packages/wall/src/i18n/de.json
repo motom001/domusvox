@@ -8,6 +8,8 @@
   "app.source": "Quellcode",
   "nav.areas": "Bereiche",
   "nav.home": "Zuhause",
+  "nav.homesMenu": "{name}: Haus wechseln oder verwalten",
+  "nav.manageHomes": "Häuser verwalten",
   "nav.workbench": "Werkbank",
   "nav.display": "Darstellung",
   "nav.views": "Ansichten",

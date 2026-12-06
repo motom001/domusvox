@@ -38,8 +38,8 @@ test.describe("Header bar (D49)", () => {
   test.use({ locale: "en-GB" });
 
   const pages = [
-    // Home is named after the home shown (#214): the demo house here, "Home" while there is none.
-    { path: "./?demo=still", home: "Demo house", area: "Demo house", view: "Floor plan" },
+    // The home shown has its name beside the areas (#214, #356), not on the Home link.
+    { path: "./?demo=still", home: "Home", area: "Home", view: "Floor plan" },
     { path: "./house-3d.html?demo=still", home: "Home", area: "Home", view: "3D (early)" },
     { path: "./setup.html", home: "Home", area: "Workbench", view: "Home and plot" },
     // The scan check is a way into the floor plan, so the floor plan stays marked (#356).
@@ -126,7 +126,6 @@ test.describe("Same frame on every page (D49)", () => {
       /^2Floor plan/,
       /^3Smart home/,
       "Packages",
-      "Homes",
     ]);
     // The walk is a way into the floor plan, not a view of its own.
     await expect(views.getByRole("link", { name: /Floor plan/ })).toHaveAttribute(
