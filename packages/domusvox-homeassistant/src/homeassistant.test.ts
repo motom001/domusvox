@@ -1,3 +1,4 @@
+import { takesCommand } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import registryJson from "./fixtures/registry.json" with { type: "json" };
 import statesJson from "./fixtures/states.json" with { type: "json" };
@@ -197,5 +198,22 @@ describe("places", () => {
       { id: "area-bedroom", name: "Bedroom", parent: "floor-upstairs" },
       { id: "area-garden", name: "Garden" },
     ]);
+  });
+});
+
+describe("the capability vocabulary (#435)", () => {
+  it("is all Home Assistant is asked to do", () => {
+    const actions = [
+      { action: "turn_on" },
+      { action: "turn_off" },
+      { action: "set_position", position: 50 },
+    ] as const;
+    for (const s of states) {
+      const kind = kindOf(s);
+      for (const command of actions) {
+        const call = serviceFor({ ...command, deviceId: domusvoxId(s.entity_id) }, s);
+        if (call) expect(kind && takesCommand(kind, command.action), s.entity_id).toBe(true);
+      }
+    }
   });
 });
