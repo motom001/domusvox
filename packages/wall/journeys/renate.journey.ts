@@ -11,7 +11,7 @@ journey(
     await shot("Wall mode: the whole home at a glance");
 
     await page
-      .getByRole("group", { name: "Etage" })
+      .getByRole("group", { name: "Geschoss" })
       .getByRole("button", { name: "Obergeschoss" })
       .click();
     await shot("Switches the floor");

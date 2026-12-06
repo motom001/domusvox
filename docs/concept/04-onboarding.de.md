@@ -12,7 +12,7 @@ Jeder Schritt hat einen Vorschlag, den man mit einem Tipp bestätigt („Ist das
 | --- | --- | --- | --- |
 | 1 Adresse | Ben, Renate | Adressvervollständigung | Adresse bestätigen |
 | 2 Haus finden | Ben, Renate | Gebäude auf Luftbild/Karte, Umriss, Dach, Ausrichtung | „Ja, das ist mein Haus“ tippen |
-| 3 Eigener Bereich | Ben, Renate | Etagen aus Höhe geschätzt | Wohnung/Etage wählen, Flächen als privat oder gemeinsam genutzt markieren |
+| 3 Eigener Bereich | Ben, Renate | Geschosse aus Höhe geschätzt | Wohnung/Geschoss wählen, Flächen als privat oder gemeinsam genutzt markieren |
 | 4 Räume | Ben, Renate | Raumliste aus Smart-Home-Bereichen | scannen, Scan aus Polycam & Co. importieren, nachzeichnen oder Rechtecke ziehen |
 | 5 Smart Home | Ben | Erkannte Systeme, Geräte mit Raumzuordnung | Zuordnung prüfen, Rollen für Kind und Gast festlegen |
 | 6 Tablet | Ben, dann Mara | QR-Code zum Koppeln des Tablets | Tablet aufhängen, fertig |

@@ -121,6 +121,8 @@ export function ifcxPath(kind: string, id: string): string {
 const fingerprint = (value: unknown) => hash128(JSON.stringify(value)).slice(0, 12);
 const ifcClass = (code: string) => ({ "bsi::ifc::class": { code, uri: IFC_CLASS + code } });
 /** A child name: the id with only letters, digits and underscores. */
+/** Lengths in metres, rounded to the millimetre: 0.9 stays 0.9, not 0.8999999999999999. */
+const mm = (value: number) => Math.round(value * 1000) / 1000;
 const childName = (prefix: string, id: string) => `${prefix}_${id.replace(/[^A-Za-z0-9_]/g, "_")}`;
 
 interface MeshData {
@@ -222,7 +224,7 @@ function openingNode(opening: Opening, z: number): IfcxNode {
   const window = opening.kind === "window";
   const sill = opening.sillHeight ?? (window ? WINDOW_SILL : 0);
   const height = opening.height ?? (window ? WINDOW_HEIGHT : DOOR_HEIGHT);
-  const width = Math.hypot(opening.end.x - opening.start.x, opening.end.y - opening.start.y);
+  const width = mm(Math.hypot(opening.end.x - opening.start.x, opening.end.y - opening.start.y));
   return node(ifcxPath("opening", opening.id), {
     ...ifcClass(window ? "IfcWindow" : "IfcDoor"),
     "domusvox::id": opening.id,
