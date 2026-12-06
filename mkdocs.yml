@@ -78,6 +78,7 @@ plugins:
             14 Measuring with laserlog: 14 Messen mit laserlog
             15 The house memory: 15 Das Hausgedächtnis
             16 Tablets: 16 Tablets
+            17 The fuse box: 17 Der Sicherungskasten
 
 nav:
   - Home: index.md
@@ -109,6 +110,7 @@ nav:
       - 14 Measuring with laserlog: concept/14-laserlog.md
       - 15 The house memory: concept/15-house-memory.md
       - 16 Tablets: concept/16-tablets.md
+      - 17 The fuse box: concept/17-fuse-box.md
 
 markdown_extensions:
   - admonition

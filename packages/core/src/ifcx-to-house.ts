@@ -16,6 +16,13 @@ import { compose, type ComposedNode, type IfcxFile } from "./ifcx.ts";
 import { DEFAULT_STOREY_HEIGHT, DEFAULT_WALL_WIDTH } from "./ifcx-house.ts";
 import { isMeasureOrigin, type Provenance } from "./measure-origin.ts";
 import type { MemoryEntry } from "./memory.ts";
+import type {
+  BoardModule,
+  Circuit,
+  DistributionBoard,
+  Electrical,
+  SwitchLink,
+} from "./electrical.ts";
 import {
   boundingRect,
   HOUSE_SCHEMA,
@@ -385,6 +392,47 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     },
     household: { devices: byOrder(devices, base?.household.devices) },
     ...memoryPart(project, base, byOrder),
+    ...electricalPart(project, base, byOrder),
+  };
+}
+
+/** The fuse box from the "electrical" layer, else the one the house had (#440). */
+function electricalPart(
+  project: ComposedNode | undefined,
+  base: House | undefined,
+  byOrder: <T extends { id: string }>(items: T[], baseItems: readonly T[] | undefined) => T[],
+): { electrical?: Electrical } {
+  const boards: DistributionBoard[] = [];
+  const modules: BoardModule[] = [];
+  const circuits: Circuit[] = [];
+  const controls: SwitchLink[] = [];
+  const seen = new Set<string>();
+  const walk = (node: ComposedNode) => {
+    const part = node.attributes["domusvox::electrical"];
+    if (isRec(part) && isRec(part.value) && !seen.has(node.path)) {
+      seen.add(node.path);
+      const value = part.value;
+      if (part.part === "board") boards.push(value as unknown as DistributionBoard);
+      else if (part.part === "module") modules.push(value as unknown as BoardModule);
+      else if (part.part === "circuit") circuits.push(value as unknown as Circuit);
+      else if (part.part === "controls") controls.push(value as unknown as SwitchLink);
+    }
+    for (const child of node.children.values()) walk(child);
+  };
+  if (project) walk(project);
+  if (boards.length + modules.length + circuits.length + controls.length === 0) {
+    return base?.electrical ? { electrical: base.electrical } : {};
+  }
+  const b = base?.electrical;
+  const at = new Map((b?.controls ?? []).map((c, i) => [c.switchId, i]));
+  controls.sort((x, y) => (at.get(x.switchId) ?? Infinity) - (at.get(y.switchId) ?? Infinity));
+  return {
+    electrical: {
+      boards: byOrder(boards, b?.boards),
+      modules: byOrder(modules, b?.modules),
+      circuits: byOrder(circuits, b?.circuits),
+      ...(controls.length > 0 && { controls }),
+    },
   };
 }
 
