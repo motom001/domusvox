@@ -24,6 +24,13 @@ import {
   versionStore,
   type HomeSnapshot,
 } from "./store.ts";
+import {
+  mirrorToServer,
+  serverExportUrl,
+  serverHistory,
+  serverHouse,
+  type ServerVersion,
+} from "./server-versions.ts";
 
 const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   setup: "homes.source.setup",
@@ -58,7 +65,8 @@ type Notice =
 
 /**
  * The homes in this browser (#214): add, rename, open, delete with undo, and
- * go back to an earlier version of each (#215). Nothing leaves the browser.
+ * go back to an earlier version of each (#215). Where DomusVox runs on its own
+ * server, the versions are kept there too (#52) and can be brought back from there.
  */
 export function Homes({ initialLanguage }: { readonly initialLanguage: Language }) {
   const [language, setLanguage] = useState(initialLanguage);
@@ -67,6 +75,8 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
   const [changing, setChanging] = useState<string | undefined>();
   const [notice, setNotice] = useState<Notice | undefined>();
   const [newName, setNewName] = useState("");
+  /** Whether this page came from a DomusVox server, which keeps the versions too. */
+  const [onServer, setOnServer] = useState(false);
 
   const setIndex = (next: HomeIndex) => {
     saveHomes(next);
@@ -74,6 +84,18 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
   };
   const open = activeHome(index);
   const openName = open?.name ?? null;
+
+  const openId = open?.id;
+  useEffect(() => {
+    if (!openId) return;
+    let live = true;
+    void serverHistory(openId).then((list) => {
+      if (live) setOnServer(list !== undefined);
+    });
+    return () => {
+      live = false;
+    };
+  }, [openId]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -108,7 +130,7 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
           <h1>{t("homes.title")}</h1>
           <UpdateNotice t={t} />
           <p>{t("homes.intro")}</p>
-          <p class="note">{t("homes.privacy")}</p>
+          <p class="note">{t(onServer ? "homes.privacyServer" : "homes.privacy")}</p>
 
           {index.homes.length === 0 ? (
             <p>{t("homes.none")}</p>
@@ -277,6 +299,18 @@ function HomeActions({ home, t, language, onRename, onRemove, onRestored }: Home
   const [busy, setBusy] = useState<number | undefined>();
   const [failed, setFailed] = useState(false);
   const [restored, setRestored] = useState<string | undefined>();
+  const [onServer, setOnServer] = useState<readonly ServerVersion[] | undefined>();
+  const [busyServer, setBusyServer] = useState<string | undefined>();
+
+  useEffect(() => {
+    let live = true;
+    void serverHistory(home.id).then((list) => {
+      if (live) setOnServer(list);
+    });
+    return () => {
+      live = false;
+    };
+  }, [home.id]);
 
   useEffect(() => {
     let live = true;
@@ -310,6 +344,31 @@ function HomeActions({ home, t, language, onRename, onRemove, onRestored }: Home
       setFailed(true);
     } finally {
       setBusy(undefined);
+    }
+  };
+
+  /** Brings back the house of a version on the server; the rest of the setup stays as it is. */
+  const restoreFromServer = async (version: ServerVersion) => {
+    setBusyServer(version.id);
+    setFailed(false);
+    setRestored(undefined);
+    try {
+      const house = await serverHouse(home.id, version.id);
+      const stored: unknown = JSON.parse(localStorage.getItem(setupKey(home.id)) ?? "null");
+      const current =
+        typeof stored === "object" && stored !== null ? (stored as HomeSnapshot) : { step: "done" };
+      const content: HomeSnapshot = { ...current, house };
+      const store = versionStore();
+      await store.save(home.id, content, { source: "restore" });
+      writeSetup(home.id, content);
+      mirrorToServer(home.id, house, "restore");
+      setVersions(await store.list(home.id));
+      setRestored(version.at);
+      onRestored();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusyServer(undefined);
     }
   };
 
@@ -370,6 +429,41 @@ function HomeActions({ home, t, language, onRename, onRemove, onRestored }: Home
             ))}
           </ol>
         )}
+        {onServer !== undefined && onServer.length > 0 && (
+          <>
+            <h3 class="homes__server-title">
+              {t("homes.serverVersions", { count: onServer.length })}
+            </h3>
+            <ol class="homes__version-list">
+              {onServer.map((v, i) => (
+                <li key={v.id}>
+                  <span>
+                    {formatTime(v.at, language)} · {sourceLabel(v.origin, t)}
+                    {i === 0 && <span class="tag">{t("homes.latest")}</span>}
+                  </span>
+                  <span class="homes__version-actions">
+                    <a href={serverExportUrl(home.id, v.id)} download>
+                      {t("homes.exportIfcx")}
+                      <span class="visually-hidden"> ({formatTime(v.at, language)})</span>
+                    </a>
+                    {i > 0 && (
+                      <button
+                        type="button"
+                        disabled={busy !== undefined || busyServer !== undefined}
+                        onClick={() => {
+                          void restoreFromServer(v);
+                        }}
+                      >
+                        {busyServer === v.id ? t("homes.working") : t("homes.restore")}
+                        <span class="visually-hidden"> ({formatTime(v.at, language)})</span>
+                      </button>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
         <p role="status">
           {failed && <span class="homes__error">{t("homes.restoreFailed")}</span>}
           {restored &&
@@ -385,6 +479,11 @@ function HomeActions({ home, t, language, onRename, onRemove, onRestored }: Home
       </p>
     </div>
   );
+}
+
+/** What a version's origin is called; an origin from another program shows as it is. */
+function sourceLabel(origin: string, t: Translate): string {
+  return origin in SOURCE_KEY ? t(SOURCE_KEY[origin as VersionSource]) : origin;
 }
 
 /** Puts a version back as the working state of a home. */

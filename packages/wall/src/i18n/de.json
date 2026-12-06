@@ -1033,6 +1033,7 @@
   "homes.title": "Häuser",
   "homes.intro": "Hier kannst du mehr als ein Haus führen: dein eigenes, ein Haus, das du verwaltest, oder einen schnellen Versuch mit einer anderen Adresse. Jedes Haus hat seinen eigenen Namen, seine eigene Einrichtung und seine früheren Versionen.",
   "homes.privacy": "Häuser und ihre Versionen bleiben in diesem Browser. Nichts wird irgendwohin gesendet.",
+  "homes.privacyServer": "Die Liste der Häuser bleibt in diesem Browser. Die Versionen jedes Hauses liegen zusätzlich auf dem DomusVox-Server in deinem Heimnetz, sonst nirgends.",
   "homes.none": "Es gibt noch kein Haus. Lege unten eins an.",
   "homes.name": "Name",
   "homes.changed": "Zuletzt geändert",
@@ -1053,6 +1054,11 @@
   "homes.versionsLoading": "Versionen …",
   "homes.versionsNone": "Noch keine Version. Bei jedem Speichern des Hauses wird eine aufgehoben.",
   "homes.versionsHint": "Zurückspringen behält jede Version: Der alte Stand wird zur neuesten. Die neuesten 50 Versionen bleiben erhalten.",
+  "homes.serverVersions": {
+    "one": "{count} Version auf dem DomusVox-Server",
+    "other": "{count} Versionen auf dem DomusVox-Server"
+  },
+  "homes.exportIfcx": "Als .ifcx herunterladen",
   "homes.latest": "aktuell",
   "homes.restore": "Auf diesen Stand zurück",
   "homes.restored": "{name} ist wieder auf dem Stand von {time}.",

@@ -1033,6 +1033,7 @@
   "homes.title": "Homes",
   "homes.intro": "Keep more than one home here: your own, a house you manage or a quick try with another address. Each home has its own name, its own setup and its earlier versions.",
   "homes.privacy": "Homes and their versions stay in this browser. Nothing is sent anywhere.",
+  "homes.privacyServer": "The list of homes stays in this browser. The versions of each home are also kept on the DomusVox server in your home network, and nowhere else.",
   "homes.none": "There is no home yet. Add one below.",
   "homes.name": "Name",
   "homes.changed": "Last changed",
@@ -1053,6 +1054,11 @@
   "homes.versionsLoading": "Versions …",
   "homes.versionsNone": "No version yet. One is kept each time the house is saved.",
   "homes.versionsHint": "Going back keeps every version: the old state becomes the newest one. The newest 50 versions are kept.",
+  "homes.serverVersions": {
+    "one": "{count} version on the DomusVox server",
+    "other": "{count} versions on the DomusVox server"
+  },
+  "homes.exportIfcx": "Download as .ifcx",
   "homes.latest": "current",
   "homes.restore": "Go back to this",
   "homes.restored": "{name} is back at the state of {time}.",
