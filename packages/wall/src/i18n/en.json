@@ -8,6 +8,8 @@
   "app.source": "Source code",
   "nav.areas": "Areas",
   "nav.home": "Home",
+  "nav.homesMenu": "{name}: switch or manage homes",
+  "nav.manageHomes": "Manage homes",
   "nav.workbench": "Workbench",
   "nav.display": "Display",
   "nav.views": "Views",

@@ -548,6 +548,40 @@ thead th {
   position: relative;
 }
 
+/* The open home's name, as a menu to switch homes (#356); its panel opens to the right. */
+.appbar__homes {
+  position: relative;
+}
+
+.appbar__home {
+  margin: 0;
+  font-weight: 600;
+}
+
+.appbar__homes > summary {
+  max-width: 16rem;
+  font-weight: 600;
+}
+
+.appbar__homes .menu__panel {
+  inset-inline: 0 auto;
+}
+
+a.menu__row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.75rem;
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.menu__row:hover {
+  background: var(--accent-soft);
+}
+
 /* On small screens the quick buttons stay in the Display menu only. */
 @media (max-width: 899px) {
   .appbar__quick {
@@ -816,6 +850,20 @@ button.menu__row:hover:not(:disabled) {
 
   .appbar__brand {
     font-size: 1rem;
+  }
+
+  /* With a home menu beside it, the logo alone names DomusVox, so all fits on one line. */
+  .appbar__brand:has(+ .appbar__homes, + .appbar__home) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .appbar__homes > summary {
+    max-width: 11rem;
   }
 
   .appbar__areas {

@@ -93,6 +93,7 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
           saveLook(id);
         }}
         homeName={demoShown ? t("homes.demoName") : undefined}
+        demoHome={demoShown}
         about={wall ? <About t={t} demo={home?.id === "demo"} /> : undefined}
         search={search}
       />

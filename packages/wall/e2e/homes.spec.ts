@@ -43,11 +43,7 @@ test.describe("Homes (#214, #215)", () => {
     await page.getByLabel("Name of the new home").fill("Haus 48");
     await page.getByRole("button", { name: "Add and set up" }).click();
     await expect(page).toHaveURL(/setup\.html/);
-    await expect(
-      page
-        .getByRole("navigation", { name: "Areas" })
-        .getByRole("link", { name: "Haus 48", exact: true }),
-    ).toBeVisible();
+    await expect(page.locator(".appbar__homes > summary")).toHaveText("Haus 48");
     await expect(page.getByText("Step 1 of")).toBeVisible();
 
     // Back to the list: rename, then open the first home again.
@@ -56,11 +52,7 @@ test.describe("Homes (#214, #215)", () => {
     await page.getByLabel("Name", { exact: true }).fill("Office building");
     await page.getByRole("button", { name: "Rename" }).click();
     await expect(page.locator(".homes__status")).toHaveText("Renamed to Office building.");
-    await expect(
-      page
-        .getByRole("navigation", { name: "Areas" })
-        .getByRole("link", { name: "Office building", exact: true }),
-    ).toBeVisible();
+    await expect(page.locator(".appbar__homes > summary")).toHaveText("Office building");
     await expectNoA11yViolations(page);
 
     await page.getByRole("button", { name: "Delete Office building" }).click();
@@ -81,6 +73,25 @@ test.describe("Homes (#214, #215)", () => {
         .getByRole("navigation", { name: "Areas" })
         .getByRole("link", { name: "Home", exact: true }),
     ).toBeVisible();
+
+    // The home's name in the header is a menu: switch homes there, or manage them (#356).
+    const homes = page.locator(".appbar__homes");
+    await expect(homes.locator("summary")).toHaveText("Home");
+    await homes.locator("summary").click();
+    await expect(homes.getByRole("button", { name: "Home", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(homes.getByRole("link", { name: "Manage homes" })).toHaveAttribute(
+      "href",
+      "./homes.html",
+    );
+    await expectNoA11yViolations(page);
+    await homes.getByRole("button", { name: "Office building" }).click();
+    await expect(homes.locator("summary")).toHaveText("Office building");
+    await homes.locator("summary").click();
+    await homes.getByRole("button", { name: "Home", exact: true }).click();
+    await expect(homes.locator("summary")).toHaveText("Home");
 
     // Deleted for good: gone after the next visit as well.
     await page.goto("./homes.html");
