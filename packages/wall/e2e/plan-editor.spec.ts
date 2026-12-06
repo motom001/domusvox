@@ -615,6 +615,74 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(page.frameLocator("iframe").locator("output")).toHaveText("start=templates");
   });
 
+  test("hands the garage over as a building beside the house (openPlan3D #203)", async ({
+    page,
+  }) => {
+    // Stands in for openPlan3D: reads a plan into its own project, then shows the buildings.
+    const fake = `<!doctype html><title>openPlan3D</title><output></output><script>
+      addEventListener("message", (e) => {
+        if (e.data?.kind !== "load") return;
+        if (e.data.roomPlan) {
+          const floor = { id: "f", name: "Ground floor", level: 0, walls: [], rooms: [], doors: [],
+            windows: [], furniture: [], stairs: [], columns: [], guides: [], measurements: [],
+            annotations: [], textAnnotations: [], groups: [] };
+          parent.postMessage({ type: "openplan3d", version: 1, kind: "changed",
+            project: { id: "p", name: "Test", activeFloorId: "f", floors: [floor] } }, location.origin);
+          return;
+        }
+        const p = e.data.project;
+        document.querySelector("output").textContent =
+          p.buildings.map((b) => b.name + (b.locked ? " (locked)" : "")).join(", ") +
+          " | floors " + p.floors.length;
+      });
+      parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+    </script>`;
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: fake,
+      }),
+    );
+    await page.addInitScript(() => {
+      const ring = (x: number, y: number, w: number, d: number) => [
+        { x, y },
+        { x: x + w, y },
+        { x: x + w, y: y + d },
+        { x, y: y + d },
+      ];
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: {
+          name: "Test",
+          floors: [{ id: "ground", level: 0, name: "Ground floor" }],
+          site: {
+            outline: ring(0, 0, 8, 6),
+            sources: [],
+            plot: [{ id: "garage", name: "Garage", outline: ring(10, 0, 3, 6) }],
+          },
+        },
+        apartment: {
+          rooms: [
+            {
+              id: "living",
+              floorId: "ground",
+              name: "Living room",
+              use: "living",
+              area: { x: 0, y: 0, width: 8, depth: 6 },
+            },
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    await expect(page.frameLocator("iframe").locator("output")).toHaveText(
+      "Test, Garage (locked) | floors 2",
+    );
+  });
+
   test("draws rooms as rectangles that share their walls (#162)", async ({ page }) => {
     // An own house with one empty floor, as after the setup assistant.
     await page.addInitScript(() => {

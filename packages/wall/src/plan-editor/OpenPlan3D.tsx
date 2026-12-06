@@ -26,6 +26,7 @@ import {
   type PlanTurn,
   trimChar,
   withEditorExtras,
+  withPlot,
   type EditorExtras,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -182,16 +183,19 @@ export function planMarks(
       });
     }
   }
-  parcelRings(house).forEach((ring, i) => {
-    marks.push({
-      id: `parcel-${String(i + 1)}`,
-      level: 0,
-      points: turnPoints(ring, turn),
-      closed: true,
-      tone: "frame",
-      label: t("edit.openPlanParcel"),
+  const parcels = parcelRings(house);
+  // A single parcel is the plot's boundary in openPlan3D itself (`site`, fork #203).
+  if (parcels.length > 1)
+    parcels.forEach((ring, i) => {
+      marks.push({
+        id: `parcel-${String(i + 1)}`,
+        level: 0,
+        points: turnPoints(ring, turn),
+        closed: true,
+        tone: "frame",
+        label: t("edit.openPlanParcel"),
+      });
     });
-  });
   const name = roomNames(house, language, t);
   for (const f of findings) {
     if (f.code !== "room-outside" || !f.roomId) continue;
@@ -485,7 +489,32 @@ function EmbeddedOpenPlan({
     const resume = kept?.plan === handedOver ? kept : undefined;
     const turn = resume ? resume.turn : straighteningTurn(unturned);
     turnRef.current = turn;
+    // The whole plot in openPlan3D's project (fork #203): the house, the further buildings
+    // beside it and the parcel as its boundary.
+    const handed = turnPlan(unturned, turn);
+    const parcels = parcelRings(start.current);
+    const boundary = parcels.length === 1 && parcels[0] ? turnPoints(parcels[0], turn) : undefined;
+    const onPlot = (project: unknown) =>
+      withPlot(project, start.current, handed, { boundary, language });
+    const hasPlot = (start.current.building.site?.plot?.length ?? 0) > 0 || boundary !== undefined;
+    // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
+    let plotPending = !resume && hasPlot;
     let baseline: string | undefined;
+    const loadMessage = () => ({
+      type: "openplan3d",
+      version: 1,
+      kind: "load",
+      id: embedProjectId(),
+      name: localize(house.building.name, language),
+      language,
+      theme: isDark() ? "dark" : "light",
+      // DomusVox's own colours, so the editor looks like part of it (#356).
+      look: hostLook(),
+      // Walls, doors and windows measured face to face, as with a tape measure inside.
+      wallMeasure: "edge",
+      // The way back is DomusVox's own button above.
+      done: false,
+    });
     const take = (project: unknown, extras: EditorExtras = {}) => {
       const back = turnPlan(
         readOpenPlan(withEditorExtras(project, extras)),
@@ -517,36 +546,37 @@ function EmbeddedOpenPlan({
       const message = editorMessage(event.data);
       if (!message) return;
       if (message.kind === "ready") {
-        const dark = isDark();
         target.postMessage(
           {
-            type: "openplan3d",
-            version: 1,
-            kind: "load",
+            ...loadMessage(),
             ...(resume
-              ? { project: withoutOldOutlines(resume.project) }
+              ? { project: onPlot(withoutOldOutlines(resume.project)) }
               : {
-                  roomPlan: turnPlan(unturned, turn),
+                  roomPlan: handed,
                   // Where north is once the plan is laid straight (degrees clockwise from up).
                   north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
                 }),
-            id: embedProjectId(),
-            name: localize(house.building.name, language),
-            language,
-            theme: dark ? "dark" : "light",
-            // DomusVox's own colours, so the editor looks like part of it (#356).
-            look: hostLook(),
-            // Walls, doors and windows measured face to face, as with a tape measure inside.
-            wallMeasure: "edge",
-            // The way back is DomusVox's own button above.
-            done: false,
-            ...(templates ? { start: "templates" } : {}),
+            // Templates once the plot is in too, so they are not offered twice.
+            ...(templates && !plotPending ? { start: "templates" } : {}),
           },
           window.location.origin,
         );
         // The outline of the house, the parcels and what sticks out, drawn over the plan.
         editor.current = target;
         sendMarks();
+        return;
+      }
+      if (plotPending) {
+        // openPlan3D read the plan; now the same project again, with the plot around the house.
+        plotPending = false;
+        frame.current?.contentWindow?.postMessage(
+          {
+            ...loadMessage(),
+            project: onPlot(message.project),
+            ...(templates ? { start: "templates" } : {}),
+          },
+          window.location.origin,
+        );
         return;
       }
       // The first save only stores what was handed over; nothing to take yet.
