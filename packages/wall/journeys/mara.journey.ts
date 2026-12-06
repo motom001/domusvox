@@ -58,13 +58,17 @@ journey(
     await page.getByRole("button", { name: "Weiter", exact: true }).click();
     await shot("The floor plan frame");
 
-    await page.getByRole("link", { name: "In openPlan3D weiter" }).click();
+    await page.getByRole("link", { name: "Weiter zum Grundriss" }).click();
+    // Nothing drawn yet: the floor plan asks how to start (#356).
+    await expect(page.getByRole("heading", { name: "Wie willst du anfangen?" })).toBeVisible();
+    await shot("How do you want to start?");
+    await page.getByRole("button", { name: /^Räume zeichnen/ }).click();
     await expect(
       page.locator("iframe").first().contentFrame().locator("canvas, svg").first(),
     ).toBeVisible({
       timeout: 30_000,
     });
-    await shot("Goes on in openPlan3D");
+    await shot("Draws in the floor plan");
 
     await page.goto("./");
     await shot("Back in the Hallway View with her own house");

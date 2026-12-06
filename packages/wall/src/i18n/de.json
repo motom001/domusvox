@@ -306,7 +306,7 @@
   "setup.framePlot": "Weitere Gebäude mit eigenen Wänden: {names}",
   "setup.frameTurned": "Gerade gedreht; der Pfeil zeigt, wo Norden ist.",
   "setup.frameNext": "Als Nächstes öffnet sich openPlan3D in DomusVox, mit allem auf dem Grundstück. Jede Etage hat dort ihre eigene Ebene.",
-  "setup.frameGo": "In openPlan3D weiter",
+  "setup.frameGo": "Weiter zum Grundriss",
   "setup.areaQuestion": "Welcher Teil des Hauses ist dein Zuhause?",
   "setup.areaHouse": "Das ganze Haus",
   "setup.areaApartment": "Eine Wohnung im Haus",

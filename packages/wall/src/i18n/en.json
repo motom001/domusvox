@@ -306,7 +306,7 @@
   "setup.framePlot": "Further buildings with their own walls: {names}",
   "setup.frameTurned": "Turned straight; the arrow shows where north is.",
   "setup.frameNext": "Next, openPlan3D opens inside DomusVox with everything on the plot. Every floor has its own level there.",
-  "setup.frameGo": "Go on in openPlan3D",
+  "setup.frameGo": "Go on to the floor plan",
   "setup.areaQuestion": "Which part of the house is your home?",
   "setup.areaHouse": "The whole house",
   "setup.areaApartment": "An apartment in the house",
