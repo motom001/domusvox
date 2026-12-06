@@ -10,6 +10,7 @@ import {
 import { extentProblems } from "./extent.ts";
 import { DOCUMENT_KINDS, MEMORY_ENTRY_KINDS, WHOLE_HOUSE, isDay, isDocumentUrl } from "./memory.ts";
 import { siteProblems } from "./site.ts";
+import { electricalProblems } from "./electrical.ts";
 import { isElementRef } from "./package.ts";
 import { MEASURE_ORIGINS, isMeasureOrigin } from "./measure-origin.ts";
 
@@ -347,8 +348,23 @@ export function parseHouse(input: unknown): House {
     }
   });
 
+  const idsIn = (value: unknown): unknown[] =>
+    Array.isArray(value)
+      ? value.map((item: unknown) => (isObject(item) ? item.id : undefined))
+      : [];
+  const boardIds = isObject(input.electrical) ? idsIn(input.electrical.boards) : [];
+  if (input.electrical !== undefined) {
+    const parts = new Set<unknown>([
+      ...idsIn(apartment.rooms),
+      ...idsIn(apartment.furniture),
+      ...idsIn(household.devices),
+    ]);
+    parts.delete(undefined);
+    electricalProblems(input.electrical, parts).forEach(problem);
+  }
+
   if (input.memory !== undefined) {
-    const known = new Set<unknown>([WHOLE_HOUSE, ...ids]);
+    const known = new Set<unknown>([WHOLE_HOUSE, ...ids, ...boardIds]);
     list(input, "memory", "memory").forEach((entry, i) => {
       const path = `memory[${i}]`;
       checkId(entry, path);

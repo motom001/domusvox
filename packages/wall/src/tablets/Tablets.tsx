@@ -11,11 +11,15 @@ import {
   type Role,
   type TabletInfo,
 } from "@domusvox/hub";
+import { Fragment } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { askAgain, useMe } from "../access.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { currentHome, setPageTitle } from "../homes/store.ts";
+import { loadOwnHouse } from "../setup/state.ts";
+import { localize, type House } from "@domusvox/core";
+import type { TabletStart } from "@domusvox/hub";
 import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 import { QrCode } from "./qr.tsx";
 
@@ -181,6 +185,13 @@ function TabletList({
   readonly onMessage: (message: string | null) => void;
 }) {
   const [removing, setRemoving] = useState<string | undefined>();
+  const [starting, setStarting] = useState<string | undefined>();
+  // The floors and rooms of the open home, to choose a start from (#415).
+  const house = useMemo(() => {
+    const own = loadOwnHouse();
+    return own.kind === "mine" ? own.house : undefined;
+  }, []);
+  const homeId = currentHome()?.id;
   const explain = (error: unknown) => {
     onMessage(
       error instanceof TabletError && error.reason === "lastSetup"
@@ -196,6 +207,7 @@ function TabletList({
           <tr>
             <th scope="col">{t("tablets.name")}</th>
             <th scope="col">{t("tablets.role")}</th>
+            <th scope="col">{t("tablets.start")}</th>
             <th scope="col">{t("tablets.lastSeen")}</th>
             <th scope="col">
               <span class="visually-hidden">{t("tablets.actions")}</span>
@@ -206,85 +218,123 @@ function TabletList({
           {tablets.map((tablet) => {
             const self = tablet.id === me.tablet?.id;
             return (
-              <tr key={tablet.id}>
-                <th scope="row">
-                  {tablet.name}
-                  {self && <span class="tablets__self"> · {t("tablets.thisDevice")}</span>}
-                </th>
-                <td>
-                  <select
-                    aria-label={t("tablets.roleOf", { name: tablet.name })}
-                    value={tablet.role}
-                    onChange={(e) => {
-                      const role = e.currentTarget.value as Role;
-                      onMessage(null);
-                      changeTablet(tablet.id, { role }, { base: "." })
-                        .then(() => {
-                          onMessage(
-                            t("tablets.roleChanged", {
-                              name: tablet.name,
-                              role: t(ROLE_KEY[role]),
-                            }),
-                          );
-                          onChanged();
-                        })
-                        .catch((error: unknown) => {
-                          explain(error);
-                          onChanged();
-                        });
-                    }}
-                  >
-                    {ROLES.map((role) => (
-                      <option key={role} value={role}>
-                        {t(ROLE_KEY[role])}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>{when(tablet.lastSeen, language, t)}</td>
-                <td>
-                  <div class="homes__row-actions">
-                    {removing === tablet.id ? (
-                      <>
-                        <span>{t("tablets.removeAsk", { name: tablet.name })}</span>
+              <Fragment key={tablet.id}>
+                <tr>
+                  <th scope="row">
+                    {tablet.name}
+                    {self && <span class="tablets__self"> · {t("tablets.thisDevice")}</span>}
+                  </th>
+                  <td>
+                    <select
+                      aria-label={t("tablets.roleOf", { name: tablet.name })}
+                      value={tablet.role}
+                      onChange={(e) => {
+                        const role = e.currentTarget.value as Role;
+                        onMessage(null);
+                        changeTablet(tablet.id, { role }, { base: "." })
+                          .then(() => {
+                            onMessage(
+                              t("tablets.roleChanged", {
+                                name: tablet.name,
+                                role: t(ROLE_KEY[role]),
+                              }),
+                            );
+                            onChanged();
+                          })
+                          .catch((error: unknown) => {
+                            explain(error);
+                            onChanged();
+                          });
+                      }}
+                    >
+                      {ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {t(ROLE_KEY[role])}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="toggle"
+                      aria-expanded={starting === tablet.id}
+                      aria-label={t("tablets.startOf", {
+                        name: tablet.name,
+                        start: startText(tablet.start, house, language, t),
+                      })}
+                      onClick={() => {
+                        setStarting(starting === tablet.id ? undefined : tablet.id);
+                      }}
+                    >
+                      {startText(tablet.start, house, language, t)}
+                    </button>
+                  </td>
+                  <td>{when(tablet.lastSeen, language, t)}</td>
+                  <td>
+                    <div class="homes__row-actions">
+                      {removing === tablet.id ? (
+                        <>
+                          <span>{t("tablets.removeAsk", { name: tablet.name })}</span>
+                          <button
+                            type="button"
+                            class="primary"
+                            onClick={() => {
+                              setRemoving(undefined);
+                              removeTablet(tablet.id, { base: "." })
+                                .then(() => {
+                                  onMessage(t("tablets.removed", { name: tablet.name }));
+                                  if (self) window.location.reload();
+                                  onChanged();
+                                })
+                                .catch(explain);
+                            }}
+                          >
+                            {t("tablets.removeYes")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRemoving(undefined);
+                            }}
+                          >
+                            {t("tablets.keep")}
+                          </button>
+                        </>
+                      ) : (
                         <button
                           type="button"
-                          class="primary"
                           onClick={() => {
-                            setRemoving(undefined);
-                            removeTablet(tablet.id, { base: "." })
-                              .then(() => {
-                                onMessage(t("tablets.removed", { name: tablet.name }));
-                                if (self) window.location.reload();
-                                onChanged();
-                              })
-                              .catch(explain);
+                            setRemoving(tablet.id);
                           }}
                         >
-                          {t("tablets.removeYes")}
+                          {t("tablets.remove")}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRemoving(undefined);
-                          }}
-                        >
-                          {t("tablets.keep")}
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRemoving(tablet.id);
+                      )}
+                    </div>
+                  </td>
+                </tr>
+                {starting === tablet.id && (
+                  <tr class="homes__panel">
+                    <td colSpan={5}>
+                      <StartForm
+                        tablet={tablet}
+                        house={house}
+                        homeId={homeId}
+                        t={t}
+                        language={language}
+                        onDone={(saved) => {
+                          setStarting(undefined);
+                          if (saved) {
+                            onMessage(t("tablets.startSaved", { name: tablet.name }));
+                            onChanged();
+                          }
                         }}
-                      >
-                        {t("tablets.remove")}
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
+                      />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             );
           })}
         </tbody>
@@ -427,5 +477,143 @@ function AddTablet({
       )}
       {failed && <p class="result result--bad">{t("tablets.failed")}</p>}
     </section>
+  );
+}
+
+const VIEW_KEY: Record<NonNullable<TabletStart["view"]>, MessageKey> = {
+  plan: "view.plan",
+  list: "view.list",
+  "3d": "view.3d",
+};
+
+/** "Ground floor · Hallway · Plan", or "As the address says" for no start. */
+export function startText(
+  start: TabletStart,
+  house: House | undefined,
+  language: Language,
+  t: Translate,
+): string {
+  const parts: string[] = [];
+  const floor = house?.building.floors.find((f) => f.id === start.floor);
+  const room = house?.apartment.rooms.find((r) => r.id === start.room);
+  if (floor) parts.push(localize(floor.name, language));
+  if (room) parts.push(localize(room.name, language));
+  if (start.view) parts.push(t(VIEW_KEY[start.view]));
+  return parts.length > 0 ? parts.join(" · ") : t("tablets.startNone");
+}
+
+/** Chooses where a tablet opens (#415): floor and room of the open home, and the view. */
+function StartForm({
+  tablet,
+  house,
+  homeId,
+  t,
+  language,
+  onDone,
+}: {
+  readonly tablet: TabletInfo;
+  readonly house: House | undefined;
+  readonly homeId: string | undefined;
+  readonly t: Translate;
+  readonly language: Language;
+  readonly onDone: (saved: boolean) => void;
+}) {
+  const [floor, setFloor] = useState(tablet.start.floor ?? "");
+  const [room, setRoom] = useState(tablet.start.room ?? "");
+  const [view, setView] = useState<string>(tablet.start.view ?? "plan");
+  const [failed, setFailed] = useState(false);
+  const rooms = house?.apartment.rooms.filter((r) => floor === "" || r.floorId === floor) ?? [];
+  const id = `start-${tablet.id}`;
+  return (
+    <form
+      class="tablets__form"
+      aria-label={t("tablets.startOf", {
+        name: tablet.name,
+        start: startText(tablet.start, house, language, t),
+      })}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setFailed(false);
+        const start: TabletStart = {
+          ...(homeId && { home: homeId }),
+          ...(floor && { floor }),
+          ...(room && { room }),
+          view: view as NonNullable<TabletStart["view"]>,
+        };
+        changeTablet(tablet.id, { start }, { base: "." })
+          .then(() => {
+            onDone(true);
+          })
+          .catch(() => {
+            setFailed(true);
+          });
+      }}
+    >
+      {!house && <p class="note">{t("tablets.startNoHouse")}</p>}
+      <label>
+        {t("tablets.startFloor")}
+        <select
+          id={`${id}-floor`}
+          value={floor}
+          onChange={(e) => {
+            setFloor(e.currentTarget.value);
+            setRoom("");
+          }}
+        >
+          <option value="">{t("tablets.startAny")}</option>
+          {house?.building.floors.map((f) => (
+            <option key={f.id} value={f.id}>
+              {localize(f.name, language)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("tablets.startRoom")}
+        <select
+          value={room}
+          onChange={(e) => {
+            const chosen = e.currentTarget.value;
+            setRoom(chosen);
+            const r = house?.apartment.rooms.find((x) => x.id === chosen);
+            if (r) setFloor(r.floorId);
+          }}
+        >
+          <option value="">{t("tablets.startAny")}</option>
+          {rooms.map((r) => (
+            <option key={r.id} value={r.id}>
+              {localize(r.name, language)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("tablets.startView")}
+        <select
+          value={view}
+          onChange={(e) => {
+            setView(e.currentTarget.value);
+          }}
+        >
+          {(["plan", "list", "3d"] as const).map((v) => (
+            <option key={v} value={v}>
+              {t(VIEW_KEY[v])}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" class="primary">
+        {t("tablets.startSave")}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onDone(false);
+        }}
+      >
+        {t("tablets.cancel")}
+      </button>
+      {failed && <p class="result result--bad">{t("tablets.failed")}</p>}
+    </form>
   );
 }

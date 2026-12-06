@@ -2,9 +2,17 @@ import { setPageTitle } from "./homes/store.ts";
 import { AppHeader } from "./components/AppHeader.tsx";
 import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
-import { localize, summarize, type Floor, type House, type Integration } from "@domusvox/core";
+import {
+  dayOf,
+  localize,
+  summarize,
+  type Floor,
+  type House,
+  type Integration,
+} from "@domusvox/core";
+import { loadSetup, saveSetup } from "./setup/state.ts";
 import type { ComponentChildren } from "preact";
-import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
 import { floorFromHash, homeSubViews } from "./components/subviews.ts";
 import { RoomList } from "./components/RoomList.tsx";
@@ -20,6 +28,7 @@ import { PendingContext, useCommands } from "./use-commands.ts";
 import { loadLook, saveLook, type LookId } from "./house-3d/looks.ts";
 import { useStates } from "./use-states.ts";
 import { MaySwitchContext, mayDo, useMe } from "./access.ts";
+import { startHash, startPlace } from "./start.ts";
 
 /** Entry level first, then upwards, then basements: the order people walk a house. */
 function floorsInReadingOrder(house: House): Floor[] {
@@ -187,7 +196,18 @@ interface HomeViewProps {
 }
 
 function HomeView({ home, header, t, language, initialView, wall, look }: HomeViewProps) {
-  const { house, integration } = home;
+  const { integration } = home;
+  // A change in the house memory (#407) shows at once; the own house keeps it as a new version.
+  // In the demo house it lasts for this visit only, to try it out.
+  const [edited, setEdited] = useState<House | undefined>(undefined);
+  const house = edited ?? home.house;
+  const changeHouse = useCallback(
+    (next: House) => {
+      setEdited(next);
+      if (home.id === "mine") saveSetup({ ...loadSetup(), house: next }, "memory");
+    },
+    [home.id],
+  );
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
   const readingOrder = useMemo(() => floorsInReadingOrder(house), [house]);
@@ -222,6 +242,24 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   useEffect(() => {
     setOpenRoom(undefined);
   }, [floorId, view]);
+
+  // The tablet's own start (#415): its floor and view, its room marked "You are here".
+  // Applied once when the server answered, unless the address named a view, and again
+  // whenever the wall calms down.
+  const access = useMe();
+  const place = useMemo(() => startPlace(access?.tablet?.start, house), [access, house]);
+  const goToStart = useCallback(() => {
+    if (!place) return;
+    if (place.floor) setFloorId(place.floor);
+    setView(place.view);
+    window.history.replaceState(null, "", startHash(place));
+  }, [place]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!place || started.current) return;
+    started.current = true;
+    if (window.location.hash === "") goToStart();
+  }, [place, goToStart]);
   const states = useStates(integration);
 
   const summary = summarize(house, states);
@@ -238,7 +276,6 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
 
   // A tablet that may only view shows states without switches (#414); the demo house is
   // simulated in this browser, so it can always be tried.
-  const access = useMe();
   const maySwitch = home.id === "demo" || mayDo(access, "switch");
 
   // Rooms with search results light up in the floor plan (#127).
@@ -297,6 +334,8 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 t={t}
                 onCommand={onCommand}
                 onClose={closeRoom}
+                today={dayOf(new Date())}
+                onHouseChange={changeHouse}
               />
             )}
 
@@ -333,6 +372,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 openRoomId={openRoom}
                 look={look}
                 found={found}
+                hereRoomId={place?.room}
               />
             ) : (
               <RoomList
@@ -356,7 +396,10 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
           language={language}
           // The demo house stands at a made-up place in the middle of Germany.
           place={house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)}
-          onCalm={closeRoom}
+          onCalm={() => {
+            closeRoom();
+            goToStart();
+          }}
         />
       )}
     </MaySwitchContext.Provider>

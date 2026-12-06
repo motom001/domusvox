@@ -1,0 +1,90 @@
+import {
+  WHOLE_HOUSE,
+  localize,
+  maintenanceStatus,
+  nextDue,
+  type DocumentTarget,
+  type House,
+  type Maintenance,
+  type MemoryEntry,
+} from "@domusvox/core";
+import type { Language, Translate } from "../i18n/index.ts";
+
+/** A day as people read it, e.g. "15 November 2026"; the day stays the day in every time zone. */
+export function formatDay(language: Language, day: string): string {
+  const [y = 0, m = 1, d = 1] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
+}
+
+/** When a maintenance is due, in words, with "due" or "soon" leading so it is read first. */
+export function maintenanceText(
+  entry: Maintenance,
+  today: string,
+  language: Language,
+  t: Translate,
+): string {
+  const next = nextDue(entry);
+  if (next === undefined) return t("memory.dueNever");
+  const date = formatDay(language, next);
+  switch (maintenanceStatus(entry, today)) {
+    case "due":
+      return t("memory.dueSince", { date });
+    case "soon":
+      return t("memory.dueSoon", { date });
+    default:
+      return t("memory.dueNext", { date });
+  }
+}
+
+/** How often, e.g. "every 12 months". */
+export function intervalText(months: number, t: Translate): string {
+  return months % 12 === 0
+    ? t("memory.everyYears", { count: months / 12 })
+    : t("memory.everyMonths", { count: months });
+}
+
+/** The name of the part an entry is about: a room, device, piece of furniture, door or window. */
+export function partName(house: House, about: string, language: Language, t: Translate): string {
+  if (about === WHOLE_HOUSE) return t("memory.wholeHouse");
+  const named = [
+    ...house.apartment.rooms,
+    ...house.household.devices,
+    ...house.building.floors,
+  ].find((part) => part.id === about);
+  if (named) return localize(named.name, language);
+  const furniture = (house.apartment.furniture ?? []).find((f) => f.id === about);
+  if (furniture) return furniture.category;
+  const opening = (house.apartment.openings ?? []).find((o) => o.id === about);
+  if (opening) return t(opening.kind === "window" ? "memory.window" : "memory.door");
+  return about;
+}
+
+/** Where a link leads; Ablago folders need the Ablago address, else they cannot be opened here. */
+export function documentHref(
+  target: DocumentTarget,
+  ablago: string | undefined,
+): string | undefined {
+  if ("url" in target) return target.url;
+  if (!ablago) return undefined;
+  const base = ablago.replace(/\/+$/, "");
+  return `${base}/mappen/${encodeURIComponent(target.ablago.folderId)}`;
+}
+
+const RANK = { due: 0, soon: 1, ok: 2 } as const;
+
+/** Maintenance first, the most urgent on top; then documents by title; then notes, newest first. */
+export function memoryOrder(entries: readonly MemoryEntry[], today: string): MemoryEntry[] {
+  const group = (e: MemoryEntry) =>
+    e.kind === "maintenance" ? RANK[maintenanceStatus(e, today)] : e.kind === "document" ? 3 : 4;
+  return [...entries].sort((a, b) => {
+    const g = group(a) - group(b);
+    if (g !== 0) return g;
+    if (a.kind === "maintenance" && b.kind === "maintenance") {
+      return (nextDue(a) ?? "").localeCompare(nextDue(b) ?? "");
+    }
+    if (a.kind === "note" && b.kind === "note") return b.date.localeCompare(a.date);
+    return localize(a.title, "en").localeCompare(localize(b.title, "en"));
+  });
+}

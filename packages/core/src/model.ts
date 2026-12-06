@@ -9,6 +9,7 @@
  * Coordinates are in metres, measured from the top left corner of a floor
  * as seen on the floor plan (x to the right, y downwards).
  */
+import type { Electrical } from "./electrical.ts";
 import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
 
@@ -284,6 +285,12 @@ export interface House {
    * of the plan does not take private notes along.
    */
   readonly memory?: readonly MemoryEntry[];
+  /**
+   * The fuse box and its circuits (#440): distribution boards with their rows
+   * and modules, circuits with breaker, cable and what they feed, and which
+   * switch switches which lights.
+   */
+  readonly electrical?: Electrical;
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */

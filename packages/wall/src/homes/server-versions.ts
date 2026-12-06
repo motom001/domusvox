@@ -35,6 +35,7 @@ const LAYER_ORDER: readonly (keyof HouseLayers)[] = [
   "furnishing",
   "smartHome",
   "memory",
+  "electrical",
   "domusvox",
 ];
 

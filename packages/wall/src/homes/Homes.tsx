@@ -45,6 +45,7 @@ const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   restore: "homes.source.restore",
   import: "homes.source.import",
   devices: "homes.source.devices",
+  memory: "homes.source.memory",
 };
 
 /** Remembers that the person chose the demo house; a new home should start empty instead. */
