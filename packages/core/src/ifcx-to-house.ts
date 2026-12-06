@@ -476,39 +476,6 @@ function roofOnSite(site: Site | undefined, roof: ComposedNode | undefined): Sit
   };
 }
 
-/**
- * The roof back onto the site (D57): DomusVox's own values where they are,
- * else the shape from IFC's predefined type, as an architect's file has it.
- * No IfcRoof any more: the roof is gone from the site too.
- */
-function roofOnSite(site: Site | undefined, roof: ComposedNode | undefined): Site | undefined {
-  if (!site) return undefined;
-  // A shape DomusVox does not know is not written as IfcRoof: it stays as it was.
-  if (!roof && roofShapeOf(site.roof) === undefined) return site;
-  const roofKeys = new Set(["roof", "roofPitch", "roofUpperPitch", "roofOverhang", "roofColor"]);
-  const rest = Object.fromEntries(
-    Object.entries(site).filter(([key]) => !roofKeys.has(key) && key !== "roofProvenance"),
-  ) as unknown as Site;
-  if (!roof) return rest;
-  const own = isRec(roof.attributes["domusvox::roof"]) ? roof.attributes["domusvox::roof"] : {};
-  const read =
-    typeof own.shape === "string"
-      ? own.shape
-      : (roofShapeOfIfc(roof.attributes["bsi::ifc::prop::PredefinedType"]) ?? site.roof);
-  // The same shape as the site names it ("Satteldach", "gabled"): kept in its words.
-  const shape =
-    read !== undefined && roofShapeOf(site.roof) === roofShapeOf(read) ? site.roof : read;
-  return {
-    ...rest,
-    ...optional("roof", shape),
-    ...optional("roofPitch", num(own.pitch)),
-    ...optional("roofUpperPitch", num(own.upperPitch)),
-    ...optional("roofOverhang", num(own.overhang)),
-    ...optional("roofColor", typeof own.color === "string" ? own.color : undefined),
-    ...optional("roofProvenance", provenanceOf(roof.attributes, site.roofProvenance)),
-  };
-}
-
 /** The house memory from the "memory" layer, else the one the house had (#406). */
 function memoryPart(
   project: ComposedNode | undefined,
