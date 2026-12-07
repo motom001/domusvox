@@ -687,6 +687,16 @@ function heatingNodes(house: House, building: string): IfcxNode[] {
       { part: "surface", predefinedType: "USERDEFINED", value: s },
     );
   }
+  if (h.design)
+    put(
+      ifcxPath("heating-design", "design"),
+      building,
+      "HeatingDesign",
+      undefined,
+      "heating-design",
+      undefined,
+      { part: "design", value: h.design },
+    );
   const out = nodes.map((x) => {
     const c = children.get(x.path);
     children.delete(x.path);

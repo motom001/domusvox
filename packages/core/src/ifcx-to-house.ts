@@ -28,7 +28,14 @@ import type {
 import type { Network, NetworkDevice, NetworkLink } from "./network.ts";
 import type { Fitting, Pipe, PipeSystem, PipeTrade } from "./pipes.ts";
 import type { Route } from "./routes.ts";
-import type { Heating, HeatSource, HeatingCircuit, HeatingSurface, Manifold } from "./heating.ts";
+import type {
+  Heating,
+  HeatingDesign,
+  HeatSource,
+  HeatingCircuit,
+  HeatingSurface,
+  Manifold,
+} from "./heating.ts";
 import {
   boundingRect,
   HOUSE_SCHEMA,
@@ -561,6 +568,7 @@ function heatingPart(
   const circuits: HeatingCircuit[] = [];
   const manifolds: Manifold[] = [];
   const surfaces: HeatingSurface[] = [];
+  let design: HeatingDesign | undefined;
   const seen = new Set<string>();
   const walk = (node: ComposedNode) => {
     const part = node.attributes["domusvox::heating"];
@@ -571,11 +579,12 @@ function heatingPart(
       else if (part.part === "circuit") circuits.push(value as HeatingCircuit);
       else if (part.part === "manifold") manifolds.push(value as Manifold);
       else if (part.part === "surface") surfaces.push(value as HeatingSurface);
+      else if (part.part === "design") design = value as HeatingDesign;
     }
     for (const child of node.children.values()) walk(child);
   };
   if (project) walk(project);
-  if (heatSources.length + circuits.length + manifolds.length + surfaces.length === 0)
+  if (heatSources.length + circuits.length + manifolds.length + surfaces.length === 0 && !design)
     return base?.heating ? { heating: base.heating } : {};
   return {
     heating: {
@@ -583,6 +592,7 @@ function heatingPart(
       circuits: byOrder(circuits, base?.heating?.circuits),
       manifolds: byOrder(manifolds, base?.heating?.manifolds),
       surfaces: byOrder(surfaces, base?.heating?.surfaces),
+      ...(design && { design }),
     },
   };
 }
