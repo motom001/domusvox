@@ -19,6 +19,10 @@ export interface Me {
   /** Undefined: this browser is not paired and may see nothing. */
   readonly role: Role | undefined;
   readonly tablet?: TabletInfo | undefined;
+  /** A PIN can unlock the Workbench on this tablet (#129). */
+  readonly pin?: boolean;
+  /** Unlocked with the PIN until then. */
+  readonly unlockedUntil?: string;
 }
 
 export interface Pairing {
@@ -52,6 +56,8 @@ export async function whoAmI(options: FetchOptions = {}): Promise<Me> {
       open?: unknown;
       role?: Role | null;
       tablet?: TabletInfo;
+      pin?: boolean;
+      unlockedUntil?: string;
     };
     if (typeof me.open !== "boolean") return NO_SERVER;
     return {
@@ -59,6 +65,8 @@ export async function whoAmI(options: FetchOptions = {}): Promise<Me> {
       open: me.open,
       role: me.role ?? undefined,
       ...(me.tablet && { tablet: me.tablet }),
+      ...(typeof me.pin === "boolean" && { pin: me.pin }),
+      ...(typeof me.unlockedUntil === "string" && { unlockedUntil: me.unlockedUntil }),
     };
   } catch {
     // A server that does not answer: nothing is shown as forbidden; its requests fail on their own.
@@ -242,4 +250,34 @@ export async function kioskCommand(
     { method: "POST", body: JSON.stringify({ action, ...(value !== undefined && { value }) }) },
     options,
   );
+}
+
+/** Unlocks the Workbench on this tablet for 15 minutes; TabletError "wrong" or "locked" (#129). */
+export async function unlockWithPin(pin: string, options: FetchOptions = {}): Promise<string> {
+  const answer = await send<{ unlockedUntil: string }>(
+    "/api/pin/unlock",
+    { method: "POST", body: JSON.stringify({ pin }) },
+    options,
+  );
+  return answer?.unlockedUntil ?? "";
+}
+
+/** Locks the Workbench on this tablet again. */
+export async function lockWorkbench(options: FetchOptions = {}): Promise<void> {
+  await send("/api/pin/lock", { method: "POST" }, options);
+}
+
+/** Sets or changes the PIN (4 to 8 digits). */
+export async function setPin(pin: string, options: FetchOptions = {}): Promise<void> {
+  await send("/api/pin", { method: "PUT", body: JSON.stringify({ pin }) }, options);
+}
+
+/** Switches the PIN off: tablets without "set up" then cannot open the Workbench. */
+export async function clearPin(options: FetchOptions = {}): Promise<void> {
+  await send("/api/pin", { method: "DELETE" }, options);
+}
+
+/** Whether a PIN is set. */
+export async function pinIsSet(options: FetchOptions = {}): Promise<boolean> {
+  return (await send<{ set: boolean }>("/api/pin", { method: "GET" }, options))?.set ?? false;
 }

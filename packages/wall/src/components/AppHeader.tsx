@@ -92,7 +92,9 @@ export function AppHeader({
 }: AppHeaderProps) {
   const name = homeName === undefined ? currentHome()?.name : (homeName ?? undefined);
   // A tablet that may not set up (#414) does not offer the Workbench.
-  const mayOpenWorkbench = mayDo(useMe(), "setup");
+  // With a PIN (#129) it does, and asks for the PIN there.
+  const access = useMe();
+  const mayOpenWorkbench = mayDo(access, "setup") || access?.pin === true;
   const [display, setDisplay] = useState(() => {
     const { appearance, textSize } = loadSettings();
     return { appearance, textSize };

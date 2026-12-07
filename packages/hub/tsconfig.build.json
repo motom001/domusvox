@@ -21,6 +21,7 @@
     "src/access.ts",
     "src/tablet-care.ts",
     "src/kiosk.ts",
+    "src/pin.ts",
     "src/ablago.ts"
   ]
 }

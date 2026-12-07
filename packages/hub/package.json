@@ -14,6 +14,7 @@
     "./tablets": "./src/tablets.ts",
     "./tablet-care": "./src/tablet-care.ts",
     "./kiosk": "./src/kiosk.ts",
+    "./pin": "./src/pin.ts",
     "./discover": "./src/discover.ts",
     "./layer-store": "./src/sqlite-layer-store.ts",
     "./ablago": "./src/ablago.ts"

@@ -9,18 +9,6 @@
   padding: 1.5rem 1rem;
 }
 
-.tablets__form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  align-items: end;
-}
-
-.tablets__form label {
-  display: grid;
-  gap: 0.25rem;
-}
-
 .tablets__roles {
   flex-basis: 100%;
   display: grid;
@@ -41,7 +29,8 @@
 }
 
 .tablets__first,
-.tablets__add {
+.tablets__add,
+.tablets__pin {
   margin-top: 1.5rem;
 }
 

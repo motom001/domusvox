@@ -5,6 +5,9 @@ import {
   listTablets,
   pairThisDevice,
   removeTablet,
+  clearPin,
+  pinIsSet,
+  setPin,
   sendTabletCommand,
   tabletStatus,
   TabletError,
@@ -142,6 +145,7 @@ export function Tablets({ initialLanguage }: { readonly initialLanguage: Languag
             {message}
           </p>
           {me?.server && <AddTablet t={t} known={tablets ?? []} onPaired={reload} />}
+          {me?.server && !me.open && <PinSettings t={t} />}
         </div>
       </Workspace>
     </>
@@ -749,4 +753,81 @@ function StatusLine({
     );
   }
   return <span class="tablets__status">{parts.join(" · ")}</span>;
+}
+
+/** The PIN that unlocks the Workbench on a wall tablet for 15 minutes (#129). */
+function PinSettings({ t }: { readonly t: Translate }) {
+  const [set, setSet] = useState<boolean | undefined>();
+  const [value, setValue] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    pinIsSet({ base: "." })
+      .then(setSet)
+      .catch(() => {
+        setSet(false);
+      });
+  }, []);
+  if (set === undefined) return null;
+  return (
+    <section class="tablets__pin" aria-labelledby="tablets-pin">
+      <h2 id="tablets-pin">{t("pin.settingsTitle")}</h2>
+      <p>{t(set ? "pin.settingsOn" : "pin.settingsOff")}</p>
+      <form
+        class="tablets__form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setMessage(null);
+          setPin(value, { base: "." })
+            .then(() => {
+              setValue("");
+              setSet(true);
+              setMessage(t("pin.saved"));
+            })
+            .catch(() => {
+              setMessage(t("pin.format"));
+            });
+        }}
+      >
+        <label>
+          {t(set ? "pin.new" : "pin.label")}
+          <input
+            type="password"
+            inputMode="numeric"
+            autoComplete="new-password"
+            pattern="[0-9]{4,8}"
+            maxLength={8}
+            required
+            value={value}
+            onInput={(e) => {
+              setValue(e.currentTarget.value.replace(/\D/gu, ""));
+            }}
+          />
+        </label>
+        <button type="submit" class="primary">
+          {t(set ? "pin.change" : "pin.set")}
+        </button>
+        {set && (
+          <button
+            type="button"
+            onClick={() => {
+              setMessage(null);
+              clearPin({ base: "." })
+                .then(() => {
+                  setSet(false);
+                  setMessage(t("pin.cleared"));
+                })
+                .catch(() => {
+                  setMessage(t("tablets.failed"));
+                });
+            }}
+          >
+            {t("pin.clear")}
+          </button>
+        )}
+      </form>
+      <p role="status" class={message ? "result result--info" : "visually-hidden"}>
+        {message}
+      </p>
+    </section>
+  );
 }
