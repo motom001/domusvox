@@ -2129,6 +2129,9 @@
         "kind": "floor",
         "spacing": 10
       }
-    ]
+    ],
+    "design": {
+      "standard": "1995_2001"
+    }
   }
 }
