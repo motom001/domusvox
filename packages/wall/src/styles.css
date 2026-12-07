@@ -2884,7 +2884,7 @@ button.calm--night:hover:not(:disabled) {
 }
 
 /*
- * The maintenance proof of a flat (#411): a plain table that prints on its
+ * The maintenance proof of a flat (#411): a plain list that prints on its
  * own. When printing, everything else on the page is hidden.
  */
 .memory__proof {
@@ -2894,6 +2894,7 @@ button.calm--night:hover:not(:disabled) {
 .proof {
   display: grid;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .proof h3,
@@ -2901,34 +2902,11 @@ button.calm--night:hover:not(:disabled) {
   margin: 0;
 }
 
-.proof__table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.proof__table :where(th, td) {
-  padding: 0.4rem 0.5rem 0.4rem 0;
-  border-bottom: 1px solid var(--line);
-  text-align: start;
-  vertical-align: top;
-}
-
-.proof__table tbody th {
-  font-weight: 600;
-}
-
-.proof__table .memory__when {
+.proof__line {
   display: block;
-  font-weight: normal;
 }
 
-.proof__done {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.proof__row--due td:last-child {
+.proof__row--due .proof__next {
   font-weight: 600;
 }
 
@@ -2955,7 +2933,8 @@ button.calm--night:hover:not(:disabled) {
     display: none !important;
   }
 
-  .proof__table tr {
+  .proof__row {
     break-inside: avoid;
+    background: none;
   }
 }

@@ -41,8 +41,10 @@ test.describe("House memory line in English", () => {
     await page.getByRole("button", { name: /Open house memory/ }).click();
     await page.getByRole("button", { name: "Maintenance proof" }).click();
     const proof = page.getByRole("region", { name: "Maintenance proof" });
-    const table = proof.getByRole("table");
-    await expect(table.getByRole("rowheader", { name: /Service the heating/ })).toBeVisible();
+    const table = proof.getByRole("list");
+    await expect(
+      table.getByRole("listitem").filter({ hasText: "Service the heating" }),
+    ).toContainText("Done on: January 20, 2026, January 21, 2025");
     await expect(table).toContainText("January 20, 2026");
     await expect(table).not.toContainText("Burner cleaned");
     const results = await new AxeBuilder({ page })

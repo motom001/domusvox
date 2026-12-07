@@ -75,68 +75,59 @@ export function MaintenanceProof({
       {proof.rows.length === 0 ? (
         <p class="memory__empty">{t("proof.empty")}</p>
       ) : (
-        <table class="proof__table">
-          <thead>
-            <tr>
-              <th scope="col">{t("proof.col.maintenance")}</th>
-              <th scope="col">{t("proof.col.where")}</th>
-              <th scope="col">{t("proof.col.done")}</th>
-              <th scope="col">{t("proof.col.next")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {proof.rows.map((row) => (
-              <tr key={row.id} class={`proof__row proof__row--${row.status}`}>
-                <th scope="row">
-                  {localize(row.title, language)}
-                  <span class="memory__when">{intervalText(row.everyMonths, t)}</span>
-                </th>
-                <td>
+        <ul class="memory__list proof__list">
+          {proof.rows.map((row) => (
+            <li key={row.id} class={`memory__item proof__row proof__row--${row.status}`}>
+              <div class="memory__main">
+                <strong>{localize(row.title, language)}</strong>
+                <span class="memory__when">
                   {row.about === "house"
                     ? scopeText.house
                     : partName(house, row.about, language, t)}
-                  {row.about !== "house" && proof.flatId !== "house" && (
-                    <span class="memory__when">{scopeText[row.scope]}</span>
-                  )}
-                </td>
-                <td>
-                  {row.done.length === 0 ? (
-                    t("proof.never")
-                  ) : (
-                    <ul class="proof__done">
-                      {row.done.map((d) => {
+                  {row.about !== "house" &&
+                    proof.flatId !== "house" &&
+                    ` (${scopeText[row.scope]})`}
+                  {" · "}
+                  {intervalText(row.everyMonths, t)}
+                </span>
+                <span class="proof__line">
+                  {t("proof.col.done")}:{" "}
+                  {row.done.length === 0
+                    ? t("proof.never")
+                    : row.done.map((d, i) => {
                         const href = d.proof ? documentHref(d.proof, ablagoAddress) : undefined;
                         return (
-                          <li key={d.date}>
+                          <span key={d.date}>
+                            {i > 0 && ", "}
                             {formatDay(language, d.date)}
                             {d.proof &&
                               (href ? (
                                 <>
-                                  {" · "}
+                                  {" ("}
                                   <a href={href} target="_blank" rel="noopener noreferrer">
                                     {t("memory.proof")}
                                   </a>
+                                  {")"}
                                 </>
                               ) : (
-                                ` · ${t("proof.proofInAblago")}`
+                                ` (${t("proof.proofInAblago")})`
                               ))}
-                          </li>
+                          </span>
                         );
                       })}
-                    </ul>
-                  )}
-                </td>
-                <td>
+                </span>
+                <span class="proof__line proof__next">
+                  {t("proof.col.next")}:{" "}
                   {row.next === undefined
                     ? t("proof.dueNow")
                     : row.status === "due"
                       ? t("proof.dueSince", { date: formatDay(language, row.next) })
                       : formatDay(language, row.next)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
       <div class="memory__buttons proof__actions">
         <button
