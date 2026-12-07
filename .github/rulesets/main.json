@@ -49,7 +49,8 @@
           { "context": "CodeQL (actions)", "integration_id": 15368 },
           { "context": "CodeQL (python)", "integration_id": 15368 },
           { "context": "Dependency review", "integration_id": 15368 },
-          { "context": "Container scan (Trivy)", "integration_id": 15368 }
+          { "context": "Container scan (Trivy)", "integration_id": 15368 },
+          { "context": "PR title (Conventional Commits)", "integration_id": 15368 }
         ]
       }
     },
