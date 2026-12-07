@@ -440,12 +440,6 @@ function StartChoice({
               </button>
             </li>
           )}
-          <li>
-            <a class="start__way" href="./plan-walk.html">
-              <span class="start__name">{t("edit.start.walk")}</span>
-              <span class="start__hint">{t("edit.start.walkHint")}</span>
-            </a>
-          </li>
           {laser.link && (
             <li>
               <a class="start__way" href={laser.link} target="_blank" rel="noopener noreferrer">
@@ -729,8 +723,7 @@ function EmbeddedOpenPlan({
         />
         {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <p class="openplan__ways">
-          {t("edit.otherWays")} <a href="./plan-walk.html">{t("view.walk")}</a> ·{" "}
-          <a href="./scan-check.html">{t("view.scan")}</a>
+          {t("edit.otherWays")} <a href="./scan-check.html">{t("view.scan")}</a>
         </p>
       </div>
       <iframe

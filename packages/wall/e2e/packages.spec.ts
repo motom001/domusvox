@@ -125,8 +125,9 @@ test("installs a package with what it needs, and removes it again (#170)", async
 
   await page.getByRole("button", { name: "Look for packages" }).click();
   await expect(page.getByRole("status")).toHaveText("The catalogue has 2 packages.");
-  const choices = page.getByRole("group", { name: "Choose packages to install" });
-  await choices.getByRole("checkbox", { name: /Furniture for the home/ }).check();
+  // Three columns: the catalogue opens the available packages (#356).
+  await expect(page.getByRole("heading", { level: 2, name: "Available" })).toBeVisible();
+  await page.getByRole("checkbox", { name: /Furniture for the home/ }).check();
   const preview = page.getByRole("region", { name: "What comes with your choice" });
   await expect(preview).toContainText("comes along, needed by furniture_home");
   await expect(preview).toContainText("Sends nothing anywhere.");
@@ -134,20 +135,26 @@ test("installs a package with what it needs, and removes it again (#170)", async
 
   await page.getByRole("button", { name: "Install 2 packages" }).click();
   await expect(page.getByRole("status")).toContainText("Installed:");
-  const installed = page.getByRole("region", { name: "Installed on this device" });
-  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(2);
-  // The basics stay while the furniture needs them.
-  await expect(installed.getByRole("button", { name: /^Remove Basics/ })).toBeDisabled();
-  await expect(installed).toContainText("Still needed by furniture_home");
   await expect(page.getByText("Every package in the catalogue is installed.")).toBeVisible();
+  const areas = page.getByRole("navigation", { name: "Areas" });
+  await areas.getByRole("button", { name: /^Installed/ }).click();
+  const list = page.getByRole("region", { name: "Installed" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  // The basics stay while the furniture needs them.
+  await list.getByRole("button", { name: /^Basics/ }).click();
+  const detail = page.getByRole("region", { name: "Basics" });
+  await expect(detail.getByRole("button", { name: /^Remove Basics/ })).toBeDisabled();
+  await expect(detail).toContainText("Still needed by furniture_home");
   await expectNoA11yViolations(page);
 
   // Kept on this device.
   await page.reload();
-  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(2);
-  await installed.getByRole("button", { name: /^Remove Furniture/ }).click();
-  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(1);
-  await expect(installed.getByRole("button", { name: /^Remove Basics/ })).toBeEnabled();
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await list.getByRole("button", { name: /^Furniture/ }).click();
+  await page.getByRole("button", { name: /^Remove Furniture/ }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await list.getByRole("button", { name: /^Basics/ }).click();
+  await expect(page.getByRole("button", { name: /^Remove Basics/ })).toBeEnabled();
 });
 
 test("installs nothing when one archive fails its check", async ({ page }) => {
@@ -155,12 +162,13 @@ test("installs nothing when one archive fails its check", async ({ page }) => {
   await serveRegistry(page, true);
   await page.goto("./packages.html");
   await page.getByRole("button", { name: "Look for packages" }).click();
-  await page
-    .getByRole("group", { name: "Choose packages to install" })
-    .getByRole("checkbox", { name: /Furniture for the home/ })
-    .check();
+  await page.getByRole("checkbox", { name: /Furniture for the home/ }).check();
   await page.getByRole("button", { name: "Install 2 packages" }).click();
   await expect(page.getByRole("alert")).toContainText("did not pass the check");
+  await page
+    .getByRole("navigation", { name: "Areas" })
+    .getByRole("button", { name: /^Installed/ })
+    .click();
   await expect(page.getByText("No packages installed yet.")).toBeVisible();
 });
 
@@ -170,17 +178,18 @@ test("the packages that ship with DomusVox are there on the first start, without
   const registry = await serveRegistry(page);
   const bundle = await serveBundle(page);
   await page.goto("./packages.html");
-  const installed = page.getByRole("region", { name: "Installed on this device" });
-  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(2);
+  const installed = page.getByRole("region", { name: "Installed" });
+  await expect(installed.getByRole("listitem")).toHaveCount(2);
   expect(registry).toEqual([]);
   expect(bundle).toContain("catalog.json");
 
   // Removed on purpose, it stays removed; the basics stay.
-  await installed.getByRole("button", { name: /^Remove Furniture/ }).click();
-  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(1);
+  await installed.getByRole("button", { name: /^Furniture/ }).click();
+  await page.getByRole("button", { name: /^Remove Furniture/ }).click();
+  await expect(installed.getByRole("listitem")).toHaveCount(1);
   await page.reload();
-  await expect(installed.getByRole("heading", { level: 3 })).toHaveCount(1);
-  await expect(installed.getByRole("heading", { level: 3 })).toHaveText("Basics");
+  await expect(installed.getByRole("listitem")).toHaveCount(1);
+  await expect(installed.getByRole("listitem")).toContainText("Basics");
 });
 
 test("the Workbench lists Packages among its views", async ({ page }) => {
