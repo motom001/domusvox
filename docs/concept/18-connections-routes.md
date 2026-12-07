@@ -24,7 +24,8 @@ A connection is enough on its own. A route always tells which connection it carr
 
 - electrical: the circuits of the fuse box (`circuits.feeds`, `controls` switch → lights, `fedBy` board → RCD → breaker, cable per circuit; D62). A circuit that feeds several parts gives several connections with the same cable. Its stable id is the circuit id (or the switch id) plus the target;
 - network: the links between router, switches and access points (`network.links`, kind `connectsTo`);
-- water, heating, gas: get the same shape when they come, as a layer of their own.
+- water and gas (#557): `water` and `gas` each keep fittings (house entry, meter, shut-off valves, filter, pressure reducer, check valve, water heater, outlets) and pipes from one end to the other (cold, hot, circulation; material, DN). An end may be a fitting or a part of the plan: sink, WC, washing machine. Each pipe is one connection of kind `feeds`, named after the pipe. From that DomusVox answers "where is the main stopcock?" and "what do I close so the kitchen sink is dry?" (every valve on the way back, the nearest first). IFC 4.3 words: `IfcPipeFitting` ENTRY, `IfcFlowMeter`, `IfcValve` (ISOLATING, GASCOCK, PRESSUREREDUCING, CHECK, FAUCET, GASTAP), `IfcFilter`, `IfcTank`, `IfcPipeSegment`; IFCX layers `water` and `gas`;
+- heating: heat sources, manifolds and loops in its own model (#477), read the same way.
 
 ## Route
 

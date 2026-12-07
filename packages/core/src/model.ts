@@ -11,6 +11,7 @@
  */
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
+import type { PipeSystem } from "./pipes.ts";
 import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
 
@@ -332,6 +333,13 @@ export interface House {
    * Wi-Fi radios, and which port is connected to which.
    */
   readonly network?: Network;
+  /**
+   * Drinking water (#557): house entry, meter, valves, water heater and
+   * outlets, and which pipe feeds what (the connection stage of #464).
+   */
+  readonly water?: PipeSystem;
+  /** Gas (#557): house entry, meter, gas cocks and appliances, and which pipe feeds what. */
+  readonly gas?: PipeSystem;
   /**
    * Topics switched on for everyone in this home (D65): electrical, water,
    * network … A new home has none; hiding a topic switches nothing off.

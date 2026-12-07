@@ -1142,6 +1142,14 @@
         }
       }
     },
+    "water": {
+      "description": "Drinking water (#557): house entry, meter, valves, water heater, outlets and which pipe feeds what (the connection stage of #464).",
+      "$ref": "#/$defs/pipeSystem"
+    },
+    "gas": {
+      "description": "Gas (#557): house entry, meter, gas cocks and which pipe feeds what.",
+      "$ref": "#/$defs/pipeSystem"
+    },
     "topics": {
       "description": "Topics switched on for everyone in this home (D65): electrical, water, heating, gas, network, workshop and topics from packages. Hiding a topic switches nothing off.",
       "type": "array",
@@ -1249,6 +1257,96 @@
           }
         }
       ]
+    },
+    "pipeSystem": {
+      "description": "A piped supply (#557): fittings and the pipes between them; a pipe end is a fitting or another part of the house.",
+      "type": "object",
+      "required": ["fittings", "pipes"],
+      "additionalProperties": false,
+      "properties": {
+        "fittings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "role", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "enum": [
+                  "entry",
+                  "meter",
+                  "shutoff",
+                  "filter",
+                  "pressure_reducer",
+                  "check_valve",
+                  "water_heater",
+                  "outlet",
+                  "other"
+                ]
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "roomId": {
+                "type": "string"
+              },
+              "attachedTo": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "height": {
+                "type": "number"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "pipes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "from", "to"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "from": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1
+              },
+              "medium": {
+                "enum": ["cold", "hot", "circulation"],
+                "description": "Water only."
+              },
+              "material": {
+                "type": "string"
+              },
+              "dn": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Nominal size DN in mm."
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -39,4 +39,12 @@ describe("connections handed to the editor (#464)", () => {
     expect(link?.kind).toBe("network");
     expect(link?.label).not.toContain("laundry-");
   });
+
+  it("names water fittings and the part a pipe feeds (#557)", () => {
+    const pipe = editorConnections(house(), "de", createTranslator("de")).find(
+      (c) => c.id === "water-pipe-washer",
+    );
+    expect(pipe?.kind).toBe("water");
+    expect(pipe?.label.startsWith("Ventil Erdgeschoss → ")).toBe(true);
+  });
 });

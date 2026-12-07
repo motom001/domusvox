@@ -20,6 +20,10 @@
  *   as IfcCommunicationsAppliance in their space, links between them as
  *   children of the building (IfcCableSegment for cables) with Brick
  *   `domusvox::connectsTo` naming both ends; radios in `domusvox::network`.
+ * - "water" and "gas" (#557): house entry, meter, valves, water heater and
+ *   outlets (IfcPipeFitting, IfcFlowMeter, IfcValve, IfcFilter, IfcTank)
+ *   in their space, pipes as IfcPipeSegment children of the building with
+ *   `domusvox::feeds` naming the end they feed; all in `domusvox::pipes`.
  * - "domusvox": the house as DomusVox keeps it (`domusvox::house` on the
  *   project), for what IFCX has no place for: a door's swing, the site from
  *   the address search. Other programs can ignore it; DomusVox reads the
@@ -42,6 +46,7 @@ import {
 import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
 import { MODULE_IFC, electricalOf } from "./electrical.ts";
 import { NETWORK_IFC, networkOf } from "./network.ts";
+import { fittingIfc, pipesOf, type PipeTrade } from "./pipes.ts";
 import {
   localize,
   roomOutline,
@@ -131,6 +136,12 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
     predefinedType: S("String", { optional: true }),
     value: S("Object"),
   }),
+  /** A water or gas fitting or pipe as DomusVox keeps it (#557), with its IFC predefined type. */
+  "domusvox::pipes": object({
+    part: S("String"),
+    predefinedType: S("String", { optional: true }),
+    value: S("Object"),
+  }),
   /** Brick "connectsTo": the devices a network link connects. */
   "domusvox::connectsTo": { value: list(S("String")) },
   /** Brick "controls": the lights a switch switches. */
@@ -157,6 +168,10 @@ export interface HouseLayers {
   readonly electrical: IfcxFile;
   /** The home network (#468). */
   readonly network: IfcxFile;
+  /** Drinking water (#557). */
+  readonly water: IfcxFile;
+  /** Gas (#557). */
+  readonly gas: IfcxFile;
   /** The house as DomusVox keeps it; only for DomusVox (see above). */
   readonly domusvox: IfcxFile;
 }
@@ -521,6 +536,50 @@ function networkNodes(house: House, building: string): IfcxNode[] {
   return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
 }
 
+function pipeNodes(house: House, trade: PipeTrade, building: string): IfcxNode[] {
+  const s = pipesOf(house, trade);
+  const children = new Map<string, Record<string, string>>();
+  const addChild = (parent: string, name: string, path: string) =>
+    children.set(parent, { ...children.get(parent), [name]: path });
+  const nodes: IfcxNode[] = [];
+  const fittingIds = new Set(s.fittings.map((f) => f.id));
+  const endPath = (id: string) =>
+    fittingIds.has(id) ? ifcxPath(`${trade}-fitting`, id) : partPath(house, id);
+  for (const fitting of s.fittings) {
+    const path = ifcxPath(`${trade}-fitting`, fitting.id);
+    const room = fitting.roomId ? partPath(house, fitting.roomId) : undefined;
+    addChild(room ?? building, childName("Fitting", fitting.id), path);
+    const ifc = fittingIfc(fitting.role, trade);
+    nodes.push(
+      node(path, {
+        ...ifcClass(ifc.code),
+        "domusvox::id": fitting.id,
+        "bsi::ifc::prop::Name": localize(fitting.name, "en"),
+        "domusvox::pipes": { part: "fitting", predefinedType: ifc.type, value: fitting },
+      }),
+    );
+  }
+  for (const pipe of s.pipes) {
+    const path = ifcxPath(`${trade}-pipe`, pipe.id);
+    addChild(building, childName("Pipe", pipe.id), path);
+    const to = endPath(pipe.to);
+    nodes.push(
+      node(path, {
+        ...ifcClass("IfcPipeSegment"),
+        "domusvox::id": pipe.id,
+        "domusvox::pipes": { part: "pipe", predefinedType: "RIGIDSEGMENT", value: pipe },
+        ...(to && { "domusvox::feeds": [to] }),
+      }),
+    );
+  }
+  const own = nodes.map((x) => {
+    const c = children.get(x.path);
+    children.delete(x.path);
+    return node(x.path, x.attributes, c);
+  });
+  return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
+}
+
 const documentLocation = (target: DocumentTarget) =>
   "url" in target
     ? target.url
@@ -710,6 +769,8 @@ export function houseToIfcx(
     memory: layer("memory", memoryNodes(house, building)),
     electrical: layer("electrical", electricalNodes(house, building)),
     network: layer("network", networkNodes(house, building)),
+    water: layer("water", pipeNodes(house, "water", building)),
+    gas: layer("gas", pipeNodes(house, "gas", building)),
     domusvox: layer(DOMUSVOX_LAYER, [node(project, { "domusvox::house": house })]),
   };
 }
