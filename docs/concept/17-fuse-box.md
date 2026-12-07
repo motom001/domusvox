@@ -59,6 +59,6 @@ Every hint about the installation says plainly: this does not replace an electri
 
 ## Later
 
-- cable runs drawn in the editor (service lines, openPlan3D fork #83) linked to their circuit;
+- cable runs drawn in the editor (service lines, openPlan3D fork #83) linked to their circuit, see [Connections and routes](18-connections-routes.md);
 - "breaker 7 may have tripped" when all devices of one circuit go offline together (#202);
 - planning changes as a variant with hints (#330).
