@@ -282,6 +282,12 @@ export function parseHouse(input: unknown): House {
         problem(`${path}.colours must map colour slots to colour keys, e.g. { "front": "oak" }`);
       }
       if (
+        item.name !== undefined &&
+        (typeof item.name !== "string" || item.name.length === 0 || item.name.length > 80)
+      ) {
+        problem(`${path}.name must be text of 1 to 80 characters`);
+      }
+      if (
         item.tilt !== undefined &&
         !(isFiniteNumber(item.tilt) && item.tilt >= 0 && item.tilt <= 90)
       ) {
