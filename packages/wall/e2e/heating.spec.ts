@@ -57,3 +57,22 @@ test("assigns a loop in the Workbench and adds a heat source", async ({ page }) 
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Heat source" })).toBeVisible();
 });
+
+test("estimates the balancing and writes the loop flows to the manifold", async ({ page }) => {
+  await page.goto("./heating.html");
+  const balance = page.getByRole("region", { name: "Hydraulic balancing (rough estimate)" });
+  await expect(balance).toContainText("rough estimate");
+  await balance
+    .getByRole("combobox", { name: /^Built or last insulated/u })
+    .selectOption("2002_2015");
+  await expect(page.getByRole("status")).toContainText("Assumptions for the balancing saved.");
+  const loops = balance.getByRole("table", { name: /Manifold ground floor: flow per loop/u });
+  await expect(loops.getByRole("row")).toHaveCount(6);
+  await balance.getByRole("button", { name: "Write the flows to the manifold" }).click();
+  await expect(page.getByRole("status")).toContainText("Flows written to the manifold.");
+  await expect(loops.getByRole("row").nth(1)).toContainText(/l\/min.*l\/min/u);
+  await expect(
+    balance.getByRole("button", { name: "Write the flows to the manifold" }),
+  ).toBeDisabled();
+  await expectNoA11yViolations(page);
+});

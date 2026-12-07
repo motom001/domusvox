@@ -1300,6 +1300,23 @@
               }
             }
           }
+        },
+        "design": {
+          "description": "Assumptions for the rough hydraulic balancing (#480).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "standard": {
+              "description": "Building age or refurbishment standard; gives the heat load per square metre.",
+              "enum": ["before_1977", "1977_1994", "1995_2001", "2002_2015", "from_2016", "passive"]
+            },
+            "outsideTemperature": {
+              "description": "Design outside temperature in °C.",
+              "type": "number",
+              "minimum": -30,
+              "maximum": 10
+            }
+          }
         }
       }
     }
