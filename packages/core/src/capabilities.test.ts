@@ -52,6 +52,10 @@ describe("the capability vocabulary (#435)", () => {
     expect(fromMatterValue("temperature", 2150)).toEqual({ kind: "temperature", celsius: 21.5 });
     expect(fromMatterValue("shutter", 140)).toEqual({ kind: "unavailable" });
     expect(toMatterValue({ kind: "unavailable" })).toBeUndefined();
+    expect(toMatterValue({ kind: "humidity", percent: 61.5 })).toBe(6150);
+    expect(fromMatterValue("humidity", 6150)).toEqual({ kind: "humidity", percent: 61.5 });
+    expect(toMatterValue({ kind: "fan", on: true })).toBe(100);
+    expect(fromMatterValue("fan", 0)).toEqual({ kind: "fan", on: false, percent: 0 });
   });
 
   it("says which kinds take which commands", () => {
@@ -59,5 +63,7 @@ describe("the capability vocabulary (#435)", () => {
     expect(takesCommand("shutter", "set_position")).toBe(true);
     expect(takesCommand("gate", "set_position")).toBe(false);
     expect(takesCommand("window", "turn_on")).toBe(false);
+    expect(takesCommand("fan", "turn_off")).toBe(true);
+    expect(takesCommand("humidity", "turn_on")).toBe(false);
   });
 });
