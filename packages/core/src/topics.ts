@@ -84,7 +84,7 @@ export const BUILT_IN_TOPICS: readonly Topic[] = [
     trades: ["heating"],
     lineKinds: ["heating"],
     catalogCategories: ["heating"],
-    views: [],
+    views: ["heating"],
     barControls: [],
   },
   {
