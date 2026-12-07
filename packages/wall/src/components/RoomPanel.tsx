@@ -1,4 +1,5 @@
 import {
+  type ClimateHistory,
   devicesInRoom,
   localize,
   memoryInRoom,
@@ -14,6 +15,7 @@ import type { Language, Translate } from "../i18n/index.ts";
 import { AirSection, type AirTrial } from "./AirSection.tsx";
 import { DeviceControl } from "./DeviceControl.tsx";
 import { HouseMemory } from "./HouseMemory.tsx";
+import { MouldSection } from "./MouldSection.tsx";
 import type { AblagoInfo } from "./ablago-client.ts";
 
 export interface RoomPanelProps {
@@ -31,6 +33,8 @@ export interface RoomPanelProps {
   /** Ablago through the DomusVox server (#409). */
   readonly ablago?: AblagoInfo | undefined;
   readonly onAblago?: ((info: AblagoInfo) => void) | undefined;
+  /** The humidity of the last hours, for the mould estimate (#485). */
+  readonly climateHistory?: ClimateHistory | undefined;
   /** Trying out doors and windows for the air paths (#484). */
   readonly airTrial?: AirTrial | undefined;
 }
@@ -53,6 +57,7 @@ export function RoomPanel({
   onHouseChange,
   ablago,
   onAblago,
+  climateHistory,
   airTrial,
 }: RoomPanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -131,6 +136,14 @@ export function RoomPanel({
       {airTrial && (
         <AirSection house={house} roomId={room.id} states={states} t={t} trial={airTrial} />
       )}
+      <MouldSection
+        house={house}
+        states={states}
+        history={climateHistory}
+        roomId={room.id}
+        language={language}
+        t={t}
+      />
       <HouseMemory
         house={house}
         entries={memoryInRoom(house, room.id)}

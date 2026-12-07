@@ -213,6 +213,11 @@ export interface Wall {
    * gets it locked against moving, so the outline stays as measured.
    */
   readonly locked?: boolean;
+  /**
+   * Thermal transmittance in W/m²K (IFC ThermalTransmittance), e.g. from the
+   * energy certificate. Without it the year of construction gives a rough one (#485).
+   */
+  readonly uValue?: number;
   /** Where the measurements come from (D59): estimated, map, scan, plan or laser. */
   readonly provenance?: Provenance;
 }
@@ -300,6 +305,8 @@ export interface House {
     readonly floors: readonly Floor[];
     /** Where the house stands and its outline, from public data (optional). */
     readonly site?: Site;
+    /** Year of construction (IFC YearOfConstruction); a rough guide to how the walls are built (#485). */
+    readonly built?: number;
   };
   readonly apartment: {
     /** The floors this home spans; all floors of the building if missing (a whole house). */

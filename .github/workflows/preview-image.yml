@@ -6,12 +6,16 @@ name: Preview image
 # The pull request gets one comment with the exact commands; it is updated on
 # every push. When the pull request is closed or merged, the tag is removed.
 #
+# To keep the shared runners free, the image is built only for pull requests
+# with the label "preview" (add it when you want to try the change; adding it
+# starts the build). After the merge every change is in :next anyway.
+#
 # Pull requests from forks and from Dependabot get no image: their token may
 # not write packages, and an image built from someone else's branch should not
 # appear under this project's name.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened, labeled, closed]
 
 permissions: {}
 
@@ -24,6 +28,8 @@ jobs:
     name: Build preview image
     if: >-
       github.event.action != 'closed' &&
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest

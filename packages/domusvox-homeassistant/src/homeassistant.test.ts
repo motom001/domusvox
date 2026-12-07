@@ -70,6 +70,30 @@ describe("entities", () => {
     expect(ids).not.toContain("homeassistant-switch-coffee-machine");
   });
 
+  it("leaves out DomusVox's own results, from its integration or over MQTT (#535)", () => {
+    const own: HaState[] = [
+      { entity_id: "binary_sensor.house_something_open", state: "on" },
+      { entity_id: "binary_sensor.kitchen_window_mqtt", state: "on" },
+      { entity_id: "binary_sensor.kitchen_window", state: "on" },
+    ];
+    const ownIndex = indexRegistry({
+      ...registry,
+      entities: [
+        { entity_id: "binary_sensor.house_something_open", platform: "domusvox" },
+        {
+          entity_id: "binary_sensor.kitchen_window_mqtt",
+          platform: "mqtt",
+          unique_id: "domusvox-room.kitchen.open",
+        },
+        { entity_id: "binary_sensor.kitchen_window", platform: "mqtt", unique_id: "0x00158d" },
+      ],
+    });
+    const withClass = own.map((s) => ({ ...s, attributes: { device_class: "window" } }));
+    expect(bridge(withClass, ownIndex).map((d) => d.id)).toEqual([
+      "homeassistant-binary-sensor-kitchen-window",
+    ]);
+  });
+
   it("know what they are", () => {
     expect(kindOf(state("cover.garage_door"))).toBe("gate");
     expect(kindOf(state("cover.bedroom_blind"))).toBe("shutter");

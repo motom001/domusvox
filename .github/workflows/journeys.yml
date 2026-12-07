@@ -7,11 +7,15 @@ name: Persona journeys
 #
 # The screenshots live on the branch journey-screens, which always holds a single
 # commit: main/ (the latest main) and pr-<number>/<commit>/ for open pull requests.
-# A closed pull request's folder is removed. Pull requests from forks and from
+# A closed pull request's folder is removed.
+#
+# To keep the shared runners free, a pull request walks the journeys only with
+# the label "preview" (adding it starts the walk); main always does, so main/
+# stays the "before". Pull requests from forks and from
 # Dependabot get the check and the artifact, but no comment (read-only token).
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened, labeled, closed]
     paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [main]
@@ -30,7 +34,11 @@ env:
 jobs:
   journeys:
     name: Walk the persona journeys
-    if: github.event.action != 'closed'
+    if: >-
+      github.event.action != 'closed' &&
+      (github.event_name != 'pull_request' ||
+       (contains(github.event.pull_request.labels.*.name, 'preview') &&
+        (github.event.action != 'labeled' || github.event.label.name == 'preview')))
     runs-on: ubuntu-latest
     permissions:
       contents: read
