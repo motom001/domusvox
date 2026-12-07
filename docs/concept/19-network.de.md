@@ -21,6 +21,10 @@ Router, Switches und Accesspoints werden im Grundriss platziert wie jedes andere
 
 Die Elemente selbst gibt es in der Registry schon: Accesspoint, Netzwerk-Switch und NAS in `building_services`, die Netzwerkdose in `electrical`. Im Grundriss gezeichnete Kabel sind die Leitungen des Forks mit der Art `network`.
 
+## Im Plan gestellt
+
+Ein Stück, das im Grundriss-Editor gestellt wird und ein bekanntes Netzwerk-Element ist (Router, Accesspoint, Switch, NAS, DECT-Basis und -Repeater, Telefone, Fax, Netzwerk- und Telefondosen aus den offiziellen Paketen), zählt sofort als Netzwerkgerät, mit Rolle und Funk aus dem Element (#609, `placedNetworkDevices`). Es wird nicht doppelt gespeichert: Erst wenn etwas daran geändert wird (ein Kanal, eine Verbindung), wird es in `network` behalten, angehängt an das Stück. Die IFCX-Folie und das Lesen aus FRITZ!Box, Omada und UniFi arbeiten mit dem Behaltenen.
+
 ## Getrennt gehalten: was sich minütlich ändert
 
 Was das Haus behält, wird mit ihm versioniert: Geräte, Funkteile wie eingestellt, Verbindungen. Ob ein Gerät online ist, wie viele Geräte angemeldet sind und welchen Kanal ein Funkteil selbst gewählt hat, ist Zustand aus dem System, das das Netz betreibt, und wird nie gespeichert. Namen und MAC-Adressen angemeldeter Geräte werden weder gespeichert noch gezeigt, nur ihre Anzahl.

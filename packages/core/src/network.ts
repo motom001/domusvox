@@ -155,8 +155,91 @@ export interface Network {
   readonly links: readonly NetworkLink[];
 }
 
+/**
+ * The network as the views see it: what the house keeps, plus every piece
+ * placed in the plan that is a known network element and that no kept device
+ * is attached to (#609). An access point placed in the floor plan editor thus
+ * sends at once, without a second entry; once something is changed about it,
+ * it is kept like any other device.
+ */
 export function networkOf(house: House): Network {
+  const kept = storedNetworkOf(house);
+  const placed = placedNetworkDevices(house, kept);
+  return placed.length === 0 ? kept : { ...kept, devices: [...kept.devices, ...placed] };
+}
+
+/** Only what the house keeps, without the pieces in the plan; for writing and for export. */
+export function storedNetworkOf(house: House): Network {
   return house.network ?? { devices: [], links: [] };
+}
+
+/** What a placed element is in the network, by its "package:key" (#609). */
+export interface PlacedNetworkElement {
+  readonly role: NetworkRole;
+  readonly bands?: readonly RadioBand[];
+  readonly connector?: Connector;
+}
+
+/** The elements of the official packages that are network devices. */
+export const PLACED_NETWORK_ELEMENTS: Readonly<Record<string, PlacedNetworkElement>> = {
+  "building_services:router": { role: "router", bands: [2.4, 5] },
+  "building_services:wifi_access_point": { role: "access_point", bands: [2.4, 5] },
+  "building_services:network_switch": { role: "switch" },
+  "building_services:nas": { role: "nas" },
+  "building_services:dect_base": { role: "dect_base", bands: ["dect"] },
+  "building_services:dect_repeater": { role: "repeater", bands: ["dect"] },
+  "building_services:cordless_phone": { role: "phone" },
+  "building_services:desk_phone": { role: "phone" },
+  "building_services:fax": { role: "fax" },
+  "electrical:network_socket": { role: "socket", connector: "rj45" },
+  "electrical:phone_socket": { role: "socket", connector: "tae_nfn" },
+};
+
+const PLACED_NAME: Record<NetworkRole, { readonly en: string; readonly de: string }> = {
+  router: { en: "Router", de: "Router" },
+  switch: { en: "Switch", de: "Switch" },
+  access_point: { en: "Access point", de: "Accesspoint" },
+  repeater: { en: "Repeater", de: "Repeater" },
+  nas: { en: "NAS", de: "NAS" },
+  dect_base: { en: "DECT base", de: "DECT-Basis" },
+  phone: { en: "Phone", de: "Telefon" },
+  fax: { en: "Fax", de: "Fax" },
+  socket: { en: "Socket", de: "Dose" },
+  other: { en: "Device", de: "Gerät" },
+};
+
+/** The id a placed piece has as a network device until it is kept. */
+export const placedDeviceId = (furnitureId: string): string => `placed-${furnitureId}`;
+
+/** The placed pieces that count as network devices and are not kept yet (#609). */
+export function placedNetworkDevices(
+  house: House,
+  kept: Network = storedNetworkOf(house),
+): NetworkDevice[] {
+  const attached = new Set(kept.devices.flatMap((d) => (d.attachedTo ? [d.attachedTo] : [])));
+  const ids = new Set(kept.devices.map((d) => d.id));
+  return (house.apartment.furniture ?? []).flatMap((piece): NetworkDevice[] => {
+    const element = piece.element ? PLACED_NETWORK_ELEMENTS[piece.element] : undefined;
+    const id = placedDeviceId(piece.id);
+    if (!element || attached.has(piece.id) || ids.has(id)) return [];
+    const connector =
+      element.connector &&
+      piece.variant &&
+      (CONNECTORS as readonly string[]).includes(piece.variant)
+        ? (piece.variant as Connector)
+        : element.connector;
+    return [
+      {
+        id,
+        name: piece.name ?? PLACED_NAME[element.role],
+        role: element.role,
+        roomId: piece.roomId,
+        attachedTo: piece.id,
+        ...(element.bands ? { radios: element.bands.map((band) => ({ band })) } : {}),
+        ...(connector ? { connector } : {}),
+      },
+    ];
+  });
 }
 
 const withNetwork = (house: House, network: Network): House => ({ ...house, network });
@@ -188,13 +271,13 @@ export function newNetworkId(
 
 /** Adds a device or replaces the one with the same id. */
 export function putNetworkDevice(house: House, device: NetworkDevice): House {
-  const n = networkOf(house);
+  const n = storedNetworkOf(house);
   return withNetwork(house, { ...n, devices: replace(n.devices, device) });
 }
 
 /** Removes a device and every link to it. */
 export function removeNetworkDevice(house: House, deviceId: string): House {
-  const n = networkOf(house);
+  const n = storedNetworkOf(house);
   return withNetwork(house, {
     devices: n.devices.filter((d) => d.id !== deviceId),
     links: n.links.filter((l) => l.from.deviceId !== deviceId && l.to.deviceId !== deviceId),
@@ -203,12 +286,12 @@ export function removeNetworkDevice(house: House, deviceId: string): House {
 
 /** Adds a link or replaces the one with the same id. */
 export function putNetworkLink(house: House, link: NetworkLink): House {
-  const n = networkOf(house);
+  const n = storedNetworkOf(house);
   return withNetwork(house, { ...n, links: replace(n.links, link) });
 }
 
 export function removeNetworkLink(house: House, linkId: string): House {
-  const n = networkOf(house);
+  const n = storedNetworkOf(house);
   return withNetwork(house, { ...n, links: n.links.filter((l) => l.id !== linkId) });
 }
 
