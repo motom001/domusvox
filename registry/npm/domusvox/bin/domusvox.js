@@ -36,7 +36,7 @@ import {
   homeAssistantConfigFromEnv,
   homeAssistantSourceKind,
 } from "../lib/homeassistant/server.js";
-import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
+import { DeviceHub, handleHubRequest, healthText } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
 import { AblagoLink, ablagoConfigFromEnv, handleAblagoRequest } from "../lib/hub/ablago.js";
 import { handleNetworkRequest } from "../lib/hub/network-read.js";
@@ -380,7 +380,14 @@ const server = createServer(async (req, res) => {
     return;
   }
   if (req.url === "/healthz") {
-    res.writeHead(200, { ...headers, "Content-Type": "text/plain" }).end("ok");
+    // Each smart home connection by name; the container stays healthy when one is down (#583).
+    const connections = [
+      ...hub.status().sources,
+      ...(mqtt && mqttConfig ? [{ name: "MQTT", connected: mqtt.state.connected }] : []),
+    ];
+    res
+      .writeHead(200, { ...headers, "Content-Type": "text/plain; charset=utf-8" })
+      .end(healthText(connections));
     return;
   }
   const file = resolve(req.url ?? "/");
