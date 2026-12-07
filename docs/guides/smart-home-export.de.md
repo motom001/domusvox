@@ -14,6 +14,17 @@ Es gehen nur DomusVox' eigene Ergebnisse hinaus. Ein Fenstersensor aus Homey ble
 
 Jeder Wert hat eine feste Kennung (zum Beispiel `room.kitchen.open`), einen Datentyp (binär, Zahl, Auswahl, Text, Datum, Ereignis), eine Einheit, wo es eine gibt, und seine Grundlage (gemessen, angenommen, geplant).
 
+## Home Assistant und Homey
+
+Für beide gibt es einen fertigen Client, der Koppeln und Abo übernimmt:
+
+| Zentrale | Client | Installation |
+| --- | --- | --- |
+| Home Assistant | [domusvox-clients-homeassistant](https://github.com/motom001/domusvox-clients-homeassistant) | HACS, als benutzerdefiniertes Repository vom Typ *Integration* |
+| Homey (Pro und Self-Hosted Server) | App `de.domusvox` in [domusvox-clients](https://github.com/motom001/domusvox-clients/tree/main/homey) | vorerst `homey app install`, später App Store |
+
+In beiden gibst du die Adresse von DomusVox und den Code aus der Werkbank ein (siehe unten, Schritt 1). In Home Assistant wird jeder Raum ein Gerät in seinem Bereich; in Homey fügst du erst das Haus und dann die gewünschten Räume hinzu. Nimm für Home Assistant entweder die Integration oder MQTT, nicht beides, sonst erscheint jeder Wert doppelt.
+
 ## Zentrale koppeln
 
 Eine Zentrale koppelt sich wie ein Flur-Tablet und bekommt dieselben Rechte: ihre Rolle und, sobald Wohnungen eingerichtet sind, ihre Wohnungen.

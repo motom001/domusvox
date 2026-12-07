@@ -14,6 +14,17 @@ Only DomusVox's own results go out. A window sensor that comes from Homey stays 
 
 Each value has a stable key (for example `room.kitchen.open`), a data type (binary, number, enum, text, date, event), a unit where it has one, and its basis (measured, assumed, planned).
 
+## Home Assistant and Homey
+
+Both have a ready-made client that pairs and subscribes for you:
+
+| Hub | Client | Install |
+| --- | --- | --- |
+| Home Assistant | [domusvox-clients-homeassistant](https://github.com/motom001/domusvox-clients-homeassistant) | HACS, as a custom repository of type *Integration* |
+| Homey (Pro and Self-Hosted Server) | app `de.domusvox` in [domusvox-clients](https://github.com/motom001/domusvox-clients/tree/main/homey) | `homey app install` for now, App Store later |
+
+In both, enter DomusVox's address and the code from the Workbench (see step 1 below). In Home Assistant each room becomes a device in its area; in Homey you add the house first, then the rooms you want. For Home Assistant use either the integration or MQTT, not both, or every value shows twice.
+
 ## Pair a hub
 
 A hub pairs like a hallway tablet and gets the same rights: its role, and its flats once flats are set up.
