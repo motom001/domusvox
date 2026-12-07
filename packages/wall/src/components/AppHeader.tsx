@@ -46,6 +46,8 @@ export type ViewId =
   | "fuse-box"
   | "fuse-box-home"
   | "network"
+  | "heating"
+  | "heating-home"
   | "customise"
   | "scan";
 
@@ -368,17 +370,30 @@ function DisplayMenu(props: DisplayMenuProps) {
  * its address in viewHref; every page then shows it in the same place.
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
-  home: ["plan", "list", "3d", "fuse-box-home"],
+  home: ["plan", "list", "3d", "fuse-box-home", "heating-home"],
   // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
   // The homes are switched and managed from the menu at the home's name (#356).
-  workbench: ["setup", "plan-edit", "devices", "fuse-box", "network", "packages", "tablets", "customise"],
+  workbench: [
+    "setup",
+    "plan-edit",
+    "devices",
+    "fuse-box",
+    "heating",
+    "network",
+    "packages",
+    "tablets",
+    "customise",
+  ],
 };
 
 /**
  * Views of the Home area that show a view of a topic (#502): they appear only
  * while that topic is shown.
  */
-const HOME_TOPIC_VIEW: Partial<Record<ViewId, string>> = { "fuse-box-home": "fuse-box" };
+const HOME_TOPIC_VIEW: Partial<Record<ViewId, string>> = {
+  "fuse-box-home": "fuse-box",
+  "heating-home": "heating",
+};
 
 /** One line of the views column: a view, or the name of a topic standing over its views. */
 interface ViewLine {
@@ -464,6 +479,8 @@ const VIEW_KEY = {
   "fuse-box": "view.fuseBox",
   "fuse-box-home": "view.fuseBox",
   network: "view.network",
+  heating: "view.heating",
+  "heating-home": "view.heating",
   customise: "view.customise",
   scan: "view.scan",
 } as const;
@@ -496,6 +513,10 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./fuse-box.html?home";
     case "network":
       return "./network.html";
+    case "heating":
+      return "./heating.html";
+    case "heating-home":
+      return "./heating.html?home";
     case "customise":
       return "./customise.html";
     case "scan":

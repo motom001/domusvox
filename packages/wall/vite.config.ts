@@ -67,6 +67,7 @@ export default defineConfig({
         tablets: new URL("tablets.html", import.meta.url).pathname,
         fuseBox: new URL("fuse-box.html", import.meta.url).pathname,
         network: new URL("network.html", import.meta.url).pathname,
+        heating: new URL("heating.html", import.meta.url).pathname,
         pair: new URL("pair.html", import.meta.url).pathname,
         packages: new URL("packages.html", import.meta.url).pathname,
         customise: new URL("customise.html", import.meta.url).pathname,
