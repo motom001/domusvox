@@ -69,6 +69,7 @@ export default defineConfig({
         flats: new URL("flats.html", import.meta.url).pathname,
         pair: new URL("pair.html", import.meta.url).pathname,
         packages: new URL("packages.html", import.meta.url).pathname,
+        customise: new URL("customise.html", import.meta.url).pathname,
       },
     },
   },

@@ -246,7 +246,8 @@ export type VersionSource =
   | "memory"
   | "electrical"
   | "network"
-  | "zones";
+  | "zones"
+  | "topics";
 
 /** One saved version of a home, without its content. */
 export interface VersionInfo {
