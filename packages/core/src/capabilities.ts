@@ -11,6 +11,9 @@
  * - A Matter contact sensor's StateValue is true while there is contact,
  *   which means closed.
  * - Matter measures temperatures in 1/100 °C.
+ * - Matter measures relative humidity in 1/100 %.
+ * - A fan's speed is FanControl's PercentCurrent; it runs when that is above 0.
+ *   Fans switch with OnOff where they have it (#483).
  * - A doorbell is a Matter switch (#264): CurrentPosition 1 while pressed;
  *   DomusVox keeps it "ringing" for a minute after the press.
  */
@@ -70,6 +73,19 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "Switch", element: "CurrentPosition" },
     commands: {},
   },
+  fan: {
+    deviceTypes: ["Fan"],
+    state: { cluster: "FanControl", element: "PercentCurrent" },
+    commands: {
+      turn_on: { cluster: "OnOff", element: "On" },
+      turn_off: { cluster: "OnOff", element: "Off" },
+    },
+  },
+  humidity: {
+    deviceTypes: ["HumiditySensor"],
+    state: { cluster: "RelativeHumidityMeasurement", element: "MeasuredValue" },
+    commands: {},
+  },
 };
 
 /** Whether a device of this kind takes this command. */
@@ -90,6 +106,10 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return Math.round(state.celsius * 100);
     case "doorbell":
       return state.ringing ? 1 : 0;
+    case "fan":
+      return Math.round(state.percent ?? (state.on ? 100 : 0));
+    case "humidity":
+      return Math.round(state.percent * 100);
     case "unavailable":
       return undefined;
   }
@@ -117,5 +137,13 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
       return unavailable;
     case "doorbell":
       return typeof value === "number" ? { kind: "doorbell", ringing: value > 0 } : unavailable;
+    case "fan":
+      return typeof value === "number" && value >= 0 && value <= 100
+        ? { kind: "fan", on: value > 0, percent: value }
+        : unavailable;
+    case "humidity":
+      return typeof value === "number" && value >= 0 && value <= 10000
+        ? { kind: "humidity", percent: value / 100 }
+        : unavailable;
   }
 }
