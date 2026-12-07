@@ -31,10 +31,28 @@ const md5 = (s: string): string => createHash("md5").update(s).digest("hex");
 /** The parameters of a `WWW-Authenticate: Digest …` header. */
 export function digestChallenge(header: string): Record<string, string> {
   const out: Record<string, string> = {};
-  const body = header.replace(/^\s*Digest\s+/iu, "");
-  for (const m of body.matchAll(/(\w+)=(?:"([^"]*)"|([^\s,]+))/gu)) {
-    const key = m[1];
-    if (key) out[key.toLowerCase()] = m[2] ?? m[3] ?? "";
+  let rest = header.trimStart();
+  if (rest.slice(0, 6).toLowerCase() === "digest") rest = rest.slice(6);
+  // key=value or key="value", separated by commas; read by hand, no backtracking.
+  let i = 0;
+  while (i < rest.length) {
+    while (i < rest.length && (rest[i] === " " || rest[i] === "," || rest[i] === "\t")) i++;
+    const eq = rest.indexOf("=", i);
+    if (eq < 0) break;
+    const key = rest.slice(i, eq).trim().toLowerCase();
+    let value: string;
+    if (rest[eq + 1] === '"') {
+      const close = rest.indexOf('"', eq + 2);
+      const end = close < 0 ? rest.length : close;
+      value = rest.slice(eq + 2, end);
+      i = end + 1;
+    } else {
+      const comma = rest.indexOf(",", eq + 1);
+      const end = comma < 0 ? rest.length : comma;
+      value = rest.slice(eq + 1, end).trim();
+      i = end;
+    }
+    if (key) out[key] = value;
   }
   return out;
 }

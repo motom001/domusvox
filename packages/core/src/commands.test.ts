@@ -32,6 +32,7 @@ describe("answered", () => {
     expect(answered(on, { kind: "light", on: true })).toBe(true);
     expect(answered(on, { kind: "light", on: false })).toBe(false);
     expect(answered(on, { kind: "unavailable" })).toBe(false);
+    expect(answered(on, { kind: "fan", on: true, percent: 40 })).toBe(true);
     const down: Command = { deviceId: "s", action: "set_position", position: 0 };
     expect(answered(down, { kind: "cover", position: 100, moving: "closing" })).toBe(true);
     expect(answered(down, { kind: "cover", position: 1 })).toBe(true);

@@ -36,4 +36,6 @@ export * from "./connections.ts";
 export * from "./network.ts";
 export * from "./network-sync.ts";
 export * from "./network-hints.ts";
+export * from "./room-climate.ts";
 export * from "./coverage.ts";
+export * from "./topics.ts";

@@ -39,6 +39,13 @@ interface Envelope<T> {
   readonly result?: T;
 }
 
+/** The address without slashes at the end, read without a regular expression. */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+}
+
 async function call<T>(fetcher: Fetch, url: URL, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
@@ -77,7 +84,7 @@ export async function fetchOmadaSite(
   access: OmadaAccess,
   fetcher: Fetch = fetch,
 ): Promise<OmadaSite> {
-  const base = access.url.replace(/\/+$/u, "");
+  const base = withoutTrailingSlashes(access.url);
   const at = (path: string) => new URL(`${base}${path}`);
   const id = encodeURIComponent(access.omadacId);
 
