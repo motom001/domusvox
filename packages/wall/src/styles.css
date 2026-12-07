@@ -1771,17 +1771,20 @@ input[type="file"]:disabled::file-selector-button {
     grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
     grid-auto-rows: min-content;
     column-gap: 1.5rem;
-    row-gap: 0.75rem;
     align-items: start;
   }
 
+  /* Space below each item instead of a row gap: the plan spans 20 rows, and
+     gaps between empty rows would add up and make the wall scroll. */
   .hallway > * {
     grid-column: 2;
+    margin-bottom: 0.75rem;
   }
 
   .hallway > :is(.plan, .list) {
     grid-column: 1;
     grid-row: 1 / span 20;
+    margin-bottom: 0;
   }
 
   .hallway .controls {
