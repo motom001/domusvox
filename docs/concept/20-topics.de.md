@@ -18,7 +18,7 @@ Ausblenden schaltet nichts ab: Eingetragenes bleibt, Links und die Suche führen
 
 ## Was ein Thema mitbringt
 
-Ein Thema ist eine kurze Beschreibung im Kern (`packages/core/src/topics.ts`), kein eigener Bildschirm. Pakete aus der Registry können eigene Themen mitbringen oder ein eingebautes ergänzen (weitere Ansichten, Kategorien oder Wahlen in der Leiste).
+Ein Thema ist eine kurze Beschreibung im Kern (`packages/core/src/topics.ts`), kein eigener Bildschirm. Pakete aus der Registry können eigene Themen mitbringen oder ein eingebautes ergänzen (weitere Ansichten, Kategorien oder Wahlen in der Leiste). Sie nennen sie in ihrem Manifest unter `topics`; das Thema Garten (Pflanzen, Beete, Bewässerung, Regen) kommt so mit dem Paket `garden`, damit die eingebaute Liste bei sieben bleibt.
 
 | Thema | Leitungsarten | Katalogkategorien | Ansichten | Gewerke (D63) |
 | --- | --- | --- | --- | --- |

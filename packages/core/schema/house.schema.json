@@ -20,6 +20,12 @@
         "name": {
           "$ref": "#/$defs/name"
         },
+        "built": {
+          "description": "Year of construction (IFC YearOfConstruction); a rough guide to how the walls are built.",
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 2200
+        },
         "floors": {
           "type": "array",
           "minItems": 1,
@@ -239,6 +245,46 @@
                 }
               }
             },
+            "aerial": {
+              "description": "An aerial photo of the plot to lay under the plan: the address of the picture from the region's open map service, the box it covers in the same metres as the outline, its size in pixels and the credit. Like an address, it tells where the house is.",
+              "type": "object",
+              "required": ["url", "box", "width", "height", "attribution"],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "box": {
+                  "type": "object",
+                  "required": ["minX", "minY", "maxX", "maxY"],
+                  "properties": {
+                    "minX": {
+                      "type": "number"
+                    },
+                    "minY": {
+                      "type": "number"
+                    },
+                    "maxX": {
+                      "type": "number"
+                    },
+                    "maxY": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "attribution": {
+                  "type": "object"
+                }
+              }
+            },
             "facades": {
               "description": "The sides of the house: the wall from outline corner `index` to the next one, the direction it faces, its length and whether it is the street side or a wall shared with a neighbouring building.",
               "type": "array",
@@ -444,6 +490,12 @@
                 "description": "Drawn along the measured outline; editors that know locking keep it from being moved.",
                 "type": "boolean"
               },
+              "uValue": {
+                "description": "Thermal transmittance in W/m²K (IFC ThermalTransmittance), e.g. from the energy certificate.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10
+              },
               "provenance": {
                 "$ref": "#/$defs/provenance"
               },
@@ -605,7 +657,10 @@
                   "camera",
                   "doorbell",
                   "fan",
-                  "humidity"
+                  "humidity",
+                  "thermostat",
+                  "soil",
+                  "valve"
                 ]
               },
               "attachedTo": {
@@ -1140,6 +1195,309 @@
         }
       }
     },
+    "heating": {
+      "description": "The heating (#477, #478): heat sources, circuits, manifolds with their outlets and the underfloor, wall and ceiling heating of rooms (the connection stage of #464).",
+      "type": "object",
+      "required": ["heatSources", "circuits", "manifolds", "surfaces"],
+      "additionalProperties": false,
+      "properties": {
+        "heatSources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "kind": {
+                "enum": [
+                  "gas_boiler",
+                  "oil_boiler",
+                  "pellet_boiler",
+                  "heat_pump_air",
+                  "heat_pump_ground",
+                  "district_heating",
+                  "wood_stove",
+                  "fireplace",
+                  "electric",
+                  "other"
+                ]
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
+              "attachedTo": {
+                "$ref": "#/$defs/id"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "combustionAir": {
+                "enum": ["room", "outside"],
+                "description": "Burning heat sources: room-air dependent or room-sealed."
+              },
+              "waterJacket": {
+                "type": "boolean"
+              },
+              "feeds": {
+                "$ref": "#/$defs/id"
+              },
+              "power": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "description": "Nominal heat output in kW."
+              }
+            }
+          }
+        },
+        "circuits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "heatSourceId": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "enum": ["direct", "mixed"]
+              },
+              "flowTemperature": {
+                "type": "number",
+                "minimum": 15,
+                "maximum": 95,
+                "description": "Design flow temperature in °C."
+              },
+              "returnTemperature": {
+                "type": "number",
+                "minimum": 15,
+                "maximum": 95,
+                "description": "Design return temperature in °C."
+              },
+              "feeds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          }
+        },
+        "manifolds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "outlets"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "circuitId": {
+                "$ref": "#/$defs/id"
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
+              "attachedTo": {
+                "$ref": "#/$defs/id"
+              },
+              "outlets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["number"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32
+                    },
+                    "feeds": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "length": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 300
+                    },
+                    "actuatorId": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "flow": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 20,
+                      "description": "Set flow rate in litres per minute."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "roomId", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "enum": ["floor", "wall", "ceiling"]
+              },
+              "outline": {
+                "type": "array",
+                "minItems": 3,
+                "items": {
+                  "$ref": "#/$defs/point"
+                }
+              },
+              "spacing": {
+                "type": "number",
+                "minimum": 5,
+                "maximum": 40,
+                "description": "Pipe spacing in centimetres."
+              }
+            }
+          }
+        },
+        "design": {
+          "description": "Assumptions for the rough hydraulic balancing (#480).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "standard": {
+              "description": "Building age or refurbishment standard; gives the heat load per square metre.",
+              "enum": ["before_1977", "1977_1994", "1995_2001", "2002_2015", "from_2016", "passive"]
+            },
+            "outsideTemperature": {
+              "description": "Design outside temperature in °C.",
+              "type": "number",
+              "minimum": -30,
+              "maximum": 10
+            }
+          }
+        }
+      }
+    },
+    "water": {
+      "description": "Drinking water (#557): house entry, meter, valves, water heater, outlets and which pipe feeds what (the connection stage of #464).",
+      "$ref": "#/$defs/pipeSystem"
+    },
+    "gas": {
+      "description": "Gas (#557): house entry, meter, gas cocks and which pipe feeds what.",
+      "$ref": "#/$defs/pipeSystem"
+    },
+    "routes": {
+      "description": "Service lines drawn in the plan editor (#555): cables, pipes, ducts and conduits on a floor, with where they run and the connection they carry (the route stage of #464). Points in metres in the house's coordinates; height above the floor in metres.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "floorId", "points", "height"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "electrical",
+              "water",
+              "heating",
+              "gas",
+              "air",
+              "ventilation",
+              "conduit",
+              "network",
+              "other"
+            ]
+          },
+          "floorId": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["x", "y"],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "height": {
+            "type": "number"
+          },
+          "run": {
+            "enum": ["wall", "floor", "ceiling", "ground", "surface"]
+          },
+          "diameter": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "content": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "junctions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "breaks": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "connection": {
+            "type": "string",
+            "description": "The id of the connection it carries, from connectionsOf."
+          },
+          "suggested": {
+            "type": "boolean",
+            "description": "Suggested by the editor and not yet confirmed (#465)."
+          }
+        }
+      }
+    },
     "topics": {
       "description": "Topics switched on for everyone in this home (D65): electrical, water, heating, gas, network, workshop and topics from packages. Hiding a topic switches nothing off.",
       "type": "array",
@@ -1148,6 +1506,41 @@
         "pattern": "^[a-z0-9-]{1,40}$"
       },
       "uniqueItems": true
+    },
+    "zones": {
+      "description": "Flats and other zones (#499, IfcZone): rooms grouped into a flat, also across floors, and what several flats share. A room is in at most one flat or shared zone; zones of kind other may overlap them. Missing: the house is one zone.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "roomIds"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "kind": {
+            "enum": ["flat", "shared", "other"]
+          },
+          "roomIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "uniqueItems": true
+          },
+          "outdoorIds": {
+            "description": "Outside areas of the site that belong to the zone.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -1247,6 +1640,96 @@
           }
         }
       ]
+    },
+    "pipeSystem": {
+      "description": "A piped supply (#557): fittings and the pipes between them; a pipe end is a fitting or another part of the house.",
+      "type": "object",
+      "required": ["fittings", "pipes"],
+      "additionalProperties": false,
+      "properties": {
+        "fittings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "role", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "enum": [
+                  "entry",
+                  "meter",
+                  "shutoff",
+                  "filter",
+                  "pressure_reducer",
+                  "check_valve",
+                  "water_heater",
+                  "outlet",
+                  "other"
+                ]
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "roomId": {
+                "type": "string"
+              },
+              "attachedTo": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "height": {
+                "type": "number"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "pipes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "from", "to"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "from": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1
+              },
+              "medium": {
+                "enum": ["cold", "hot", "circulation"],
+                "description": "Water only."
+              },
+              "material": {
+                "type": "string"
+              },
+              "dn": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Nominal size DN in mm."
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

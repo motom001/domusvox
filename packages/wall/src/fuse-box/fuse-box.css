@@ -186,6 +186,11 @@
   background: var(--select-bg);
 }
 
+/* On the selected part the name reads in full contrast (#478). */
+.fuse-box__module[aria-pressed="true"] .fuse-box__name {
+  color: var(--text);
+}
+
 .fuse-box__module--dragged {
   opacity: 0.4;
 }

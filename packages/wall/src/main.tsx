@@ -9,8 +9,10 @@ import { loadOwnHouse } from "./setup/state.ts";
 import { connectSmartHome } from "./smart-home/connection.ts";
 import "./styles.css";
 import { connectCare } from "./care.ts";
+import { loadPackageTopics } from "./topics.ts";
 import { me } from "./access.ts";
 import { openStartHome } from "./start.ts";
+import { takeZoneHome } from "./homes/zone-home.ts";
 import { isInstalledApp, isWallMode, keepScreenOn } from "./wall-tablet.ts";
 
 // The demo house, always there to look around. Real homes connect through an
@@ -27,6 +29,9 @@ if (new URLSearchParams(window.location.search).get("demo") !== "still") {
 const wall = isWallMode();
 if (wall) document.documentElement.classList.add("wall");
 if (isInstalledApp() || wall) keepScreenOn();
+
+// A tablet with rights per zone keeps only its own home, cut down by the server (#500).
+await takeZoneHome(await me());
 
 // A paired tablet opens its own home, or its 3D view (#415); the address wins.
 if (!openStartHome((await me()).tablet?.start, window.location.hash)) {
@@ -82,7 +87,7 @@ if (root && stored.kind === "unreadable") {
 }
 
 // The official packages ship with DomusVox: installed on the first start, without internet (#280).
-void installBundled();
+void installBundled().then(loadPackageTopics);
 
 // A paired tablet can be looked after from the Workbench (#416).
 void connectCare();

@@ -3,10 +3,12 @@
  *
  *   GET    /api/me                  { open, role, tablet? }: what this browser may do
  *   POST   /api/pair                { code, start? }: pairs this browser, sets its key as cookie
+ *   POST   /api/pair/hub            { code, home? }: pairs a smart home hub, its key in the answer (#533)
  *   GET    /api/tablets             the paired tablets                       (set up)
- *   POST   /api/tablets/pairings    { name, role }: a code for a new tablet  (set up)
+ *   POST   /api/tablets/pairings    { name, role, kind? }: a code for a new tablet or hub (set up)
  *   DELETE /api/tablets/pairings/<code>  drops a code that was not used     (set up)
- *   PATCH  /api/tablets/<id>        { name?, role?, start? }                 (set up)
+ *   PATCH  /api/tablets/<id>        { name?, role?, start?, scope? }         (set up)
+ *                                   scope: { home, zones: [{ zone, role }] } or null (#500)
  *   DELETE /api/tablets/<id>        removes a tablet, its key stops working  (set up)
  *
  * accessGate() runs before every other handler: while no tablet is paired
@@ -20,10 +22,12 @@ import {
   cleanName,
   isRole,
   KEY_PREFIX,
+  parseScope,
   parseStart,
   type Role,
   type TabletInfo,
   type TabletRegistry,
+  type TabletScope,
   type TabletStart,
 } from "./tablets.ts";
 
@@ -68,7 +72,10 @@ export function whoIs(req: IncomingMessage, registry: TabletRegistry): Requester
  */
 export function neededRole(method: string, url: string): Role | undefined {
   const path = url.split("?")[0] ?? "/";
-  if (path === "/api/me" || path === "/api/pair") return undefined;
+  if (path === "/api/me" || path === "/api/pair" || path === "/api/pair/hub") return undefined;
+  // What DomusVox works out, for Home Assistant, Homey and MQTT (#533).
+  if (path === "/api/export" || path === "/api/export/events") return "view";
+  // What goes out at all is chosen in the Workbench: set up only (#534).
   // A tablet's own event stream and its reports (#416).
   if (path === "/api/me/events" || path === "/api/me/report") return "view";
   // The PIN for the Workbench on the wall (#129): asked and used by any paired tablet.
@@ -118,10 +125,11 @@ function keyCookie(req: IncomingMessage, key: string): string {
 
 function parseChange(
   data: unknown,
-): { name?: string; role?: Role; start?: TabletStart } | undefined {
+): { name?: string; role?: Role; start?: TabletStart; scope?: TabletScope | null } | undefined {
   if (typeof data !== "object" || data === null) return undefined;
   const d = data as Record<string, unknown>;
-  const change: { name?: string; role?: Role; start?: TabletStart } = {};
+  const change: { name?: string; role?: Role; start?: TabletStart; scope?: TabletScope | null } =
+    {};
   if (d.name !== undefined) {
     const name = cleanName(d.name);
     if (!name) return undefined;
@@ -135,6 +143,12 @@ function parseChange(
     const start = parseStart(d.start);
     if (!start) return undefined;
     change.start = start;
+  }
+  // Rights per zone (#500): { home, zones: [{ zone, role }] }, or null for the whole house.
+  if (d.scope !== undefined) {
+    const scope = parseScope(d.scope);
+    if (scope === undefined) return undefined;
+    change.scope = scope;
   }
   return change;
 }
@@ -210,6 +224,30 @@ export async function handleTabletRequest(
     return true;
   }
 
+  if (path === "/api/pair/hub") {
+    // A hub is no browser page: the one-time code is what lets it in, and the
+    // key comes back in the answer, once (#533).
+    if (method !== "POST") return notAllowed(res, headers);
+    const data = (await readJson(req)) as { code?: unknown; home?: unknown } | undefined;
+    const start = parseStart(data?.home === undefined ? {} : { home: data.home });
+    if (typeof data?.code !== "string" || data.code.length > 40 || !start) {
+      sendJson(res, 400, { error: "Please enter the code from the Workbench." }, headers);
+      return true;
+    }
+    const result = await registry.pair(data.code, start, "hub");
+    if (!result.ok) {
+      sendJson(
+        res,
+        result.reason === "blocked" ? 429 : 400,
+        { error: PAIR_ERRORS[result.reason], reason: result.reason },
+        headers,
+      );
+      return true;
+    }
+    sendJson(res, 201, { tablet: result.tablet, key: result.key }, headers);
+    return true;
+  }
+
   if (path !== "/api/tablets" && !path.startsWith("/api/tablets/")) return false;
 
   if (path === "/api/tablets") {
@@ -220,13 +258,15 @@ export async function handleTabletRequest(
   if (!sameOrigin(req)) return foreign(res, headers);
 
   if (path === "/api/tablets/pairings" && method === "POST") {
-    const data = (await readJson(req)) as { name?: unknown; role?: unknown } | undefined;
+    const data = (await readJson(req)) as
+      { name?: unknown; role?: unknown; kind?: unknown } | undefined;
     const name = cleanName(data?.name);
-    if (!name || !isRole(data?.role)) {
+    const kind = data?.kind ?? "tablet";
+    if (!name || !isRole(data?.role) || (kind !== "tablet" && kind !== "hub")) {
       sendJson(res, 400, { error: "A tablet needs a name and a role." }, headers);
       return true;
     }
-    sendJson(res, 201, registry.createPairing(name, data.role), headers);
+    sendJson(res, 201, registry.createPairing(name, data.role, kind), headers);
     return true;
   }
 

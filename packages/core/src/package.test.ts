@@ -108,6 +108,50 @@ describe("parsePackageManifest", () => {
     expect(validManifest({ ...basisManifest, futureField: 1 })).toBe(true);
   });
 
+  it("reads the topics a package brings (#494)", () => {
+    const garden = {
+      id: "garden",
+      name: { en: "Garden", de: "Garten" },
+      about: { en: "Plants, beds, watering, rain", de: "Pflanzen, Beete, Bewässerung, Regen" },
+      trades: ["water"],
+      lineKinds: ["water"],
+      catalogCategories: ["landscaping", "pathsLawns", "gardenStructures"],
+    };
+    const manifest = parsePackageManifest({ ...basisManifest, topics: [garden] });
+    expect(manifest.topics).toEqual([
+      { ...garden, views: [], barControls: [], package: basisManifest.id },
+    ]);
+    expect(validManifest({ ...basisManifest, topics: [garden] })).toBe(true);
+    expect(parsePackageManifest(basisManifest)).not.toHaveProperty("topics");
+  });
+
+  it("rejects a topic without German or with an unknown line kind", () => {
+    const problems = problemsOf(() =>
+      parsePackageManifest({
+        ...basisManifest,
+        topics: [
+          { id: "garden", name: { en: "Garden" }, about: { en: "x", de: "x" } },
+          {
+            id: "pond",
+            name: { en: "Pond", de: "Teich" },
+            about: { en: "x", de: "x" },
+            lineKinds: ["koi"],
+          },
+        ],
+      }),
+    );
+    expect(problems).toEqual([
+      'topics[0].name needs "en" and "de"',
+      "topics[1].lineKinds[0] must be one of electrical, water, heating, gas, air, ventilation, conduit, network, phone, other",
+    ]);
+    expect(
+      validManifest({
+        ...basisManifest,
+        topics: [{ id: "garden", name: { en: "Garden" }, about: { en: "x", de: "x" } }],
+      }),
+    ).toBe(false);
+  });
+
   it("rejects another schema number", () => {
     expect(problemsOf(() => parsePackageManifest({ ...basisManifest, schema: 2 }))).toEqual([
       "schema must be 1; this package needs a newer DomusVox",

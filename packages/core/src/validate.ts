@@ -14,6 +14,10 @@ import { DOCUMENT_KINDS, MEMORY_ENTRY_KINDS, WHOLE_HOUSE, isDay, isDocumentUrl }
 import { siteProblems } from "./site.ts";
 import { electricalProblems } from "./electrical.ts";
 import { networkProblems } from "./network.ts";
+import { zoneProblems } from "./zones.ts";
+import { PIPE_TRADES, pipeProblems } from "./pipes.ts";
+import { routeProblems } from "./routes.ts";
+import { heatingProblems } from "./heating.ts";
 import { isElementRef } from "./package.ts";
 import { MEASURE_ORIGINS, isMeasureOrigin } from "./measure-origin.ts";
 
@@ -45,10 +49,11 @@ const isPoint = (value: unknown): boolean =>
  * Devices that can sit on a part of the house: contact sensors on windows and
  * doors, lamps in their fittings, shutters on windows, cameras (#289). Only a
  * loose thermometer or humidity sensor cannot, as in the Workbench → Smart home.
- * Fans sit on their wall fan or ventilation unit (#483).
+ * Fans sit on their wall fan or ventilation unit (#483). A soil sensor sits
+ * loose in its bed; a watering valve on its tap or valve box (#491).
  */
 const ATTACHABLE: ReadonlySet<unknown> = new Set(
-  DEVICE_KINDS.filter((kind) => kind !== "temperature" && kind !== "humidity"),
+  DEVICE_KINDS.filter((kind) => kind !== "temperature" && kind !== "humidity" && kind !== "soil"),
 );
 
 /** A camera's live picture: an http, https or rtsp address with a host. */
@@ -76,6 +81,13 @@ export function parseHouse(input: unknown): House {
   if (!building || !apartment || !household) throw new HouseValidationError(problems);
 
   if (!isName(building.name)) problem("building.name is missing");
+  const built = building.built;
+  if (
+    built !== undefined &&
+    !(Number.isInteger(built) && (built as number) >= 1000 && (built as number) <= 2200)
+  ) {
+    problem("building.built must be a year such as 1965");
+  }
   if (building.site !== undefined) siteProblems(building.site).forEach(problem);
   const roofFrom = isObject(building.site) ? building.site.roofProvenance : undefined;
   if (roofFrom !== undefined && !(isObject(roofFrom) && isMeasureOrigin(roofFrom.origin))) {
@@ -221,6 +233,10 @@ export function parseHouse(input: unknown): House {
   if (apartment.walls !== undefined) {
     list(apartment, "walls", "apartment.walls").forEach((wall, i) => {
       part(wall, `apartment.walls[${i}]`);
+      const u = wall.uValue;
+      if (u !== undefined && (!isFiniteNumber(u) || u <= 0 || u > 10)) {
+        problem(`apartment.walls[${i}].uValue must be a U-value in W/m²K above 0 and up to 10`);
+      }
       if (
         wall.material !== undefined &&
         !(WALL_MATERIALS as readonly unknown[]).includes(wall.material)
@@ -397,6 +413,47 @@ export function parseHouse(input: unknown): House {
     parts.delete(undefined);
     networkProblems(input.network, parts).forEach(problem);
   }
+  if (input.heating !== undefined) {
+    const e = isObject(input.electrical) ? input.electrical : {};
+    const n = isObject(input.network) ? input.network : {};
+    const parts = new Set<unknown>([
+      ...idsIn(apartment.rooms),
+      ...idsIn(apartment.furniture),
+      ...idsIn(household.devices),
+      ...boardIds,
+      ...idsIn(e.modules),
+      ...idsIn(e.circuits),
+      ...idsIn(n.devices),
+      ...idsIn(n.links),
+    ]);
+    parts.delete(undefined);
+    heatingProblems(input.heating, parts).forEach(problem);
+  }
+
+  if (PIPE_TRADES.some((trade) => input[trade] !== undefined)) {
+    const e = isObject(input.electrical) ? input.electrical : {};
+    const n = isObject(input.network) ? input.network : {};
+    const parts = new Set<unknown>([
+      ...idsIn(apartment.rooms),
+      ...idsIn(apartment.furniture),
+      ...idsIn(household.devices),
+      ...boardIds,
+      ...idsIn(e.modules),
+      ...idsIn(e.circuits),
+      ...idsIn(n.devices),
+      ...idsIn(n.links),
+    ]);
+    parts.delete(undefined);
+    const taken = new Set<unknown>();
+    for (const trade of PIPE_TRADES) {
+      if (input[trade] !== undefined)
+        pipeProblems(trade, input[trade], parts, taken).forEach(problem);
+    }
+  }
+
+  if (input.routes !== undefined) {
+    routeProblems(input.routes, floorIds, ids).forEach(problem);
+  }
 
   if (input.topics !== undefined) {
     if (
@@ -453,6 +510,15 @@ export function parseHouse(input: unknown): House {
         problem(`${path}.kind must be one of ${MEMORY_ENTRY_KINDS.join(", ")}`);
       }
     });
+  }
+
+  if (input.zones !== undefined) {
+    const site = isObject(building.site) ? building.site : {};
+    const rooms = new Set<unknown>(idsIn(apartment.rooms));
+    rooms.delete(undefined);
+    const outdoor = new Set<unknown>(idsIn(site.outdoor));
+    outdoor.delete(undefined);
+    zoneProblems(input.zones, rooms, outdoor, ids).forEach(problem);
   }
 
   if (problems.length > 0) throw new HouseValidationError(problems);

@@ -56,6 +56,32 @@ What a web page can do by itself, every tablet can do:
 
 What only the tablet's own software can do, DomusVox offers **optionally through Fully Kiosk Browser** (#417): its REST API (Remote Admin, PLUS licence) restarts the app (`restartApp`), turns the screen on and off (`screenOn`, `screenOff`), sets the brightness and, on rooted or provisioned tablets, restarts the tablet (`rebootDevice`). Address and password are entered in the Workbench and kept on the server in the data folder, never in a browser, like Homey's key. Only the buttons the tablet really offers are shown.
 
+## Flats and rights per flat (#499, #500)
+
+A house with several flats (Viktor's rental house, a two-generation house) groups its rooms into **zones** (IfcZone), also across floors:
+
+| Kind | What | Example |
+| --- | --- | --- |
+| **Flat** | one home in the house | "Ground floor flat" |
+| **Shared** | what the flats use together | stairwell, cellar, laundry, garden |
+| **Other** | a small extra group, an exception | the guest room on its own |
+
+A room is in at most one flat or shared zone; an "other" zone may overlap them. In the Workbench, **Flats** lists each zone with its rooms by floor, and the rooms that are in no flat yet. **A detached house needs none of this**: without zones the whole house is one zone, and nobody sees the word.
+
+A tablet gets its rights **per zone** instead of for the whole house: Mara's hallway tablet may switch in "Ground floor flat" and in "Shared", and sees nothing of the flat above. The rule is an **allow list**: a tablet sees only what is in one of its zones. A new room, or a device that is in no room of its zones, stays invisible until someone puts it into a zone; nothing new leaks by accident. A block list ("everything but the upstairs flat") would show every new room to everybody and is therefore not offered. Single rooms are not given one by one; where one is needed, it gets a small zone of its own.
+
+The **server** checks the zones on every request, like the roles:
+
+| Request | With rights per zone |
+| --- | --- |
+| `GET /api/homes` | only the tablet's home |
+| `GET /api/homes/<home>/versions/<id>` | the house cut down to the zones' rooms: their walls, doors, windows, furniture, devices and notes. Fuse box, network, notes about the whole house and the names of other flats stay out |
+| other homes, `export.ifcx` | refused |
+| `GET /api/devices`, events | only devices placed in the zones' rooms |
+| commands, camera pictures | only devices in a zone the tablet may switch in |
+
+"Whole house" stays the default: every tablet paired before keeps working as before. A tablet with rights per zone may view or switch; **setting up** stays with tablets for the whole house for now. Setting up one flat from its own tablet (furniture and devices of that flat, never walls, zones or tablets) follows in #506. Later the same rights go to people (#14).
+
 ## Threat model in short
 
 | Who or what | Protection |
@@ -67,5 +93,6 @@ What only the tablet's own software can do, DomusVox offers **optionally through
 | A leaked database or backup | only hashes of keys and PIN |
 | Guessing a pairing code | 8 characters, once, 10 minutes; after 10 wrong codes every open code is dropped |
 | The setup code in the log | printed only while no tablet may set up, or on `--recover` |
+| The tablet of another flat | rights per zone as an allow list, checked on the server; the house it gets holds only its zones |
 
 Not covered yet: encryption on the way. In the home network DomusVox speaks plain HTTP like most home servers; whoever opens it to the internet puts a reverse proxy with TLS in front.

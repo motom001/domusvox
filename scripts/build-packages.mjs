@@ -53,13 +53,15 @@ cpSync(wallDist, demo, { recursive: true });
 // (packages/hub/src/server.ts), the Homey bridge
 // (packages/domusvox-homey/src/server.ts), the Home Assistant bridge
 // (packages/domusvox-homeassistant/src/server.ts) and the Overpass cache
-// (packages/domusvox-osm/src/cache-server.ts)
+// (packages/domusvox-osm/src/cache-server.ts) and the MQTT publisher
+// (packages/domusvox-mqtt/src/server.ts)
 rmSync(at("registry/npm/domusvox/lib"), { recursive: true, force: true });
 for (const pkg of [
   "hub",
   "domusvox-homey",
   "domusvox-homeassistant",
   "domusvox-osm",
+  "domusvox-mqtt",
   "domusvox-fritzbox",
   "domusvox-omada",
   "domusvox-unifi",
@@ -77,7 +79,7 @@ cpSync(coreDist, at("registry/npm/domusvox/lib/core"), {
   recursive: true,
   filter: (source) => !source.endsWith(".d.ts") && !source.includes("contract"),
 });
-for (const pkg of ["hub", "homey", "homeassistant", "osm", "fritzbox", "omada", "unifi"]) {
+for (const pkg of ["hub", "homey", "homeassistant", "osm", "mqtt", "fritzbox", "omada", "unifi"]) {
   const dir = at("registry/npm/domusvox/lib", pkg);
   if (!existsSync(dir)) continue;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".js"))) {

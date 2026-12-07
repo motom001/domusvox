@@ -35,12 +35,70 @@ export interface TabletStart {
   readonly view?: "plan" | "3d" | "list";
 }
 
+/** What a tablet with rights per zone may do in one zone (#500): view or switch. */
+export type ZoneRole = Exclude<Role, "setup">;
+
+export interface ZoneGrant {
+  /** A zone of the home (#499); "house" for the whole house. */
+  readonly zone: string;
+  readonly role: ZoneRole;
+}
+
+/**
+ * Rights per zone (#500, D69): the tablet sees one home and in it only the
+ * rooms of these zones, an allow list. Missing: the whole of every home, with
+ * the tablet's role.
+ */
+export interface TabletScope {
+  readonly home: string;
+  readonly zones: readonly ZoneGrant[];
+}
+
+/** At most this many zones per tablet. */
+const MAX_GRANTS = 50;
+
+/** A scope from a request or the file; null removes it; undefined if it is not one. */
+export function parseScope(value: unknown): TabletScope | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "object" || Array.isArray(value)) return undefined;
+  const v = value as Record<string, unknown>;
+  if (typeof v.home !== "string" || !ID.test(v.home)) return undefined;
+  if (!Array.isArray(v.zones) || v.zones.length === 0 || v.zones.length > MAX_GRANTS) {
+    return undefined;
+  }
+  const zones: ZoneGrant[] = [];
+  for (const grant of v.zones as unknown[]) {
+    const g = grant as { zone?: unknown; role?: unknown } | null;
+    if (!g || typeof g.zone !== "string" || !ID.test(g.zone)) return undefined;
+    if (g.role !== "view" && g.role !== "switch") return undefined;
+    if (zones.some((z) => z.zone === g.zone)) return undefined;
+    zones.push({ zone: g.zone, role: g.role });
+  }
+  return { home: v.home, zones };
+}
+
+/** The highest role among the zones: what the tablet may do at most. */
+export function scopeRole(scope: TabletScope): ZoneRole {
+  return scope.zones.some((z) => z.role === "switch") ? "switch" : "view";
+}
+/**
+ * A tablet, or a smart home hub (Home Assistant, Homey) that reads what
+ * DomusVox works out (#533). A hub pairs with the same code, role and rights,
+ * but takes its key in the answer instead of a cookie.
+ */
+export const DEVICE_KINDS = ["tablet", "hub"] as const;
+export type PairedKind = (typeof DEVICE_KINDS)[number];
+
 /** What the views learn about a tablet: never its key or the key's hash. */
 export interface TabletInfo {
   readonly id: string;
   readonly name: string;
   readonly role: Role;
+  /** Left out for tablets. */
+  readonly kind?: "hub";
   readonly start: TabletStart;
+  /** Rights per zone (#500); missing: the whole house. */
+  readonly scope?: TabletScope | undefined;
   readonly created: string;
   readonly lastSeen?: string | undefined;
 }
@@ -54,6 +112,8 @@ export interface Pairing {
   readonly expires: string;
   readonly name: string;
   readonly role: Role;
+  /** Left out for tablets. */
+  readonly kind?: "hub";
 }
 
 export type PairResult =
@@ -151,13 +211,20 @@ export class TabletRegistry {
     try {
       const data = JSON.parse(await readFile(file, "utf8")) as { tablets?: unknown };
       if (Array.isArray(data.tablets)) {
-        this.tablets = (data.tablets as StoredTablet[]).filter(
-          (t) =>
-            typeof t.id === "string" &&
-            typeof t.keyHash === "string" &&
-            isRole(t.role) &&
-            typeof t.name === "string",
-        );
+        this.tablets = (data.tablets as StoredTablet[])
+          .filter(
+            (t) =>
+              typeof t.id === "string" &&
+              typeof t.keyHash === "string" &&
+              isRole(t.role) &&
+              typeof t.name === "string",
+          )
+          .flatMap((t): StoredTablet[] => {
+            if (t.scope === undefined) return [t];
+            // A scope that cannot be read gives no rights at all, never the whole house.
+            const scope = parseScope(t.scope);
+            return scope ? [{ ...t, scope, role: scopeRole(scope) }] : [];
+          });
       }
     } catch {
       // No tablet paired yet, or a file that cannot be read: start open.
@@ -185,14 +252,15 @@ export class TabletRegistry {
   }
 
   /** A code that pairs one tablet with this name and role within 10 minutes. */
-  createPairing(name: string, role: Role): Pairing {
+  createPairing(name: string, role: Role, kind: PairedKind = "tablet"): Pairing {
     this.dropExpired();
     let code = newCode();
     while (this.pairings.has(code)) code = newCode();
     const until = this.now() + PAIRING_MS;
-    const pairing = { code, name, role, expires: new Date(until).toISOString(), until };
+    const hub = kind === "hub" ? ({ kind: "hub" } as const) : {};
+    const pairing = { code, name, role, ...hub, expires: new Date(until).toISOString(), until };
     this.pairings.set(code, pairing);
-    return { code, name, role, expires: pairing.expires };
+    return { code, name, role, ...hub, expires: pairing.expires };
   }
 
   /** Drops a code before it is used (e.g. the dialog was closed). */
@@ -200,13 +268,23 @@ export class TabletRegistry {
     this.pairings.delete(normalizeCode(code));
   }
 
-  /** Pairs a tablet with a code; the key in the answer is never shown again. */
-  async pair(code: string, start: TabletStart = {}): Promise<PairResult> {
+  /**
+   * Pairs a tablet (or, with kind "hub", a smart home hub) with a code; the
+   * key in the answer is never shown again. A tablet's code does not pair a
+   * hub, nor the other way round.
+   */
+  async pair(
+    code: string,
+    start: TabletStart = {},
+    kind: PairedKind = "tablet",
+  ): Promise<PairResult> {
     const now = this.now();
     this.wrong = this.wrong.filter((at) => now - at < PAIRING_MS);
     if (this.wrong.length >= MAX_WRONG_CODES) return { ok: false, reason: "blocked" };
     const wanted = normalizeCode(code);
-    const pairing = [...this.pairings.values()].find((p) => sameText(p.code, wanted));
+    const pairing = [...this.pairings.values()].find(
+      (p) => sameText(p.code, wanted) && (p.kind ?? "tablet") === kind,
+    );
     if (!pairing) {
       this.wrong.push(now);
       // Too many wrong guesses: no open code can be guessed any more.
@@ -220,6 +298,7 @@ export class TabletRegistry {
       id: randomUUID(),
       name: pairing.name,
       role: pairing.role,
+      ...(pairing.kind && { kind: pairing.kind }),
       start,
       created: new Date(now).toISOString(),
       lastSeen: new Date(now).toISOString(),
@@ -250,21 +329,38 @@ export class TabletRegistry {
   }
 
   /**
-   * Changes a tablet's name, role or start. Throws "unknown" for an unknown id
-   * and "lastSetup" if no tablet could set up afterwards.
+   * Changes a tablet's name, role, start or zones. With zones its role is
+   * the highest of theirs; a role given without zones means the whole house
+   * again. Throws "unknown" for an unknown id and "lastSetup" if no tablet
+   * could set up afterwards.
    */
   async update(
     id: string,
-    change: { readonly name?: string; readonly role?: Role; readonly start?: TabletStart },
+    change: {
+      readonly name?: string;
+      readonly role?: Role;
+      readonly start?: TabletStart;
+      readonly scope?: TabletScope | null;
+    },
   ): Promise<TabletInfo> {
     const tablet = this.tablets.find((t) => t.id === id);
     if (!tablet) throw new Error("unknown");
-    const next: StoredTablet = {
+    const base: StoredTablet = {
       ...tablet,
       ...(change.name !== undefined && { name: change.name }),
-      ...(change.role !== undefined && { role: change.role }),
       ...(change.start !== undefined && { start: change.start }),
     };
+    let next = base;
+    if (change.scope) next = { ...base, scope: change.scope, role: scopeRole(change.scope) };
+    else if (change.scope === null || change.role !== undefined) {
+      // The whole house again, with the role given or the one it had.
+      next = {
+        ...(Object.fromEntries(
+          Object.entries(base).filter(([key]) => key !== "scope"),
+        ) as unknown as StoredTablet),
+        role: change.role ?? tablet.role,
+      };
+    }
     const after = this.tablets.map((t) => (t.id === id ? next : t));
     if (tablet.role === "setup" && !after.some((t) => t.role === "setup")) {
       throw new Error("lastSetup");
@@ -317,7 +413,9 @@ function info(t: StoredTablet): TabletInfo {
     id: t.id,
     name: t.name,
     role: t.role,
+    ...(t.kind === "hub" && { kind: t.kind }),
     start: t.start,
+    ...(t.scope !== undefined && { scope: t.scope }),
     created: t.created,
     ...(t.lastSeen !== undefined && { lastSeen: t.lastSeen }),
   };

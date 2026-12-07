@@ -52,6 +52,13 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "humidity":
         states.set(device.id, { kind: "humidity", percent: humidity[device.id] ?? 50 });
         break;
+      case "thermostat":
+        // A bedroom kept cool: 18 °C wanted, 17.5 °C measured, so it asks a little for heat.
+        states.set(device.id, { kind: "thermostat", celsius: 17.5, target: 18, demand: 30 });
+        break;
+      case "valve":
+        states.set(device.id, { kind: "valve", open: true });
+        break;
     }
   }
   return states;
@@ -119,6 +126,23 @@ export class DemoIntegration implements Integration {
         return Promise.reject(new Error(`Device ${command.deviceId} cannot be moved`));
       }
       this.#move(command.deviceId, current.position, command.position);
+      return Promise.resolve();
+    }
+    if (command.action === "set_temperature") {
+      if (current?.kind !== "thermostat") {
+        return Promise.reject(new Error(`Device ${command.deviceId} takes no temperature`));
+      }
+      const target = command.celsius;
+      const celsius = current.celsius ?? target;
+      this.set(command.deviceId, {
+        ...current,
+        target,
+        demand: target > celsius ? Math.min(100, Math.round((target - celsius) * 40)) : 0,
+      });
+      return Promise.resolve();
+    }
+    if (current?.kind === "valve") {
+      this.set(command.deviceId, { kind: "valve", open: command.action === "turn_on" });
       return Promise.resolve();
     }
     if (current?.kind === "fan") {

@@ -56,6 +56,32 @@ Was eine Webseite selbst kann, kann jedes Tablet:
 
 Was nur die Software des Tablets kann, bietet DomusVox **wahlweise über Fully Kiosk Browser** an (#417): Dessen REST-API (Remote Admin, PLUS-Lizenz) startet die App neu (`restartApp`), schaltet den Bildschirm an und aus (`screenOn`, `screenOff`), setzt die Helligkeit und startet auf gerooteten oder provisionierten Tablets das Tablet neu (`rebootDevice`). Adresse und Passwort werden in der Werkbank eingetragen und auf dem Server im Datenordner gespeichert, nie im Browser, wie Homeys Schlüssel. Es erscheinen nur die Knöpfe, die das Tablet wirklich kann.
 
+## Wohnungen und Rechte je Wohnung (#499, #500)
+
+Ein Haus mit mehreren Wohnungen (Viktors Mietshaus, ein Zweigenerationenhaus) fasst seine Räume zu **Zonen** zusammen (IfcZone), auch über mehrere Geschosse:
+
+| Art | Was | Beispiel |
+| --- | --- | --- |
+| **Wohnung** | ein Zuhause im Haus | „Wohnung EG“ |
+| **Gemeinschaft** | was die Wohnungen gemeinsam nutzen | Treppenhaus, Keller, Waschküche, Garten |
+| **Sonstige** | eine kleine Extra-Gruppe, als Ausnahme | das Gästezimmer für sich |
+
+Ein Raum gehört zu höchstens einer Wohnung oder Gemeinschaft; eine „Sonstige“ Zone darf sich damit überschneiden. In der Werkbank listet **Wohnungen** jede Zone mit ihren Räumen nach Geschoss und die Räume, die noch in keiner Wohnung sind. **Ein Einfamilienhaus braucht nichts davon**: Ohne Zonen ist das ganze Haus eine Zone, und niemand sieht das Wort.
+
+Ein Tablet bekommt seine Rechte **je Zone** statt für das ganze Haus: Maras Flur-Tablet darf in „Wohnung EG“ und in „Gemeinschaft“ schalten und sieht nichts von der Wohnung darüber. Die Regel ist eine **Positivliste** (Whitelist): Ein Tablet sieht nur, was in einer seiner Zonen liegt. Ein neuer Raum oder ein Gerät, das in keinem Raum seiner Zonen steht, bleibt unsichtbar, bis jemand es einer Zone zuordnet; nichts Neues wird aus Versehen sichtbar. Eine Sperrliste („alles außer der Wohnung oben“) würde jeden neuen Raum allen zeigen und wird deshalb nicht angeboten. Einzelne Räume werden nicht einzeln vergeben; wo es einen braucht, bekommt er eine kleine eigene Zone.
+
+Der **Server** prüft die Zonen bei jeder Anfrage, wie die Rollen:
+
+| Anfrage | Mit Rechten je Zone |
+| --- | --- |
+| `GET /api/homes` | nur das Haus des Tablets |
+| `GET /api/homes/<home>/versions/<id>` | das Haus, beschränkt auf die Räume der Zonen: ihre Wände, Türen, Fenster, Möbel, Geräte und Notizen. Sicherungskasten, Netzwerk, Notizen zum ganzen Haus und die Namen anderer Wohnungen bleiben draußen |
+| andere Häuser, `export.ifcx` | abgelehnt |
+| `GET /api/devices`, Ereignisse | nur Geräte in Räumen der Zonen |
+| Befehle, Kamerabilder | nur Geräte in einer Zone, in der das Tablet schalten darf |
+
+„Ganzes Haus“ bleibt die Voreinstellung: Jedes bisher gekoppelte Tablet arbeitet wie zuvor. Ein Tablet mit Rechten je Zone darf ansehen oder schalten; **Einrichten** bleibt vorerst bei Tablets für das ganze Haus. Eine Wohnung vom eigenen Tablet aus einrichten (Möbel und Geräte dieser Wohnung, nie Wände, Zonen oder Tablets) folgt in #506. Später gehen dieselben Rechte an Personen (#14).
+
 ## Bedrohungen in Kürze
 
 | Wer oder was | Schutz |
@@ -67,5 +93,6 @@ Was nur die Software des Tablets kann, bietet DomusVox **wahlweise über Fully K
 | Eine geleakte Datenbank oder Sicherung | nur Hashes von Schlüsseln und PIN |
 | Raten eines Kopplungscodes | 8 Zeichen, einmal, 10 Minuten; nach 10 falschen Codes verfallen alle offenen |
 | Der Einrichtungscode im Protokoll | nur ausgegeben, solange kein Tablet einrichten darf, oder bei `--recover` |
+| Das Tablet einer anderen Wohnung | Rechte je Zone als Positivliste, vom Server geprüft; das Haus, das es bekommt, enthält nur seine Zonen |
 
 Noch nicht abgedeckt: Verschlüsselung auf dem Weg. Im Heimnetz spricht DomusVox wie die meisten Heimserver einfaches HTTP; wer es ins Internet öffnet, stellt einen Reverse Proxy mit TLS davor.
