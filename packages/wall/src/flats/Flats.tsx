@@ -28,7 +28,7 @@ const KINDS: readonly ZoneKind[] = ["flat", "shared", "other"];
 const isPartition = (zone: Zone) => zone.kind !== "other";
 
 /**
- * Workbench → Flats (#499, D66): rooms grouped into flats, also across
+ * Workbench → Flats (#499, D68): rooms grouped into flats, also across
  * floors, and what the flats share. A detached house needs none of it; the
  * page says so and offers to start. Rights per flat are given in Tablets.
  */

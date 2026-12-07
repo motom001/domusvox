@@ -45,7 +45,7 @@ export interface ZoneGrant {
 }
 
 /**
- * Rights per zone (#500, D66): the tablet sees one home and in it only the
+ * Rights per zone (#500, D68): the tablet sees one home and in it only the
  * rooms of these zones, an allow list. Missing: the whole of every home, with
  * the tablet's role.
  */
