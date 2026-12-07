@@ -23,6 +23,7 @@ import { StatusLine } from "./components/StatusLine.tsx";
 import { LeavingCheck } from "./components/LeavingCheck.tsx";
 import { MemoryLine, MemoryPanel } from "./components/MemoryPanel.tsx";
 import { dueLine } from "./components/memory-text.ts";
+import { ablagoInfo, type AblagoInfo } from "./components/ablago-client.ts";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
@@ -268,6 +269,18 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   const today = dayOf(new Date());
   const memoryDue = dueLine(house, today, language, t);
   const [memoryOpen, setMemoryOpen] = useState(false);
+  // Ablago for documents (#409), only for the own house and only where there is a DomusVox server.
+  const [ablago, setAblago] = useState<AblagoInfo | undefined>(undefined);
+  useEffect(() => {
+    if (home.id !== "mine") return;
+    let current = true;
+    void ablagoInfo().then((info) => {
+      if (current) setAblago(info);
+    });
+    return () => {
+      current = false;
+    };
+  }, [home.id]);
   const closeMemory = useCallback(() => {
     setMemoryOpen(false);
     requestAnimationFrame(() => {
@@ -357,6 +370,8 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 language={language}
                 t={t}
                 onHouseChange={changeHouse}
+                ablago={ablago}
+                onAblago={setAblago}
                 onClose={closeMemory}
               />
             )}
@@ -372,6 +387,8 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 onClose={closeRoom}
                 today={today}
                 onHouseChange={changeHouse}
+                ablago={ablago}
+                onAblago={setAblago}
               />
             )}
 

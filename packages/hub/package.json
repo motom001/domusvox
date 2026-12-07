@@ -13,7 +13,8 @@
     "./access": "./src/access.ts",
     "./tablets": "./src/tablets.ts",
     "./discover": "./src/discover.ts",
-    "./layer-store": "./src/sqlite-layer-store.ts"
+    "./layer-store": "./src/sqlite-layer-store.ts",
+    "./ablago": "./src/ablago.ts"
   },
   "repository": {
     "type": "git",

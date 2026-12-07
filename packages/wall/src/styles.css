@@ -2348,3 +2348,33 @@ button.calm--night:hover:not(:disabled) {
   padding-top: 0;
   border-top: 0;
 }
+
+/* Finding a document in Ablago (#409). */
+.memory__ablago,
+.memory__found {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.memory__found {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.memory__choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+}
+
+.memory__problem {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  color: var(--attention-text);
+  background: var(--attention-bg);
+  border-radius: var(--radius);
+}

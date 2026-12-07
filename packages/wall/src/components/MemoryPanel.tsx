@@ -2,6 +2,7 @@ import { WHOLE_HOUSE, memoryOf, type House } from "@domusvox/core";
 import { useEffect, useRef } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
 import { HouseMemory } from "./HouseMemory.tsx";
+import type { AblagoInfo } from "./ablago-client.ts";
 
 export interface MemoryPanelProps {
   readonly house: House;
@@ -9,7 +10,8 @@ export interface MemoryPanelProps {
   readonly language: Language;
   readonly t: Translate;
   readonly onHouseChange: ((house: House) => void) | undefined;
-  readonly ablago?: string | undefined;
+  readonly ablago?: AblagoInfo | undefined;
+  readonly onAblago?: ((info: AblagoInfo) => void) | undefined;
   readonly onClose: () => void;
 }
 
@@ -26,6 +28,7 @@ export function MemoryPanel({
   t,
   onHouseChange,
   ablago,
+  onAblago,
   onClose,
 }: MemoryPanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -61,6 +64,7 @@ export function MemoryPanel({
         t={t}
         onChange={onHouseChange}
         ablago={ablago}
+        onAblago={onAblago}
         idPrefix="house"
         ownPanel
       />
