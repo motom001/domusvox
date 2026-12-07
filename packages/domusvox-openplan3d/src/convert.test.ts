@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 import {
   openingStory,
   applyOpenPlan,
+  editorRoof,
   houseToOpenPlan,
   OpenPlanError,
   parcelRings,
   PLOT_PREFIX,
   readOpenPlan,
+  roofFromProject,
   uuidFor,
   withPlot as plotInProject,
 } from "./convert.ts";
@@ -547,6 +549,57 @@ describe("the plot in openPlan3D (#77, #187)", () => {
     expect(readOpenPlan(again).walls).toHaveLength(houseWalls.length);
     const alone = plotInProject(drawn, small(), houseToOpenPlan(small())) as Project;
     expect(alone.floors.find((f) => f.id === "g")?.buildingId).toBe("plot");
+  });
+
+  it("puts the roof on the house's top floor and reads the person's changes back (fork #230)", () => {
+    const plain = withPlot();
+    const house: House = {
+      ...plain,
+      building: {
+        ...plain.building,
+        site: { ...plain.building.site!, roof: "Satteldach", roofProvenance: { origin: "map" } },
+      },
+    };
+    const roof = editorRoof(house);
+    expect(roof).toEqual({
+      shape: "gable",
+      pitch: 40,
+      overhang: 40,
+      provenance: { origin: "map" },
+    });
+    expect(editorRoof(small())).toBeUndefined();
+    const plan = houseToOpenPlan(house, { plot: true });
+    const project = plotInProject(editorProject(house), house, plan, { roof }) as {
+      floors: { buildingId?: string; roof?: unknown }[];
+    };
+    const roofed = project.floors.filter((f) => f.roof);
+    expect(roofed).toHaveLength(1);
+    expect(roofed[0]?.buildingId?.startsWith(PLOT_PREFIX)).toBe(false);
+    // Opened again: the roof the person changed stays as it is.
+    const changed = {
+      ...project,
+      floors: project.floors.map((f) => (f.roof ? { ...f, roof: { ...roof, pitch: 45 } } : f)),
+    };
+    const again = plotInProject(changed, house, plan, { roof }) as typeof project;
+    expect(again.floors.find((f) => f.roof)?.roof).toMatchObject({ pitch: 45 });
+
+    // Unchanged: the house stays as it was.
+    expect(roofFromProject(house, project, roof)).toEqual(house);
+    // A new pitch and shape: from a plan, in DomusVox's words.
+    const back = roofFromProject(
+      house,
+      {
+        ...changed,
+        floors: changed.floors.map((f) =>
+          f.roof ? { ...f, roof: { ...roof, shape: "halfHip", pitch: 45 } } : f,
+        ),
+      },
+      roof,
+    ).building.site;
+    expect(back?.roof).toBe("half-hipped");
+    expect(back?.roofPitch).toBe(45);
+    expect(back?.roofOverhang).toBeUndefined();
+    expect(back?.roofProvenance).toEqual({ origin: "plan" });
   });
 
   it("leaves a house without further buildings as one building", () => {

@@ -11,6 +11,7 @@
  */
 
 import { facadeProblems, type SiteFacade } from "./facade.ts";
+import type { Provenance } from "./measure-origin.ts";
 import type { Point } from "./model.ts";
 
 export interface GeoPoint {
@@ -66,6 +67,16 @@ export interface Site {
    * (the sides the ridge points to). Missing: along the long axis, the usual case.
    */
   readonly gables?: readonly number[];
+  /** Roof pitch in degrees (0 to 80); on a mansard roof its steep lower part. Missing: not known. */
+  readonly roofPitch?: number;
+  /** Pitch of the flat upper part of a mansard roof, in degrees. */
+  readonly roofUpperPitch?: number;
+  /** How far the roof reaches past the walls, in metres. */
+  readonly roofOverhang?: number;
+  /** Colour of the roof covering, as #rrggbb. */
+  readonly roofColor?: string;
+  /** Where the roof's pitch and overhang come from (D59). */
+  readonly roofProvenance?: Provenance;
   /**
    * How much of the house has a basement below it, from 0 to 1 (1 = all of
    * it). Missing: not known, or no basement.
@@ -299,6 +310,24 @@ export function siteProblems(site: unknown, path = "building.site"): string[] {
       !site.gables.every((g: unknown) => typeof g === "number" && Number.isInteger(g) && g >= 0))
   ) {
     problems.push(`${path}.gables must list facade numbers`);
+  }
+  for (const key of ["roofPitch", "roofUpperPitch"] as const) {
+    const pitch = site[key];
+    if (pitch !== undefined && (!isNumber(pitch) || pitch < 0 || pitch > 80)) {
+      problems.push(`${path}.${key} must be degrees from 0 to 80`);
+    }
+  }
+  if (
+    site.roofOverhang !== undefined &&
+    (!isNumber(site.roofOverhang) || site.roofOverhang < 0 || site.roofOverhang > 3)
+  ) {
+    problems.push(`${path}.roofOverhang must be metres from 0 to 3`);
+  }
+  if (
+    site.roofColor !== undefined &&
+    (typeof site.roofColor !== "string" || !/^#[0-9a-f]{6}$/i.test(site.roofColor))
+  ) {
+    problems.push(`${path}.roofColor must be a colour like #8a4b3c`);
   }
   const sources = site.sources;
   if (

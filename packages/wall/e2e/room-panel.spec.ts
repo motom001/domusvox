@@ -71,3 +71,51 @@ test("speaks German", async ({ browser }) => {
   await expect(page.getByRole("button", { name: "Schließen" })).toBeVisible();
   await page.close();
 });
+
+test.describe("House memory in the room panel (#407)", () => {
+  test.use({ locale: "en-GB" });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-06T10:00:00"));
+  });
+
+  test("shows what is due and notes it as done", async ({ page }) => {
+    await page.goto(STILL);
+    await page.getByRole("button", { name: "Hallway: show everything" }).click(corner);
+    const memory = page.getByRole("region", { name: "House memory" });
+    await expect(memory).toContainText("Check the smoke alarms");
+    await expect(memory).toContainText("Due since November 15, 2026");
+    await expect(memory).toContainText("Behind the coat rack, top left.");
+    await memory.getByRole("button", { name: "Done" }).click();
+    await expect(memory.getByLabel("Done on")).toHaveValue("2026-12-06");
+    await memory.getByLabel("Note (optional)").fill("All four beep");
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await memory.getByRole("button", { name: "Save as done" }).click();
+    await expect(memory).toContainText("Next time: December 6, 2027");
+  });
+
+  test("adds a suggested maintenance for a window", async ({ page }) => {
+    await page.goto(STILL);
+    await page.getByRole("button", { name: "Kitchen: show everything" }).click(corner);
+    const memory = page.getByRole("region", { name: "House memory" });
+    await expect(memory).toContainText("Nothing noted here yet");
+    await memory.getByRole("button", { name: "Add to the house memory" }).click();
+    await memory.getByLabel("About").selectOption({ label: "Window" });
+    await memory.getByRole("button", { name: /Oil the window fittings/ }).click();
+    await expect(memory.getByLabel("Title")).toHaveValue("Oil the window fittings");
+    await memory.getByRole("button", { name: "Save" }).click();
+    await expect(memory).toContainText("Due: not done yet");
+  });
+});
+
+test("the house memory speaks German", async ({ browser }) => {
+  const page = await browser.newPage({ locale: "de-DE" });
+  await page.clock.setFixedTime(new Date("2026-12-06T10:00:00"));
+  await page.goto(STILL);
+  await page.getByRole("button", { name: "Flur: alles zeigen", exact: true }).click(corner);
+  const memory = page.getByRole("region", { name: "Hausgedächtnis" });
+  await expect(memory).toContainText("Fällig seit 15. November 2026");
+  await page.close();
+});

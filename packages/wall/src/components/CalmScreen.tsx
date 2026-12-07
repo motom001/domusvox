@@ -45,6 +45,8 @@ export interface CalmScreenProps {
   readonly language: Language;
   /** Where the house stands, for night and weather. */
   readonly place: GeoPoint | undefined;
+  /** What the house memory says is due (#408), as its own calm line; nothing when none is due. */
+  readonly memoryLine?: string | undefined;
   /** Called when the calm screen comes, e.g. to close an open room panel. */
   readonly onCalm?: () => void;
 }
@@ -57,7 +59,15 @@ export interface CalmScreenProps {
  * little now and then against burn-in. Any touch or key brings the home back;
  * that touch does nothing else.
  */
-export function CalmScreen({ summary, text, t, language, place, onCalm }: CalmScreenProps) {
+export function CalmScreen({
+  summary,
+  text,
+  t,
+  language,
+  place,
+  memoryLine,
+  onCalm,
+}: CalmScreenProps) {
   const [calm, setCalm] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [shift, setShift] = useState({ x: 0, y: 0 });
@@ -187,6 +197,7 @@ export function CalmScreen({ summary, text, t, language, place, onCalm }: CalmSc
             {text.lines.length > 0 && <span class="calm__lines">{text.lines.join(" · ")}</span>}
           </span>
         </span>
+        {memoryLine && <span class="calm__memory">{memoryLine}</span>}
       </span>
     </button>
   );
