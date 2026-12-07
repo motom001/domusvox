@@ -37,6 +37,8 @@ Jedes Paket macht aus seiner Antwort eine Lesung (Geräte mit Rolle und Funk, Ve
 
 Die FRITZ!Box (`domusvox-fritzbox`, #522) liefert ihre Mesh-Liste: Hosts:1 `X_AVM-DE_GetMeshListPath` über TR-064 mit Digest-Anmeldung, dann eine JSON-Datei. Der Mesh-Master ist der Router, ein per Kabel erreichtes Mesh-Gerät ein Accesspoint, eines über WLAN oder Powerline ein Repeater; seine Schnittstellen `AP:2G`/`AP:5G`/`AP:6G` sind die Funkteile mit ihrem aktuellen Kanal.
 
+Omada (`domusvox-omada`, #525) wird über die Open API des Controllers mit Client-Zugangsdaten gelesen: Token, Standort, Geräte (gateway → Router, switch, ap → Accesspoint; MAC als externe Kennung; Uplink-Gerät und Port; Anzahl der Clients), dann je Accesspoint die Funkteile (aktueller Kanal, Breite, Leistung). UniFi (`domusvox-unifi`, #525) wird über die Network-Integrations-API mit API-Schlüssel (`X-API-KEY`) gelesen: Standorte, Geräte und je Gerät die Einzelheiten (Uplink-Gerät, Funkteile nach GHz mit Kanal und Breite; Konsolen und Gateways sind nach Modell der Router). UniFi nennt keinen Uplink-Port und keine Clients je Gerät, beides bleibt leer.
+
 ## WLAN-Ausleuchtung
 
 Die Ausleuchtung ist eine grobe Schätzung aus Abstand und Wänden und sagt das immer dazu (`coverage.ts`, #469). Sie nutzt das COST-231-Mehrwandmodell: den Verlust im ersten Meter (40 dB bei 2,4 GHz, 46 dB bei 5 GHz), einen Abstandsanteil mit Exponent 2,5 und einen Verlust für jede Wand, Tür, jedes Fenster und jede Decke auf der geraden Linie vom Accesspoint. Es zählt der stärkste Accesspoint. Reflexionen, Möbel und die Antennenform bleiben außen vor.

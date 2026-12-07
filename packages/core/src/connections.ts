@@ -15,6 +15,7 @@ import { electricalOf, type Cable } from "./electrical.ts";
 import type { House } from "./model.ts";
 import { networkOf } from "./network.ts";
 import { PIPE_TRADES, pipesOf } from "./pipes.ts";
+import { heatingOf } from "./heating.ts";
 
 /** Groups of installations; the word shown to people is still open (trade, topic). */
 export const TRADES = [
@@ -40,7 +41,7 @@ export interface ConnectionEnd {
 /** Where a connection is kept, so a view can open the right editor. */
 export interface ConnectionSource {
   /** The part of the house model that holds it, e.g. "electrical". */
-  readonly layer: "electrical" | "network" | "water" | "gas";
+  readonly layer: "electrical" | "network" | "heating" | "water" | "gas";
   /** The record there: a circuit, a switch, a module, a board or a network link. */
   readonly id: string;
 }
@@ -141,12 +142,67 @@ function pipeConnections(house: House): Connection[] {
   );
 }
 
+/**
+ * The heating (#478): heat source → circuit → manifold → loop target, a
+ * circuit straight to its radiators, a stove's water jacket to the heat
+ * source it feeds. A loop's outlet number is the port on the manifold.
+ */
+function heatingConnections(house: House): Connection[] {
+  const h = heatingOf(house);
+  const out: Connection[] = [];
+  const add = (c: Omit<Connection, "trade" | "kind">) =>
+    out.push({ trade: "heating", kind: "feeds", ...c });
+  for (const s of h.heatSources)
+    if (s.feeds && s.waterJacket)
+      add({
+        id: connectionId(s.id, s.feeds),
+        from: { id: s.id },
+        to: { id: s.feeds },
+        source: { layer: "heating", id: s.id },
+      });
+  for (const c of h.circuits) {
+    if (c.heatSourceId)
+      add({
+        id: connectionId(c.heatSourceId, c.id),
+        from: { id: c.heatSourceId },
+        to: { id: c.id },
+        source: { layer: "heating", id: c.id },
+      });
+    for (const target of new Set(c.feeds ?? []))
+      add({
+        id: connectionId(c.id, target),
+        from: { id: c.id },
+        to: { id: target },
+        source: { layer: "heating", id: c.id },
+      });
+  }
+  for (const m of h.manifolds) {
+    if (m.circuitId)
+      add({
+        id: connectionId(m.circuitId, m.id),
+        from: { id: m.circuitId },
+        to: { id: m.id },
+        source: { layer: "heating", id: m.id },
+      });
+    for (const o of m.outlets)
+      if (o.feeds)
+        add({
+          id: connectionId(`${m.id}:${String(o.number)}`, o.feeds),
+          from: { id: m.id, port: String(o.number) },
+          to: { id: o.feeds },
+          source: { layer: "heating", id: m.id },
+        });
+  }
+  return out;
+}
+
 /** All connections of the house, optionally of one trade. */
 export function connectionsOf(house: House, trade?: Trade): Connection[] {
   const all = [
     ...electricalConnections(house),
     ...networkConnections(house),
     ...pipeConnections(house),
+    ...heatingConnections(house),
   ];
   return trade ? all.filter((c) => c.trade === trade) : all;
 }
