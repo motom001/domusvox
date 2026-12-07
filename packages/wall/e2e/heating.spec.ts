@@ -76,3 +76,22 @@ test("estimates the balancing and writes the loop flows to the manifold", async 
   ).toBeDisabled();
   await expectNoA11yViolations(page);
 });
+
+test("adds a chimney and connects the wood stove to it", async ({ page }) => {
+  await page.goto("./heating.html");
+  const chimneys = page.getByRole("region", { name: "Chimneys" });
+  await chimneys.getByRole("button", { name: "Add chimney" }).click();
+  const form = chimneys.getByRole("form", { name: "Add chimney" });
+  await form.getByRole("textbox", { name: "Name" }).fill("Chimney living room");
+  await form.getByRole("combobox", { name: "Stands in" }).selectOption("living-room");
+  await form.getByRole("spinbutton", { name: "Effective height in metres" }).fill("9");
+  await form.getByRole("checkbox", { name: "Wood stove" }).check();
+  await form.getByRole("checkbox", { name: "Gas boiler" }).check();
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toContainText("Chimney living room");
+  await expect(chimneys).toContainText("connected: Gas boiler, Wood stove");
+  await expect(page.getByRole("region", { name: "Worth a look" })).toContainText(
+    "only the chimney sweep can confirm",
+  );
+  await expectNoA11yViolations(page);
+});

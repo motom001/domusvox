@@ -30,6 +30,7 @@ import { ZONE_KINDS, type Zone } from "./zones.ts";
 import type { Fitting, Pipe, PipeSystem, PipeTrade } from "./pipes.ts";
 import type { Route } from "./routes.ts";
 import type {
+  Chimney,
   Heating,
   HeatingDesign,
   HeatSource,
@@ -616,6 +617,7 @@ function heatingPart(
   const circuits: HeatingCircuit[] = [];
   const manifolds: Manifold[] = [];
   const surfaces: HeatingSurface[] = [];
+  const chimneys: Chimney[] = [];
   let design: HeatingDesign | undefined;
   const seen = new Set<string>();
   const walk = (node: ComposedNode) => {
@@ -628,11 +630,16 @@ function heatingPart(
       else if (part.part === "manifold") manifolds.push(value as Manifold);
       else if (part.part === "surface") surfaces.push(value as HeatingSurface);
       else if (part.part === "design") design = value as HeatingDesign;
+      else if (part.part === "chimney") chimneys.push(value as Chimney);
     }
     for (const child of node.children.values()) walk(child);
   };
   if (project) walk(project);
-  if (heatSources.length + circuits.length + manifolds.length + surfaces.length === 0 && !design)
+  if (
+    heatSources.length + circuits.length + manifolds.length + surfaces.length + chimneys.length ===
+      0 &&
+    !design
+  )
     return base?.heating ? { heating: base.heating } : {};
   return {
     heating: {
@@ -641,6 +648,7 @@ function heatingPart(
       manifolds: byOrder(manifolds, base?.heating?.manifolds),
       surfaces: byOrder(surfaces, base?.heating?.surfaces),
       ...(design && { design }),
+      ...(chimneys.length > 0 && { chimneys: byOrder(chimneys, base?.heating?.chimneys) }),
     },
   };
 }

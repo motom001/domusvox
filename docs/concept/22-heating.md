@@ -10,6 +10,7 @@ The house knows what makes each room warm and how it hangs together: heat source
 | **Circuit** | heat source, direct or mixed, design flow and return temperature, radiators it feeds without a manifold | `IfcDistributionCircuit` HEATING |
 | **Manifold** | circuit, room, the element in the plan, numbered outlets: what each loop heats, its length, the valve actuator on it, later the set flow | `IfcPipeFitting` JUNCTION |
 | **Heating surface** | room, floor, wall or ceiling, the heated part of the room (whole room when not drawn), pipe spacing | `IfcSpaceHeater` |
+| **Chimney** | name, room, effective height (m), flue inside diameter (cm), number of flues; burning heat sources name the chimney they use (`chimneyId`) | `IfcChimney` |
 
 | Heat source | In German |
 | --- | --- |
@@ -46,6 +47,10 @@ The heating view estimates what each room needs and what water each loop and rad
 
 A full heat load calculation (DIN EN 12831, "Verfahren B") stays the heating engineer's job.
 
+## Chimneys
+
+A chimney is kept with what is connected to it (#569), so Ben knows before the chimney sweep comes, and Viktor sees which flats share one. DomusVox does no chimney calculation (EN 13384: draft, flue gas temperature, condensation); that stays with the chimney sweep. It hints calmly when more stoves and boilers are connected than the chimney has flues (multiple connection, which only the sweep can approve) and, once the house knows any chimney, when a stove or fireplace does not say which chimney it uses. Sweep dates and approvals belong in the house memory.
+
 ## Thermostats and valve actuators
 
 Thermostat heads and room thermostats are devices of kind `thermostat` (Matter Thermostat: LocalTemperature, the set temperature, PIHeatingDemand as demand); valve actuators on a manifold are devices of kind `valve` (Matter Water Valve: open or closed). Homey (`target_temperature`, class `valve`) and Home Assistant (`climate.*`, `valve.*`) map onto them. A thermostat sits on its radiator, an actuator on the manifold, and the outlet names its actuator (`actuatorId`). The hallway list sets a thermostat half a degree warmer or colder; temperatures and positions stay state and are never stored (#479).
@@ -56,4 +61,4 @@ Flow and return temperatures per circuit from temperature sensors on the pipes.
 
 ## IFCX layer
 
-The layer `heating` holds heat sources and manifolds as children of their space, circuits as children of their heat source and heating surfaces in their room, each with DomusVox's own value in `domusvox::heating` and its links in `domusvox::feeds`, so it comes back unchanged.
+The layer `heating` holds heat sources and manifolds as children of their space, circuits as children of their heat source and heating surfaces in their room, each with DomusVox's own value in `domusvox::heating` and its links in `domusvox::feeds`, so it comes back unchanged. Chimneys are children of their space as `IfcChimney`.

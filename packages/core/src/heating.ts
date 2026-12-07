@@ -14,6 +14,11 @@
  * - **Surfaces**: underfloor, wall and ceiling heating are not objects but
  *   an area of a room, the whole room unless an outline is drawn.
  *
+ * - **Chimneys** (#569): a vertical part over several floors with its height,
+ *   flue size and the stoves and boilers connected to it. DomusVox does no
+ *   chimney calculation (EN 13384); that stays with the chimney sweep. It only
+ *   keeps what is connected where and hints calmly when something does not fit.
+ *
  * Radiators, towel radiators and infrared panels stay elements placed in the
  * plan; the heating only links to them. This is what the house keeps and
  * versions. Temperatures, valve positions and set points are state from the
@@ -96,6 +101,25 @@ export interface HeatSource {
   readonly feeds?: string;
   /** Nominal heat output in kW. */
   readonly power?: number;
+  /** Burning heat sources: the chimney its flue gas goes up (#569). */
+  readonly chimneyId?: string;
+}
+
+/** A chimney (IfcChimney): one or more flues from the cellar or a floor up over the roof (#569). */
+export interface Chimney {
+  readonly id: string;
+  /** E.g. "Chimney living room". */
+  readonly name: LocalizedName;
+  /** The room it stands in or starts from. */
+  readonly roomId?: string;
+  /** Position on the floor plan in metres. */
+  readonly position?: Point;
+  /** Effective height in metres, from the lowest connection to the top. */
+  readonly height?: number;
+  /** Inside diameter of the flue in centimetres, e.g. 16 or 18. */
+  readonly flueDiameter?: number;
+  /** Number of separate flues; one while missing. */
+  readonly flues?: number;
 }
 
 export interface HeatingCircuit {
@@ -175,6 +199,8 @@ export interface Heating {
   readonly surfaces: readonly HeatingSurface[];
   /** Assumptions for the rough hydraulic balancing (#480). */
   readonly design?: HeatingDesign;
+  /** Chimneys and what is connected to them (#569). */
+  readonly chimneys?: readonly Chimney[];
 }
 
 type Part = "heatSources" | "circuits" | "manifolds" | "surfaces";
@@ -197,11 +223,14 @@ const dropKey = <T extends object, K extends keyof T>(item: T, key: K): Omit<T, 
 /** A new id with a prefix, unused in the house's heating part. */
 export function newHeatingId(
   house: House,
-  prefix: "heat" | "hc" | "manifold" | "surface",
+  prefix: "heat" | "hc" | "manifold" | "surface" | "chimney",
   random: () => number = Math.random,
 ): string {
   const h = heatingOf(house);
-  const used = new Set<string>(PARTS.flatMap((p) => h[p].map((x) => x.id)));
+  const used = new Set<string>([
+    ...PARTS.flatMap((p) => h[p].map((x) => x.id)),
+    ...(h.chimneys ?? []).map((x) => x.id),
+  ]);
   for (;;) {
     const id = `${prefix}-${Math.floor(random() * 36 ** 6)
       .toString(36)
@@ -256,7 +285,32 @@ export function removeHeatingPart(house: House, id: string): House {
       outlets: m.outlets.map((o) => (o.feeds === id ? dropKey(o, "feeds") : o)),
     }));
   const surfaces = h.surfaces.filter((s) => s.id !== id);
-  return withHeating(house, { heatSources, circuits, manifolds, surfaces });
+  const chimneys = h.chimneys?.filter((c) => c.id !== id);
+  return withHeating(house, {
+    ...h,
+    heatSources: heatSources.map((s) => (s.chimneyId === id ? dropKey(s, "chimneyId") : s)),
+    circuits,
+    manifolds,
+    surfaces,
+    ...(chimneys && { chimneys }),
+  });
+}
+
+/** Saves a chimney and connects exactly these heat sources to it (#569). */
+export function putChimney(house: House, chimney: Chimney, sourceIds: readonly string[]): House {
+  const h = heatingOf(house);
+  const connect = new Set(sourceIds);
+  return withHeating(house, {
+    ...h,
+    chimneys: replace(h.chimneys ?? [], chimney),
+    heatSources: h.heatSources.map((s) =>
+      connect.has(s.id)
+        ? { ...s, chimneyId: chimney.id }
+        : s.chimneyId === chimney.id
+          ? dropKey(s, "chimneyId")
+          : s,
+    ),
+  });
 }
 
 /** How one room gets warm: each heating part in it and the way it is fed. */
@@ -338,6 +392,9 @@ export function pruneHeating(house: House): House {
     if (s.attachedTo && !furniture.has(s.attachedTo)) n = dropKey(n, "attachedTo");
     return mark(s, n);
   });
+  const chimneys = h.chimneys?.map((c) =>
+    mark(c, c.roomId && !rooms.has(c.roomId) ? dropKey(c, "roomId") : c),
+  );
   const circuits = h.circuits.map((c) =>
     mark(c, c.feeds && !c.feeds.every(target) ? { ...c, feeds: c.feeds.filter(target) } : c),
   );
@@ -355,12 +412,26 @@ export function pruneHeating(house: House): House {
     return mark(m, n);
   });
   if (surfaces.length !== h.surfaces.length) changed = true;
-  return changed ? withHeating(house, { heatSources, circuits, manifolds, surfaces }) : house;
+  return changed
+    ? withHeating(house, {
+        ...h,
+        heatSources,
+        circuits,
+        manifolds,
+        surfaces,
+        ...(chimneys && { chimneys }),
+      })
+    : house;
 }
 
 /** Calm hints for the heating view: outlets without a room, surfaces without a loop. */
 export interface HeatingHint {
-  readonly kind: "outlet-without-target" | "surface-without-loop" | "room-air-stove";
+  readonly kind:
+    | "outlet-without-target"
+    | "surface-without-loop"
+    | "room-air-stove"
+    | "stove-without-chimney"
+    | "shared-flue";
   /** The manifold, surface or heat source the hint is about. */
   readonly id: string;
   readonly outlet?: number;
@@ -382,6 +453,17 @@ export function heatingHints(house: House): HeatingHint[] {
   for (const s of h.heatSources)
     if ((s.kind === "wood_stove" || s.kind === "fireplace") && s.combustionAir === "room")
       hints.push({ kind: "room-air-stove", id: s.id });
+  // Chimneys (#569): only where the house knows chimneys at all, so a house without them stays quiet.
+  const chimneys = h.chimneys ?? [];
+  if (chimneys.length > 0) {
+    for (const s of h.heatSources)
+      if ((s.kind === "wood_stove" || s.kind === "fireplace") && !s.chimneyId)
+        hints.push({ kind: "stove-without-chimney", id: s.id });
+    for (const c of chimneys) {
+      const on = h.heatSources.filter((s) => s.chimneyId === c.id);
+      if (on.length > (c.flues ?? 1)) hints.push({ kind: "shared-flue", id: c.id });
+    }
+  }
   return hints;
 }
 
@@ -432,6 +514,38 @@ export function heatingProblems(input: unknown, parts: ReadonlySet<unknown>): st
         problem(`${path}.id "${String(item.id)}" is used twice`);
       else ids.add(item.id);
     });
+  const chimneyIds = new Set<unknown>();
+  if (input.chimneys !== undefined) {
+    if (!Array.isArray(input.chimneys)) problem("heating.chimneys must be a list");
+    else
+      input.chimneys.forEach((c: unknown, i) => {
+        const path = `heating.chimneys[${String(i)}]`;
+        if (!isObj(c)) {
+          problem(`${path} must be an object`);
+          return;
+        }
+        if (!isText(c.id)) problem(`${path}.id is missing`);
+        else if (ids.has(c.id) || parts.has(c.id) || chimneyIds.has(c.id))
+          problem(`${path}.id "${String(c.id)}" is used twice`);
+        else chimneyIds.add(c.id);
+        if (!isName(c.name)) problem(`${path}.name is missing`);
+        optionalText(c, "roomId", path);
+        if (c.position !== undefined && !isPoint(c.position))
+          problem(`${path}.position needs x and y`);
+        if (c.height !== undefined && !(isNum(c.height) && c.height > 0 && c.height <= 100))
+          problem(`${path}.height must be metres between 0 and 100`);
+        if (
+          c.flueDiameter !== undefined &&
+          !(isNum(c.flueDiameter) && c.flueDiameter >= 5 && c.flueDiameter <= 100)
+        )
+          problem(`${path}.flueDiameter must be centimetres between 5 and 100`);
+        if (
+          c.flues !== undefined &&
+          !(Number.isInteger(c.flues) && (c.flues as number) >= 1 && (c.flues as number) <= 12)
+        )
+          problem(`${path}.flues must be 1 to 12`);
+      });
+  }
   const sourceIds = new Set(lists.heatSources.map((s) => s.id));
   const circuitIds = new Set(lists.circuits.map((c) => c.id));
 
@@ -458,6 +572,11 @@ export function heatingProblems(input: unknown, parts: ReadonlySet<unknown>): st
     }
     if (s.power !== undefined && !(isNum(s.power) && s.power > 0 && s.power <= 1000))
       problem(`${path}.power must be kW between 0 and 1000`);
+    if (s.chimneyId !== undefined) {
+      if (!chimneyIds.has(s.chimneyId)) problem(`${path}.chimneyId is unknown`);
+      else if (!(BURNS_IN_ROOM as readonly unknown[]).includes(s.kind))
+        problem(`${path}.chimneyId is only for heat sources that burn`);
+    }
   });
 
   const temperature = (v: unknown) => isNum(v) && v >= 15 && v <= 95;

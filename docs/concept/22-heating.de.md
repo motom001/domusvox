@@ -10,6 +10,7 @@ Das Haus weiß, was jeden Raum warm macht und wie es zusammenhängt: Wärmeerzeu
 | **Heizkreis** | Wärmeerzeuger, direkt oder gemischt, Auslegungs-Vor- und -Rücklauftemperatur, Heizkörper, die er ohne Verteiler speist | `IfcDistributionCircuit` HEATING |
 | **Verteiler** | Heizkreis, Raum, Element im Plan, nummerierte Abgänge: was jede Schleife heizt, ihre Länge, der Stellantrieb darauf, später der Soll-Durchfluss | `IfcPipeFitting` JUNCTION |
 | **Heizfläche** | Raum, Boden, Wand oder Decke, der beheizte Teil des Raums (ganzer Raum, wenn nicht gezeichnet), Verlegeabstand | `IfcSpaceHeater` |
+| **Schornstein** | Name, Raum, wirksame Höhe (m), Innendurchmesser des Zugs (cm), Anzahl der Züge; brennende Wärmeerzeuger nennen ihren Schornstein (`chimneyId`) | `IfcChimney` |
 
 | Wärmeerzeuger | Englisch |
 | --- | --- |
@@ -46,6 +47,10 @@ Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Sc
 
 Eine vollständige Heizlastberechnung (DIN EN 12831, Verfahren B) bleibt Sache des Heizungsbauers.
 
+## Schornsteine
+
+Ein Schornstein wird mit dem gespeichert, was an ihm hängt (#569), damit Ben es vor dem Besuch des Schornsteinfegers weiß und Viktor sieht, welche Wohnungen sich einen teilen. DomusVox rechnet den Schornstein nicht nach (EN 13384: Zug, Abgastemperatur, Kondensation); das bleibt Sache des Schornsteinfegers. Es weist ruhig darauf hin, wenn mehr Öfen und Kessel angeschlossen sind, als der Schornstein Züge hat (Mehrfachbelegung, die nur der Schornsteinfeger freigeben kann), und, sobald das Haus einen Schornstein kennt, wenn ein Ofen oder Kamin noch keinen Schornstein nennt. Kehrtermine und Freigaben gehören ins Haus-Gedächtnis.
+
 ## Thermostate und Stellantriebe
 
 Thermostatköpfe und Raumthermostate sind Geräte der Art `thermostat` (Matter Thermostat: LocalTemperature, die eingestellte Temperatur, PIHeatingDemand als Wärmebedarf); Stellantriebe am Verteiler sind Geräte der Art `valve` (Matter Water Valve: offen oder zu). Homey (`target_temperature`, Klasse `valve`) und Home Assistant (`climate.*`, `valve.*`) bilden darauf ab. Ein Thermostat sitzt an seinem Heizkörper, ein Stellantrieb am Verteiler, und der Abgang nennt seinen Stellantrieb (`actuatorId`). In der Flurliste lässt sich ein Thermostat um ein halbes Grad wärmer oder kälter stellen; Temperaturen und Stellungen bleiben Zustand und werden nie gespeichert (#479).
@@ -56,4 +61,4 @@ Vor- und Rücklauftemperatur je Heizkreis aus Temperaturfühlern an den Rohren.
 
 ## IFCX-Folie
 
-Die Folie `heating` enthält Wärmeerzeuger und Verteiler als Kinder ihres Raums, Heizkreise als Kinder ihres Wärmeerzeugers und Heizflächen in ihrem Raum, jeweils mit dem DomusVox-eigenen Wert in `domusvox::heating` und den Verknüpfungen in `domusvox::feeds`, damit sie unverändert zurückkommen.
+Die Folie `heating` enthält Wärmeerzeuger und Verteiler als Kinder ihres Raums, Heizkreise als Kinder ihres Wärmeerzeugers und Heizflächen in ihrem Raum, jeweils mit dem DomusVox-eigenen Wert in `domusvox::heating` und den Verknüpfungen in `domusvox::feeds`, damit sie unverändert zurückkommen. Schornsteine sind Kinder ihres Raums als `IfcChimney`.
