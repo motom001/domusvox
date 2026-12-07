@@ -35,7 +35,22 @@ FRITZ!Box (TR-064, nur im Heimnetz), TP-Link Omada (Open API des Controllers) un
 
 ## WLAN-Ausleuchtung
 
-Die Ausleuchtung ist eine grobe Schätzung aus Abstand und Wänden (COST-231-Mehrwandmodell, Wanddämpfung nach Material) und sagt das immer dazu. Sie zeigt vier Stufen, gut, reicht, schwach und kein Empfang, als Text je Raum wie im Grundriss. Ein Probe-Accesspoint lässt sich frei verschieben, um vorher und nachher zu vergleichen; gespeichert wird erst beim Übernehmen (#469 und folgende).
+Die Ausleuchtung ist eine grobe Schätzung aus Abstand und Wänden und sagt das immer dazu (`coverage.ts`, #469). Sie nutzt das COST-231-Mehrwandmodell: den Verlust im ersten Meter (40 dB bei 2,4 GHz, 46 dB bei 5 GHz), einen Abstandsanteil mit Exponent 2,5 und einen Verlust für jede Wand, Tür, jedes Fenster und jede Decke auf der geraden Linie vom Accesspoint. Es zählt der stärkste Accesspoint. Reflexionen, Möbel und die Antennenform bleiben außen vor.
+
+| Wandmaterial | Verlust bei 5 GHz | Angenommen, wenn |
+| --- | --- | --- |
+| Trockenbau | 4 dB | Innenwand unter 12 cm |
+| Holz | 5 dB | Außenwand unter 15 cm |
+| Glas | 3 dB | nie |
+| Porenbeton | 8 dB | nie |
+| Ziegel | 10 dB | Außenwand, oder Innenwand ab 12 cm |
+| Kalksandstein | 12 dB | Innenwand ab 15 cm |
+| Beton | 15 dB | nie |
+| Metall | 30 dB | nie |
+
+Türen und Fenster dämpfen 3 dB, eine bloße Öffnung nichts. Eine Decke dämpft 18 dB (Beton, Standard) oder 7 dB (Holz). Bei 2,4 GHz dämpfen Wände 0,6-mal so stark, bei 6 GHz 1,3-mal. Wände und Decken können im Grundriss ihr Material bekommen; die Werte folgen ITU-R P.2040, wie die offenen Planer Beamwise und Plexus sie nutzen.
+
+Stufen: gut ab −62 dBm (Videotelefonie), reicht ab −70, schwach ab −78, darunter kein Empfang. Ein Raum bekommt die Stufe, die mindestens 80 % von ihm erreichen, als Text je Raum wie im Grundriss. Ein Probe-Accesspoint lässt sich frei verschieben, um vorher und nachher zu vergleichen; gespeichert wird erst beim Übernehmen.
 
 ## IFCX-Folie
 
