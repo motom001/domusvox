@@ -60,7 +60,7 @@ Die Ausleuchtung ist eine grobe Schätzung aus Abstand und Wänden und sagt das 
 
 Türen und Fenster dämpfen 3 dB, eine bloße Öffnung nichts. Eine Decke dämpft 18 dB (Beton, Standard) oder 7 dB (Holz). Bei 2,4 GHz dämpfen Wände 0,6-mal so stark, bei 6 GHz 1,3-mal. Wände und Decken können im Grundriss ihr Material bekommen; die Werte folgen ITU-R P.2040, wie die offenen Planer Beamwise und Plexus sie nutzen.
 
-Stufen: gut ab −62 dBm (Videotelefonie), reicht ab −70, schwach ab −78, darunter kein Empfang. Ein Raum bekommt die Stufe, die mindestens 80 % von ihm erreichen, als Text je Raum wie im Grundriss. Ein Probe-Accesspoint lässt sich frei verschieben, um vorher und nachher zu vergleichen; gespeichert wird erst beim Übernehmen.
+Stufen: gut ab −62 dBm (Videotelefonie), reicht ab −70, schwach ab −78, darunter kein Empfang. Ein Raum bekommt die Stufe, die mindestens 80 % von ihm erreichen, als Text je Raum wie im Grundriss. Zum Ausprobieren stellst du im Grundriss-Editor einen Accesspoint hin: Jeder Raum zeigt vorher → nachher, Rückgängig nimmt ihn wieder weg (siehe unten). Die Werkbank-Ansicht Netzwerk ist die Liste aller Geräte, mit Funk, Kanälen, Verbindungen, dem Lesen aus den Systemen und den Hinweisen (#609).
 
 ## Hinweise und Platz prüfen
 

@@ -60,7 +60,7 @@ The coverage is a rough estimate from distance and walls and always says so (`co
 
 Doors and windows lose 3 dB, a bare opening nothing. A slab loses 18 dB (concrete, the default) or 7 dB (wood). At 2.4 GHz walls lose 0.6 times as much, at 6 GHz 1.3 times. Walls and slabs can be given their material in the plan; values follow ITU-R P.2040 as the open planners Beamwise and Plexus use them.
 
-Levels: good from −62 dBm (video calls), enough from −70, weak from −78, below that none. A room gets the level that at least 80 % of it reaches, shown as text per room as well as in the plan. A trial access point can be moved freely to compare before and after; nothing is saved until it is accepted.
+Levels: good from −62 dBm (video calls), enough from −70, weak from −78, below that none. A room gets the level that at least 80 % of it reaches, shown as text per room as well as in the plan. To try an access point, place one in the floor plan editor: each room shows before → after, and Undo takes it away (see below). The Workbench view Network is the list of all boxes, with radios, channels, links, reading from the systems and the hints (#609).
 
 ## Hints and checking a place
 
