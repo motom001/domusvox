@@ -46,6 +46,10 @@
               "kind": {
                 "description": "What the floor is; a full floor (or a basement below ground) if missing.",
                 "enum": ["basement", "full", "attic", "attic-unused", "top-loft"]
+              },
+              "slabMaterial": {
+                "description": "The slab under this floor (#469); concrete if missing.",
+                "enum": ["concrete", "wood"]
               }
             }
           }
@@ -454,6 +458,19 @@
               },
               "provenance": {
                 "$ref": "#/$defs/provenance"
+              },
+              "material": {
+                "description": "What the wall is built of (#469); guessed from thickness and position if missing.",
+                "enum": [
+                  "drywall",
+                  "wood",
+                  "glass",
+                  "aerated_concrete",
+                  "brick",
+                  "sand_lime",
+                  "concrete",
+                  "metal"
+                ]
               }
             }
           }
