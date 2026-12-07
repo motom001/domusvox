@@ -1694,5 +1694,17 @@
   "fuse.hint.other": "Alles, was nirgends passt, zum Beispiel ein Netzteil oder eine Steckdose auf der Schiene.",
   "fuse.hint.blank": "Glatte Abdeckung ohne Hebel. Sie schließt leere Plätze.",
   "fuse.search": "Suchen …",
-  "fuse.searchNothing": "Nichts gefunden."
+  "fuse.searchNothing": "Nichts gefunden.",
+  "fuse.fields": "Felder nebeneinander",
+  "fuse.fieldsHint": "Große Schränke haben zwei oder drei Spalten mit Schienen.",
+  "fuse.rowsPerField": "Reihen je Feld",
+  "fuse.widthFieldRow": "Feld {field}, Reihe {row}",
+  "fuse.scheme.rcd": "Je FI: FI {prefix}1, dahinter {prefix}1.1, {prefix}1.2, …",
+  "fuse.kind.terminals": "Reihenklemmen",
+  "fuse.kind.busbar": "N/PE-Klemmen",
+  "fuse.short.terminals": "X",
+  "fuse.short.busbar": "N/PE",
+  "fuse.field": "Feld {field}",
+  "fuse.hint.terminals": "Viele schmale graue, blaue oder grün-gelbe Klemmen dicht an dicht, oft mit gelbem Schild X1, X2. Hier enden die Leitungen in die Räume.",
+  "fuse.hint.busbar": "Blaue (N) und grün-gelbe (PE) Klemmleisten mit Schrauben, meist ganz oben oder unten. Hier treffen sich alle Neutral- und Schutzleiter."
 }

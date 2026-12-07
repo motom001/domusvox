@@ -1694,5 +1694,17 @@
   "fuse.hint.other": "Anything that fits nowhere else, such as a power supply or a socket on the rail.",
   "fuse.hint.blank": "A plain cover without a lever. It closes empty places.",
   "fuse.search": "Search …",
-  "fuse.searchNothing": "Nothing found."
+  "fuse.searchNothing": "Nothing found.",
+  "fuse.fields": "Fields side by side",
+  "fuse.fieldsHint": "Large cabinets have two or three columns of rails.",
+  "fuse.rowsPerField": "Rows per field",
+  "fuse.widthFieldRow": "Field {field}, row {row}",
+  "fuse.scheme.rcd": "Per RCD: RCD {prefix}1, behind it {prefix}1.1, {prefix}1.2, …",
+  "fuse.kind.terminals": "Terminal blocks",
+  "fuse.kind.busbar": "N/PE terminals",
+  "fuse.short.terminals": "X",
+  "fuse.short.busbar": "N/PE",
+  "fuse.field": "Field {field}",
+  "fuse.hint.terminals": "Many narrow grey, blue or green-yellow terminals close together, often with a yellow tag X1, X2. The cables to the rooms end here.",
+  "fuse.hint.busbar": "Blue (N) and green-yellow (PE) terminal strips with screws, usually at the very top or bottom. All neutral and earth wires meet here."
 }

@@ -184,8 +184,8 @@ export function FuseBox({
               board={editing === "board" ? board : undefined}
               language={language}
               t={t}
-              onSave={(next: DistributionBoard) => {
-                save(putBoard(house, next));
+              onSave={(next: DistributionBoard, rowMap) => {
+                save(putBoard(house, next, rowMap));
                 setBoardId(next.id);
                 setEditing(undefined);
               }}

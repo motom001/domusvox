@@ -24,6 +24,8 @@ export const PALETTE: readonly ModuleKind[] = [
   "transformer",
   "meter",
   "actuator",
+  "terminals",
+  "busbar",
   "other",
   "blank",
 ];

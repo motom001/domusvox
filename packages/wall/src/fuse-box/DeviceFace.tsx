@@ -177,6 +177,36 @@ function Details({ kind, width }: { readonly kind: ModuleKind; readonly width: n
           <rect x={4} y={50} width={w - 8} height={7} rx={1.5} class="face__key" />
         </g>
       );
+    case "terminals":
+      return (
+        <g>
+          {Array.from({ length: width * 3 }, (_, i) => (
+            <g key={i}>
+              <rect
+                x={i * 6 + 0.5}
+                y={20}
+                width={5}
+                height={50}
+                class={i % 3 === 2 ? "face__terminal face__terminal--n" : "face__terminal"}
+              />
+              <circle cx={i * 6 + 3} cy={30} r={1.6} class="face__screw" />
+              <circle cx={i * 6 + 3} cy={60} r={1.6} class="face__screw" />
+            </g>
+          ))}
+          <rect x={w - 16} y={40} width={14} height={9} class="face__tag" />
+          <Print x={w - 9} y={47} text="X1" />
+        </g>
+      );
+    case "busbar":
+      return (
+        <g>
+          <rect x={2} y={24} width={mid - 3} height={40} rx={2} class="face__terminal--n" />
+          <rect x={mid + 1} y={24} width={mid - 3} height={40} rx={2} class="face__terminal--pe" />
+          {Array.from({ length: width }, (_, i) => (
+            <circle key={i} cx={i * PLACE + PLACE / 2} cy={44} r={3} class="face__screw" />
+          ))}
+        </g>
+      );
     case "other":
       return <Print x={mid} y={50} text="?" />;
     case "blank":

@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { setSwitchLights, type House } from "@domusvox/core";
+import demo from "../../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
+import { createTranslator } from "../i18n/index.ts";
+import { editorConnections } from "./connection-labels.ts";
+
+const house = (): House =>
+  JSON.parse(
+    JSON.stringify(Object.fromEntries(Object.entries(demo).filter(([key]) => key !== "$comment"))),
+  ) as House;
+
+describe("connections handed to the editor (#464)", () => {
+  it("names a circuit by its breaker label and name, and the target in plan words", () => {
+    const all = editorConnections(house(), "en", createTranslator("en"));
+    const kitchen = all.find((c) => c.id === "circuit-kitchen>kitchen");
+    expect(kitchen).toMatchObject({ kind: "electrical" });
+    expect(kitchen?.label).toMatch(/^F\d+ Kitchen sockets → Kitchen \(whole room\)$/u);
+  });
+
+  it("speaks German and lists switch → light", () => {
+    const h = setSwitchLights(house(), "hallway-light", ["kitchen-light"]);
+    const de = editorConnections(h, "de", createTranslator("de"));
+    expect(de.find((c) => c.id === "circuit-kitchen>kitchen")?.label).toContain("Küche Steckdosen");
+    expect(de.some((c) => c.id === "hallway-light>kitchen-light")).toBe(true);
+  });
+
+  it("leaves out links inside the box", () => {
+    const ids = editorConnections(house(), "en", createTranslator("en")).map((c) => c.id);
+    expect(ids.every((id) => id.includes(">"))).toBe(true);
+    expect(ids.some((id) => id.startsWith("rcd-"))).toBe(false);
+  });
+});
