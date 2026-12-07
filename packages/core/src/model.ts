@@ -10,6 +10,7 @@
  * as seen on the floor plan (x to the right, y downwards).
  */
 import type { Electrical } from "./electrical.ts";
+import type { Network } from "./network.ts";
 import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
 
@@ -295,6 +296,11 @@ export interface House {
    * switch switches which lights.
    */
   readonly electrical?: Electrical;
+  /**
+   * The home network (#468): routers, switches and access points with their
+   * Wi-Fi radios, and which port is connected to which.
+   */
+  readonly network?: Network;
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */

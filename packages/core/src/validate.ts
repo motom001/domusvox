@@ -11,6 +11,7 @@ import { extentProblems } from "./extent.ts";
 import { DOCUMENT_KINDS, MEMORY_ENTRY_KINDS, WHOLE_HOUSE, isDay, isDocumentUrl } from "./memory.ts";
 import { siteProblems } from "./site.ts";
 import { electricalProblems } from "./electrical.ts";
+import { networkProblems } from "./network.ts";
 import { isElementRef } from "./package.ts";
 import { MEASURE_ORIGINS, isMeasureOrigin } from "./measure-origin.ts";
 
@@ -361,6 +362,19 @@ export function parseHouse(input: unknown): House {
     ]);
     parts.delete(undefined);
     electricalProblems(input.electrical, parts).forEach(problem);
+  }
+  if (input.network !== undefined) {
+    const e = isObject(input.electrical) ? input.electrical : {};
+    const parts = new Set<unknown>([
+      ...idsIn(apartment.rooms),
+      ...idsIn(apartment.furniture),
+      ...idsIn(household.devices),
+      ...boardIds,
+      ...idsIn(e.modules),
+      ...idsIn(e.circuits),
+    ]);
+    parts.delete(undefined);
+    networkProblems(input.network, parts).forEach(problem);
   }
 
   if (input.memory !== undefined) {

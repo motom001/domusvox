@@ -13,6 +13,7 @@
  */
 import { electricalOf, type Cable } from "./electrical.ts";
 import type { House } from "./model.ts";
+import { networkOf } from "./network.ts";
 
 /** Groups of installations; the word shown to people is still open (trade, topic). */
 export const TRADES = ["electrical", "water", "heating", "gas", "network", "other"] as const;
@@ -30,8 +31,8 @@ export interface ConnectionEnd {
 /** Where a connection is kept, so a view can open the right editor. */
 export interface ConnectionSource {
   /** The part of the house model that holds it, e.g. "electrical". */
-  readonly layer: "electrical";
-  /** The record there: a circuit, a switch, a module or a board. */
+  readonly layer: "electrical" | "network";
+  /** The record there: a circuit, a switch, a module, a board or a network link. */
   readonly id: string;
 }
 
@@ -105,9 +106,21 @@ function electricalConnections(house: House): Connection[] {
   return out;
 }
 
+/** The links of the home network (#468): device port → device port, named after the link. */
+function networkConnections(house: House): Connection[] {
+  return networkOf(house).links.map((link) => ({
+    id: link.id,
+    trade: "network",
+    kind: "connectsTo",
+    from: { id: link.from.deviceId, ...(link.from.port && { port: link.from.port }) },
+    to: { id: link.to.deviceId, ...(link.to.port && { port: link.to.port }) },
+    source: { layer: "network", id: link.id },
+  }));
+}
+
 /** All connections of the house, optionally of one trade. */
 export function connectionsOf(house: House, trade?: Trade): Connection[] {
-  const all = electricalConnections(house);
+  const all = [...electricalConnections(house), ...networkConnections(house)];
   return trade ? all.filter((c) => c.trade === trade) : all;
 }
 

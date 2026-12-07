@@ -82,6 +82,7 @@ plugins:
             16 Tablets: 16 Tablets
             17 The fuse box: 17 Der Sicherungskasten
             18 Connections and routes: 18 Verbindungen und Verläufe
+            19 The home network: 19 Das Heimnetz
 
 nav:
   - Home: index.md
@@ -117,6 +118,7 @@ nav:
       - 16 Tablets: concept/16-tablets.md
       - 17 The fuse box: concept/17-fuse-box.md
       - 18 Connections and routes: concept/18-connections-routes.md
+      - 19 The home network: concept/19-network.md
 
 markdown_extensions:
   - admonition
