@@ -14,6 +14,7 @@ export function leavingDevices(summary: StatusSummary): Device[] {
   const list: Device[] = [];
   for (const group of [
     summary.openDoors,
+    summary.unlocked,
     summary.openGates,
     summary.openWindows,
     summary.lightsOn,

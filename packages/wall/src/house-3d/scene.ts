@@ -247,6 +247,7 @@ const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
   thermostat: 0.7,
   soil: 0.3,
   valve: 0.6,
+  lock: 1.05,
 };
 
 const OPENING_DEFAULTS: Readonly<Record<OpeningKind, { bottom: number; height: number }>> = {

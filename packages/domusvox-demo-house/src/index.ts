@@ -59,6 +59,9 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "valve":
         states.set(device.id, { kind: "valve", open: true });
         break;
+      case "lock":
+        states.set(device.id, { kind: "lock", locked: true });
+        break;
     }
   }
   return states;
@@ -139,6 +142,10 @@ export class DemoIntegration implements Integration {
         target,
         demand: target > celsius ? Math.min(100, Math.round((target - celsius) * 40)) : 0,
       });
+      return Promise.resolve();
+    }
+    if (current?.kind === "lock") {
+      this.set(command.deviceId, { kind: "lock", locked: command.action === "turn_on" });
       return Promise.resolve();
     }
     if (current?.kind === "valve") {
