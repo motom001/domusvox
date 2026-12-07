@@ -14,6 +14,7 @@ import { DOCUMENT_KINDS, MEMORY_ENTRY_KINDS, WHOLE_HOUSE, isDay, isDocumentUrl }
 import { siteProblems } from "./site.ts";
 import { electricalProblems } from "./electrical.ts";
 import { networkProblems } from "./network.ts";
+import { heatingProblems } from "./heating.ts";
 import { isElementRef } from "./package.ts";
 import { MEASURE_ORIGINS, isMeasureOrigin } from "./measure-origin.ts";
 
@@ -77,6 +78,13 @@ export function parseHouse(input: unknown): House {
   if (!building || !apartment || !household) throw new HouseValidationError(problems);
 
   if (!isName(building.name)) problem("building.name is missing");
+  const built = building.built;
+  if (
+    built !== undefined &&
+    !(Number.isInteger(built) && (built as number) >= 1000 && (built as number) <= 2200)
+  ) {
+    problem("building.built must be a year such as 1965");
+  }
   if (building.site !== undefined) siteProblems(building.site).forEach(problem);
   const roofFrom = isObject(building.site) ? building.site.roofProvenance : undefined;
   if (roofFrom !== undefined && !(isObject(roofFrom) && isMeasureOrigin(roofFrom.origin))) {
@@ -222,6 +230,10 @@ export function parseHouse(input: unknown): House {
   if (apartment.walls !== undefined) {
     list(apartment, "walls", "apartment.walls").forEach((wall, i) => {
       part(wall, `apartment.walls[${i}]`);
+      const u = wall.uValue;
+      if (u !== undefined && (!isFiniteNumber(u) || u <= 0 || u > 10)) {
+        problem(`apartment.walls[${i}].uValue must be a U-value in W/m²K above 0 and up to 10`);
+      }
       if (
         wall.material !== undefined &&
         !(WALL_MATERIALS as readonly unknown[]).includes(wall.material)
@@ -397,6 +409,22 @@ export function parseHouse(input: unknown): House {
     ]);
     parts.delete(undefined);
     networkProblems(input.network, parts).forEach(problem);
+  }
+  if (input.heating !== undefined) {
+    const e = isObject(input.electrical) ? input.electrical : {};
+    const n = isObject(input.network) ? input.network : {};
+    const parts = new Set<unknown>([
+      ...idsIn(apartment.rooms),
+      ...idsIn(apartment.furniture),
+      ...idsIn(household.devices),
+      ...boardIds,
+      ...idsIn(e.modules),
+      ...idsIn(e.circuits),
+      ...idsIn(n.devices),
+      ...idsIn(n.links),
+    ]);
+    parts.delete(undefined);
+    heatingProblems(input.heating, parts).forEach(problem);
   }
 
   if (input.topics !== undefined) {

@@ -87,6 +87,7 @@ plugins:
             19 The home network: 19 Das Heimnetz
             20 Topics: 20 Themen
             21 AI assistants: 21 KI-Assistenten
+            22 Heating: 22 Heizung
 
 nav:
   - Home: index.md
@@ -127,6 +128,7 @@ nav:
       - 19 The home network: concept/19-network.md
       - 20 Topics: concept/20-topics.md
       - 21 AI assistants: concept/21-ai-assistants.md
+      - 22 Heating: concept/22-heating.md
 
 markdown_extensions:
   - admonition

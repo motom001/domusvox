@@ -1,0 +1,21 @@
+{
+  "name": "@domusvox/unifi",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox and UniFi: gateway, switches and access points with their radios, read from the console's Network API with an API key. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-unifi"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}
