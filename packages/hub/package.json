@@ -17,7 +17,9 @@
     "./pin": "./src/pin.ts",
     "./discover": "./src/discover.ts",
     "./layer-store": "./src/sqlite-layer-store.ts",
-    "./ablago": "./src/ablago.ts"
+    "./ablago": "./src/ablago.ts",
+    "./ai-keys": "./src/ai-keys.ts",
+    "./mcp": "./src/mcp.ts"
   },
   "repository": {
     "type": "git",

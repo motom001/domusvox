@@ -63,6 +63,7 @@ plugins:
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
             Fixed review slots: Feste Prüftermine
             Enter the fuse box: Sicherungskasten eintragen
+            Describe your home to an AI: Dein Zuhause einer KI beschreiben
             Glossary: Glossar
             Concept: Konzept
             1 Overview: 1 Überblick
@@ -84,8 +85,10 @@ plugins:
             17 The fuse box: 17 Der Sicherungskasten
             18 Connections and routes: 18 Verbindungen und Verläufe
             19 The home network: 19 Das Heimnetz
+            20 Topics: 20 Themen
             21 Ventilation and mould: 21 Lüftung und Schimmel
             22 Heating: 22 Heizung
+            23 AI assistants: 23 KI-Assistenten
 
 nav:
   - Home: index.md
@@ -98,6 +101,7 @@ nav:
       - Share results with the smart home: guides/smart-home-export.md
       - Edit the floor plan: guides/floor-plan-editor.md
       - Enter the fuse box: guides/fuse-box.md
+      - Describe your home to an AI: guides/ai-assistant.md
       - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md
       - See a change without trying it out: guides/journeys.md
@@ -126,6 +130,7 @@ nav:
       - 20 Topics: concept/20-topics.md
       - 21 Ventilation and mould: concept/21-ventilation.md
       - 22 Heating: concept/22-heating.md
+      - 23 AI assistants: concept/23-ai-assistants.md
 
 markdown_extensions:
   - admonition
