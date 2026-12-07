@@ -46,7 +46,7 @@ import { handleHouseRequest } from "../lib/hub/house-server.js";
 import { AiKeyRegistry, handleAiKeyRequest } from "../lib/hub/ai-keys.js";
 import { handleMcpRequest } from "../lib/hub/mcp.js";
 import { elementsFromFile } from "../lib/hub/elements-file.js";
-import { handleExportRequest, NewestHouses } from "../lib/hub/export-server.js";
+import { ExportSettings, handleExportRequest, NewestHouses } from "../lib/hub/export-server.js";
 import { mqttConfigFromEnv, MqttPublisher } from "../lib/mqtt/server.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
@@ -224,7 +224,13 @@ function houseStore(homeId) {
 
 /** What DomusVox works out, for Home Assistant, Homey and MQTT (#533): the newest house of each home. */
 const newestHouses = new NewestHouses(houseStore);
+/** What goes out at all, chosen in the Workbench (#534). */
+const exportSettings = new ExportSettings(
+  values.data ? join(values.data, "integrations", "export.json") : undefined,
+);
+await exportSettings.load();
 const exportSources = {
+  groups: () => exportSettings.groups(),
   homes: async () => (await homeDirectory.list()).map((h) => h.id),
   house: (homeId) => newestHouses.house(homeId),
   states: () => new Map(hub.status().devices.map((d) => [d.id, d.state])),
@@ -328,7 +334,8 @@ const server = createServer(async (req, res) => {
     forwardToPlan(req, res);
     return;
   }
-  if (await handleExportRequest(req, res, exportSources, requester, headers)) return;
+  if (await handleExportRequest(req, res, exportSources, requester, headers, exportSettings))
+    return;
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
   if (await handleAblagoRequest(req, res, ablago, headers)) return;

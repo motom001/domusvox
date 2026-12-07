@@ -6,15 +6,23 @@
  *   GET /api/export?home=<id>          { home, entries }                      (view)
  *   GET /api/export/events?home=<id>   Server-Sent Events: "entries" first,
  *                                      then "changed" { entries, removed }    (view)
+ *   GET /api/export/settings           { groups, kept }                       (set up)
+ *   PUT /api/export/settings           { groups }: what goes out (#534)       (set up)
  *
  * Without ?home the server's only home is meant; with several it must be
  * named, or the hub's start home is used. Only DomusVox's own results go
  * out, never a raw device value (exportEntries in the core).
  */
+/* The settings file is the configured data folder plus a fixed name, never text from a request. */
+/* eslint-disable security/detect-non-literal-fs-filename */
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { dirname } from "node:path";
 import {
   changedEntries,
   dayOf,
+  DEFAULT_EXPORT_GROUPS,
+  EXPORT_GROUPS,
   exportEntries,
   ifcxToHouse,
   MAIN_BRANCH,
@@ -26,7 +34,7 @@ import {
   type LayerStore,
 } from "@domusvox/core";
 import type { Requester } from "./access.ts";
-import { sendJson } from "./server.ts";
+import { readJson, sameOrigin, sendJson } from "./server.ts";
 
 /** How often a stream looks again without a change from the devices: a new house version, a new day. */
 export const RECHECK_MS = 30_000;
@@ -85,16 +93,98 @@ async function entriesFor(
   });
 }
 
-/** Answers /api/export and /api/export/events; false for every other path. Call accessGate() first. */
+/**
+ * Which groups go to the smart home (#534), chosen in the Workbench and kept
+ * in the data folder (integrations/export.json); in memory without one.
+ */
+export class ExportSettings {
+  #groups: readonly ExportGroup[] = DEFAULT_EXPORT_GROUPS;
+  #kept: "disk" | "memory" = "memory";
+  #saving: Promise<void> = Promise.resolve();
+
+  constructor(private readonly file?: string) {}
+
+  async load(): Promise<"disk" | "memory"> {
+    if (!this.file) return this.#kept;
+    try {
+      await mkdir(dirname(this.file), { recursive: true, mode: 0o700 });
+      this.#kept = "disk";
+    } catch {
+      return this.#kept;
+    }
+    try {
+      const data = JSON.parse(await readFile(this.file, "utf8")) as { groups?: unknown };
+      const groups = parseGroups(data.groups);
+      if (groups) this.#groups = groups;
+    } catch {
+      // Nothing chosen yet: the default.
+    }
+    return this.#kept;
+  }
+
+  groups(): readonly ExportGroup[] {
+    return this.#groups;
+  }
+
+  keptOn(): "disk" | "memory" {
+    return this.#kept;
+  }
+
+  async set(groups: readonly ExportGroup[]): Promise<void> {
+    this.#groups = groups;
+    const file = this.file;
+    if (!file || this.#kept !== "disk") return;
+    const text = `${JSON.stringify({ groups }, null, 2)}\n`;
+    this.#saving = this.#saving
+      .catch(() => undefined)
+      .then(async () => {
+        await writeFile(`${file}.tmp`, text, { mode: 0o600 });
+        await rename(`${file}.tmp`, file);
+      });
+    await this.#saving;
+  }
+}
+
+/** Known groups, each once, in their usual order; undefined if it is not a list of them. */
+export function parseGroups(value: unknown): ExportGroup[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  if (!value.every((g) => EXPORT_GROUPS.includes(g as ExportGroup))) return undefined;
+  return EXPORT_GROUPS.filter((g) => value.includes(g));
+}
+
+/** Answers /api/export, /api/export/events and /api/export/settings; false for every other path. Call accessGate() first. */
 export async function handleExportRequest(
   req: IncomingMessage,
   res: ServerResponse,
   sources: ExportSources,
   requester: Requester,
   headers: Readonly<Record<string, string>> = {},
+  settings?: ExportSettings,
 ): Promise<boolean> {
   const url = new URL(req.url ?? "/", "http://domusvox");
   const path = url.pathname;
+  if (path === "/api/export/settings" && settings) {
+    if (req.method === "GET" || req.method === "HEAD") {
+      sendJson(res, 200, { groups: settings.groups(), kept: settings.keptOn() }, headers);
+      return true;
+    }
+    if (req.method !== "PUT") {
+      sendJson(res, 405, { error: "Not allowed." }, headers);
+      return true;
+    }
+    if (!sameOrigin(req)) {
+      sendJson(res, 403, { error: "Changes are only accepted from DomusVox itself." }, headers);
+      return true;
+    }
+    const groups = parseGroups(((await readJson(req)) as { groups?: unknown } | undefined)?.groups);
+    if (!groups) {
+      sendJson(res, 400, { error: "Not a choice DomusVox understands." }, headers);
+      return true;
+    }
+    await settings.set(groups);
+    sendJson(res, 200, { groups, kept: settings.keptOn() }, headers);
+    return true;
+  }
   if (path !== "/api/export" && path !== "/api/export/events") return false;
   if (req.method !== "GET" && req.method !== "HEAD") {
     sendJson(res, 405, { error: "Not allowed." }, headers);
