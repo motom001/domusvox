@@ -33,6 +33,12 @@ A link is the connection stage of [chapter 18](18-connections-routes.md): A is c
 
 FRITZ!Box (TR-064, only in the home network), TP-Link Omada (Open API of the controller) and UniFi (API key) know channels, ports and which device hangs where. DomusVox reads them, never writes: what comes from there is locked in DomusVox and labelled with its source; changes are made there. Each is a package of its own on the home server (D9, D64), because the smart home hubs (Homey, Home Assistant) pass on presence but neither topology nor radio channels.
 
+Every package turns its answer into one reading (boxes with role and radios, links between them, a client count per box), and the core merges it (`network-sync.ts`): devices and links are matched by `source`, a new box arrives without a place for the person to put it in the plan, position, room and height stay the person's, links drawn by hand stay, and a box the system no longer reports is named, not deleted. Clients are only counted; their names and addresses are dropped inside the package, before anything is kept.
+
+The FRITZ!Box (`domusvox-fritzbox`, #522) answers its mesh list: Hosts:1 `X_AVM-DE_GetMeshListPath` over TR-064 with digest login, then a JSON file. The mesh master is the router, a mesh box reached by cable an access point, one reached over Wi-Fi or powerline a repeater; its `AP:2G`/`AP:5G`/`AP:6G` interfaces are the radios with their current channel.
+
+Omada (`domusvox-omada`, #525) is read over the controller's Open API with client credentials: token, site, devices (gateway → router, switch, ap → access point; MAC as external id; uplink device and port; client count), then each access point's radios (actual channel, width, power). UniFi (`domusvox-unifi`, #525) is read over the Network integration API with an API key (`X-API-KEY`): sites, devices and each device's details (uplink device, radios by GHz with channel and width; consoles and gateways by model are the router). UniFi names no uplink port and no client count per box, so those stay empty.
+
 ## Wi-Fi coverage
 
 The coverage is a rough estimate from distance and walls and always says so (`coverage.ts`, #469). It uses the COST-231 multi-wall model: the loss in the first metre (40 dB at 2.4 GHz, 46 dB at 5 GHz), a distance term with exponent 2.5, and a loss for every wall, door, window and slab on the straight line from the access point. The strongest access point counts. Reflections, furniture and the antenna pattern are left out.
