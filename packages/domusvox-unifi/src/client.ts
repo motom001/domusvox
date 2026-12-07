@@ -32,8 +32,15 @@ export class UnifiError extends Error {
   }
 }
 
+/** The address without slashes at the end, read without a regular expression. */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+}
+
 async function get<T>(fetcher: Fetch, access: UnifiAccess, path: string): Promise<T> {
-  const url = new URL(`${access.url.replace(/\/+$/u, "")}/proxy/network/integration/v1${path}`);
+  const url = new URL(`${withoutTrailingSlashes(access.url)}/proxy/network/integration/v1${path}`);
   let response: Response;
   try {
     response = await fetcher(url, {
