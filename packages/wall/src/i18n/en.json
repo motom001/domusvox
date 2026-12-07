@@ -1836,5 +1836,26 @@
   "heating.viaManifold": {
     "one": "{manifold}, loop {loops}",
     "other": "{manifold}, loops {loops}"
-  }
+  },
+  "device.soil": "{percent} % soil moisture",
+  "device.watering": "Watering",
+  "device.valveClosed": "Closed",
+  "smart.kind.soil": "Soil sensor",
+  "smart.kind.valve": "Watering valve",
+  "view.customise": "Customise the Workbench",
+  "customise.lead": "Hide what this home does not need.",
+  "customise.nothingOff": "Hiding switches nothing off: what was entered stays, and the search still finds it.",
+  "customise.topics": "Topics",
+  "customise.topicsHint": "A topic brings its views into the column on the left and a choice in the floor plan's “Topic” menu. A new home has none.",
+  "customise.forEveryone": "for everyone",
+  "customise.onlyMe": "only for me",
+  "customise.forEveryoneLabel": "Show {name} for everyone",
+  "customise.onlyMeLabel": "Show {name} only for me, on this device",
+  "customise.setUpHidden": "set up, but hidden",
+  "customise.save": "Save",
+  "customise.discard": "Discard",
+  "customise.saved": "Saved. The column on the left shows the chosen topics now.",
+  "customise.noHome": "Set up your home first: the topics for everyone are kept with it. Only for me works already.",
+  "customise.package": "from {name}",
+  "homes.source.topics": "topics changed"
 }
