@@ -1307,6 +1307,7 @@
   "packages.removed": "{name} removed.",
   "packages.downloadFailed": "{name} could not be downloaded. Nothing was installed.",
   "packages.checkFailed": "{name} did not pass the check and is not safe to use. Nothing was installed.",
+  "packages.incompatible": "{name} does not fit this DomusVox version yet. Nothing was installed. After the next DomusVox update it will work.",
   "packages.problem.unknown": "{id} is not in the catalogue.",
   "packages.problem.tooNew": "{id} needs a newer DomusVox ({needs}).",
   "packages.problem.noVersion": "No version of {id} fits {range}.",
