@@ -29,7 +29,7 @@ Open **Workbench → Smart home**, choose **Add Home Assistant**, enter the addr
 
 If Home Assistant does not accept the token, DomusVox does not try again by itself: Home Assistant would block DomusVox's address after a few failed logins. Make a new token and enter it under **Change**.
 
-The address and the token are kept on the server in the data folder (`/data/integrations/homeassistant.json`, readable only by DomusVox) and the token is never shown again. To change the address later, choose **Change** and leave the token empty to keep it. Without a data folder (no volume at `/data`) the connection lasts only until the container restarts.
+The address and the token are kept on the server in the data folder (`/data/integrations/homes/<home>/homeassistant.json`, readable only by DomusVox; every home has its own) and the token is never shown again. To change the address later, choose **Change** and leave the token empty to keep it. Without a data folder (no volume at `/data`) the connection lasts only until the container restarts.
 
 Anyone who can open DomusVox in your home network can change this, until DomusVox has user accounts.
 
