@@ -247,6 +247,8 @@ export interface Opening {
  * (a garage door is a door), shutters for roller shutters or blinds that move up and down.
  * Cameras show where they look; their live picture opens from their stream address.
  * Doorbells (#264) are bell pushes and intercoms: they say when someone rings.
+ * Fans (#483) are extract fans, decentral fans and ventilation units: they run
+ * or not, at a speed. Humidity sensors measure the relative humidity of their room.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -257,6 +259,8 @@ export const DEVICE_KINDS = [
   "temperature",
   "camera",
   "doorbell",
+  "fan",
+  "humidity",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
