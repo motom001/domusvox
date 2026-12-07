@@ -23,6 +23,7 @@ import {
   fetchCatalog,
   installAll,
   InstallError,
+  installFailure,
   listInstalled,
   removePackage,
 } from "./store.ts";
@@ -135,14 +136,7 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
       setMessage("");
       const id = failure instanceof InstallError ? failure.packageId : "";
       const pkg = catalog.packages.find((p) => p.id === id);
-      setError(
-        t(
-          failure instanceof InstallError && failure.stage === "download"
-            ? "packages.downloadFailed"
-            : "packages.checkFailed",
-          { name: pkg ? name(pkg) : id },
-        ),
-      );
+      setError(t(installFailure(failure), { name: pkg ? name(pkg) : id }));
     } finally {
       setBusy(undefined);
       await reload();

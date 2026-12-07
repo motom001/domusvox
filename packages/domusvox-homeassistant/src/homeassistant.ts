@@ -9,6 +9,7 @@
 import {
   isOwnHaEntity,
   takesCommand,
+  type AlarmKind,
   type Command,
   type DeviceKind,
   type DeviceState,
@@ -94,6 +95,15 @@ const SHUTTERS = new Set(["shutter", "blind", "shade", "curtain", "awning", "win
  * does not show it (yet). Opening sensors without a kind are windows, like
  * contact sensors from Homey; the person can correct that later.
  */
+/** Binary sensor device classes that are alarms, and what they warn of (#244). */
+const HA_ALARMS: Readonly<Record<string, AlarmKind>> = {
+  smoke: "smoke",
+  carbon_monoxide: "co",
+  gas: "gas",
+  heat: "heat",
+  moisture: "water",
+};
+
 export function kindOf(state: HaState): DeviceKind | undefined {
   const domain = domainOf(state.entity_id);
   const declared = attribute(state, "device_class");
@@ -108,6 +118,8 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       if (deviceClass === "door") return "door";
       return SHUTTERS.has(deviceClass) ? "shutter" : undefined;
     case "binary_sensor":
+      // Smoke, CO, gas, heat and water leak alarms (#244).
+      if (Object.hasOwn(HA_ALARMS, deviceClass)) return "alarm";
       if (deviceClass === "window" || deviceClass === "opening") return "window";
       if (deviceClass === "door") return "door";
       if (deviceClass === "garage_door") return "gate";
@@ -124,6 +136,9 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     case "fan":
       // Bathroom fans, decentral fans and ventilation units (#483).
       return "fan";
+    case "lock":
+      // Electric door locks (#236).
+      return "lock";
     case "climate":
       // Thermostat heads and room thermostats (#479).
       return "thermostat";
@@ -239,6 +254,21 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ...(typeof position === "number" ? { percent: clampPercent(position) } : {}),
       };
     }
+    case "alarm": {
+      if (s !== "on" && s !== "off") return unavailable;
+      const declared = attribute(state, "device_class");
+      const what =
+        typeof declared === "string" && Object.hasOwn(HA_ALARMS, declared)
+          ? HA_ALARMS[declared]
+          : undefined;
+      return { kind: "alarm", alarm: s === "on", ...(what && { what }) };
+    }
+    case "lock":
+      // Locking and unlocking count as not yet locked; open means unlatched (#236).
+      if (s === "jammed") return { kind: "lock", locked: false, jammed: true };
+      if (!["locked", "unlocked", "locking", "unlocking", "open", "opening"].includes(s))
+        return unavailable;
+      return { kind: "lock", locked: s === "locked" };
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -285,6 +315,10 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
   switch (command.action) {
     case "turn_on":
     case "turn_off":
+      // A lock: turn_on locks, turn_off unlocks (#236).
+      if (domain === "lock") {
+        return { domain, service: command.action === "turn_on" ? "lock" : "unlock", entityId };
+      }
       if (domain === "valve") {
         return {
           domain,

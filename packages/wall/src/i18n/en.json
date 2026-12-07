@@ -87,6 +87,16 @@
     "one": "{count} door open: {places}",
     "other": "{count} doors open: {places}"
   },
+  "status.unlocked": {
+    "one": "{count} door unlocked: {places}",
+    "other": "{count} doors unlocked: {places}"
+  },
+  "device.batteryLow": "Battery low",
+  "status.alarm": "{alarm} in {room}",
+  "status.lowBattery": {
+    "one": "{count} alarm needs a new battery: {places}",
+    "other": "{count} alarms need a new battery: {places}"
+  },
   "status.gatesOpen": {
     "one": "{count} gate open: {places}",
     "other": "{count} gates open: {places}"
@@ -140,6 +150,12 @@
   "device.on": "On",
   "device.off": "Off",
   "device.open": "Open",
+  "device.locked": "Locked",
+  "device.unlocked": "Unlocked",
+  "device.jammed": "Lock jammed",
+  "device.unlockAsk": "Unlock {device}?",
+  "device.unlock": "Unlock",
+  "device.cancel": "Cancel",
   "device.closed": "Closed",
   "device.tilted": "Tilted",
   "device.openPartly": "{percent}% open",
@@ -173,6 +189,20 @@
   "ring.when": "At {time}",
   "ring.whoIsThere": "Who is there?",
   "ring.close": "Close",
+  "alarm.sounding.any": "Alarm",
+  "alarm.sounding.smoke": "Smoke alarm",
+  "alarm.sounding.co": "Carbon monoxide alarm",
+  "alarm.sounding.gas": "Gas alarm",
+  "alarm.sounding.heat": "Heat alarm",
+  "alarm.sounding.water": "Water leak",
+  "alarm.title": "{alarm}: {room}",
+  "alarm.text": "{device} has gone off. Leave the room if there is smoke or gas, and call 112 if in doubt.",
+  "alarm.textWater": "{device} has found water. Turn off the water and look where it comes from.",
+  "alarm.close": "Seen",
+  "alarm.more": {
+    "one": "And 1 more alarm: {places}",
+    "other": "And {count} more alarms: {places}"
+  },
   "device.showPicture": "show picture",
   "device.unavailable": "Not responding",
   "device.shutterUp": "Up",
@@ -1308,6 +1338,7 @@
   "packages.removed": "{name} removed.",
   "packages.downloadFailed": "{name} could not be downloaded. Nothing was installed.",
   "packages.checkFailed": "{name} did not pass the check and is not safe to use. Nothing was installed.",
+  "packages.incompatible": "{name} does not fit this DomusVox version yet. Nothing was installed. After the next DomusVox update it will work.",
   "packages.problem.unknown": "{id} is not in the catalogue.",
   "packages.problem.tooNew": "{id} needs a newer DomusVox ({needs}).",
   "packages.problem.noVersion": "No version of {id} fits {range}.",
@@ -1402,6 +1433,8 @@
   "smart.kind.humidity": "Humidity",
   "smart.kind.thermostat": "Thermostat",
   "smart.kind.valve": "Valve",
+  "smart.kind.lock": "Door lock",
+  "smart.kind.alarm": "Alarm (smoke, CO, water)",
   "smart.privacy": "Which device sits where is kept with the home in this browser. The API key stays where DomusVox runs.",
   "search.label": "Search",
   "search.placeholder": "Find lights, windows, rooms …",

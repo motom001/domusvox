@@ -15,6 +15,12 @@ export interface StatusSummary {
   /** The windows among openWindows that are only tilted. */
   readonly tilted: readonly Device[];
   readonly lightsOn: readonly Device[];
+  /** Electric door locks that are not locked, or jammed (#236). */
+  readonly unlocked: readonly Device[];
+  /** Smoke, CO, gas, heat and water alarms sounding now (#244). */
+  readonly alarms: readonly Device[];
+  /** Alarms whose battery should be changed soon (#244). */
+  readonly lowBattery: readonly Device[];
   /** Devices that do not answer; never shown as a guessed state. */
   readonly unavailable: readonly Device[];
 }
@@ -25,6 +31,9 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
   const openGates: Device[] = [];
   const tilted: Device[] = [];
   const lightsOn: Device[] = [];
+  const unlocked: Device[] = [];
+  const alarms: Device[] = [];
+  const lowBattery: Device[] = [];
   const unavailable: Device[] = [];
 
   for (const device of house.household.devices) {
@@ -43,6 +52,9 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
       if (device.kind === "window" && state.tilted) tilted.push(device);
     }
     if (state.kind === "light" && state.on) lightsOn.push(device);
+    if (state.kind === "lock" && (!state.locked || state.jammed)) unlocked.push(device);
+    if (state.kind === "alarm" && state.alarm) alarms.push(device);
+    if (state.kind === "alarm" && state.lowBattery) lowBattery.push(device);
   }
 
   const level =
@@ -50,9 +62,23 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
       openDoors.length +
       openGates.length +
       lightsOn.length +
+      unlocked.length +
+      alarms.length +
+      lowBattery.length +
       unavailable.length ===
     0
       ? "ok"
       : "attention";
-  return { level, openWindows, openDoors, openGates, tilted, lightsOn, unavailable };
+  return {
+    level,
+    openWindows,
+    openDoors,
+    openGates,
+    tilted,
+    lightsOn,
+    unlocked,
+    alarms,
+    lowBattery,
+    unavailable,
+  };
 }

@@ -1662,7 +1662,7 @@ function SearchProgress({
     failed: "setup.progressFailed",
   } as const;
   return (
-    <section class="setup__progress" aria-labelledby="setup-progress">
+    <section class="setup__search-progress" aria-labelledby="setup-progress">
       <h3 id="setup-progress" class="setup__progress-heading">
         {t("setup.progressHeading")}
       </h3>

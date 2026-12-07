@@ -15,12 +15,14 @@ export function answered(command: Command, state: DeviceState | undefined): bool
     case "turn_on":
       return (
         ((state.kind === "light" || state.kind === "fan") && state.on) ||
-        (state.kind === "valve" && state.open)
+        (state.kind === "valve" && state.open) ||
+        (state.kind === "lock" && state.locked)
       );
     case "turn_off":
       return (
         ((state.kind === "light" || state.kind === "fan") && !state.on) ||
-        (state.kind === "valve" && !state.open)
+        (state.kind === "valve" && !state.open) ||
+        (state.kind === "lock" && !state.locked && !state.jammed)
       );
     case "set_temperature":
       return (

@@ -284,6 +284,10 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   soil: "IfcSensor",
   // Watering valves and heating valve actuators alike (#491, #479).
   valve: "IfcValve",
+  // An electric door lock (#236): IFC has no lock class; an actuator on the door.
+  lock: "IfcActuator",
+  // Smoke, CO, gas, heat and water leak alarms (#244).
+  alarm: "IfcAlarm",
 };
 
 const node = (
