@@ -49,7 +49,8 @@ export interface PackageRecord {
 export class ArchiveError extends Error {
   constructor(
     readonly packageId: string,
-    readonly reason: "checksum" | "size" | "path" | "file-type" | "symbol" | "manifest" | "code",
+    readonly reason:
+      "checksum" | "size" | "path" | "file-type" | "symbol" | "manifest" | "code" | "incompatible",
     readonly detail = "",
   ) {
     super(`${packageId}: ${reason}${detail ? ` (${detail})` : ""}`);
@@ -146,7 +147,9 @@ export async function readArchive(
     elements = parsed.elements;
   } catch (error) {
     if (error instanceof ArchiveError) throw error;
-    throw new ArchiveError(id, "manifest", error instanceof Error ? error.message : "");
+    // Well-formed files this DomusVox cannot read, e.g. from a newer package
+    // format: a version mismatch, not a sign that the package is unsafe.
+    throw new ArchiveError(id, "incompatible", error instanceof Error ? error.message : "");
   }
   if (manifest.id !== id || manifest.version !== version || manifest.publisher !== publisher) {
     throw new ArchiveError(id, "manifest", "differs from the catalogue");

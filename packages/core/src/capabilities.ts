@@ -18,6 +18,8 @@
  *   temperature, Matter raises or lowers the setpoint by tenths of a degree
  *   (SetpointRaiseLower), so the integration works out the step (#479).
  * - Soil moisture is SoilMeasurement's SoilMoistureMeasuredValue, in whole percent (#491).
+ * - A door lock's LockState is 0 not fully locked (jammed), 1 locked, 2 unlocked, 3 unlatched;
+ *   turn_on locks (LockDoor), turn_off unlocks (UnlockDoor) (#236).
  * - A valve's (watering #491, heating actuator #479) CurrentState is 0 closed, 1 open, 2 moving (#491).
  * - A doorbell is a Matter switch (#264): CurrentPosition 1 while pressed;
  *   DomusVox keeps it "ringing" for a minute after the press.
@@ -101,6 +103,14 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "SoilMeasurement", element: "SoilMoistureMeasuredValue" },
     commands: {},
   },
+  lock: {
+    deviceTypes: ["DoorLock"],
+    state: { cluster: "DoorLock", element: "LockState" },
+    commands: {
+      turn_on: { cluster: "DoorLock", element: "LockDoor" },
+      turn_off: { cluster: "DoorLock", element: "UnlockDoor" },
+    },
+  },
   valve: {
     deviceTypes: ["WaterValve"],
     state: { cluster: "ValveConfigurationAndControl", element: "CurrentState" },
@@ -139,6 +149,8 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return Math.round(state.percent);
     case "valve":
       return state.open ? 1 : 0;
+    case "lock":
+      return state.jammed ? 0 : state.locked ? 1 : 2;
     case "unavailable":
       return undefined;
   }
@@ -180,6 +192,14 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
       return typeof value === "number" && value >= 0 && value <= 100
         ? { kind: "soil", percent: value }
         : unavailable;
+    case "lock":
+      return value === 1
+        ? { kind: "lock", locked: true }
+        : value === 2 || value === 3
+          ? { kind: "lock", locked: false }
+          : value === 0
+            ? { kind: "lock", locked: false, jammed: true }
+            : unavailable;
     case "valve":
       // 2 is "transitioning": not closed any more, so water may run.
       return value === 0 || value === 1 || value === 2

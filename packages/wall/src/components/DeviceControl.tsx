@@ -31,6 +31,7 @@ const icons: Record<Device["kind"], IconName> = {
   thermostat: "thermostat",
   soil: "soil",
   valve: "valve",
+  lock: "lock",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -86,6 +87,9 @@ export function stateLabel(
       return t("device.soil", { percent: Math.round(state.percent) });
     case "valve":
       return state.open ? t("device.open") : t("device.closed");
+    case "lock":
+      if (state.jammed) return t("device.jammed");
+      return state.locked ? t("device.locked") : t("device.unlocked");
   }
 }
 
@@ -115,6 +119,7 @@ export function DeviceControl(props: DeviceControlProps) {
     (state?.kind === "light" && state.on) ||
     (state?.kind === "fan" && state.on) ||
     (state?.kind === "valve" && state.open) ||
+    (state?.kind === "lock" && !state.locked) ||
     (state?.kind === "thermostat" && (state.demand ?? 0) > 0) ||
     (state?.kind === "contact" && state.open) ||
     (state?.kind === "cover" && state.moving !== undefined);
@@ -174,6 +179,22 @@ export function DeviceControl(props: DeviceControlProps) {
         {context}
         <span class="device__state">{label}</span>
       </button>
+    );
+  }
+
+  if (state?.kind === "lock" && maySwitch) {
+    return (
+      <LockControl
+        device={device}
+        state={state}
+        name={name}
+        classes={classes}
+        context={context}
+        label={label}
+        pending={pending}
+        t={t}
+        onCommand={onCommand}
+      />
     );
   }
 
@@ -312,5 +333,74 @@ function CameraControl(
     </a>
   ) : (
     <span class={cameraClasses}>{content}</span>
+  );
+}
+
+/**
+ * An electric door lock (#236): one tap locks; unlocking asks first, so the
+ * front door is never opened by a stray touch on the hallway tablet.
+ */
+function LockControl({
+  device,
+  state,
+  name,
+  classes,
+  context,
+  label,
+  pending,
+  t,
+  onCommand,
+}: {
+  readonly device: Device;
+  readonly state: Extract<DeviceState, { kind: "lock" }>;
+  readonly name: string;
+  readonly classes: string;
+  readonly context: ComponentChildren;
+  readonly label: string;
+  readonly pending: boolean;
+  readonly t: Translate;
+  readonly onCommand: (device: Device, command: Command) => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (asking) {
+    return (
+      <span class={`${classes} device__confirm`} role="group" aria-label={name}>
+        <Icon name="lock" />
+        <span class="device__state">{t("device.unlockAsk", { device: name })}</span>
+        <button
+          type="button"
+          onClick={() => {
+            setAsking(false);
+            onCommand(device, { deviceId: device.id, action: "turn_off" });
+          }}
+        >
+          {t("device.unlock")}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAsking(false);
+          }}
+        >
+          {t("device.cancel")}
+        </button>
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      class={classes}
+      aria-pressed={state.locked}
+      aria-busy={pending}
+      onClick={() => {
+        if (state.locked) setAsking(true);
+        else onCommand(device, { deviceId: device.id, action: "turn_on" });
+      }}
+    >
+      <Icon name={state.jammed ? "warning" : "lock"} />
+      {context}
+      <span class="device__state">{label}</span>
+    </button>
   );
 }

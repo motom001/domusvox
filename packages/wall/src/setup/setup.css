@@ -1086,7 +1086,7 @@
 }
 
 /* What the search for the buildings is waiting for (#312). */
-.setup__progress {
+.setup__search-progress {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -1100,7 +1100,7 @@
   font-size: 1rem;
 }
 
-.setup__progress ul {
+.setup__search-progress ul {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -1109,7 +1109,7 @@
   list-style: none;
 }
 
-.setup__progress p {
+.setup__search-progress p {
   margin: 0;
 }
 

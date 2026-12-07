@@ -220,6 +220,29 @@ describe("entities", () => {
       { domain: "valve", service: "open_valve", entityId: "valve.loop_3" },
     );
   });
+
+  it("read electric door locks, lock and unlock (#236)", () => {
+    const lock = { entity_id: "lock.front_door", state: "unlocked", attributes: {} };
+    expect(kindOf(lock)).toBe("lock");
+    expect(stateOf(lock, "lock")).toEqual({ kind: "lock", locked: false });
+    expect(stateOf({ ...lock, state: "locked" }, "lock")).toEqual({ kind: "lock", locked: true });
+    expect(stateOf({ ...lock, state: "jammed" }, "lock")).toEqual({
+      kind: "lock",
+      locked: false,
+      jammed: true,
+    });
+    const id = domusvoxId(lock.entity_id);
+    expect(serviceFor({ deviceId: id, action: "turn_on" }, lock)).toEqual({
+      domain: "lock",
+      service: "lock",
+      entityId: "lock.front_door",
+    });
+    expect(serviceFor({ deviceId: id, action: "turn_off" }, lock)).toEqual({
+      domain: "lock",
+      service: "unlock",
+      entityId: "lock.front_door",
+    });
+  });
 });
 
 describe("commands", () => {

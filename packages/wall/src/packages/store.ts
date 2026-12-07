@@ -4,7 +4,7 @@ import {
   type InstallStep,
   type InstalledPackage,
 } from "@domusvox/core";
-import { readArchive, type PackageRecord } from "./archive.ts";
+import { ArchiveError, readArchive, type PackageRecord } from "./archive.ts";
 
 /**
  * Installed packages on this device (D50): until the core server keeps them,
@@ -144,4 +144,24 @@ export class InstallError extends Error {
     super(`${packageId}: ${stage} failed`);
     this.name = "InstallError";
   }
+}
+
+/**
+ * Which message an install failure gets: only a real check failure says the
+ * package is not safe; a package this DomusVox cannot read yet is a version
+ * mismatch, and anything after the check is a storage problem.
+ */
+export function installFailure(
+  failure: unknown,
+):
+  | "packages.storageFailed"
+  | "packages.downloadFailed"
+  | "packages.incompatible"
+  | "packages.checkFailed" {
+  if (!(failure instanceof InstallError)) return "packages.storageFailed";
+  if (failure.stage === "download") return "packages.downloadFailed";
+  if (failure.cause instanceof ArchiveError && failure.cause.reason === "incompatible") {
+    return "packages.incompatible";
+  }
+  return "packages.checkFailed";
 }

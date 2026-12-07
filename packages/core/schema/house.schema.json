@@ -660,7 +660,8 @@
                   "humidity",
                   "thermostat",
                   "soil",
-                  "valve"
+                  "valve",
+                  "lock"
                 ]
               },
               "attachedTo": {

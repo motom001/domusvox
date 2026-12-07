@@ -43,6 +43,18 @@ After DIN 4108-2 and EN ISO 13788, steady state: θsi = θi − Rsi / RT · (θi
 Knowledge flows from landlord to tenant, data does not flow back (#486, D66).
 
 - Viktor writes what he knows into the building and the flat: year of construction, U-values, how to use the ventilation unit. It travels with the flat file (D26). Mara's DomusVox computes everything locally; Viktor sees none of it.
-- Only if Mara switches it on: a weekly summary per flat (IfcZone), e.g. "Bedroom, behind the wardrobe: mould risk on 3 of 7 days". It holds only room, spot and counts of days, from a positive list checked before it leaves the house: no humidity or temperature values, no times of day, no opening times, no devices. Mara sees exactly what is sent and can switch it off at any time.
-- Help, not evidence: the consent dialog and the help say so. Shared rooms (cellar, stairwell) Viktor may see without consent.
-- Before the summary is sent anywhere, the security perspective checks GDPR and tenancy law. Until then only the local part exists: what a summary would hold and the check against the positive list.
+- Only if Mara switches it on: a weekly summary per flat (IfcZone), e.g. "Bedroom, outside wall facing north: mould likely on 3 of 7 days". She sends it herself (D70).
+- Help, not evidence: the consent text and the summary itself say so. Shared rooms (cellar, stairwell) are not part of a tenant's summary: what Viktor measures there with his own sensors is his own data.
+
+### Privacy check (D70)
+
+Who is who: Mara's DomusVox runs in her household; what stays there falls under the household exemption of the GDPR (Art. 2(2)(c)). As soon as anything reaches Viktor, he is the controller for it and needs a legal basis.
+
+- **Personal data even without values.** A summary is about one flat, so about the people living there. Humidity, temperature and opening times show when someone is home, sleeps, showers or is away. They are also about the inside of a home, which German law protects especially (Art. 13 Basic Law).
+- **Only consent, and it must be free.** A landlord's legitimate interest (Art. 6(1)(f)) does not outweigh a continuous look into a home, and the tenancy does not need the data (Art. 6(1)(b)). That leaves consent (Art. 6(1)(a)). Between landlord and tenant it is free only if leaving it off costs nothing (Art. 7(4), recital 43): off by default, never a condition of the tenancy or the flat file, revocable at any time with the data deleted.
+- **Tenancy law cuts both ways.** In a mould dispute the question is whether the building or the use is to blame (BGH, 5 December 2018, VIII ZR 271/17 and VIII ZR 67/18: thermal bridges that met the standards of their time are no defect). Raw values or "behind the wardrobe" would be evidence about how Mara lives and furnishes, not about the building. The summary therefore names only what belongs to Viktor anyway, the room and the wall, and says that it is a rough estimate.
+- **Data minimisation, as built.** The positive list holds four things: room, compass side of the outside wall, number of days with mould risk (1 to 7), length of the week. Furniture is out (where the bed stands is the household's), "watch the humidity" days are out (they follow showers, cooking and laundry), room names are out (they may hold a child's name: the summary says "Bedroom" or "Room 4"). A week without risk sends nothing, so a quiet week does not reveal a holiday.
+- **Storage limitation.** Nothing is noted while sharing is off. On: one entry per day, room and wall, kept on the tenant's device and forgotten after seven days. Switching off deletes it.
+- **No channel of our own.** DomusVox does not send the summary and keeps no address of the landlord. It shows the exact words and copies them; Mara sends them herself the way she already writes to Viktor. So there is no new recipient, no processor, no transfer abroad and no automatic flow that could quietly keep running.
+
+What is left for later: an automatic weekly send to Viktor's DomusVox would make DomusVox a channel and needs its own check (written consent per flat, a processing record on Viktor's side, deletion periods there). Until then only the manual way exists.
