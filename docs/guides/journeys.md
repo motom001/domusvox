@@ -1,6 +1,6 @@
 # See a change without trying it out
 
-Every pull request walks the persona journeys: short ways through DomusVox as Mara, Renate, Ben and Viktor would take them, with a screenshot after each step. The pictures come from the container image of the change, so the embedded openPlan3D editor is part of them. A reviewer judges a change from the pictures and only tries it out when something looks wrong.
+A pull request with the label `preview` walks the persona journeys (adding the label starts it; main always walks them, so there is a "before"). The same label builds a preview image `ghcr.io/motom001/domusvox:pr-<number>` to try on a NAS. Both are left out without the label to keep the shared runners free. The journeys are short ways through DomusVox as Mara, Renate, Ben and Viktor would take them, with a screenshot after each step. The pictures come from the container image of the change, so the embedded openPlan3D editor is part of them. A reviewer judges a change from the pictures and only tries it out when something looks wrong.
 
 ## What the pull request shows
 

@@ -57,6 +57,7 @@ plugins:
             Connect Homey Pro: Homey Pro verbinden
             Connect Home Assistant: Home Assistant verbinden
             Link documents from Ablago: Dokumente aus Ablago verknüpfen
+            Share results with the smart home: Ergebnisse an die Hausautomation geben
             Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
@@ -95,6 +96,7 @@ nav:
       - Connect Homey Pro: guides/homey.md
       - Connect Home Assistant: guides/home-assistant.md
       - Link documents from Ablago: guides/ablago.md
+      - Share results with the smart home: guides/smart-home-export.md
       - Edit the floor plan: guides/floor-plan-editor.md
       - Enter the fuse box: guides/fuse-box.md
       - Describe your home to an AI: guides/ai-assistant.md
