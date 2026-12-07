@@ -244,7 +244,8 @@ export type VersionSource =
   | "import"
   | "devices"
   | "memory"
-  | "electrical";
+  | "electrical"
+  | "network";
 
 /** One saved version of a home, without its content. */
 export interface VersionInfo {

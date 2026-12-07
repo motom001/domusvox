@@ -25,6 +25,7 @@ import type {
   Electrical,
   SwitchLink,
 } from "./electrical.ts";
+import type { Network, NetworkDevice, NetworkLink } from "./network.ts";
 import {
   boundingRect,
   HOUSE_SCHEMA,
@@ -401,6 +402,7 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     household: { devices: byOrder(devices, base?.household.devices) },
     ...memoryPart(project, base, byOrder),
     ...electricalPart(project, base, byOrder),
+    ...networkPart(project, base, byOrder),
   };
 }
 
@@ -440,6 +442,34 @@ function electricalPart(
       modules: byOrder(modules, b?.modules),
       circuits: byOrder(circuits, b?.circuits),
       ...(controls.length > 0 && { controls }),
+    },
+  };
+}
+
+/** The home network from the "network" layer, else the one the house had (#468). */
+function networkPart(
+  project: ComposedNode | undefined,
+  base: House | undefined,
+  byOrder: <T extends { id: string }>(items: T[], baseItems: readonly T[] | undefined) => T[],
+): { network?: Network } {
+  const devices: NetworkDevice[] = [];
+  const links: NetworkLink[] = [];
+  const seen = new Set<string>();
+  const walk = (node: ComposedNode) => {
+    const part = node.attributes["domusvox::network"];
+    if (isRec(part) && isRec(part.value) && !seen.has(node.path)) {
+      seen.add(node.path);
+      if (part.part === "device") devices.push(part.value as unknown as NetworkDevice);
+      else if (part.part === "link") links.push(part.value as unknown as NetworkLink);
+    }
+    for (const child of node.children.values()) walk(child);
+  };
+  if (project) walk(project);
+  if (devices.length + links.length === 0) return base?.network ? { network: base.network } : {};
+  return {
+    network: {
+      devices: byOrder(devices, base?.network?.devices),
+      links: byOrder(links, base?.network?.links),
     },
   };
 }

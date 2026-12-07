@@ -1546,5 +1546,66 @@
         ]
       }
     ]
+  },
+  "network": {
+    "devices": [
+      {
+        "id": "laundry-router",
+        "name": {
+          "en": "Router",
+          "de": "Router"
+        },
+        "role": "router",
+        "roomId": "laundry",
+        "position": {
+          "x": 9.4,
+          "y": 7.3
+        },
+        "height": 1.2,
+        "radios": [
+          {
+            "band": 2.4,
+            "channel": 6,
+            "width": 20,
+            "txPower": 20
+          },
+          {
+            "band": 5,
+            "channel": 36,
+            "width": 80,
+            "txPower": 20
+          }
+        ]
+      },
+      {
+        "id": "laundry-switch",
+        "name": {
+          "en": "Network switch",
+          "de": "Netzwerk-Switch"
+        },
+        "role": "switch",
+        "roomId": "laundry",
+        "position": {
+          "x": 8.4,
+          "y": 6.0
+        },
+        "height": 1.2
+      }
+    ],
+    "links": [
+      {
+        "id": "router-to-switch",
+        "from": {
+          "deviceId": "laundry-router",
+          "port": "LAN 1"
+        },
+        "to": {
+          "deviceId": "laundry-switch",
+          "port": "1"
+        },
+        "medium": "cable",
+        "speed": 1000
+      }
+    ]
   }
 }

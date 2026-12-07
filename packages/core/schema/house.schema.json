@@ -955,6 +955,153 @@
           }
         }
       }
+    },
+    "network": {
+      "description": "The home network (#468): routers, switches and access points with their Wi-Fi radios, and which port is connected to which (the connection stage of #464).",
+      "type": "object",
+      "required": ["devices", "links"],
+      "additionalProperties": false,
+      "properties": {
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "role"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "role": {
+                "enum": ["router", "switch", "access_point", "repeater", "nas", "other"]
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
+              "attachedTo": {
+                "$ref": "#/$defs/id"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "height": {
+                "type": "number",
+                "minimum": 0
+              },
+              "radios": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["band"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "band": {
+                      "enum": [2.4, 5, 6]
+                    },
+                    "channel": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 233
+                    },
+                    "width": {
+                      "enum": [20, 40, 80, 160, 320]
+                    },
+                    "txPower": {
+                      "type": "number",
+                      "minimum": -40,
+                      "maximum": 40
+                    }
+                  }
+                }
+              },
+              "source": {
+                "type": "object",
+                "required": ["integration", "externalId"],
+                "additionalProperties": false,
+                "properties": {
+                  "integration": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "externalId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "from", "to", "medium"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "from": {
+                "type": "object",
+                "required": ["deviceId"],
+                "additionalProperties": false,
+                "properties": {
+                  "deviceId": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "port": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "to": {
+                "type": "object",
+                "required": ["deviceId"],
+                "additionalProperties": false,
+                "properties": {
+                  "deviceId": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "port": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "medium": {
+                "enum": ["cable", "mesh", "powerline"]
+              },
+              "speed": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "poe": {
+                "type": "boolean"
+              },
+              "source": {
+                "type": "object",
+                "required": ["integration", "externalId"],
+                "additionalProperties": false,
+                "properties": {
+                  "integration": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "externalId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {

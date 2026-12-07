@@ -16,6 +16,10 @@
  *   IfcDistributionCircuit as children; links named after Brick/223P:
  *   `domusvox::feeds` (board → module → circuit → part) and
  *   `domusvox::controls` (switch → lights).
+ * - "network": the home network (#468): routers, switches and access points
+ *   as IfcCommunicationsAppliance in their space, links between them as
+ *   children of the building (IfcCableSegment for cables) with Brick
+ *   `domusvox::connectsTo` naming both ends; radios in `domusvox::network`.
  * - "domusvox": the house as DomusVox keeps it (`domusvox::house` on the
  *   project), for what IFCX has no place for: a door's swing, the site from
  *   the address search. Other programs can ignore it; DomusVox reads the
@@ -37,6 +41,7 @@ import {
 } from "./ifcx.ts";
 import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
 import { MODULE_IFC, electricalOf } from "./electrical.ts";
+import { NETWORK_IFC, networkOf } from "./network.ts";
 import {
   localize,
   roomOutline,
@@ -120,6 +125,14 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   }),
   /** Brick/223P "feeds": the paths this part feeds. */
   "domusvox::feeds": { value: list(S("String")) },
+  /** A network device or link as DomusVox keeps it (#468), with its IFC predefined type. */
+  "domusvox::network": object({
+    part: S("String"),
+    predefinedType: S("String", { optional: true }),
+    value: S("Object"),
+  }),
+  /** Brick "connectsTo": the devices a network link connects. */
+  "domusvox::connectsTo": { value: list(S("String")) },
   /** Brick "controls": the lights a switch switches. */
   "domusvox::controls": { value: list(S("String")) },
   "domusvox::origin": object({
@@ -142,6 +155,8 @@ export interface HouseLayers {
   readonly memory: IfcxFile;
   /** The fuse box and circuits (#440). */
   readonly electrical: IfcxFile;
+  /** The home network (#468). */
+  readonly network: IfcxFile;
   /** The house as DomusVox keeps it; only for DomusVox (see above). */
   readonly domusvox: IfcxFile;
 }
@@ -457,6 +472,51 @@ function electricalNodes(house: House, building: string): IfcxNode[] {
   return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
 }
 
+function networkNodes(house: House, building: string): IfcxNode[] {
+  const n = networkOf(house);
+  const children = new Map<string, Record<string, string>>();
+  const addChild = (parent: string, name: string, path: string) =>
+    children.set(parent, { ...children.get(parent), [name]: path });
+  const nodes: IfcxNode[] = [];
+  const deviceIds = new Set(n.devices.map((d) => d.id));
+  for (const device of n.devices) {
+    const path = ifcxPath("network-device", device.id);
+    const room = device.roomId ? partPath(house, device.roomId) : undefined;
+    addChild(room ?? building, childName("Network", device.id), path);
+    const ifc = NETWORK_IFC[device.role];
+    nodes.push(
+      node(path, {
+        ...ifcClass(ifc.code),
+        "domusvox::id": device.id,
+        "bsi::ifc::prop::Name": localize(device.name, "en"),
+        "domusvox::network": { part: "device", predefinedType: ifc.type, value: device },
+      }),
+    );
+  }
+  for (const link of n.links) {
+    if (!deviceIds.has(link.from.deviceId) || !deviceIds.has(link.to.deviceId)) continue;
+    const path = ifcxPath("network-link", link.id);
+    addChild(building, childName("Link", link.id), path);
+    nodes.push(
+      node(path, {
+        ...(link.medium === "cable" && ifcClass("IfcCableSegment")),
+        "domusvox::id": link.id,
+        "domusvox::network": { part: "link", value: link },
+        "domusvox::connectsTo": [
+          ifcxPath("network-device", link.from.deviceId),
+          ifcxPath("network-device", link.to.deviceId),
+        ],
+      }),
+    );
+  }
+  const own = nodes.map((x) => {
+    const c = children.get(x.path);
+    children.delete(x.path);
+    return node(x.path, x.attributes, c);
+  });
+  return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
+}
+
 const documentLocation = (target: DocumentTarget) =>
   "url" in target
     ? target.url
@@ -645,6 +705,7 @@ export function houseToIfcx(
     smartHome: layer("smart-home", smartHome),
     memory: layer("memory", memoryNodes(house, building)),
     electrical: layer("electrical", electricalNodes(house, building)),
+    network: layer("network", networkNodes(house, building)),
     domusvox: layer(DOMUSVOX_LAYER, [node(project, { "domusvox::house": house })]),
   };
 }
