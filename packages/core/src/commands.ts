@@ -13,9 +13,9 @@ export function answered(command: Command, state: DeviceState | undefined): bool
   if (!state) return false;
   switch (command.action) {
     case "turn_on":
-      return state.kind === "light" && state.on;
+      return (state.kind === "light" || state.kind === "fan") && state.on;
     case "turn_off":
-      return state.kind === "light" && !state.on;
+      return (state.kind === "light" || state.kind === "fan") && !state.on;
     case "set_position":
       // A shutter that starts moving has answered; it takes a while to get there.
       return (
