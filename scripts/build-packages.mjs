@@ -55,7 +55,15 @@ cpSync(wallDist, demo, { recursive: true });
 // (packages/domusvox-homeassistant/src/server.ts) and the Overpass cache
 // (packages/domusvox-osm/src/cache-server.ts)
 rmSync(at("registry/npm/domusvox/lib"), { recursive: true, force: true });
-for (const pkg of ["hub", "domusvox-homey", "domusvox-homeassistant", "domusvox-osm"]) {
+for (const pkg of [
+  "hub",
+  "domusvox-homey",
+  "domusvox-homeassistant",
+  "domusvox-osm",
+  "domusvox-fritzbox",
+  "domusvox-omada",
+  "domusvox-unifi",
+]) {
   execFileSync(
     process.execPath,
     [at("node_modules/typescript/bin/tsc"), "-p", at(`packages/${pkg}/tsconfig.build.json`)],
@@ -69,7 +77,7 @@ cpSync(coreDist, at("registry/npm/domusvox/lib/core"), {
   recursive: true,
   filter: (source) => !source.endsWith(".d.ts") && !source.includes("contract"),
 });
-for (const pkg of ["hub", "homey", "homeassistant", "osm"]) {
+for (const pkg of ["hub", "homey", "homeassistant", "osm", "fritzbox", "omada", "unifi"]) {
   const dir = at("registry/npm/domusvox/lib", pkg);
   if (!existsSync(dir)) continue;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".js"))) {

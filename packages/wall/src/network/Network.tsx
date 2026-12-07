@@ -1,6 +1,7 @@
 import {
   NETWORK_ROLES,
   activeHome,
+  applyNetworkReading,
   boundingRect,
   localize,
   networkDevicePosition,
@@ -36,6 +37,12 @@ import {
   type CoverageView,
   type Trial,
 } from "./model.ts";
+import {
+  ReadProblemError,
+  networkSources,
+  readNetwork,
+  type NetworkSource,
+} from "./network-client.ts";
 
 type BandChoice = "off" | WifiBand;
 const BAND_CHOICES: readonly BandChoice[] = ["off", 2.4, 5];
@@ -65,6 +72,13 @@ const ROLE_MARK: Record<NetworkRole, string> = {
   repeater: "RP",
   nas: "N",
   other: "•",
+};
+
+const READ_PROBLEM_KEY: Record<"login" | "unreachable" | "answer" | "server", MessageKey> = {
+  login: "network.readLogin",
+  unreachable: "network.readUnreachable",
+  answer: "network.readAnswer",
+  server: "network.readServer",
 };
 
 const SOURCE_NAME: Record<string, string> = {
@@ -123,6 +137,14 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
   const [trial, setTrial] = useState<Trial | undefined>();
   const [message, setMessage] = useState("");
   const [adding, setAdding] = useState<NetworkRole>("access_point");
+  const [sources, setSources] = useState<readonly NetworkSource[]>([]);
+  const [reading, setReading] = useState<string | undefined>();
+  // Connected clients per box from the last reading: shown, never stored.
+  const [clients, setClients] = useState<Readonly<Record<string, number>>>({});
+
+  useEffect(() => {
+    void networkSources().then(setSources);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -210,6 +232,29 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
     if (trial) {
       setTrial({ floorId: floor.id, position: point });
       setMessage(t("network.trialMoved"));
+    }
+  };
+
+  const readFrom = async (source: NetworkSource) => {
+    setReading(source.id);
+    setMessage(t("network.reading", { source: source.name }));
+    try {
+      const result = applyNetworkReading(house, await readNetwork(source.id));
+      if (result.house !== house) save(result.house);
+      setClients(result.clients);
+      setMessage(
+        t("network.read", {
+          source: source.name,
+          added: result.added.length,
+          changed: result.changed.length,
+          missing: result.missing.length,
+        }),
+      );
+    } catch (error) {
+      const problem = error instanceof ReadProblemError ? error.problem : "server";
+      setMessage(t(READ_PROBLEM_KEY[problem], { source: source.name }));
+    } finally {
+      setReading(undefined);
     }
   };
 
@@ -383,6 +428,7 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                       placed={onFloor.includes(d)}
                       armed={armed === d.id}
                       roomName={d.roomId ? roomName.get(d.roomId) : undefined}
+                      clients={clients[d.id]}
                       language={language}
                       t={t}
                       onArm={() => {
@@ -410,6 +456,22 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                     />
                   ))}
                 </ul>
+                {sources.length > 0 && (
+                  <div class="network__actions">
+                    {sources.map((source) => (
+                      <button
+                        key={source.id}
+                        type="button"
+                        disabled={reading !== undefined}
+                        onClick={() => {
+                          void readFrom(source);
+                        }}
+                      >
+                        {t("network.readFrom", { source: source.name })}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div class="network__add">
                   <label>
                     {t("network.addRole")}{" "}
@@ -590,6 +652,7 @@ function DeviceRow(props: {
   readonly placed: boolean;
   readonly armed: boolean;
   readonly roomName: string | undefined;
+  readonly clients: number | undefined;
   readonly language: Language;
   readonly t: Translate;
   readonly onArm: () => void;
@@ -609,6 +672,7 @@ function DeviceRow(props: {
       </div>
       <p class="network__where">
         {placed && roomName ? t("network.inRoom", { room: roomName }) : t("network.notPlaced")}
+        {props.clients !== undefined && <> · {t("network.clients", { count: props.clients })}</>}
       </p>
       {SENDING.includes(d.role) && (
         <ul class="network__radios">

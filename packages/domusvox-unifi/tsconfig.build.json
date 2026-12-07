@@ -1,0 +1,13 @@
+{
+  // Builds the unifi reader that the `domusvox` server runs (registry/npm/domusvox/lib/unifi).
+  // Only the server side; what it needs of @domusvox/core comes from lib/core.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "../../registry/npm/domusvox/lib/unifi"
+  },
+  "include": [],
+  "files": ["src/server.ts"]
+}

@@ -1773,5 +1773,16 @@
   "network.lockedHint": "Name, Art und Funk kommen aus {source} und werden dort geändert. Wo es steht, legst du fest.",
   "network.addRole": "Neues Gerät:",
   "network.add": "Hinzufügen",
-  "network.addedPlace": "{name} hinzugefügt. Tipp jetzt seinen Platz im Grundriss an."
+  "network.addedPlace": "{name} hinzugefügt. Tipp jetzt seinen Platz im Grundriss an.",
+  "network.readFrom": "Aus {source} lesen",
+  "network.reading": "Lese das Netzwerk aus {source} …",
+  "network.read": "Aus {source} gelesen: {added} neu, {changed} geändert, {missing} nicht gemeldet. Neue Geräte brauchen noch ihren Platz.",
+  "network.readLogin": "{source} hat die Anmeldung abgelehnt. Prüf Benutzer und Passwort auf dem Server daheim.",
+  "network.readUnreachable": "{source} hat nicht geantwortet. Ist es eingeschaltet und im selben Netz wie der Server daheim?",
+  "network.readAnswer": "{source} hat etwas geantwortet, das DomusVox nicht versteht.",
+  "network.readServer": "Der Server daheim war nicht zu erreichen.",
+  "network.clients": {
+    "one": "{count} Gerät verbunden",
+    "other": "{count} Geräte verbunden"
+  }
 }
