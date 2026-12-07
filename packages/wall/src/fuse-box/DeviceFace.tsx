@@ -1,0 +1,210 @@
+import { usualWidth, type ModuleKind } from "@domusvox/core";
+
+/** Width of one module place (TE) and height of a device front, in drawing units. */
+const PLACE = 18;
+const HEIGHT = 90;
+/** The letter printed on the test button of every RCD, in any language. */
+const TEST_MARK = "T";
+
+/** A lever as on breakers and switches: a dark grip in a recess. */
+function Lever({ x, width }: { readonly x: number; readonly width: number }) {
+  return (
+    <g>
+      <rect x={x + 2} y={36} width={width - 4} height={22} rx={2} class="face__recess" />
+      <rect x={x + 3} y={38} width={width - 6} height={10} rx={1.5} class="face__lever" />
+    </g>
+  );
+}
+
+/** Screw terminals along the top and bottom edge, one per place. */
+function Terminals({ places }: { readonly places: number }) {
+  return (
+    <g>
+      {Array.from({ length: places }, (_, i) => (
+        <g key={i}>
+          <circle cx={i * PLACE + PLACE / 2} cy={8} r={3.5} class="face__screw" />
+          <circle cx={i * PLACE + PLACE / 2} cy={HEIGHT - 8} r={3.5} class="face__screw" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Printed text on the front, e.g. "B16" or "30 mA". */
+function Print({ x, y, text }: { readonly x: number; readonly y: number; readonly text: string }) {
+  return (
+    <text x={x} y={y} class="face__print" text-anchor="middle">
+      {text}
+    </text>
+  );
+}
+
+/** The test button of a residual current device, marked T. */
+function TestButton({ x }: { readonly x: number }) {
+  return (
+    <g>
+      <rect x={x - 6} y={22} width={12} height={9} rx={2} class="face__test" />
+      <text x={x} y={29.5} class="face__test-text" text-anchor="middle">
+        {TEST_MARK}
+      </text>
+    </g>
+  );
+}
+
+/** What is special on the front of each kind, drawn over the plain housing. */
+function Details({ kind, width }: { readonly kind: ModuleKind; readonly width: number }) {
+  const w = width * PLACE;
+  const mid = w / 2;
+  switch (kind) {
+    case "main_switch":
+      return (
+        <g>
+          <rect x={4} y={34} width={w - 8} height={26} rx={3} class="face__recess" />
+          <rect
+            x={6}
+            y={36}
+            width={w - 12}
+            height={12}
+            rx={2}
+            class="face__lever face__lever--red"
+          />
+          <Print x={mid} y={72} text="0 – I" />
+        </g>
+      );
+    case "rcd":
+      return (
+        <g>
+          <Lever x={0} width={PLACE * 2} />
+          <TestButton x={w - PLACE} />
+          <Print x={w - PLACE} y={48} text="30mA" />
+          <Print x={PLACE} y={72} text="40A" />
+        </g>
+      );
+    case "mcb":
+      return (
+        <g>
+          <Lever x={0} width={w} />
+          <Print x={mid} y={30} text="B16" />
+        </g>
+      );
+    case "rcbo":
+      return (
+        <g>
+          <Lever x={0} width={PLACE} />
+          <TestButton x={PLACE * 1.5} />
+          <Print x={PLACE / 2} y={30} text="B16" />
+          <Print x={PLACE * 1.5} y={48} text="30mA" />
+        </g>
+      );
+    case "afdd":
+      return (
+        <g>
+          <Lever x={PLACE} width={PLACE} />
+          <circle cx={PLACE / 2} cy={44} r={3} class="face__led" />
+          <TestButton x={PLACE / 2} />
+          <Print x={mid} y={72} text="AFDD" />
+        </g>
+      );
+    case "surge":
+      return (
+        <g>
+          {Array.from({ length: width }, (_, i) => (
+            <g key={i}>
+              <rect
+                x={i * PLACE + 2}
+                y={18}
+                width={PLACE - 4}
+                height={52}
+                rx={2}
+                class="face__plug"
+              />
+              <rect x={i * PLACE + 5} y={24} width={PLACE - 10} height={7} class="face__window" />
+            </g>
+          ))}
+          <Print x={mid} y={80} text="SPD" />
+        </g>
+      );
+    case "fuse":
+      return (
+        <g>
+          <circle cx={mid} cy={45} r={8} class="face__cap" />
+          <circle cx={mid} cy={45} r={3} class="face__dot" />
+        </g>
+      );
+    case "impulse_relay":
+      return (
+        <g>
+          <rect x={5} y={38} width={w - 10} height={8} rx={1} class="face__lever" />
+          <Print x={mid} y={30} text="ES" />
+        </g>
+      );
+    case "staircase_timer":
+      return (
+        <g>
+          <circle cx={mid} cy={42} r={6} class="face__dial" />
+          <line x1={mid} y1={42} x2={mid} y2={37} class="face__dial-hand" />
+          <Print x={mid} y={62} text="min" />
+        </g>
+      );
+    case "contactor":
+      return (
+        <g>
+          <Print x={mid} y={34} text="A1" />
+          <Print x={mid} y={46} text="A2" />
+          <Print x={mid} y={62} text="2S" />
+        </g>
+      );
+    case "transformer":
+      return (
+        <g>
+          <Print x={mid} y={40} text="8 12" />
+          <Print x={mid} y={52} text="V" />
+        </g>
+      );
+    case "meter":
+      return (
+        <g>
+          <rect x={8} y={26} width={w - 16} height={16} rx={2} class="face__display" />
+          <Print x={mid} y={37} text="0123,4" />
+          <Print x={mid} y={58} text="kWh" />
+        </g>
+      );
+    case "actuator":
+      return (
+        <g>
+          <circle cx={mid} cy={32} r={2.5} class="face__led" />
+          <rect x={4} y={40} width={w - 8} height={7} rx={1.5} class="face__key" />
+          <rect x={4} y={50} width={w - 8} height={7} rx={1.5} class="face__key" />
+        </g>
+      );
+    case "other":
+      return <Print x={mid} y={50} text="?" />;
+    case "blank":
+      return null;
+  }
+}
+
+/**
+ * A simple drawing of a device's front as one sees it in the fuse box (#440):
+ * the lever, the test button marked T, the printed rating. It helps to find
+ * which part is which without knowing the words.
+ */
+export function DeviceFace({ kind }: { readonly kind: ModuleKind }) {
+  const width = usualWidth(kind);
+  const w = width * PLACE;
+  return (
+    <svg
+      class="face"
+      viewBox={`-1 -1 ${String(w + 2)} ${String(HEIGHT + 2)}`}
+      width={w * 1.2}
+      height={HEIGHT * 1.2}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x={0} y={0} width={w} height={HEIGHT} rx={2} class="face__body" />
+      {kind !== "blank" && <Terminals places={width} />}
+      <rect x={0} y={16} width={w} height={3} class="face__band" />
+      <Details kind={kind} width={width} />
+    </svg>
+  );
+}

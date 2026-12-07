@@ -20,6 +20,8 @@ Zieh ein Teil aus der Liste in eine Reihe, mit dem Finger oder der Maus. Oder ti
 
 Tipp ein Teil an, um seine Werte einzutragen: wofür es ist („Küche Steckdosen“), Nennstrom, Charakteristik (B16), Pole, Fehlerstrom (30 mA) und der FI-Schalter, hinter dem es sitzt. Die eigene Bezeichnung gewinnt immer vor der gezählten.
 
+Unsicher, welches Teil was ist? Öffne unter dem Kasten **Woran erkenne ich die Teile?**. Dort siehst du jedes Teil von vorn, mit dem, worauf du achten kannst: Der FI hat eine Prüftaste „T“ und die Aufschrift 30 mA, ein LS-Schalter ist einen Platz breit und trägt B16 oder C16.
+
 ## 3. Sagen, was jeder Stromkreis versorgt
 
 Wähle einen LS-Schalter und **Stromkreis hinzufügen**. Unter **Versorgt** wählst du einen ganzen Raum oder die Steckdosen, Lampen und Geräte aus dem Grundriss, auch smarte Lampen aus Homey oder Home Assistant. Gib das **Kabel** an: Adern × Querschnitt (z. B. 3 × 1,5 mm² oder 5 × 2,5 mm²), Typ und Länge, wenn bekannt.

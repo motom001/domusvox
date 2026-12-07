@@ -189,4 +189,14 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await expect(page.getByRole("button", { name: "Print labels" })).toBeVisible();
     await expectNoA11yViolations(page);
   });
+
+  test("explains how to tell the parts apart, with a drawing of each", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await page.getByText("How do I tell the parts apart?").click();
+    const help = page.locator(".fuse-box__recognize");
+    await expect(help.getByText(/test button marked T/)).toBeVisible();
+    await expect(help.locator("svg.face")).toHaveCount(15);
+    await expectNoA11yViolations(page);
+  });
 });
