@@ -129,8 +129,8 @@ export function deviceInRooms(
  * The house as a tablet with rights for only some rooms may see it (#500):
  * the building shell and floors, and of the apartment only these rooms with
  * their walls, doors, windows, furniture and devices. The house memory keeps
- * only entries about what is left. Fuse box and network belong to the whole
- * house and stay out. Zones are cut down to the visible rooms; zones without
+ * only entries about what is left. Fuse box, network and heating belong to
+ * the whole house and stay out. Zones are cut down to the visible rooms; zones without
  * a visible room are left out, so their names are not seen either.
  */
 export function houseForRooms(house: House, roomIds: ReadonlySet<string>): House {
@@ -161,7 +161,7 @@ export function houseForRooms(house: House, roomIds: ReadonlySet<string>): House
   );
   const memory = house.memory?.filter((entry) => visible.has(entry.about));
   return {
-    ...without(house, "electrical", "network", "memory", "zones"),
+    ...without(house, "electrical", "network", "heating", "memory", "zones"),
     apartment: {
       ...house.apartment,
       rooms,

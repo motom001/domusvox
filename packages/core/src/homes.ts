@@ -247,6 +247,7 @@ export type VersionSource =
   | "electrical"
   | "network"
   | "zones"
+  | "heating"
   | "topics";
 
 /** One saved version of a home, without its content. */

@@ -107,9 +107,10 @@ describe("a house for some rooms only", () => {
     expect((part.apartment.walls ?? []).every((w) => w.roomIds.some((id) => rooms.has(id)))).toBe(
       true,
     );
-    // Fuse box, network and notes about the whole house belong to the whole house.
+    // Fuse box, network, heating and notes about the whole house belong to the whole house.
     expect(part.electrical).toBeUndefined();
     expect(part.network).toBeUndefined();
+    expect(part.heating).toBeUndefined();
     expect(part.memory?.some((m) => m.about === WHOLE_HOUSE_ZONE)).not.toBe(true);
     // Other flats are not even named.
     expect(part.zones?.map((z) => z.id)).toEqual(["flat-1"]);

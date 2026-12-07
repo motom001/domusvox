@@ -20,6 +20,12 @@
         "name": {
           "$ref": "#/$defs/name"
         },
+        "built": {
+          "description": "Year of construction (IFC YearOfConstruction); a rough guide to how the walls are built.",
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 2200
+        },
         "floors": {
           "type": "array",
           "minItems": 1,
@@ -467,6 +473,12 @@
               "locked": {
                 "description": "Drawn along the measured outline; editors that know locking keep it from being moved.",
                 "type": "boolean"
+              },
+              "uValue": {
+                "description": "Thermal transmittance in W/m²K (IFC ThermalTransmittance), e.g. from the energy certificate.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10
               },
               "provenance": {
                 "$ref": "#/$defs/provenance"
@@ -1166,6 +1178,207 @@
         }
       }
     },
+    "heating": {
+      "description": "The heating (#477, #478): heat sources, circuits, manifolds with their outlets and the underfloor, wall and ceiling heating of rooms (the connection stage of #464).",
+      "type": "object",
+      "required": ["heatSources", "circuits", "manifolds", "surfaces"],
+      "additionalProperties": false,
+      "properties": {
+        "heatSources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "kind": {
+                "enum": [
+                  "gas_boiler",
+                  "oil_boiler",
+                  "pellet_boiler",
+                  "heat_pump_air",
+                  "heat_pump_ground",
+                  "district_heating",
+                  "wood_stove",
+                  "fireplace",
+                  "electric",
+                  "other"
+                ]
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
+              "attachedTo": {
+                "$ref": "#/$defs/id"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "combustionAir": {
+                "enum": ["room", "outside"],
+                "description": "Burning heat sources: room-air dependent or room-sealed."
+              },
+              "waterJacket": {
+                "type": "boolean"
+              },
+              "feeds": {
+                "$ref": "#/$defs/id"
+              },
+              "power": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "description": "Nominal heat output in kW."
+              }
+            }
+          }
+        },
+        "circuits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "heatSourceId": {
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "enum": ["direct", "mixed"]
+              },
+              "flowTemperature": {
+                "type": "number",
+                "minimum": 15,
+                "maximum": 95,
+                "description": "Design flow temperature in °C."
+              },
+              "returnTemperature": {
+                "type": "number",
+                "minimum": 15,
+                "maximum": 95,
+                "description": "Design return temperature in °C."
+              },
+              "feeds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          }
+        },
+        "manifolds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "outlets"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "circuitId": {
+                "$ref": "#/$defs/id"
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
+              "attachedTo": {
+                "$ref": "#/$defs/id"
+              },
+              "outlets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["number"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32
+                    },
+                    "feeds": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "length": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 300
+                    },
+                    "actuatorId": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "flow": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 20,
+                      "description": "Set flow rate in litres per minute."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "roomId", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "enum": ["floor", "wall", "ceiling"]
+              },
+              "outline": {
+                "type": "array",
+                "minItems": 3,
+                "items": {
+                  "$ref": "#/$defs/point"
+                }
+              },
+              "spacing": {
+                "type": "number",
+                "minimum": 5,
+                "maximum": 40,
+                "description": "Pipe spacing in centimetres."
+              }
+            }
+          }
+        }
+      }
+    },
+    "topics": {
+      "description": "Topics switched on for everyone in this home (D65): electrical, water, heating, gas, network, workshop and topics from packages. Hiding a topic switches nothing off.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$"
+      },
+      "uniqueItems": true
+    },
     "zones": {
       "description": "Flats and other zones (#499, IfcZone): rooms grouped into a flat, also across floors, and what several flats share. A room is in at most one flat or shared zone; zones of kind other may overlap them. Missing: the house is one zone.",
       "type": "array",
@@ -1200,15 +1413,6 @@
           }
         }
       }
-    },
-    "topics": {
-      "description": "Topics switched on for everyone in this home (D65): electrical, water, heating, gas, network, workshop and topics from packages. Hiding a topic switches nothing off.",
-      "type": "array",
-      "items": {
-        "type": "string",
-        "pattern": "^[a-z0-9-]{1,40}$"
-      },
-      "uniqueItems": true
     }
   },
   "$defs": {

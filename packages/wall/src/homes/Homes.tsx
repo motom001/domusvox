@@ -49,6 +49,7 @@ const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   electrical: "homes.source.electrical",
   network: "homes.source.network",
   zones: "homes.source.zones",
+  heating: "homes.source.heating",
   topics: "homes.source.topics",
 };
 
