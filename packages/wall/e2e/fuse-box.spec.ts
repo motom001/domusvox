@@ -279,6 +279,8 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.getByLabel("Load at the end (W)").press("Tab");
     await expect(check).toContainText("1.8 % voltage drop");
     await expect(check).not.toContainText("more than the usual");
+  });
+
   test("takes the fuse box drawn and named in the floor plan (#456)", async ({ page }) => {
     await page.goto("./fuse-box.html?drawn");
     await page
