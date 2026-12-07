@@ -22,6 +22,22 @@ export function isRoofShape(value: unknown): value is RoofShape {
   return (ROOF_SHAPES as readonly unknown[]).includes(value);
 }
 
+/** IFC's predefined roof types (IfcRoofTypeEnum) for the shapes DomusVox knows (D57). */
+export const IFC_ROOF_TYPES: Readonly<Record<RoofShape, string>> = {
+  gabled: "GABLE_ROOF",
+  hipped: "HIP_ROOF",
+  "half-hipped": "HIPPED_GABLE_ROOF",
+  flat: "FLAT_ROOF",
+  skillion: "SHED_ROOF",
+  mansard: "MANSARD_ROOF",
+  pyramidal: "PAVILION_ROOF",
+};
+
+/** The roof shape of an IFC predefined roof type, e.g. from an architect's file. */
+export function roofShapeOfIfc(type: unknown): RoofShape | undefined {
+  return ROOF_SHAPES.find((shape) => IFC_ROOF_TYPES[shape] === type);
+}
+
 /** Roofs with gable ends, for which the direction of the ridge matters. */
 export function hasGables(shape: RoofShape | undefined): boolean {
   return shape === "gabled" || shape === "half-hipped" || shape === "mansard";

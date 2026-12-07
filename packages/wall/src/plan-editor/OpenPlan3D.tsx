@@ -27,6 +27,8 @@ import {
   trimChar,
   withEditorExtras,
   withPlot,
+  editorRoof,
+  roofFromProject,
   type EditorExtras,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -531,9 +533,14 @@ function EmbeddedOpenPlan({
     const handed = turnPlan(unturned, turn);
     const parcels = parcelRings(start.current);
     const boundary = parcels.length === 1 && parcels[0] ? turnPoints(parcels[0], turn) : undefined;
+    // The roof as the house knows it, on the top floor (fork #230).
+    const roof = editorRoof(start.current);
     const onPlot = (project: unknown) =>
-      withPlot(project, start.current, handed, { boundary, language });
-    const hasPlot = (start.current.building.site?.plot?.length ?? 0) > 0 || boundary !== undefined;
+      withPlot(project, start.current, handed, { boundary, language, roof });
+    const hasPlot =
+      (start.current.building.site?.plot?.length ?? 0) > 0 ||
+      boundary !== undefined ||
+      roof !== undefined;
     // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
     let plotPending = !resume && hasPlot;
     let baseline: string | undefined;
@@ -563,7 +570,10 @@ function EmbeddedOpenPlan({
         language,
         keepPlace: true,
       });
-      const result = { ...applied, house: withOverhangs(applied.house, overhangs.current) };
+      const result = {
+        ...applied,
+        house: roofFromProject(withOverhangs(applied.house, overhangs.current), project, roof),
+      };
       keep({
         plan: handover(result.house),
         project,

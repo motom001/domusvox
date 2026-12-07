@@ -295,7 +295,8 @@ test.describe("Keyboard, switch control and small screens (Z2, #8)", () => {
       previousTop = focused.top;
     }
     expect(reached.size).toBe(controls);
-    // Header, then the left column, then the status column with "I'm leaving" (#403),
+    // Header, then the left column, then the status column with "I'm leaving" (#403) and the
+    // house memory line (#408),
     // then the plan: focus jumps back up at most three times.
     expect(backwards).toBeLessThanOrEqual(3);
   });

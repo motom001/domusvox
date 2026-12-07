@@ -2,7 +2,15 @@ import { setPageTitle } from "./homes/store.ts";
 import { AppHeader } from "./components/AppHeader.tsx";
 import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
-import { localize, summarize, type Floor, type House, type Integration } from "@domusvox/core";
+import {
+  dayOf,
+  localize,
+  summarize,
+  type Floor,
+  type House,
+  type Integration,
+} from "@domusvox/core";
+import { loadSetup, saveSetup } from "./setup/state.ts";
 import type { ComponentChildren } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
@@ -13,6 +21,9 @@ import { DeviceSearch } from "./components/DeviceSearch.tsx";
 import { CalmScreen } from "./components/CalmScreen.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
 import { LeavingCheck } from "./components/LeavingCheck.tsx";
+import { MemoryLine, MemoryPanel } from "./components/MemoryPanel.tsx";
+import { dueLine } from "./components/memory-text.ts";
+import { ablagoInfo, type AblagoInfo } from "./components/ablago-client.ts";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
 import { type Settings, type View } from "./settings.ts";
 import { statusText } from "./status-text.ts";
@@ -188,7 +199,18 @@ interface HomeViewProps {
 }
 
 function HomeView({ home, header, t, language, initialView, wall, look }: HomeViewProps) {
-  const { house, integration } = home;
+  const { integration } = home;
+  // A change in the house memory (#407) shows at once; the own house keeps it as a new version.
+  // In the demo house it lasts for this visit only, to try it out.
+  const [edited, setEdited] = useState<House | undefined>(undefined);
+  const house = edited ?? home.house;
+  const changeHouse = useCallback(
+    (next: House) => {
+      setEdited(next);
+      if (home.id === "mine") saveSetup({ ...loadSetup(), house: next }, "memory");
+    },
+    [home.id],
+  );
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
   const readingOrder = useMemo(() => floorsInReadingOrder(house), [house]);
@@ -242,6 +264,32 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
     if (window.location.hash === "") goToStart();
   }, [place, goToStart]);
   const states = useStates(integration);
+
+  // The house memory (#408): one calm line under the status, and its panel.
+  const today = dayOf(new Date());
+  const memoryDue = dueLine(house, today, language, t);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  // Ablago for documents (#409), only for the own house and only where there is a DomusVox server.
+  const [ablago, setAblago] = useState<AblagoInfo | undefined>(undefined);
+  useEffect(() => {
+    if (home.id !== "mine") return;
+    let current = true;
+    void ablagoInfo().then((info) => {
+      if (current) setAblago(info);
+    });
+    return () => {
+      current = false;
+    };
+  }, [home.id]);
+  const closeMemory = useCallback(() => {
+    setMemoryOpen(false);
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>("button.memory-line")?.focus();
+    });
+  }, []);
+  useEffect(() => {
+    if (openRoom) setMemoryOpen(false);
+  }, [openRoom]);
 
   const summary = summarize(house, states);
   const text = statusText(summary, house, t, language, states);
@@ -301,10 +349,32 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
               t={t}
               onCommand={onCommand}
             />
+            <MemoryLine
+              line={memoryDue}
+              open={memoryOpen}
+              t={t}
+              onOpen={() => {
+                setOpenRoom(undefined);
+                setMemoryOpen(true);
+              }}
+            />
 
             <div role="alert" class={error ? "alert" : "visually-hidden"}>
               {error}
             </div>
+
+            {memoryOpen && (
+              <MemoryPanel
+                house={house}
+                today={today}
+                language={language}
+                t={t}
+                onHouseChange={changeHouse}
+                ablago={ablago}
+                onAblago={setAblago}
+                onClose={closeMemory}
+              />
+            )}
 
             {view === "plan" && openRoom && (
               <RoomPanel
@@ -315,6 +385,10 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 t={t}
                 onCommand={onCommand}
                 onClose={closeRoom}
+                today={today}
+                onHouseChange={changeHouse}
+                ablago={ablago}
+                onAblago={setAblago}
               />
             )}
 
@@ -375,8 +449,10 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
           language={language}
           // The demo house stands at a made-up place in the middle of Germany.
           place={house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)}
+          memoryLine={memoryDue}
           onCalm={() => {
             closeRoom();
+            setMemoryOpen(false);
             goToStart();
           }}
         />
