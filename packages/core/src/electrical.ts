@@ -508,6 +508,9 @@ export function breakersFor(house: House, partId: string): BoardModule[] {
       circuits = (e.controls ?? [])
         .filter((c) => c.lights.includes(partId))
         .flatMap((c) => circuitsFeeding(house, c.switchId));
+    // A smart lamp in a drawn fitting, a plug on a drawn socket: what feeds that part.
+    const on = house.household.devices.find((d) => d.id === partId)?.attachedTo;
+    if (circuits.length === 0 && on !== undefined && on !== partId) return breakersFor(house, on);
   }
   const ids = new Set(circuits.flatMap((c) => (c.protectedBy ? [c.protectedBy] : [])));
   return e.modules.filter((m) => ids.has(m.id));
@@ -568,6 +571,40 @@ export function singleLine(house: House, boardId: string): LineNode[] {
   // Parts in a loop of fedBy (never by the editor, maybe by an import) still show.
   for (const m of on) if (!seen.has(m.id)) tree.push(node(m));
   return tree;
+}
+
+/** A breaker or RCD that may have tripped (#202), with the devices behind it. */
+export interface TrippedHint {
+  readonly module: BoardModule;
+  readonly devices: readonly string[];
+}
+
+/**
+ * Breakers that may have tripped (#202): every device known to hang behind
+ * one (directly, or behind an RCD upstream) does not answer, and they are at
+ * least two, so one quiet device is never blamed on a breaker. When an RCD
+ * and its breakers fit, only the RCD is named. `offline` holds the devices
+ * that do not answer while their system itself is reachable.
+ */
+export function trippedHints(house: House, offline: ReadonlySet<string>): TrippedHint[] {
+  const behind = new Map<string, string[]>();
+  for (const device of house.household.devices) {
+    const chain = new Set<string>();
+    for (const b of breakersFor(house, device.id)) {
+      chain.add(b.id);
+      for (const up of upstreamOf(house, b.id)) chain.add(up.id);
+    }
+    for (const id of chain) behind.set(id, [...(behind.get(id) ?? []), device.id]);
+  }
+  const e = electricalOf(house);
+  const suspects = e.modules.filter((m) => {
+    const devices = behind.get(m.id) ?? [];
+    return devices.length >= 2 && devices.every((id) => offline.has(id));
+  });
+  const ids = new Set(suspects.map((m) => m.id));
+  return suspects
+    .filter((m) => !upstreamOf(house, m.id).some((up) => ids.has(up.id)))
+    .map((module) => ({ module, devices: behind.get(module.id) ?? [] }));
 }
 
 /** The chain upstream of a module: its RCD, the board's feed, … nearest first. */

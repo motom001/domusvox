@@ -1,11 +1,14 @@
 import {
+  electricalOf,
   localize,
+  moduleLabel,
+  trippedHints,
   type Device,
   type DeviceStates,
   type House,
   type StatusSummary,
 } from "@domusvox/core";
-import { formatList, type Language, type Translate } from "./i18n/index.ts";
+import { formatList, type Language, type MessageKey, type Translate } from "./i18n/index.ts";
 import { roomNames } from "./room-words.ts";
 
 export interface StatusText {
@@ -64,8 +67,30 @@ export function statusText(
     else silent.push(device);
   }
   for (const [source, count] of offline) lines.push(t("status.offline", { source, count }));
-  add("status.unavailable", silent, (d) =>
-    t("device.inRoom", { device: deviceName(d), room: roomName(d) }),
+  // Several devices behind one breaker silent at once: name the breaker (#202).
+  const named = new Set<string>();
+  for (const hint of trippedHints(house, new Set(silent.map((d) => d.id)))) {
+    const board = electricalOf(house).boards.find((b) => b.id === hint.module.boardId);
+    const devices = silent.filter((d) => hint.devices.includes(d.id));
+    for (const d of devices) named.add(d.id);
+    lines.push(
+      t("status.tripped", {
+        part: [t(`fuse.kind.${hint.module.kind}` as MessageKey), moduleLabel(house, hint.module)]
+          .filter(Boolean)
+          .join(" "),
+        board: board ? localize(board.name, language) : "",
+        count: devices.length,
+        places:
+          devices.length === 1 && devices[0]
+            ? t("device.inRoom", { device: deviceName(devices[0]), room: roomName(devices[0]) })
+            : formatList(language, unique(devices.map(roomName))),
+      }),
+    );
+  }
+  add(
+    "status.unavailable",
+    silent.filter((d) => !named.has(d.id)),
+    (d) => t("device.inRoom", { device: deviceName(d), room: roomName(d) }),
   );
   return { headline: t("status.beforeLeaving"), lines };
 }

@@ -41,4 +41,6 @@ Bevor du eine Lampe tauschst, tipp den Raum im Plan an: **Sicher abschalten** ne
 
 **Unterlagen für die Elektrofachkraft** ergeben sich aus dem Eingetragenen, ohne etwas doppelt einzugeben: ein Übersichtsschaltplan (Einspeisung, FI, Sicherungsautomaten, Stromkreise mit ihren Kabeln), die Kabelliste und die Stückliste. Sie werden mit der Beschriftung gedruckt.
 
+Antworten mehrere Geräte hinter einer Sicherung auf einmal nicht, obwohl Homey oder Home Assistant selbst erreichbar ist, sagt es die Statuszeile in einer Zeile: „LS-Schalter F6 im Verteiler Flur hat vielleicht ausgelöst: 4 Geräte antworten nicht in …“. Ist alles hinter einem FI still, nennt sie den FI. Ein einzelnes stilles Gerät wird nie einer Sicherung zugeschrieben.
+
 Fotos vom Kasten und Prüfprotokolle (E-Check) gehören ins Hausgedächtnis am Kasten.

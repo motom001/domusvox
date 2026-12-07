@@ -104,6 +104,10 @@
     "one": "{source} not reachable: {count} device unknown",
     "other": "{source} not reachable: {count} devices unknown"
   },
+  "status.tripped": {
+    "one": "{part} in the {board} may have tripped: {places} does not answer",
+    "other": "{part} in the {board} may have tripped: {count} devices do not answer in {places}"
+  },
   "leaving.button": "I'm leaving",
   "leaving.title": "Before you leave",
   "leaving.allDone": "Everything is closed and all lights are off.",
