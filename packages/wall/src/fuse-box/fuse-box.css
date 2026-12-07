@@ -353,13 +353,16 @@
   color: var(--attention-text);
 }
 
-.fuse-box__legend table {
+.fuse-box__legend table,
+.fuse-box__documents table {
   width: 100%;
   border-collapse: collapse;
 }
 
 .fuse-box__legend th,
-.fuse-box__legend td {
+.fuse-box__legend td,
+.fuse-box__documents th,
+.fuse-box__documents td {
   padding: 0.35rem 0.5rem;
   border-bottom: 1px solid var(--line);
   text-align: left;
@@ -471,6 +474,10 @@
     background: #fff;
   }
 
+  .fuse-box__documents-hint {
+    display: none !important;
+  }
+
   .fuse-box__legend,
   .fuse-box__sticker {
     break-inside: avoid;
@@ -479,6 +486,50 @@
   .fuse-box__sticker-card {
     border: 1px dashed #000;
   }
+}
+
+/* Documents for the electrician (#568) */
+.fuse-box__documents {
+  margin: 1rem 0;
+}
+
+.fuse-box__documents h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.fuse-box__documents table {
+  break-inside: avoid;
+}
+
+.fuse-box__line {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  break-inside: avoid;
+}
+
+.fuse-box__line line,
+.fuse-box__line polyline,
+.fuse-box__line rect,
+.fuse-box__line circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.fuse-box__line text {
+  fill: currentColor;
+  font-size: 13px;
+}
+
+.fuse-box__line .fuse-box__line-short {
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.fuse-box__line .fuse-box__line-feed {
+  font-weight: 600;
 }
 
 /* Sticker for the box door (#462): about 6 cm wide when printed. */
