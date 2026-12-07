@@ -23,6 +23,8 @@ export interface EventSourceLike {
 export interface CoreLinkOptions {
   /** Where the DomusVox server is; "" or "." for the server the page came from. */
   readonly base?: string;
+  /** Only the systems of this home (#47); every system when left out. */
+  readonly home?: string | undefined;
   readonly fetch?: typeof fetch;
   readonly eventSource?: (url: string) => EventSourceLike;
 }
@@ -57,7 +59,7 @@ export class CoreLink implements Integration {
     if (this.events) return;
     const open =
       this.options.eventSource ?? ((u: string) => new EventSource(u) as unknown as EventSourceLike);
-    const events = open(`${this.base}/api/devices/events`);
+    const events = open(`${this.base}/api/devices/events${homeQuery(this.options.home)}`);
     this.events = events;
     events.addEventListener("status", (event) => {
       try {
@@ -159,6 +161,11 @@ export class CoreLink implements Integration {
   }
 }
 
+/** "?home=<id>" for a home, nothing without one. */
+function homeQuery(home: string | undefined): string {
+  return home ? `?home=${encodeURIComponent(home)}` : "";
+}
+
 /**
  * Asks the DomusVox server for its devices. Resolves to undefined when there
  * is no server part (a static copy such as the demo on GitHub Pages) or no
@@ -169,11 +176,13 @@ export async function coreStatus(
     readonly base?: string;
     readonly fetch?: typeof fetch;
     readonly timeoutMs?: number;
+    /** Only the systems of this home (#47); every system when left out. */
+    readonly home?: string | undefined;
   } = {},
 ): Promise<HubStatus | undefined> {
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   try {
-    const response = await doFetch(`${options.base ?? ""}/api/devices`, {
+    const response = await doFetch(`${options.base ?? ""}/api/devices${homeQuery(options.home)}`, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(options.timeoutMs ?? 2000),
     });
@@ -200,11 +209,15 @@ export interface SourceSetupView {
     readonly connected: boolean;
     readonly problem?: "unauthorized" | "unreachable" | "error";
   };
+  /** Other homes this kind of system is set up for (#47), by id. */
+  readonly elsewhere?: readonly string[];
 }
 
 interface FetchOptions {
   readonly base?: string;
   readonly fetch?: typeof fetch;
+  /** The home the systems belong to (#47). */
+  readonly home?: string | undefined;
 }
 
 /** The smart home systems this DomusVox server can connect; undefined without a server part. */
@@ -213,7 +226,7 @@ export async function sourceSetups(
 ): Promise<SourceSetupView[] | undefined> {
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   try {
-    const response = await doFetch(`${options.base ?? ""}/api/sources`, {
+    const response = await doFetch(`${options.base ?? ""}/api/sources${homeQuery(options.home)}`, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(3000),
     });
@@ -236,7 +249,7 @@ export async function saveSource(
   options: FetchOptions = {},
 ): Promise<SourceSetupView> {
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
-  const response = await doFetch(`${options.base ?? ""}/api/sources/${encodeURIComponent(id)}`, {
+  const response = await doFetch(sourceUrl(id, options), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ values }),
@@ -245,10 +258,30 @@ export async function saveSource(
   return (await response.json()) as SourceSetupView;
 }
 
+/** Takes a system over from another home into the one in the options (#47). */
+export async function moveSource(
+  id: string,
+  from: string,
+  options: FetchOptions = {},
+): Promise<SourceSetupView> {
+  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const response = await doFetch(sourceUrl(id, options), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ from }),
+  });
+  if (!response.ok) throw new Error(`Not moved (${response.status})`);
+  return (await response.json()) as SourceSetupView;
+}
+
+function sourceUrl(id: string, options: FetchOptions): string {
+  return `${options.base ?? ""}/api/sources/${encodeURIComponent(id)}${homeQuery(options.home)}`;
+}
+
 /** Takes a system away from the server. */
 export async function removeSource(id: string, options: FetchOptions = {}): Promise<void> {
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
-  const response = await doFetch(`${options.base ?? ""}/api/sources/${encodeURIComponent(id)}`, {
+  const response = await doFetch(sourceUrl(id, options), {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
   });
