@@ -38,3 +38,4 @@ export * from "./room-climate.ts";
 export * from "./coverage.ts";
 export * from "./mould.ts";
 export * from "./mould-week.ts";
+export * from "./topics.ts";

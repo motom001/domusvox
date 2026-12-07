@@ -335,6 +335,11 @@ export interface House {
    * Wi-Fi radios, and which port is connected to which.
    */
   readonly network?: Network;
+  /**
+   * Topics switched on for everyone in this home (D65): electrical, water,
+   * network … A new home has none; hiding a topic switches nothing off.
+   */
+  readonly topics?: readonly string[];
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */
