@@ -75,6 +75,8 @@ DomusVox hört Homeys Echtzeit-Kanal, den auch die Homey-App nutzt: Eine Lampe, 
 
 Geräte mit Raum verschwinden aus der Liste, so zeigt sie, was noch zu tun ist. Nimm den Haken bei **Nur Geräte ohne Raum zeigen** weg, um alle zu sehen.
 
+Kommt in Homey später ein Gerät ohne Raum dazu, fragt die Seite Zuhause unter dem Status: **Neues Gerät: Wo ist es?** Ein Tipp auf **In … legen** übernimmt den vorgeschlagenen Raum; **Räume auswählen** führt hierher; **Später** fragt bei diesen Geräten nicht mehr, sie bleiben in dieser Liste.
+
 Welches Gerät wo sitzt, wird mit dem Haus gespeichert. Springst du zu einer früheren Version des Hauses zurück, kommt auch die alte Zuordnung zurück.
 
 Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haustür“, „Front door“, „Garagentor“). Homey-Geräte der Klasse Garagentor sind Tore.

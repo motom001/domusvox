@@ -1356,6 +1356,18 @@
   "smart.takeSuggestions": "{count} Geräte in die vorgeschlagenen Räume legen",
   "smart.onlyFree": "Nur Geräte ohne Raum zeigen",
   "smart.allPlaced": "Alle Geräte haben einen Raum. Nimm den Haken weg, um sie zu sehen.",
+  "newDevices.title": {
+    "one": "Neues Gerät: Wo ist es?",
+    "other": "{count} neue Geräte: Wo sind sie?"
+  },
+  "newDevices.device": "{name} aus {source}",
+  "newDevices.putIn": "In {room} legen",
+  "newDevices.more": {
+    "one": "und 1 weiteres",
+    "other": "und {count} weitere"
+  },
+  "newDevices.choose": "Räume auswählen",
+  "newDevices.later": "Später",
   "smart.devices": "Geräte des Smart Homes",
   "smart.device": "Gerät",
   "smart.state": "Jetzt",
