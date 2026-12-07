@@ -26,6 +26,8 @@ const icons: Record<Device["kind"], IconName> = {
   temperature: "temperature",
   camera: "camera",
   doorbell: "bell",
+  fan: "fan",
+  humidity: "humidity",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -62,6 +64,13 @@ export function stateLabel(
       return formatTemperature(language, state.celsius);
     case "doorbell":
       return state.ringing ? t("device.ringing") : t("device.quiet");
+    case "fan":
+      if (!state.on) return t("device.off");
+      return state.percent !== undefined && state.percent < 100
+        ? t("device.runningAt", { percent: Math.round(state.percent) })
+        : t("device.running");
+    case "humidity":
+      return t("device.humidity", { percent: Math.round(state.percent) });
   }
 }
 
@@ -86,6 +95,7 @@ export function DeviceControl(props: DeviceControlProps) {
   const label = pending ? t("device.switching") : stateLabel(state, language, t);
   const active =
     (state?.kind === "light" && state.on) ||
+    (state?.kind === "fan" && state.on) ||
     (state?.kind === "contact" && state.open) ||
     (state?.kind === "cover" && state.moving !== undefined);
   const unavailable = !state || state.kind === "unavailable";
@@ -111,7 +121,7 @@ export function DeviceControl(props: DeviceControlProps) {
     return <CameraControl {...props} name={name} context={context} />;
   }
 
-  if (state?.kind === "light" && maySwitch) {
+  if ((state?.kind === "light" || state?.kind === "fan") && maySwitch) {
     return (
       <button
         type="button"
