@@ -562,9 +562,7 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(start.getByRole("heading", { name: "How do you want to start?" })).toBeFocused();
     // Every way leads to the same floor plan.
     await expect(start.getByRole("button", { name: /^Draw the rooms/ })).toBeVisible();
-    await expect(
-      start.getByRole("link", { name: /^Walk through with your phone/ }),
-    ).toHaveAttribute("href", "./plan-walk.html");
+    await expect(start.getByRole("link", { name: /^Walk through with your phone/ })).toHaveCount(0);
     await expect(start.getByRole("link", { name: /^Measure with a laser/ })).toHaveAttribute(
       "href",
       /#\/domusvox\/v1\//,
