@@ -4,7 +4,7 @@ Room scans are rarely perfect: a wall a little off, a corner that does not meet,
 
 ## Start
 
-- A house with nothing drawn yet first asks **How do you want to start?**: draw the rooms right here, start from a template (when there is no outline yet), walk through with your phone, measure with a laser (laserlog) or load a room scan. Every way ends in the same floor plan.
+- A house with nothing drawn yet first asks **How do you want to start?**: draw the rooms right here, start from a template (when there is no outline yet), measure with a laser (laserlog) or load a room scan. Every way ends in the same floor plan.
 - With your own home from **Set up the home**, the editor shows its walls. Every change is saved in this browser right away.
 - Without your own home, it shows the demo house. You can try everything; nothing is saved.
 - A floor without walls offers **Walls around the rooms** (from drawn or scanned rooms) and **Walls along the house outline** (from public map data).
@@ -89,13 +89,9 @@ Without the container, for example in the demo on the website, openPlan3D opens 
 
 To bring it back, export it in openPlan3D as JSON or as a project ZIP and choose that file with **Bring back from openPlan3D**. On the floors in the file, its walls, doors, windows and furniture replace those here, and the rooms are found again: a room that stays where it was keeps its name and devices, and names given in openPlan3D come along. Undo takes it all back. **Where openPlan3D runs** takes the address of an openPlan3D hosted at home.
 
-## Measure rooms on the phone
+## Measure with a laser
 
-In the Workbench, **Walk through your home** offers **Measure rooms** as soon as the floor has rooms, for example after openPlan3D or a scan. Choose a room: you see it alone, with its doors and windows, and every length you can measure is a button on the sketch and in the list below it: each wall's length, the distances from the corners to the doors and windows, their widths, and their heights and the room height. Tap one, type the number and choose **Take it**; the next measure opens by itself.
-
-Measure from wall surface to wall surface, as a tape or a laser meter does. DomusVox works out the wall centre lines from the wall thickness. A longer or shorter wall moves the wall at its end, and the room next door follows; doors and windows keep their distance from the corner. A value that does not fit (a window would fall off its wall, say) is refused with a note. **Back one step** takes a measure back.
-
-**Connect laser meter** links a Bosch laser meter over Bluetooth (tested with the Universal Distance 50C) in Chrome or Edge on Android, Windows, macOS or Linux. Close the Bosch app first; there is no need to pair it in the system settings. Each measurement taken on the meter lands in the open measure. Safari and the iPhone have no Web Bluetooth: there you type the numbers.
+Lengths in the floor plan can come straight from a Bluetooth laser meter: the floor plan reads the measurement into the length you are editing. To measure a whole floor wall by wall, choose **Measure with a laser** under **How do you want to start?**; laserlog does the measuring and hands the floor back. The earlier walk through the home with its own **Measure rooms** is gone (#591).
 
 ## Keyboard and screen reader
 

@@ -119,7 +119,7 @@ test.describe("Same frame on every page (D49)", () => {
   test("the Workbench is three numbered steps, then the rest below a line (#356)", async ({
     page,
   }) => {
-    await page.goto("./plan-walk.html");
+    await page.goto("./scan-check.html");
     const views = page.getByRole("navigation", { name: "Views" });
     await expect(views.getByRole("link")).toHaveText([
       /^1Home and plot/,
@@ -131,7 +131,7 @@ test.describe("Same frame on every page (D49)", () => {
       "AI assistants",
       "Customise the Workbench",
     ]);
-    // The walk is a way into the floor plan, not a view of its own.
+    // The scan check is a way into the floor plan, not a view of its own.
     await expect(views.getByRole("link", { name: /Floor plan/ })).toHaveAttribute(
       "aria-current",
       "page",

@@ -61,5 +61,5 @@ Ein Geschoss, das aus DomusVox kam, geht mit seinem ersten Raum dort zurück, wo
 ## Später
 
 - Mehrere Geschosse auf einmal, mit den Treppen dazwischen.
-- Das Laser-Modul (`src/laser` in laserlog) als Paket, damit der eigene Rundgang von DomusVox (#270) dieselben Adapter nutzt.
+- Das Laser-Modul (`src/laser` in laserlog) als Paket. Der eigene Rundgang von DomusVox (#270), der es nutzen sollte, entfällt (#591).
 - Die 3D-Ansicht von openPlan3D am Flur-Tablet.

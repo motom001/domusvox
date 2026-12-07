@@ -5,19 +5,6 @@
   list-style: none;
 }
 
-.packages__list > li {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.packages__list h3 {
-  margin: 0 0 0.25rem;
-}
-
-.packages__list p {
-  margin: 0.25rem 0;
-}
-
 .packages__actions {
   display: flex;
   flex-wrap: wrap;
@@ -30,4 +17,114 @@
 
 .packages__status:empty {
   display: none;
+}
+
+/* Three columns (#356): areas, the packages of one area, the chosen package. */
+.packages__columns {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 60rem) {
+  .packages__columns {
+    grid-template-columns: minmax(10rem, 13rem) minmax(14rem, 1fr) minmax(16rem, 1.3fr);
+    align-items: start;
+  }
+}
+
+.packages__areas ul {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.packages__areas li button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.packages__areas li button[aria-current="true"] {
+  border-left-color: var(--accent);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.packages__count {
+  color: var(--muted);
+}
+
+.packages__middle h2,
+.packages__detail h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.packages__list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0;
+}
+
+.packages__list > li.is-focused .packages__pick {
+  border-color: var(--accent);
+}
+
+.packages__pick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.packages__pick span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.packages__detail {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.packages__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.packages__facts dt {
+  color: var(--muted);
+}
+
+.packages__facts dd {
+  margin: 0;
+}
+
+.packages__detail .packages__actions {
+  margin-bottom: 1.25rem;
 }
