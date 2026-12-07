@@ -17,6 +17,23 @@ Goal: nobody needs a manual. The manual exists anyway, as a by-product, always u
 | Every new feature names a persona and a use case | all | required field in the issue and PR templates |
 | Manual screenshots are generated automatically from the demo house, in English and German | Pia, project requirement | Playwright run on every release |
 
+### Screens, forms and tables
+
+Rules for every page of the Workbench and of Home, from a usability review of the Workbench forms (Thomas, December 2026). The shared building blocks carry them: the form classes in `packages/wall/src/styles.css` (`form-grid`, `form-field`, `form-hint`, `form-choice`, `form-short`) and `packages/wall/src/components/SortableTable.tsx`.
+
+| Rule | Derived from | Check |
+| --- | --- | --- |
+| **Use the space.** A page fills the width beside the navigation. Where a list and the thing chosen from it belong together, use three columns: navigation, the list (e.g. the fuse boxes and their parts), the chosen item with its editing on the right. Narrower, the chosen item comes right under the list. Nothing scrolls sideways while there is room | Ben, Mara | browser test `e2e/layout.spec.ts` (sideways scrolling), screenshots in the PR |
+| **The answer is next to the action.** What a tap changes or opens appears where the finger is: beside the tapped part, under the button, never far down the page. On a narrow screen the page scrolls the answer into view | Mara, Renate | review; e2e test for the fuse box side column |
+| **A box or dot sits right before its text.** Checkboxes and radio buttons are never stretched or pulled away from their label; each option is one line `[ ] text` | Renate | browser test `e2e/layout.spec.ts` (fails when text is more than 20 px away or a box is wider than 32 px) |
+| **Switches say what is on.** A toggle or choice shows its state in words or with a mark, not only by colour; the chosen entry of a list looks like the current page (frame plus side bar) | Renate | review, accessibility check |
+| **The right element, compactly placed.** Short values (numbers, codes) get short fields side by side in a `form-grid`; long texts get the full width; a choice of up to five goes as radio buttons, more as a select; each label once, never twice for the same field | Ben | review, layout test |
+| **Hints belong to their field.** A hint stands right under its field in small grey text (`form-hint`) and is linked with `aria-describedby`, not as a box elsewhere | Mara | review |
+| **Offer only what makes sense.** Fields that mean nothing for the chosen kind are hidden; lists offer only valid choices, and a short hint says why (e.g. N terminals only behind an RCD) | Ben, Mara | review, unit tests of the rules |
+| **Relations work both ways.** Where A hangs on B, it can be set at A ("hangs on") and at B ("what hangs on it?") | Ben | review |
+| **Every table can be sorted.** A click on a column head sorts it, a second click turns the direction; the arrow shows the direction and `aria-sort` tells screen readers. Tables from 10 rows get a filter field above them | Ben, Renate | shared component `SortableTable.tsx`, review |
+| **Calm look as in Ablago.** Few colours, fine lines, one accent for the main action and the current place | all | review against motom001/dms |
+
 ## Accessibility
 
 If the house speaks human, it has to reach every person, including those who cannot see, cannot hear or cannot grip finely. Accessibility is therefore a perspective of its own alongside quality, security, development and the architect. The focus personas for it are Jonas (blind) and Selin (deaf).
