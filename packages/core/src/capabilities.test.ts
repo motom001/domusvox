@@ -60,6 +60,9 @@ describe("the capability vocabulary (#435)", () => {
     expect(toMatterValue({ kind: "lock", locked: false })).toBe(2);
     expect(fromMatterValue("lock", 3)).toEqual({ kind: "lock", locked: false });
     expect(fromMatterValue("lock", 0)).toEqual({ kind: "lock", locked: false, jammed: true });
+    expect(fromMatterValue("alarm", 2)).toEqual({ kind: "alarm", alarm: true, what: "co" });
+    expect(fromMatterValue("alarm", 3)).toEqual({ kind: "alarm", alarm: false, lowBattery: true });
+    expect(toMatterValue({ kind: "alarm", alarm: true, what: "smoke" })).toBe(1);
     expect(toMatterValue({ kind: "humidity", percent: 61.5 })).toBe(6150);
     expect(fromMatterValue("humidity", 6150)).toEqual({ kind: "humidity", percent: 61.5 });
     expect(toMatterValue({ kind: "fan", on: true })).toBe(100);
