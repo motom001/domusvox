@@ -35,7 +35,8 @@ import { readJson, sameOrigin, sendJson } from "./server.ts";
 /** A whole house with furniture and devices stays far below this. */
 export const HOUSE_BODY_LIMIT = 20 * 1024 * 1024;
 
-function parseVersion(
+/** A version to save from a request body; undefined if it is not one. */
+export function parseVersion(
   data: unknown,
 ):
   { readonly branch: string; readonly version: NewVersion; readonly homeName: string } | undefined {

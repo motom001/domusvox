@@ -620,6 +620,7 @@ export function startText(
 const ZONE_ROLE_KEY: Record<ZoneRole, MessageKey> = {
   view: "tablets.role.view",
   switch: "tablets.role.switch",
+  setup: "tablets.role.setupFlat",
 };
 
 /** "Whole house", or the flats a tablet may see with what it may do there (#500). */
@@ -707,6 +708,8 @@ function ZoneRights({
             <option value="">{t("tablets.zoneHidden")}</option>
             <option value="view">{t("tablets.role.view")}</option>
             <option value="switch">{t("tablets.role.switch")}</option>
+            {/* Setting up counts in flats only (#506): furniture, devices and notes in its rooms. */}
+            {zone.kind === "flat" && <option value="setup">{t("tablets.role.setupFlat")}</option>}
           </select>
         </label>
       ))}

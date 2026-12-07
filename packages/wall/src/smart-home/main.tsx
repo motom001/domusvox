@@ -3,9 +3,14 @@ import { UnreadableHome } from "../components/UnreadableHome.tsx";
 import { loadSettings } from "../settings.ts";
 import { loadOwnHouse } from "../setup/state.ts";
 import { SmartHome } from "./SmartHome.tsx";
+import { me } from "../access.ts";
+import { takeZoneHome } from "../homes/zone-home.ts";
 import "../styles.css";
 import "../homes/homes.css";
 import "./smart-home.css";
+
+// The tablet of a flat works on its own flat only, as the server hands it out (#500, #506).
+await takeZoneHome(await me());
 
 // A stored house that cannot be read is said plainly, not shown as "no house yet" (#289).
 const own = loadOwnHouse();

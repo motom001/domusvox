@@ -1427,6 +1427,7 @@
   "tablets.thisDevice": "dieses Gerät",
   "tablets.role.view": "Ansehen",
   "tablets.role.switch": "Schalten",
+  "tablets.role.setupFlat": "Wohnung einrichten",
   "tablets.role.setup": "Einrichten",
   "tablets.role.viewHint": "sieht das Zuhause und was an ist, schaltet nichts. Für eine Gästewohnung.",
   "tablets.role.switchHint": "schaltet auch Licht, Rollos und Heizung. Für Flur oder Küche.",
@@ -1866,7 +1867,7 @@
   "tablets.zoneGone": "eine entfernte Wohnung",
   "tablets.zonesOf": "Wohnungen von {name}: {zones}",
   "tablets.zonesSaved": "{name} sieht jetzt nur seine Wohnungen.",
-  "tablets.zonesHint": "Wähle, was dieses Tablet in jeder Wohnung darf. Es sieht nur die Wohnungen, die du hier wählst, nichts von den anderen und keinen Raum, der noch in keiner Wohnung ist. Mit Rechten je Wohnung darf es ansehen oder schalten, nicht einrichten.",
+  "tablets.zonesHint": "Wähle, was dieses Tablet in jeder Wohnung darf. Es sieht nur die Wohnungen, die du hier wählst, nichts von den anderen und keinen Raum, der noch in keiner Wohnung ist. In einer Wohnung darf es auch Möbel, Geräte und Notizen einrichten; Wände, Türen, Wohnungen und Tablets bleiben bei einem Tablet für das ganze Haus.",
   "tablets.zonesOtherHome": "Dieses Tablet hat Rechte in einem anderen Haus. Speichern gibt ihm stattdessen dieses Haus.",
   "tablets.zoneHidden": "Nicht sichtbar",
   "tablets.giveWholeHouse": "Wieder ganzes Haus",
@@ -2227,5 +2228,10 @@
   "network.trialTakeDect": "Als neuen DECT-Repeater übernehmen",
   "network.newDectRepeater": "Neuer DECT-Repeater",
   "network.trialHintDect": "Der gestrichelte Repeater ist nur zur Probe. Jeder Raum zeigt vorher → nachher.",
-  "network.trialTakenDect": "Der DECT-Repeater gehört jetzt zu deinem Zuhause. Melde ihn an der Basis an, wie es seine Anleitung sagt."
+  "network.trialTakenDect": "Der DECT-Repeater gehört jetzt zu deinem Zuhause. Melde ihn an der Basis an, wie es seine Anleitung sagt.",
+  "flat.setupNote": "Dieses Tablet richtet seine eigene Wohnung ein: Möbel, Geräte und Notizen in den Räumen der Wohnung. Wände, Türen, Fenster und Wohnungen bleiben bei einem Tablet für das ganze Haus.",
+  "flat.refused.outside": "Nicht gespeichert: Von diesem Tablet aus lassen sich nur Möbel, Geräte und Notizen in den Räumen deiner Wohnung ändern. Es wurde etwas anderes geändert. Lade die Seite neu, dann siehst du das Haus, wie es gespeichert ist.",
+  "flat.refused.invalid": "Nicht gespeichert: Diese Änderung passt nicht zum übrigen Haus. Lade die Seite neu und versuche es noch einmal.",
+  "flat.refused.noFlat": "Nicht gespeichert: Dieses Tablet darf keine Wohnung mehr einrichten. Ein Tablet für das ganze Haus kann das unter Tablets ändern.",
+  "flat.refused.noHouse": "Noch nicht gespeichert: Das Haus ist noch nicht auf dem Server. Ein Tablet für das ganze Haus speichert es zuerst."
 }

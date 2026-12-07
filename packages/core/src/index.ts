@@ -49,5 +49,6 @@ export * from "./mould.ts";
 export * from "./mould-week.ts";
 export * from "./export.ts";
 export * from "./topics.ts";
-// Flats and other zones (#499).
+// Flats and other zones (#499), and setting up a flat from its own tablet (#506).
+export * from "./flat-save.ts";
 export * from "./zones.ts";
