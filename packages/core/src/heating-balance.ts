@@ -45,8 +45,21 @@ export const HEAT_LOAD_PER_AREA: Record<BuildingStandard, number> = {
   passive: 15,
 };
 
-/** Used while the house does not say its standard. */
+/** Used while the house says neither its standard nor its year of construction. */
 export const DEFAULT_STANDARD: BuildingStandard = "1995_2001";
+
+/**
+ * The standard a house was built to by its year of construction, as long as
+ * it was not insulated later: the thermal insulation ordinance in force then
+ * (WSchV 1977 and 1995, EnEV 2002, EnEV 2016/GEG).
+ */
+export function standardOfYear(year: number): BuildingStandard {
+  if (year < 1977) return "before_1977";
+  if (year < 1995) return "1977_1994";
+  if (year < 2002) return "1995_2001";
+  if (year < 2016) return "2002_2015";
+  return "from_2016";
+}
 /** Used while the house does not say its design outside temperature (most of Germany: −12 to −14 °C). */
 export const DEFAULT_OUTSIDE_TEMPERATURE = -12;
 
@@ -75,8 +88,10 @@ export const VALVE_PRESSURE = 10;
 
 export interface BalanceAssumptions {
   readonly standard: BuildingStandard;
-  /** True while the standard is the default, not set for this house. */
+  /** True while the standard is not set for this house: from its year of construction, else the default. */
   readonly standardAssumed: boolean;
+  /** The year of construction the standard was taken from, while it is not set. */
+  readonly standardFromYear?: number;
   readonly outsideTemperature: number;
   readonly outsideAssumed: boolean;
   /** W/m² at 20 °C inside for the standard and outside temperature. */
@@ -168,12 +183,15 @@ const spreadOf = (circuit: HeatingCircuit | undefined, fallback: number) =>
 /** The rough hydraulic balancing of the whole house. */
 export function heatingBalance(house: House): HeatingBalance {
   const h = heatingOf(house);
-  const standard = h.design?.standard ?? DEFAULT_STANDARD;
+  const built = house.building.built;
+  const standard =
+    h.design?.standard ?? (built === undefined ? DEFAULT_STANDARD : standardOfYear(built));
   const outside = h.design?.outsideTemperature ?? DEFAULT_OUTSIDE_TEMPERATURE;
   const perArea = HEAT_LOAD_PER_AREA[standard];
   const assumptions: BalanceAssumptions = {
     standard,
     standardAssumed: h.design?.standard === undefined,
+    ...(h.design?.standard === undefined && built !== undefined && { standardFromYear: built }),
     outsideTemperature: outside,
     outsideAssumed: h.design?.outsideTemperature === undefined,
     heatLoadPerArea: round((perArea * (20 - outside)) / 32, 1),
