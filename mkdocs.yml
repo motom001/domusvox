@@ -121,6 +121,7 @@ nav:
       - 17 The fuse box: concept/17-fuse-box.md
       - 18 Connections and routes: concept/18-connections-routes.md
       - 19 The home network: concept/19-network.md
+      - 20 Topics: concept/20-topics.md
 
 markdown_extensions:
   - admonition
