@@ -733,7 +733,7 @@ button.menu__row:hover:not(:disabled) {
 }
 
 /* On narrow screens only the views show, as a row; the pages show floors and steps themselves. */
-.views :is(.views__title, .views__toggle, .views__spacer, .views__sub) {
+.views :is(.views__title, .views__topic, .views__toggle, .views__spacer, .views__sub) {
   display: none;
 }
 
@@ -1505,6 +1505,17 @@ button.device--list {
 
   .workspace__side .views :is(.views__toggle, .views__spacer) {
     display: inline-flex;
+  }
+
+  /* The name of a topic over its views (#502), like the small title of the column. */
+  .workspace__side .views .views__topic {
+    display: block;
+    margin: 0 0 0.2rem 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 
   .workspace__side .views .views__step {

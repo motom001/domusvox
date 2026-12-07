@@ -29,6 +29,7 @@ const icons: Record<Device["kind"], IconName> = {
   fan: "fan",
   humidity: "humidity",
   thermostat: "thermostat",
+  soil: "soil",
   valve: "valve",
 };
 
@@ -81,6 +82,8 @@ export function stateLabel(
       const now = formatTemperature(language, state.celsius);
       return target ? t("device.thermostat", { now, target }) : now;
     }
+    case "soil":
+      return t("device.soil", { percent: Math.round(state.percent) });
     case "valve":
       return state.open ? t("device.open") : t("device.closed");
   }

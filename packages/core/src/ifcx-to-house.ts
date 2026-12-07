@@ -163,6 +163,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "fan",
   "humidity",
   "thermostat",
+  "soil",
   "valve",
 ];
 const DOOR_HEIGHT = 2.0;

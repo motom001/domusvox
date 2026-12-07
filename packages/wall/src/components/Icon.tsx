@@ -10,6 +10,7 @@ export type IconName =
   | "fan"
   | "humidity"
   | "thermostat"
+  | "soil"
   | "valve"
   | "warning"
   | "check"
@@ -32,7 +33,11 @@ const paths: Record<IconName, string> = {
     "M12 2s-7 7.6-7 12.5a7 7 0 0 0 14 0C19 9.6 12 2 12 2zm-3 13h2a1 1 0 0 0 1 1v2a3 3 0 0 1-3-3z",
   thermostat:
     "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 2v5.3a2.5 2.5 0 1 0 2 0V7z",
-  valve: "M7 3h10v3h-4v3h5v12H6V9h5V6H7zm1 8v8h8v-8z",
+  // A sprout above the ground line (#491).
+  soil: "M11 21v-6.1C7.7 14.4 5 11.6 5 8V7h1c2.4 0 4.5 1.3 5.6 3.2C12.4 7.8 14.6 6 17.5 6H19v1c0 3.7-2.9 6.8-6 7.4V21zM2 21h20v1H2z",
+  // A tap with a drop (#491).
+  valve:
+    "M4 7h9V5H9V3h10v2h-4v2h3a3 3 0 0 1 3 3v3h-3v-3H4zm14 9s-2 2.3-2 3.6a2 2 0 0 0 4 0c0-1.3-2-3.6-2-3.6z",
   warning: "M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z",
   check: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
   edit: "M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z",

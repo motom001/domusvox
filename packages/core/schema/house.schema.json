@@ -607,6 +607,7 @@
                   "fan",
                   "humidity",
                   "thermostat",
+                  "soil",
                   "valve"
                 ]
               },

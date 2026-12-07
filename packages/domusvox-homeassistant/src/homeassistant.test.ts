@@ -317,4 +317,30 @@ describe("doorbells (#264)", () => {
     const [alone] = bridge([bell("2026-12-06T22:00:00.000+00:00")], index, now);
     expect(alone?.camera).toBeUndefined();
   });
+
+  it("read soil sensors and watering valves (#491)", () => {
+    const soil = {
+      entity_id: "sensor.bed_south_moisture",
+      state: "41",
+      attributes: { device_class: "moisture", unit_of_measurement: "%" },
+    };
+    expect(kindOf(soil)).toBe("soil");
+    expect(stateOf(soil, "soil")).toEqual({ kind: "soil", percent: 41 });
+    const valve = {
+      entity_id: "valve.zone_1",
+      state: "closed",
+      attributes: { device_class: "water" },
+    };
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: false });
+    expect(stateOf({ ...valve, state: "opening" }, "valve")).toEqual({ kind: "valve", open: true });
+    expect(kindOf({ ...valve, attributes: { device_class: "gas" } })).toBeUndefined();
+    expect(serviceFor({ deviceId: domusvoxId(valve.entity_id), action: "turn_on" }, valve)).toEqual(
+      {
+        domain: "valve",
+        service: "open_valve",
+        entityId: "valve.zone_1",
+      },
+    );
+  });
 });

@@ -17,7 +17,8 @@
  * - A thermostat's state is LocalTemperature in 1/100 °C; DomusVox sets a
  *   temperature, Matter raises or lowers the setpoint by tenths of a degree
  *   (SetpointRaiseLower), so the integration works out the step (#479).
- * - A valve actuator is a Matter water valve: CurrentState 0 closed, 1 open.
+ * - Soil moisture is SoilMeasurement's SoilMoistureMeasuredValue, in whole percent (#491).
+ * - A valve's (watering #491, heating actuator #479) CurrentState is 0 closed, 1 open, 2 moving (#491).
  * - A doorbell is a Matter switch (#264): CurrentPosition 1 while pressed;
  *   DomusVox keeps it "ringing" for a minute after the press.
  */
@@ -95,6 +96,11 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "Thermostat", element: "LocalTemperature" },
     commands: { set_temperature: { cluster: "Thermostat", element: "SetpointRaiseLower" } },
   },
+  soil: {
+    deviceTypes: ["SoilSensor"],
+    state: { cluster: "SoilMeasurement", element: "SoilMoistureMeasuredValue" },
+    commands: {},
+  },
   valve: {
     deviceTypes: ["WaterValve"],
     state: { cluster: "ValveConfigurationAndControl", element: "CurrentState" },
@@ -129,6 +135,8 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return Math.round(state.percent * 100);
     case "thermostat":
       return state.celsius === undefined ? undefined : Math.round(state.celsius * 100);
+    case "soil":
+      return Math.round(state.percent);
     case "valve":
       return state.open ? 1 : 0;
     case "unavailable":
@@ -168,8 +176,12 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
         : unavailable;
     case "thermostat":
       return typeof value === "number" ? { kind: "thermostat", celsius: value / 100 } : unavailable;
+    case "soil":
+      return typeof value === "number" && value >= 0 && value <= 100
+        ? { kind: "soil", percent: value }
+        : unavailable;
     case "valve":
-      // 2 is "transitioning": still on its way, shown as open.
+      // 2 is "transitioning": not closed any more, so water may run.
       return value === 0 || value === 1 || value === 2
         ? { kind: "valve", open: value !== 0 }
         : unavailable;

@@ -246,7 +246,9 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   fan: "IfcFan",
   humidity: "IfcSensor",
   thermostat: "IfcUnitaryControlElement",
-  valve: "IfcActuator",
+  soil: "IfcSensor",
+  // Watering valves and heating valve actuators alike (#491, #479).
+  valve: "IfcValve",
 };
 
 const node = (

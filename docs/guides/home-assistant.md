@@ -1,6 +1,6 @@
 # Connect Home Assistant
 
-DomusVox shows what your Home Assistant knows: lights, window and door sensors, garage doors and gates, shutters and blinds, temperatures, humidity, fans and cameras. You can switch lights and move shutters from the hallway tablet. DomusVox talks to Home Assistant only inside your home network, through its WebSocket API, and gets every change the moment Home Assistant knows it. No cloud account is involved.
+DomusVox shows what your Home Assistant knows: lights, window and door sensors, garage doors and gates, shutters and blinds, temperatures, humidity, fans, cameras, soil moisture and watering valves. You can switch lights and move shutters from the hallway tablet. DomusVox talks to Home Assistant only inside your home network, through its WebSocket API, and gets every change the moment Home Assistant knows it. No cloud account is involved.
 
 The access token stays on the device that runs DomusVox (your NAS, say). The hallway tablet never sees it; it only talks to DomusVox.
 
@@ -86,7 +86,8 @@ Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the near
 | `sensor.*` of class humidity | Humidity in % |
 | `fan.*` (speed from `percentage`) | Fan, switchable |
 | `climate.*` (`current_temperature`, `temperature`, `hvac_action`) | Thermostat: measured and set temperature, set ½ °C warmer or colder in the list |
-| `valve.*` | Valve actuator: open or closed, switchable (`open_valve`, `close_valve`) |
+| `sensor.*` of class moisture | Soil moisture in % |
+| `valve.*` | Valve: a watering valve or the valve actuator of an underfloor heating loop, open or closed, switchable (`open_valve`, `close_valve`) |
 | `camera.*` | Camera (the live picture comes later) |
 
 Hidden and disabled entities and the settings and diagnostics of a device (battery, signal) are left out. A state Home Assistant does not know (`unavailable`, `unknown`) shows as "not answering", never as a guess. When the connection breaks, every device shows as "not answering" and DomusVox connects again by itself.

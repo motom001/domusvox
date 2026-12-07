@@ -250,8 +250,10 @@ export interface Opening {
  * Fans (#483) are extract fans, decentral fans and ventilation units: they run
  * or not, at a speed. Humidity sensors measure the relative humidity of their room.
  * Thermostats (#479) are thermostat heads on radiators and room thermostats:
- * they measure the room and hold a set temperature. Valves are the valve
- * actuators on an underfloor heating manifold: open or closed.
+ * they measure the room and hold a set temperature.
+ * Soil sensors (#491) sit in a bed or lawn and measure soil moisture. Valves are
+ * watering valves at a tap (#491) and the valve actuators on an underfloor
+ * heating manifold (#479): open or closed.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -265,6 +267,7 @@ export const DEVICE_KINDS = [
   "fan",
   "humidity",
   "thermostat",
+  "soil",
   "valve",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];

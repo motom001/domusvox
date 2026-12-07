@@ -105,16 +105,19 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       return undefined;
     case "sensor":
       if (deviceClass === "temperature") return "temperature";
+      // Soil moisture sensors report the device class moisture (#491).
+      if (deviceClass === "moisture") return "soil";
       return deviceClass === "humidity" ? "humidity" : undefined;
+    case "valve":
+      // Watering valves (#491) and valve actuators of underfloor heating loops (#479);
+      // gas valves stay out.
+      return deviceClass === "gas" ? undefined : "valve";
     case "fan":
       // Bathroom fans, decentral fans and ventilation units (#483).
       return "fan";
     case "climate":
       // Thermostat heads and room thermostats (#479).
       return "thermostat";
-    case "valve":
-      // Valve actuators, e.g. of an underfloor heating manifold (#479).
-      return "valve";
     case "event":
       // Doorbells and intercoms send an event entity with device class doorbell (#264).
       return deviceClass === "doorbell" ? "doorbell" : undefined;
@@ -211,12 +214,19 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ...(action === "heating" ? { demand: 100 } : action === "idle" ? { demand: 0 } : {}),
       };
     }
+    case "soil": {
+      const percent = Number.parseFloat(s);
+      return Number.isFinite(percent) && percent >= 0 && percent <= 100
+        ? { kind: "soil", percent }
+        : unavailable;
+    }
     case "valve": {
+      // Opening and closing count as open: water may run.
       if (!["open", "opening", "closed", "closing"].includes(s)) return unavailable;
       const position = attribute(state, "current_position");
       return {
         kind: "valve",
-        open: s === "open" || s === "opening",
+        open: s !== "closed",
         ...(typeof position === "number" ? { percent: clampPercent(position) } : {}),
       };
     }
@@ -267,8 +277,11 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
     case "turn_on":
     case "turn_off":
       if (domain === "valve") {
-        const service = command.action === "turn_on" ? "open_valve" : "close_valve";
-        return { domain, service, entityId };
+        return {
+          domain,
+          service: command.action === "turn_on" ? "open_valve" : "close_valve",
+          entityId,
+        };
       }
       return domain === "light" || domain === "fan"
         ? { domain, service: command.action, entityId }

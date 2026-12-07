@@ -45,11 +45,18 @@ export type DeviceState =
       readonly demand?: number;
     }
   | {
+      readonly kind: "soil";
+      /** Soil moisture in percent, 0 (dry) to 100 (wet) (#491). */
+      readonly percent: number;
+    }
+  | {
       readonly kind: "valve";
-      /** Open lets the heating water through. */
+      /** Open: water runs, to the garden (#491) or through a heating loop (#479). */
       readonly open: boolean;
       /** How far open, 0 to 100, if the actuator says. */
       readonly percent?: number;
+      /** Seconds until it closes by itself, if the valve says. */
+      readonly remaining?: number;
     }
   | {
       readonly kind: "doorbell";

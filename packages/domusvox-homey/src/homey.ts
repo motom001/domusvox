@@ -128,8 +128,12 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   if (cls === "fan") return has("onoff") ? "fan" : undefined;
   // Thermostat heads and room thermostats hold a set temperature (#479).
   if ((cls === "thermostat" || cls === "heater") && has("target_temperature")) return "thermostat";
-  // Valve actuators of underfloor heating switch like a socket (#479).
-  if (cls === "valve") return has("onoff") ? "valve" : undefined;
+  // Watering valves and controllers (#491, classes sprinkler and watervalve) and
+  // valve actuators of underfloor heating (#479, class valve) open and close.
+  if (cls === "sprinkler" || cls === "watervalve" || cls === "valve")
+    return has("onoff") ? "valve" : undefined;
+  // A soil sensor measures moisture in percent; its temperature is the soil's (#491).
+  if (has("measure_moisture")) return "soil";
   const sensor = cls === "sensor" || cls === "thermostat";
   if (has("measure_temperature") && sensor) return "temperature";
   if (has("measure_humidity") && (sensor || cls === "dehumidifier")) return "humidity";
@@ -198,9 +202,15 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
         ...(typeof valve === "number" ? { demand: clampPercent(valve * 100) } : {}),
       };
     }
+    case "soil": {
+      const percent = value(device, "measure_moisture");
+      return typeof percent === "number" && percent >= 0 && percent <= 100
+        ? { kind: "soil", percent }
+        : unavailable;
+    }
     case "valve": {
-      const on = value(device, "onoff");
-      return typeof on === "boolean" ? { kind: "valve", open: on } : unavailable;
+      const open = value(device, "onoff");
+      return typeof open === "boolean" ? { kind: "valve", open } : unavailable;
     }
     case "camera":
       return unavailable;

@@ -25,6 +25,13 @@ export function isHeatingFitting(what: string): boolean {
   return /radiator|heater|manifold|heizk/iu.test(what);
 }
 
+/** Something a valve sits on: heating fittings (#479) or garden taps and watering (#491). */
+export function isValveFitting(what: string): boolean {
+  return (
+    isHeatingFitting(what) || /tap|faucet|irrigation|sprinkler|water_butt|rain_barrel/iu.test(what)
+  );
+}
+
 /** The parts in a room a device of this kind can sit on, in a stable order. */
 export function partsInRoom(house: House, roomId: string, kind: Device["kind"]): Part[] {
   const parts: Part[] = [];
@@ -51,7 +58,9 @@ export function partsInRoom(house: House, roomId: string, kind: Device["kind"]):
     for (const furniture of house.apartment.furniture ?? []) {
       if (furniture.roomId !== roomId) continue;
       if (kind === "fan" && !isFanFitting(furniture.element ?? furniture.category)) continue;
-      if (heating && !isHeatingFitting(furniture.element ?? furniture.category)) continue;
+      const fitting = furniture.element ?? furniture.category;
+      if (kind === "thermostat" && !isHeatingFitting(fitting)) continue;
+      if (kind === "valve" && !isValveFitting(fitting)) continue;
       const what = furniture.element?.split(":").pop() ?? furniture.category;
       const k = isLightFitting(furniture.element ?? furniture.category) ? "light" : "furniture";
       if (kind === "light" && k !== "light") continue;
