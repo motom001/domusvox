@@ -26,6 +26,8 @@ Not sure which part is which? Open **How do I tell the parts apart?** under the 
 
 Choose a circuit breaker and **Add a circuit**. Under **Feeds** pick a whole room or the sockets, lights and appliances drawn in the floor plan, and smart lamps from Homey or Home Assistant. Give the **cable**: cores × cross-section (e.g. 3 × 1.5 mm² or 5 × 2.5 mm²), type and length if known.
 
+With the length and the **Load at the end** (e.g. 11000 W for a wallbox) DomusVox works out roughly how much voltage and power the cable loses on the way. If the voltage drop is more than the usual 3 %, it names the next thicker cable that would do, e.g. 5 × 10 mm² instead of 5 × 6 mm² over 90 m for a 22 kW wallbox. This is a guide value for planning: a qualified electrician dimensions the cable.
+
 Under **Switches and lights** each switch drawn in the plan gets the lights it switches and the cable to them.
 
 What you do not know stays empty. Nothing is guessed.
