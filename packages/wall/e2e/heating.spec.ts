@@ -76,3 +76,19 @@ test("estimates the balancing and writes the loop flows to the manifold", async 
   ).toBeDisabled();
   await expectNoA11yViolations(page);
 });
+
+test("checks a wall build-up for condensation", async ({ page }) => {
+  await page.goto("./heating.html");
+  const walls = page.getByRole("region", { name: /^Outside walls: build-up/u });
+  await walls.getByRole("button", { name: "Start with plaster, brick, plaster" }).click();
+  await expect(walls).toContainText("No condensation inside the wall");
+  // Insulation on the inside, without a vapour retarder.
+  await walls.getByRole("button", { name: "Add layer outside" }).click();
+  await walls.getByRole("combobox", { name: "Material of layer 4" }).selectOption("mineral_wool");
+  for (let i = 0; i < 3; i++)
+    await walls.getByRole("button", { name: `Move layer ${String(4 - i)} inwards` }).click();
+  await expect(walls).toContainText("water would condense inside the wall");
+  await walls.getByRole("button", { name: "Save build-up" }).click();
+  await expect(page.getByRole("status")).toContainText("Wall build-up saved.");
+  await expectNoA11yViolations(page);
+});

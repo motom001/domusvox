@@ -33,6 +33,7 @@ import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type Translate } from "../i18n/index.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { Balance } from "./Balance.tsx";
+import { WallBuildup } from "./WallBuildup.tsx";
 import { heatPartName, heatTargets, roomsHeat, sourceKindName, surfaceKindName } from "./texts.ts";
 
 type Editing =
@@ -421,6 +422,18 @@ export function Heating({
               </ul>
             </section>
           )}
+
+          <WallBuildup
+            house={house}
+            language={language}
+            t={t}
+            atHome={atHome}
+            onSave={(next, text) => {
+              setUndo(house);
+              save(next);
+              setMessage(text);
+            }}
+          />
 
           <Balance
             house={house}

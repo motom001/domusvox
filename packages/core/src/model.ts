@@ -9,6 +9,7 @@
  * Coordinates are in metres, measured from the top left corner of a floor
  * as seen on the floor plan (x to the right, y downwards).
  */
+import type { WallLayer } from "./wall-buildup.ts";
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
 import type { Zone } from "./zones.ts";
@@ -221,6 +222,11 @@ export interface Wall {
    * energy certificate. Without it the year of construction gives a rough one (#485).
    */
   readonly uValue?: number;
+  /**
+   * The layers of the wall from inside to outside (#570), e.g. plaster, brick,
+   * insulation. Without a uValue, the U-value follows from them.
+   */
+  readonly layers?: readonly WallLayer[];
   /** Where the measurements come from (D59): estimated, map, scan, plan or laser. */
   readonly provenance?: Provenance;
 }
@@ -319,6 +325,8 @@ export interface House {
     readonly site?: Site;
     /** Year of construction (IFC YearOfConstruction); a rough guide to how the walls are built (#485). */
     readonly built?: number;
+    /** Layers of the outside walls from inside to outside, for walls without their own (#570). */
+    readonly outsideWallLayers?: readonly WallLayer[];
   };
   readonly apartment: {
     /** The floors this home spans; all floors of the building if missing (a whole house). */

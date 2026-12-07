@@ -1,3 +1,4 @@
+import { wallLayerProblems } from "./wall-buildup.ts";
 import {
   DEVICE_KINDS,
   FLOOR_KINDS,
@@ -89,6 +90,8 @@ export function parseHouse(input: unknown): House {
     problem("building.built must be a year such as 1965");
   }
   if (building.site !== undefined) siteProblems(building.site).forEach(problem);
+  if (building.outsideWallLayers !== undefined)
+    wallLayerProblems(building.outsideWallLayers, "building.outsideWallLayers").forEach(problem);
   const roofFrom = isObject(building.site) ? building.site.roofProvenance : undefined;
   if (roofFrom !== undefined && !(isObject(roofFrom) && isMeasureOrigin(roofFrom.origin))) {
     problem(`building.site.roofProvenance.origin must be one of ${MEASURE_ORIGINS.join(", ")}`);
@@ -237,6 +240,8 @@ export function parseHouse(input: unknown): House {
       if (u !== undefined && (!isFiniteNumber(u) || u <= 0 || u > 10)) {
         problem(`apartment.walls[${i}].uValue must be a U-value in W/m²K above 0 and up to 10`);
       }
+      if (wall.layers !== undefined)
+        wallLayerProblems(wall.layers, `apartment.walls[${i}].layers`).forEach(problem);
       if (
         wall.material !== undefined &&
         !(WALL_MATERIALS as readonly unknown[]).includes(wall.material)
