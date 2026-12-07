@@ -1459,6 +1459,19 @@
           "x": 1.27,
           "y": 7.95
         }
+      },
+      {
+        "id": "living-room-speaker",
+        "roomId": "living-room",
+        "kind": "speaker",
+        "name": {
+          "en": "Speaker",
+          "de": "Lautsprecher"
+        },
+        "position": {
+          "x": 2.2,
+          "y": 1
+        }
       }
     ]
   },

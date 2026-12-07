@@ -265,6 +265,7 @@ export interface Opening {
  * Locks (#236) are electric door locks on their door: locked, unlocked or jammed.
  * Alarms (#244) are smoke, carbon monoxide, gas, heat and water leak alarms on
  * their alarm object: quiet or sounding, and whether the battery is low.
+ * Speakers (#240) play music or speak, on the speaker placed as furniture.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -282,6 +283,7 @@ export const DEVICE_KINDS = [
   "valve",
   "lock",
   "alarm",
+  "speaker",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 

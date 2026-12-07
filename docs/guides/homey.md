@@ -92,6 +92,7 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | Class thermostat or heater with `target_temperature` | Thermostat: measured and set temperature, set ½ °C warmer or colder in the list (demand from `valve_position`) |
 | Class `valve` with `onoff` | Valve actuator (e.g. on the underfloor heating manifold): open or closed, switchable |
 | `locked` (without `alarm_contact`) | Electric door lock: locked, unlocked; locks with one tap, unlocking asks first |
+| `speaker_playing` (class speaker, with `speaker_track`, `speaker_artist`, `volume_set`) | Speaker: what it plays and how loud; plays and pauses with one tap |
 | `alarm_smoke`, `alarm_co`, `alarm_gas`, `alarm_heat` or `alarm_water` (battery from `alarm_battery`) | Alarm: quiet or sounding; a sounding alarm fills the hallway tablet's screen with the room in words, a weak battery shows before leaving |
 | Sensor or thermostat with `measure_temperature` (without a set temperature) | Temperature |
 | Sensor or thermostat with `measure_humidity` | Humidity (a climate sensor shows twice: temperature and humidity) |

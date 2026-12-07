@@ -167,6 +167,37 @@ describe("entities", () => {
     ).toEqual({ kind: "temperature", celsius: 20 });
   });
 
+  it("read speakers with what they play, and play and pause them (#240)", () => {
+    const speaker = {
+      entity_id: "media_player.kitchen",
+      state: "playing",
+      attributes: {
+        device_class: "speaker",
+        media_title: "Evening news",
+        media_artist: "Radio",
+        volume_level: 0.4,
+      },
+    };
+    expect(kindOf(speaker)).toBe("speaker");
+    expect(kindOf({ ...speaker, attributes: { device_class: "tv" } })).toBeUndefined();
+    expect(stateOf(speaker, "speaker")).toEqual({
+      kind: "speaker",
+      playing: true,
+      title: "Evening news · Radio",
+      volume: 40,
+    });
+    expect(stateOf({ ...speaker, state: "idle", attributes: {} }, "speaker")).toEqual({
+      kind: "speaker",
+      playing: false,
+    });
+    expect(stateOf({ ...speaker, state: "unavailable" }, "speaker")).toEqual({
+      kind: "unavailable",
+    });
+    expect(
+      serviceFor({ deviceId: domusvoxId(speaker.entity_id), action: "turn_off" }, speaker),
+    ).toEqual({ domain: "media_player", service: "media_pause", entityId: "media_player.kitchen" });
+  });
+
   it("read fans and humidity (#483)", () => {
     const fan = { entity_id: "fan.bathroom", state: "on", attributes: { percentage: 66.7 } };
     expect(kindOf(fan)).toBe("fan");

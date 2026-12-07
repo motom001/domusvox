@@ -144,6 +144,8 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   }
   // A doorbell without a door contact rings (#264).
   if (cls === "doorbell") return "doorbell";
+  // Speakers that say whether they play (#240).
+  if (cls === "speaker" && has("speaker_playing")) return "speaker";
   // Bathroom fans and ventilation units (#483).
   if (cls === "fan") return has("onoff") ? "fan" : undefined;
   // Thermostat heads and room thermostats hold a set temperature (#479).
@@ -250,6 +252,20 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       const locked = value(device, "locked");
       return typeof locked === "boolean" ? { kind: "lock", locked } : unavailable;
     }
+    case "speaker": {
+      const playing = value(device, "speaker_playing");
+      if (typeof playing !== "boolean") return unavailable;
+      const track = value(device, "speaker_track");
+      const artist = value(device, "speaker_artist");
+      const volume = value(device, "volume_set");
+      const title = [track, artist].filter((v) => typeof v === "string" && v !== "").join(" · ");
+      return {
+        kind: "speaker",
+        playing,
+        ...(title && { title }),
+        ...(typeof volume === "number" && { volume: clampPercent(volume * 100) }),
+      };
+    }
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -281,6 +297,11 @@ export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | un
       if (kind === "lock")
         return device.capabilities.includes("locked")
           ? { homeyId: id, capability: "locked", value: command.action === "turn_on" }
+          : undefined;
+      // A speaker plays and pauses (#240).
+      if (kind === "speaker")
+        return device.capabilities.includes("speaker_playing")
+          ? { homeyId: id, capability: "speaker_playing", value: command.action === "turn_on" }
           : undefined;
       return device.capabilities.includes("onoff")
         ? { homeyId: id, capability: "onoff", value: command.action === "turn_on" }
