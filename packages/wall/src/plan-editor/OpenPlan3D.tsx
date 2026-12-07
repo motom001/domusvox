@@ -34,6 +34,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { wallsFromRooms } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
+import { editorConnections } from "./connection-labels.ts";
 import { currentHome } from "../homes/store.ts";
 import { findingTexts } from "../setup/Findings.tsx";
 import { floorsTopDown } from "../components/subviews.ts";
@@ -559,6 +560,8 @@ function EmbeddedOpenPlan({
       wallMeasure: "edge",
       // The way back is DomusVox's own button above.
       done: false,
+      // What a drawn line can carry: circuits and switches from the fuse box (#464).
+      connections: editorConnections(start.current, language, t),
     });
     const take = (project: unknown, extras: EditorExtras = {}) => {
       const back = turnPlan(
