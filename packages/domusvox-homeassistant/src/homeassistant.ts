@@ -109,6 +109,12 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     case "fan":
       // Bathroom fans, decentral fans and ventilation units (#483).
       return "fan";
+    case "climate":
+      // Thermostat heads and room thermostats (#479).
+      return "thermostat";
+    case "valve":
+      // Valve actuators, e.g. of an underfloor heating manifold (#479).
+      return "valve";
     case "event":
       // Doorbells and intercoms send an event entity with device class doorbell (#264).
       return deviceClass === "doorbell" ? "doorbell" : undefined;
@@ -191,6 +197,29 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ? { kind: "humidity", percent }
         : unavailable;
     }
+    case "thermostat": {
+      // A climate entity's state is its mode; the numbers are attributes in the system's unit.
+      if (s === "unavailable" || s === "unknown") return unavailable;
+      const target = attribute(state, "temperature");
+      const current = attribute(state, "current_temperature");
+      if (typeof target !== "number" && typeof current !== "number") return unavailable;
+      const action = attribute(state, "hvac_action");
+      return {
+        kind: "thermostat",
+        ...(typeof current === "number" ? { celsius: current } : {}),
+        ...(typeof target === "number" ? { target } : {}),
+        ...(action === "heating" ? { demand: 100 } : action === "idle" ? { demand: 0 } : {}),
+      };
+    }
+    case "valve": {
+      if (!["open", "opening", "closed", "closing"].includes(s)) return unavailable;
+      const position = attribute(state, "current_position");
+      return {
+        kind: "valve",
+        open: s === "open" || s === "opening",
+        ...(typeof position === "number" ? { percent: clampPercent(position) } : {}),
+      };
+    }
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -237,9 +266,21 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
   switch (command.action) {
     case "turn_on":
     case "turn_off":
+      if (domain === "valve") {
+        const service = command.action === "turn_on" ? "open_valve" : "close_valve";
+        return { domain, service, entityId };
+      }
       return domain === "light" || domain === "fan"
         ? { domain, service: command.action, entityId }
         : undefined;
+    case "set_temperature":
+      if (domain !== "climate" || !Number.isFinite(command.celsius)) return undefined;
+      return {
+        domain,
+        service: "set_temperature",
+        entityId,
+        data: { temperature: command.celsius },
+      };
     case "set_position": {
       if (domain !== "cover" || !Number.isFinite(command.position)) return undefined;
       const position = clampPercent(command.position);

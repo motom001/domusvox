@@ -249,6 +249,9 @@ export interface Opening {
  * Doorbells (#264) are bell pushes and intercoms: they say when someone rings.
  * Fans (#483) are extract fans, decentral fans and ventilation units: they run
  * or not, at a speed. Humidity sensors measure the relative humidity of their room.
+ * Thermostats (#479) are thermostat heads on radiators and room thermostats:
+ * they measure the room and hold a set temperature. Valves are the valve
+ * actuators on an underfloor heating manifold: open or closed.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -261,6 +264,8 @@ export const DEVICE_KINDS = [
   "doorbell",
   "fan",
   "humidity",
+  "thermostat",
+  "valve",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 

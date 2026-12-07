@@ -605,7 +605,9 @@
                   "camera",
                   "doorbell",
                   "fan",
-                  "humidity"
+                  "humidity",
+                  "thermostat",
+                  "valve"
                 ]
               },
               "attachedTo": {

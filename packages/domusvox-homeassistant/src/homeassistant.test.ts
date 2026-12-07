@@ -161,6 +161,41 @@ describe("entities", () => {
       entityId: "fan.bathroom",
     });
   });
+
+  it("read thermostats and valves, and set a temperature (#479)", () => {
+    const head = {
+      entity_id: "climate.bedroom_radiator",
+      state: "heat",
+      attributes: { current_temperature: 18.5, temperature: 19, hvac_action: "heating" },
+    };
+    expect(kindOf(head)).toBe("thermostat");
+    expect(stateOf(head, "thermostat")).toEqual({
+      kind: "thermostat",
+      celsius: 18.5,
+      target: 19,
+      demand: 100,
+    });
+    expect(stateOf({ ...head, state: "unavailable" }, "thermostat")).toEqual({
+      kind: "unavailable",
+    });
+    expect(
+      serviceFor(
+        { deviceId: domusvoxId(head.entity_id), action: "set_temperature", celsius: 20 },
+        head,
+      ),
+    ).toEqual({
+      domain: "climate",
+      service: "set_temperature",
+      entityId: "climate.bedroom_radiator",
+      data: { temperature: 20 },
+    });
+    const valve = { entity_id: "valve.loop_3", state: "closed", attributes: {} };
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: false });
+    expect(serviceFor({ deviceId: domusvoxId(valve.entity_id), action: "turn_on" }, valve)).toEqual(
+      { domain: "valve", service: "open_valve", entityId: "valve.loop_3" },
+    );
+  });
 });
 
 describe("commands", () => {

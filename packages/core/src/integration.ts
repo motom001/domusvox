@@ -36,6 +36,22 @@ export type DeviceState =
       readonly percent: number;
     }
   | {
+      readonly kind: "thermostat";
+      /** What it measures in the room, if it says. */
+      readonly celsius?: number;
+      /** The set temperature. */
+      readonly target?: number;
+      /** How much it asks for heat, 0 to 100 percent (Matter PIHeatingDemand), if it says. */
+      readonly demand?: number;
+    }
+  | {
+      readonly kind: "valve";
+      /** Open lets the heating water through. */
+      readonly open: boolean;
+      /** How far open, 0 to 100, if the actuator says. */
+      readonly percent?: number;
+    }
+  | {
       readonly kind: "doorbell";
       /** Someone rang a moment ago; clears by itself after a minute (#264). */
       readonly ringing: boolean;
@@ -64,6 +80,12 @@ export type Command =
       readonly action: "set_position";
       /** Target position from 0 (closed) to 100 (open). */
       readonly position: number;
+    }
+  | {
+      readonly deviceId: string;
+      readonly action: "set_temperature";
+      /** Set temperature in °C. */
+      readonly celsius: number;
     };
 
 /** Addresses of a camera's picture on the DomusVox server (#438). */

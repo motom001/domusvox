@@ -56,6 +56,11 @@ describe("the capability vocabulary (#435)", () => {
     expect(fromMatterValue("humidity", 6150)).toEqual({ kind: "humidity", percent: 61.5 });
     expect(toMatterValue({ kind: "fan", on: true })).toBe(100);
     expect(fromMatterValue("fan", 0)).toEqual({ kind: "fan", on: false, percent: 0 });
+    expect(toMatterValue({ kind: "thermostat", celsius: 19.5, target: 20 })).toBe(1950);
+    expect(fromMatterValue("thermostat", 1950)).toEqual({ kind: "thermostat", celsius: 19.5 });
+    expect(toMatterValue({ kind: "valve", open: true })).toBe(1);
+    expect(fromMatterValue("valve", 0)).toEqual({ kind: "valve", open: false });
+    expect(fromMatterValue("valve", 7)).toEqual({ kind: "unavailable" });
   });
 
   it("says which kinds take which commands", () => {

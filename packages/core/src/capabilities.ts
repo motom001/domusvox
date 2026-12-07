@@ -14,6 +14,10 @@
  * - Matter measures relative humidity in 1/100 %.
  * - A fan's speed is FanControl's PercentCurrent; it runs when that is above 0.
  *   Fans switch with OnOff where they have it (#483).
+ * - A thermostat's state is LocalTemperature in 1/100 °C; DomusVox sets a
+ *   temperature, Matter raises or lowers the setpoint by tenths of a degree
+ *   (SetpointRaiseLower), so the integration works out the step (#479).
+ * - A valve actuator is a Matter water valve: CurrentState 0 closed, 1 open.
  * - A doorbell is a Matter switch (#264): CurrentPosition 1 while pressed;
  *   DomusVox keeps it "ringing" for a minute after the press.
  */
@@ -86,6 +90,19 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "RelativeHumidityMeasurement", element: "MeasuredValue" },
     commands: {},
   },
+  thermostat: {
+    deviceTypes: ["Thermostat"],
+    state: { cluster: "Thermostat", element: "LocalTemperature" },
+    commands: { set_temperature: { cluster: "Thermostat", element: "SetpointRaiseLower" } },
+  },
+  valve: {
+    deviceTypes: ["WaterValve"],
+    state: { cluster: "ValveConfigurationAndControl", element: "CurrentState" },
+    commands: {
+      turn_on: { cluster: "ValveConfigurationAndControl", element: "Open" },
+      turn_off: { cluster: "ValveConfigurationAndControl", element: "Close" },
+    },
+  },
 };
 
 /** Whether a device of this kind takes this command. */
@@ -110,6 +127,10 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return Math.round(state.percent ?? (state.on ? 100 : 0));
     case "humidity":
       return Math.round(state.percent * 100);
+    case "thermostat":
+      return state.celsius === undefined ? undefined : Math.round(state.celsius * 100);
+    case "valve":
+      return state.open ? 1 : 0;
     case "unavailable":
       return undefined;
   }
@@ -144,6 +165,13 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
     case "humidity":
       return typeof value === "number" && value >= 0 && value <= 10000
         ? { kind: "humidity", percent: value / 100 }
+        : unavailable;
+    case "thermostat":
+      return typeof value === "number" ? { kind: "thermostat", celsius: value / 100 } : unavailable;
+    case "valve":
+      // 2 is "transitioning": still on its way, shown as open.
+      return value === 0 || value === 1 || value === 2
+        ? { kind: "valve", open: value !== 0 }
         : unavailable;
   }
 }

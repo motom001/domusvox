@@ -34,6 +34,8 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   doorbell: "smart.kind.doorbell",
   fan: "smart.kind.fan",
   humidity: "smart.kind.humidity",
+  thermostat: "smart.kind.thermostat",
+  valve: "smart.kind.valve",
 };
 
 const PROBLEM_KEY: Record<SourceProblem, MessageKey> = {

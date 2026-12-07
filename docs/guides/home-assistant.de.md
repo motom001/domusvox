@@ -85,6 +85,8 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 | `sensor.*` der Klasse Temperatur (°C, °F oder K) | Temperatur in °C |
 | `sensor.*` der Klasse Luftfeuchte | Luftfeuchte in % |
 | `fan.*` (Stufe aus `percentage`) | Lüfter, schaltbar |
+| `climate.*` (`current_temperature`, `temperature`, `hvac_action`) | Thermostat: gemessene und eingestellte Temperatur, in der Liste ½ °C wärmer oder kälter stellbar |
+| `valve.*` | Stellantrieb: offen oder zu, schaltbar (`open_valve`, `close_valve`) |
 | `camera.*` | Kamera (das Livebild kommt später) |
 
 Ausgeblendete und deaktivierte Entitäten sowie Einstellungen und Diagnosewerte eines Geräts (Batterie, Signal) bleiben weg. Einen Zustand, den Home Assistant nicht kennt (`unavailable`, `unknown`), zeigt DomusVox als „antwortet nicht“, nie geraten. Bricht die Verbindung ab, zeigen alle Geräte „antwortet nicht“, und DomusVox verbindet sich von selbst wieder.

@@ -96,7 +96,11 @@ describe("the heating (#477, #478)", () => {
     expect(heatingOf(h).heatSources).toHaveLength(3);
     h = removeHeatingPart(h, "surface-kitchen");
     expect(heatingOf(h).surfaces.some((s) => s.id === "surface-kitchen")).toBe(false);
-    expect(heatingOf(h).manifolds[0]?.outlets[2]).toEqual({ number: 3, length: 95 });
+    expect(heatingOf(h).manifolds[0]?.outlets[2]).toEqual({
+      number: 3,
+      length: 95,
+      actuatorId: "kitchen-loop-valve",
+    });
     h = removeHeatingPart(h, "hc-underfloor");
     expect(heatingOf(h).manifolds.every((m) => m.circuitId === undefined)).toBe(true);
     h = removeHeatingPart(h, "heat-gas-boiler");

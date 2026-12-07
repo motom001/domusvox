@@ -126,6 +126,10 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   if (cls === "doorbell") return "doorbell";
   // Bathroom fans and ventilation units (#483).
   if (cls === "fan") return has("onoff") ? "fan" : undefined;
+  // Thermostat heads and room thermostats hold a set temperature (#479).
+  if ((cls === "thermostat" || cls === "heater") && has("target_temperature")) return "thermostat";
+  // Valve actuators of underfloor heating switch like a socket (#479).
+  if (cls === "valve") return has("onoff") ? "valve" : undefined;
   const sensor = cls === "sensor" || cls === "thermostat";
   if (has("measure_temperature") && sensor) return "temperature";
   if (has("measure_humidity") && (sensor || cls === "dehumidifier")) return "humidity";
@@ -181,6 +185,23 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
         ? { kind: "humidity", percent }
         : unavailable;
     }
+    case "thermostat": {
+      const target = value(device, "target_temperature");
+      if (typeof target !== "number") return unavailable;
+      const celsius = value(device, "measure_temperature");
+      // Some thermostat heads report their valve opening as valve_position (0 to 1).
+      const valve = value(device, "valve_position");
+      return {
+        kind: "thermostat",
+        target,
+        ...(typeof celsius === "number" ? { celsius } : {}),
+        ...(typeof valve === "number" ? { demand: clampPercent(valve * 100) } : {}),
+      };
+    }
+    case "valve": {
+      const on = value(device, "onoff");
+      return typeof on === "boolean" ? { kind: "valve", open: on } : unavailable;
+    }
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -219,6 +240,11 @@ export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | un
             capability: "windowcoverings_set",
             value: clampPercent(command.position) / 100,
           }
+        : undefined;
+    case "set_temperature":
+      if (!Number.isFinite(command.celsius)) return undefined;
+      return device.capabilities.includes("target_temperature")
+        ? { homeyId: id, capability: "target_temperature", value: command.celsius }
         : undefined;
   }
 }
@@ -282,7 +308,10 @@ export function bridge(
         : {}),
     });
     // A climate sensor measures humidity too: it shows as a second device (#483).
-    if (kind === "temperature" && device.capabilities.includes("measure_humidity")) {
+    if (
+      (kind === "temperature" || kind === "thermostat") &&
+      device.capabilities.includes("measure_humidity")
+    ) {
       out.push({
         id: humidityId(device.id),
         name: device.name,

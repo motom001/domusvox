@@ -245,6 +245,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   doorbell: "IfcAlarm",
   fan: "IfcFan",
   humidity: "IfcSensor",
+  thermostat: "IfcUnitaryControlElement",
+  valve: "IfcActuator",
 };
 
 const node = (

@@ -1430,6 +1430,34 @@
           "x": 2.4,
           "y": 5.4
         }
+      },
+      {
+        "id": "bedroom-thermostat",
+        "roomId": "bedroom",
+        "kind": "thermostat",
+        "name": {
+          "en": "Radiator thermostat",
+          "de": "Heizkörperthermostat"
+        },
+        "attachedTo": "bedroom-radiator",
+        "position": {
+          "x": 2.0,
+          "y": 0.06
+        }
+      },
+      {
+        "id": "kitchen-loop-valve",
+        "roomId": "hallway",
+        "kind": "valve",
+        "name": {
+          "en": "Actuator kitchen",
+          "de": "Stellantrieb Küche"
+        },
+        "attachedTo": "hallway-manifold",
+        "position": {
+          "x": 1.27,
+          "y": 7.95
+        }
       }
     ]
   },
@@ -1891,7 +1919,8 @@
           {
             "number": 3,
             "feeds": "surface-kitchen",
-            "length": 95
+            "length": 95,
+            "actuatorId": "kitchen-loop-valve"
           },
           {
             "number": 4,

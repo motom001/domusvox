@@ -103,6 +103,22 @@ test.describe("Hallway View in English", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("sets a radiator thermostat warmer and switches a valve actuator in the list (#479)", async ({
+    page,
+  }) => {
+    await page.goto(STILL);
+    await page.getByRole("link", { name: "List" }).click();
+    const thermostat = page.locator(".device--thermostat");
+    await expect(thermostat).toContainText("17.5°C · set 18°C");
+    await thermostat.getByRole("button", { name: /half a degree warmer/u }).click();
+    await expect(thermostat).toContainText("set 18.5°C");
+    const valve = page.getByRole("button", { name: /Actuator kitchen/u });
+    await expect(valve).toHaveAttribute("aria-pressed", "true");
+    await valve.click();
+    await expect(valve).toHaveAttribute("aria-pressed", "false");
+    await expectNoA11yViolations(page);
+  });
+
   test("large text and high contrast are one tap away on the wall (R3)", async ({ page }) => {
     await page.goto(STILL);
     // Right in the header bar of the Hallway View; the Display menu holds all choices (#272).

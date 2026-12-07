@@ -85,6 +85,8 @@ Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the near
 | `sensor.*` of class temperature (°C, °F or K) | Temperature in °C |
 | `sensor.*` of class humidity | Humidity in % |
 | `fan.*` (speed from `percentage`) | Fan, switchable |
+| `climate.*` (`current_temperature`, `temperature`, `hvac_action`) | Thermostat: measured and set temperature, set ½ °C warmer or colder in the list |
+| `valve.*` | Valve actuator: open or closed, switchable (`open_valve`, `close_valve`) |
 | `camera.*` | Camera (the live picture comes later) |
 
 Hidden and disabled entities and the settings and diagnostics of a device (battery, signal) are left out. A state Home Assistant does not know (`unavailable`, `unknown`) shows as "not answering", never as a guess. When the connection breaks, every device shows as "not answering" and DomusVox connects again by itself.
