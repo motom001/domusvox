@@ -7,6 +7,7 @@ import {
   createSachsenSource,
   getFeatureUrl,
   parseBuildings,
+  numberFromKey,
   parseNumberedParcels,
   parseParcels,
   parseRoadAreas,
@@ -71,6 +72,13 @@ describe("Saxony source", () => {
   it("reads parcels with their numbers, as the land register writes them", () => {
     expect(parseParcels(gml)).toHaveLength(2);
     expect(parseNumberedParcels(gml).map((p) => p.number)).toEqual(["123/4", "125"]);
+  });
+
+  it("reads the parcel number from the parcel identifier where it is not given apart", () => {
+    expect(numberFromKey("141234001001230004__")).toBe("123/4");
+    expect(numberFromKey("14123400100125______")).toBe("125");
+    expect(numberFromKey(undefined)).toBeUndefined();
+    expect(numberFromKey("1412")).toBeUndefined();
   });
 
   it("asks only for a small box around the position, in lat/lon order", () => {
