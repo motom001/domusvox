@@ -1550,6 +1550,7 @@
   "view.fuseBox": "Sicherungskasten",
   "homes.source.electrical": "Sicherungskasten geändert",
   "homes.source.network": "Netzwerk geändert",
+  "homes.source.zones": "Wohnungen geändert",
   "fuse.intro": "Dein Sicherungskasten, wie er an der Wand hängt. Zieh die Teile in die Reihen, oder tipp eins an und dann einen freien Platz. Tipp ein Teil an, um es zu benennen und seine Werte einzutragen.",
   "fuse.noHome": "Es gibt noch kein Zuhause.",
   "fuse.boards": "Verteiler",
