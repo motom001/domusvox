@@ -29,6 +29,7 @@ import { loadSetup, saveSetup } from "../setup/state.ts";
 import { smartHomeOf } from "./connection.ts";
 import { partsInRoom, type Part } from "./parts.ts";
 import { SourcesPanel } from "./SourcesPanel.tsx";
+import { pieceName, useElementNames, type Names } from "../components/element-names.ts";
 import { TakeOverPlaces } from "./TakeOverPlaces.tsx";
 
 const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
@@ -50,6 +51,12 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   plug: "smart.kind.plug",
 };
 
+const FILTER_KEY: Record<DeviceFilter, MessageKey> = {
+  noRoom: "smart.filter.noRoom",
+  noPart: "smart.filter.noPart",
+  all: "smart.filter.all",
+};
+
 const PROBLEM_KEY: Record<SourceProblem, MessageKey> = {
   unauthorized: "smart.problem.unauthorized",
   unreachable: "smart.problem.unreachable",
@@ -65,12 +72,56 @@ function loadHouse(): House | undefined {
   }
 }
 
-function partLabel(part: Part, t: Translate): string {
-  if (part.kind === "window") return t("smart.part.window", { n: part.number });
-  if (part.kind === "door") return t("smart.part.door", { n: part.number });
-  if (part.kind === "light")
-    return t("smart.part.light", { n: part.number, what: part.what ?? "" });
-  return t("smart.part.furniture", { n: part.number, what: part.what ?? "" });
+/**
+ * What a part is called in the list (#47): "Window 2", or for furniture its own
+ * name or the catalogue's ("Einbaustrahler"), numbered only where the room has
+ * more than one of the same.
+ */
+export function partLabels(
+  parts: readonly Part[],
+  t: Translate,
+  names: Names,
+  language: Language,
+): Map<string, string> {
+  const base = new Map(
+    parts.map((part) => {
+      if (part.kind === "window") return [part.id, t("smart.part.window", { n: part.number })];
+      if (part.kind === "door") return [part.id, t("smart.part.door", { n: part.number })];
+      const own = part.name?.trim();
+      const name =
+        own !== undefined && own.length > 0
+          ? own
+          : pieceName(names, language, part.element, part.category ?? part.what ?? "");
+      return [part.id, name];
+    }),
+  );
+  const seen = new Map<string, number>();
+  const total = new Map<string, number>();
+  for (const label of base.values()) total.set(label, (total.get(label) ?? 0) + 1);
+  return new Map(
+    [...base].map(([id, label]) => {
+      if ((total.get(label) ?? 0) < 2 || /\d$/u.test(label)) return [id, label];
+      const n = (seen.get(label) ?? 0) + 1;
+      seen.set(label, n);
+      return [id, `${label} ${String(n)}`];
+    }),
+  );
+}
+
+/** Which devices to list: every one, those without a room, or those not yet on a part. */
+export type DeviceFilter = "all" | "noRoom" | "noPart";
+
+/** True if the device belongs in the list under this filter. */
+export function showDevice(
+  device: BridgedDevice,
+  placed: { readonly roomId: string; readonly attachedTo?: string | undefined } | undefined,
+  filter: DeviceFilter,
+): boolean {
+  if (filter === "all") return true;
+  if (filter === "noRoom") return !placed;
+  // Thermometers and humidity sensors sit on nothing: in a room, they are done.
+  const attachable = device.kind !== "temperature" && device.kind !== "humidity";
+  return !placed || (attachable && !placed.attachedTo);
 }
 
 /**
@@ -104,7 +155,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   const [setups, setSetups] = useState<readonly SourceSetupView[] | null | undefined>();
   // Devices with a room leave the list (D53); the ones placed during this visit stay
   // until the page is opened again, so nothing jumps away under the finger.
-  const [onlyFree, setOnlyFree] = useState(true);
+  const [filter, setFilter] = useState<DeviceFilter>("noRoom");
   const [placedNow, setPlacedNow] = useState<ReadonlySet<string>>(new Set());
   const keep = (ids: readonly string[]) => {
     setPlacedNow((before) => new Set([...before, ...ids]));
@@ -152,7 +203,10 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
         .filter((s): s is { device: HubDevice; roomId: string } => s.roomId !== undefined)
     : [];
   const placedCount = devices.filter((d) => placedById.has(d.id)).length;
-  const shown = devices.filter((d) => !onlyFree || !placedById.has(d.id) || placedNow.has(d.id));
+  const shown = devices.filter(
+    (d) => placedNow.has(d.id) || showDevice(d, placedById.get(d.id), filter),
+  );
+  const names = useElementNames();
   const homeName = (id: string) => index.homes.find((h) => h.id === id)?.name ?? id;
 
   return (
@@ -249,18 +303,25 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                       </button>
                     </div>
                   )}
-                  <label class="smart-home__connect">
-                    <input
-                      type="checkbox"
-                      checked={onlyFree}
-                      onChange={(event) => {
-                        setOnlyFree(event.currentTarget.checked);
-                      }}
-                    />
-                    <span>{t("smart.onlyFree")}</span>
-                  </label>
+                  <fieldset class="smart-home__filter">
+                    <legend>{t("smart.filter")}</legend>
+                    {(["noRoom", "noPart", "all"] as const).map((value) => (
+                      <label key={value} class="smart-home__connect">
+                        <input
+                          type="radio"
+                          name="smart-filter"
+                          value={value}
+                          checked={filter === value}
+                          onChange={() => {
+                            setFilter(value);
+                          }}
+                        />
+                        <span>{t(FILTER_KEY[value])}</span>
+                      </label>
+                    ))}
+                  </fieldset>
                   {shown.length === 0 ? (
-                    <p>{t("smart.allPlaced")}</p>
+                    <p>{t(filter === "noPart" ? "smart.allOnParts" : "smart.allPlaced")}</p>
                   ) : (
                     <div class="homes__table-wrap">
                       <table class="homes__table smart-home__table">
@@ -286,6 +347,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                               suggestion={suggestedRoom(house, device)}
                               t={t}
                               language={language}
+                              names={names}
                               onSave={(next) => {
                                 keep([device.id]);
                                 save(next);
@@ -315,6 +377,7 @@ function DeviceRow({
   suggestion,
   t,
   language,
+  names,
   onSave,
 }: {
   readonly device: BridgedDevice;
@@ -325,11 +388,22 @@ function DeviceRow({
   readonly suggestion: string | undefined;
   readonly t: Translate;
   readonly language: Language;
+  /** Catalogue names of the elements, for "Einbaustrahler" instead of its key. */
+  readonly names: Names;
   readonly onSave: (house: House) => void;
 }) {
   const placed = house.household.devices.find((d) => d.id === device.id);
   const roomId = placed?.roomId;
   const parts = roomId ? partsInRoom(house, roomId, device.kind) : [];
+  const labels = partLabels(parts, t, names, language);
+  // A part holds one device of each kind (#47): who already sits on which.
+  const takenBy = new Map(
+    house.household.devices.flatMap((d) =>
+      d.id !== device.id && d.kind === device.kind && d.attachedTo
+        ? [[d.attachedTo, localize(d.name, language)] as const]
+        : [],
+    ),
+  );
   const attachable = device.kind !== "temperature" && device.kind !== "humidity";
   const roomSelectId = `room-${device.id}`;
   const partSelectId = `part-${device.id}`;
@@ -426,8 +500,13 @@ function DeviceRow({
                     : t("smart.noParts")}
               </option>
               {parts.map((part) => (
-                <option key={part.id} value={part.id}>
-                  {partLabel(part, t)}
+                <option key={part.id} value={part.id} disabled={takenBy.has(part.id)}>
+                  {takenBy.has(part.id)
+                    ? t("smart.partTaken", {
+                        part: labels.get(part.id) ?? "",
+                        device: takenBy.get(part.id) ?? "",
+                      })
+                    : labels.get(part.id)}
                 </option>
               ))}
             </select>

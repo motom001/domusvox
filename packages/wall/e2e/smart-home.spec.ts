@@ -96,6 +96,14 @@ test.describe("Smart home in the Workbench (#47)", () => {
     await page.getByLabel("Room for Desk lamp").selectOption("study");
     await expect(page.getByText("2 of 2 devices are in a room.")).toBeVisible();
 
+    // Opened again: every device has a room, but the lamp sits on nothing yet.
+    await page.reload();
+    await expect(page.getByText("Every device has a room.")).toBeVisible();
+    await page.getByRole("radio", { name: /Not on anything yet/ }).check();
+    await expect(page.getByRole("rowheader", { name: /Desk lamp/ })).toBeVisible();
+    await expect(page.getByRole("rowheader", { name: /Kitchen window/ })).toHaveCount(0);
+    await expectNoA11yViolations(page);
+
     await page.goto("./#list");
     // The preview server cannot keep the event stream open, so the states may
     // read "not responding" here; what counts is that the devices are in their rooms.
