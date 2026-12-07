@@ -1,0 +1,35 @@
+# Sicherungskasten eintragen
+
+DomusVox zeigt deinen Sicherungskasten so, wie er an der Wand hängt, und sagt, welcher Schalter welche Steckdose oder Lampe abschaltet. Du trägst ihn einmal in der Werkbank ein; unter Zuhause kann ihn dann jeder nachsehen.
+
+> Diese Übersicht ersetzt keine Elektrofachkraft. Arbeiten am Stromnetz nur durch Fachleute.
+
+## 1. Den Kasten beschreiben
+
+Öffne **Werkbank → Sicherungskasten**. DomusVox fragt:
+
+- **Reihen**: wie viele Reihen mit Teilen der Kasten hat.
+- **Plätze je Reihe**: wie viele schmale Plätze (Teilungseinheiten, „TE“) in eine Reihe passen. Übliche Kästen haben 12, breite 18 oder 24. Reihen dürfen verschieden sein: Haken bei „Alle Reihen haben gleich viele Plätze“ entfernen.
+- **Beschriftung**: wie das Klebeschild zählt. *Durchgezählt* ergibt F1, F2, … über alle Reihen (der Buchstabe lässt sich ändern, z. B. Q). *Reihe und Platz* ergibt 1.1, 1.2, … 2.1. *Nur, was ich eintippe* überlässt die Bezeichnungen dir.
+
+Einen zweiten Kasten (Zählerschrank, Unterverteilung im Keller) legst du mit **Weiteren Kasten anlegen** an.
+
+## 2. Die Teile einsetzen
+
+Zieh ein Teil aus der Liste in eine Reihe, mit dem Finger oder der Maus. Oder tipp das Teil an und dann einen freien Platz. Ein Teil im Kasten lässt sich woandershin ziehen; mit der Tastatur wählst du es aus und nimmst die Pfeiltasten.
+
+Tipp ein Teil an, um seine Werte einzutragen: wofür es ist („Küche Steckdosen“), Nennstrom, Charakteristik (B16), Pole, Fehlerstrom (30 mA) und der FI-Schalter, hinter dem es sitzt. Die eigene Bezeichnung gewinnt immer vor der gezählten.
+
+## 3. Sagen, was jeder Stromkreis versorgt
+
+Wähle einen LS-Schalter und **Stromkreis hinzufügen**. Unter **Versorgt** wählst du einen ganzen Raum oder die Steckdosen, Lampen und Geräte aus dem Grundriss, auch smarte Lampen aus Homey oder Home Assistant. Gib das **Kabel** an: Adern × Querschnitt (z. B. 3 × 1,5 mm² oder 5 × 2,5 mm²), Typ und Länge, wenn bekannt.
+
+Unter **Schalter und Lampen** bekommt jeder im Grundriss gezeichnete Schalter die Lampen, die er schaltet, und das Kabel dorthin.
+
+Was du nicht weißt, bleibt leer. Nichts wird geraten.
+
+## 4. Nachsehen und drucken
+
+Unter **Zuhause → Sicherungskasten** wird der Kasten nur gezeigt: Tipp ein Teil an, um zu sehen, was es abschaltet. **Beschriftung drucken** druckt den Kasten und die Liste der Bezeichnungen für die Kastentür.
+
+Fotos vom Kasten und Prüfprotokolle (E-Check) gehören ins Hausgedächtnis am Kasten.

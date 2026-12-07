@@ -61,6 +61,7 @@ plugins:
             Test with a screen reader: Mit Screenreader testen
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
             Fixed review slots: Feste Prüftermine
+            Enter the fuse box: Sicherungskasten eintragen
             Glossary: Glossar
             Concept: Konzept
             1 Overview: 1 Überblick
@@ -90,6 +91,7 @@ nav:
       - Connect Home Assistant: guides/home-assistant.md
       - Link documents from Ablago: guides/ablago.md
       - Edit the floor plan: guides/floor-plan-editor.md
+      - Enter the fuse box: guides/fuse-box.md
       - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md
       - See a change without trying it out: guides/journeys.md

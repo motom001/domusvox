@@ -25,6 +25,8 @@ export interface BoardViewProps {
   readonly selected: string | undefined;
   readonly armed: Armed | undefined;
   readonly preview: DragPreview | undefined;
+  /** Only shown (Home): parts can be chosen to read about them, not moved. */
+  readonly readOnly?: boolean;
   readonly onSelect: (id: string | undefined) => void;
   readonly onPlace: (target: { row: number; slot: number }, what: Armed) => void;
   readonly onDragStart: (event: PointerEvent, what: Armed, width: number) => void;
@@ -52,13 +54,18 @@ export function BoardView(props: BoardViewProps) {
 
   const moveBy = (module: BoardModule, dRow: number, dSlot: number) => {
     const target = { row: module.row + dRow, slot: module.slot + dSlot };
+    if (props.readOnly) return;
     if (fits(house, board.id, { ...target, width: module.width }, module.id)) {
       props.onPlace(target, { type: "move", moduleId: module.id });
     }
   };
 
   return (
-    <div class="fuse-box__board" aria-label={localize(board.name, language)} role="group">
+    <div
+      class={props.readOnly ? "fuse-box__board fuse-box__board--view" : "fuse-box__board"}
+      aria-label={localize(board.name, language)}
+      role="group"
+    >
       {board.rows.map((row, r) => {
         const inRow = modules.filter((m) => m.row === r);
         const taken = new Set(
@@ -115,7 +122,7 @@ export function BoardView(props: BoardViewProps) {
                   }}
                   data-module={m.id}
                   aria-pressed={selected === m.id}
-                  aria-describedby={selected === m.id ? "fuse-keys" : undefined}
+                  aria-describedby={selected === m.id && !props.readOnly ? "fuse-keys" : undefined}
                   onPointerDown={(event) => {
                     props.onDragStart(event, { type: "move", moduleId: m.id }, m.width);
                   }}
@@ -154,7 +161,7 @@ export function BoardView(props: BoardViewProps) {
           </div>
         );
       })}
-      {selected && (
+      {selected && !props.readOnly && (
         <p id="fuse-keys" class="visually-hidden">
           {t("fuse.keys")}
         </p>

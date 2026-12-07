@@ -1612,5 +1612,12 @@
   "fuse.removeCircuit": "Remove circuit",
   "fuse.switches": "Switches and lights",
   "fuse.noSwitches": "Draw switches and lights in the floor plan; then you can say here which switch switches which light.",
-  "fuse.switchesLights": "Switches"
+  "fuse.switchesLights": "Switches",
+  "fuse.introHome": "Your fuse box as it hangs on the wall. Tap a part to see what it switches off.",
+  "fuse.noBoardYet": "The fuse box has not been entered yet.",
+  "fuse.setUpInWorkbench": "Enter it in the Workbench",
+  "fuse.print": "Print labels",
+  "fuse.behindText": "Behind {what}.",
+  "fuse.nothingKnown": "Nobody has entered yet what this part switches off.",
+  "fuse.cableText": "Cable: {cable}"
 }
