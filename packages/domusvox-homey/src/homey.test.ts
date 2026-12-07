@@ -58,7 +58,8 @@ describe("Homey devices in DomusVox terms", () => {
     expect(kindOf(byName("Living room climate"))).toBe("temperature");
     expect(kindOf(byName("Floor lamp"))).toBe("light");
     expect(kindOf(byName("Driveway camera"))).toBe("camera");
-    expect(kindOf(byName("Washing machine plug"))).toBeUndefined();
+    // A plug that is no lamp is a smart plug (#230).
+    expect(kindOf(byName("Washing machine plug"))).toBe("plug");
   });
 
   it("leaves out the DomusVox app's own devices (#535)", () => {
@@ -136,7 +137,7 @@ describe("Homey devices in DomusVox terms", () => {
 
   it("bridges only what DomusVox shows, with prefixed ids", () => {
     const bridged = bridge(devices, zones);
-    expect(bridged).toHaveLength(10);
+    expect(bridged).toHaveLength(11);
     expect(bridged.every((d) => d.id.startsWith("homey-"))).toBe(true);
   });
 
@@ -222,6 +223,26 @@ describe("Homey devices in DomusVox terms", () => {
     });
   });
 
+  it("reads a smart plug and a heater that only switches, and switches them (#230)", () => {
+    const plug = {
+      id: "plug-1",
+      name: "Fan heater",
+      zone: null,
+      class: "socket",
+      capabilities: ["onoff", "measure_power"],
+      capabilitiesObj: { onoff: { value: true } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(plug)).toBe("plug");
+    expect(stateOf(plug, "plug")).toEqual({ kind: "plug", on: true });
+    expect(writeFor({ deviceId: "homey-plug-1", action: "turn_off" }, plug)).toEqual({
+      homeyId: "plug-1",
+      capability: "onoff",
+      value: false,
+    });
+    expect(kindOf({ ...plug, class: "heater" })).toBe("plug");
+    expect(kindOf({ ...plug, virtualClass: "light" })).toBe("light");
+  });
+
   it("reads an electric door lock and locks it; one with a door contact stays the door (#236)", () => {
     const lock = {
       id: "lock-1",
@@ -256,7 +277,11 @@ describe("placing Homey devices in the house", () => {
     expect(room("Kitchen window")).toBe("kitchen");
     expect(room("Floor lamp")).toBe("living-room");
     expect(room("Front door")).toBe("hallway");
-    expect(unplaced.map((d) => d.name).sort()).toEqual(["Driveway camera", "Garage door"]);
+    expect(unplaced.map((d) => d.name).sort()).toEqual([
+      "Driveway camera",
+      "Garage door",
+      "Washing machine plug",
+    ]);
   });
 
   it("uses a parent zone when the device's own zone has no room", () => {

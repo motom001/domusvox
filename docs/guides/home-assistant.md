@@ -89,6 +89,7 @@ Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the near
 | `sensor.*` of class moisture | Soil moisture in % |
 | `valve.*` | Valve: a watering valve or the valve actuator of an underfloor heating loop, open or closed, switchable (`open_valve`, `close_valve`) |
 | `lock.*` | Electric door lock: locked, unlocked or jammed; locks with one tap, unlocking asks first (`lock`, `unlock`) |
+| `switch.*` of class outlet | Smart plug: on or off, switchable. Attached to a fan heater or oil radiator on the plan, it shows before leaving, with the window if one is open in its room |
 | `binary_sensor.*` of class smoke, carbon_monoxide, gas, heat or moisture | Alarm: quiet or sounding; a sounding alarm fills the hallway tablet's screen with the room in words |
 | `camera.*` | Camera (the live picture comes later) |
 

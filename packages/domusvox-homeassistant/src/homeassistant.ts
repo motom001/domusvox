@@ -139,6 +139,9 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     case "lock":
       // Electric door locks (#236).
       return "lock";
+    case "switch":
+      // Smart plugs (#230); other switches are often settings of a device and stay out.
+      return deviceClass === "outlet" ? "plug" : undefined;
     case "climate":
       // Thermostat heads and room thermostats (#479).
       return "thermostat";
@@ -174,6 +177,8 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
   switch (kind) {
     case "light":
       return s === "on" || s === "off" ? { kind: "light", on: s === "on" } : unavailable;
+    case "plug":
+      return s === "on" || s === "off" ? { kind: "plug", on: s === "on" } : unavailable;
     case "window":
     case "door":
     case "gate": {
@@ -326,7 +331,7 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
           entityId,
         };
       }
-      return domain === "light" || domain === "fan"
+      return domain === "light" || domain === "fan" || domain === "switch"
         ? { domain, service: command.action, entityId }
         : undefined;
     case "set_temperature":
