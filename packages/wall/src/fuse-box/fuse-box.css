@@ -314,3 +314,62 @@
   border-bottom: 1px solid var(--line);
   text-align: left;
 }
+
+/* Circuits behind a breaker, switches and their lights (#440). */
+.fuse-box__circuits,
+.fuse-box__switches {
+  margin: 1rem 0;
+}
+
+.fuse-box__circuit {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.6rem 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.fuse-box__circuit h3 {
+  margin: 0;
+}
+
+.fuse-box__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fuse-box__chips li {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0 0 0 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.fuse-box__chips button {
+  min-width: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.fuse-box__cable {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fuse-box__cable legend {
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+}

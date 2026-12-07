@@ -916,6 +916,31 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "cable": {
+                "type": "object",
+                "required": ["cores", "crossSection"],
+                "additionalProperties": false,
+                "properties": {
+                  "cores": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
+                  "crossSection": {
+                    "description": "mm²",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "length": {
+                    "description": "Metres.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
               }
             }
           }

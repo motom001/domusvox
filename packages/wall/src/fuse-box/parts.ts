@@ -1,0 +1,76 @@
+import { localize, type House } from "@domusvox/core";
+import { isLightFitting } from "../smart-home/parts.ts";
+
+/** What a circuit can feed or a switch can switch, in the words of the plan. */
+export type FeedKind = "room" | "socket" | "switch" | "light" | "appliance";
+
+export interface FeedPart {
+  readonly id: string;
+  readonly kind: FeedKind;
+  /** The room it is in (a room: itself). */
+  readonly roomId: string;
+  readonly roomName: string;
+  /** Counts sockets, switches, lights and appliances per room from 1, for "Socket 2". */
+  readonly number: number;
+  /** For appliances and devices: what it is, e.g. "oven" or the device's own name. */
+  readonly what?: string;
+}
+
+const APPLIANCE =
+  /oven|stove|cooktop|hob|fridge|refrigerator|freezer|dishwasher|washer|dryer|microwave|television|tv|heater|water_tank|boiler|wallbox|pump|nas|access_point|network_switch|fan/iu;
+
+/** What a piece of furniture is, as far as power goes; undefined for a sofa or a table. */
+export function feedKindOf(what: string): Exclude<FeedKind, "room"> | undefined {
+  const w = what.toLowerCase();
+  if (/network_socket|data_socket/u.test(w)) return undefined;
+  if (/socket|outlet|steckdose/u.test(w)) return "socket";
+  if (w.includes("network_switch")) return "appliance";
+  if (/switch|schalter|bell_push|dimmer/u.test(w)) return "switch";
+  if (isLightFitting(w) || /chandelier|led_strip|batten/u.test(w)) return "light";
+  if (APPLIANCE.test(w) || w.startsWith("appliances:")) return "appliance";
+  return undefined;
+}
+
+/**
+ * The rooms, sockets, switches, lights and appliances of a house, room by
+ * room: what a circuit can feed (#440). Lights include smart lamps from a
+ * smart home system; a lamp that sits in a drawn fitting is listed once, as
+ * the fitting.
+ */
+export function feedParts(house: House, language: string): FeedPart[] {
+  const parts: FeedPart[] = [];
+  const fittingsWithLamp = new Set(
+    house.household.devices.filter((d) => d.attachedTo).map((d) => d.attachedTo),
+  );
+  for (const room of house.apartment.rooms) {
+    const roomName = localize(room.name, language);
+    parts.push({ id: room.id, kind: "room", roomId: room.id, roomName, number: 0 });
+    const counts: Record<string, number> = {};
+    const add = (id: string, kind: Exclude<FeedKind, "room">, what?: string) => {
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      parts.push({
+        id,
+        kind,
+        roomId: room.id,
+        roomName,
+        number: counts[kind],
+        ...(what && { what }),
+      });
+    };
+    for (const f of house.apartment.furniture ?? []) {
+      if (f.roomId !== room.id) continue;
+      const kind = feedKindOf(f.element ?? f.category);
+      if (kind) add(f.id, kind, (f.element?.split(":").pop() ?? f.category).replace(/_/gu, " "));
+    }
+    for (const d of house.household.devices) {
+      if (d.roomId !== room.id) continue;
+      if (d.kind === "light" && !(d.attachedTo && fittingsWithLamp.has(d.attachedTo))) {
+        add(d.id, "light", localize(d.name, language));
+      } else if (d.kind === "light" || d.kind === "shutter" || d.kind === "camera") {
+        // A lamp in a drawn fitting is that fitting; shutters and cameras need power too.
+        if (d.kind !== "light") add(d.id, "appliance", localize(d.name, language));
+      }
+    }
+  }
+  return parts;
+}
