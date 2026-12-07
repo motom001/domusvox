@@ -32,6 +32,7 @@ const icons: Record<Device["kind"], IconName> = {
   soil: "soil",
   valve: "valve",
   lock: "lock",
+  alarm: "alarm",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -87,6 +88,11 @@ export function stateLabel(
       return t("device.soil", { percent: Math.round(state.percent) });
     case "valve":
       return state.open ? t("device.open") : t("device.closed");
+    case "alarm": {
+      if (state.alarm)
+        return state.what ? t(`alarm.sounding.${state.what}`) : t("alarm.sounding.any");
+      return state.lowBattery ? t("device.batteryLow") : t("device.quiet");
+    }
     case "lock":
       if (state.jammed) return t("device.jammed");
       return state.locked ? t("device.locked") : t("device.unlocked");
@@ -120,6 +126,7 @@ export function DeviceControl(props: DeviceControlProps) {
     (state?.kind === "fan" && state.on) ||
     (state?.kind === "valve" && state.open) ||
     (state?.kind === "lock" && !state.locked) ||
+    (state?.kind === "alarm" && state.alarm) ||
     (state?.kind === "thermostat" && (state.demand ?? 0) > 0) ||
     (state?.kind === "contact" && state.open) ||
     (state?.kind === "cover" && state.moving !== undefined);

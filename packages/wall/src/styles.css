@@ -2683,6 +2683,27 @@ button.calm--night:hover:not(:disabled) {
   border: 0.5rem solid var(--attention-text);
 }
 
+/* An alarm (#244): the frame flashes, steady for reduced motion; the words say it all. */
+.alarm-alert {
+  animation: alarm-flash 1s steps(2, jump-none) infinite;
+}
+
+@keyframes alarm-flash {
+  from {
+    border-color: var(--attention-text);
+  }
+
+  to {
+    border-color: var(--attention-bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alarm-alert {
+    animation: none;
+  }
+}
+
 .ring__body {
   display: flex;
   flex-direction: column;
