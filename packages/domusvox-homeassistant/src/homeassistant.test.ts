@@ -166,6 +166,25 @@ describe("entities", () => {
       ),
     ).toEqual({ kind: "temperature", celsius: 20 });
   });
+
+  it("read fans and humidity (#483)", () => {
+    const fan = { entity_id: "fan.bathroom", state: "on", attributes: { percentage: 66.7 } };
+    expect(kindOf(fan)).toBe("fan");
+    expect(stateOf(fan, "fan")).toEqual({ kind: "fan", on: true, percent: 67 });
+    const humid = {
+      entity_id: "sensor.bathroom_humidity",
+      state: "78.5",
+      attributes: { device_class: "humidity", unit_of_measurement: "%" },
+    };
+    expect(kindOf(humid)).toBe("humidity");
+    expect(stateOf(humid, "humidity")).toEqual({ kind: "humidity", percent: 78.5 });
+    expect(stateOf({ ...humid, state: "unknown" }, "humidity")).toEqual({ kind: "unavailable" });
+    expect(serviceFor({ deviceId: domusvoxId(fan.entity_id), action: "turn_off" }, fan)).toEqual({
+      domain: "fan",
+      service: "turn_off",
+      entityId: "fan.bathroom",
+    });
+  });
 });
 
 describe("commands", () => {
