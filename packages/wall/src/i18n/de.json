@@ -2309,5 +2309,8 @@
   "proof.proofInAblago": "Nachweis in Ablago",
   "proof.print": "Drucken",
   "proof.csv": "Als Tabelle speichern (CSV)",
-  "proof.back": "Zurück zum Hausgedächtnis"
+  "proof.back": "Zurück zum Hausgedächtnis",
+  "memory.deadlines": "Fristen in Ablago",
+  "memory.deadlinesHint": "Daran erinnert Ablago; DomusVox zeigt sie hier nur an.",
+  "memory.deadlineNoText": "Frist"
 }
