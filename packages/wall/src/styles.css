@@ -2953,6 +2953,8 @@ button.calm--night:hover:not(:disabled) {
 
 .favourites__item > .favourite-toggle {
   grid-area: star;
+}
+
 /*
  * The maintenance proof of a flat (#411): a plain list that prints on its
  * own. When printing, everything else on the page is hidden.
