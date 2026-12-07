@@ -4,6 +4,7 @@ import { schemaProblems } from "./ifcx.ts";
 import { houseToIfcx, ifcxPath } from "./ifcx-house.ts";
 import { ifcxToHouse } from "./ifcx-to-house.ts";
 import {
+  breakersFor,
   cableText,
   circuitsFeeding,
   circuitsOf,
@@ -14,6 +15,7 @@ import {
   moduleLabel,
   modulesOn,
   newElectricalId,
+  placeOf,
   pruneElectrical,
   putBoard,
   putCircuit,
@@ -21,10 +23,12 @@ import {
   removeBoard,
   removeModule,
   setSwitchLights,
+  singleLine,
   switchLink,
   upstreamOf,
   usualWidth,
   type BoardModule,
+  type LineNode,
 } from "./electrical.ts";
 import { orphanedMemory, putMemoryEntry } from "./memory.ts";
 import type { House } from "./model.ts";
@@ -338,6 +342,73 @@ describe("the fuse box (#440)", () => {
     expect(boardNode?.children).toEqual({
       Memory_memory_e_check: ifcxPath("memory", "memory-e-check"),
     });
+  });
+});
+
+describe("which breaker switches this off (#460)", () => {
+  it("names the breakers of a part, of its switch and of a whole room", () => {
+    const h = house();
+    const ids = (part: string) => breakersFor(h, part).map((m) => m.id);
+    expect(ids("bathroom-light")).toEqual(["breaker-lights-upper"]);
+    expect(ids("kitchen")).toEqual(["breaker-kitchen", "breaker-lights-ground"]);
+    expect(ids("laundry-light")).toEqual([]);
+
+    // A lamp without its own circuit is off when its switch's breaker is off.
+    let withSwitch = putCircuit(h, {
+      id: "circuit-laundry",
+      name: "Laundry",
+      protectedBy: "breaker-bathroom",
+      feeds: ["laundry-switch"],
+    });
+    withSwitch = setSwitchLights(withSwitch, "laundry-switch", ["laundry-light"]);
+    expect(breakersFor(withSwitch, "laundry-light").map((m) => m.id)).toEqual(["breaker-bathroom"]);
+  });
+
+  it("says where a breaker sits, as counted in front of the box", () => {
+    const h = house();
+    const module = electricalOf(h).modules.find((m) => m.id === "breaker-lights-ground")!;
+    expect(placeOf(h, module)).toEqual({ field: 1, fields: 1, row: 2, fromLeft: 4 });
+    const two = putBoard(h, {
+      ...electricalOf(h).boards[0]!,
+      rows: [{ modules: 12 }, { modules: 12, field: 1 }, { modules: 12, field: 1 }],
+    });
+    const moved = electricalOf(two).modules.find((m) => m.id === "breaker-bathroom")!;
+    expect(placeOf(two, moved)).toEqual({ field: 2, fields: 2, row: 2, fromLeft: 2 });
+  });
+});
+
+describe("the single-line diagram (#568)", () => {
+  it("hangs the breakers behind their RCD and the circuits behind their breaker", () => {
+    const h = house();
+    const tree = singleLine(h, "hallway-board");
+    expect(tree.map((n) => n.module.id)).toEqual([
+      "main-switch",
+      "surge-protection",
+      "rcd-1",
+      "rcd-2",
+    ]);
+    const rcd1 = tree[2]!;
+    expect(rcd1.children.map((n) => n.module.id)).toEqual([
+      "breaker-kitchen",
+      "breaker-cooker",
+      "breaker-lights-ground",
+    ]);
+    expect(rcd1.children[0]!.circuits.map((c) => c.id)).toEqual(["circuit-kitchen"]);
+  });
+
+  it("still shows parts that feed each other in a loop", () => {
+    const h = house();
+    const e = electricalOf(h);
+    const looped: House = {
+      ...h,
+      electrical: {
+        ...e,
+        modules: e.modules.map((m) => (m.id === "rcd-1" ? { ...m, fedBy: "breaker-kitchen" } : m)),
+      },
+    };
+    const all = (nodes: readonly LineNode[]): string[] =>
+      nodes.flatMap((n) => [n.module.id, ...all(n.children)]);
+    expect(all(singleLine(looped, "hallway-board"))).toContain("rcd-1");
   });
 });
 

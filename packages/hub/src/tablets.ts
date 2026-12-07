@@ -35,8 +35,13 @@ export interface TabletStart {
   readonly view?: "plan" | "3d" | "list";
 }
 
-/** What a tablet with rights per zone may do in one zone (#500): view or switch. */
-export type ZoneRole = Exclude<Role, "setup">;
+/**
+ * What a tablet with rights per zone may do in one zone (#500): view or
+ * switch, and in a flat also set up (#506): furniture, devices and notes in
+ * its rooms. Walls, doors, zones and tablets stay with a tablet for the
+ * whole house.
+ */
+export type ZoneRole = Role;
 
 export interface ZoneGrant {
   /** A zone of the home (#499); "house" for the whole house. */
@@ -70,16 +75,26 @@ export function parseScope(value: unknown): TabletScope | null | undefined {
   for (const grant of v.zones as unknown[]) {
     const g = grant as { zone?: unknown; role?: unknown } | null;
     if (!g || typeof g.zone !== "string" || !ID.test(g.zone)) return undefined;
-    if (g.role !== "view" && g.role !== "switch") return undefined;
+    if (!isRole(g.role)) return undefined;
     if (zones.some((z) => z.zone === g.zone)) return undefined;
     zones.push({ zone: g.zone, role: g.role });
   }
   return { home: v.home, zones };
 }
 
-/** The highest role among the zones: what the tablet may do at most. */
-export function scopeRole(scope: TabletScope): ZoneRole {
-  return scope.zones.some((z) => z.role === "switch") ? "switch" : "view";
+/**
+ * The tablet's role in the house: the highest role among its zones, but at
+ * most switch. Setting up a flat (#506) is checked per request on the server
+ * (zones-access.ts) and never counts as setting up the house: such a tablet
+ * cannot pair tablets, change settings or be the last tablet that sets up.
+ */
+export function scopeRole(scope: TabletScope): Exclude<Role, "setup"> {
+  return scope.zones.some((z) => z.role !== "view") ? "switch" : "view";
+}
+
+/** True if the scope may set up some zone (#506). */
+export function setsUpZones(scope: TabletScope | undefined): boolean {
+  return scope?.zones.some((z) => z.role === "setup") ?? false;
 }
 /**
  * A tablet, or a smart home hub (Home Assistant, Homey) that reads what

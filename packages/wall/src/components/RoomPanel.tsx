@@ -16,6 +16,7 @@ import { AirSection, type AirTrial } from "./AirSection.tsx";
 import { DeviceControl } from "./DeviceControl.tsx";
 import { HouseMemory } from "./HouseMemory.tsx";
 import { MouldSection } from "./MouldSection.tsx";
+import { SwitchOffHere } from "../fuse-box/SwitchOffHere.tsx";
 import type { AblagoInfo } from "./ablago-client.ts";
 
 export interface RoomPanelProps {
@@ -144,6 +145,7 @@ export function RoomPanel({
         language={language}
         t={t}
       />
+      <SwitchOffHere house={house} roomId={room.id} language={language} t={t} />
       <HouseMemory
         house={house}
         entries={memoryInRoom(house, room.id)}

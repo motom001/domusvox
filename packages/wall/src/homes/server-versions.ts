@@ -103,12 +103,46 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
       noServer = true;
       return;
     }
+    if (response.status === 403 || response.status === 409) {
+      const body = (await response.json().catch(() => undefined)) as
+        { reason?: unknown } | undefined;
+      const reason = body?.reason;
+      if (isRefusal(reason)) tell(reason);
+      return;
+    }
     if (!response.ok) return;
+    tell(undefined);
     sent.set(homeId, json);
     if (homeName) named.set(homeId, homeName);
   } catch {
     // Offline or no server: the version in this browser is kept all the same.
   }
+}
+
+/**
+ * Why the server did not take a save from the tablet of a flat (#506): it
+ * changed something outside the flat's rooms, did not fit the house, the
+ * tablet may set up no flat, the house is not on the server yet, or it was
+ * not the main line.
+ */
+export const REFUSALS = ["outside", "invalid", "noFlat", "noHouse", "branch"] as const;
+export type Refusal = (typeof REFUSALS)[number];
+
+const isRefusal = (value: unknown): value is Refusal =>
+  typeof value === "string" && (REFUSALS as readonly string[]).includes(value);
+
+const refusalListeners = new Set<(refusal: Refusal | undefined) => void>();
+
+function tell(refusal: Refusal | undefined): void {
+  for (const listener of refusalListeners) listener(refusal);
+}
+
+/** Hears when the server refuses a save, and (undefined) when the next one is taken. */
+export function onRefusal(listener: (refusal: Refusal | undefined) => void): () => void {
+  refusalListeners.add(listener);
+  return () => {
+    refusalListeners.delete(listener);
+  };
 }
 
 /** Gives a home its name on the server, so other devices find it under that name. */

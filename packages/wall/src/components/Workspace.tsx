@@ -1,9 +1,11 @@
 import type { ComponentChildren } from "preact";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
-import { ViewsNav, type Area, type ViewId } from "./AppHeader.tsx";
+import { FLAT_VIEWS, ViewsNav, type Area, type ViewId } from "./AppHeader.tsx";
 import type { SubViews } from "./subviews.ts";
-import { mayDo, useMe } from "../access.ts";
+import { mayDo, setsUpFlat, useMe } from "../access.ts";
+import { onRefusal, type Refusal } from "../homes/server-versions.ts";
+import { Result } from "./Result.tsx";
 import { lockWorkbench, TabletError, unlockWithPin } from "@domusvox/hub";
 
 const WIDTH_KEY = "domusvox.viewsWidth";
@@ -63,7 +65,13 @@ export function Workspace({ area, current, t, sub, startFolded, children }: Work
   // What this browser may do (#413, #414): the server refuses the rest anyway.
   const access = useMe();
   const notPaired = access?.server === true && access.role === undefined;
-  const noSetup = area === "workbench" && !notPaired && !mayDo(access, "setup");
+  // The tablet of a flat (#506) sets up furniture and devices in its rooms, nothing else.
+  const flat = area === "workbench" && setsUpFlat(access);
+  const noSetup =
+    area === "workbench" &&
+    !notPaired &&
+    !mayDo(access, "setup") &&
+    !(flat && FLAT_VIEWS.includes(current));
 
   // Kept right away (not after the next frame), so a page opened next already has it.
   useLayoutEffect(() => {
@@ -152,10 +160,38 @@ export function Workspace({ area, current, t, sub, startFolded, children }: Work
         ) : noSetup ? (
           <NoSetup t={t} pin={access?.pin === true} />
         ) : (
-          children
+          <>
+            {flat && <FlatNote t={t} />}
+            {children}
+          </>
         )}
       </div>
     </main>
+  );
+}
+
+const REFUSAL_KEY = {
+  outside: "flat.refused.outside",
+  invalid: "flat.refused.invalid",
+  noFlat: "flat.refused.noFlat",
+  noHouse: "flat.refused.noHouse",
+  branch: "flat.refused.outside",
+} as const satisfies Record<Refusal, string>;
+
+/**
+ * What the tablet of a flat (#506) sets up here, and a calm word when the
+ * server did not take a save because it changed something outside the flat.
+ */
+function FlatNote({ t }: { readonly t: Translate }) {
+  const [refusal, setRefusal] = useState<Refusal | undefined>();
+  useEffect(() => onRefusal(setRefusal), []);
+  return (
+    <div class="flat-note">
+      <p class="note">{t("flat.setupNote")}</p>
+      <Result tone={refusal ? "warn" : "info"}>
+        {refusal ? t(REFUSAL_KEY[refusal]) : undefined}
+      </Result>
+    </div>
   );
 }
 

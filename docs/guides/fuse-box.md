@@ -35,6 +35,10 @@ What you do not know stays empty. Nothing is guessed.
 
 ## 4. Look it up and print it
 
-At **Home → Fuse box** the box is only shown: tap a part to see what it switches off. **Print labels** prints the box and the list of labels for the box door. **No power in a room?** walks you calmly through switching a tripped breaker or RCD back on, and says when to call an electrician instead.
+At **Home → Fuse box** the box is only shown: tap a part to see what it switches off. **Print labels** prints the box and the list of labels for the box door, with a QR sticker: a phone in your home network that scans it opens this box at Home. The code holds only the address of DomusVox in your home network, so print it from that address (for example the NAS), not from `localhost`. **No power in a room?** walks you calmly through switching a tripped breaker or RCD back on, and says when to call an electrician instead.
+
+Before you change a lamp, tap the room on the plan: **Switch off safely** names the breaker for the room and for each socket, light and appliance in it, and where it sits ("row 2, number 4 from the left"; with several fields also the field). A light switch or a smart switch never counts as off.
+
+**Documents for the electrician** follow from what you entered, with nothing to type twice: a single-line diagram (feed, RCDs, breakers, circuits with their cables), the cable list and the parts list. They print with the labels.
 
 Photos of the box and test reports (E-Check) belong in the house memory at the box.

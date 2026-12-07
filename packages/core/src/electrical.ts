@@ -488,6 +488,88 @@ export function circuitsFeeding(house: House, partId: string): Circuit[] {
   return roomOf === undefined ? [] : circuits.filter((c) => c.feeds.includes(roomOf));
 }
 
+/**
+ * The breakers to switch off before working on a part (#460): those of the
+ * circuits that feed it, or for a light without its own circuit those that
+ * feed its switch; for a room those of the room and of everything in it.
+ * Only breakers that are entered; a smart switch never counts as off.
+ */
+export function breakersFor(house: House, partId: string): BoardModule[] {
+  const e = electricalOf(house);
+  let circuits: Circuit[];
+  if (house.apartment.rooms.some((r) => r.id === partId)) {
+    const inRoom = new Set<string>([partId]);
+    for (const f of house.apartment.furniture ?? []) if (f.roomId === partId) inRoom.add(f.id);
+    for (const d of house.household.devices) if (d.roomId === partId) inRoom.add(d.id);
+    circuits = e.circuits.filter((c) => c.feeds.some((id) => inRoom.has(id)));
+  } else {
+    circuits = circuitsFeeding(house, partId);
+    if (circuits.length === 0)
+      circuits = (e.controls ?? [])
+        .filter((c) => c.lights.includes(partId))
+        .flatMap((c) => circuitsFeeding(house, c.switchId));
+  }
+  const ids = new Set(circuits.flatMap((c) => (c.protectedBy ? [c.protectedBy] : [])));
+  return e.modules.filter((m) => ids.has(m.id));
+}
+
+/** Where a module sits, as someone in front of the open box counts, all from 1. */
+export interface ModulePlace {
+  /** The field from the left; `fields` says how many the board has. */
+  readonly field: number;
+  readonly fields: number;
+  /** The row from the top within its field. */
+  readonly row: number;
+  /** The how-manyth part from the left in its row, cover plates left out. */
+  readonly fromLeft: number;
+}
+
+export function placeOf(house: House, module: BoardModule): ModulePlace | undefined {
+  const board = electricalOf(house).boards.find((b) => b.id === module.boardId);
+  if (!board) return undefined;
+  const field = fieldOf(board, module.row);
+  const fields = new Set(board.rows.map((_, i) => fieldOf(board, i))).size;
+  const row = board.rows.filter((_, i) => i <= module.row && fieldOf(board, i) === field).length;
+  const fromLeft =
+    modulesOn(house, board.id)
+      .filter((m) => m.row === module.row && m.kind !== "blank")
+      .findIndex((m) => m.id === module.id) + 1;
+  return { field: field + 1, fields, row, fromLeft };
+}
+
+/** A part of the box in the single-line diagram (#568) with what hangs behind it. */
+export interface LineNode {
+  readonly module: BoardModule;
+  readonly children: readonly LineNode[];
+  /** The circuits it protects, in the order they were entered. */
+  readonly circuits: readonly Circuit[];
+}
+
+/**
+ * The single-line diagram of a board (#568), drawn only from what was entered
+ * in the fuse box: the parts not fed by another part of this board at the
+ * top, the parts that name them as `fedBy` below, and the circuits at the
+ * end. Cover plates, terminal blocks and busbars are left out.
+ */
+export function singleLine(house: House, boardId: string): LineNode[] {
+  const on = modulesOn(house, boardId).filter((m) => !UNCOUNTED.has(m.kind));
+  const ids = new Set(on.map((m) => m.id));
+  const seen = new Set<string>();
+  const node = (module: BoardModule): LineNode => {
+    seen.add(module.id);
+    return {
+      module,
+      children: on.filter((m) => m.fedBy === module.id && !seen.has(m.id)).map(node),
+      circuits: circuitsOf(house, module.id),
+    };
+  };
+  const roots = on.filter((m) => m.fedBy === undefined || !ids.has(m.fedBy));
+  const tree = roots.map(node);
+  // Parts in a loop of fedBy (never by the editor, maybe by an import) still show.
+  for (const m of on) if (!seen.has(m.id)) tree.push(node(m));
+  return tree;
+}
+
 /** The chain upstream of a module: its RCD, the board's feed, … nearest first. */
 export function upstreamOf(house: House, moduleId: string): BoardModule[] {
   const e = electricalOf(house);

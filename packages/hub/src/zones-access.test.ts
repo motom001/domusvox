@@ -116,7 +116,16 @@ async function start() {
     }),
   });
   expect(patch.status).toBe(200);
-  return { base, asBen, asMara, version: saved.id, demoSource, registry, maraId: mara.tablet.id };
+  return {
+    base,
+    asBen,
+    asMara,
+    version: saved.id,
+    demoSource,
+    registry,
+    store,
+    maraId: mara.tablet.id,
+  };
 }
 
 const command = (base: string, headers: Record<string, string>, deviceId: string) =>
@@ -237,7 +246,7 @@ describe("rights per zone on the server", () => {
     const { base, asBen, maraId } = await start();
     for (const scope of [
       { home: "rental", zones: [] },
-      { home: "rental", zones: [{ zone: "flat-1", role: "setup" }] },
+      { home: "rental", zones: [{ zone: "flat-1", role: "owner" }] },
       { home: "../x", zones: [{ zone: "flat-1", role: "view" }] },
       {
         home: "rental",
@@ -254,5 +263,167 @@ describe("rights per zone on the server", () => {
       });
       expect(res.status).toBe(400);
     }
+  });
+});
+
+describe("setting up a flat from its own tablet (#506)", () => {
+  /** Mara's tablet may set up the ground floor flat and sees the shared hallway. */
+  async function startSetup() {
+    const started = await start();
+    const { base, asBen, maraId } = started;
+    const res = await fetch(`${base}/api/tablets/${maraId}`, {
+      method: "PATCH",
+      headers: { ...asBen, "Content-Type": "application/json", Origin: base },
+      body: JSON.stringify({
+        scope: {
+          home: "rental",
+          zones: [
+            { zone: "flat-1", role: "setup" },
+            { zone: "shared-1", role: "view" },
+          ],
+        },
+      }),
+    });
+    expect(res.status).toBe(200);
+    // What the tablet has: the house cut down to its zones.
+    const got = (await (
+      await fetch(`${base}/api/homes/rental/versions/${started.version}`, {
+        headers: started.asMara,
+      })
+    ).json()) as { layers: { name: string; file: IfcxFile }[] };
+    const part = ifcxToHouse(got.layers.map((l) => l.file));
+    return { ...started, part };
+  }
+
+  const save = (base: string, headers: Record<string, string>, part: House, home = "rental") =>
+    fetch(`${base}/api/homes/${home}/versions`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json", Origin: base },
+      body: JSON.stringify({
+        branch: MAIN_BRANCH,
+        origin: "setup",
+        layers: Object.entries(houseToIfcx(part, { id: home })).map(
+          ([name, file]: [string, IfcxFile]) => ({
+            name,
+            file,
+          }),
+        ),
+      }),
+    });
+
+  const lamp = {
+    id: "kitchen-floor-lamp",
+    roomId: "kitchen",
+    kind: "light",
+    name: { en: "Floor lamp", de: "Stehlampe" },
+  } as House["household"]["devices"][number];
+
+  it("keeps the tablet's role at switch: it sets up its flat, not the house", async () => {
+    const { base, asMara } = await startSetup();
+    const me = (await (await fetch(`${base}/api/me`, { headers: asMara })).json()) as {
+      role: string;
+    };
+    expect(me.role).toBe("switch");
+    expect((await fetch(`${base}/api/tablets`, { headers: asMara })).status).toBe(403);
+    expect((await command(base, asMara, "kitchen-light")).status).toBe(202);
+  });
+
+  it("merges a lamp in the flat into the whole house, named after the tablet", async () => {
+    const { base, asMara, part, store } = await startSetup();
+    const changed = {
+      ...part,
+      household: { ...part.household, devices: [...part.household.devices, lamp] },
+    };
+    const res = await save(base, asMara, changed);
+    expect(res.status).toBe(201);
+    const [newest] = await store.history(MAIN_BRANCH);
+    expect(newest?.origin).toBe("Hallway");
+    const whole = ifcxToHouse((await store.layers(newest!.id)).map((l) => l.file));
+    const ids = whole.household.devices.map((d) => d.id);
+    expect(ids).toContain("kitchen-floor-lamp");
+    // The rest of the house is all there, upstairs too.
+    expect(ids).toContain("bedroom-light");
+    expect(whole.apartment.rooms.length).toBe(house().apartment.rooms.length);
+    expect(whole.electrical).toEqual(house().electrical);
+  });
+
+  it("saves nothing for an unchanged house", async () => {
+    const { base, asMara, part, store } = await startSetup();
+    const before = (await store.history(MAIN_BRANCH)).length;
+    const res = await save(base, asMara, part);
+    expect(res.status).toBe(200);
+    expect((await store.history(MAIN_BRANCH)).length).toBe(before);
+  });
+
+  it("refuses a change outside the flat's rooms with a calm message", async () => {
+    const { base, asMara, part, store } = await startSetup();
+    const before = (await store.history(MAIN_BRANCH)).length;
+    const inHallway = { ...lamp, id: "hallway-floor-lamp", roomId: "hallway" };
+    const res = await save(base, asMara, {
+      ...part,
+      household: { ...part.household, devices: [...part.household.devices, inHallway] },
+    });
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { reason: string; error: string };
+    expect(body.reason).toBe("outside");
+    expect(body.error).toMatch(/nothing was saved/u);
+    expect((await store.history(MAIN_BRANCH)).length).toBe(before);
+  });
+
+  it("refuses a changed wall", async () => {
+    const { base, asMara, part } = await startSetup();
+    const walls = (part.apartment.walls ?? []).map((w, i) =>
+      i === 0 ? { ...w, thickness: (w.thickness ?? 0.2) + 0.1 } : w,
+    );
+    const res = await save(base, asMara, { ...part, apartment: { ...part.apartment, walls } });
+    expect(res.status).toBe(409);
+  });
+
+  it("refuses saves to another home, branch or from a tablet that only switches", async () => {
+    const { base, asMara, part, maraId, asBen } = await startSetup();
+    expect((await save(base, asMara, part, "other")).status).toBe(403);
+    const branch = await fetch(`${base}/api/homes/rental/versions`, {
+      method: "POST",
+      headers: { ...asMara, "Content-Type": "application/json", Origin: base },
+      body: JSON.stringify({
+        branch: "draft",
+        origin: "setup",
+        layers: Object.entries(houseToIfcx(part, { id: "rental" })).map(
+          ([name, file]: [string, IfcxFile]) => ({
+            name,
+            file,
+          }),
+        ),
+      }),
+    });
+    expect(branch.status).toBe(403);
+    const other = await fetch(`${base}/api/homes/rental/branches`, {
+      method: "POST",
+      headers: { ...asMara, "Content-Type": "application/json", Origin: base },
+      body: JSON.stringify({ name: "x", from: "y" }),
+    });
+    expect(other.status).toBe(403);
+    await fetch(`${base}/api/tablets/${maraId}`, {
+      method: "PATCH",
+      headers: { ...asBen, "Content-Type": "application/json", Origin: base },
+      body: JSON.stringify({
+        scope: { home: "rental", zones: [{ zone: "flat-1", role: "switch" }] },
+      }),
+    });
+    expect((await save(base, asMara, part)).status).toBe(403);
+  });
+
+  it("does not count setting up the shared zone as setting up", async () => {
+    const { base, asBen, asMara, maraId, part } = await startSetup();
+    await fetch(`${base}/api/tablets/${maraId}`, {
+      method: "PATCH",
+      headers: { ...asBen, "Content-Type": "application/json", Origin: base },
+      body: JSON.stringify({
+        scope: { home: "rental", zones: [{ zone: "shared-1", role: "setup" }] },
+      }),
+    });
+    const res = await save(base, asMara, part);
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { reason: string }).reason).toBe("noFlat");
   });
 });

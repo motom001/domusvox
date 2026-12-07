@@ -210,6 +210,20 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     const info = page.getByRole("region", { name: /^F1, Circuit breaker/ });
     await expect(info.getByText("Socket 1 · Kitchen")).toBeVisible();
     await expect(page.getByRole("button", { name: "Print labels" })).toBeVisible();
+    // The documents for the electrician follow from the box (#568).
+    const docs = page.getByRole("region", { name: "Documents for the electrician" });
+    await expect(docs.getByRole("heading", { name: "Single-line diagram" })).toBeVisible();
+    await expect(
+      docs
+        .getByRole("table", { name: "Cable list" })
+        .getByRole("cell", { name: "Socket 1 · Kitchen" }),
+    ).toBeVisible();
+    await expect(docs.getByRole("table", { name: "Parts list" })).toContainText("Circuit breaker");
+    // The sticker for the box door opens this box at Home (#462).
+    await expect(
+      page.getByRole("img", { name: /^QR code that opens the fuse box .+ at Home$/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/open on this computer itself/)).toBeVisible();
     await expectNoA11yViolations(page);
   });
 

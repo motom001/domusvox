@@ -45,6 +45,14 @@ Every text in the Hallway View comes from a message file in [packages/wall/src/i
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` ...). They decide what appears in the release notes: `feat` under "New", `fix` under "Fixed", `perf`, `docs` and `deps` in their own sections; `chore`, `ci`, `refactor` and `test` stay out. Releases are created by release-please; see [registry/README.md](registry/README.md).
 
+Pull requests are squash-merged, so the **PR title becomes the commit message** on `main` and must follow Conventional Commits too (for example `feat: QR sticker for the fuse box door`). The "PR title (Conventional Commits)" check enforces this. A plain title is invisible to release-please: the change is left out of the next release. If that already happened, add a block like this to the merged PR description and the next release picks it up:
+
+```text
+BEGIN_COMMIT_OVERRIDE
+feat: QR sticker for the fuse box door
+END_COMMIT_OVERRIDE
+```
+
 ## Logo
 
 The logo is a house that speaks: the wall runs into a speech bubble, and three level bars inside show a voice. The files live in [docs/assets/logo](docs/assets/logo):

@@ -35,6 +35,10 @@ Was du nicht weißt, bleibt leer. Nichts wird geraten.
 
 ## 4. Nachsehen und drucken
 
-Unter **Zuhause → Sicherungskasten** wird der Kasten nur gezeigt: Tipp ein Teil an, um zu sehen, was es abschaltet. **Beschriftung drucken** druckt den Kasten und die Liste der Bezeichnungen für die Kastentür. **Kein Strom in einem Raum?** führt dich in Ruhe Schritt für Schritt durchs Wiedereinschalten eines ausgelösten Automaten oder FI und sagt, wann du lieber eine Elektrofachkraft rufst.
+Unter **Zuhause → Sicherungskasten** wird der Kasten nur gezeigt: Tipp ein Teil an, um zu sehen, was es abschaltet. **Beschriftung drucken** druckt den Kasten und die Liste der Bezeichnungen für die Kastentür, dazu einen QR-Aufkleber: Ein Handy im Heimnetz, das ihn scannt, öffnet diesen Kasten unter Zuhause. Der Code enthält nur die Adresse von DomusVox in deinem Heimnetz; druck ihn deshalb von dieser Adresse aus (zum Beispiel vom NAS), nicht von `localhost`. **Kein Strom in einem Raum?** führt dich in Ruhe Schritt für Schritt durchs Wiedereinschalten eines ausgelösten Automaten oder FI und sagt, wann du lieber eine Elektrofachkraft rufst.
+
+Bevor du eine Lampe tauschst, tipp den Raum im Plan an: **Sicher abschalten** nennt die Sicherung für den Raum und für jede Steckdose, Lampe und jedes Gerät darin, und wo sie sitzt („Reihe 2, 4. von links“; bei mehreren Feldern auch das Feld). Ein Lichtschalter oder ein Smart-Home-Schalter gilt nie als aus.
+
+**Unterlagen für die Elektrofachkraft** ergeben sich aus dem Eingetragenen, ohne etwas doppelt einzugeben: ein Übersichtsschaltplan (Einspeisung, FI, Sicherungsautomaten, Stromkreise mit ihren Kabeln), die Kabelliste und die Stückliste. Sie werden mit der Beschriftung gedruckt.
 
 Fotos vom Kasten und Prüfprotokolle (E-Check) gehören ins Hausgedächtnis am Kasten.

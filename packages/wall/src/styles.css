@@ -2421,6 +2421,41 @@ button.calm--night:hover:not(:disabled) {
   cursor: pointer;
 }
 
+/* New device: where is it? (#13) */
+.new-devices {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.new-devices h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.new-devices ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.new-devices li,
+.new-devices__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.new-devices p {
+  margin: 0;
+}
+
 .memory-line__more {
   font-size: 1.4em;
   line-height: 1;
@@ -2771,6 +2806,31 @@ button.calm--night:hover:not(:disabled) {
 .mould-section__note {
   color: var(--muted);
   font-size: 0.9em;
+}
+
+/* Switch off safely (#460) */
+.switch-off {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.switch-off h3,
+.switch-off p {
+  margin: 0;
+}
+
+.switch-off__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.switch-off__list li {
+  display: flex;
+  flex-direction: column;
 }
 
 .tag--warn {
