@@ -3,9 +3,11 @@ import { AppHeader } from "./components/AppHeader.tsx";
 import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
 import {
+  airPaths,
   dayOf,
   localize,
   summarize,
+  type Openness,
   type Floor,
   type House,
   type Integration,
@@ -20,6 +22,7 @@ import { RoomPanel } from "./components/RoomPanel.tsx";
 import { DeviceSearch } from "./components/DeviceSearch.tsx";
 import { CalmScreen } from "./components/CalmScreen.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
+import type { AirTrial } from "./components/AirSection.tsx";
 import { AirLine, useClimateHistory } from "./components/AirLine.tsx";
 import { LeavingCheck } from "./components/LeavingCheck.tsx";
 import { MemoryLine, MemoryPanel } from "./components/MemoryPanel.tsx";
@@ -267,6 +270,25 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
     if (window.location.hash === "") goToStart();
   }, [place, goToStart]);
   const states = useStates(integration);
+  // Doors and windows tried out for the air paths (#484); never moves a real window.
+  const [trying, setTrying] = useState(false);
+  const [tried, setTried] = useState<ReadonlyMap<string, Openness>>(new Map());
+  const airTrial: AirTrial = {
+    trying,
+    tried,
+    onTrying: (on) => {
+      setTrying(on);
+      if (!on) setTried(new Map());
+    },
+    onTry: (openingId, state) => {
+      setTried((before) => {
+        const next = new Map(before);
+        if (state === undefined) next.delete(openingId);
+        else next.set(openingId, state);
+        return next;
+      });
+    },
+  };
   // Humidity of the last 24 hours, for "the fan helps" (#483).
   const climateHistory = useClimateHistory(states);
 
@@ -297,6 +319,12 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   }, [openRoom]);
 
   const summary = summarize(house, states);
+  // Rooms that get fresh air now, or in the tried-out state (#484).
+  const airedRooms = new Set(
+    airPaths(house, states, trying ? tried : undefined)
+      .filter((r) => r.status !== "none")
+      .map((r) => r.roomId),
+  );
   const text = statusText(summary, house, t, language, states);
   const floor = house.building.floors.find((f) => f.id === floorId) ?? readingOrder[0];
 
@@ -417,6 +445,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                   ablago={ablago}
                   onAblago={setAblago}
                   climateHistory={climateHistory}
+                  airTrial={airTrial}
                 />
               )}
 
@@ -458,6 +487,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                   look={look}
                   found={found}
                   hereRoomId={place?.room}
+                  aired={airedRooms}
                 />
               ) : (
                 <RoomList

@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef } from "preact/hooks";
 import { useMaySwitch } from "../access.ts";
 import type { Language, Translate } from "../i18n/index.ts";
+import { AirSection, type AirTrial } from "./AirSection.tsx";
 import { DeviceControl } from "./DeviceControl.tsx";
 import { HouseMemory } from "./HouseMemory.tsx";
 import { MouldSection } from "./MouldSection.tsx";
@@ -34,6 +35,8 @@ export interface RoomPanelProps {
   readonly onAblago?: ((info: AblagoInfo) => void) | undefined;
   /** The humidity of the last hours, for the mould estimate (#485). */
   readonly climateHistory?: ClimateHistory | undefined;
+  /** Trying out doors and windows for the air paths (#484). */
+  readonly airTrial?: AirTrial | undefined;
 }
 
 /**
@@ -55,6 +58,7 @@ export function RoomPanel({
   ablago,
   onAblago,
   climateHistory,
+  airTrial,
 }: RoomPanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const room = house.apartment.rooms.find((r) => r.id === roomId);
@@ -128,6 +132,9 @@ export function RoomPanel({
         </ul>
       ) : (
         <p class="empty">{t("roomPanel.empty")}</p>
+      )}
+      {airTrial && (
+        <AirSection house={house} roomId={room.id} states={states} t={t} trial={airTrial} />
       )}
       <MouldSection
         house={house}
