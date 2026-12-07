@@ -2949,3 +2949,14 @@ button.calm--night:hover:not(:disabled) {
     background: none;
   }
 }
+
+/* Deadlines Ablago knows for linked folders (#412): shown, never in the status line. */
+.memory__deadlines {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.memory__deadlines h4 {
+  margin: 0;
+  font-size: 1rem;
+}

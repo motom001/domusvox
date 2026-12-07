@@ -2355,5 +2355,8 @@
   "proof.proofInAblago": "Proof in Ablago",
   "proof.print": "Print",
   "proof.csv": "Save as table (CSV)",
-  "proof.back": "Back to the house memory"
+  "proof.back": "Back to the house memory",
+  "memory.deadlines": "Deadlines in Ablago",
+  "memory.deadlinesHint": "Ablago reminds you of these; DomusVox only shows them here.",
+  "memory.deadlineNoText": "Deadline"
 }
