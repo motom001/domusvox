@@ -21,6 +21,10 @@ Routers, switches and access points are placed in the plan like any other elemen
 
 The elements themselves are the ones the registry already has: access point, network switch and NAS in `building_services`, the data socket in `electrical`. Cables drawn in the plan are the fork's service lines of kind `network`.
 
+## Placed in the plan
+
+A piece placed in the floor plan editor that is a known network element (router, access point, switch, NAS, DECT base and repeater, phones, fax, network and phone sockets from the official packages) counts as a network device at once, with its role and radios taken from the element (#609, `placedNetworkDevices`). It is not stored twice: only when something is changed about it (a channel, a link) is it kept in `network`, attached to the piece. The IFCX layer and the readers of FRITZ!Box, Omada and UniFi work with what is kept.
+
 ## Kept apart: what changes by the minute
 
 What the house keeps is versioned with it: devices, radios as set, links. Whether a device is online, how many clients are connected and which channel a radio picked by itself is state from the system that runs the network and is never stored. Names and MAC addresses of clients are neither stored nor shown, only their count.

@@ -15,7 +15,7 @@ Der API-Schlüssel bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel 
 
 ## 2. Homeys Adresse finden
 
-Vielleicht findet DomusVox Homey selbst: Wenn du **Werkbank → Haus und Grundstück** öffnest, fragt der DomusVox-Server einmal im Heimnetz (mDNS) nach und bietet einen gefundenen Homey mit seiner Adresse an. In Docker klappt das nur mit `network_mode: host`. Wird nichts angeboten, findest du die Adresse so:
+Vielleicht findet DomusVox Homey selbst: Wenn du **Werkbank → Zuhause festlegen** öffnest, fragt der DomusVox-Server einmal im Heimnetz (mDNS) nach und bietet einen gefundenen Homey mit seiner Adresse an. In Docker klappt das nur mit `network_mode: host`. Wird nichts angeboten, findest du die Adresse so:
 
 In der Homey-App unter **Einstellungen → Allgemein** (oder in der Geräteliste deines Routers) steht Homeys IP-Adresse, zum Beispiel `192.168.1.20`. Gib Homey im Router eine feste Adresse, damit sie sich nicht ändert.
 
@@ -93,6 +93,7 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 | Klasse Thermostat oder Heizung mit `target_temperature` | Thermostat: gemessene und eingestellte Temperatur, in der Liste ½ °C wärmer oder kälter stellbar (Wärmebedarf aus `valve_position`) |
 | Klasse `valve` mit `onoff` | Stellantrieb (z. B. am Fußbodenheizungsverteiler): offen oder zu, schaltbar |
 | `locked` (ohne `alarm_contact`) | Elektrisches Türschloss: abgeschlossen oder aufgeschlossen; abschließen mit einem Tipp, aufschließen erst nach Rückfrage |
+| Klasse Steckdose (nicht als Licht angezeigt) oder Heizung ohne `target_temperature`, mit `onoff` | Zwischenstecker: an oder aus, schaltbar. Im Plan an einen Heizlüfter oder Ölradiator gehängt, zeigt er sich vor dem Gehen, mit dem Fenster, wenn eins im Raum offen ist |
 | `alarm_smoke`, `alarm_co`, `alarm_gas`, `alarm_heat` oder `alarm_water` (Batterie aus `alarm_battery`) | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten, eine schwache Batterie zeigt sich vor dem Gehen |
 | Sensor oder Thermostat mit `measure_humidity` | Luftfeuchte (ein Klimasensor erscheint zweimal: Temperatur und Luftfeuchte) |
 | Klasse `fan` mit `onoff` (Stufe aus `fan_speed` oder `dim`) | Lüfter, schaltbar |

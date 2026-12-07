@@ -12,7 +12,7 @@
  */
 import type { House, LocalizedName } from "./model.ts";
 import {
-  networkOf,
+  storedNetworkOf,
   type LinkMedium,
   type Network,
   type NetworkDevice,
@@ -87,7 +87,7 @@ export function syncedDeviceId(integration: string, externalId: string): string 
  * drawn by hand stay.
  */
 export function applyNetworkReading(house: House, reading: NetworkReading): NetworkSyncResult {
-  const before: Network = networkOf(house);
+  const before: Network = storedNetworkOf(house);
   const { integration } = reading;
   const fromHere = (d: { readonly source?: { readonly integration: string } }) =>
     d.source?.integration === integration;

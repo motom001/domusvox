@@ -15,7 +15,7 @@ The API key stays on the device that runs DomusVox (your NAS, say). The hallway 
 
 ## 2. Find Homey's address
 
-DomusVox may find Homey by itself: when you open **Workbench → Home and plot**, the DomusVox server asks the home network (mDNS) once and offers a Homey it finds, with its address filled in. In Docker this works only with `network_mode: host`. If nothing is offered, find the address as follows.
+DomusVox may find Homey by itself: when you open **Workbench → Find your home**, the DomusVox server asks the home network (mDNS) once and offers a Homey it finds, with its address filled in. In Docker this works only with `network_mode: host`. If nothing is offered, find the address as follows.
 
 In the Homey app under **Settings → General** (or in your router's device list) you see Homey's IP address, for example `192.168.1.20`. Give Homey a fixed address in your router, so it does not change.
 
@@ -92,6 +92,7 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | Class thermostat or heater with `target_temperature` | Thermostat: measured and set temperature, set ½ °C warmer or colder in the list (demand from `valve_position`) |
 | Class `valve` with `onoff` | Valve actuator (e.g. on the underfloor heating manifold): open or closed, switchable |
 | `locked` (without `alarm_contact`) | Electric door lock: locked, unlocked; locks with one tap, unlocking asks first |
+| Class socket (not shown as light) or heater without `target_temperature`, with `onoff` | Smart plug: on or off, switchable. Attached to a fan heater or oil radiator on the plan, it shows before leaving, with the window if one is open in its room |
 | `alarm_smoke`, `alarm_co`, `alarm_gas`, `alarm_heat` or `alarm_water` (battery from `alarm_battery`) | Alarm: quiet or sounding; a sounding alarm fills the hallway tablet's screen with the room in words, a weak battery shows before leaving |
 | Sensor or thermostat with `measure_temperature` (without a set temperature) | Temperature |
 | Sensor or thermostat with `measure_humidity` | Humidity (a climate sensor shows twice: temperature and humidity) |

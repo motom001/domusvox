@@ -54,7 +54,7 @@ import {
 } from "./ifcx.ts";
 import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
 import { MODULE_IFC, electricalOf } from "./electrical.ts";
-import { networkIfc, networkOf } from "./network.ts";
+import { networkIfc, storedNetworkOf } from "./network.ts";
 import { fittingIfc, pipesOf, type PipeTrade } from "./pipes.ts";
 import { ROUTE_IFC } from "./routes.ts";
 import { HEAT_SOURCE_IFC, heatingOf } from "./heating.ts";
@@ -288,6 +288,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   lock: "IfcActuator",
   // Smoke, CO, gas, heat and water leak alarms (#244).
   alarm: "IfcAlarm",
+  // A smart plug (#230): an outlet that switches.
+  plug: "IfcOutlet",
 };
 
 const node = (
@@ -535,7 +537,7 @@ function electricalNodes(house: House, building: string): IfcxNode[] {
 }
 
 function networkNodes(house: House, building: string): IfcxNode[] {
-  const n = networkOf(house);
+  const n = storedNetworkOf(house);
   const children = new Map<string, Record<string, string>>();
   const addChild = (parent: string, name: string, path: string) =>
     children.set(parent, { ...children.get(parent), [name]: path });
