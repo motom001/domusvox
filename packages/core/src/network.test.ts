@@ -23,6 +23,9 @@ import {
   isWifiBand,
   maxHandsetsOf,
   networkIfc,
+  placedDeviceId,
+  placedNetworkDevices,
+  storedNetworkOf,
 } from "./network.ts";
 import { HouseValidationError, parseHouse } from "./validate.ts";
 
@@ -287,5 +290,70 @@ describe("phones (#531)", () => {
         radios: [{ band: "dect" }],
       }),
     ).toBe(DECT_MAX_HANDSETS);
+  });
+});
+
+describe("pieces placed in the plan (#609)", () => {
+  const withPiece = (element: string, variant?: string, name?: string): House => {
+    const h = house();
+    const room = h.apartment.rooms[0]!;
+    const piece = {
+      id: "op-ap-1",
+      roomId: room.id,
+      category: "storage",
+      footprint: [
+        { x: 1, y: 1 },
+        { x: 1.2, y: 1 },
+        { x: 1.2, y: 1.2 },
+        { x: 1, y: 1.2 },
+      ],
+      height: 0.05,
+      element,
+      ...(variant ? { variant } : {}),
+      ...(name ? { name } : {}),
+    };
+    return { ...h, apartment: { ...h.apartment, furniture: [...(h.apartment.furniture ?? []), piece] } };
+  };
+
+  it("counts a placed access point as a device that sends on 2.4 and 5 GHz", () => {
+    const h = withPiece("building_services:wifi_access_point");
+    const device = networkOf(h).devices.find((d) => d.attachedTo === "op-ap-1");
+    expect(device).toMatchObject({
+      id: placedDeviceId("op-ap-1"),
+      role: "access_point",
+      radios: [{ band: 2.4 }, { band: 5 }],
+    });
+    expect(radiosOn(h, 5).map((r) => r.device.id)).toContain("placed-op-ap-1");
+    expect(storedNetworkOf(h).devices.some((d) => d.attachedTo === "op-ap-1")).toBe(false);
+  });
+
+  it("takes the person's name and a phone socket's plug from its variant", () => {
+    const h = withPiece("electrical:phone_socket", "rj11", "Phone hallway");
+    expect(placedNetworkDevices(h)).toEqual([
+      expect.objectContaining({ name: "Phone hallway", role: "socket", connector: "rj11" }),
+    ]);
+  });
+
+  it("leaves out pieces that are no network element or that a kept device is attached to", () => {
+    expect(placedNetworkDevices(withPiece("basis:sofa"))).toEqual([]);
+    const h = putNetworkDevice(withPiece("building_services:dect_base"), {
+      id: "base",
+      name: "Base",
+      role: "dect_base",
+      attachedTo: "op-ap-1",
+    });
+    expect(placedNetworkDevices(h)).toEqual([]);
+    expect(networkOf(h).devices.filter((d) => d.attachedTo === "op-ap-1")).toHaveLength(1);
+  });
+
+  it("keeps a placed device once it is changed, without copying the others", () => {
+    const h = withPiece("building_services:wifi_access_point");
+    const placed = networkOf(h).devices.find((d) => d.id === "placed-op-ap-1")!;
+    const kept = putNetworkDevice(h, { ...placed, radios: [{ band: 5, channel: 36 }] });
+    expect(storedNetworkOf(kept).devices.map((d) => d.id)).toEqual([
+      ...storedNetworkOf(h).devices.map((d) => d.id),
+      "placed-op-ap-1",
+    ]);
+    expect(networkOf(kept).devices.filter((d) => d.attachedTo === "op-ap-1")).toHaveLength(1);
   });
 });
