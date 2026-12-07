@@ -9,6 +9,6 @@ What it enforces on `main`:
 - required checks: lint and tests, build and accessibility, static analysis, secret scan, personal data check, website build, CodeQL (three languages), dependency review, container scan
 - CodeQL findings of severity high or above, or errors, block the merge
 
-Repository admins may bypass the rules **in pull requests only** (`bypass_mode: pull_request`). This is needed for the release pull request: release-please creates it with the workflow token, and GitHub does not start checks for such pull requests. Alternatively, store a fine-grained token with contents and pull request write access as secret `RELEASE_PLEASE_TOKEN`; the checks then run on the release pull request as well.
+Repository admins may bypass the rules **in pull requests only** (`bypass_mode: pull_request`). The release pull request does not need it: release-please works with the secret `RELEASE_PLEASE_TOKEN`, so the checks run on it like on any pull request (setup: `registry/README.md`).
 
 The check names must match the job names in `.github/workflows/`. When a job is renamed, update `main.json` in the same pull request.
