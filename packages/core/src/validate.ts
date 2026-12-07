@@ -4,7 +4,9 @@ import {
   HOUSE_SCHEMA,
   OPENING_KINDS,
   ROOM_USES,
+  SLAB_MATERIALS,
   SOLAR_MOUNTINGS,
+  WALL_MATERIALS,
   type House,
 } from "./model.ts";
 import { extentProblems } from "./extent.ts";
@@ -115,6 +117,12 @@ export function parseHouse(input: unknown): House {
     if (floor.kind !== undefined && !(FLOOR_KINDS as readonly unknown[]).includes(floor.kind)) {
       problem(`${path}.kind must be one of ${FLOOR_KINDS.join(", ")}`);
     }
+    if (
+      floor.slabMaterial !== undefined &&
+      !(SLAB_MATERIALS as readonly unknown[]).includes(floor.slabMaterial)
+    ) {
+      problem(`${path}.slabMaterial must be one of ${SLAB_MATERIALS.join(", ")}`);
+    }
   });
   if (floorIds.size === 0) problem("building.floors needs at least one floor");
 
@@ -213,6 +221,12 @@ export function parseHouse(input: unknown): House {
   if (apartment.walls !== undefined) {
     list(apartment, "walls", "apartment.walls").forEach((wall, i) => {
       part(wall, `apartment.walls[${i}]`);
+      if (
+        wall.material !== undefined &&
+        !(WALL_MATERIALS as readonly unknown[]).includes(wall.material)
+      ) {
+        problem(`apartment.walls[${i}].material must be one of ${WALL_MATERIALS.join(", ")}`);
+      }
       if (typeof wall.id === "string") wallIds.add(wall.id);
     });
   }
