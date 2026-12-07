@@ -1,6 +1,6 @@
 # Änderungen sehen, ohne sie auszuprobieren
 
-Jeder Pull Request geht die Persona-Klickpfade durch: kurze Wege durch DomusVox, wie Mara, Renate, Ben und Viktor sie gehen würden, mit einem Bildschirmfoto nach jedem Schritt. Die Bilder kommen aus dem Container-Image der Änderung, der eingebettete openPlan3D-Editor ist also mit drauf. Wer prüft, beurteilt die Änderung anhand der Bilder und probiert sie nur aus, wenn etwas falsch aussieht.
+Ein Pull Request mit dem Label `preview` geht die Persona-Klickpfade durch (das Setzen des Labels startet sie; main geht sie immer, damit es ein „vorher“ gibt). Dasselbe Label baut ein Vorschau-Image `ghcr.io/motom001/domusvox:pr-<Nummer>` zum Ausprobieren auf dem NAS. Ohne das Label fällt beides weg, damit die gemeinsamen Runner frei bleiben. Die Klickpfade sind kurze Wege durch DomusVox, wie Mara, Renate, Ben und Viktor sie gehen würden, mit einem Bildschirmfoto nach jedem Schritt. Die Bilder kommen aus dem Container-Image der Änderung, der eingebettete openPlan3D-Editor ist also mit drauf. Wer prüft, beurteilt die Änderung anhand der Bilder und probiert sie nur aus, wenn etwas falsch aussieht.
 
 ## Was der Pull Request zeigt
 

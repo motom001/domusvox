@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request makes the run for the older commit pointless.
+concurrency:
+  group: privacy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   secrets:
     name: Secret scan (gitleaks)
