@@ -1,0 +1,21 @@
+{
+  "name": "@domusvox/fritzbox",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox and FRITZ!Box: the home network's mesh (boxes, links, Wi-Fi channels) read over TR-064 in the home network. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tr064": "./src/tr064.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-fritzbox"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}
