@@ -25,6 +25,8 @@
  *   body; its ExpressedState says what it sounds for (1 smoke, 2 carbon
  *   monoxide, 7 and 8 the same from an interconnected alarm, 3 battery).
  * - A water leak sensor is a WaterLeakDetector: BooleanState true is a leak.
+ * - An electric door lock is a DoorLock (#236): LockState 1 is locked; 0 (not
+ *   fully locked), 2 unlocked and 3 unlatched count as unlocked.
  */
 import type { Command, DeviceState } from "./integration.ts";
 import type { DeviceKind } from "./model.ts";
@@ -123,6 +125,14 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "BooleanState", element: "StateValue" },
     commands: {},
   },
+  lock: {
+    deviceTypes: ["DoorLock"],
+    state: { cluster: "DoorLock", element: "LockState" },
+    commands: {
+      lock: { cluster: "DoorLock", element: "LockDoor" },
+      unlock: { cluster: "DoorLock", element: "UnlockDoor" },
+    },
+  },
 };
 
 /** SmokeCoAlarm ExpressedState values DomusVox reads (#244). */
@@ -164,6 +174,8 @@ export function toMatterValue(state: DeviceState, kind?: DeviceKind): boolean | 
       if (state.alarm === "smoke") return EXPRESSED.smoke;
       if (state.alarm === "co") return EXPRESSED.co;
       return state.lowBattery ? EXPRESSED.battery : EXPRESSED.normal;
+    case "lock":
+      return state.locked ? 1 : 2;
     case "unavailable":
       return undefined;
   }
@@ -223,6 +235,10 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
         ? value
           ? { kind: "alarm", alarm: "water" }
           : { kind: "alarm" }
+        : unavailable;
+    case "lock":
+      return value === 0 || value === 1 || value === 2 || value === 3
+        ? { kind: "lock", locked: value === 1 }
         : unavailable;
   }
 }

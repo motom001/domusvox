@@ -160,6 +160,25 @@ describe("Homey devices in DomusVox terms", () => {
     expect(stateOf(fan, "fan")).toEqual({ kind: "fan", on: true, percent: 60 });
   });
 
+  it("reads and sets an electric door lock (#236)", () => {
+    const lock = {
+      id: "lock-1",
+      name: "Front door lock",
+      zone: null,
+      class: "lock",
+      capabilities: ["locked", "alarm_battery"],
+      capabilitiesObj: { locked: { value: false } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(lock)).toBe("lock");
+    expect(stateOf(lock, "lock")).toEqual({ kind: "lock", locked: false });
+    expect(writeFor({ deviceId: domusvoxId("lock-1"), action: "lock" }, lock)).toEqual({
+      homeyId: "lock-1",
+      capability: "locked",
+      value: true,
+    });
+    expect(writeFor({ deviceId: domusvoxId("lock-1"), action: "turn_on" }, lock)).toBeUndefined();
+  });
+
   it("reads smoke, carbon monoxide and water alarms with a low battery (#244)", () => {
     const smoke = {
       id: "smoke-1",

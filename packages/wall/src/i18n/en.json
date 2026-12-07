@@ -97,6 +97,10 @@
     "one": "{count} gate open: {places}",
     "other": "{count} gates open: {places}"
   },
+  "status.unlocked": {
+    "one": "{count} door not locked: {places}",
+    "other": "{count} doors not locked: {places}"
+  },
   "status.tilted": "{place} (tilted)",
   "status.lightsOn": {
     "one": "{count} light on: {places}",
@@ -158,6 +162,16 @@
   "device.alarm.co": "Carbon monoxide alarm!",
   "device.alarm.water": "Water leak!",
   "device.lowBattery": "Battery low",
+  "device.locked": "Locked",
+  "device.unlocked": "Unlocked",
+  "device.locking": "Locking …",
+  "device.unlocking": "Unlocking …",
+  "device.jammed": "Stuck, not locked",
+  "device.lockAction": "Lock",
+  "device.unlockAction": "Unlock",
+  "device.unlockAsk": "Really unlock {name}?",
+  "device.unlockYes": "Unlock",
+  "device.unlockNo": "Cancel",
   "device.running": "Running",
   "device.runningAt": "Running at {percent} %",
   "device.humidity": "{percent} % humidity",
@@ -1425,6 +1439,7 @@
   "smart.kind.valve": "Valve",
   "smart.kind.smoke": "Smoke alarm",
   "smart.kind.leak": "Water leak sensor",
+  "smart.kind.lock": "Door lock",
   "smart.privacy": "Which device sits where is kept with the home in this browser. The API key stays where DomusVox runs.",
   "search.label": "Search",
   "search.placeholder": "Find lights, windows, rooms …",

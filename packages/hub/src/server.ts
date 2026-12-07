@@ -217,7 +217,12 @@ export function parseCommand(data: unknown): Command | undefined {
     celsius?: unknown;
   } | null;
   if (!c || typeof c !== "object" || typeof c.deviceId !== "string") return undefined;
-  if (c.action === "turn_on" || c.action === "turn_off") {
+  if (
+    c.action === "turn_on" ||
+    c.action === "turn_off" ||
+    c.action === "lock" ||
+    c.action === "unlock"
+  ) {
     return { deviceId: c.deviceId, action: c.action };
   }
   if (c.action === "set_position" && typeof c.position === "number") {

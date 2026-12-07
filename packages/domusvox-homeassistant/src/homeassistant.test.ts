@@ -186,6 +186,24 @@ describe("entities", () => {
     });
   });
 
+  it("read and set electric door locks (#236)", () => {
+    const lock = { entity_id: "lock.front_door", state: "locked", attributes: {} };
+    expect(kindOf(lock)).toBe("lock");
+    expect(stateOf(lock, "lock")).toEqual({ kind: "lock", locked: true });
+    expect(stateOf({ ...lock, state: "open" }, "lock")).toEqual({ kind: "lock", locked: false });
+    expect(stateOf({ ...lock, state: "jammed" }, "lock")).toEqual({
+      kind: "lock",
+      locked: false,
+      jammed: true,
+    });
+    expect(stateOf({ ...lock, state: "unknown" }, "lock")).toEqual({ kind: "unavailable" });
+    expect(serviceFor({ deviceId: domusvoxId(lock.entity_id), action: "unlock" }, lock)).toEqual({
+      domain: "lock",
+      service: "unlock",
+      entityId: "lock.front_door",
+    });
+  });
+
   it("read smoke, carbon monoxide and water leak alarms (#244)", () => {
     const sensor = (id: string, deviceClass: string, s: string) => ({
       entity_id: `binary_sensor.${id}`,

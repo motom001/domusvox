@@ -17,6 +17,8 @@ export interface StatusSummary {
   readonly lightsOn: readonly Device[];
   /** Devices that do not answer; never shown as a guessed state. */
   readonly unavailable: readonly Device[];
+  /** Electric door locks that are not locked, or stuck (#236). */
+  readonly unlocked: readonly Device[];
   /** Smoke, carbon monoxide and water leak alarms going off right now (#244). */
   readonly alarms: readonly Device[];
   /** Alarms whose battery is low, to change before leaving (#244). */
@@ -31,6 +33,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
   const lightsOn: Device[] = [];
   const unavailable: Device[] = [];
   const alarms: Device[] = [];
+  const unlocked: Device[] = [];
   const lowBattery: Device[] = [];
 
   for (const device of house.household.devices) {
@@ -49,6 +52,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
       if (device.kind === "window" && state.tilted) tilted.push(device);
     }
     if (state.kind === "light" && state.on) lightsOn.push(device);
+    if (state.kind === "lock" && (!state.locked || state.jammed)) unlocked.push(device);
     if (state.kind === "alarm") {
       if (state.alarm) alarms.push(device);
       if (state.lowBattery) lowBattery.push(device);
@@ -62,6 +66,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
       lightsOn.length +
       unavailable.length +
       alarms.length +
+      unlocked.length +
       lowBattery.length ===
     0
       ? "ok"
@@ -74,6 +79,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
     tilted,
     lightsOn,
     unavailable,
+    unlocked,
     alarms,
     lowBattery,
   };

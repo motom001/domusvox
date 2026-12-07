@@ -97,6 +97,10 @@
     "one": "{count} Tor offen: {places}",
     "other": "{count} Tore offen: {places}"
   },
+  "status.unlocked": {
+    "one": "{count} Tür nicht abgeschlossen: {places}",
+    "other": "{count} Türen nicht abgeschlossen: {places}"
+  },
   "status.tilted": "{place} (gekippt)",
   "status.lightsOn": {
     "one": "{count} Licht an: {places}",
@@ -158,6 +162,16 @@
   "device.alarm.co": "Kohlenmonoxid-Alarm!",
   "device.alarm.water": "Wasser ausgetreten!",
   "device.lowBattery": "Batterie schwach",
+  "device.locked": "Abgeschlossen",
+  "device.unlocked": "Nicht abgeschlossen",
+  "device.locking": "Schließt ab …",
+  "device.unlocking": "Schließt auf …",
+  "device.jammed": "Klemmt, nicht abgeschlossen",
+  "device.lockAction": "Abschließen",
+  "device.unlockAction": "Aufschließen",
+  "device.unlockAsk": "{name} wirklich aufschließen?",
+  "device.unlockYes": "Aufschließen",
+  "device.unlockNo": "Abbrechen",
   "device.running": "Läuft",
   "device.runningAt": "Läuft mit {percent} %",
   "device.humidity": "{percent} % Luftfeuchte",
@@ -1425,6 +1439,7 @@
   "smart.kind.valve": "Ventil",
   "smart.kind.smoke": "Rauchmelder",
   "smart.kind.leak": "Wassermelder",
+  "smart.kind.lock": "Türschloss",
   "smart.privacy": "Welches Gerät wo sitzt, wird mit dem Haus in diesem Browser gespeichert. Der API-Schlüssel bleibt dort, wo DomusVox läuft.",
   "search.label": "Suche",
   "search.placeholder": "Lampen, Fenster, Räume finden …",

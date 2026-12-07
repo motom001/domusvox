@@ -287,6 +287,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   // Smoke, carbon monoxide and water leak alarms (#244).
   smoke: "IfcAlarm",
   leak: "IfcSensor",
+  // An electric door lock, on its door (#236).
+  lock: "IfcActuator",
 };
 
 const node = (

@@ -77,6 +77,15 @@ export type DeviceState =
       readonly lowBattery?: boolean;
     }
   | {
+      readonly kind: "lock";
+      /** Fully locked; anything else, also half way, counts as unlocked (#236). */
+      readonly locked: boolean;
+      /** The bolt got stuck and the lock could not finish. */
+      readonly jammed?: boolean;
+      /** Set while the lock is moving. */
+      readonly moving?: "locking" | "unlocking";
+    }
+  | {
       readonly kind: "unavailable";
       /**
        * Set when the whole smart home system cannot be reached (its name, e.g. "Homey"),
@@ -93,6 +102,9 @@ export type DeviceStates = ReadonlyMap<string, DeviceState>;
 export type Command =
   | { readonly deviceId: string; readonly action: "turn_on" }
   | { readonly deviceId: string; readonly action: "turn_off" }
+  /** Electric door locks (#236); the view asks before it unlocks. */
+  | { readonly deviceId: string; readonly action: "lock" }
+  | { readonly deviceId: string; readonly action: "unlock" }
   | {
       readonly deviceId: string;
       readonly action: "set_position";

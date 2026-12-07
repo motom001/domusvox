@@ -249,6 +249,7 @@ const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
   valve: 0.6,
   smoke: 2.4,
   leak: 0.1,
+  lock: 1.05,
 };
 
 const OPENING_DEFAULTS: Readonly<Record<OpeningKind, { bottom: number; height: number }>> = {

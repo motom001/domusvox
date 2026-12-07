@@ -1315,6 +1315,20 @@
         "attachedTo": "front-door-opening"
       },
       {
+        "id": "front-door-lock",
+        "roomId": "hallway",
+        "kind": "lock",
+        "name": {
+          "en": "Front door lock",
+          "de": "Haustürschloss"
+        },
+        "position": {
+          "x": 0.3,
+          "y": 7.1
+        },
+        "attachedTo": "front-door-opening"
+      },
+      {
         "id": "terrace-door",
         "roomId": "living-room",
         "kind": "door",

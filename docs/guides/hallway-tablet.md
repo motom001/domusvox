@@ -13,6 +13,7 @@ The Hallway View is a web app. Any current tablet with a browser can show it; we
 2. Open DomusVox from the home screen. It starts in full screen and in landscape, without the address bar, in wall mode: the home fills the screen and the views are folded to the edge (a tap on the grip brings them back).
 3. While the app is open, the screen stays on. After a minute without a touch it calms down: time, date, the weather outside (if switched on in the 3D view) and the state of the home on a dark ground, dimmer at night. Something that needs attention stays on it. A tap brings the home back and does nothing else. Turn the tablet off with its button as usual.
 4. When a smoke, carbon monoxide or water leak alarm goes off, the whole screen says what and where, in words and with a slow pulse (still if you turned motion off), and gives the first step to take. **Show on the plan** opens the room, which is marked "Alarm"; **I have seen it** closes the screen while the status line keeps naming the alarm until it is quiet. Alarms with a low battery are named before you leave.
+5. An electric door lock sits on its door with a lock symbol. One tap locks it; unlocking asks once more. A door that is not locked, or a lock that got stuck, is named before you leave.
 
 ## 3. Make it a wall display
 

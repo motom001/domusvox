@@ -59,6 +59,9 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "valve":
         states.set(device.id, { kind: "valve", open: true });
         break;
+      case "lock":
+        states.set(device.id, { kind: "lock", locked: true });
+        break;
       case "smoke":
       case "leak":
         // Smoke alarms and the water sensor are quiet (#244).
@@ -144,6 +147,13 @@ export class DemoIntegration implements Integration {
         target,
         demand: target > celsius ? Math.min(100, Math.round((target - celsius) * 40)) : 0,
       });
+      return Promise.resolve();
+    }
+    if (command.action === "lock" || command.action === "unlock") {
+      if (current?.kind !== "lock") {
+        return Promise.reject(new Error(`Device ${command.deviceId} cannot be locked`));
+      }
+      this.set(command.deviceId, { kind: "lock", locked: command.action === "lock" });
       return Promise.resolve();
     }
     if (current?.kind === "valve") {

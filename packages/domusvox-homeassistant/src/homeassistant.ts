@@ -130,6 +130,9 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     case "climate":
       // Thermostat heads and room thermostats (#479).
       return "thermostat";
+    case "lock":
+      // Electric door locks (#236).
+      return "lock";
     case "event":
       // Doorbells and intercoms send an event entity with device class doorbell (#264).
       return deviceClass === "doorbell" ? "doorbell" : undefined;
@@ -251,6 +254,16 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
       if (!Number.isFinite(at)) return { kind: "doorbell", ringing: false };
       return { kind: "doorbell", ringing: now - at < RING_MS && now >= at - 5000, since: s };
     }
+    case "lock": {
+      // "open" is unlatched; "opening" and "open" count as unlocked, like "unlocking".
+      if (s === "locked") return { kind: "lock", locked: true };
+      if (s === "unlocked" || s === "open" || s === "opening")
+        return { kind: "lock", locked: false };
+      if (s === "locking") return { kind: "lock", locked: false, moving: "locking" };
+      if (s === "unlocking") return { kind: "lock", locked: true, moving: "unlocking" };
+      if (s === "jammed") return { kind: "lock", locked: false, jammed: true };
+      return unavailable;
+    }
     case "smoke":
     case "leak": {
       // A binary sensor is "on" while it alarms; its battery is a separate entity.
@@ -306,6 +319,9 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
       return domain === "light" || domain === "fan"
         ? { domain, service: command.action, entityId }
         : undefined;
+    case "lock":
+    case "unlock":
+      return domain === "lock" ? { domain, service: command.action, entityId } : undefined;
     case "set_temperature":
       if (domain !== "climate" || !Number.isFinite(command.celsius)) return undefined;
       return {

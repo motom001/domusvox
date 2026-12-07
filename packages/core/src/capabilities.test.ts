@@ -76,6 +76,13 @@ describe("the capability vocabulary (#435)", () => {
     expect(fromMatterValue("leak", true)).toEqual({ kind: "alarm", alarm: "water" });
     expect(toMatterValue({ kind: "alarm" }, "leak")).toBe(false);
     expect(takesCommand("smoke", "turn_off")).toBe(false);
+    // Door locks (#236): only LockState 1 is locked.
+    expect(fromMatterValue("lock", 1)).toEqual({ kind: "lock", locked: true });
+    expect(fromMatterValue("lock", 3)).toEqual({ kind: "lock", locked: false });
+    expect(fromMatterValue("lock", 9)).toEqual({ kind: "unavailable" });
+    expect(toMatterValue({ kind: "lock", locked: false })).toBe(2);
+    expect(takesCommand("lock", "unlock")).toBe(true);
+    expect(takesCommand("door", "lock")).toBe(false);
   });
 
   it("says which kinds take which commands", () => {

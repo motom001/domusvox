@@ -176,6 +176,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "valve",
   "smoke",
   "leak",
+  "lock",
 ];
 const DOOR_HEIGHT = 2.0;
 const WINDOW_SILL = 0.9;

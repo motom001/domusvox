@@ -119,6 +119,25 @@ test.describe("Hallway View in English", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("locks the front door at once and asks before unlocking it (#236)", async ({ page }) => {
+    await page.goto(STILL);
+    await page.getByRole("link", { name: "List" }).click();
+    const lock = page.getByRole("button", { name: /Front door lock/u });
+    await expect(lock).toHaveAttribute("aria-pressed", "true");
+    await expect(lock).toContainText("Locked");
+    await lock.click();
+    const ask = page.getByRole("group", { name: "Front door lock" });
+    await expect(ask).toContainText("Really unlock Front door lock?");
+    await expectNoA11yViolations(page);
+    await ask.getByRole("button", { name: "Unlock" }).click();
+    await expect(lock).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("status").first()).toContainText(
+      "1 door not locked: Front door lock",
+    );
+    await lock.click();
+    await expect(lock).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("large text and high contrast are one tap away on the wall (R3)", async ({ page }) => {
     await page.goto(STILL);
     // Right in the header bar of the Hallway View; the Display menu holds all choices (#272).

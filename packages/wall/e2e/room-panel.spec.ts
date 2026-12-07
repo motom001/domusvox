@@ -84,7 +84,7 @@ test("speaks German", async ({ browser }) => {
   const page = await browser.newPage({ locale: "de-DE" });
   await page.goto(STILL);
   await page.getByRole("button", { name: "Küche: alles zeigen", exact: true }).click(corner);
-  await expect(page.getByRole("button", { name: "Schließen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Schließen", exact: true })).toBeVisible();
   await page.close();
 });
 

@@ -279,6 +279,7 @@ export const DEVICE_KINDS = [
   "valve",
   "smoke",
   "leak",
+  "lock",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
@@ -299,6 +300,7 @@ export interface Device {
    * Lights: the light fitting they sit in; shutters: their window.
    * Smoke and carbon monoxide alarms (#244): the smoke alarm placed as
    * furniture; water leak sensors may sit on the appliance they guard.
+   * Electric door locks (#236): their door, an opening.
    * Temperature sensors sit on nothing.
    */
   readonly attachedTo?: string;

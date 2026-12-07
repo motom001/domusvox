@@ -122,6 +122,8 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   if (cls === "windowcoverings" || cls === "blinds" || cls === "curtain" || cls === "sunshade") {
     return has("windowcoverings_set") ? "shutter" : undefined;
   }
+  // An electric door lock (#236); its door contact, if it has one, stays with the door.
+  if (cls === "lock" && has("locked")) return "lock";
   if (has("alarm_contact")) {
     const said = nameSays(device.name);
     if (said) return said;
@@ -227,6 +229,10 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       const ringing = value(device, "alarm_generic");
       return { kind: "doorbell", ringing: ringing === true };
     }
+    case "lock": {
+      const locked = value(device, "locked");
+      return typeof locked === "boolean" ? { kind: "lock", locked } : unavailable;
+    }
     case "smoke":
     case "leak": {
       const smoke = value(device, "alarm_smoke");
@@ -273,6 +279,11 @@ export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | un
             capability: "windowcoverings_set",
             value: clampPercent(command.position) / 100,
           }
+        : undefined;
+    case "lock":
+    case "unlock":
+      return device.capabilities.includes("locked")
+        ? { homeyId: id, capability: "locked", value: command.action === "lock" }
         : undefined;
     case "set_temperature":
       if (!Number.isFinite(command.celsius)) return undefined;

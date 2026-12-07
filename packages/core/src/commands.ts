@@ -22,6 +22,10 @@ export function answered(command: Command, state: DeviceState | undefined): bool
         ((state.kind === "light" || state.kind === "fan") && !state.on) ||
         (state.kind === "valve" && !state.open)
       );
+    case "lock":
+      return state.kind === "lock" && (state.locked || state.moving === "locking");
+    case "unlock":
+      return state.kind === "lock" && (!state.locked || state.moving === "unlocking");
     case "set_temperature":
       return (
         state.kind === "thermostat" &&

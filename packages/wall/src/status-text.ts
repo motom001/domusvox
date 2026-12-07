@@ -38,6 +38,7 @@ export function statusText(
       | "status.windowsOpen"
       | "status.doorsOpen"
       | "status.gatesOpen"
+      | "status.unlocked"
       | "status.lightsOn"
       | "status.lowBattery"
       | "status.unavailable",
@@ -62,6 +63,7 @@ export function statusText(
   }
   add("status.doorsOpen", summary.openDoors, deviceName);
   add("status.gatesOpen", summary.openGates, deviceName);
+  add("status.unlocked", summary.unlocked, deviceName);
   // A tilted window says so, because it matters when rain comes (A4).
   const windowPlace = (device: Device) =>
     summary.tilted.includes(device)

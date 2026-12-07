@@ -33,6 +33,7 @@ const icons: Record<Device["kind"], IconName> = {
   valve: "valve",
   smoke: "smoke",
   leak: "leak",
+  lock: "lock",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -88,6 +89,11 @@ export function stateLabel(
       return t("device.soil", { percent: Math.round(state.percent) });
     case "valve":
       return state.open ? t("device.open") : t("device.closed");
+    case "lock":
+      if (state.moving === "locking") return t("device.locking");
+      if (state.moving === "unlocking") return t("device.unlocking");
+      if (state.jammed) return t("device.jammed");
+      return state.locked ? t("device.locked") : t("device.unlocked");
     case "alarm":
       if (state.alarm) return t(`device.alarm.${state.alarm}`);
       return state.lowBattery ? t("device.lowBattery") : t("device.quiet");
@@ -115,6 +121,8 @@ export function DeviceControl(props: DeviceControlProps) {
   const pending = useContext(PendingContext).has(device.id);
   // A tablet that may only view (#414) shows the state, without a switch that does nothing.
   const maySwitch = useMaySwitch();
+  // Unlocking a door asks first (#236); locking does not.
+  const [confirmUnlock, setConfirmUnlock] = useState(false);
   const label = pending ? t("device.switching") : stateLabel(state, language, t);
   const active =
     (state?.kind === "light" && state.on) ||
@@ -123,7 +131,8 @@ export function DeviceControl(props: DeviceControlProps) {
     (state?.kind === "thermostat" && (state.demand ?? 0) > 0) ||
     (state?.kind === "contact" && state.open) ||
     (state?.kind === "cover" && state.moving !== undefined) ||
-    (state?.kind === "alarm" && state.alarm !== undefined);
+    (state?.kind === "alarm" && state.alarm !== undefined) ||
+    (state?.kind === "lock" && (!state.locked || state.jammed === true));
   const unavailable = !state || state.kind === "unavailable";
   const classes = [
     "device",
@@ -161,6 +170,57 @@ export function DeviceControl(props: DeviceControlProps) {
         <Icon name={unavailable ? "warning" : icons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
+      </button>
+    );
+  }
+
+  if (state?.kind === "lock" && maySwitch && confirmUnlock) {
+    return (
+      <span class={`${classes} device--confirm`} role="group" aria-label={name}>
+        <Icon name={icons[device.kind]} />
+        <span class="device__state">{t("device.unlockAsk", { name })}</span>
+        <button
+          type="button"
+          class="device__step primary"
+          onClick={() => {
+            setConfirmUnlock(false);
+            onCommand(device, { deviceId: device.id, action: "unlock" });
+          }}
+        >
+          {t("device.unlockYes")}
+        </button>
+        <button
+          type="button"
+          class="device__step"
+          onClick={() => {
+            setConfirmUnlock(false);
+          }}
+        >
+          {t("device.unlockNo")}
+        </button>
+      </span>
+    );
+  }
+
+  if (state?.kind === "lock" && maySwitch) {
+    const locked = state.locked && !state.jammed;
+    return (
+      <button
+        type="button"
+        class={classes}
+        aria-pressed={locked}
+        aria-busy={pending}
+        onClick={() => {
+          if (locked) setConfirmUnlock(true);
+          else onCommand(device, { deviceId: device.id, action: "lock" });
+        }}
+      >
+        <Icon name={icons[device.kind]} />
+        {context}
+        <span class="device__state">{label}</span>
+        <span class="visually-hidden">
+          . {locked ? t("device.unlockAction") : t("device.lockAction")}
+        </span>
       </button>
     );
   }
