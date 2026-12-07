@@ -27,6 +27,8 @@ Unsicher, welches Teil was ist? Öffne unter dem Kasten **Woran erkenne ich die 
 
 Wähle einen LS-Schalter und **Stromkreis hinzufügen**. Unter **Versorgt** wählst du einen ganzen Raum oder die Steckdosen, Lampen und Geräte aus dem Grundriss, auch smarte Lampen aus Homey oder Home Assistant. Gib das **Kabel** an: Adern × Querschnitt (z. B. 3 × 1,5 mm² oder 5 × 2,5 mm²), Typ und Länge, wenn bekannt.
 
+Mit der Länge und der **Last am Ende** (z. B. 11000 W für eine Wallbox) rechnet DomusVox grob aus, wie viel Spannung und Leistung das Kabel unterwegs verliert. Liegt der Spannungsfall über den üblichen 3 %, nennt es das nächstdickere Kabel, das reichen würde, z. B. 5 × 10 mm² statt 5 × 6 mm² über 90 m für eine 22-kW-Wallbox. Das ist ein Richtwert für die Planung: Das Kabel bemisst eine Elektrofachkraft.
+
 Unter **Schalter und Lampen** bekommt jeder im Grundriss gezeichnete Schalter die Lampen, die er schaltet, und das Kabel dorthin.
 
 Was du nicht weißt, bleibt leer. Nichts wird geraten.

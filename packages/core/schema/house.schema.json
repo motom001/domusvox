@@ -40,6 +40,10 @@
               "kind": {
                 "description": "What the floor is; a full floor (or a basement below ground) if missing.",
                 "enum": ["basement", "full", "attic", "attic-unused", "top-loft"]
+              },
+              "slabMaterial": {
+                "description": "The slab under this floor (#469); concrete if missing.",
+                "enum": ["concrete", "wood"]
               }
             }
           }
@@ -442,6 +446,19 @@
               },
               "provenance": {
                 "$ref": "#/$defs/provenance"
+              },
+              "material": {
+                "description": "What the wall is built of (#469); guessed from thickness and position if missing.",
+                "enum": [
+                  "drywall",
+                  "wood",
+                  "glass",
+                  "aerated_concrete",
+                  "brick",
+                  "sand_lime",
+                  "concrete",
+                  "metal"
+                ]
               }
             }
           }
@@ -911,6 +928,11 @@
                     "exclusiveMinimum": 0
                   }
                 }
+              },
+              "load": {
+                "description": "The load at its end in watts, for the rough cable check (#496).",
+                "type": "number",
+                "exclusiveMinimum": 0
               },
               "feeds": {
                 "description": "Ids of rooms, furniture or devices it feeds.",
