@@ -1718,5 +1718,25 @@
   "fuse.short.busbar": "N/PE",
   "fuse.field": "Field {field}",
   "fuse.hint.terminals": "Many narrow grey, blue or green-yellow terminals close together, often with a yellow tag X1, X2. The cables to the rooms end here.",
-  "fuse.hint.busbar": "Blue (N) and green-yellow (PE) terminal strips with screws, usually at the very top or bottom. All neutral and earth wires meet here."
+  "fuse.hint.busbar": "Blue (N) and green-yellow (PE) terminal strips with screws, usually at the very top or bottom. All neutral and earth wires meet here.",
+  "share.title": "Share with the smart home",
+  "share.intro": "Home Assistant, Homey and MQTT can show what DomusVox works out: whether something is still open, which maintenance is due. Only DomusVox's own results go out, never the values your smart home sent.",
+  "share.what": "What goes out",
+  "share.group.status": "Status:",
+  "share.group.statusHint": "house status, open windows, doors and gates, lights on, per room too.",
+  "share.group.maintenance": "Maintenance:",
+  "share.group.maintenanceHint": "what is due, soon due, and the next date.",
+  "share.group.electrical": "Electrical:",
+  "share.group.electricalHint": "the rough cable check per circuit (planning values).",
+  "share.privacy": "Your smart home keeps these values for a long time. Open windows and lights show when someone is at home. Camera pictures, names, notes and documents never go out.",
+  "share.now": {
+    "one": "Right now one value goes out.",
+    "other": "Right now {count} values go out."
+  },
+  "share.saved": "Saved.",
+  "share.pairTitle": "Pair Home Assistant or Homey",
+  "share.namePlaceholder": "e.g. Home Assistant",
+  "share.enterCode": "Enter this code in the DomusVox integration of {name}:",
+  "share.done": "Done",
+  "share.hub": "Smart home"
 }
