@@ -3,7 +3,8 @@
  * package brings. The JSON Schemas in packages/core/schema describe the same
  * rules for package authors; the functions here check untrusted input in
  * DomusVox itself. Unknown fields are ignored, another schema number is
- * rejected, so new optional fields never break older DomusVox versions.
+ * rejected, so new optional fields never break older DomusVox versions. A
+ * category it does not know yet counts as "other" for the same reason.
  */
 
 import { openness, type DeviceState } from "./integration.ts";
@@ -554,9 +555,14 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
   if (typeof key !== "string" || !ELEMENT_KEY.test(key)) {
     problem(`${path}.key must be lower-case letters, digits and _, starting with a letter`);
   }
-  if (!oneOf(ELEMENT_CATEGORIES, item.category)) {
+  // A category this DomusVox does not know yet (a newer package) counts as
+  // "other", so the package still installs instead of failing the check.
+  if (typeof item.category !== "string" || !ELEMENT_KEY.test(item.category)) {
     problem(`${path}.category must be one of ${ELEMENT_CATEGORIES.join(", ")}`);
   }
+  const category: ElementCategory = oneOf(ELEMENT_CATEGORIES, item.category)
+    ? item.category
+    : "other";
   const names = texts(item.names, `${path}.names`, problem);
   const spoken = texts(item.spoken, `${path}.spoken`, problem);
 
@@ -615,10 +621,14 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
         problem(`${path}.placement.categories is only for under and on`);
       else if (
         !Array.isArray(p.categories) ||
-        !p.categories.every((c) => oneOf(ELEMENT_CATEGORIES, c))
+        !p.categories.every((c) => typeof c === "string" && ELEMENT_KEY.test(c))
       ) {
         problem(`${path}.placement.categories must list element categories`);
-      } else placement = { ...placement, categories: p.categories };
+      } else {
+        // Categories this DomusVox does not know yet are left out.
+        const known = p.categories.filter((c) => oneOf(ELEMENT_CATEGORIES, c));
+        placement = { ...placement, categories: known };
+      }
     }
     if ((rule === "under" || rule === "on") && !placement.categories?.length) {
       problem(`${path}.placement.categories must name what it stands ${rule}`);
@@ -707,7 +717,7 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
   if (problems.length > before) return undefined;
   return {
     key: key as string,
-    category: item.category as ElementCategory,
+    category,
     names,
     spoken,
     size,

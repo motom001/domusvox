@@ -207,6 +207,19 @@ describe("parseElementTypes", () => {
     expect(problemsOf(() => parseElementTypes({ schema: 2, elements: [] }))).toHaveLength(1);
   });
 
+  it("reads a category it does not know yet as other, so newer packages still install", () => {
+    const [element] = parseElementTypes(withElement({ category: "sauna" }));
+    expect(element?.category).toBe("other");
+    expect(problemsOf(() => parseElementTypes(withElement({ category: 7 })))).toHaveLength(1);
+    expect(
+      problemsOf(() => parseElementTypes(withElement({ category: "Not A Key" }))),
+    ).toHaveLength(1);
+    const [onTop] = parseElementTypes(
+      withElement({ placement: { rule: "on", categories: ["table", "sauna"] } }),
+    );
+    expect(onTop?.placement.categories).toEqual(["table"]);
+  });
+
   it("checks placement rules, sizes and keys", () => {
     expect(
       problemsOf(() => parseElementTypes(withElement({ placement: { rule: "floating" } }))),
