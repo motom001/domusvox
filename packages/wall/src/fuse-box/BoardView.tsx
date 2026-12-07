@@ -1,4 +1,5 @@
 import {
+  fieldOf,
   fits,
   localize,
   moduleLabel,
@@ -52,8 +53,17 @@ export function BoardView(props: BoardViewProps) {
         ? moduleLabel(house, dragged) || kindName(dragged.kind, t)
         : "";
 
+  const fieldCount = Math.max(...board.rows.map((_, r) => fieldOf(board, r))) + 1;
+  /** The rows of one field, as indices into board.rows, top to bottom. */
+  const rowsOf = (field: number) =>
+    board.rows.flatMap((_, r) => (fieldOf(board, r) === field ? [r] : []));
+
   const moveBy = (module: BoardModule, dRow: number, dSlot: number) => {
-    const target = { row: module.row + dRow, slot: module.slot + dSlot };
+    // Up and down stay in the module's field (#455).
+    const own = rowsOf(fieldOf(board, module.row));
+    const row = dRow === 0 ? module.row : own[own.indexOf(module.row) + dRow];
+    if (row === undefined) return;
+    const target = { row, slot: module.slot + dSlot };
     if (props.readOnly) return;
     if (fits(house, board.id, { ...target, width: module.width }, module.id)) {
       props.onPlace(target, { type: "move", moduleId: module.id });
@@ -62,103 +72,120 @@ export function BoardView(props: BoardViewProps) {
 
   return (
     <div
-      class={props.readOnly ? "fuse-box__board fuse-box__board--view" : "fuse-box__board"}
+      class={`fuse-box__board${props.readOnly ? " fuse-box__board--view" : ""}${fieldCount > 1 ? " fuse-box__board--fields" : ""}`}
       aria-label={localize(board.name, language)}
       role="group"
     >
-      {board.rows.map((row, r) => {
-        const inRow = modules.filter((m) => m.row === r);
-        const taken = new Set(
-          inRow.flatMap((m) => Array.from({ length: m.width }, (_, i) => m.slot + i)),
-        );
-        const target = preview?.target?.row === r ? preview.target : undefined;
-        return (
-          <div
-            key={r}
-            class="fuse-box__rail"
-            data-rail={r}
-            data-modules={row.modules}
-            style={{ gridTemplateColumns: `repeat(${String(row.modules)}, minmax(2.6rem, 1fr))` }}
-            role="group"
-            aria-label={t("fuse.row", { row: r + 1, modules: row.modules })}
-          >
-            {Array.from({ length: row.modules }, (_, slot) =>
-              taken.has(slot) ? null : (
-                <button
-                  key={`free-${String(slot)}`}
-                  type="button"
-                  class="fuse-box__free"
-                  style={{ gridColumn: `${String(slot + 1)} / span 1`, gridRow: "1" }}
-                  aria-label={t("fuse.free", { row: r + 1, slot: slot + 1 })}
-                  tabIndex={armed ? 0 : -1}
-                  onClick={() => {
-                    if (armed) props.onPlace({ row: r, slot }, armed);
-                  }}
-                />
-              ),
-            )}
-            {target && (
-              <div
-                class={`fuse-box__target ${target.ok ? "" : "fuse-box__target--no"}`}
-                style={{
-                  gridColumn: `${String(target.slot + 1)} / span ${String(preview?.width ?? 1)}`,
-                  gridRow: "1",
-                }}
-                aria-hidden="true"
-              />
-            )}
-            {inRow.map((m) => {
-              const label = moduleLabel(house, m);
-              const rating = ratingText(m);
-              const isDragged = dragged?.id === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  class={`fuse-box__module fuse-box__module--${m.kind}${isDragged ? " fuse-box__module--dragged" : ""}${m.width === 1 ? " fuse-box__module--narrow" : ""}`}
+      {Array.from({ length: fieldCount }, (_, field) => {
+        const rails = rowsOf(field).map((r, inField) => {
+          const row = board.rows[r] ?? { modules: 0 };
+          const inRow = modules.filter((m) => m.row === r);
+          const taken = new Set(
+            inRow.flatMap((m) => Array.from({ length: m.width }, (_, i) => m.slot + i)),
+          );
+          const target = preview?.target?.row === r ? preview.target : undefined;
+          return (
+            <div
+              key={r}
+              class="fuse-box__rail"
+              data-rail={r}
+              data-modules={row.modules}
+              style={{ gridTemplateColumns: `repeat(${String(row.modules)}, minmax(2.6rem, 1fr))` }}
+              role="group"
+              aria-label={t("fuse.row", { row: inField + 1, modules: row.modules })}
+            >
+              {Array.from({ length: row.modules }, (_, slot) =>
+                taken.has(slot) ? null : (
+                  <button
+                    key={`free-${String(slot)}`}
+                    type="button"
+                    class="fuse-box__free"
+                    style={{ gridColumn: `${String(slot + 1)} / span 1`, gridRow: "1" }}
+                    aria-label={t("fuse.free", { row: inField + 1, slot: slot + 1 })}
+                    tabIndex={armed ? 0 : -1}
+                    onClick={() => {
+                      if (armed) props.onPlace({ row: r, slot }, armed);
+                    }}
+                  />
+                ),
+              )}
+              {target && (
+                <div
+                  class={`fuse-box__target ${target.ok ? "" : "fuse-box__target--no"}`}
                   style={{
-                    gridColumn: `${String(m.slot + 1)} / span ${String(m.width)}`,
+                    gridColumn: `${String(target.slot + 1)} / span ${String(preview?.width ?? 1)}`,
                     gridRow: "1",
                   }}
-                  data-module={m.id}
-                  aria-pressed={selected === m.id}
-                  aria-describedby={selected === m.id && !props.readOnly ? "fuse-keys" : undefined}
-                  onPointerDown={(event) => {
-                    props.onDragStart(event, { type: "move", moduleId: m.id }, m.width);
-                  }}
-                  onClick={() => {
-                    props.onSelect(selected === m.id ? undefined : m.id);
-                  }}
-                  onKeyDown={(event) => {
-                    const step: Record<string, [number, number]> = {
-                      ArrowLeft: [0, -1],
-                      ArrowRight: [0, 1],
-                      ArrowUp: [-1, 0],
-                      ArrowDown: [1, 0],
-                    };
-                    const by = step[event.key];
-                    if (by && selected === m.id) {
-                      event.preventDefault();
-                      moveBy(m, by[0], by[1]);
-                    } else if (event.key === "Escape") props.onSelect(undefined);
-                  }}
-                >
-                  <span class="fuse-box__label">{label}</span>
-                  <span class="fuse-box__lever" aria-hidden="true" />
-                  {/* The kind is read out; on the module the rating says enough. */}
-                  {rating ? (
-                    <>
-                      <span class="visually-hidden">{kindName(m.kind, t)}</span>
-                      <span class="fuse-box__rating">{rating}</span>
-                    </>
-                  ) : (
-                    <span class="fuse-box__rating">{kindName(m.kind, t)}</span>
-                  )}
-                  {m.name && <span class="fuse-box__name">{localize(m.name, language)}</span>}
-                </button>
-              );
-            })}
+                  aria-hidden="true"
+                />
+              )}
+              {inRow.map((m) => {
+                const label = moduleLabel(house, m);
+                const rating = ratingText(m);
+                const isDragged = dragged?.id === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    class={`fuse-box__module fuse-box__module--${m.kind}${isDragged ? " fuse-box__module--dragged" : ""}${m.width === 1 ? " fuse-box__module--narrow" : ""}`}
+                    style={{
+                      gridColumn: `${String(m.slot + 1)} / span ${String(m.width)}`,
+                      gridRow: "1",
+                    }}
+                    data-module={m.id}
+                    aria-pressed={selected === m.id}
+                    aria-describedby={
+                      selected === m.id && !props.readOnly ? "fuse-keys" : undefined
+                    }
+                    onPointerDown={(event) => {
+                      props.onDragStart(event, { type: "move", moduleId: m.id }, m.width);
+                    }}
+                    onClick={() => {
+                      props.onSelect(selected === m.id ? undefined : m.id);
+                    }}
+                    onKeyDown={(event) => {
+                      const step: Record<string, [number, number]> = {
+                        ArrowLeft: [0, -1],
+                        ArrowRight: [0, 1],
+                        ArrowUp: [-1, 0],
+                        ArrowDown: [1, 0],
+                      };
+                      const by = step[event.key];
+                      if (by && selected === m.id) {
+                        event.preventDefault();
+                        moveBy(m, by[0], by[1]);
+                      } else if (event.key === "Escape") props.onSelect(undefined);
+                    }}
+                  >
+                    <span class="fuse-box__label">{label}</span>
+                    <span class="fuse-box__lever" aria-hidden="true" />
+                    {/* The kind is read out; on the module the rating says enough. */}
+                    {rating ? (
+                      <>
+                        <span class="visually-hidden">{kindName(m.kind, t)}</span>
+                        <span class="fuse-box__rating">{rating}</span>
+                      </>
+                    ) : (
+                      <span class="fuse-box__rating">{kindName(m.kind, t)}</span>
+                    )}
+                    {m.name && <span class="fuse-box__name">{localize(m.name, language)}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        });
+        return fieldCount > 1 ? (
+          <div
+            key={field}
+            class="fuse-box__field-column"
+            role="group"
+            aria-label={t("fuse.field", { field: field + 1 })}
+          >
+            {rails}
           </div>
+        ) : (
+          rails
         );
       })}
       {selected && !props.readOnly && (

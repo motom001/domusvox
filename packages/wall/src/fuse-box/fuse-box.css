@@ -96,6 +96,36 @@
   background: var(--frame);
 }
 
+/* Fields side by side (#455): one column of rails each, stacked on a phone. */
+.fuse-box__board--fields {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min-content, 1fr);
+  align-items: start;
+}
+
+.fuse-box__field-column {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+
+.fuse-box__field-column + .fuse-box__field-column {
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--line-strong);
+}
+
+@media (max-width: 40rem) {
+  .fuse-box__board--fields {
+    grid-auto-flow: row;
+  }
+
+  .fuse-box__field-column + .fuse-box__field-column {
+    padding: 0.6rem 0 0;
+    border-left: 0;
+    border-top: 2px solid var(--line-strong);
+  }
+}
+
 .fuse-box__rail {
   position: relative;
   display: grid;
@@ -184,8 +214,23 @@
 }
 
 .fuse-box__module--blank .fuse-box__lever,
-.fuse-box__module--meter .fuse-box__lever {
+.fuse-box__module--meter .fuse-box__lever,
+.fuse-box__module--terminals .fuse-box__lever,
+.fuse-box__module--busbar .fuse-box__lever {
   display: none;
+}
+
+/* Terminal blocks and N/PE terminals (#455): narrow stripes, as they look. */
+.fuse-box__module--terminals {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--sink) 0 0.3rem,
+    var(--line-strong) 0.3rem 0.4rem
+  );
+}
+
+.fuse-box__module--busbar {
+  background: linear-gradient(90deg, #dbe7f5 0 50%, #eef3d6 50% 100%);
 }
 
 .fuse-box__rating {
@@ -554,4 +599,24 @@
 
 .face__key {
   fill: #c9c9c5;
+}
+
+.face__terminal {
+  fill: #b9bec6;
+  stroke: #7a7a76;
+  stroke-width: 0.5;
+}
+
+.face__terminal--n {
+  fill: #3d7fc4;
+}
+
+.face__terminal--pe {
+  fill: #e1c62f;
+  stroke: #2e9e4f;
+  stroke-width: 2;
+}
+
+.face__tag {
+  fill: #f2d230;
 }
