@@ -1,6 +1,6 @@
 # Homey Pro verbinden
 
-DomusVox zeigt, was dein Homey Pro weiß: Lichter, Fenster- und Türkontakte, Garagentore, Rollläden, Temperaturen, Luftfeuchte und Lüfter. Lichter kannst du vom Flur-Tablet aus schalten und Rollläden bewegen. DomusVox spricht mit Homey nur in deinem Heimnetz, über Homeys lokale Web-API. Für die Verbindung braucht es kein Athom-Cloud-Konto.
+DomusVox zeigt, was dein Homey Pro weiß: Lichter, Fenster- und Türkontakte, Garagentore, Rollläden, Temperaturen, Luftfeuchte, Lüfter, Bodenfeuchte und Bewässerungsventile. Lichter kannst du vom Flur-Tablet aus schalten und Rollläden bewegen. DomusVox spricht mit Homey nur in deinem Heimnetz, über Homeys lokale Web-API. Für die Verbindung braucht es kein Athom-Cloud-Konto.
 
 Der API-Schlüssel bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel dein NAS). Das Flur-Tablet sieht ihn nie, es spricht nur mit DomusVox.
 
@@ -87,9 +87,13 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 | `alarm_contact` | Fenster, Tür oder Tor: offen oder zu |
 | Klasse Garagentor, `garagedoor_closed` | Tor: offen oder zu |
 | Klasse Rollläden mit `windowcoverings_set` | Rollladen, bewegbar |
-| Sensor oder Thermostat mit `measure_temperature` | Temperatur |
+| Sensor oder Thermostat mit `measure_temperature` (ohne eingestellte Temperatur) | Temperatur |
+| Klasse Thermostat oder Heizung mit `target_temperature` | Thermostat: gemessene und eingestellte Temperatur, in der Liste ½ °C wärmer oder kälter stellbar (Wärmebedarf aus `valve_position`) |
+| Klasse `valve` mit `onoff` | Stellantrieb (z. B. am Fußbodenheizungsverteiler): offen oder zu, schaltbar |
 | Sensor oder Thermostat mit `measure_humidity` | Luftfeuchte (ein Klimasensor erscheint zweimal: Temperatur und Luftfeuchte) |
 | Klasse `fan` mit `onoff` (Stufe aus `fan_speed` oder `dim`) | Lüfter, schaltbar |
+| Sensor mit `measure_moisture` | Bodenfeuchte in % |
+| Klasse `sprinkler` oder `watervalve` mit `onoff` | Bewässerungsventil: offen oder zu (nur angezeigt, nicht geschaltet) |
 | Klasse Kamera | Kamera (das Live-Bild kommt später) |
 
 Antwortet Homey nicht, zeigt jedes Gerät „antwortet nicht“, nie einen geratenen Zustand, und DomusVox versucht es von selbst weiter.

@@ -32,11 +32,28 @@ describe("connections handed to the editor (#464)", () => {
     expect(ids.some((id) => id.startsWith("rcd-"))).toBe(false);
   });
 
+  it("names heating links by their parts: manifold and loop number to the heated room", () => {
+    const de = editorConnections(house(), "de", createTranslator("de"));
+    expect(de.find((c) => c.id === "manifold-ground-floor:3>surface-kitchen")).toEqual({
+      id: "manifold-ground-floor:3>surface-kitchen",
+      label: "Verteiler Erdgeschoss · 3 → Küche",
+      kind: "heating",
+    });
+  });
+
   it("names network devices on both ends", () => {
     const link = editorConnections(house(), "en", createTranslator("en")).find(
       (c) => c.id === "router-to-switch",
     );
     expect(link?.kind).toBe("network");
     expect(link?.label).not.toContain("laundry-");
+  });
+
+  it("names water fittings and the part a pipe feeds (#557)", () => {
+    const pipe = editorConnections(house(), "de", createTranslator("de")).find(
+      (c) => c.id === "water-pipe-washer",
+    );
+    expect(pipe?.kind).toBe("water");
+    expect(pipe?.label.startsWith("Ventil Erdgeschoss → ")).toBe(true);
   });
 });

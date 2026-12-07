@@ -47,6 +47,10 @@ describe("versions on the DomusVox server (#52)", () => {
       "memory",
       "electrical",
       "network",
+      "water",
+      "gas",
+      "routes",
+      "heating",
       "domusvox",
     ]);
     // The same house again is not sent twice.

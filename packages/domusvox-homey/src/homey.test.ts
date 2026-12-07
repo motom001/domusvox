@@ -61,6 +61,14 @@ describe("Homey devices in DomusVox terms", () => {
     expect(kindOf(byName("Washing machine plug"))).toBeUndefined();
   });
 
+  it("leaves out the DomusVox app's own devices (#535)", () => {
+    const light = byName("Kitchen light");
+    expect(kindOf({ ...light, driverId: "homey:app:de.domusvox:room" })).toBeUndefined();
+    expect(kindOf({ ...light, ownerUri: "homey:app:de.domusvox" })).toBeUndefined();
+    expect(kindOf({ ...light, driverId: "homey:app:de.domusvox.other:x" })).toBe("light");
+    expect(kindOf({ ...light, driverId: "homey:app:com.athom.hue:bulb" })).toBe("light");
+  });
+
   it("reads door and gate from German names too", () => {
     const contact = (name: string): HomeyDevice => ({
       id: "x",
@@ -150,6 +158,46 @@ describe("Homey devices in DomusVox terms", () => {
     } as unknown as Parameters<typeof kindOf>[0];
     expect(kindOf(fan)).toBe("fan");
     expect(stateOf(fan, "fan")).toEqual({ kind: "fan", on: true, percent: 60 });
+  });
+
+  it("reads thermostat heads and valve actuators, and sets a temperature (#479)", () => {
+    const head = {
+      id: "trv-1",
+      name: "Radiator bedroom",
+      zone: null,
+      class: "thermostat",
+      capabilities: ["target_temperature", "measure_temperature", "valve_position"],
+      capabilitiesObj: {
+        target_temperature: { value: 19 },
+        measure_temperature: { value: 18.4 },
+        valve_position: { value: 0.35 },
+      },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(head)).toBe("thermostat");
+    expect(stateOf(head, "thermostat")).toEqual({
+      kind: "thermostat",
+      target: 19,
+      celsius: 18.4,
+      demand: 35,
+    });
+    expect(
+      writeFor({ deviceId: "homey-trv-1", action: "set_temperature", celsius: 20.5 }, head),
+    ).toEqual({ homeyId: "trv-1", capability: "target_temperature", value: 20.5 });
+    const valve = {
+      id: "valve-3",
+      name: "Loop 3",
+      zone: null,
+      class: "valve",
+      capabilities: ["onoff"],
+      capabilitiesObj: { onoff: { value: false } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: false });
+    expect(writeFor({ deviceId: "homey-valve-3", action: "turn_on" }, valve)).toEqual({
+      homeyId: "valve-3",
+      capability: "onoff",
+      value: true,
+    });
   });
 });
 
@@ -354,5 +402,37 @@ describe("doorbells in Homey (#264)", () => {
     expect(kindOf({ ...doorbell, capabilities: ["alarm_contact"] })).toBe("door");
     const withImage = { ...doorbell, images: [{ id: "snap", imageObj: { id: "img-1" } }] };
     expect(bridge([withImage], zones)[0]?.picture).toBe("still");
+  });
+});
+
+describe("the garden in Homey (#491)", () => {
+  const soil: HomeyDevice = {
+    id: "soil-1",
+    name: "Bed south",
+    zone: "z",
+    class: "sensor",
+    capabilities: ["measure_moisture", "measure_temperature"],
+    capabilitiesObj: { measure_moisture: { value: 34 }, measure_temperature: { value: 12.5 } },
+  };
+  const valve: HomeyDevice = {
+    id: "valve-1",
+    name: "Zone 1",
+    zone: "z",
+    class: "sprinkler",
+    capabilities: ["onoff"],
+    capabilitiesObj: { onoff: { value: true } },
+  };
+
+  it("reads soil moisture and watering valves", () => {
+    expect(kindOf(soil)).toBe("soil");
+    expect(stateOf(soil, "soil")).toEqual({ kind: "soil", percent: 34 });
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: true });
+    expect(kindOf({ ...valve, class: "watervalve" })).toBe("valve");
+    expect(writeFor({ deviceId: domusvoxId(valve.id), action: "turn_off" }, valve)).toEqual({
+      homeyId: "valve-1",
+      capability: "onoff",
+      value: false,
+    });
   });
 });

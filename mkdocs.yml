@@ -57,11 +57,13 @@ plugins:
             Connect Homey Pro: Homey Pro verbinden
             Connect Home Assistant: Home Assistant verbinden
             Link documents from Ablago: Dokumente aus Ablago verknüpfen
+            Share results with the smart home: Ergebnisse an die Hausautomation geben
             Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
             Fixed review slots: Feste Prüftermine
             Enter the fuse box: Sicherungskasten eintragen
+            Describe your home to an AI: Dein Zuhause einer KI beschreiben
             Glossary: Glossar
             Concept: Konzept
             1 Overview: 1 Überblick
@@ -83,6 +85,10 @@ plugins:
             17 The fuse box: 17 Der Sicherungskasten
             18 Connections and routes: 18 Verbindungen und Verläufe
             19 The home network: 19 Das Heimnetz
+            20 Topics: 20 Themen
+            21 Ventilation and mould: 21 Lüftung und Schimmel
+            22 Heating: 22 Heizung
+            23 AI assistants: 23 KI-Assistenten
 
 nav:
   - Home: index.md
@@ -92,8 +98,10 @@ nav:
       - Connect Homey Pro: guides/homey.md
       - Connect Home Assistant: guides/home-assistant.md
       - Link documents from Ablago: guides/ablago.md
+      - Share results with the smart home: guides/smart-home-export.md
       - Edit the floor plan: guides/floor-plan-editor.md
       - Enter the fuse box: guides/fuse-box.md
+      - Describe your home to an AI: guides/ai-assistant.md
       - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md
       - See a change without trying it out: guides/journeys.md
@@ -120,6 +128,9 @@ nav:
       - 18 Connections and routes: concept/18-connections-routes.md
       - 19 The home network: concept/19-network.md
       - 20 Topics: concept/20-topics.md
+      - 21 Ventilation and mould: concept/21-ventilation.md
+      - 22 Heating: concept/22-heating.md
+      - 23 AI assistants: concept/23-ai-assistants.md
 
 markdown_extensions:
   - admonition

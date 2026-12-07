@@ -6,6 +6,7 @@ import type { HubStatus } from "./messages.ts";
 import {
   DeviceHub,
   handleHubRequest,
+  parseCommand,
   sendPicture,
   type Source,
   type SourceStatus,
@@ -284,5 +285,17 @@ describe("/api/devices on the DomusVox server", () => {
     const answer = await fetch(`${base}/`);
     await answer.arrayBuffer(); // ends by itself
     expect(asked[0]?.signal.aborted).toBe(true);
+  });
+});
+
+describe("commands from the Hallway View", () => {
+  it("take a set temperature for thermostats in a sensible range (#479)", () => {
+    expect(parseCommand({ deviceId: "t", action: "set_temperature", celsius: 20.5 })).toEqual({
+      deviceId: "t",
+      action: "set_temperature",
+      celsius: 20.5,
+    });
+    expect(parseCommand({ deviceId: "t", action: "set_temperature", celsius: 80 })).toBeUndefined();
+    expect(parseCommand({ deviceId: "t", action: "set_temperature" })).toBeUndefined();
   });
 });

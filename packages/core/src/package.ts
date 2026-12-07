@@ -7,6 +7,7 @@
  */
 
 import { openness, type DeviceState } from "./integration.ts";
+import { parsePackageTopic, type Topic } from "./topics.ts";
 
 /** The package format this DomusVox understands. */
 export const PACKAGE_SCHEMA = 1;
@@ -136,6 +137,11 @@ export interface PackageManifest {
   /** "*", "DE", "DE-SN" (D45). */
   readonly regions: readonly string[];
   readonly icon?: string;
+  /**
+   * Topics the package brings (#494, D65), e.g. "Garden" with its catalogue
+   * categories. Older DomusVox versions ignore the field.
+   */
+  readonly topics?: readonly Topic[];
 }
 
 export interface ElementSize {
@@ -483,6 +489,17 @@ export function parsePackageManifest(input: unknown): PackageManifest {
     problem("icon must be an .svg file inside the package");
   }
 
+  const topics: Topic[] = [];
+  if (json.topics !== undefined) {
+    if (!Array.isArray(json.topics) || json.topics.length > 3)
+      problem("topics must be a list of at most 3 topics");
+    else
+      json.topics.forEach((topic: unknown, i) => {
+        const parsed = parsePackageTopic(topic, id, `topics[${i}]`, problem);
+        if (parsed) topics.push(parsed);
+      });
+  }
+
   if (problems.length > 0) throw new PackageValidationError(file, problems);
 
   return {
@@ -505,6 +522,7 @@ export function parsePackageManifest(input: unknown): PackageManifest {
     network: [],
     regions,
     ...(typeof json.icon === "string" ? { icon: json.icon } : {}),
+    ...(topics.length > 0 ? { topics } : {}),
   };
 }
 

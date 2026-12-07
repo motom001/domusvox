@@ -13,13 +13,13 @@
     },
     {
       "id": "building_services",
-      "version": "1.4.0",
-      "sha256": "36541198db5878a95fcb2ea853ffe7f7c41e701f62680765086f863963025e41"
+      "version": "1.5.0",
+      "sha256": "b17cd71d32ea686c6ac3114e3b71680df9ec416133999b0ebde8a4a834a4a6f1"
     },
     {
       "id": "electrical",
-      "version": "2.5.1",
-      "sha256": "1978107c1b82cb4ac4b58d4d9dc11c99e4375056bc555647de3d9cc9ffc784c8"
+      "version": "2.6.0",
+      "sha256": "bbc7d8bb4d78a14308087a1cc855991d2e5a58f52e0c897f79da080c4579f5ac"
     },
     {
       "id": "furniture_home",
@@ -28,8 +28,8 @@
     },
     {
       "id": "garden",
-      "version": "1.5.0",
-      "sha256": "0397f226fa764492eccbfad9057c4176fcfe8f433b3b3519303bc171caf109ab"
+      "version": "1.6.0",
+      "sha256": "f37ec23ba96acdb5e9683f95594fc5b4637a7f9fc97aa9dfdd405833401208ac"
     },
     {
       "id": "seasonal",

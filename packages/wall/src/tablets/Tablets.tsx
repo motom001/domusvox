@@ -30,6 +30,7 @@ import type { TabletStart } from "@domusvox/hub";
 import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 import { QrCode } from "./qr.tsx";
 import { KioskPanel } from "./KioskPanel.tsx";
+import { Share } from "./Share.tsx";
 
 const ROLE_KEY: Record<Role, MessageKey> = {
   view: "tablets.role.view",
@@ -145,6 +146,7 @@ export function Tablets({ initialLanguage }: { readonly initialLanguage: Languag
             {message}
           </p>
           {me?.server && <AddTablet t={t} known={tablets ?? []} onPaired={reload} />}
+          {me?.server && <Share t={t} />}
           {me?.server && !me.open && <PinSettings t={t} />}
         </div>
       </Workspace>
@@ -260,6 +262,9 @@ function TabletList({
                   <th scope="row">
                     {tablet.name}
                     {self && <span class="tablets__self"> · {t("tablets.thisDevice")}</span>}
+                    {tablet.kind === "hub" && (
+                      <span class="tablets__self"> · {t("share.hub")}</span>
+                    )}
                     {!self && <StatusLine status={status[tablet.id]} t={t} />}
                   </th>
                   <td>

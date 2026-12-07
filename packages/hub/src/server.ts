@@ -210,13 +210,27 @@ export async function readJson(req: IncomingMessage, limit = 2048): Promise<unkn
 }
 
 export function parseCommand(data: unknown): Command | undefined {
-  const c = data as { deviceId?: unknown; action?: unknown; position?: unknown } | null;
+  const c = data as {
+    deviceId?: unknown;
+    action?: unknown;
+    position?: unknown;
+    celsius?: unknown;
+  } | null;
   if (!c || typeof c !== "object" || typeof c.deviceId !== "string") return undefined;
   if (c.action === "turn_on" || c.action === "turn_off") {
     return { deviceId: c.deviceId, action: c.action };
   }
   if (c.action === "set_position" && typeof c.position === "number") {
     return { deviceId: c.deviceId, action: "set_position", position: c.position };
+  }
+  // Thermostats (#479): a set temperature in a range any heating takes.
+  if (
+    c.action === "set_temperature" &&
+    typeof c.celsius === "number" &&
+    c.celsius >= 5 &&
+    c.celsius <= 30
+  ) {
+    return { deviceId: c.deviceId, action: "set_temperature", celsius: c.celsius };
   }
   return undefined;
 }

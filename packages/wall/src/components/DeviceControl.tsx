@@ -28,6 +28,9 @@ const icons: Record<Device["kind"], IconName> = {
   doorbell: "bell",
   fan: "fan",
   humidity: "humidity",
+  thermostat: "thermostat",
+  soil: "soil",
+  valve: "valve",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -71,8 +74,23 @@ export function stateLabel(
         : t("device.running");
     case "humidity":
       return t("device.humidity", { percent: Math.round(state.percent) });
+    case "thermostat": {
+      const target =
+        state.target === undefined ? undefined : formatTemperature(language, state.target);
+      if (state.celsius === undefined)
+        return target ? t("device.setTo", { target }) : t("device.unavailable");
+      const now = formatTemperature(language, state.celsius);
+      return target ? t("device.thermostat", { now, target }) : now;
+    }
+    case "soil":
+      return t("device.soil", { percent: Math.round(state.percent) });
+    case "valve":
+      return state.open ? t("device.open") : t("device.closed");
   }
 }
+
+/** How far a tap on − or + moves a thermostat (#479). */
+export const THERMOSTAT_STEP = 0.5;
 
 /**
  * Where a tap sends a shutter: down if it is up or going up, otherwise up.
@@ -96,6 +114,8 @@ export function DeviceControl(props: DeviceControlProps) {
   const active =
     (state?.kind === "light" && state.on) ||
     (state?.kind === "fan" && state.on) ||
+    (state?.kind === "valve" && state.open) ||
+    (state?.kind === "thermostat" && (state.demand ?? 0) > 0) ||
     (state?.kind === "contact" && state.open) ||
     (state?.kind === "cover" && state.moving !== undefined);
   const unavailable = !state || state.kind === "unavailable";
@@ -136,6 +156,66 @@ export function DeviceControl(props: DeviceControlProps) {
         {context}
         <span class="device__state">{label}</span>
       </button>
+    );
+  }
+
+  if (state?.kind === "valve" && maySwitch) {
+    return (
+      <button
+        type="button"
+        class={classes}
+        aria-pressed={state.open}
+        aria-busy={pending}
+        onClick={() => {
+          onCommand(device, { deviceId: device.id, action: state.open ? "turn_off" : "turn_on" });
+        }}
+      >
+        <Icon name={icons[device.kind]} />
+        {context}
+        <span class="device__state">{label}</span>
+      </button>
+    );
+  }
+
+  // In the list a thermostat gets − and + beside it; on the plan it only shows (#479).
+  if (
+    state?.kind === "thermostat" &&
+    state.target !== undefined &&
+    maySwitch &&
+    variant !== "plan"
+  ) {
+    const target = state.target;
+    const set = (celsius: number) => {
+      onCommand(device, { deviceId: device.id, action: "set_temperature", celsius });
+    };
+    return (
+      <span class={classes} aria-busy={pending}>
+        <Icon name={icons[device.kind]} />
+        {context}
+        <span class="device__state">{label}</span>
+        <button
+          type="button"
+          class="device__step"
+          disabled={pending || target <= 5}
+          onClick={() => {
+            set(target - THERMOSTAT_STEP);
+          }}
+        >
+          <span aria-hidden="true">−</span>
+          <span class="visually-hidden">{t("device.colder", { name })}</span>
+        </button>
+        <button
+          type="button"
+          class="device__step"
+          disabled={pending || target >= 30}
+          onClick={() => {
+            set(target + THERMOSTAT_STEP);
+          }}
+        >
+          <span aria-hidden="true">+</span>
+          <span class="visually-hidden">{t("device.warmer", { name })}</span>
+        </button>
+      </span>
     );
   }
 

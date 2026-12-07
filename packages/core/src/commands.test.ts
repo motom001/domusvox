@@ -37,6 +37,11 @@ describe("answered", () => {
     expect(answered(down, { kind: "cover", position: 100, moving: "closing" })).toBe(true);
     expect(answered(down, { kind: "cover", position: 1 })).toBe(true);
     expect(answered(down, { kind: "cover", position: 50 })).toBe(false);
+    // Thermostats and valve actuators (#479).
+    const warmer: Command = { deviceId: "t", action: "set_temperature", celsius: 20 };
+    expect(answered(warmer, { kind: "thermostat", celsius: 18, target: 20 })).toBe(true);
+    expect(answered(warmer, { kind: "thermostat", celsius: 18, target: 19 })).toBe(false);
+    expect(answered(on, { kind: "valve", open: true })).toBe(true);
   });
 });
 

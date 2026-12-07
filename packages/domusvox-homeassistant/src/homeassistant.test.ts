@@ -70,6 +70,30 @@ describe("entities", () => {
     expect(ids).not.toContain("homeassistant-switch-coffee-machine");
   });
 
+  it("leaves out DomusVox's own results, from its integration or over MQTT (#535)", () => {
+    const own: HaState[] = [
+      { entity_id: "binary_sensor.house_something_open", state: "on" },
+      { entity_id: "binary_sensor.kitchen_window_mqtt", state: "on" },
+      { entity_id: "binary_sensor.kitchen_window", state: "on" },
+    ];
+    const ownIndex = indexRegistry({
+      ...registry,
+      entities: [
+        { entity_id: "binary_sensor.house_something_open", platform: "domusvox" },
+        {
+          entity_id: "binary_sensor.kitchen_window_mqtt",
+          platform: "mqtt",
+          unique_id: "domusvox-room.kitchen.open",
+        },
+        { entity_id: "binary_sensor.kitchen_window", platform: "mqtt", unique_id: "0x00158d" },
+      ],
+    });
+    const withClass = own.map((s) => ({ ...s, attributes: { device_class: "window" } }));
+    expect(bridge(withClass, ownIndex).map((d) => d.id)).toEqual([
+      "homeassistant-binary-sensor-kitchen-window",
+    ]);
+  });
+
   it("know what they are", () => {
     expect(kindOf(state("cover.garage_door"))).toBe("gate");
     expect(kindOf(state("cover.bedroom_blind"))).toBe("shutter");
@@ -160,6 +184,41 @@ describe("entities", () => {
       service: "turn_off",
       entityId: "fan.bathroom",
     });
+  });
+
+  it("read thermostats and valves, and set a temperature (#479)", () => {
+    const head = {
+      entity_id: "climate.bedroom_radiator",
+      state: "heat",
+      attributes: { current_temperature: 18.5, temperature: 19, hvac_action: "heating" },
+    };
+    expect(kindOf(head)).toBe("thermostat");
+    expect(stateOf(head, "thermostat")).toEqual({
+      kind: "thermostat",
+      celsius: 18.5,
+      target: 19,
+      demand: 100,
+    });
+    expect(stateOf({ ...head, state: "unavailable" }, "thermostat")).toEqual({
+      kind: "unavailable",
+    });
+    expect(
+      serviceFor(
+        { deviceId: domusvoxId(head.entity_id), action: "set_temperature", celsius: 20 },
+        head,
+      ),
+    ).toEqual({
+      domain: "climate",
+      service: "set_temperature",
+      entityId: "climate.bedroom_radiator",
+      data: { temperature: 20 },
+    });
+    const valve = { entity_id: "valve.loop_3", state: "closed", attributes: {} };
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: false });
+    expect(serviceFor({ deviceId: domusvoxId(valve.entity_id), action: "turn_on" }, valve)).toEqual(
+      { domain: "valve", service: "open_valve", entityId: "valve.loop_3" },
+    );
   });
 });
 
@@ -281,5 +340,31 @@ describe("doorbells (#264)", () => {
     });
     const [alone] = bridge([bell("2026-12-06T22:00:00.000+00:00")], index, now);
     expect(alone?.camera).toBeUndefined();
+  });
+
+  it("read soil sensors and watering valves (#491)", () => {
+    const soil = {
+      entity_id: "sensor.bed_south_moisture",
+      state: "41",
+      attributes: { device_class: "moisture", unit_of_measurement: "%" },
+    };
+    expect(kindOf(soil)).toBe("soil");
+    expect(stateOf(soil, "soil")).toEqual({ kind: "soil", percent: 41 });
+    const valve = {
+      entity_id: "valve.zone_1",
+      state: "closed",
+      attributes: { device_class: "water" },
+    };
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: false });
+    expect(stateOf({ ...valve, state: "opening" }, "valve")).toEqual({ kind: "valve", open: true });
+    expect(kindOf({ ...valve, attributes: { device_class: "gas" } })).toBeUndefined();
+    expect(serviceFor({ deviceId: domusvoxId(valve.entity_id), action: "turn_on" }, valve)).toEqual(
+      {
+        domain: "valve",
+        service: "open_valve",
+        entityId: "valve.zone_1",
+      },
+    );
   });
 });

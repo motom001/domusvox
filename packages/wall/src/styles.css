@@ -733,7 +733,7 @@ button.menu__row:hover:not(:disabled) {
 }
 
 /* On narrow screens only the views show, as a row; the pages show floors and steps themselves. */
-.views :is(.views__title, .views__toggle, .views__spacer, .views__sub) {
+.views :is(.views__title, .views__topic, .views__toggle, .views__spacer, .views__sub) {
   display: none;
 }
 
@@ -1445,6 +1445,25 @@ button.device--list {
   font-weight: 600;
 }
 
+/* A thermostat keeps its name whole; state and − + move to the next line if needed (#479). */
+.device--list.device--thermostat .device__name {
+  flex: 1 1 9rem;
+  overflow-wrap: normal;
+}
+
+/* − and + beside a thermostat in the list (#479), big enough to tap. */
+.device__step {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
 /* Landscape tablet in the hallway: status on the left, house on the right. */
 @media (min-width: 900px) and (orientation: landscape) {
   #app {
@@ -1486,6 +1505,17 @@ button.device--list {
 
   .workspace__side .views :is(.views__toggle, .views__spacer) {
     display: inline-flex;
+  }
+
+  /* The name of a topic over its views (#502), like the small title of the column. */
+  .workspace__side .views .views__topic {
+    display: block;
+    margin: 0 0 0.2rem 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 
   .workspace__side .views .views__step {
@@ -2716,4 +2746,34 @@ button.calm--night:hover:not(:disabled) {
   height: 0.9rem;
   stroke: currentColor;
   stroke-width: 1.8;
+}
+
+/* Cold outside walls (#485): calm, a warn tag and the basis in small words. */
+.mould-section {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.mould-section h3,
+.mould-section p {
+  margin: 0;
+}
+
+.mould-section__spots {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mould-section__note {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.tag--warn {
+  color: var(--attention-text);
+  background: var(--attention-bg);
 }
