@@ -41,4 +41,6 @@ Before you change a lamp, tap the room on the plan: **Switch off safely** names 
 
 **Documents for the electrician** follow from what you entered, with nothing to type twice: a single-line diagram (feed, RCDs, breakers, circuits with their cables), the cable list and the parts list. They print with the labels.
 
+When several devices behind one breaker stop answering at once while Homey or Home Assistant itself is reachable, the status line says so in one line: "Circuit breaker F6 in the Hallway board may have tripped: 4 devices do not answer in …". If everything behind an RCD is silent, it names the RCD. One silent device is never blamed on a breaker.
+
 Photos of the box and test reports (E-Check) belong in the house memory at the box.

@@ -72,6 +72,26 @@ describe("status line text", () => {
     expect(lines).toEqual([`Homey not reachable: ${String(states.size)} devices unknown`]);
   });
 
+  it("names the breaker when every device behind it is silent (#202)", () => {
+    const house = createDemoHouse();
+    const integration = new DemoIntegration(house);
+    for (const id of ["living-room-light", "kitchen-light", "hallway-light", "guest-wc-light"])
+      integration.set(id, { kind: "unavailable" });
+    const states = integration.states();
+    const lines = statusText(
+      summarize(house, states),
+      house,
+      createTranslator("en"),
+      "en",
+      states,
+    ).lines;
+    expect(lines.filter((l) => l.includes("tripped"))).toEqual([
+      "Circuit breaker F6 in the Hallway board may have tripped: 4 devices do not answer in " +
+        "Living room, Kitchen, Hallway, and Guest toilet",
+    ]);
+    expect(lines.some((l) => l.includes("not responding"))).toBe(false);
+  });
+
   it("says that everything is fine in one sentence", () => {
     const house = createDemoHouse();
     const integration = new DemoIntegration(house);

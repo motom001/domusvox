@@ -24,6 +24,7 @@ import {
   removeModule,
   setSwitchLights,
   singleLine,
+  trippedHints,
   switchLink,
   upstreamOf,
   usualWidth,
@@ -409,6 +410,48 @@ describe("the single-line diagram (#568)", () => {
     const all = (nodes: readonly LineNode[]): string[] =>
       nodes.flatMap((n) => [n.module.id, ...all(n.children)]);
     expect(all(singleLine(looped, "hallway-board"))).toContain("rcd-1");
+  });
+});
+
+describe("a breaker that may have tripped (#202)", () => {
+  const ground = ["living-room-light", "kitchen-light", "hallway-light", "guest-wc-light"];
+
+  it("names the breaker when every device behind it is silent", () => {
+    const hints = trippedHints(house(), new Set(ground));
+    expect(hints.map((h) => [h.module.id, h.devices])).toEqual([["breaker-lights-ground", ground]]);
+  });
+
+  it("never blames a breaker for one silent device or for part of them", () => {
+    expect(trippedHints(house(), new Set(["kitchen-light"]))).toEqual([]);
+    expect(trippedHints(house(), new Set(ground.slice(0, 3)))).toEqual([]);
+  });
+
+  it("names the RCD, not each breaker, when everything behind it is silent", () => {
+    const h = house();
+    const behindRcd = h.household.devices
+      .filter((d) => breakersFor(h, d.id).some((b) => b.fedBy === "rcd-1"))
+      .map((d) => d.id);
+    const hints = trippedHints(h, new Set(behindRcd));
+    expect(hints.map((x) => x.module.id)).toEqual(["rcd-1"]);
+  });
+
+  it("follows a smart lamp to the fitting it sits in", () => {
+    const h = house();
+    const fitting = putCircuit(h, {
+      id: "circuit-study",
+      name: "Study",
+      protectedBy: "breaker-bathroom",
+      feeds: ["study-desk-lamp"],
+    });
+    const withLamp: House = {
+      ...fitting,
+      household: {
+        devices: fitting.household.devices.map((d) =>
+          d.id === "laundry-light" ? { ...d, attachedTo: "study-desk-lamp" } : d,
+        ),
+      },
+    };
+    expect(breakersFor(withLamp, "laundry-light").map((m) => m.id)).toEqual(["breaker-bathroom"]);
   });
 });
 

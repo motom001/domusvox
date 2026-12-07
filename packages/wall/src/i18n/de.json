@@ -104,6 +104,10 @@
     "one": "{source} nicht erreichbar: {count} Gerät unbekannt",
     "other": "{source} nicht erreichbar: {count} Geräte unbekannt"
   },
+  "status.tripped": {
+    "one": "{part} im {board} hat vielleicht ausgelöst: {places} antwortet nicht",
+    "other": "{part} im {board} hat vielleicht ausgelöst: {count} Geräte antworten nicht in {places}"
+  },
   "leaving.button": "Ich gehe",
   "leaving.title": "Bevor du gehst",
   "leaving.allDone": "Alles ist zu und alle Lichter sind aus.",
