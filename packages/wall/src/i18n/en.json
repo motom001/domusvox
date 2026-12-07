@@ -1356,6 +1356,18 @@
   "smart.takeSuggestions": "Put {count} devices into the suggested rooms",
   "smart.onlyFree": "Only show devices without a room",
   "smart.allPlaced": "Every device has a room. Untick the box to see them.",
+  "newDevices.title": {
+    "one": "New device: where is it?",
+    "other": "{count} new devices: where are they?"
+  },
+  "newDevices.device": "{name} from {source}",
+  "newDevices.putIn": "Put it in {room}",
+  "newDevices.more": {
+    "one": "and 1 more",
+    "other": "and {count} more"
+  },
+  "newDevices.choose": "Choose the rooms",
+  "newDevices.later": "Later",
   "smart.devices": "Devices of the smart home",
   "smart.device": "Device",
   "smart.state": "Now",
@@ -1427,6 +1439,7 @@
   "tablets.thisDevice": "this device",
   "tablets.role.view": "View",
   "tablets.role.switch": "Switch",
+  "tablets.role.setupFlat": "Set up the flat",
   "tablets.role.setup": "Set up",
   "tablets.role.viewHint": "sees the home and what is on, switches nothing. For a guest flat.",
   "tablets.role.switchHint": "also switches lights, blinds and heating. For the hallway or the kitchen.",
@@ -1912,7 +1925,7 @@
   "tablets.zoneGone": "a removed flat",
   "tablets.zonesOf": "Flats of {name}: {zones}",
   "tablets.zonesSaved": "{name} now sees only its flats.",
-  "tablets.zonesHint": "Choose what this tablet may do in each flat. It sees only the flats you choose here, nothing of the others, and no room that is in no flat yet. With rights per flat it may view or switch, not set up.",
+  "tablets.zonesHint": "Choose what this tablet may do in each flat. It sees only the flats you choose here, nothing of the others, and no room that is in no flat yet. In a flat it may also set up furniture, devices and notes; walls, doors, flats and tablets stay with a tablet for the whole house.",
   "tablets.zonesOtherHome": "This tablet has rights in another home. Saving here gives it this home instead.",
   "tablets.zoneHidden": "Not visible",
   "tablets.giveWholeHouse": "Whole house again",
@@ -2273,5 +2286,10 @@
   "network.trialTakeDect": "Keep it as a new DECT repeater",
   "network.newDectRepeater": "New DECT repeater",
   "network.trialHintDect": "The dashed repeater is only a trial. Each room shows before → after.",
-  "network.trialTakenDect": "The DECT repeater now belongs to your home. Register it at the base as its manual says."
+  "network.trialTakenDect": "The DECT repeater now belongs to your home. Register it at the base as its manual says.",
+  "flat.setupNote": "This tablet sets up its own flat: furniture, devices and notes in the flat's rooms. Walls, doors, windows and flats stay with a tablet for the whole house.",
+  "flat.refused.outside": "Not saved: from this tablet only furniture, devices and notes in the rooms of your flat can be changed. Something else was changed. Reload the page to see the house as it is saved.",
+  "flat.refused.invalid": "Not saved: this change does not fit the rest of the house. Reload the page and try again.",
+  "flat.refused.noFlat": "Not saved: this tablet may not set up a flat any more. A tablet for the whole house can change that under Tablets.",
+  "flat.refused.noHouse": "Not saved yet: the house is not on the server. A tablet for the whole house saves it first."
 }

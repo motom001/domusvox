@@ -27,6 +27,8 @@ import type { AirTrial } from "./components/AirSection.tsx";
 import { AirLine, useClimateHistory } from "./components/AirLine.tsx";
 import { LeavingCheck } from "./components/LeavingCheck.tsx";
 import { MemoryLine, MemoryPanel } from "./components/MemoryPanel.tsx";
+import { NewDevices, useHubStatus } from "./components/NewDevices.tsx";
+import { CoreLink } from "@domusvox/hub";
 import { dueLine } from "./components/memory-text.ts";
 import { ablagoInfo, type AblagoInfo } from "./components/ablago-client.ts";
 import { createTranslator, type Language, type Translate } from "./i18n/index.ts";
@@ -218,6 +220,12 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
     },
     [home.id],
   );
+  // A device placed from the "new device" notice (#13) is kept like one placed in the Workbench.
+  const placeHouse = useCallback((next: House) => {
+    setEdited(next);
+    saveSetup({ ...loadSetup(), house: next }, "devices");
+  }, []);
+  const hubStatus = useHubStatus(integration instanceof CoreLink ? integration : undefined);
   // The view is part of the address (#plan, #list), so links lead to it and Back works.
   const [view, setView] = useState<View>(() => viewFromHash() ?? initialView);
   const readingOrder = useMemo(() => floorsInReadingOrder(house), [house]);
@@ -408,6 +416,15 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 t={t}
                 onCommand={onCommand}
               />
+              {home.id === "mine" && mayDo(access, "setup") && (
+                <NewDevices
+                  house={house}
+                  status={hubStatus}
+                  language={language}
+                  t={t}
+                  onHouse={placeHouse}
+                />
+              )}
               <MemoryLine
                 line={memoryDue}
                 open={memoryOpen}

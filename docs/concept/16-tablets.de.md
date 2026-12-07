@@ -80,7 +80,20 @@ Der **Server** prüft die Zonen bei jeder Anfrage, wie die Rollen:
 | `GET /api/devices`, Ereignisse | nur Geräte in Räumen der Zonen |
 | Befehle, Kamerabilder | nur Geräte in einer Zone, in der das Tablet schalten darf |
 
-„Ganzes Haus“ bleibt die Voreinstellung: Jedes bisher gekoppelte Tablet arbeitet wie zuvor. Ein Tablet mit Rechten je Zone darf ansehen oder schalten; **Einrichten** bleibt vorerst bei Tablets für das ganze Haus. Eine Wohnung vom eigenen Tablet aus einrichten (Möbel und Geräte dieser Wohnung, nie Wände, Zonen oder Tablets) folgt in #506. Später gehen dieselben Rechte an Personen (#14).
+„Ganzes Haus“ bleibt die Voreinstellung: Jedes bisher gekoppelte Tablet arbeitet wie zuvor. Ein Tablet mit Rechten je Zone darf ansehen oder schalten und in einer Wohnung auch **einrichten** (nächster Abschnitt). Später gehen dieselben Rechte an Personen (#14).
+
+## Eine Wohnung vom eigenen Tablet aus einrichten (#506)
+
+In einer Wohnung kann ein Tablet auch **Wohnung einrichten** bekommen: Mara stellt ihr eigenes Sofa und ihre eigenen Lampen vom Flurtablet aus ein, ohne Viktor wegen jeder Lampe zu fragen, und Viktors Plan des Hauses bleibt, wie er ihn gemacht hat.
+
+| Wer | Darf ändern |
+| --- | --- |
+| Das Tablet der Wohnung | Möbel, Geräte und Notizen in den Räumen seiner Wohnung |
+| Ein Tablet für das ganze Haus | alles andere: Wände, Türen, Fenster, Räume, Wohnungen, Tablets, Smart-Home-Systeme, Sicherungskasten, Netzwerk |
+
+Ein solches Tablet öffnet die Werkbank beim Grundriss und beim Smart Home und sieht keine andere Ansicht davon. Es zählt weiter als Tablet, das schaltet: Es kann keine Tablets koppeln, keine Einstellungen ändern und nicht das letzte Tablet sein, das einrichtet. In der Gemeinschaft gibt es von einer Wohnung aus nichts einzurichten; dort wird „einrichten“ nicht angeboten.
+
+Das Tablet hat immer nur seine eigene Wohnung, also speichert es das Haus, gekürzt auf seine Zonen. Der **Server mischt** das ins ganze Haus: Er übernimmt daraus Möbel, Geräte und Notizen in den Räumen der Wohnung und lässt alles andere, wie das ganze Haus es hat. Eine Speicherung, die etwas anderes ändert, eine Wand, einen Raum, eine Zone, eine Lampe im gemeinsamen Flur, oder die Kennung von etwas außerhalb der Wohnung wiederverwendet, wird **als Ganzes abgelehnt**, mit einer ruhigen Meldung („Nicht gespeichert: Von diesem Tablet aus lassen sich nur Möbel, Geräte und Notizen in den Räumen deiner Wohnung ändern“). Jede Version **trägt den Namen des Tablets**, vom Server gesetzt, nie aus der Seite übernommen, so sieht Viktor in den Versionen, welche Wohnung was geändert hat.
 
 ## Bedrohungen in Kürze
 
@@ -94,5 +107,6 @@ Der **Server** prüft die Zonen bei jeder Anfrage, wie die Rollen:
 | Raten eines Kopplungscodes | 8 Zeichen, einmal, 10 Minuten; nach 10 falschen Codes verfallen alle offenen |
 | Der Einrichtungscode im Protokoll | nur ausgegeben, solange kein Tablet einrichten darf, oder bei `--recover` |
 | Das Tablet einer anderen Wohnung | Rechte je Zone als Positivliste, vom Server geprüft; das Haus, das es bekommt, enthält nur seine Zonen |
+| Das Tablet einer Wohnung, das sie einrichtet | der Server übernimmt nur Möbel, Geräte und Notizen in den Räumen dieser Wohnung und lehnt jede andere Änderung als Ganzes ab; Versionen tragen den Namen des Tablets |
 
 Noch nicht abgedeckt: Verschlüsselung auf dem Weg. Im Heimnetz spricht DomusVox wie die meisten Heimserver einfaches HTTP; wer es ins Internet öffnet, stellt einen Reverse Proxy mit TLS davor.

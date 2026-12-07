@@ -80,7 +80,20 @@ The **server** checks the zones on every request, like the roles:
 | `GET /api/devices`, events | only devices placed in the zones' rooms |
 | commands, camera pictures | only devices in a zone the tablet may switch in |
 
-"Whole house" stays the default: every tablet paired before keeps working as before. A tablet with rights per zone may view or switch; **setting up** stays with tablets for the whole house for now. Setting up one flat from its own tablet (furniture and devices of that flat, never walls, zones or tablets) follows in #506. Later the same rights go to people (#14).
+"Whole house" stays the default: every tablet paired before keeps working as before. A tablet with rights per zone may view or switch, and in a flat also **set up** (next section). Later the same rights go to people (#14).
+
+## Setting up a flat from its own tablet (#506)
+
+In a flat, a tablet may also get **Set up the flat**: Mara places her own sofa and her own lamps from her hallway tablet, without asking Viktor for every lamp, and Viktor's plan of the house stays as he made it.
+
+| Who | May change |
+| --- | --- |
+| The flat's tablet | furniture, devices and notes in the rooms of its flat |
+| A tablet for the whole house | everything else: walls, doors, windows, rooms, flats, tablets, smart home systems, fuse box, network |
+
+Such a tablet opens the Workbench at the floor plan and the smart home, and sees no other view of it. It still counts as a tablet that switches: it cannot pair tablets, change settings, or be the last tablet that sets up. In the shared zone there is nothing to set up from a flat; there "set up" is not offered.
+
+The tablet only ever has its own flat, so what it saves is the house cut down to its zones. The **server merges** it into the whole house: it takes furniture, devices and notes in the flat's rooms from it and keeps everything else as the whole house has it. A save that changes anything else, a wall, a room, a zone, a lamp in the shared hallway, or that reuses the id of something outside the flat, is **refused as a whole** with a calm message ("Not saved: from this tablet only furniture, devices and notes in the rooms of your flat can be changed"). Each version is **named after the tablet** by the server, never by what the page says, so Viktor sees in the versions which flat changed what.
 
 ## Threat model in short
 
@@ -94,5 +107,6 @@ The **server** checks the zones on every request, like the roles:
 | Guessing a pairing code | 8 characters, once, 10 minutes; after 10 wrong codes every open code is dropped |
 | The setup code in the log | printed only while no tablet may set up, or on `--recover` |
 | The tablet of another flat | rights per zone as an allow list, checked on the server; the house it gets holds only its zones |
+| The tablet of a flat that sets it up | the server takes only furniture, devices and notes in that flat's rooms and refuses any other change as a whole; versions carry the tablet's name |
 
 Not covered yet: encryption on the way. In the home network DomusVox speaks plain HTTP like most home servers; whoever opens it to the internet puts a reverse proxy with TLS in front.

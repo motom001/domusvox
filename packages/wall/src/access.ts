@@ -41,6 +41,16 @@ export function mayDo(answer: Me | undefined, needed: Role): boolean {
   return answer === undefined || roleAllows(answer.role, needed);
 }
 
+/**
+ * True on a tablet that sets up its own flat (#506): it may place furniture,
+ * devices and notes in the flat's rooms, from the Workbench views for that.
+ * Walls, doors, zones and tablets stay with a tablet for the whole house.
+ */
+export function setsUpFlat(answer: Me | undefined): boolean {
+  if (!answer || answer.unlockedUntil || roleAllows(answer.role, "setup")) return false;
+  return answer.tablet?.scope?.zones.some((z) => z.role === "setup") ?? false;
+}
+
 /** False on a tablet that may only view: switches show their state only (#414). */
 export const MaySwitchContext = createContext(true);
 
