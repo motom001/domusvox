@@ -1,0 +1,25 @@
+/* Workbench → Flats (#499): the zones one below the other, rooms by floor as boxes. */
+.flats__add,
+.flats__zone {
+  margin-top: 1.5rem;
+}
+
+.flats__zone {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.flats__zone h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.flats__floor {
+  margin-bottom: 0.75rem;
+}
+
+.flats__floor .tablets__role {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}

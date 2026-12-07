@@ -127,6 +127,7 @@ test.describe("Same frame on every page (D49)", () => {
       /^3Smart home/,
       "Fuse box",
       "Packages",
+      "Flats",
       "Tablets",
     ]);
     // The walk is a way into the floor plan, not a view of its own.
