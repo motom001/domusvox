@@ -1,0 +1,621 @@
+/**
+ * The fuse box and its circuits (#440, builds on #202).
+ *
+ * A distribution board is drawn as it hangs on the wall: rows of DIN rail,
+ * each a number of module widths ("Teilungseinheiten", 18 mm each). Modules
+ * (residual current devices, circuit breakers, meters, relays …) sit in a row
+ * at a slot and take one or more widths. A circuit names the breaker that
+ * protects it, the cable that runs from the box and the parts it feeds:
+ * sockets, lights and switches placed in the plan, whole rooms, devices from
+ * a smart home system. A switch says which lights it switches.
+ *
+ * Words follow IFC (IfcElectricDistributionBoard, IfcProtectiveDevice,
+ * IfcSwitchingDevice, IfcDistributionCircuit); the links follow Brick and
+ * ASHRAE 223P ("feeds": board → module → circuit → part; "controls":
+ * switch → light). Nothing is guessed: what nobody entered stays empty.
+ */
+import type { House, LocalizedName } from "./model.ts";
+
+/** What sits on the rail. */
+export const MODULE_KINDS = [
+  "main_switch",
+  "rcd",
+  "mcb",
+  "rcbo",
+  "afdd",
+  "surge",
+  "fuse",
+  "impulse_relay",
+  "staircase_timer",
+  "contactor",
+  "transformer",
+  "meter",
+  "actuator",
+  "other",
+  "blank",
+] as const;
+export type ModuleKind = (typeof MODULE_KINDS)[number];
+
+/** How the labels on the sticker are counted. */
+export const LABEL_SCHEMES = ["continuous", "row", "free"] as const;
+export type LabelScheme = (typeof LABEL_SCHEMES)[number];
+
+export const CHARACTERISTICS = ["B", "C", "D", "K", "Z"] as const;
+export type Characteristic = (typeof CHARACTERISTICS)[number];
+
+export const RCD_TYPES = ["AC", "A", "F", "B"] as const;
+export type RcdType = (typeof RCD_TYPES)[number];
+
+/** Usual cross-sections in mm² for cables in a house. */
+export const CROSS_SECTIONS = [0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35] as const;
+
+/** A row of DIN rail and how many module widths fit on it. */
+export interface BoardRow {
+  readonly modules: number;
+}
+
+export interface DistributionBoard {
+  readonly id: string;
+  /** E.g. "Hallway board", "Meter cabinet". */
+  readonly name: LocalizedName;
+  /** The room it hangs in, if known. */
+  readonly roomId?: string;
+  /** The fuse box placed in the plan (furniture, e.g. building_services:fuse_box). */
+  readonly attachedTo?: string;
+  readonly rows: readonly BoardRow[];
+  readonly labels: {
+    readonly scheme: LabelScheme;
+    /** Before the number in the continuous scheme; "F" when missing. */
+    readonly prefix?: string;
+  };
+  /** The module in another board that feeds this one, e.g. the breaker in the meter cabinet. */
+  readonly fedBy?: string;
+}
+
+export interface BoardModule {
+  readonly id: string;
+  readonly boardId: string;
+  /** Row from the top, from 0. */
+  readonly row: number;
+  /** First module width from the left, from 0. */
+  readonly slot: number;
+  /** Module widths (TE) it takes. */
+  readonly width: number;
+  readonly kind: ModuleKind;
+  /** The label on the sticker, when it is not the counted one (or the scheme is free). */
+  readonly label?: string;
+  /** What it is for, e.g. "Kitchen sockets". */
+  readonly name?: LocalizedName;
+  /** Rated current in ampere. */
+  readonly ratedCurrent?: number;
+  /** Tripping curve of a breaker. */
+  readonly characteristic?: Characteristic;
+  readonly poles?: 1 | 2 | 3 | 4;
+  /** Residual current devices: rated residual current in milliampere, e.g. 30. */
+  readonly residualCurrent?: number;
+  readonly rcdType?: RcdType;
+  /** The module upstream in the same or another board, e.g. the RCD in front of a breaker. */
+  readonly fedBy?: string;
+}
+
+/** A cable as written on it: cores × cross-section, e.g. NYM-J 3 × 1.5 mm². */
+export interface Cable {
+  readonly cores: number;
+  /** mm² */
+  readonly crossSection: number;
+  /** E.g. "NYM-J", "NYY-J", "H07V-K". */
+  readonly type?: string;
+  /** Metres, if known. */
+  readonly length?: number;
+}
+
+export interface Circuit {
+  readonly id: string;
+  readonly name: LocalizedName;
+  /** The breaker (or fuse) that protects it. */
+  readonly protectedBy?: string;
+  readonly cable?: Cable;
+  /** What it feeds: ids of rooms, furniture (sockets, lights, switches, appliances) or devices. */
+  readonly feeds: readonly string[];
+}
+
+/** A switch and the lights it switches. */
+export interface SwitchLink {
+  /** The switch: a piece of furniture (electrical:light_switch) or a device. */
+  readonly switchId: string;
+  readonly lights: readonly string[];
+}
+
+export interface Electrical {
+  readonly boards: readonly DistributionBoard[];
+  readonly modules: readonly BoardModule[];
+  readonly circuits: readonly Circuit[];
+  readonly controls?: readonly SwitchLink[];
+}
+
+/** IFC class and predefined type per module kind (IFC 4.3). */
+export const MODULE_IFC: Record<ModuleKind, { readonly code: string; readonly type?: string }> = {
+  main_switch: { code: "IfcSwitchingDevice", type: "SWITCHDISCONNECTOR" },
+  rcd: { code: "IfcProtectiveDevice", type: "RESIDUALCURRENTSWITCH" },
+  mcb: { code: "IfcProtectiveDevice", type: "CIRCUITBREAKER" },
+  rcbo: { code: "IfcProtectiveDevice", type: "RESIDUALCURRENTCIRCUITBREAKER" },
+  afdd: { code: "IfcProtectiveDevice", type: "ANTI_ARCING_DEVICE" },
+  surge: { code: "IfcProtectiveDevice", type: "VARISTOR" },
+  fuse: { code: "IfcProtectiveDevice", type: "FUSEDISCONNECTOR" },
+  impulse_relay: { code: "IfcSwitchingDevice", type: "USERDEFINED" },
+  staircase_timer: { code: "IfcSwitchingDevice", type: "USERDEFINED" },
+  contactor: { code: "IfcSwitchingDevice", type: "CONTACTOR" },
+  transformer: { code: "IfcTransformer", type: "VOLTAGE" },
+  meter: { code: "IfcFlowMeter", type: "ENERGYMETER" },
+  actuator: { code: "IfcActuator", type: "ELECTRICACTUATOR" },
+  other: { code: "IfcDistributionControlElement" },
+  blank: { code: "IfcDiscreteAccessory" },
+};
+
+/** Kinds that protect a circuit, so a circuit may name them. */
+export const PROTECTIVE_KINDS: ReadonlySet<ModuleKind> = new Set([
+  "mcb",
+  "rcbo",
+  "fuse",
+  "afdd",
+  "main_switch",
+]);
+/** Kinds that have a rated residual current. */
+export const RESIDUAL_KINDS: ReadonlySet<ModuleKind> = new Set(["rcd", "rcbo"]);
+/** Kinds that have a tripping curve. */
+export const CURVE_KINDS: ReadonlySet<ModuleKind> = new Set(["mcb", "rcbo", "afdd"]);
+/** Kinds that get no number on the sticker. */
+const UNCOUNTED: ReadonlySet<ModuleKind> = new Set(["blank"]);
+
+/** The usual width of a module in module widths, from its kind and poles. */
+export function usualWidth(kind: ModuleKind, poles?: number): number {
+  const p = poles ?? (kind === "rcd" || kind === "main_switch" ? 4 : 1);
+  switch (kind) {
+    case "rcd":
+      return p <= 2 ? 2 : 4;
+    case "main_switch":
+      return Math.max(1, p);
+    case "mcb":
+    case "fuse":
+      return Math.max(1, p);
+    case "rcbo":
+      return p <= 2 ? 2 : 4;
+    case "afdd":
+      return 2;
+    case "surge":
+      return 4;
+    case "meter":
+      return 4;
+    case "transformer":
+      return 2;
+    default:
+      return 1;
+  }
+}
+
+export const DEFAULT_ROW_MODULES = 12;
+export const MAX_ROW_MODULES = 24;
+export const MAX_ROWS = 12;
+
+export function electricalOf(house: House): Electrical {
+  return house.electrical ?? { boards: [], modules: [], circuits: [] };
+}
+
+const withElectrical = (house: House, electrical: Electrical): House => ({ ...house, electrical });
+
+/** The modules of a board in reading order: row by row, left to right. */
+export function modulesOn(house: House, boardId: string): BoardModule[] {
+  return electricalOf(house)
+    .modules.filter((m) => m.boardId === boardId)
+    .sort((a, b) => a.row - b.row || a.slot - b.slot);
+}
+
+/** The label on the sticker: the module's own, else counted after the board's scheme. */
+export function moduleLabel(house: House, module: BoardModule): string {
+  if (module.label) return module.label;
+  const board = electricalOf(house).boards.find((b) => b.id === module.boardId);
+  if (!board || UNCOUNTED.has(module.kind)) return "";
+  const counted = modulesOn(house, board.id).filter((m) => !UNCOUNTED.has(m.kind));
+  if (board.labels.scheme === "continuous") {
+    const n = counted.findIndex((m) => m.id === module.id) + 1;
+    return `${board.labels.prefix ?? "F"}${String(n)}`;
+  }
+  if (board.labels.scheme === "row") {
+    const n = counted.filter((m) => m.row === module.row).findIndex((m) => m.id === module.id) + 1;
+    return `${String(module.row + 1)}.${String(n)}`;
+  }
+  return "";
+}
+
+/**
+ * Whether a module of `width` fits at row/slot: inside the row and over no
+ * other module (`ignore` is the one being moved).
+ */
+export function fits(
+  house: House,
+  boardId: string,
+  place: { readonly row: number; readonly slot: number; readonly width: number },
+  ignore?: string,
+): boolean {
+  const board = electricalOf(house).boards.find((b) => b.id === boardId);
+  const row = board?.rows[place.row];
+  if (!row || place.slot < 0 || place.width < 1) return false;
+  if (place.slot + place.width > row.modules) return false;
+  return modulesOn(house, boardId).every(
+    (m) =>
+      m.id === ignore ||
+      m.row !== place.row ||
+      m.slot + m.width <= place.slot ||
+      place.slot + place.width <= m.slot,
+  );
+}
+
+/** The first free place for a module of `width`, row by row; undefined if the board is full. */
+export function firstFreeSlot(
+  house: House,
+  boardId: string,
+  width: number,
+): { row: number; slot: number } | undefined {
+  const board = electricalOf(house).boards.find((b) => b.id === boardId);
+  if (!board) return undefined;
+  for (let row = 0; row < board.rows.length; row++) {
+    for (let slot = 0; slot + width <= (board.rows[row]?.modules ?? 0); slot++) {
+      if (fits(house, boardId, { row, slot, width })) return { row, slot };
+    }
+  }
+  return undefined;
+}
+
+/** A new id with a prefix, unused in the house's electrical part. */
+export function newElectricalId(
+  house: House,
+  prefix: "board" | "module" | "circuit",
+  random: () => number = Math.random,
+): string {
+  const e = electricalOf(house);
+  const used = new Set<string>([
+    ...e.boards.map((b) => b.id),
+    ...e.modules.map((m) => m.id),
+    ...e.circuits.map((c) => c.id),
+  ]);
+  for (;;) {
+    const id = `${prefix}-${Math.floor(random() * 36 ** 6)
+      .toString(36)
+      .padStart(6, "0")}`;
+    if (!used.has(id)) return id;
+  }
+}
+
+const replace = <T extends { readonly id: string }>(items: readonly T[], item: T): T[] => {
+  const at = items.findIndex((i) => i.id === item.id);
+  return at < 0 ? [...items, item] : items.map((i, n) => (n === at ? item : i));
+};
+
+/** Adds a board or replaces the one with the same id; modules that no longer fit are taken off. */
+export function putBoard(house: House, board: DistributionBoard): House {
+  const e = electricalOf(house);
+  const next = withElectrical(house, { ...e, boards: replace(e.boards, board) });
+  const outside = modulesOn(next, board.id).filter((m) => {
+    const row = board.rows[m.row];
+    return !row || m.slot + m.width > row.modules;
+  });
+  return outside.reduce((h, m) => removeModule(h, m.id), next);
+}
+
+/** Removes a board with its modules; circuits keep their parts but lose their breaker. */
+export function removeBoard(house: House, boardId: string): House {
+  const start = modulesOn(house, boardId).reduce((h, m) => removeModule(h, m.id), house);
+  const e = electricalOf(start);
+  return withElectrical(start, {
+    ...e,
+    boards: e.boards
+      .filter((b) => b.id !== boardId)
+      .map((b) => (b.fedBy && !e.modules.some((m) => m.id === b.fedBy) ? dropKey(b, "fedBy") : b)),
+  });
+}
+
+const dropKey = <T extends object, K extends keyof T>(item: T, key: K): Omit<T, K> => {
+  return Object.fromEntries(Object.entries(item).filter(([k]) => k !== key)) as Omit<T, K>;
+};
+
+/**
+ * Puts a module on its board (new or moved). Refuses, by returning the house
+ * unchanged, when it does not fit; callers check `fits` first to say why.
+ */
+export function putModule(house: House, module: BoardModule): House {
+  if (!fits(house, module.boardId, module, module.id)) return house;
+  const e = electricalOf(house);
+  return withElectrical(house, { ...e, modules: replace(e.modules, module) });
+}
+
+/** Takes a module off; what named it as upstream or protection forgets it. */
+export function removeModule(house: House, moduleId: string): House {
+  const e = electricalOf(house);
+  return withElectrical(house, {
+    ...e,
+    modules: e.modules
+      .filter((m) => m.id !== moduleId)
+      .map((m) => (m.fedBy === moduleId ? (dropKey(m, "fedBy") as BoardModule) : m)),
+    circuits: e.circuits.map((c) =>
+      c.protectedBy === moduleId ? (dropKey(c, "protectedBy") as Circuit) : c,
+    ),
+    boards: e.boards.map((b) =>
+      b.fedBy === moduleId ? (dropKey(b, "fedBy") as DistributionBoard) : b,
+    ),
+  });
+}
+
+export function putCircuit(house: House, circuit: Circuit): House {
+  const e = electricalOf(house);
+  return withElectrical(house, { ...e, circuits: replace(e.circuits, circuit) });
+}
+
+export function removeCircuit(house: House, circuitId: string): House {
+  const e = electricalOf(house);
+  return withElectrical(house, { ...e, circuits: e.circuits.filter((c) => c.id !== circuitId) });
+}
+
+/** Sets the lights a switch switches; an empty list removes the link. */
+export function setSwitchLights(house: House, switchId: string, lights: readonly string[]): House {
+  const e = electricalOf(house);
+  const others = (e.controls ?? []).filter((c) => c.switchId !== switchId);
+  const unique = [...new Set(lights)].filter((id) => id !== switchId);
+  return withElectrical(house, {
+    ...e,
+    controls: unique.length > 0 ? [...others, { switchId, lights: unique }] : others,
+  });
+}
+
+/** The circuits a breaker protects. */
+export function circuitsOf(house: House, moduleId: string): Circuit[] {
+  return electricalOf(house).circuits.filter((c) => c.protectedBy === moduleId);
+}
+
+/**
+ * The circuits that feed a part: those that name it, else those that feed
+ * the room it stands in ("all sockets in the kitchen").
+ */
+export function circuitsFeeding(house: House, partId: string): Circuit[] {
+  const circuits = electricalOf(house).circuits;
+  const direct = circuits.filter((c) => c.feeds.includes(partId));
+  if (direct.length > 0) return direct;
+  const roomOf =
+    house.apartment.furniture?.find((f) => f.id === partId)?.roomId ??
+    house.household.devices.find((d) => d.id === partId)?.roomId;
+  return roomOf === undefined ? [] : circuits.filter((c) => c.feeds.includes(roomOf));
+}
+
+/** The chain upstream of a module: its RCD, the board's feed, … nearest first. */
+export function upstreamOf(house: House, moduleId: string): BoardModule[] {
+  const e = electricalOf(house);
+  const chain: BoardModule[] = [];
+  const seen = new Set<string>([moduleId]);
+  let current = e.modules.find((m) => m.id === moduleId);
+  while (current) {
+    const up = current.fedBy ?? e.boards.find((b) => b.id === current?.boardId && b.fedBy)?.fedBy;
+    if (!up || seen.has(up)) break;
+    seen.add(up);
+    current = e.modules.find((m) => m.id === up);
+    if (current) chain.push(current);
+  }
+  return chain;
+}
+
+/** The lights a switch switches. */
+export function lightsOf(house: House, switchId: string): readonly string[] {
+  return electricalOf(house).controls?.find((c) => c.switchId === switchId)?.lights ?? [];
+}
+
+/** A cable as people write it: "NYM-J 3 × 1.5 mm²"; decimals with the language's comma. */
+export function cableText(cable: Cable, language = "en"): string {
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const core = `${String(cable.cores)} × ${number.format(cable.crossSection)} mm²`;
+  return cable.type ? `${cable.type} ${core}` : core;
+}
+
+/**
+ * The ids an electrical part may name: rooms, furniture and devices (what a
+ * circuit feeds, a switch and its lights).
+ */
+export function feedableIds(house: House): Set<string> {
+  return new Set<string>([
+    ...house.apartment.rooms.map((r) => r.id),
+    ...(house.apartment.furniture ?? []).map((f) => f.id),
+    ...house.household.devices.map((d) => d.id),
+  ]);
+}
+
+/** Drops links to parts that are gone, e.g. after a socket was removed in the plan. */
+export function pruneElectrical(house: House): House {
+  if (!house.electrical) return house;
+  const parts = feedableIds(house);
+  const e = house.electrical;
+  const circuits = e.circuits.map((c) => {
+    const feeds = c.feeds.filter((id) => parts.has(id));
+    return feeds.length === c.feeds.length ? c : { ...c, feeds };
+  });
+  const controls = (e.controls ?? [])
+    .filter((c) => parts.has(c.switchId))
+    .map((c) => ({ ...c, lights: c.lights.filter((id) => parts.has(id)) }))
+    .filter((c) => c.lights.length > 0);
+  const boards = e.boards.map((b) => {
+    let next: DistributionBoard = b;
+    if (b.roomId && !parts.has(b.roomId)) next = dropKey(next, "roomId");
+    if (b.attachedTo && !parts.has(b.attachedTo)) next = dropKey(next, "attachedTo");
+    return next;
+  });
+  const same =
+    circuits.every((c, i) => c === e.circuits[i]) &&
+    boards.every((b, i) => b === e.boards[i]) &&
+    JSON.stringify(controls) === JSON.stringify(e.controls ?? []);
+  if (same) return house;
+  return withElectrical(house, {
+    ...e,
+    boards,
+    circuits,
+    ...(controls.length > 0 || e.controls ? { controls } : {}),
+  });
+}
+
+/**
+ * Problems in the electrical part, as short English sentences; empty when it
+ * is fine. Links inside the fuse box must hold; links to rooms, furniture and
+ * devices may point to parts that are gone for now (a smart home read in
+ * again gives devices new ids), so they only need to be ids; the views skip
+ * them and pruneElectrical drops them. `parts` are the ids of rooms,
+ * furniture and devices, which a board, module or circuit must not reuse.
+ */
+export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>): string[] {
+  const problems: string[] = [];
+  const problem = (text: string) => problems.push(text);
+  const isObj = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+  const isName = (v: unknown) =>
+    (typeof v === "string" && v.trim() !== "") ||
+    (isObj(v) &&
+      Object.keys(v).length > 0 &&
+      Object.values(v).every((x) => typeof x === "string" && x.trim() !== ""));
+  const isInt = (v: unknown, min: number, max: number) =>
+    Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+  const isPositive = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  if (!isObj(input)) return ["electrical must be an object"];
+  const list = (key: string): Record<string, unknown>[] => {
+    const value = input[key];
+    if (value === undefined && key === "controls") return [];
+    if (!Array.isArray(value)) {
+      problem(`electrical.${key} must be a list`);
+      return [];
+    }
+    return value.map((v, i) => {
+      if (!isObj(v)) problem(`electrical.${key}[${String(i)}] must be an object`);
+      return isObj(v) ? v : {};
+    });
+  };
+  const boards = list("boards");
+  const modules = list("modules");
+  const circuits = list("circuits");
+  const controls = list("controls");
+  const ids = new Set<unknown>();
+  const checkId = (item: Record<string, unknown>, path: string) => {
+    if (typeof item.id !== "string" || item.id === "") problem(`${path}.id is missing`);
+    else if (ids.has(item.id) || parts.has(item.id))
+      problem(`${path}.id "${item.id}" is used twice`);
+    else ids.add(item.id);
+  };
+  boards.forEach((b, i) => {
+    checkId(b, `electrical.boards[${String(i)}]`);
+  });
+  modules.forEach((m, i) => {
+    checkId(m, `electrical.modules[${String(i)}]`);
+  });
+  circuits.forEach((c, i) => {
+    checkId(c, `electrical.circuits[${String(i)}]`);
+  });
+  const boardById = new Map(boards.map((b) => [b.id, b]));
+  const moduleById = new Map(modules.map((m) => [m.id, m]));
+
+  boards.forEach((b, i) => {
+    const path = `electrical.boards[${String(i)}]`;
+    if (!isName(b.name)) problem(`${path}.name is missing`);
+    if (!Array.isArray(b.rows) || b.rows.length < 1 || b.rows.length > MAX_ROWS) {
+      problem(`${path}.rows must hold 1 to ${String(MAX_ROWS)} rows`);
+    } else {
+      b.rows.forEach((r, j) => {
+        if (!isObj(r) || !isInt(r.modules, 1, MAX_ROW_MODULES))
+          problem(`${path}.rows[${String(j)}].modules must be 1 to ${String(MAX_ROW_MODULES)}`);
+      });
+    }
+    const labels = b.labels;
+    if (!isObj(labels) || !(LABEL_SCHEMES as readonly unknown[]).includes(labels.scheme)) {
+      problem(`${path}.labels.scheme must be one of ${LABEL_SCHEMES.join(", ")}`);
+    } else if (labels.prefix !== undefined && typeof labels.prefix !== "string") {
+      problem(`${path}.labels.prefix must be text`);
+    }
+    if (b.roomId !== undefined && typeof b.roomId !== "string")
+      problem(`${path}.roomId must be text`);
+    if (b.attachedTo !== undefined && typeof b.attachedTo !== "string")
+      problem(`${path}.attachedTo must be text`);
+    if (b.fedBy !== undefined && !moduleById.has(b.fedBy)) problem(`${path}.fedBy is unknown`);
+  });
+
+  const taken = new Map<string, string>();
+  modules.forEach((m, i) => {
+    const path = `electrical.modules[${String(i)}]`;
+    const board = boardById.get(m.boardId);
+    if (!board) {
+      problem(`${path}.boardId is unknown`);
+      return;
+    }
+    if (!(MODULE_KINDS as readonly unknown[]).includes(m.kind))
+      problem(`${path}.kind must be one of ${MODULE_KINDS.join(", ")}`);
+    const rows = Array.isArray(board.rows) ? board.rows : [];
+    const row = isInt(m.row, 0, MAX_ROWS) ? (rows[m.row as number] as unknown) : undefined;
+    const rowModules = isObj(row) && typeof row.modules === "number" ? row.modules : 0;
+    if (!row) problem(`${path}.row is not on the board`);
+    else if (!isInt(m.width, 1, MAX_ROW_MODULES) || !isInt(m.slot, 0, MAX_ROW_MODULES))
+      problem(`${path}.slot and width must be whole numbers`);
+    else if ((m.slot as number) + (m.width as number) > rowModules)
+      problem(`${path} does not fit in its row`);
+    else {
+      for (let s = m.slot as number; s < (m.slot as number) + (m.width as number); s++) {
+        const key = `${String(m.boardId)}/${String(m.row)}/${String(s)}`;
+        const other = taken.get(key);
+        if (other) problem(`${path} lies over ${other}`);
+        taken.set(key, String(m.id));
+      }
+    }
+    if (m.label !== undefined && typeof m.label !== "string") problem(`${path}.label must be text`);
+    if (m.name !== undefined && !isName(m.name)) problem(`${path}.name must be text`);
+    if (m.ratedCurrent !== undefined && !isPositive(m.ratedCurrent))
+      problem(`${path}.ratedCurrent must be a positive number of ampere`);
+    if (
+      m.characteristic !== undefined &&
+      !(CHARACTERISTICS as readonly unknown[]).includes(m.characteristic)
+    )
+      problem(`${path}.characteristic must be one of ${CHARACTERISTICS.join(", ")}`);
+    if (m.poles !== undefined && !isInt(m.poles, 1, 4)) problem(`${path}.poles must be 1 to 4`);
+    if (m.residualCurrent !== undefined && !isPositive(m.residualCurrent))
+      problem(`${path}.residualCurrent must be a positive number of milliampere`);
+    if (m.rcdType !== undefined && !(RCD_TYPES as readonly unknown[]).includes(m.rcdType))
+      problem(`${path}.rcdType must be one of ${RCD_TYPES.join(", ")}`);
+    if (m.fedBy !== undefined && (!moduleById.has(m.fedBy) || m.fedBy === m.id))
+      problem(`${path}.fedBy must name another module`);
+  });
+
+  circuits.forEach((c, i) => {
+    const path = `electrical.circuits[${String(i)}]`;
+    if (!isName(c.name)) problem(`${path}.name is missing`);
+    if (c.protectedBy !== undefined && !moduleById.has(c.protectedBy))
+      problem(`${path}.protectedBy is unknown`);
+    if (!Array.isArray(c.feeds)) problem(`${path}.feeds must be a list`);
+    else
+      c.feeds.forEach((id, j) => {
+        if (typeof id !== "string") problem(`${path}.feeds[${String(j)}] must be an id`);
+      });
+    if (c.cable !== undefined) {
+      const cable = c.cable;
+      if (!isObj(cable)) problem(`${path}.cable must be an object`);
+      else {
+        if (!isInt(cable.cores, 1, 12)) problem(`${path}.cable.cores must be 1 to 12`);
+        if (!isPositive(cable.crossSection))
+          problem(`${path}.cable.crossSection must be a positive number of mm²`);
+        if (cable.type !== undefined && typeof cable.type !== "string")
+          problem(`${path}.cable.type must be text`);
+        if (cable.length !== undefined && !isPositive(cable.length))
+          problem(`${path}.cable.length must be a positive number of metres`);
+      }
+    }
+  });
+
+  controls.forEach((c, i) => {
+    const path = `electrical.controls[${String(i)}]`;
+    if (typeof c.switchId !== "string") problem(`${path}.switchId must be an id`);
+    if (!Array.isArray(c.lights) || c.lights.length === 0)
+      problem(`${path}.lights must name at least one light`);
+    else
+      c.lights.forEach((id, j) => {
+        if (typeof id !== "string") problem(`${path}.lights[${String(j)}] must be an id`);
+      });
+  });
+  return problems;
+}
