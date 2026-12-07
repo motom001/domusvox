@@ -2358,5 +2358,15 @@
   "proof.back": "Back to the house memory",
   "memory.deadlines": "Deadlines in Ablago",
   "memory.deadlinesHint": "Ablago reminds you of these; DomusVox only shows them here.",
-  "memory.deadlineNoText": "Deadline"
+  "memory.deadlineNoText": "Deadline",
+  "memory.photoAtHome": "kept at home",
+  "memory.photoTake": "Take a photo",
+  "memory.photoChoose": "Photo",
+  "memory.photoHint": "Take it right here or choose one. It is made smaller and kept on the DomusVox server at home, without the place and camera details.",
+  "memory.photoBusy": "Keeping the photo …",
+  "memory.photoKept": "Photo kept. Give it a title and save.",
+  "memory.photoPreview": "The photo as it is kept",
+  "memory.photoRead": "This picture cannot be read. Try a JPEG, PNG or WebP photo.",
+  "memory.photoServer": "The DomusVox server could not keep the photo. Try again later.",
+  "memory.photoBig": "The photo is too big for the server."
 }

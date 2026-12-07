@@ -28,10 +28,15 @@ export const DOCUMENT_KINDS = [
 ] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
-/** Where a document is: a web address, or a folder (and maybe one document) in Ablago. */
+/**
+ * Where a document is: a web address, a folder (and maybe one document) in
+ * Ablago, or a photo kept on the DomusVox server at home (#410), named by
+ * the server's id for it.
+ */
 export type DocumentTarget =
   | { readonly url: string }
-  | { readonly ablago: { readonly folderId: string; readonly documentId?: string } };
+  | { readonly ablago: { readonly folderId: string; readonly documentId?: string } }
+  | { readonly photo: string };
 
 /** One time a maintenance was done. */
 export interface MaintenanceDone {
@@ -438,4 +443,9 @@ export function deadlinesAtParts(
     }
   }
   return result.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** The id the DomusVox server gives a kept photo (#410): the SHA-256 of its bytes and its type. */
+export function isPhotoId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{64}\.(jpg|png|webp)$/u.test(value);
 }

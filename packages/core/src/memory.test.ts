@@ -9,6 +9,7 @@ import {
   deadlinesAtParts,
   dueMaintenance,
   isDay,
+  isPhotoId,
   linkedFolders,
   maintenanceStatus,
   maintenanceSuggestions,
@@ -199,11 +200,39 @@ describe("checking the house memory (#406)", () => {
       "memory[0].done[0].date must be a day as YYYY-MM-DD",
       "memory[1].documentKind must be one of manual, datasheet, warranty, invoice, contract, photo, other",
       "memory[1].target.url must be an http or https address",
-      "memory[2].target needs a url or an ablago folder",
+      "memory[2].target needs a url, an ablago folder or a photo",
       "memory[3].text is missing",
       "memory[3].date must be a day as YYYY-MM-DD",
       "memory[4].kind must be one of maintenance, document, note",
     ]);
+  });
+});
+
+describe("photos kept at home (#410)", () => {
+  const PHOTO = `${"a".repeat(64)}.jpg`;
+  const withPhoto = (photo: string) =>
+    putMemoryEntry(house(), {
+      id: "plate",
+      about: "house",
+      kind: "document",
+      title: "Type plate of the boiler",
+      documentKind: "photo",
+      target: { photo },
+    });
+
+  it("takes a photo the server named, and nothing that leaves its folder", () => {
+    expect(isPhotoId(PHOTO)).toBe(true);
+    expect(parseHouse(withPhoto(PHOTO)).memory?.at(-1)).toMatchObject({ target: { photo: PHOTO } });
+    expect(() => parseHouse(withPhoto("../homes/mine.sqlite"))).toThrow(
+      /target.photo must be the id of a kept photo/,
+    );
+  });
+
+  it("keeps the photo through the IFCX layer", () => {
+    const layers = houseToIfcx(withPhoto(PHOTO));
+    expect(JSON.stringify(layers.memory)).toContain(`domusvox-photo:${PHOTO}`);
+    const back = ifcxToHouse([layers.built, layers.furnishing, layers.smartHome, layers.memory]);
+    expect(back.memory?.find((e) => e.id === "plate")).toMatchObject({ target: { photo: PHOTO } });
   });
 });
 
