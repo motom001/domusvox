@@ -3,6 +3,7 @@ import {
   electricalOf,
   localize,
   moduleLabel,
+  networkOf,
   type Connection,
   type House,
   type Trade,
@@ -24,6 +25,7 @@ export interface EditorConnection {
  * with words people know: "F7 Lights ground floor → Light 1 · Hallway",
  * "Switch 1 · Hallway → Light 1 · Hallway". Links inside the fuse box (RCD →
  * breaker) run on the rail, not through the house, so they are left out.
+ * Network links (#468) keep their own ids and name the devices.
  */
 export function editorConnections(
   house: House,
@@ -35,6 +37,7 @@ export function editorConnections(
   const modules = new Map(e.modules.map((m) => [m.id, m]));
   const circuits = new Map(e.circuits.map((c) => [c.id, c]));
   const boards = new Map(e.boards.map((b) => [b.id, b]));
+  const devices = new Map(networkOf(house).devices.map((d) => [d.id, d]));
   const moduleText = (id: string) => {
     const m = modules.get(id);
     if (!m) return undefined;
@@ -44,11 +47,13 @@ export function editorConnections(
   const name = (id: string): string => {
     const board = boards.get(id);
     const circuit = circuits.get(id);
+    const device = devices.get(id);
     return (
       parts.get(id) ??
       (board && localize(board.name, language)) ??
       moduleText(id) ??
       (circuit && localize(circuit.name, language)) ??
+      (device && localize(device.name, language)) ??
       id
     );
   };
