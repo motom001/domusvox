@@ -80,6 +80,41 @@ describe("openPlan3D view of the hallway tablet (#298)", () => {
     expect(viewStates(house, new Map(), undefined).shutters).toEqual({});
   });
 
+  it("sends a ringing doorbell above its door, or at its place (#264)", () => {
+    const door = house.apartment.openings?.find((o) => o.kind === "door");
+    const room = house.apartment.rooms[0];
+    expect(door && room).toBeTruthy();
+    if (!door || !room) return;
+    const bell = {
+      id: "front-bell",
+      roomId: room.id,
+      kind: "doorbell" as const,
+      name: "Front door",
+      attachedTo: door.id,
+    };
+    const loose = { id: "side-bell", roomId: room.id, kind: "doorbell" as const, name: "Side" };
+    const withBells: House = {
+      ...house,
+      household: { devices: [...house.household.devices, bell, loose] },
+    };
+    const message = viewStates(
+      withBells,
+      new Map([
+        [bell.id, { kind: "doorbell", ringing: true }],
+        [loose.id, { kind: "doorbell", ringing: true }],
+      ]),
+      undefined,
+    );
+    for (const id of openPlanIds(withBells, door.id))
+      expect(message.alerts[id]).toEqual({ kind: "doorbell" });
+    expect(message.alerts[loose.id]?.at).toBeDefined();
+    // A bell that stopped ringing is no longer sent.
+    expect(
+      viewStates(withBells, new Map([[bell.id, { kind: "doorbell", ringing: false }]]), undefined)
+        .alerts,
+    ).toEqual({});
+  });
+
   it("sends the sun as compass angles", () => {
     const message = viewStates(house, new Map(), undefined, { azimuth: 181.234, altitude: 30.06 });
     expect(message.sun).toEqual({ azimuth: 181.2, elevation: 30.1 });
