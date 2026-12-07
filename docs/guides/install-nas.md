@@ -26,7 +26,7 @@ On a Synology NAS, the same file works in **Container Manager → Project → Cr
 | Port 8080 | Address for the tablet. If 8080 is taken on the NAS, change the left number, e.g. `"8090:8080"` |
 | Folder `domusvox-data` | Answers from OpenStreetMap kept for 30 days (`cache/overpass`, only the rough area, no address), and the versions of your homes (`homes/`, one file per home, and `homes/index.json` with their names, so every device in the house finds them). Include it in the NAS backup |
 | `restart: unless-stopped` | Starts again after an update or power cut |
-| Health check | The NAS shows whether DomusVox is healthy |
+| Health check | The NAS shows whether DomusVox is healthy. `http://<nas>:8080/healthz` also names each smart home connection, e.g. `Homey: up` or `Home Assistant: down`; DomusVox stays healthy when one is down |
 | Read-only, no extra rights | The container cannot change itself or the NAS |
 
 ## Homey Pro
