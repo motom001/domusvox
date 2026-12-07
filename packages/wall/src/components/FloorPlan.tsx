@@ -17,6 +17,7 @@ import type { LookId } from "../house-3d/looks.ts";
 import { coveringOf, furnitureGroup } from "../house-3d/scene.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
+import { Icon } from "./Icon.tsx";
 import { planLeaves } from "./leaves.ts";
 import { nameSpot, roomClip } from "./room-shape.ts";
 
@@ -53,10 +54,12 @@ export function FloorPlan(props: {
   hereRoomId?: string | undefined;
   /** Rooms that get fresh air through open windows and doors (#484): a calm tint. */
   aired?: ReadonlySet<string> | undefined;
+  /** Rooms where a smoke, CO, gas, heat or water alarm sounds now (#244). */
+  alarms?: ReadonlySet<string> | undefined;
 }) {
   const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId, look, found } =
     props;
-  const { hereRoomId, aired } = props;
+  const { hereRoomId, aired, alarms } = props;
   // The rooms may sit anywhere on the plan (e.g. fitted into the house outline): show their box.
   const rooms = roomsOnFloor(house, floor.id);
   const extent =
@@ -102,7 +105,7 @@ export function FloorPlan(props: {
               <polygon
                 key={room.id}
                 points={points(room.outline ?? [])}
-                class={`plan__shape plan__shape--${coveringOf(room.use)}${isLit(room.id) ? " plan__shape--lit" : ""}${room.id === openRoomId ? " plan__shape--open" : ""}${found?.has(room.id) ? " plan__shape--found" : ""}${aired?.has(room.id) ? " plan__shape--aired" : ""}`}
+                class={`plan__shape plan__shape--${coveringOf(room.use)}${isLit(room.id) ? " plan__shape--lit" : ""}${room.id === openRoomId ? " plan__shape--open" : ""}${found?.has(room.id) ? " plan__shape--found" : ""}${aired?.has(room.id) ? " plan__shape--aired" : ""}${alarms?.has(room.id) ? " plan__shape--alarm" : ""}`}
               />
             ))}
           {wallsOnFloor(house, floor.id).map((wall) => (
@@ -143,7 +146,7 @@ export function FloorPlan(props: {
               key={room.id}
               role="group"
               aria-label={roomName}
-              class={`room room--${coveringOf(room.use)}${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}${room.id === openRoomId ? " room--open" : ""}${found?.has(room.id) ? " room--found" : ""}${aired?.has(room.id) ? " room--aired" : ""}`}
+              class={`room room--${coveringOf(room.use)}${lit ? " room--lit" : ""}${room.outline ? " room--shaped" : ""}${room.id === openRoomId ? " room--open" : ""}${found?.has(room.id) ? " room--found" : ""}${aired?.has(room.id) ? " room--aired" : ""}${alarms?.has(room.id) ? " room--alarm" : ""}`}
               style={{
                 left: percent(x - extent.x, extent.width),
                 top: percent(y - extent.y, extent.depth),
@@ -194,6 +197,12 @@ export function FloorPlan(props: {
                 {roomName}
               </span>
               {room.id === hereRoomId && <span class="room__here">{t("plan.youAreHere")}</span>}
+              {alarms?.has(room.id) && (
+                <span class="room__alarm">
+                  <Icon name="warning" />
+                  {t("plan.alarm")}
+                </span>
+              )}
               {devicesInRoom(house, room.id).map((device) => {
                 const p = devicePosition(house, device);
                 return (

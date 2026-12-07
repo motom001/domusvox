@@ -1456,6 +1456,7 @@
   "pair.blocked": "Zu viele falsche Codes. Warte zehn Minuten und erstelle in der Werkbank einen neuen Code.",
   "pair.failed": "Das Koppeln hat nicht geklappt. Bitte noch einmal versuchen.",
   "plan.youAreHere": "Du bist hier",
+  "plan.alarm": "Alarm",
   "tablets.start": "Start",
   "tablets.startOf": "Start von {name}: {start}",
   "tablets.startNone": "wie bisher",
