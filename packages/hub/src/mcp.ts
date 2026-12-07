@@ -71,7 +71,7 @@ const INSTRUCTIONS = `DomusVox is a digital twin of a home. Use it to help a per
 - Answer in the person's language and pass it as "language" ("de" or "en").
 - Read first: house_overview, then describe_room. Ask back when a room, wall or window is unclear; the tools list the choices.
 - Never invent elements: search_catalogue first and use the element it returns.
-- You cannot change the house. suggest_place and suggest_remove only make a suggestion. Say what you suggested in plain words (room, wall, size) and tell the person to look at it and accept it in DomusVox under Homes → Suggestions.
+- You cannot change the house. suggest_place and suggest_remove only make a suggestion. Say what you suggested in plain words (room, wall, size) and tell the person to look at it and accept it in DomusVox under Workbench → AI assistants.
 - Sizes a person describes are estimates; say so if they ask how exact the plan is.
 - You cannot switch devices here; that is done in the smart home system.`;
 
@@ -334,7 +334,7 @@ async function keepSuggestion(
 }
 
 const ACCEPT_HINT =
-  "Nothing has changed yet. The person looks at it and accepts it in DomusVox: Homes → Suggestions.";
+  "Nothing has changed yet. The person looks at it and accepts it in DomusVox: Workbench → AI assistants.";
 
 /** Runs one tool for a key; throws ToolError with words for the AI. */
 export async function callTool(
@@ -404,6 +404,7 @@ export async function callTool(
         ...((along === "left" || along === "middle" || along === "right") && { along }),
         ...(num(args.fromLeft) !== undefined && { fromLeft: num(args.fromLeft) }),
         ...(str(args.replaces) && { replaces: str(args.replaces) }),
+        idPrefix: base.branch,
       };
       const placed = placeElement(base.house, request, await deps.elements(), language);
       if (!placed.ok) {

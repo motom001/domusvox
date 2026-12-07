@@ -9,7 +9,7 @@ flowchart LR
   AI["AI of your choice"] -->|key: read or suggest| MCP["MCP server in DomusVox"]
   MCP -->|read| Main["house, branch main"]
   MCP -->|suggest| S["branch suggestion-1"]
-  S --> W["Homes → Suggestions: a person accepts"]
+  S --> W["Workbench → AI assistants: a person accepts"]
   W --> Main
   AI -.->|switching| Hub["Homey / Home Assistant MCP"]
 ```

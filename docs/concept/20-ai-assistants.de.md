@@ -9,7 +9,7 @@ flowchart LR
   AI["KI nach Wahl"] -->|Schlüssel: lesen oder vorschlagen| MCP["MCP-Server in DomusVox"]
   MCP -->|lesen| Main["Haus, Zweig main"]
   MCP -->|vorschlagen| S["Zweig suggestion-1"]
-  S --> W["Häuser → Vorschläge: ein Mensch übernimmt"]
+  S --> W["Werkbank → KI-Assistenten: ein Mensch übernimmt"]
   W --> Main
   AI -.->|schalten| Hub["Homey / Home Assistant MCP"]
 ```

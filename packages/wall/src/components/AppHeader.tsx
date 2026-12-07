@@ -42,6 +42,7 @@ export type ViewId =
   | "devices"
   | "packages"
   | "tablets"
+  | "ai"
   | "fuse-box"
   | "fuse-box-home"
   | "scan";
@@ -368,7 +369,7 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d", "fuse-box-home"],
   // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
   // The homes are switched and managed from the menu at the home's name (#356).
-  workbench: ["setup", "plan-edit", "devices", "fuse-box", "packages", "tablets"],
+  workbench: ["setup", "plan-edit", "devices", "fuse-box", "packages", "tablets", "ai"],
 };
 
 /**
@@ -405,6 +406,7 @@ const VIEW_KEY = {
   devices: "view.smartHome",
   packages: "view.packages",
   tablets: "view.tablets",
+  ai: "view.ai",
   "fuse-box": "view.fuseBox",
   "fuse-box-home": "view.fuseBox",
   scan: "view.scan",
@@ -432,6 +434,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./packages.html";
     case "tablets":
       return "./tablets.html";
+    case "ai":
+      return "./ai.html";
     case "fuse-box":
       return "./fuse-box.html";
     case "fuse-box-home":

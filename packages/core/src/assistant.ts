@@ -266,6 +266,8 @@ export interface PlaceRequest {
   readonly fromLeft?: number | undefined;
   /** Replaces this piece of furniture (a suggestion that is changed, or an existing piece moved). */
   readonly replaces?: string | undefined;
+  /** Starts the id of a new piece, e.g. the suggestion's name, so two suggestions never share one. */
+  readonly idPrefix?: string | undefined;
 }
 
 export type PlaceResult =
@@ -327,9 +329,9 @@ function pickSize(
 }
 
 /** A new id for a placed piece, unique in the house. */
-function newId(house: House, element: string): string {
+function newId(house: House, element: string, prefix = "ai"): string {
   const taken = new Set((house.apartment.furniture ?? []).map((f) => f.id));
-  const base = `ai-${element.replace(/[^a-z0-9]+/giu, "-").toLowerCase()}`;
+  const base = `${prefix}-${element}`.replace(/[^a-z0-9]+/giu, "-").toLowerCase();
   for (let n = 1; ; n++) {
     const id = `${base}-${String(n)}`;
     if (!taken.has(id)) return id;
@@ -546,7 +548,7 @@ export function placeElement(
     }
   }
 
-  const id = request.replaces ?? newId(house, element.key);
+  const id = request.replaces ?? newId(house, element.key, request.idPrefix);
   const item: Furniture = {
     id,
     roomId: room.id,
