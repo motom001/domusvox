@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import demo from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
+import { connectionsAt, connectionsOf } from "./connections.ts";
 import { schemaProblems } from "./ifcx.ts";
 import { houseToIfcx, ifcxPath } from "./ifcx-house.ts";
 import { ifcxToHouse } from "./ifcx-to-house.ts";
@@ -129,6 +130,29 @@ describe("the home network (#468)", () => {
     expect(pruned?.roomId).toBeUndefined();
     expect(pruned?.attachedTo).toBeUndefined();
     expect(pruneNetwork(house())).toEqual(house());
+  });
+
+  it("shows its links as connections of the trade network (#464)", () => {
+    const h = withAccessPoint();
+    expect(connectionsOf(h, "network")).toEqual([
+      {
+        id: "router-to-switch",
+        trade: "network",
+        kind: "connectsTo",
+        from: { id: "laundry-router", port: "LAN 1" },
+        to: { id: "laundry-switch", port: "1" },
+        source: { layer: "network", id: "router-to-switch" },
+      },
+      {
+        id: "switch-to-ap",
+        trade: "network",
+        kind: "connectsTo",
+        from: { id: "laundry-switch", port: "3" },
+        to: { id: "hallway-ap" },
+        source: { layer: "network", id: "switch-to-ap" },
+      },
+    ]);
+    expect(connectionsAt(h, "hallway-ap").map((c) => c.id)).toEqual(["switch-to-ap"]);
   });
 
   it("names what is wrong", () => {

@@ -27,7 +27,7 @@ Was das Haus behält, wird mit ihm versioniert: Geräte, Funkteile wie eingestel
 
 ## Verbindung und Verlauf
 
-Eine Verbindung ist die Stufe „Verbindung“ aus Kapitel 18 (#464): A ist mit B verbunden, egal wo das Kabel läuft. Verbindungen erscheinen in der gemeinsamen Sicht aller Verbindungen mit der Art `network`. Wo das Kabel läuft, ist die Stufe „Verlauf“: eine Leitung der Art `network` im Grundriss, die ihre Verbindung nennt.
+Eine Verbindung ist die Stufe „Verbindung“ aus [Kapitel 18](18-connections-routes.md): A ist mit B verbunden, egal wo das Kabel läuft. Verbindungen erscheinen in der gemeinsamen Sicht aller Verbindungen mit der Art `network`. Wo das Kabel läuft, ist die Stufe „Verlauf“: eine Leitung der Art `network` im Grundriss, die ihre Verbindung nennt.
 
 ## Führende Systeme
 
