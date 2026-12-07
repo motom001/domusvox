@@ -20,6 +20,7 @@ import { RoomPanel } from "./components/RoomPanel.tsx";
 import { DeviceSearch } from "./components/DeviceSearch.tsx";
 import { CalmScreen } from "./components/CalmScreen.tsx";
 import { StatusLine } from "./components/StatusLine.tsx";
+import { AirLine, useClimateHistory } from "./components/AirLine.tsx";
 import { LeavingCheck } from "./components/LeavingCheck.tsx";
 import { MemoryLine, MemoryPanel } from "./components/MemoryPanel.tsx";
 import { dueLine } from "./components/memory-text.ts";
@@ -266,6 +267,8 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
     if (window.location.hash === "") goToStart();
   }, [place, goToStart]);
   const states = useStates(integration);
+  // Humidity of the last 24 hours, for "the fan helps" (#483).
+  const climateHistory = useClimateHistory(states);
 
   // The house memory (#408): one calm line under the status, and its panel.
   const today = dayOf(new Date());
@@ -358,6 +361,13 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 <p class="main__house">{localize(house.building.name, language)}</p>
               </div>
               <StatusLine summary={summary} text={text} heading={t("status.heading")} />
+              <AirLine
+                house={house}
+                states={states}
+                history={climateHistory}
+                language={language}
+                t={t}
+              />
               <LeavingCheck
                 house={house}
                 summary={summary}

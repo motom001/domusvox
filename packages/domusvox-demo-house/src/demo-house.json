@@ -1404,6 +1404,32 @@
           "x": 1.5,
           "y": 7.3
         }
+      },
+      {
+        "id": "bathroom-humidity",
+        "roomId": "bathroom",
+        "kind": "humidity",
+        "name": {
+          "en": "Humidity",
+          "de": "Luftfeuchte"
+        },
+        "position": {
+          "x": 1.5,
+          "y": 6.75
+        }
+      },
+      {
+        "id": "bathroom-fan",
+        "roomId": "bathroom",
+        "kind": "fan",
+        "name": {
+          "en": "Bathroom fan",
+          "de": "Badlüfter"
+        },
+        "position": {
+          "x": 2.4,
+          "y": 5.4
+        }
       }
     ]
   },
