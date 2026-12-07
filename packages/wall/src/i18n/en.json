@@ -1356,6 +1356,18 @@
   "smart.takeSuggestions": "Put {count} devices into the suggested rooms",
   "smart.onlyFree": "Only show devices without a room",
   "smart.allPlaced": "Every device has a room. Untick the box to see them.",
+  "newDevices.title": {
+    "one": "New device: where is it?",
+    "other": "{count} new devices: where are they?"
+  },
+  "newDevices.device": "{name} from {source}",
+  "newDevices.putIn": "Put it in {room}",
+  "newDevices.more": {
+    "one": "and 1 more",
+    "other": "and {count} more"
+  },
+  "newDevices.choose": "Choose the rooms",
+  "newDevices.later": "Later",
   "smart.devices": "Devices of the smart home",
   "smart.device": "Device",
   "smart.state": "Now",

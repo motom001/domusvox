@@ -75,6 +75,8 @@ Open **Workbench → Smart home**:
 
 Devices that already have a room leave the list, so it shows what is still to do. Untick **Only show devices without a room** to see them all.
 
+When Homey has a device later that has no room yet, the Home page asks under the status: **New device: where is it?** One tap on **Put it in …** takes the suggested room; **Choose the rooms** leads here; **Later** keeps quiet about these devices, and they stay in this list.
+
 Which device sits where is saved with the home, so going back to an earlier version of the home brings the old assignment back too.
 
 Contact sensors count as windows, unless the name says door or gate ("Front door", "Haustür", "Garagentor"). Homey devices of the class garage door are gates.
