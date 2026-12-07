@@ -1,0 +1,160 @@
+import { EXPORT_GROUPS, type ExportEntry, type ExportGroup } from "@domusvox/core";
+import {
+  cancelPairing,
+  createPairing,
+  setShareSettings,
+  sharedNow,
+  shareSettings,
+  type Pairing,
+} from "@domusvox/hub";
+import { useEffect, useState } from "preact/hooks";
+import { currentHome } from "../homes/store.ts";
+import type { MessageKey, Translate } from "../i18n/index.ts";
+
+const GROUP_KEY: Record<ExportGroup, MessageKey> = {
+  status: "share.group.status",
+  maintenance: "share.group.maintenance",
+  electrical: "share.group.electrical",
+};
+const GROUP_HINT: Record<ExportGroup, MessageKey> = {
+  status: "share.group.statusHint",
+  maintenance: "share.group.maintenanceHint",
+  electrical: "share.group.electricalHint",
+};
+
+/** "ABCD-EFGH": easier to read aloud and to type into Home Assistant or Homey. */
+const shown = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
+
+/**
+ * Sharing with the smart home (#534, epic #540): what goes to Home Assistant,
+ * Homey and MQTT, a preview of it, and a code to pair a hub. Only DomusVox's
+ * own results go out; the hubs' own values never do.
+ */
+export function Share({ t }: { readonly t: Translate }) {
+  const [groups, setGroups] = useState<readonly ExportGroup[] | undefined>();
+  const [entries, setEntries] = useState<readonly ExportEntry[] | undefined>();
+  const [message, setMessage] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [pairing, setPairing] = useState<Pairing | undefined>();
+  const homeId = currentHome()?.id;
+
+  useEffect(() => {
+    shareSettings({ base: "." })
+      .then((s) => {
+        setGroups(s.groups);
+      })
+      .catch(() => {
+        setGroups(undefined);
+      });
+  }, []);
+  useEffect(() => {
+    if (!groups) return;
+    sharedNow(homeId, { base: "." })
+      .then(setEntries)
+      .catch(() => {
+        setEntries([]);
+      });
+  }, [groups, homeId]);
+
+  if (!groups) return null;
+  const toggle = (group: ExportGroup, on: boolean) => {
+    const next = EXPORT_GROUPS.filter((g) => (g === group ? on : groups.includes(g)));
+    setMessage(null);
+    setShareSettings(next, { base: "." })
+      .then((s) => {
+        setGroups(s.groups);
+        setMessage(t("share.saved"));
+      })
+      .catch(() => {
+        setMessage(t("tablets.failed"));
+      });
+  };
+
+  return (
+    <section class="tablets__share" aria-labelledby="tablets-share">
+      <h2 id="tablets-share">{t("share.title")}</h2>
+      <p>{t("share.intro")}</p>
+      <fieldset class="tablets__roles">
+        <legend>{t("share.what")}</legend>
+        {EXPORT_GROUPS.map((group) => (
+          <label key={group} class="tablets__role">
+            <input
+              type="checkbox"
+              checked={groups.includes(group)}
+              onChange={(e) => {
+                toggle(group, e.currentTarget.checked);
+              }}
+            />
+            <span>
+              <strong>{t(GROUP_KEY[group])}</strong> {t(GROUP_HINT[group])}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <p class="note">{t("share.privacy")}</p>
+      {entries && <p>{t("share.now", { count: entries.length })}</p>}
+      <p role="status" class={message ? "result result--info" : "visually-hidden"}>
+        {message}
+      </p>
+
+      <h3>{t("share.pairTitle")}</h3>
+      {!pairing && (
+        <form
+          class="tablets__form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setMessage(null);
+            createPairing(name, "view", { base: "." }, "hub")
+              .then(setPairing)
+              .catch(() => {
+                setMessage(t("tablets.failed"));
+              });
+          }}
+        >
+          <label>
+            {t("tablets.name")}
+            <input
+              value={name}
+              maxLength={60}
+              required
+              placeholder={t("share.namePlaceholder")}
+              onInput={(e) => {
+                setName(e.currentTarget.value);
+              }}
+            />
+          </label>
+          <button type="submit" class="primary">
+            {t("tablets.showCode")}
+          </button>
+        </form>
+      )}
+      {pairing && (
+        <div>
+          <p>{t("share.enterCode", { name: pairing.name })}</p>
+          <p>
+            <code class="tablets__code">{shown(pairing.code)}</code>
+          </p>
+          <p class="note">{t("tablets.validFor", { count: 10 })}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setPairing(undefined);
+              setName("");
+            }}
+          >
+            {t("share.done")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void cancelPairing(pairing.code, { base: "." }).catch(() => undefined);
+              setPairing(undefined);
+            }}
+          >
+            {t("tablets.cancel")}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

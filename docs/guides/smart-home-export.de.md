@@ -18,11 +18,27 @@ Jeder Wert hat eine feste Kennung (zum Beispiel `room.kitchen.open`), einen Date
 
 Eine Zentrale koppelt sich wie ein Flur-Tablet und bekommt dieselben Rechte: ihre Rolle und, sobald Wohnungen eingerichtet sind, ihre Wohnungen.
 
-1. Einen Koppelcode für eine Zentrale erstellen (Werkbank → Tablets; bis die Werkbank Zentralen anbietet: `POST /api/tablets/pairings` mit `{ "name": "Home Assistant", "role": "view", "kind": "hub" }` von einem Gerät mit Einrichten-Recht).
+1. In der Werkbank unter **Tablets → An die Hausautomation weitergeben** anhaken, was hinausgeht, einen Namen eingeben (zum Beispiel „Home Assistant“) und **Code anzeigen** wählen. Ohne Werkbank: `POST /api/tablets/pairings` mit `{ "name": "Home Assistant", "role": "view", "kind": "hub" }` von einem Gerät mit Einrichten-Recht.
 2. Die Zentrale schickt den Code einmal: `POST /api/pair/hub` mit `{ "code": "…" }`. Die Antwort enthält einmalig ihren Schlüssel (`dvx_…`); die Zentrale bewahrt ihn auf und schickt ihn als `Authorization: Bearer dvx_…`.
 3. Die Zentrale liest `GET /api/export` (alle Werte jetzt) und hält `GET /api/export/events` offen: zuerst ein Ereignis `entries` mit allem, danach `changed` mit `{ entries, removed }`.
 
 Mit mehreren Häusern auf dem Server `?home=<id>` anhängen.
+
+## MQTT
+
+Wenn du einen Broker betreibst (zigbee2mqtt bringt einen mit), kann DomusVox seine Ergebnisse selbst dorthin schicken. Home Assistant legt die Entitäten dann per MQTT-Discovery von selbst an; ioBroker, openHAB und Node-RED lesen dieselben Topics.
+
+| Variable | Bedeutung |
+| --- | --- |
+| `MQTT_URL` | `mqtt://broker:1883`, oder `mqtts://broker:8883` mit TLS |
+| `MQTT_USERNAME`, `MQTT_PASSWORD` oder `MQTT_PASSWORD_FILE` | die Anmeldung am Broker, falls er eine verlangt |
+| `MQTT_BASE_TOPIC` | Vorgabe `domusvox` |
+| `MQTT_DISCOVERY_PREFIX` | Vorgabe `homeassistant` |
+| `MQTT_LANGUAGE` | `en` (Vorgabe) oder `de`: Namen der Entitäten in Home Assistant |
+
+Topics: `domusvox/status` (online, offline), `domusvox/<haus>/<kennung als pfad>` mit dem Wert, zum Beispiel `domusvox/demo/room/kitchen/open`, und `…/attributes` mit Zusätzen als JSON. Alles wird gehalten (retained). Jeder Raum wird in Home Assistant ein Gerät, im Bereich mit dem Namen des Raums.
+
+Wer den Broker lesen darf, sieht das ganze Haus. Für Wohnungen bekommt jeder Mieter einen eigenen Broker-Benutzer, der nur seinen Zweig lesen darf; eigene Zweige je Wohnung kommen, sobald die Werkbank sie anbietet ([#534](https://github.com/motom001/domusvox/issues/534)).
 
 ## Datenschutz
 

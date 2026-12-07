@@ -34,9 +34,25 @@ Room and flow temperatures, set points and valve positions are state from the sm
 
 A stove that takes its combustion air from the room is a calm hint in the heating view; together with an extract hood or fan in the same air space it is a warning that belongs to the ventilation topic, which reads `combustionAir`. The duct and the grille for outside air are elements of the ventilation topic; the stove's optional part *combustion air from outside* shows it in 3D.
 
+## Rough hydraulic balancing
+
+The heating view estimates what each room needs and what water each loop and radiator should get (#480), always headed "rough estimate". It is the simple method ("Verfahren A"): floor area × heat load per m² for the building's age or last refurbishment (before 1977 120, 1977–1994 90, 1995–2001 65, 2002–2015 50, from 2016 35, passive house 15 W/m² at 20 °C inside and −12 °C outside), scaled to the room temperature (bathroom 24 °C, hallway and storage 15 °C, laundry 18 °C, other rooms 20 °C) and the design outside temperature of the place. The house keeps only the two assumptions, in `heating.design`; while they are missing, defaults are used and the view says so.
+
+- Heating surfaces take the room's load first, up to about 100 W/m² (floor), 120 (wall) and 70 (ceiling); radiators share the rest, an infrared panel takes its share without water. A room with only a surface that cannot cover it gets a calm hint.
+- Loops of one surface share by length; flow in l/min = W ÷ (69.8 × spread), spread = flow − return of the circuit (7 K for surfaces, 10 K for radiators when not given).
+- Radiators get l/h and the kv value at 10 kPa over the valve; the presetting number comes from the valve maker's table.
+- The heat source is checked against the sum of its circuits; a stove in the room is not counted.
+- "Write the flows to the manifold" stores the loop flows in `outlets[].flow`, as set on the flow meters.
+
+A full heat load calculation (DIN EN 12831, "Verfahren B") stays the heating engineer's job.
+
+## Thermostats and valve actuators
+
+Thermostat heads and room thermostats are devices of kind `thermostat` (Matter Thermostat: LocalTemperature, the set temperature, PIHeatingDemand as demand); valve actuators on a manifold are devices of kind `valve` (Matter Water Valve: open or closed). Homey (`target_temperature`, class `valve`) and Home Assistant (`climate.*`, `valve.*`) map onto them. A thermostat sits on its radiator, an actuator on the manifold, and the outlet names its actuator (`actuatorId`). The hallway list sets a thermostat half a degree warmer or colder; temperatures and positions stay state and are never stored (#479).
+
 ## Later
 
-Flow and return temperatures per circuit from the smart home (#479) and a rough hydraulic balancing with set flow per outlet and presetting per radiator valve (#480), always marked as an estimate.
+Flow and return temperatures per circuit from temperature sensors on the pipes.
 
 ## IFCX layer
 

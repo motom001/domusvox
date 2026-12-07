@@ -32,6 +32,7 @@ import { Workspace } from "../components/Workspace.tsx";
 import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type Translate } from "../i18n/index.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
+import { Balance } from "./Balance.tsx";
 import { heatPartName, heatTargets, roomsHeat, sourceKindName, surfaceKindName } from "./texts.ts";
 
 type Editing =
@@ -420,6 +421,18 @@ export function Heating({
               </ul>
             </section>
           )}
+
+          <Balance
+            house={house}
+            language={language}
+            t={t}
+            atHome={atHome}
+            onSave={(next, text) => {
+              setUndo(house);
+              save(next);
+              setMessage(text);
+            }}
+          />
 
           {hints.length > 0 && (
             <section aria-labelledby="heating-hints">

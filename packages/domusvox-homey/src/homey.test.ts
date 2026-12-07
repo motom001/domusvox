@@ -159,6 +159,46 @@ describe("Homey devices in DomusVox terms", () => {
     expect(kindOf(fan)).toBe("fan");
     expect(stateOf(fan, "fan")).toEqual({ kind: "fan", on: true, percent: 60 });
   });
+
+  it("reads thermostat heads and valve actuators, and sets a temperature (#479)", () => {
+    const head = {
+      id: "trv-1",
+      name: "Radiator bedroom",
+      zone: null,
+      class: "thermostat",
+      capabilities: ["target_temperature", "measure_temperature", "valve_position"],
+      capabilitiesObj: {
+        target_temperature: { value: 19 },
+        measure_temperature: { value: 18.4 },
+        valve_position: { value: 0.35 },
+      },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(head)).toBe("thermostat");
+    expect(stateOf(head, "thermostat")).toEqual({
+      kind: "thermostat",
+      target: 19,
+      celsius: 18.4,
+      demand: 35,
+    });
+    expect(
+      writeFor({ deviceId: "homey-trv-1", action: "set_temperature", celsius: 20.5 }, head),
+    ).toEqual({ homeyId: "trv-1", capability: "target_temperature", value: 20.5 });
+    const valve = {
+      id: "valve-3",
+      name: "Loop 3",
+      zone: null,
+      class: "valve",
+      capabilities: ["onoff"],
+      capabilitiesObj: { onoff: { value: false } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: false });
+    expect(writeFor({ deviceId: "homey-valve-3", action: "turn_on" }, valve)).toEqual({
+      homeyId: "valve-3",
+      capability: "onoff",
+      value: true,
+    });
+  });
 });
 
 describe("placing Homey devices in the house", () => {

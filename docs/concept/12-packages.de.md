@@ -102,6 +102,7 @@ DomusVox nutzt JSON (mit veröffentlichtem JSON-Schema, wie das Hausmodell) stat
 - **`publisher`**: wer es herausgibt. Offizielle Pakete tragen `domusvox`, andere eine umgekehrte Domain (`org.example`). Dieselbe id von einem anderen Herausgeber wird nie als Update angenommen. Sobald das Projekt eine Domain hat, wird `domusvox` zu dieser umgekehrten Domain.
 - **`network`**: die Adressen, mit denen ein Paket spricht; leer bei Inhaltspaketen. Das zeigt die Werkbank als „sendet Daten an …“ (Architekturregel 4).
 - **`regions`**: wie in D45 für Datenquellen (`*`, `DE`, `DE-SN`).
+- **`topics`** (optional, höchstens 3): Themen, die das Paket mitbringt, je mit `id`, `name` und `about` auf Englisch und Deutsch und den `trades`, `lineKinds`, `catalogCategories`, `views` und `barControls`, die es schaltet ([Themen](20-topics.de.md)). Das Paket `garden` bringt das Thema Garten mit (#494).
 - **Funktionspakete** nennen zusätzlich ihr Einstiegsmodul und die Kern-Schnittstelle, die sie umsetzen (`SiteSource`, `Integration`, später `Layer`); sie erscheinen außerdem für Entwickler auf npm unter `@domusvox/*`.
 
 ### Versionen

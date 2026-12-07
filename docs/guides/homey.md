@@ -87,7 +87,9 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | `alarm_contact` | Window, door or gate: open or closed |
 | Class garage door, `garagedoor_closed` | Gate: open or closed |
 | Class window coverings with `windowcoverings_set` | Shutter, can be moved |
-| Sensor or thermostat with `measure_temperature` | Temperature |
+| Class thermostat or heater with `target_temperature` | Thermostat: measured and set temperature, set ½ °C warmer or colder in the list (demand from `valve_position`) |
+| Class `valve` with `onoff` | Valve actuator (e.g. on the underfloor heating manifold): open or closed, switchable |
+| Sensor or thermostat with `measure_temperature` (without a set temperature) | Temperature |
 | Sensor or thermostat with `measure_humidity` | Humidity (a climate sensor shows twice: temperature and humidity) |
 | Class `fan` with `onoff` (speed from `fan_speed` or `dim`) | Fan, switchable |
 | Sensor with `measure_moisture` | Soil moisture in % |

@@ -9,6 +9,7 @@ import { loadOwnHouse } from "./setup/state.ts";
 import { connectSmartHome } from "./smart-home/connection.ts";
 import "./styles.css";
 import { connectCare } from "./care.ts";
+import { loadPackageTopics } from "./topics.ts";
 import { me } from "./access.ts";
 import { openStartHome } from "./start.ts";
 import { isInstalledApp, isWallMode, keepScreenOn } from "./wall-tablet.ts";
@@ -82,7 +83,7 @@ if (root && stored.kind === "unreadable") {
 }
 
 // The official packages ship with DomusVox: installed on the first start, without internet (#280).
-void installBundled();
+void installBundled().then(loadPackageTopics);
 
 // A paired tablet can be looked after from the Workbench (#416).
 void connectCare();

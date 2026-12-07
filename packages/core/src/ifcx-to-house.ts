@@ -13,7 +13,7 @@
  */
 import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
 import { compose, type ComposedNode, type IfcxFile } from "./ifcx.ts";
-import { DEFAULT_STOREY_HEIGHT, DEFAULT_WALL_WIDTH } from "./ifcx-house.ts";
+import { DEFAULT_STOREY_HEIGHT, DEFAULT_WALL_WIDTH, ifcxPath } from "./ifcx-house.ts";
 import { isMeasureOrigin, type Provenance } from "./measure-origin.ts";
 import { roofShapeOf, roofShapeOfIfc } from "./roof.ts";
 import type { Site } from "./site.ts";
@@ -26,7 +26,16 @@ import type {
   SwitchLink,
 } from "./electrical.ts";
 import type { Network, NetworkDevice, NetworkLink } from "./network.ts";
-import type { Heating, HeatSource, HeatingCircuit, HeatingSurface, Manifold } from "./heating.ts";
+import type { Fitting, Pipe, PipeSystem, PipeTrade } from "./pipes.ts";
+import type { Route } from "./routes.ts";
+import type {
+  Heating,
+  HeatingDesign,
+  HeatSource,
+  HeatingCircuit,
+  HeatingSurface,
+  Manifold,
+} from "./heating.ts";
 import {
   boundingRect,
   HOUSE_SCHEMA,
@@ -161,6 +170,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "doorbell",
   "fan",
   "humidity",
+  "thermostat",
   "soil",
   "valve",
 ];
@@ -422,6 +432,9 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     ...memoryPart(project, base, byOrder),
     ...electricalPart(project, base, byOrder),
     ...networkPart(project, base, byOrder),
+    ...pipesPart("water", project, base, byOrder),
+    ...pipesPart("gas", project, base, byOrder),
+    ...routesPart(project, base, byOrder),
     ...heatingPart(project, base, byOrder),
     ...optional("topics", base?.topics),
   };
@@ -467,6 +480,57 @@ function electricalPart(
   };
 }
 
+/** Water or gas from its layer, else what the house had (#557). Paths tell the two apart. */
+function pipesPart(
+  trade: PipeTrade,
+  project: ComposedNode | undefined,
+  base: House | undefined,
+  byOrder: <T extends { id: string }>(items: T[], baseItems: readonly T[] | undefined) => T[],
+): Partial<Record<PipeTrade, PipeSystem>> {
+  const fittings: Fitting[] = [];
+  const pipes: Pipe[] = [];
+  const seen = new Set<string>();
+  const walk = (node: ComposedNode) => {
+    const part = node.attributes["domusvox::pipes"];
+    if (isRec(part) && isRec(part.value) && !seen.has(node.path)) {
+      seen.add(node.path);
+      const id = String(part.value.id);
+      if (part.part === "fitting" && node.path === ifcxPath(`${trade}-fitting`, id))
+        fittings.push(part.value as unknown as Fitting);
+      else if (part.part === "pipe" && node.path === ifcxPath(`${trade}-pipe`, id))
+        pipes.push(part.value as unknown as Pipe);
+    }
+    for (const child of node.children.values()) walk(child);
+  };
+  if (project) walk(project);
+  const had = base?.[trade];
+  if (fittings.length + pipes.length === 0) return had ? { [trade]: had } : {};
+  return {
+    [trade]: { fittings: byOrder(fittings, had?.fittings), pipes: byOrder(pipes, had?.pipes) },
+  };
+}
+
+/** The drawn service lines from the "routes" layer, else the ones the house had (#555). */
+function routesPart(
+  project: ComposedNode | undefined,
+  base: House | undefined,
+  byOrder: <T extends { id: string }>(items: T[], baseItems: readonly T[] | undefined) => T[],
+): { routes?: readonly Route[] } {
+  const routes: Route[] = [];
+  const seen = new Set<string>();
+  const walk = (node: ComposedNode) => {
+    const part = node.attributes["domusvox::route"];
+    if (isRec(part) && isRec(part.value) && !seen.has(node.path)) {
+      seen.add(node.path);
+      routes.push(part.value as unknown as Route);
+    }
+    for (const child of node.children.values()) walk(child);
+  };
+  if (project) walk(project);
+  if (routes.length === 0) return base?.routes ? { routes: base.routes } : {};
+  return { routes: byOrder(routes, base?.routes) };
+}
+
 /** The home network from the "network" layer, else the one the house had (#468). */
 function networkPart(
   project: ComposedNode | undefined,
@@ -505,6 +569,7 @@ function heatingPart(
   const circuits: HeatingCircuit[] = [];
   const manifolds: Manifold[] = [];
   const surfaces: HeatingSurface[] = [];
+  let design: HeatingDesign | undefined;
   const seen = new Set<string>();
   const walk = (node: ComposedNode) => {
     const part = node.attributes["domusvox::heating"];
@@ -515,11 +580,12 @@ function heatingPart(
       else if (part.part === "circuit") circuits.push(value as HeatingCircuit);
       else if (part.part === "manifold") manifolds.push(value as Manifold);
       else if (part.part === "surface") surfaces.push(value as HeatingSurface);
+      else if (part.part === "design") design = value as HeatingDesign;
     }
     for (const child of node.children.values()) walk(child);
   };
   if (project) walk(project);
-  if (heatSources.length + circuits.length + manifolds.length + surfaces.length === 0)
+  if (heatSources.length + circuits.length + manifolds.length + surfaces.length === 0 && !design)
     return base?.heating ? { heating: base.heating } : {};
   return {
     heating: {
@@ -527,6 +593,7 @@ function heatingPart(
       circuits: byOrder(circuits, base?.heating?.circuits),
       manifolds: byOrder(manifolds, base?.heating?.manifolds),
       surfaces: byOrder(surfaces, base?.heating?.surfaces),
+      ...(design && { design }),
     },
   };
 }

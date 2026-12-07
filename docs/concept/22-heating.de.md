@@ -34,9 +34,25 @@ Raum- und Vorlauftemperaturen, Sollwerte und Ventilstellungen sind Zustand aus d
 
 Ein Ofen, der seine Verbrennungsluft aus dem Raum nimmt, ist in der Heizungsansicht ein ruhiger Hinweis; zusammen mit Dunstabzug oder Abluftlüfter im selben Luftverbund ist er eine Warnung des Themas Lüftung, das `combustionAir` liest. Kanal und Außenluftgitter sind Elemente des Themas Lüftung; die Option *Verbrennungsluft von außen* am Kaminofen zeigt es in 3D.
 
+## Grober hydraulischer Abgleich
+
+Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Schleife und jeder Heizkörper bekommen sollte (#480), immer überschrieben mit „grobe Schätzung“. Es ist das vereinfachte Verfahren A: Fläche × Heizlast je m² nach Baujahr oder letzter Dämmung (vor 1977 120, 1977–1994 90, 1995–2001 65, 2002–2015 50, ab 2016 35, Passivhaus 15 W/m² bei 20 °C innen und −12 °C außen), umgerechnet auf die Raumtemperatur (Bad 24 °C, Flur und Abstellraum 15 °C, Hauswirtschaftsraum 18 °C, sonst 20 °C) und die Auslegungs-Außentemperatur des Orts. Das Haus speichert nur diese beiden Annahmen in `heating.design`; fehlen sie, gelten Standardwerte und die Ansicht sagt das.
+
+- Flächenheizungen übernehmen die Last des Raums zuerst, bis etwa 100 W/m² (Boden), 120 (Wand) und 70 (Decke); Heizkörper teilen sich den Rest, ein Infrarot-Paneel nimmt seinen Anteil ohne Wasser. Reicht eine Fläche allein nicht, kommt ein ruhiger Hinweis.
+- Schleifen einer Fläche teilen nach Länge; Durchfluss in l/min = W ÷ (69,8 × Spreizung), Spreizung = Vorlauf − Rücklauf des Heizkreises (ohne Angabe 7 K bei Flächen, 10 K bei Heizkörpern).
+- Heizkörper bekommen l/h und den kv-Wert bei 10 kPa am Ventil; die Voreinstellung steht in der Tabelle des Ventilherstellers.
+- Der Wärmeerzeuger wird gegen die Summe seiner Heizkreise geprüft; ein Ofen im Raum zählt nicht mit.
+- „Durchflüsse an den Verteiler übernehmen“ speichert die Werte in `outlets[].flow`, wie an den Durchflussmessern eingestellt.
+
+Eine vollständige Heizlastberechnung (DIN EN 12831, Verfahren B) bleibt Sache des Heizungsbauers.
+
+## Thermostate und Stellantriebe
+
+Thermostatköpfe und Raumthermostate sind Geräte der Art `thermostat` (Matter Thermostat: LocalTemperature, die eingestellte Temperatur, PIHeatingDemand als Wärmebedarf); Stellantriebe am Verteiler sind Geräte der Art `valve` (Matter Water Valve: offen oder zu). Homey (`target_temperature`, Klasse `valve`) und Home Assistant (`climate.*`, `valve.*`) bilden darauf ab. Ein Thermostat sitzt an seinem Heizkörper, ein Stellantrieb am Verteiler, und der Abgang nennt seinen Stellantrieb (`actuatorId`). In der Flurliste lässt sich ein Thermostat um ein halbes Grad wärmer oder kälter stellen; Temperaturen und Stellungen bleiben Zustand und werden nie gespeichert (#479).
+
 ## Später
 
-Vor- und Rücklauftemperatur je Heizkreis aus dem Smart Home (#479) und ein grober hydraulischer Abgleich mit Soll-Durchfluss je Abgang und Voreinstellung je Heizkörperventil (#480), immer als Schätzung gekennzeichnet.
+Vor- und Rücklauftemperatur je Heizkreis aus Temperaturfühlern an den Rohren.
 
 ## IFCX-Folie
 

@@ -17,7 +17,7 @@
  * Hiding a topic switches nothing off: what was entered stays, links and the
  * search still lead there.
  */
-import type { Trade } from "./connections.ts";
+import { TRADES, type Trade } from "./connections.ts";
 import { electricalOf } from "./electrical.ts";
 import type { House, LocalizedName } from "./model.ts";
 import { networkOf } from "./network.ts";
@@ -75,7 +75,7 @@ export const BUILT_IN_TOPICS: readonly Topic[] = [
     trades: ["water"],
     lineKinds: ["water"],
     catalogCategories: ["plumbing", "bathroom"],
-    views: [],
+    views: ["water"],
     barControls: [],
   },
   {
@@ -95,7 +95,7 @@ export const BUILT_IN_TOPICS: readonly Topic[] = [
     trades: ["gas"],
     lineKinds: ["gas"],
     catalogCategories: ["gas"],
-    views: [],
+    views: ["gas"],
     barControls: [],
   },
   {
@@ -256,4 +256,91 @@ export function editorTopics(shown: readonly Topic[], language: string): EditorT
 export function parseTopicIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return [...new Set(raw.filter(isTopicId))];
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const NAME = /^[a-zA-Z0-9_-]{1,40}$/;
+const LANGUAGE = /^[a-z]{2}$|^[a-z]{2}-[A-Z]{2}$/;
+
+/** A text of a package topic per language: at least "en" and "de", 1 to 80 characters each. */
+function topicText(
+  value: unknown,
+  path: string,
+  problem: (m: string) => void,
+): Record<string, string> | undefined {
+  if (!isObject(value)) {
+    problem(`${path} needs a text per language, at least "en" and "de"`);
+    return undefined;
+  }
+  const out: Record<string, string> = {};
+  for (const [language, text] of Object.entries(value)) {
+    if (!LANGUAGE.test(language)) problem(`${path}.${language} is not a language code like "de"`);
+    else if (typeof text !== "string" || text.length === 0 || text.length > 80) {
+      problem(`${path}.${language} must be a text of 1 to 80 characters`);
+    } else out[language] = text;
+  }
+  if (!out.en || !out.de) {
+    problem(`${path} needs "en" and "de"`);
+    return undefined;
+  }
+  return out;
+}
+
+function names<T extends string>(
+  value: unknown,
+  path: string,
+  problem: (m: string) => void,
+  allowed?: readonly T[],
+): T[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 12) {
+    problem(`${path} must be a list of at most 12 names`);
+    return [];
+  }
+  const out: T[] = [];
+  value.forEach((v: unknown, i) => {
+    if (typeof v !== "string" || !NAME.test(v)) problem(`${path}[${i}] must be a short name`);
+    else if (allowed && !allowed.includes(v as T)) {
+      problem(`${path}[${i}] must be one of ${allowed.join(", ")}`);
+    } else out.push(v as T);
+  });
+  return [...new Set(out)];
+}
+
+/**
+ * Reads one topic a package brings (#494) from its manifest (untrusted). The
+ * package id is kept, so the topic can say where it came from.
+ */
+export function parsePackageTopic(
+  value: unknown,
+  packageId: string,
+  path: string,
+  problem: (m: string) => void,
+): Topic | undefined {
+  if (!isObject(value)) {
+    problem(`${path} must be an object`);
+    return undefined;
+  }
+  let failures = 0;
+  const fail = (m: string) => {
+    failures += 1;
+    problem(m);
+  };
+  if (!isTopicId(value.id)) fail(`${path}.id must be 1 to 40 lower-case letters, digits or -`);
+  const name = topicText(value.name, `${path}.name`, fail);
+  const about = topicText(value.about, `${path}.about`, fail);
+  const topic: Topic = {
+    id: typeof value.id === "string" ? value.id : "",
+    name: name ?? {},
+    about: about ?? {},
+    trades: names(value.trades, `${path}.trades`, fail, TRADES),
+    lineKinds: names(value.lineKinds, `${path}.lineKinds`, fail, LINE_KINDS),
+    catalogCategories: names(value.catalogCategories, `${path}.catalogCategories`, fail),
+    views: names(value.views, `${path}.views`, fail),
+    barControls: names(value.barControls, `${path}.barControls`, fail),
+    package: packageId,
+  };
+  return failures === 0 ? topic : undefined;
 }

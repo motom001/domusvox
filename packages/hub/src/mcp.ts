@@ -1,0 +1,634 @@
+/**
+ * The MCP server of DomusVox (#497, D68): an AI of the person's choice reads
+ * the house and suggests changes, in everyday words.
+ *
+ *   POST /mcp   JSON-RPC 2.0 (Model Context Protocol, Streamable HTTP, plain JSON answers)
+ *
+ * Every request needs an AI key from the Workbench (Authorization: Bearer
+ * dvxai_…). A key may "read" or "suggest". A suggestion is kept on a branch
+ * of its own ("suggestion-1", D57) and never touches main: only a person
+ * accepts it in DomusVox. Positions come from the core (placeElement), not
+ * from the AI. Tools return no address, no site, no house memory, no fuse box
+ * or network and no camera addresses. Switching devices stays with the smart
+ * home system (Homey and Home Assistant have MCP servers of their own).
+ */
+import type { IncomingMessage, ServerResponse } from "node:http";
+import {
+  describeRoom,
+  findRooms,
+  houseOverview,
+  houseState,
+  houseToIfcx,
+  ifcxToHouse,
+  localize,
+  MAIN_BRANCH,
+  placeElement,
+  removeItem,
+  searchElements,
+  suggestionChanges,
+  type AssistantElement,
+  type DeviceStates,
+  type House,
+  type HouseLayers,
+  type LayerStore,
+  type PlaceRequest,
+} from "@domusvox/core";
+import type { HomeDirectory } from "./home-directory.ts";
+import { aiAllows, type AiKeyInfo, type AiKeyRegistry, type AiRight } from "./ai-keys.ts";
+import { sendJson } from "./server.ts";
+
+export const MCP_PATH = "/mcp";
+/** Protocol versions this server speaks, newest first. */
+export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"] as const;
+/** A tool call with its arguments stays far below this. */
+const BODY_LIMIT = 64 * 1024;
+/** Branches that hold suggestions start with this. */
+export const SUGGESTION_PREFIX = "suggestion-";
+
+/** The layers in stack order, as the apps save them. */
+const LAYER_ORDER: readonly (keyof HouseLayers)[] = [
+  "built",
+  "furnishing",
+  "smartHome",
+  "memory",
+  "electrical",
+  "network",
+  "domusvox",
+];
+
+export interface McpDeps {
+  readonly keys: AiKeyRegistry;
+  readonly storeFor: (homeId: string) => LayerStore;
+  readonly directory: HomeDirectory;
+  /** The element types of the installed official packages. */
+  readonly elements: () => Promise<readonly AssistantElement[]>;
+  /** The live state of the devices, if a smart home system is connected. */
+  readonly states?: () => DeviceStates;
+  readonly version: string;
+}
+
+const INSTRUCTIONS = `DomusVox is a digital twin of a home. Use it to help a person describe their home in everyday words.
+- Answer in the person's language and pass it as "language" ("de" or "en").
+- Read first: house_overview, then describe_room. Ask back when a room, wall or window is unclear; the tools list the choices.
+- Never invent elements: search_catalogue first and use the element it returns.
+- You cannot change the house. suggest_place and suggest_remove only make a suggestion. Say what you suggested in plain words (room, wall, size) and tell the person to look at it and accept it in DomusVox under Workbench → AI assistants.
+- Sizes a person describes are estimates; say so if they ask how exact the plan is.
+- You cannot switch devices here; that is done in the smart home system.`;
+
+const language = {
+  type: "string",
+  enum: ["de", "en"],
+  description: "Language of names in the answer",
+};
+const home = {
+  type: "string",
+  description: "The home's id from list_homes; may be left out when there is only one",
+};
+const suggestion = {
+  type: "string",
+  description: "Add to this open suggestion (e.g. suggestion-1) instead of starting a new one",
+};
+
+interface Tool {
+  readonly name: string;
+  readonly title: string;
+  readonly description: string;
+  readonly right: AiRight;
+  readonly inputSchema: Record<string, unknown>;
+  readonly annotations: Record<string, boolean>;
+}
+
+const READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+const SUGGEST = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false,
+};
+
+export const TOOLS: readonly Tool[] = [
+  {
+    name: "list_homes",
+    title: "Homes",
+    description: "The homes kept in this DomusVox, with id and name.",
+    right: "read",
+    inputSchema: { type: "object", properties: {} },
+    annotations: READ,
+  },
+  {
+    name: "house_overview",
+    title: "House overview",
+    description: "Floors and rooms of a home with area, number of windows, furniture and devices.",
+    right: "read",
+    inputSchema: { type: "object", properties: { home, language } },
+    annotations: READ,
+  },
+  {
+    name: "describe_room",
+    title: "Describe a room",
+    description:
+      "One room: size, every wall seen from inside (number, compass direction, length, doors and windows with their distance from the wall's left end), furniture and devices.",
+    right: "read",
+    inputSchema: {
+      type: "object",
+      properties: {
+        home,
+        language,
+        room: { type: "string", description: "Room id, name or use, e.g. 'Bad' or 'kitchen'" },
+      },
+      required: ["room"],
+    },
+    annotations: READ,
+  },
+  {
+    name: "search_catalogue",
+    title: "Search the catalogue",
+    description:
+      "Element types from the installed packages that fit the words (e.g. 'Heizkörper', 'sofa'), with default size, allowed size range and how they are placed.",
+    right: "read",
+    inputSchema: {
+      type: "object",
+      properties: { words: { type: "string" }, language },
+      required: ["words"],
+    },
+    annotations: READ,
+  },
+  {
+    name: "house_state",
+    title: "State of the house",
+    description:
+      "What is open right now (windows, doors, gates), which lights are on, temperatures, devices that do not answer. Read only.",
+    right: "read",
+    inputSchema: { type: "object", properties: { home, language } },
+    annotations: { ...READ, idempotentHint: false },
+  },
+  {
+    name: "suggest_place",
+    title: "Suggest placing an element",
+    description:
+      "Suggests putting an element from the catalogue into a room: under a window, or at a wall (by number or compass direction) on the left, in the middle or on the right, seen from inside. DomusVox works out the exact position. Nothing changes in the house until a person accepts the suggestion in DomusVox. Give 'replaces' to move or resize a piece instead.",
+    right: "suggest",
+    inputSchema: {
+      type: "object",
+      properties: {
+        home,
+        language,
+        suggestion,
+        element: { type: "string", description: "'package:key' from search_catalogue" },
+        room: { type: "string" },
+        width: { type: "number", description: "Metres" },
+        depth: { type: "number", description: "Metres" },
+        height: { type: "number", description: "Metres" },
+        underWindow: { type: "string", description: "Window id from describe_room" },
+        wall: {
+          type: "string",
+          description: "Wall number from describe_room, or a compass direction (N, NE, E …)",
+        },
+        along: { type: "string", enum: ["left", "middle", "right"] },
+        fromLeft: { type: "number", description: "Metres from the wall's left end" },
+        replaces: { type: "string", description: "Id of the piece to move or resize" },
+      },
+      required: ["element", "room"],
+    },
+    annotations: SUGGEST,
+  },
+  {
+    name: "suggest_remove",
+    title: "Suggest removing a piece",
+    description:
+      "Suggests taking a piece of furniture out. Nothing changes until a person accepts it in DomusVox.",
+    right: "suggest",
+    inputSchema: {
+      type: "object",
+      properties: {
+        home,
+        suggestion,
+        item: { type: "string", description: "Furniture id from describe_room" },
+      },
+      required: ["item"],
+    },
+    annotations: SUGGEST,
+  },
+  {
+    name: "list_suggestions",
+    title: "Open suggestions",
+    description: "Suggestions that wait for a person, with what each adds, changes or removes.",
+    right: "suggest",
+    inputSchema: { type: "object", properties: { home } },
+    annotations: READ,
+  },
+  {
+    name: "discard_suggestion",
+    title: "Discard a suggestion",
+    description: "Drops an open suggestion, e.g. when the person says it was wrong.",
+    right: "suggest",
+    inputSchema: {
+      type: "object",
+      properties: { home, suggestion: { type: "string" } },
+      required: ["suggestion"],
+    },
+    annotations: { ...SUGGEST, destructiveHint: true },
+  },
+];
+
+/** The tools a key may see: what its right allows, without the hidden parts. */
+export function toolsFor(key: AiKeyInfo): Tool[] {
+  return TOOLS.filter(
+    (t) =>
+      aiAllows(key.right, t.right) && !(t.name === "house_state" && key.hide.includes("state")),
+  );
+}
+
+class ToolError extends Error {
+  constructor(
+    message: string,
+    readonly details?: Record<string, unknown>,
+  ) {
+    super(message);
+  }
+}
+
+interface ToolAnswer {
+  readonly result: Record<string, unknown>;
+  /** One line for the log. */
+  readonly summary?: string;
+}
+
+const str = (v: unknown): string | undefined => (typeof v === "string" && v !== "" ? v : undefined);
+const num = (v: unknown): number | undefined =>
+  typeof v === "number" && Number.isFinite(v) ? v : undefined;
+const lang = (v: unknown) => (v === "de" || v === "en" ? v : "en");
+
+async function pickHome(deps: McpDeps, given: unknown): Promise<string> {
+  const homes = await deps.directory.list();
+  const wanted = str(given);
+  if (wanted) {
+    if (!homes.some((h) => h.id === wanted)) {
+      throw new ToolError(`No home "${wanted}"`, {
+        choices: homes.map((h) => `${h.id}: ${h.name}`),
+      });
+    }
+    return wanted;
+  }
+  const only = homes[0];
+  if (homes.length === 1 && only) return only.id;
+  if (homes.length === 0) {
+    throw new ToolError("No home is kept on this DomusVox server yet; open DomusVox and save one");
+  }
+  throw new ToolError("Several homes; ask which one", {
+    choices: homes.map((h) => `${h.id}: ${h.name}`),
+  });
+}
+
+async function houseAt(store: LayerStore, versionId: string): Promise<House> {
+  const layers = await store.layers(versionId);
+  return ifcxToHouse(layers.map((l) => l.file));
+}
+
+async function mainHouse(store: LayerStore): Promise<{ house: House; head: string }> {
+  const main = (await store.branches()).find((b) => b.name === MAIN_BRANCH);
+  if (!main) throw new ToolError("This home has no saved version yet; open it in DomusVox once");
+  return { house: await houseAt(store, main.head), head: main.head };
+}
+
+/** The house of an open suggestion, or a new suggestion branch from main. */
+async function suggestionBase(
+  store: LayerStore,
+  given: unknown,
+): Promise<{ branch: string; house: House; isNew: boolean }> {
+  const branches = await store.branches();
+  const name = str(given);
+  if (name) {
+    const branch = branches.find((b) => b.name === name && name.startsWith(SUGGESTION_PREFIX));
+    if (!branch) throw new ToolError(`No open suggestion "${name}"`);
+    return { branch: name, house: await houseAt(store, branch.head), isNew: false };
+  }
+  const { house } = await mainHouse(store);
+  const numbers = branches
+    .filter((b) => b.name.startsWith(SUGGESTION_PREFIX))
+    .map((b) => Number(b.name.slice(SUGGESTION_PREFIX.length)))
+    .filter(Number.isInteger);
+  const next = `${SUGGESTION_PREFIX}${String(Math.max(0, ...numbers) + 1)}`;
+  return { branch: next, house, isNew: true };
+}
+
+async function keepSuggestion(
+  store: LayerStore,
+  homeId: string,
+  base: { branch: string; isNew: boolean },
+  house: House,
+  key: AiKeyInfo,
+  message: string,
+): Promise<void> {
+  if (base.isNew) {
+    const main = (await store.branches()).find((b) => b.name === MAIN_BRANCH);
+    if (!main) throw new ToolError("This home has no saved version yet");
+    await store.createBranch(base.branch, main.head);
+  }
+  const layers = houseToIfcx(house, { id: homeId });
+  await store.commit(base.branch, {
+    origin: `ai: ${key.name}`,
+    message,
+    layers: LAYER_ORDER.map((name) => ({ name, file: layers[name] })),
+  });
+}
+
+const ACCEPT_HINT =
+  "Nothing has changed yet. The person looks at it and accepts it in DomusVox: Workbench → AI assistants.";
+
+/** Runs one tool for a key; throws ToolError with words for the AI. */
+export async function callTool(
+  deps: McpDeps,
+  key: AiKeyInfo,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<ToolAnswer> {
+  const tool = toolsFor(key).find((t) => t.name === name);
+  if (!tool) throw new ToolError(`No tool "${name}" for this key`);
+  const language = lang(args.language);
+  switch (name) {
+    case "list_homes": {
+      const homes = await deps.directory.list();
+      return { result: { homes: homes.map((h) => ({ id: h.id, name: h.name })) } };
+    }
+    case "house_overview": {
+      const homeId = await pickHome(deps, args.home);
+      const { house } = await mainHouse(deps.storeFor(homeId));
+      return { result: { home: homeId, ...houseOverview(house, language) }, summary: homeId };
+    }
+    case "describe_room": {
+      const homeId = await pickHome(deps, args.home);
+      const { house } = await mainHouse(deps.storeFor(homeId));
+      const rooms = findRooms(house, str(args.room) ?? "");
+      const room = rooms.length === 1 ? rooms[0] : undefined;
+      if (!room) {
+        throw new ToolError(rooms.length ? "Several rooms fit; ask which one" : "No room fits", {
+          choices: (rooms.length ? rooms : house.apartment.rooms).map(
+            (r) => `${r.id}: ${localize(r.name, language)}`,
+          ),
+        });
+      }
+      return {
+        result: describeRoom(house, room, await deps.elements(), language, {
+          devices: !key.hide.includes("devices"),
+        }),
+        summary: localize(room.name, language),
+      };
+    }
+    case "search_catalogue": {
+      const words = str(args.words) ?? "";
+      const found = searchElements(await deps.elements(), words, language);
+      return { result: { elements: found }, summary: words };
+    }
+    case "house_state": {
+      const homeId = await pickHome(deps, args.home);
+      const { house } = await mainHouse(deps.storeFor(homeId));
+      if (!deps.states) throw new ToolError("No smart home system is connected to DomusVox");
+      return { result: houseState(house, deps.states(), language) };
+    }
+    case "suggest_place": {
+      const homeId = await pickHome(deps, args.home);
+      const store = deps.storeFor(homeId);
+      const base = await suggestionBase(store, args.suggestion);
+      const along = args.along;
+      const request: PlaceRequest = {
+        element: str(args.element) ?? "",
+        room: str(args.room) ?? "",
+        ...(num(args.width) !== undefined && { width: num(args.width) }),
+        ...(num(args.depth) !== undefined && { depth: num(args.depth) }),
+        ...(num(args.height) !== undefined && { height: num(args.height) }),
+        ...(str(args.underWindow) && { underWindow: str(args.underWindow) }),
+        ...((str(args.wall) ?? num(args.wall)) !== undefined && {
+          wall: str(args.wall) ?? num(args.wall),
+        }),
+        ...((along === "left" || along === "middle" || along === "right") && { along }),
+        ...(num(args.fromLeft) !== undefined && { fromLeft: num(args.fromLeft) }),
+        ...(str(args.replaces) && { replaces: str(args.replaces) }),
+        idPrefix: base.branch,
+      };
+      const placed = placeElement(base.house, request, await deps.elements(), language);
+      if (!placed.ok) {
+        throw new ToolError(placed.problem, placed.choices ? { choices: placed.choices } : {});
+      }
+      const element = (await deps.elements()).find(
+        (e) => `${e.packageId}:${e.key}` === request.element,
+      );
+      const what = element ? element.names[language] : request.element;
+      const message = `${what} → ${placed.placed.room}`;
+      await keepSuggestion(store, homeId, base, placed.house, key, message);
+      return {
+        result: {
+          suggestion: base.branch,
+          item: placed.item.id,
+          placed: placed.placed,
+          notes: placed.notes,
+          next: ACCEPT_HINT,
+        },
+        summary: `${message} (${base.branch})`,
+      };
+    }
+    case "suggest_remove": {
+      const homeId = await pickHome(deps, args.home);
+      const store = deps.storeFor(homeId);
+      const base = await suggestionBase(store, args.suggestion);
+      const item = str(args.item) ?? "";
+      const without = removeItem(base.house, item);
+      if (!without) throw new ToolError(`No piece "${item}" in this home`);
+      await keepSuggestion(store, homeId, base, without, key, `remove ${item}`);
+      return {
+        result: { suggestion: base.branch, removed: item, next: ACCEPT_HINT },
+        summary: `remove ${item} (${base.branch})`,
+      };
+    }
+    case "list_suggestions": {
+      const homeId = await pickHome(deps, args.home);
+      const store = deps.storeFor(homeId);
+      const open = (await store.branches()).filter((b) => b.name.startsWith(SUGGESTION_PREFIX));
+      const suggestions = await Promise.all(
+        open.map(async (b) => {
+          const head = await store.version(b.head);
+          const changes = suggestionChanges(
+            await houseAt(store, b.from ?? b.head),
+            await houseAt(store, b.head),
+          );
+          return {
+            suggestion: b.name,
+            at: head?.at,
+            by: head?.origin,
+            added: changes.added.map((f) => f.id),
+            changed: changes.changed.map((f) => f.id),
+            removed: changes.removed,
+          };
+        }),
+      );
+      return { result: { suggestions } };
+    }
+    case "discard_suggestion": {
+      const homeId = await pickHome(deps, args.home);
+      const store = deps.storeFor(homeId);
+      const name = str(args.suggestion) ?? "";
+      const exists = (await store.branches()).some(
+        (b) => b.name === name && name.startsWith(SUGGESTION_PREFIX),
+      );
+      if (!exists) throw new ToolError(`No open suggestion "${name}"`);
+      await store.deleteBranch(name);
+      return { result: { discarded: name }, summary: name };
+    }
+  }
+  throw new ToolError(`No tool "${name}"`);
+}
+
+type JsonRpcId = string | number | null;
+const rpcResult = (id: JsonRpcId, result: unknown) => ({ jsonrpc: "2.0", id, result });
+const rpcError = (id: JsonRpcId, code: number, message: string) => ({
+  jsonrpc: "2.0",
+  id,
+  error: { code, message },
+});
+
+/** The bearer key of a request, if any. */
+function bearer(req: IncomingMessage): string | undefined {
+  const auth = req.headers.authorization;
+  return auth?.startsWith("Bearer ") ? auth.slice("Bearer ".length).trim() : undefined;
+}
+
+/** A browser page from another site may not talk to the server (DNS rebinding). */
+function foreignPage(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== req.headers.host;
+  } catch {
+    return true;
+  }
+}
+
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  let size = 0;
+  const chunks: Buffer[] = [];
+  for await (const chunk of req as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > BODY_LIMIT) throw new Error("too large");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+}
+
+/** Answers POST /mcp. Returns false for every other path. */
+export async function handleMcpRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deps: McpDeps,
+  headers: Readonly<Record<string, string>> = {},
+): Promise<boolean> {
+  const path = (req.url ?? "/").split("?")[0];
+  if (path !== MCP_PATH) return false;
+  if (foreignPage(req)) {
+    sendJson(res, 403, { error: "Not from another site." }, headers);
+    return true;
+  }
+  const key = deps.keys.authenticate(bearer(req));
+  if (!key) {
+    res.writeHead(401, {
+      ...headers,
+      "Content-Type": "application/json; charset=utf-8",
+      "WWW-Authenticate": 'Bearer realm="DomusVox", error="invalid_token"',
+    });
+    res.end(
+      JSON.stringify({
+        error: "This AI has no valid key. Create one in DomusVox: Workbench → AI assistants.",
+      }),
+    );
+    return true;
+  }
+  if (req.method !== "POST") {
+    // No stream from the server: every answer comes with its request.
+    res.writeHead(405, { ...headers, Allow: "POST" }).end();
+    return true;
+  }
+  let message: unknown;
+  try {
+    message = await readBody(req);
+  } catch {
+    sendJson(res, 400, rpcError(null, -32700, "Not JSON, or too large"), headers);
+    return true;
+  }
+  if (typeof message !== "object" || message === null || Array.isArray(message)) {
+    sendJson(res, 400, rpcError(null, -32600, "One JSON-RPC message per request"), headers);
+    return true;
+  }
+  const m = message as { id?: unknown; method?: unknown; params?: unknown };
+  const id: JsonRpcId = typeof m.id === "string" || typeof m.id === "number" ? m.id : null;
+  // Notifications and answers to us need no answer.
+  if (m.id === undefined || typeof m.method !== "string") {
+    res.writeHead(202, headers).end();
+    return true;
+  }
+  const params = (typeof m.params === "object" && m.params !== null ? m.params : {}) as Record<
+    string,
+    unknown
+  >;
+  const reply = (body: unknown) => {
+    sendJson(res, 200, body, headers);
+    return true;
+  };
+  switch (m.method) {
+    case "initialize": {
+      const asked = params.protocolVersion;
+      const protocolVersion = (MCP_VERSIONS as readonly unknown[]).includes(asked)
+        ? (asked as string)
+        : MCP_VERSIONS[0];
+      return reply(
+        rpcResult(id, {
+          protocolVersion,
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: "domusvox", title: "DomusVox", version: deps.version },
+          instructions: INSTRUCTIONS,
+        }),
+      );
+    }
+    case "ping":
+      return reply(rpcResult(id, {}));
+    case "tools/list":
+      return reply(
+        rpcResult(id, {
+          tools: toolsFor(key).map((t) => ({
+            name: t.name,
+            title: t.title,
+            description: t.description,
+            inputSchema: t.inputSchema,
+            annotations: t.annotations,
+          })),
+        }),
+      );
+    case "tools/call": {
+      const name = typeof params.name === "string" ? params.name : "";
+      const args = (
+        typeof params.arguments === "object" && params.arguments !== null ? params.arguments : {}
+      ) as Record<string, unknown>;
+      try {
+        const answer = await callTool(deps, key, name, args);
+        deps.keys.record({ key: key.name, tool: name, ok: true, summary: answer.summary });
+        return reply(
+          rpcResult(id, {
+            content: [{ type: "text", text: JSON.stringify(answer.result) }],
+            structuredContent: answer.result,
+          }),
+        );
+      } catch (error) {
+        if (!(error instanceof ToolError)) throw error;
+        deps.keys.record({ key: key.name, tool: name, ok: false, summary: error.message });
+        const body = { problem: error.message, ...error.details };
+        return reply(
+          rpcResult(id, {
+            content: [{ type: "text", text: JSON.stringify(body) }],
+            structuredContent: body,
+            isError: true,
+          }),
+        );
+      }
+    }
+    default:
+      return reply(rpcError(id, -32601, `Unknown method ${m.method}`));
+  }
+}

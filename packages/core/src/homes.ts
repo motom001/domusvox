@@ -246,8 +246,10 @@ export type VersionSource =
   | "memory"
   | "electrical"
   | "network"
+  | "pipes"
   | "heating"
-  | "topics";
+  | "topics"
+  | "ai";
 
 /** One saved version of a home, without its content. */
 export interface VersionInfo {

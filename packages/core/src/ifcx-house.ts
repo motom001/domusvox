@@ -20,11 +20,19 @@
  *   as IfcCommunicationsAppliance in their space, links between them as
  *   children of the building (IfcCableSegment for cables) with Brick
  *   `domusvox::connectsTo` naming both ends; radios in `domusvox::network`.
+ * - "routes": service lines drawn in the editor (#555) as IfcCableSegment,
+ *   IfcPipeSegment, IfcDuctSegment or IfcCableCarrierSegment in their
+ *   storey, the line itself in `domusvox::route` (plan metres, height above
+ *   the floor) and `domusvox::carries` naming the connection id.
  * - "heating": the heating (#478): heat sources (IfcBoiler, IfcHeatExchanger,
  *   IfcSpaceHeater …) and manifolds (IfcPipeFitting JUNCTION) in their space,
  *   circuits as IfcDistributionCircuit and heating surfaces as IfcSpaceHeater
  *   in their room; links as Brick `domusvox::feeds`, values in
  *   `domusvox::heating`.
+ * - "water" and "gas" (#557): house entry, meter, valves, water heater and
+ *   outlets (IfcPipeFitting, IfcFlowMeter, IfcValve, IfcFilter, IfcTank)
+ *   in their space, pipes as IfcPipeSegment children of the building with
+ *   `domusvox::feeds` naming the end they feed; all in `domusvox::pipes`.
  * - "domusvox": the house as DomusVox keeps it (`domusvox::house` on the
  *   project), for what IFCX has no place for: a door's swing, the site from
  *   the address search. Other programs can ignore it; DomusVox reads the
@@ -47,6 +55,8 @@ import {
 import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
 import { MODULE_IFC, electricalOf } from "./electrical.ts";
 import { NETWORK_IFC, networkOf } from "./network.ts";
+import { fittingIfc, pipesOf, type PipeTrade } from "./pipes.ts";
+import { ROUTE_IFC } from "./routes.ts";
 import { HEAT_SOURCE_IFC, heatingOf } from "./heating.ts";
 import {
   localize,
@@ -139,8 +149,21 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
     predefinedType: S("String", { optional: true }),
     value: S("Object"),
   }),
+  /** A drawn service line as DomusVox keeps it (#555), with its IFC predefined type. */
+  "domusvox::route": object({
+    predefinedType: S("String", { optional: true }),
+    value: S("Object"),
+  }),
+  /** The id of the connection a route carries (connectionsOf, #464). */
+  "domusvox::carries": { value: S("String") },
   /** A heating part as DomusVox keeps it (#478), with its IFC predefined type. */
   "domusvox::heating": object({
+    part: S("String"),
+    predefinedType: S("String", { optional: true }),
+    value: S("Object"),
+  }),
+  /** A water or gas fitting or pipe as DomusVox keeps it (#557), with its IFC predefined type. */
+  "domusvox::pipes": object({
     part: S("String"),
     predefinedType: S("String", { optional: true }),
     value: S("Object"),
@@ -171,8 +194,14 @@ export interface HouseLayers {
   readonly electrical: IfcxFile;
   /** The home network (#468). */
   readonly network: IfcxFile;
+  /** Service lines drawn in the editor (#555). */
+  readonly routes: IfcxFile;
   /** The heating (#478). */
   readonly heating: IfcxFile;
+  /** Drinking water (#557). */
+  readonly water: IfcxFile;
+  /** Gas (#557). */
+  readonly gas: IfcxFile;
   /** The house as DomusVox keeps it; only for DomusVox (see above). */
   readonly domusvox: IfcxFile;
 }
@@ -247,7 +276,9 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   doorbell: "IfcAlarm",
   fan: "IfcFan",
   humidity: "IfcSensor",
+  thermostat: "IfcUnitaryControlElement",
   soil: "IfcSensor",
+  // Watering valves and heating valve actuators alike (#491, #479).
   valve: "IfcValve",
 };
 
@@ -540,6 +571,28 @@ function networkNodes(house: House, building: string): IfcxNode[] {
   return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
 }
 
+function routeNodes(house: House): IfcxNode[] {
+  const floors = new Set(house.building.floors.map((f) => f.id));
+  const byStorey = new Map<string, Record<string, string>>();
+  const nodes: IfcxNode[] = [];
+  for (const route of house.routes ?? []) {
+    if (!floors.has(route.floorId)) continue;
+    const path = ifcxPath("route", route.id);
+    const storey = ifcxPath("storey", route.floorId);
+    byStorey.set(storey, { ...byStorey.get(storey), [childName("Route", route.id)]: path });
+    const ifc = ROUTE_IFC[route.kind];
+    nodes.push(
+      node(path, {
+        ...ifcClass(ifc.code),
+        "domusvox::id": route.id,
+        "domusvox::route": { predefinedType: ifc.type, value: route },
+        ...(route.connection !== undefined && { "domusvox::carries": route.connection }),
+      }),
+    );
+  }
+  return [...[...byStorey].map(([parent, c]) => node(parent, undefined, c)), ...nodes];
+}
+
 function heatingNodes(house: House, building: string): IfcxNode[] {
   const h = heatingOf(house);
   const children = new Map<string, Record<string, string>>();
@@ -636,12 +689,66 @@ function heatingNodes(house: House, building: string): IfcxNode[] {
       { part: "surface", predefinedType: "USERDEFINED", value: s },
     );
   }
+  if (h.design)
+    put(
+      ifcxPath("heating-design", "design"),
+      building,
+      "HeatingDesign",
+      undefined,
+      "heating-design",
+      undefined,
+      { part: "design", value: h.design },
+    );
   const out = nodes.map((x) => {
     const c = children.get(x.path);
     children.delete(x.path);
     return node(x.path, x.attributes, c);
   });
   return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...out];
+}
+
+function pipeNodes(house: House, trade: PipeTrade, building: string): IfcxNode[] {
+  const s = pipesOf(house, trade);
+  const children = new Map<string, Record<string, string>>();
+  const addChild = (parent: string, name: string, path: string) =>
+    children.set(parent, { ...children.get(parent), [name]: path });
+  const nodes: IfcxNode[] = [];
+  const fittingIds = new Set(s.fittings.map((f) => f.id));
+  const endPath = (id: string) =>
+    fittingIds.has(id) ? ifcxPath(`${trade}-fitting`, id) : partPath(house, id);
+  for (const fitting of s.fittings) {
+    const path = ifcxPath(`${trade}-fitting`, fitting.id);
+    const room = fitting.roomId ? partPath(house, fitting.roomId) : undefined;
+    addChild(room ?? building, childName("Fitting", fitting.id), path);
+    const ifc = fittingIfc(fitting.role, trade);
+    nodes.push(
+      node(path, {
+        ...ifcClass(ifc.code),
+        "domusvox::id": fitting.id,
+        "bsi::ifc::prop::Name": localize(fitting.name, "en"),
+        "domusvox::pipes": { part: "fitting", predefinedType: ifc.type, value: fitting },
+      }),
+    );
+  }
+  for (const pipe of s.pipes) {
+    const path = ifcxPath(`${trade}-pipe`, pipe.id);
+    addChild(building, childName("Pipe", pipe.id), path);
+    const to = endPath(pipe.to);
+    nodes.push(
+      node(path, {
+        ...ifcClass("IfcPipeSegment"),
+        "domusvox::id": pipe.id,
+        "domusvox::pipes": { part: "pipe", predefinedType: "RIGIDSEGMENT", value: pipe },
+        ...(to && { "domusvox::feeds": [to] }),
+      }),
+    );
+  }
+  const own = nodes.map((x) => {
+    const c = children.get(x.path);
+    children.delete(x.path);
+    return node(x.path, x.attributes, c);
+  });
+  return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
 }
 
 const documentLocation = (target: DocumentTarget) =>
@@ -837,6 +944,9 @@ export function houseToIfcx(
     memory: layer("memory", memoryNodes(house, building)),
     electrical: layer("electrical", electricalNodes(house, building)),
     network: layer("network", networkNodes(house, building)),
+    water: layer("water", pipeNodes(house, "water", building)),
+    gas: layer("gas", pipeNodes(house, "gas", building)),
+    routes: layer("routes", routeNodes(house)),
     heating: layer("heating", heatingNodes(house, building)),
     domusvox: layer(DOMUSVOX_LAYER, [node(project, { "domusvox::house": house })]),
   };

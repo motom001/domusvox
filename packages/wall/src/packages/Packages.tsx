@@ -15,6 +15,7 @@ import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { currentHome, setPageTitle } from "../homes/store.ts";
 import { createTranslator, formatList, type Language, type Translate } from "../i18n/index.ts";
+import { setPackageTopics } from "../topics.ts";
 import type { PackageRecord } from "./archive.ts";
 import { acceptBundled, declineBundled, DOMUSVOX_VERSION, installBundled } from "./bundled.ts";
 import {
@@ -73,7 +74,9 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
 
   const reload = async () => {
     try {
-      setInstalled(await listInstalled());
+      const records = await listInstalled();
+      setInstalled(records);
+      setPackageTopics(records);
     } catch {
       setInstalled([]);
       setError(t("packages.storageFailed"));

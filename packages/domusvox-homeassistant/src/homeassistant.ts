@@ -118,11 +118,15 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       if (deviceClass === "moisture") return "soil";
       return deviceClass === "humidity" ? "humidity" : undefined;
     case "valve":
-      // Watering valves and controllers (#491); gas valves stay out.
+      // Watering valves (#491) and valve actuators of underfloor heating loops (#479);
+      // gas valves stay out.
       return deviceClass === "gas" ? undefined : "valve";
     case "fan":
       // Bathroom fans, decentral fans and ventilation units (#483).
       return "fan";
+    case "climate":
+      // Thermostat heads and room thermostats (#479).
+      return "thermostat";
     case "event":
       // Doorbells and intercoms send an event entity with device class doorbell (#264).
       return deviceClass === "doorbell" ? "doorbell" : undefined;
@@ -205,17 +209,36 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ? { kind: "humidity", percent }
         : unavailable;
     }
+    case "thermostat": {
+      // A climate entity's state is its mode; the numbers are attributes in the system's unit.
+      if (s === "unavailable" || s === "unknown") return unavailable;
+      const target = attribute(state, "temperature");
+      const current = attribute(state, "current_temperature");
+      if (typeof target !== "number" && typeof current !== "number") return unavailable;
+      const action = attribute(state, "hvac_action");
+      return {
+        kind: "thermostat",
+        ...(typeof current === "number" ? { celsius: current } : {}),
+        ...(typeof target === "number" ? { target } : {}),
+        ...(action === "heating" ? { demand: 100 } : action === "idle" ? { demand: 0 } : {}),
+      };
+    }
     case "soil": {
       const percent = Number.parseFloat(s);
       return Number.isFinite(percent) && percent >= 0 && percent <= 100
         ? { kind: "soil", percent }
         : unavailable;
     }
-    case "valve":
+    case "valve": {
       // Opening and closing count as open: water may run.
-      return ["open", "opening", "closed", "closing"].includes(s)
-        ? { kind: "valve", open: s !== "closed" }
-        : unavailable;
+      if (!["open", "opening", "closed", "closing"].includes(s)) return unavailable;
+      const position = attribute(state, "current_position");
+      return {
+        kind: "valve",
+        open: s !== "closed",
+        ...(typeof position === "number" ? { percent: clampPercent(position) } : {}),
+      };
+    }
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -272,6 +295,14 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
       return domain === "light" || domain === "fan"
         ? { domain, service: command.action, entityId }
         : undefined;
+    case "set_temperature":
+      if (domain !== "climate" || !Number.isFinite(command.celsius)) return undefined;
+      return {
+        domain,
+        service: "set_temperature",
+        entityId,
+        data: { temperature: command.celsius },
+      };
     case "set_position": {
       if (domain !== "cover" || !Number.isFinite(command.position)) return undefined;
       const position = clampPercent(command.position);

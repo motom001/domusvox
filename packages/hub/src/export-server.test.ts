@@ -4,7 +4,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import demo from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
 import type { DeviceState, ExportEntry, House } from "@domusvox/core";
 import { accessGate, handleTabletRequest, whoIs } from "./access.ts";
-import { handleExportRequest, type ExportSources } from "./export-server.ts";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  ExportSettings,
+  handleExportRequest,
+  parseGroups,
+  type ExportSources,
+} from "./export-server.ts";
 import { TabletRegistry } from "./tablets.ts";
 
 const house = JSON.parse(
@@ -18,7 +26,7 @@ afterEach(() => {
   server = undefined;
 });
 
-async function start(homes: readonly string[] = ["demo"]) {
+async function start(homes: readonly string[] = ["demo"], settings?: ExportSettings) {
   const registry = new TabletRegistry();
   const states = new Map<string, DeviceState>([
     ["kitchen-window", { kind: "contact", open: false }],
@@ -33,13 +41,14 @@ async function start(homes: readonly string[] = ["demo"]) {
       return () => listeners.delete(listener);
     },
     today: () => "2026-12-07",
+    ...(settings && { groups: () => settings.groups() }),
   };
   server = createServer((req, res) => {
     void (async () => {
       const requester = whoIs(req, registry);
       if (accessGate(req, res, requester)) return;
       if (await handleTabletRequest(req, res, registry, requester)) return;
-      if (await handleExportRequest(req, res, sources, requester)) return;
+      if (await handleExportRequest(req, res, sources, requester, {}, settings)) return;
       res.writeHead(404).end();
     })();
   });
@@ -145,5 +154,53 @@ describe("results for the smart home (#533)", () => {
     const keys = (second?.data.entries ?? []).map((e) => e.key);
     expect(keys).toEqual(expect.arrayContaining(["house.open_windows", "room.kitchen.open"]));
     expect(second?.data.removed).toEqual([]);
+  });
+});
+
+describe("what goes to the smart home (#534)", () => {
+  it("keeps only known groups, each once, in order", () => {
+    expect(parseGroups(["maintenance", "status", "status"])).toEqual(["status", "maintenance"]);
+    expect(parseGroups(["status", "camera"])).toBeUndefined();
+    expect(parseGroups("status")).toBeUndefined();
+    expect(parseGroups([])).toEqual([]);
+  });
+
+  it("is chosen by a set-up device and kept in the data folder", async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "dvx-export-")), "integrations", "export.json");
+    const settings = new ExportSettings(file);
+    expect(await settings.load()).toBe("disk");
+    const { base, registry } = await start(["demo"], settings);
+    const admin = await registry.pair(registry.createPairing("Laptop", "setup").code);
+    const hub = await registry.pair(registry.createPairing("HA", "view", "hub").code, {}, "hub");
+    if (!admin.ok || !hub.ok) throw new Error("not paired");
+    const as = (key: string) => ({
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    });
+
+    const read = await fetch(`${base}/api/export/settings`, { headers: as(admin.key) });
+    expect(await read.json()).toEqual({ groups: ["status", "maintenance"], kept: "disk" });
+    // A hub may read the results, not choose them.
+    const byHub = await fetch(`${base}/api/export/settings`, {
+      method: "PUT",
+      headers: as(hub.key),
+      body: JSON.stringify({ groups: ["electrical"] }),
+    });
+    expect(byHub.status).toBe(403);
+
+    const put = await fetch(`${base}/api/export/settings`, {
+      method: "PUT",
+      headers: as(admin.key),
+      body: JSON.stringify({ groups: ["maintenance"] }),
+    });
+    expect(put.status).toBe(200);
+    const { entries } = (await (
+      await fetch(`${base}/api/export`, { headers: as(hub.key) })
+    ).json()) as { entries: ExportEntry[] };
+    expect(entries.every((e) => e.group === "maintenance")).toBe(true);
+
+    const again = new ExportSettings(file);
+    await again.load();
+    expect(again.groups()).toEqual(["maintenance"]);
   });
 });
