@@ -34,8 +34,11 @@ export * from "./electrical.ts";
 export * from "./cable-loss.ts";
 export * from "./connections.ts";
 export * from "./network.ts";
-export * from "./zones.ts";
+export * from "./network-sync.ts";
 export * from "./air-paths.ts";
 export * from "./room-climate.ts";
 export * from "./coverage.ts";
+export * from "./export.ts";
 export * from "./topics.ts";
+// Flats and other zones (#499).
+export * from "./zones.ts";
