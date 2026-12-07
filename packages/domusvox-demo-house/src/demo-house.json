@@ -1302,12 +1302,257 @@
       "kind": "document",
       "title": {
         "en": "What the house memory is",
-        "de": "Was das Haus-Gedächtnis ist"
+        "de": "Was das Hausgedächtnis ist"
       },
       "documentKind": "manual",
       "target": {
         "url": "https://app.domusvox.de/help/concept/15-house-memory/"
       }
     }
-  ]
+  ],
+  "electrical": {
+    "boards": [
+      {
+        "id": "hallway-board",
+        "name": {
+          "en": "Hallway board",
+          "de": "Verteiler Flur"
+        },
+        "roomId": "hallway",
+        "rows": [
+          {
+            "modules": 12
+          },
+          {
+            "modules": 12
+          },
+          {
+            "modules": 12
+          }
+        ],
+        "labels": {
+          "scheme": "continuous",
+          "prefix": "F"
+        }
+      }
+    ],
+    "modules": [
+      {
+        "id": "main-switch",
+        "boardId": "hallway-board",
+        "row": 0,
+        "slot": 0,
+        "width": 4,
+        "kind": "main_switch",
+        "name": {
+          "en": "Main switch",
+          "de": "Hauptschalter"
+        },
+        "ratedCurrent": 63,
+        "poles": 4
+      },
+      {
+        "id": "surge-protection",
+        "boardId": "hallway-board",
+        "row": 0,
+        "slot": 4,
+        "width": 4,
+        "kind": "surge",
+        "name": {
+          "en": "Surge protection",
+          "de": "Überspannungsschutz"
+        }
+      },
+      {
+        "id": "rcd-1",
+        "boardId": "hallway-board",
+        "row": 1,
+        "slot": 0,
+        "width": 4,
+        "kind": "rcd",
+        "name": {
+          "en": "RCD ground floor",
+          "de": "FI Erdgeschoss"
+        },
+        "ratedCurrent": 40,
+        "poles": 4,
+        "residualCurrent": 30,
+        "rcdType": "A"
+      },
+      {
+        "id": "breaker-kitchen",
+        "boardId": "hallway-board",
+        "row": 1,
+        "slot": 4,
+        "width": 1,
+        "kind": "mcb",
+        "name": {
+          "en": "Kitchen sockets",
+          "de": "Küche Steckdosen"
+        },
+        "ratedCurrent": 16,
+        "characteristic": "B",
+        "poles": 1,
+        "fedBy": "rcd-1"
+      },
+      {
+        "id": "breaker-cooker",
+        "boardId": "hallway-board",
+        "row": 1,
+        "slot": 5,
+        "width": 3,
+        "kind": "mcb",
+        "name": {
+          "en": "Cooker",
+          "de": "Herd"
+        },
+        "ratedCurrent": 16,
+        "characteristic": "B",
+        "poles": 3,
+        "fedBy": "rcd-1"
+      },
+      {
+        "id": "breaker-lights-ground",
+        "boardId": "hallway-board",
+        "row": 1,
+        "slot": 8,
+        "width": 1,
+        "kind": "mcb",
+        "name": {
+          "en": "Lights ground floor",
+          "de": "Licht Erdgeschoss"
+        },
+        "ratedCurrent": 10,
+        "characteristic": "B",
+        "poles": 1,
+        "fedBy": "rcd-1"
+      },
+      {
+        "id": "rcd-2",
+        "boardId": "hallway-board",
+        "row": 2,
+        "slot": 0,
+        "width": 4,
+        "kind": "rcd",
+        "name": {
+          "en": "RCD upper floor",
+          "de": "FI Obergeschoss"
+        },
+        "ratedCurrent": 40,
+        "poles": 4,
+        "residualCurrent": 30,
+        "rcdType": "A"
+      },
+      {
+        "id": "breaker-bathroom",
+        "boardId": "hallway-board",
+        "row": 2,
+        "slot": 4,
+        "width": 1,
+        "kind": "mcb",
+        "name": {
+          "en": "Bathroom",
+          "de": "Bad"
+        },
+        "ratedCurrent": 16,
+        "characteristic": "B",
+        "poles": 1,
+        "fedBy": "rcd-2"
+      },
+      {
+        "id": "breaker-lights-upper",
+        "boardId": "hallway-board",
+        "row": 2,
+        "slot": 5,
+        "width": 1,
+        "kind": "mcb",
+        "name": {
+          "en": "Lights upper floor",
+          "de": "Licht Obergeschoss"
+        },
+        "ratedCurrent": 10,
+        "characteristic": "B",
+        "poles": 1,
+        "fedBy": "rcd-2"
+      }
+    ],
+    "circuits": [
+      {
+        "id": "circuit-kitchen",
+        "name": {
+          "en": "Kitchen sockets",
+          "de": "Küche Steckdosen"
+        },
+        "protectedBy": "breaker-kitchen",
+        "cable": {
+          "cores": 3,
+          "crossSection": 2.5,
+          "type": "NYM-J"
+        },
+        "feeds": ["kitchen"]
+      },
+      {
+        "id": "circuit-cooker",
+        "name": {
+          "en": "Cooker",
+          "de": "Herd"
+        },
+        "protectedBy": "breaker-cooker",
+        "cable": {
+          "cores": 5,
+          "crossSection": 2.5,
+          "type": "NYM-J"
+        },
+        "feeds": []
+      },
+      {
+        "id": "circuit-lights-ground",
+        "name": {
+          "en": "Lights ground floor",
+          "de": "Licht Erdgeschoss"
+        },
+        "protectedBy": "breaker-lights-ground",
+        "cable": {
+          "cores": 3,
+          "crossSection": 1.5,
+          "type": "NYM-J"
+        },
+        "feeds": ["living-room-light", "kitchen-light", "hallway-light", "guest-wc-light"]
+      },
+      {
+        "id": "circuit-bathroom",
+        "name": {
+          "en": "Bathroom",
+          "de": "Bad"
+        },
+        "protectedBy": "breaker-bathroom",
+        "cable": {
+          "cores": 3,
+          "crossSection": 2.5,
+          "type": "NYM-J"
+        },
+        "feeds": ["bathroom"]
+      },
+      {
+        "id": "circuit-lights-upper",
+        "name": {
+          "en": "Lights upper floor",
+          "de": "Licht Obergeschoss"
+        },
+        "protectedBy": "breaker-lights-upper",
+        "cable": {
+          "cores": 3,
+          "crossSection": 1.5,
+          "type": "NYM-J"
+        },
+        "feeds": [
+          "bedroom-light",
+          "childrens-room-light",
+          "landing-light",
+          "bathroom-light",
+          "study-light"
+        ]
+      }
+    ]
+  }
 }

@@ -11,6 +11,11 @@
  * - "memory": the house memory (#406) as children of the part they are
  *   about: maintenance as `IfcTask`, links to documents as
  *   `IfcDocumentReference` (with `Location`), notes without a class.
+ * - "electrical": the fuse box (#440): IfcElectricDistributionBoard in its
+ *   space, its modules (IfcProtectiveDevice, IfcSwitchingDevice …) and
+ *   IfcDistributionCircuit as children; links named after Brick/223P:
+ *   `domusvox::feeds` (board → module → circuit → part) and
+ *   `domusvox::controls` (switch → lights).
  * - "domusvox": the house as DomusVox keeps it (`domusvox::house` on the
  *   project), for what IFCX has no place for: a door's swing, the site from
  *   the address search. Other programs can ignore it; DomusVox reads the
@@ -22,6 +27,7 @@
  */
 import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
 import { MEASURE_ORIGINS, type Provenance } from "./measure-origin.ts";
+import { IFC_ROOF_TYPES, roofShapeOf } from "./roof.ts";
 import {
   ifcxLayer,
   type IfcxFile,
@@ -30,6 +36,7 @@ import {
   type IfcxValueDescription,
 } from "./ifcx.ts";
 import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
+import { MODULE_IFC, electricalOf } from "./electrical.ts";
 import {
   localize,
   roomOutline,
@@ -74,7 +81,9 @@ export const IFCX_STANDARD_SCHEMAS: IfcxSchemas = {
   "bsi::ifc::prop::Width": { value: S("Real") },
   "bsi::ifc::prop::Height": { value: S("Real") },
   "bsi::ifc::prop::IsMilestone": { value: S("Boolean") },
+  "bsi::ifc::prop::PredefinedType": { value: S("String") },
   "bsi::ifc::prop::Location": { value: S("String") },
+  "bsi::ifc::prop::NominalCurrent": { value: S("Real") },
   "bsi::ifc::presentation::diffuseColor": { value: list(S("Real")) },
   "bsi::ifc::presentation::opacity": { value: S("Real") },
   "usd::usdgeom::mesh": object({ points: list(point3), faceVertexIndices: list(S("Integer")) }),
@@ -93,8 +102,26 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   "domusvox::package": object({ element: S("String"), variant: S("String", { optional: true }) }),
   "domusvox::device": object({ kind: S("String") }),
   "domusvox::house": { value: S("Object") },
+  /** The roof's shape (OpenStreetMap names) and measures; IfcRoof and PredefinedType carry the standard part. */
+  "domusvox::roof": object({
+    shape: S("String"),
+    pitch: S("Real", { optional: true }),
+    upperPitch: S("Real", { optional: true }),
+    overhang: S("Real", { optional: true }),
+    color: S("String", { optional: true }),
+  }),
   /** A house memory entry as DomusVox keeps it (#406); Name and class carry the standard part. */
   "domusvox::memory": { value: S("Object") },
+  /** A board, module, circuit or switch link as DomusVox keeps it (#440), with its IFC predefined type. */
+  "domusvox::electrical": object({
+    part: S("String"),
+    predefinedType: S("String", { optional: true }),
+    value: S("Object"),
+  }),
+  /** Brick/223P "feeds": the paths this part feeds. */
+  "domusvox::feeds": { value: list(S("String")) },
+  /** Brick "controls": the lights a switch switches. */
+  "domusvox::controls": { value: list(S("String")) },
   "domusvox::origin": object({
     origin: S("Enum", { enumRestrictions: { options: [...MEASURE_ORIGINS] } }),
     accuracy: S("Real", { optional: true }),
@@ -113,6 +140,8 @@ export interface HouseLayers {
   readonly smartHome: IfcxFile;
   /** The house memory (#406): maintenance as IfcTask, documents as IfcDocumentReference. */
   readonly memory: IfcxFile;
+  /** The fuse box and circuits (#440). */
+  readonly electrical: IfcxFile;
   /** The house as DomusVox keeps it; only for DomusVox (see above). */
   readonly domusvox: IfcxFile;
 }
@@ -325,7 +354,107 @@ function memoryParent(house: House, about: string, building: string): string | u
   if (has(house.apartment.walls)) return ifcxPath("wall", about);
   if (has(house.apartment.openings)) return ifcxPath("opening", about);
   if (has(house.building.floors)) return ifcxPath("storey", about);
+  if (has(house.electrical?.boards)) return ifcxPath("board", about);
   return undefined;
+}
+
+/** The IFCX path of a room, piece of furniture or device. */
+function partPath(house: House, id: string): string | undefined {
+  if (house.apartment.rooms.some((r) => r.id === id)) return ifcxPath("space", id);
+  if (house.apartment.furniture?.some((f) => f.id === id)) return ifcxPath("furniture", id);
+  if (house.household.devices.some((d) => d.id === id)) return ifcxPath("device", id);
+  return undefined;
+}
+
+function electricalNodes(house: House, building: string): IfcxNode[] {
+  const e = electricalOf(house);
+  const nodes: IfcxNode[] = [];
+  const children = new Map<string, Record<string, string>>();
+  const addChild = (parent: string, name: string, path: string) =>
+    children.set(parent, { ...children.get(parent), [name]: path });
+  const feeds = new Map<string, string[]>();
+  const addFeed = (from: string | undefined, to: string) => {
+    if (!from) return;
+    const path = ifcxPath("module", from);
+    feeds.set(path, [...(feeds.get(path) ?? []), to]);
+  };
+  const moduleIds = new Set(e.modules.map((m) => m.id));
+  for (const board of e.boards) {
+    const path = ifcxPath("board", board.id);
+    const room = board.roomId ? partPath(house, board.roomId) : undefined;
+    addChild(room ?? building, childName("Board", board.id), path);
+    if (board.fedBy && moduleIds.has(board.fedBy)) addFeed(board.fedBy, path);
+    nodes.push(
+      node(path, {
+        ...ifcClass("IfcElectricDistributionBoard"),
+        "domusvox::id": board.id,
+        "bsi::ifc::prop::Name": localize(board.name, "en"),
+        "domusvox::electrical": {
+          part: "board",
+          predefinedType: "DISTRIBUTIONBOARD",
+          value: board,
+        },
+      }),
+    );
+  }
+  for (const module of e.modules) {
+    const path = ifcxPath("module", module.id);
+    addChild(ifcxPath("board", module.boardId), childName("Module", module.id), path);
+    if (module.fedBy && moduleIds.has(module.fedBy)) addFeed(module.fedBy, path);
+    const ifc = MODULE_IFC[module.kind];
+    nodes.push(
+      node(path, {
+        ...ifcClass(ifc.code),
+        "domusvox::id": module.id,
+        ...(module.name && { "bsi::ifc::prop::Name": localize(module.name, "en") }),
+        ...(module.ratedCurrent !== undefined && {
+          "bsi::ifc::prop::NominalCurrent": module.ratedCurrent,
+        }),
+        "domusvox::electrical": {
+          part: "module",
+          ...(ifc.type && { predefinedType: ifc.type }),
+          value: module,
+        },
+      }),
+    );
+  }
+  for (const circuit of e.circuits) {
+    const path = ifcxPath("circuit", circuit.id);
+    const protector = e.modules.find((m) => m.id === circuit.protectedBy);
+    addChild(
+      protector ? ifcxPath("board", protector.boardId) : building,
+      childName("Circuit", circuit.id),
+      path,
+    );
+    if (protector) addFeed(protector.id, path);
+    const fed = circuit.feeds.flatMap((id) => partPath(house, id) ?? []);
+    nodes.push(
+      node(path, {
+        ...ifcClass("IfcDistributionCircuit"),
+        "domusvox::id": circuit.id,
+        "bsi::ifc::prop::Name": localize(circuit.name, "en"),
+        "domusvox::electrical": { part: "circuit", predefinedType: "ELECTRICAL", value: circuit },
+        ...(fed.length > 0 && { "domusvox::feeds": fed }),
+      }),
+    );
+  }
+  for (const link of e.controls ?? []) {
+    const path = partPath(house, link.switchId);
+    if (!path) continue;
+    nodes.push(
+      node(path, {
+        "domusvox::electrical": { part: "controls", value: link },
+        "domusvox::controls": link.lights.flatMap((id) => partPath(house, id) ?? []),
+      }),
+    );
+  }
+  const own = nodes.map((n) => {
+    const to = feeds.get(n.path);
+    const c = children.get(n.path);
+    children.delete(n.path);
+    return node(n.path, to ? { ...n.attributes, "domusvox::feeds": to } : n.attributes, c);
+  });
+  return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
 }
 
 const documentLocation = (target: DocumentTarget) =>
@@ -402,6 +531,30 @@ export function houseToIfcx(
     ),
     node(site, ifcClass("IfcSite"), { Building: building }),
   ];
+  // The roof sits on the top floor that has walls (D57), with its standard type.
+  const houseSite = house.building.site;
+  const roofShape = roofShapeOf(houseSite?.roof);
+  const walled = floors.filter((f) => walls.some((w) => w.floorId === f.id));
+  const roofFloor = roofShape
+    ? [...(walled.length > 0 ? walled : floors)].sort((a, b) => b.level - a.level)[0]
+    : undefined;
+  if (houseSite && roofShape && roofFloor) {
+    built.push(
+      node(ifcxPath("roof", id), {
+        ...ifcClass("IfcRoof"),
+        "domusvox::id": "roof",
+        "bsi::ifc::prop::PredefinedType": IFC_ROOF_TYPES[roofShape],
+        "domusvox::roof": {
+          shape: roofShape,
+          ...(houseSite.roofPitch !== undefined && { pitch: houseSite.roofPitch }),
+          ...(houseSite.roofUpperPitch !== undefined && { upperPitch: houseSite.roofUpperPitch }),
+          ...(houseSite.roofOverhang !== undefined && { overhang: houseSite.roofOverhang }),
+          ...(houseSite.roofColor !== undefined && { color: houseSite.roofColor }),
+        },
+        ...origin(houseSite.roofProvenance),
+      }),
+    );
+  }
   const storeys: Record<string, string> = {};
   for (const floor of floors) {
     const z = elevation.get(floor.id) ?? 0;
@@ -439,6 +592,7 @@ export function houseToIfcx(
       }
       built.push(openingNode(opening, z));
     }
+    if (floor === roofFloor && houseSite) children.Roof = ifcxPath("roof", id);
     built.push(
       node(
         storey,
@@ -490,6 +644,7 @@ export function houseToIfcx(
     furnishing: layer("furnishing", furnishing),
     smartHome: layer("smart-home", smartHome),
     memory: layer("memory", memoryNodes(house, building)),
+    electrical: layer("electrical", electricalNodes(house, building)),
     domusvox: layer(DOMUSVOX_LAYER, [node(project, { "domusvox::house": house })]),
   };
 }

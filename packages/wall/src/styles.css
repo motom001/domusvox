@@ -2209,6 +2209,177 @@ button.calm--night:hover:not(:disabled) {
 }
 
 /*
+ * The house memory (#407): what is due first, in words and the attention
+ * colour; documents as links; notes. Calm: no blinking, no badges.
+ */
+.memory {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.memory h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.memory__empty,
+.memory__hint {
+  margin: 0;
+  color: var(--muted);
+}
+
+.memory__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.memory__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.memory__item--due {
+  background: var(--attention-bg);
+  border-color: transparent;
+}
+
+.memory__item--due .memory__when {
+  color: var(--attention-text);
+  font-weight: 600;
+}
+
+.memory__main {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.memory__part,
+.memory__when,
+.memory__why {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.memory__actions,
+.memory__buttons,
+.memory__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.memory__suggestions button {
+  display: grid;
+  justify-items: start;
+  text-align: left;
+}
+
+.memory__form {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.4rem;
+}
+
+.memory__add {
+  justify-self: start;
+}
+
+.memory,
+.memory__form {
+  min-width: 0;
+}
+
+.memory__form :where(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* The house memory line under the status (#408): quiet, due in the attention colour and in words. */
+.memory-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.memory-line__more {
+  font-size: 1.4em;
+  line-height: 1;
+}
+
+.memory-line--due {
+  color: var(--attention-text);
+  background: var(--attention-bg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.calm__memory {
+  font-size: 1.1rem;
+  color: #e3b655;
+}
+
+.memory--own {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Finding a document in Ablago (#409). */
+.memory__ablago,
+.memory__found {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.memory__found {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.memory__choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+}
+
+.memory__problem {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  color: var(--attention-text);
+  background: var(--attention-bg);
+  border-radius: var(--radius);
+}
+
+/*
  * A camera's picture (#438): one calm card above everything, the picture as
  * large as the screen allows, the time below it, two buttons.
  */
