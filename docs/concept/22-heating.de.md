@@ -46,6 +46,18 @@ Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Sc
 
 Eine vollständige Heizlastberechnung (DIN EN 12831, Verfahren B) bleibt Sache des Heizungsbauers.
 
+## Bereit für eine Wärmepumpe?
+
+Unter dem Abgleich prüft die Ansicht Heizung für jeden Raum, ob Heizkörper und Flächenheizung bei niedrigerer Vorlauftemperatur noch genug Wärme geben (#566), wieder überschrieben mit „grobe Schätzung“. Mara liest einen Satz je Raum („Arbeitszimmer: warm genug bis hinunter zu 45 °C Vorlauf“) und einen für das Haus; Ben liest die Tabelle mit der Wärme bei 55, 45 und 35 °C. Der Raum mit der höchsten nötigen Vorlauftemperatur bestimmt sie für das ganze Haus, und in einem Raum, der mehr als 45 °C braucht, wird der Heizkörper mit der kleinsten Leistung als der zuerst zu tauschende genannt.
+
+- Eine Wärmepumpe läuft mit kleiner Spreizung; angenommen sind 5 K zwischen Vor- und Rücklauf.
+- Die Normleistung eines Heizkörpers bei 75/65/20 °C ist der Herstellerwert, wo eingetragen, sonst aus Typ und Größe geschätzt: übliche Katalogwerte je Meter bei 600 mm Höhe (Typ 10 etwa 650, 11 etwa 1040, 21 etwa 1350, 22 etwa 1680, 33 etwa 2400 W), umgerechnet mit (Höhe / 0,6)^0,8. Fehlt der Typ, gilt Typ 22, beim Handtuchheizkörper Typ 10.
+- Leistung bei anderer Vorlauftemperatur nach dem Exponentenverfahren der EN 442: Normleistung × (ΔT / 49,8 K)^1,3, ΔT die logarithmische Übertemperatur zwischen Wasser und Raum.
+- Eine Flächenheizung gibt etwa K × (mittlere Wassertemperatur − Raumtemperatur) je m², K etwa 6,2 W/(m²·K) bei 10 cm Verlegeabstand, 5,6 bei 15 cm und 4,9 bei 20 cm (EN 1264, Fliesen oder dünner Belag), bis zur Grenze oben.
+- Typ und Normleistung je Heizkörper stehen in `heating.design.radiators`, nach der Id des Heizkörpers im Plan.
+
+Anlagenvolumen und kleinste Leistung der Wärmepumpe (Modulation) folgen später.
+
 ## Thermostate und Stellantriebe
 
 Thermostatköpfe und Raumthermostate sind Geräte der Art `thermostat` (Matter Thermostat: LocalTemperature, die eingestellte Temperatur, PIHeatingDemand als Wärmebedarf); Stellantriebe am Verteiler sind Geräte der Art `valve` (Matter Water Valve: offen oder zu). Homey (`target_temperature`, Klasse `valve`) und Home Assistant (`climate.*`, `valve.*`) bilden darauf ab. Ein Thermostat sitzt an seinem Heizkörper, ein Stellantrieb am Verteiler, und der Abgang nennt seinen Stellantrieb (`actuatorId`). In der Flurliste lässt sich ein Thermostat um ein halbes Grad wärmer oder kälter stellen; Temperaturen und Stellungen bleiben Zustand und werden nie gespeichert (#479).

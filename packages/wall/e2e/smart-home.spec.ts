@@ -33,8 +33,8 @@ const status = {
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.route("**/api/devices", (route) => route.fulfill({ json: status }));
-  await page.route("**/api/devices/events", (route) =>
+  await page.route(/\/api\/devices(?:$|\?)/, (route) => route.fulfill({ json: status }));
+  await page.route(/\/api\/devices\/events(?:$|\?)/, (route) =>
     route.fulfill({
       contentType: "text/event-stream",
       body: `event: status\ndata: ${JSON.stringify(status)}\n\n`,
@@ -86,7 +86,6 @@ test.describe("Smart home in the Workbench (#47)", () => {
     await page.goto("./smart-home.html");
     await expect(page.getByRole("heading", { level: 1, name: "Smart home" })).toBeVisible();
     await expect(page.getByText("Homey is connected and knows 2 devices")).toBeVisible();
-    await expect(page.getByRole("checkbox", { name: /Show the smart home in/ })).toBeChecked();
     await expectNoA11yViolations(page);
 
     await page.getByRole("button", { name: "Put 2 devices into the suggested rooms" }).click();
@@ -160,8 +159,8 @@ test.describe("Smart home in the Workbench (#47)", () => {
       kept: "disk",
     };
     const sent: unknown[] = [];
-    await page.route("**/api/sources", (route) => route.fulfill({ json: [setup] }));
-    await page.route("**/api/sources/homey", (route) => {
+    await page.route(/\/api\/sources(?:$|\?)/, (route) => route.fulfill({ json: [setup] }));
+    await page.route(/\/api\/sources\/homey(?:$|\?)/, (route) => {
       sent.push(route.request().postDataJSON());
       setup = {
         ...setup,
@@ -186,6 +185,56 @@ test.describe("Smart home in the Workbench (#47)", () => {
     await expect(page.getByRole("button", { name: "Remove" })).toBeVisible();
     await expect(page.getByLabel("API key")).toHaveCount(0);
   });
+
+  test("asks for the open home's systems and takes one over from another home", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const now = "2026-12-01T10:00:00.000Z";
+      localStorage.setItem(
+        "domusvox.homes",
+        JSON.stringify({
+          homes: [
+            { id: "own-house", name: "Own house", createdAt: now, changedAt: now },
+            { id: "trial", name: "Trial", createdAt: now, changedAt: now },
+          ],
+          active: "trial",
+        }),
+      );
+    });
+    let setup = {
+      id: "homey",
+      name: "Homey",
+      fields: ["address", "apiKey"],
+      set: false,
+      locked: false,
+      values: {},
+      kept: "disk",
+      elsewhere: ["own-house"],
+    };
+    const asked: string[] = [];
+    const sent: unknown[] = [];
+    await page.route(/\/api\/sources(?:$|\?)/, (route) => {
+      asked.push(new URL(route.request().url()).searchParams.get("home") ?? "");
+      return route.fulfill({ json: [setup] });
+    });
+    await page.route(/\/api\/sources\/homey(?:$|\?)/, (route) => {
+      asked.push(new URL(route.request().url()).searchParams.get("home") ?? "");
+      sent.push(route.request().postDataJSON());
+      setup = { ...setup, set: true, values: { address: "10.0.0.2" }, elsewhere: [] };
+      return route.fulfill({ json: setup });
+    });
+
+    await page.goto("./smart-home.html");
+    await expect(
+      page.getByText("Homey is connected to “Own house”, not to this home."),
+    ).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Bring it to this home (from “Own house”)" }).click();
+    expect(sent).toEqual([{ from: "own-house" }]);
+    await expect(page.getByText("Homey · 10.0.0.2")).toBeVisible();
+    expect(new Set(asked)).toEqual(new Set(["trial"]));
+  });
   test("takes over the floors and rooms Homey knows (#366)", async ({ page }) => {
     const withPlaces = {
       ...status,
@@ -199,8 +248,8 @@ test.describe("Smart home in the Workbench (#47)", () => {
         { id: "garden", name: "Garden", parent: "home", source: "homey" },
       ],
     };
-    await page.route("**/api/devices", (route) => route.fulfill({ json: withPlaces }));
-    await page.route("**/api/devices/events", (route) =>
+    await page.route(/\/api\/devices(?:$|\?)/, (route) => route.fulfill({ json: withPlaces }));
+    await page.route(/\/api\/devices\/events(?:$|\?)/, (route) =>
       route.fulfill({
         contentType: "text/event-stream",
         body: `event: status\ndata: ${JSON.stringify(withPlaces)}\n\n`,

@@ -1,5 +1,5 @@
 import type { DeviceStates } from "./integration.ts";
-import type { Device, House } from "./model.ts";
+import { partById, type Device, type Furniture, type House } from "./model.ts";
 
 /**
  * What the status line says (use case A1: "When leaving, see whether windows
@@ -21,8 +21,30 @@ export interface StatusSummary {
   readonly alarms: readonly Device[];
   /** Alarms whose battery should be changed soon (#244). */
   readonly lowBattery: readonly Device[];
+  /**
+   * Smart plugs that are on with a portable heater plugged in (#230): a fan
+   * heater or an oil radiator is worth a look before leaving.
+   */
+  readonly heatersOn: readonly Device[];
+  /** The plugs among heatersOn whose room has a window open: heating out of the window. */
+  readonly heatingOutside: readonly Device[];
   /** Devices that do not answer; never shown as a guessed state. */
   readonly unavailable: readonly Device[];
+}
+
+/** A fan heater, oil radiator or other heater that is plugged in (#230), by its words. */
+export function isPortableHeater(furniture: Furniture): boolean {
+  const words = `${furniture.category} ${furniture.element ?? ""} ${furniture.name ?? ""}`;
+  return /heater|radiator|heizl|heizer|ölradiator/iu.test(words);
+}
+
+/** The heater a smart plug feeds, if it is attached to one (#230). */
+export function heaterOf(house: House, plug: Device): Furniture | undefined {
+  if (plug.kind !== "plug" || !plug.attachedTo) return undefined;
+  const part = partById(house, plug.attachedTo);
+  return part?.type === "furniture" && isPortableHeater(part.furniture)
+    ? part.furniture
+    : undefined;
 }
 
 export function summarize(house: House, states: DeviceStates): StatusSummary {
@@ -34,6 +56,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
   const unlocked: Device[] = [];
   const alarms: Device[] = [];
   const lowBattery: Device[] = [];
+  const heatersOn: Device[] = [];
   const unavailable: Device[] = [];
 
   for (const device of house.household.devices) {
@@ -55,7 +78,10 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
     if (state.kind === "lock" && (!state.locked || state.jammed)) unlocked.push(device);
     if (state.kind === "alarm" && state.alarm) alarms.push(device);
     if (state.kind === "alarm" && state.lowBattery) lowBattery.push(device);
+    if (state.kind === "plug" && state.on && heaterOf(house, device)) heatersOn.push(device);
   }
+  const openRooms = new Set(openWindows.map((w) => w.roomId));
+  const heatingOutside = heatersOn.filter((d) => openRooms.has(d.roomId));
 
   const level =
     openWindows.length +
@@ -65,6 +91,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
       unlocked.length +
       alarms.length +
       lowBattery.length +
+      heatersOn.length +
       unavailable.length ===
     0
       ? "ok"
@@ -79,6 +106,8 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
     unlocked,
     alarms,
     lowBattery,
+    heatersOn,
+    heatingOutside,
     unavailable,
   };
 }

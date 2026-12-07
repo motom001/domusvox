@@ -34,6 +34,7 @@ import { createTranslator, type Language, type Translate } from "../i18n/index.t
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { Balance } from "./Balance.tsx";
 import { WallBuildup } from "./WallBuildup.tsx";
+import { HeatPump } from "./HeatPump.tsx";
 import { heatPartName, heatTargets, roomsHeat, sourceKindName, surfaceKindName } from "./texts.ts";
 
 type Editing =
@@ -436,6 +437,18 @@ export function Heating({
           />
 
           <Balance
+            house={house}
+            language={language}
+            t={t}
+            atHome={atHome}
+            onSave={(next, text) => {
+              setUndo(house);
+              save(next);
+              setMessage(text);
+            }}
+          />
+
+          <HeatPump
             house={house}
             language={language}
             t={t}

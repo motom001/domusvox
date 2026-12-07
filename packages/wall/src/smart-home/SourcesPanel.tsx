@@ -1,4 +1,4 @@
-import { removeSource, saveSource, type SourceSetupView } from "@domusvox/hub";
+import { moveSource, removeSource, saveSource, type SourceSetupView } from "@domusvox/hub";
 import { useState } from "preact/hooks";
 import type { MessageKey, Translate } from "../i18n/index.ts";
 
@@ -54,16 +54,23 @@ export function connectRequest(search: string): { id: string; address: string } 
 }
 
 /**
- * The smart home systems of this DomusVox (D53): add Homey with its address
- * and API key, or Home Assistant with its address and a token; change or
- * remove them. Keys and tokens go to the server and never come back to a browser.
+ * The smart home systems of the open home (D53, #47): add Homey with its
+ * address and API key, or Home Assistant with its address and a token; change
+ * or remove them. Each home has its own; one set up for another home can be
+ * taken over. Keys and tokens go to the server and never come back to a browser.
  */
 export function SourcesPanel({
   setups,
+  home,
+  homeName,
   t,
   onChanged,
 }: {
   readonly setups: readonly SourceSetupView[];
+  /** The open home; none before the first home. */
+  readonly home: string | undefined;
+  /** The name of a home, by id, for "set up for …". */
+  readonly homeName: (id: string) => string;
   readonly t: Translate;
   /** Called after a system was added, changed or removed. */
   readonly onChanged: () => void;
@@ -78,6 +85,8 @@ export function SourcesPanel({
           <SourceCard
             key={setup.id}
             setup={setup}
+            home={home}
+            homeName={homeName}
             t={t}
             onChanged={onChanged}
             found={found?.address}
@@ -90,11 +99,15 @@ export function SourcesPanel({
 
 function SourceCard({
   setup,
+  home,
+  homeName,
   t,
   onChanged,
   found,
 }: {
   readonly setup: SourceSetupView;
+  readonly home: string | undefined;
+  readonly homeName: (id: string) => string;
   readonly t: Translate;
   readonly onChanged: () => void;
   /** The address the Workbench found in the home network; the form opens with it (#366). */
@@ -115,7 +128,7 @@ function SourceCard({
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await saveSource(setup.id, values, { base: "." });
+      const saved = await saveSource(setup.id, values, { base: ".", home });
       const status = saved.status;
       // A problem shows in the line above; the form stays open to try again.
       if (status?.connected) {
@@ -133,7 +146,7 @@ function SourceCard({
   const remove = async () => {
     setBusy(true);
     try {
-      await removeSource(setup.id, { base: "." });
+      await removeSource(setup.id, { base: ".", home });
       setValues({});
       setEditing(false);
       onChanged();
@@ -143,6 +156,21 @@ function SourceCard({
       setBusy(false);
     }
   };
+
+  const takeOver = async (from: string) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await moveSource(setup.id, from, { base: ".", home });
+      onChanged();
+    } catch {
+      setMessage(t("smart.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Set up for other homes only: it can be taken over into this one (#47).
+  const elsewhere = !setup.set && home !== undefined ? (setup.elsewhere ?? []) : [];
 
   const statusText = !setup.set
     ? t("smart.notAdded", { source })
@@ -159,6 +187,14 @@ function SourceCard({
         {setup.values.address ? ` · ${setup.values.address}` : ""} · {statusText}
       </p>
       {setup.locked && <p class="note">{t("smart.locked")}</p>}
+      {elsewhere.map((other) => (
+        <div key={other} class="smart-home__actions">
+          <p class="note">{t("smart.elsewhere", { source, name: homeName(other) })}</p>
+          <button type="button" class="toggle" disabled={busy} onClick={() => void takeOver(other)}>
+            {t("smart.takeOver", { name: homeName(other) })}
+          </button>
+        </div>
+      ))}
       {!setup.locked && !editing && (
         <div class="smart-home__actions">
           <button

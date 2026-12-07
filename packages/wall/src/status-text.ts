@@ -41,6 +41,7 @@ export function statusText(
       | "status.lightsOn"
       | "status.unlocked"
       | "status.lowBattery"
+      | "status.heatersOn"
       | "status.unavailable",
     devices: readonly Device[],
     place: (device: Device) => string,
@@ -72,6 +73,12 @@ export function statusText(
       : roomName(device);
   add("status.windowsOpen", summary.openWindows, windowPlace);
   add("status.lightsOn", summary.lightsOn, roomName);
+  // A fan heater left on, worst with the window open in its room (#230).
+  add("status.heatersOn", summary.heatersOn, (d) =>
+    summary.heatingOutside.includes(d)
+      ? t("status.windowOpenToo", { place: roomName(d) })
+      : roomName(d),
+  );
   add("status.lowBattery", summary.lowBattery, (d) =>
     t("device.inRoom", { device: deviceName(d), room: roomName(d) }),
   );
