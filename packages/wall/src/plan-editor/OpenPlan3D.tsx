@@ -1,4 +1,4 @@
-import { editorTopics } from "@domusvox/core";
+import { editorTopics, type CoverageLevel } from "@domusvox/core";
 import { shownHere } from "../topics.ts";
 import { isDark } from "../settings.ts";
 import {
@@ -51,6 +51,7 @@ import {
   bandOfChoice,
   coverageOverlay,
   isRadioChoice,
+  overlayWords,
   type RadioChoice,
 } from "./coverage-overlay.ts";
 
@@ -535,21 +536,33 @@ function EmbeddedOpenPlan({
   // The radio choice of the Network topic (#609): the coverage follows the house as it is drawn.
   const [radio, setRadio] = useState<RadioChoice>("off");
   const coverageSent = useRef(false);
+  // Each room's level when the choice was made, to show what a placed access point changes.
+  const coverageBefore = useRef<
+    { radio: RadioChoice; levels: ReadonlyMap<string, CoverageLevel> } | undefined
+  >(undefined);
   useEffect(() => {
     const band = bandOfChoice(radio);
     if (!editor.current || (!band && !coverageSent.current)) return;
     coverageSent.current = band !== undefined;
-    const overlay = band
-      ? coverageOverlay(house, band, turnRef.current, (level) =>
-          t("edit.openPlanCoverageRoom", {
-            band:
-              band === "dect"
-                ? "DECT"
-                : t("network.ghz", { band: band === 2.4 ? `2${t("network.decimal")}4` : "5" }),
-            level: t(`network.level.${level}`),
-          }),
-        )
-      : { type: "openplan3d", version: 1, kind: "overlay" };
+    if (!band) {
+      coverageBefore.current = undefined;
+      editor.current.postMessage(
+        { type: "openplan3d", version: 1, kind: "overlay" },
+        window.location.origin,
+      );
+      return;
+    }
+    const before =
+      coverageBefore.current?.radio === radio ? coverageBefore.current.levels : undefined;
+    const { overlay, levels } = coverageOverlay(
+      house,
+      band,
+      turnRef.current,
+      overlayWords(t, language, band),
+      before,
+    );
+    // The first picture for a choice is the "before"; one without any sender is no before.
+    if (!before && levels.size > 0) coverageBefore.current = { radio, levels };
     editor.current.postMessage(overlay, window.location.origin);
   }, [house, radio]);
   const place = useOverWorkArea(root);

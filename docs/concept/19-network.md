@@ -68,7 +68,7 @@ Levels: good from −62 dBm (video calls), enough from −70, weak from −78, b
 
 ## In the floor plan editor
 
-With the Network topic chosen in openPlan3D's Topic menu, its bar offers **Radio: Off | 2.4 GHz | 5 GHz | DECT** (fork #271). openPlan3D tells DomusVox the choice (`control`); DomusVox works out the coverage of every floor from the house as it is drawn and sends it back as an `overlay`: a see-through colour per level inside the rooms (green good, light green enough, orange weak, soft red none) and one word per room (`plan-editor/coverage-overlay.ts`, #609). It follows every save, so moving an access point shows its reach at once. The bar says that it is a rough estimate.
+With the Network topic chosen in openPlan3D's Topic menu, its bar offers **Radio: Off | 2.4 GHz | 5 GHz | DECT** (fork #271). openPlan3D tells DomusVox the choice (`control`); DomusVox works out the coverage of every floor from the house as it is drawn and sends it back as an `overlay`: a see-through colour per level inside the rooms (green good, light green enough, orange weak, soft red none) and one word per room (`plan-editor/coverage-overlay.ts`, #609). It follows every save, so moving an access point shows its reach at once. The bar says that it is a rough estimate. Rooms whose level changed since the choice was made say so (`weak → good`), so an access point placed to try shows what it brings; Undo takes it away again. Every placed device that needs Wi-Fi, DECT or a socket (wall tablet, smart speaker, camera, phones, fax, DECT base) gets a short label above it with what it finds there: the level and the metres to the next socket or phone socket (#472).
 
 ## Hints and checking a place
 

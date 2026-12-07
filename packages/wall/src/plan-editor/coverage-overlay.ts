@@ -6,6 +6,7 @@
  * grid per floor, only inside rooms, and one word per room. Never saved.
  */
 import {
+  checkPlace,
   coverageLevel,
   coverageScene,
   pointInPolygon,
@@ -14,11 +15,15 @@ import {
   smoothSignalAt,
   transmittersOf,
   type CoverageLevel,
+  type Furniture,
   type House,
+  type PlaceCheck,
+  type PlaceNeeds,
   type RadioBand,
 } from "@domusvox/core";
 import { reverseTurn, turnPoints, type PlanTurn } from "@domusvox/openplan3d";
 import { insidePoint } from "../house-3d/openplan-view.ts";
+import type { Language, Translate } from "../i18n/index.ts";
 
 /** The editor's choice, as openPlan3D sends it. */
 export type RadioChoice = "off" | "2.4" | "5" | "dect";
@@ -72,11 +77,13 @@ export function coverageOverlay(
   house: House,
   band: RadioBand,
   turn: PlanTurn | undefined,
-  word: (level: CoverageLevel) => string,
+  words: OverlayWords,
+  before?: ReadonlyMap<string, CoverageLevel>,
   step = 0.25,
-): CoverageOverlay {
+): { overlay: CoverageOverlay; levels: Map<string, CoverageLevel> } {
+  const levels = new Map<string, CoverageLevel>();
   const transmitters = transmittersOf(house, band);
-  if (transmitters.length === 0) return empty();
+  if (transmitters.length === 0) return { overlay: empty(), levels };
   const back = turn && reverseTurn(turn);
   const floors = house.building.floors
     .filter((f) => house.apartment.rooms.some((r) => r.floorId === f.id))
@@ -126,14 +133,115 @@ export function coverageOverlay(
       if (!inRoom) continue;
       const centre = insidePoint(inRoom);
       const [[x, y]] = turnPoints([[centre.x, centre.y]], turn) as [[number, number]];
+      levels.set(room.roomId, room.level);
+      const was = before?.get(room.roomId);
       out.labels.push({
         floor: floor.level,
         // A little below the middle, clear of the room's own name.
         at: { x: Math.round(x * 100), y: Math.round(y * 100) + 40 },
-        text: word(room.level),
+        // Since the choice was made, e.g. with an access point placed to try: before → after.
+        text: was && was !== room.level ? words.changed(was, room.level) : words.room(room.level),
       });
     }
   }
+  out.labels.push(...placeLabels(house, turn, words));
   out.labels.splice(100);
-  return out;
+  return { overlay: out, levels };
+}
+
+/** The words of the overlay, in the person's language. */
+export interface OverlayWords {
+  /** One room, e.g. "5 GHz: good". */
+  readonly room: (level: CoverageLevel) => string;
+  /** One room since the choice was made, e.g. "5 GHz: weak → good". */
+  readonly changed: (before: CoverageLevel, after: CoverageLevel) => string;
+  /** What a placed device finds where it stands: at most two short lines. */
+  readonly place: (check: PlaceCheck, needs: PlaceNeeds) => string;
+}
+
+/** What a placed piece needs where it stands (#472), by its element or kind. */
+export function needsOf(piece: Pick<Furniture, "element" | "category">): PlaceNeeds | undefined {
+  switch (piece.element) {
+    case "electrical:wall_tablet":
+    case "appliances:smart_speaker":
+      return { wifi: true, power: true };
+    case "building_services:cordless_phone":
+      return { wifi: false, power: false, dect: true };
+    case "building_services:desk_phone":
+    case "building_services:fax":
+    case "building_services:dect_base":
+      return { wifi: false, power: true, phoneSocket: true };
+    default:
+      return piece.category === "camera" ? { wifi: true, power: true } : undefined;
+  }
+}
+
+/** Checking a place (#472) in the editor: every placed device that needs Wi-Fi, DECT or a socket says what it finds. */
+export function placeLabels(
+  house: House,
+  turn: PlanTurn | undefined,
+  words: Pick<OverlayWords, "place">,
+): CoverageOverlay["labels"] {
+  const floorOf = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
+  const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
+  return (house.apartment.furniture ?? []).flatMap((piece) => {
+    const needs = needsOf(piece);
+    const floorId = floorOf.get(piece.roomId);
+    const floor = floorId === undefined ? undefined : level.get(floorId);
+    if (!needs || floorId === undefined || floor === undefined || piece.footprint.length === 0)
+      return [];
+    const n = piece.footprint.length;
+    const at = {
+      x: piece.footprint.reduce((a, p) => a + p.x, 0) / n,
+      y: piece.footprint.reduce((a, p) => a + p.y, 0) / n,
+    };
+    const text = words.place(checkPlace(house, floorId, at, needs), needs);
+    const [[x, y]] = turnPoints([[at.x, at.y]], turn) as [[number, number]];
+    // Just above the piece, so the piece itself stays visible.
+    return text
+      ? [{ floor, at: { x: Math.round(x * 100), y: Math.round(y * 100) - 45 }, text }]
+      : [];
+  });
+}
+
+/** The overlay's words for a band, in the person's language. */
+export function overlayWords(t: Translate, language: Language, band: RadioBand): OverlayWords {
+  const name =
+    band === "dect"
+      ? "DECT"
+      : t("network.ghz", { band: band === 2.4 ? `2${t("network.decimal")}4` : "5" });
+  const level = (l: CoverageLevel) => t(`network.level.${l}`);
+  const metres = (m: number) => m.toLocaleString(language, { maximumFractionDigits: 1 });
+  return {
+    room: (l) => t("edit.openPlanCoverageRoom", { band: name, level: level(l) }),
+    changed: (b, a) =>
+      t("edit.openPlanCoverageChanged", { band: name, before: level(b), after: level(a) }),
+    place: (check, needs) => {
+      const radio = [
+        ...(needs.wifi
+          ? [check.wifi ? t("edit.placeWifi", { level: level(check.wifi) }) : t("edit.placeNoWifi")]
+          : []),
+        ...(needs.dect
+          ? [check.dect ? t("edit.placeDect", { level: level(check.dect) }) : t("edit.placeNoDect")]
+          : []),
+      ];
+      const sockets = [
+        ...(needs.power
+          ? [
+              check.socket === undefined
+                ? t("edit.placeNoSocket")
+                : t("edit.placeSocket", { metres: metres(check.socket) }),
+            ]
+          : []),
+        ...(needs.phoneSocket
+          ? [
+              check.phoneSocket === undefined
+                ? t("edit.placeNoPhoneSocket")
+                : t("edit.placePhoneSocket", { metres: metres(check.phoneSocket) }),
+            ]
+          : []),
+      ];
+      return [radio.join(" · "), sockets.join(" · ")].filter(Boolean).join("\n");
+    },
+  };
 }
