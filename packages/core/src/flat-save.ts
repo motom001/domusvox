@@ -1,5 +1,5 @@
 /**
- * Setting up one flat from its own tablet (#506, D70). The tablet only ever
+ * Setting up one flat from its own tablet (#506, D71). The tablet only ever
  * has its own flat (houseForRooms, #500), so what it saves is the house cut
  * down to the rooms it sees. The server merges it into the whole house here:
  * furniture, devices and notes in the rooms the tablet may set up are taken
