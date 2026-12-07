@@ -733,7 +733,7 @@ button.menu__row:hover:not(:disabled) {
 }
 
 /* On narrow screens only the views show, as a row; the pages show floors and steps themselves. */
-.views :is(.views__title, .views__toggle, .views__spacer, .views__sub) {
+.views :is(.views__title, .views__topic, .views__toggle, .views__spacer, .views__sub) {
   display: none;
 }
 
@@ -1488,6 +1488,17 @@ button.device--list {
     display: inline-flex;
   }
 
+  /* The name of a topic over its views (#502), like the small title of the column. */
+  .workspace__side .views .views__topic {
+    display: block;
+    margin: 0 0 0.2rem 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
   .workspace__side .views .views__step {
     display: inline-flex;
   }
@@ -2194,6 +2205,52 @@ button.calm--night:hover:not(:disabled) {
 
 .search__actions {
   margin: 0;
+}
+
+/* Rooms that get fresh air through open windows and doors (#484) */
+.room--aired {
+  box-shadow:
+    inset 0 0 0 3px var(--plan-wall, var(--wall)),
+    inset 0 0 0 100vmax rgb(56 189 248 / 0.16);
+}
+
+.plan__shape--aired {
+  stroke: #0ea5e9;
+  stroke-width: 4px;
+  stroke-dasharray: 10 6;
+}
+
+.air-section {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.air-section h3 {
+  margin: 0;
+}
+
+.air-section p {
+  margin: 0;
+}
+
+.air-section__note {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.air-section__openings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.air-section__openings li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
 }
 
 .room--found {

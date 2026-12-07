@@ -52,6 +52,10 @@ describe("the capability vocabulary (#435)", () => {
     expect(fromMatterValue("temperature", 2150)).toEqual({ kind: "temperature", celsius: 21.5 });
     expect(fromMatterValue("shutter", 140)).toEqual({ kind: "unavailable" });
     expect(toMatterValue({ kind: "unavailable" })).toBeUndefined();
+    expect(fromMatterValue("soil", 37)).toEqual({ kind: "soil", percent: 37 });
+    expect(toMatterValue({ kind: "valve", open: true })).toBe(1);
+    expect(fromMatterValue("valve", 2)).toEqual({ kind: "valve", open: true });
+    expect(fromMatterValue("valve", 0)).toEqual({ kind: "valve", open: false });
     expect(toMatterValue({ kind: "humidity", percent: 61.5 })).toBe(6150);
     expect(fromMatterValue("humidity", 6150)).toEqual({ kind: "humidity", percent: 61.5 });
     expect(toMatterValue({ kind: "fan", on: true })).toBe(100);

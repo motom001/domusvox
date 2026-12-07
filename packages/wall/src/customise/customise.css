@@ -1,0 +1,84 @@
+/* Customise the Workbench (#502), after Ablago's page (#281). */
+.customise {
+  max-width: 54rem;
+}
+
+.customise__sheet {
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.customise__sheet fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.customise__sheet legend {
+  padding: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.customise__hint,
+.customise__about {
+  color: var(--muted);
+}
+
+.customise__rows {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.customise__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.customise__row:first-child {
+  border-top: 0;
+}
+
+.customise__name {
+  flex: 1 1 18rem;
+}
+
+.customise__name .tag {
+  margin-left: 0.4rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--accent-soft);
+}
+
+.customise__name .customise__hidden {
+  color: var(--attention-text);
+  background: var(--attention-bg);
+}
+
+.customise__check {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: var(--target);
+}
+
+.customise__check input {
+  width: 1rem;
+  height: 1rem;
+}
+
+.customise__save {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}

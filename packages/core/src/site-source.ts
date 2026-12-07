@@ -7,7 +7,7 @@
  * so nobody has to know which state's data portal to pick.
  */
 
-import type { LocalizedName } from "./model.ts";
+import type { LocalizedName, Point } from "./model.ts";
 import { describeFacades } from "./facade.ts";
 import {
   distanceToPolygon,
@@ -21,6 +21,7 @@ import {
   type Attribution,
   type GeoPoint,
   type Site,
+  type SiteAerial,
 } from "./site.ts";
 
 export interface AddressMatch {
@@ -592,6 +593,8 @@ export interface Surroundings {
   }[];
   /** The parcels the house and its plot stand on, from the land register (#77). */
   readonly parcels?: readonly (readonly GeoPoint[])[];
+  /** The region's aerial photos, to keep a picture of the plot for the plan (#552). */
+  readonly aerial?: AerialSource | undefined;
 }
 
 /** A short id from a name, for a building on the plot. */
@@ -656,6 +659,14 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
     .map((ring) =>
       toLocalMetres(ring, origin).map((q) => ({ x: round(q.x - minX), y: round(q.y - minY) })),
     );
+  const aerial = around.aerial
+    ? plotAerial(
+        around.aerial,
+        [normalizeOutline(local), ...plot.map((p) => p.outline), ...parcels],
+        { x: minX, y: minY },
+        origin,
+      )
+    : undefined;
   return {
     location: roundLocation(origin),
     outline: normalizeOutline(local),
@@ -666,6 +677,57 @@ export function candidateToSite(candidate: BuildingCandidate, around: Surroundin
     ...(facades ? { facades } : {}),
     ...(plot.length > 0 ? { plot } : {}),
     ...(parcels.length > 0 ? { parcels } : {}),
+    ...(aerial ? { aerial } : {}),
+  };
+}
+
+/** Margin around the plot on its aerial photo, in metres: the street and the neighbours' edges. */
+const AERIAL_MARGIN = 15;
+/** Metres per pixel of the aerial photo: the 20 cm of the official photos. */
+const AERIAL_RESOLUTION = 0.2;
+
+/**
+ * One aerial photo of the whole plot with a margin (#552), in the metres of the
+ * plan: `shapes` are in those metres, `shift` is how far they were moved from
+ * the metres around `origin`.
+ */
+export function plotAerial(
+  source: AerialSource,
+  shapes: readonly (readonly Point[])[],
+  shift: Point,
+  origin: GeoPoint,
+): SiteAerial | undefined {
+  const points = shapes.flat();
+  if (points.length === 0) return undefined;
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const box = {
+    minX: round(Math.min(...points.map((p) => p.x)) - AERIAL_MARGIN),
+    minY: round(Math.min(...points.map((p) => p.y)) - AERIAL_MARGIN),
+    maxX: round(Math.max(...points.map((p) => p.x)) + AERIAL_MARGIN),
+    maxY: round(Math.max(...points.map((p) => p.y)) + AERIAL_MARGIN),
+  };
+  const [north, south] = fromLocalMetres(
+    [
+      { x: box.minX + shift.x, y: box.minY + shift.y },
+      { x: box.maxX + shift.x, y: box.maxY + shift.y },
+    ],
+    origin,
+  );
+  if (!north || !south) return undefined;
+  const pixels = (metres: number) =>
+    Math.max(1, Math.min(2048, Math.round(metres / AERIAL_RESOLUTION)));
+  const width = pixels(box.maxX - box.minX);
+  const height = pixels(box.maxY - box.minY);
+  return {
+    url: source.url(
+      { south: south.lat, west: north.lon, north: north.lat, east: south.lon },
+      width,
+      height,
+    ),
+    box,
+    width,
+    height,
+    attribution: source.attribution,
   };
 }
 

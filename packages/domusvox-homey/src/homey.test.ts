@@ -364,3 +364,35 @@ describe("doorbells in Homey (#264)", () => {
     expect(bridge([withImage], zones)[0]?.picture).toBe("still");
   });
 });
+
+describe("the garden in Homey (#491)", () => {
+  const soil: HomeyDevice = {
+    id: "soil-1",
+    name: "Bed south",
+    zone: "z",
+    class: "sensor",
+    capabilities: ["measure_moisture", "measure_temperature"],
+    capabilitiesObj: { measure_moisture: { value: 34 }, measure_temperature: { value: 12.5 } },
+  };
+  const valve: HomeyDevice = {
+    id: "valve-1",
+    name: "Zone 1",
+    zone: "z",
+    class: "sprinkler",
+    capabilities: ["onoff"],
+    capabilitiesObj: { onoff: { value: true } },
+  };
+
+  it("reads soil moisture and watering valves", () => {
+    expect(kindOf(soil)).toBe("soil");
+    expect(stateOf(soil, "soil")).toEqual({ kind: "soil", percent: 34 });
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: true });
+    expect(kindOf({ ...valve, class: "watervalve" })).toBe("valve");
+    expect(writeFor({ deviceId: domusvoxId(valve.id), action: "turn_off" }, valve)).toEqual({
+      homeyId: "valve-1",
+      capability: "onoff",
+      value: false,
+    });
+  });
+});
