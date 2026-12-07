@@ -400,3 +400,53 @@ describe("a fuse box drawn and named in openPlan3D (#456)", () => {
     expect(parseHouse(JSON.parse(JSON.stringify(twice)))).toBeTruthy();
   });
 });
+
+describe("wall and slab materials through openPlan3D (fork #238, #258)", () => {
+  it("reads them from the web project and leaves unknown ones out", () => {
+    const project = webProject();
+    const [floor] = project.floors;
+    const walls = floor.walls.map((w, i) => ({
+      ...w,
+      material: i === 0 ? "sand_lime" : i === 1 ? "cardboard" : undefined,
+    }));
+    const result = applyOpenPlan(
+      empty,
+      { ...project, floors: [{ ...floor, walls, slabMaterial: "wood" }] },
+      { newName },
+    );
+    const read = result.house.apartment.walls ?? [];
+    expect(read.filter((w) => w.material).map((w) => w.material)).toEqual(["sand_lime"]);
+    expect(result.house.building.floors[0]?.slabMaterial).toBe("wood");
+    expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
+  });
+
+  it("hands them to openPlan3D and gets them back", () => {
+    const house: House = {
+      ...empty,
+      building: {
+        ...empty.building,
+        floors: [{ id: "eg", level: 0, name: { en: "Ground floor" }, slabMaterial: "wood" }],
+      },
+      apartment: {
+        ...empty.apartment,
+        walls: [
+          {
+            id: "w",
+            floorId: "eg",
+            roomIds: [],
+            start: { x: 0, y: 0 },
+            end: { x: 4, y: 0 },
+            thickness: 0.24,
+            material: "brick",
+          },
+        ],
+      },
+    };
+    const plan = houseToOpenPlan(house);
+    expect(plan.walls?.[0]?.material).toBe("brick");
+    expect(plan.stories?.[0]?.slabMaterial).toBe("wood");
+    const back = applyOpenPlan(empty, plan, { newName, keepPlace: true }).house;
+    expect(back.apartment.walls?.[0]?.material).toBe("brick");
+    expect(back.building.floors[0]?.slabMaterial).toBe("wood");
+  });
+});
