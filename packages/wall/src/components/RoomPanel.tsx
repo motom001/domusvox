@@ -15,6 +15,7 @@ import type { Language, Translate } from "../i18n/index.ts";
 import { AirSection, type AirTrial } from "./AirSection.tsx";
 import { DeviceControl } from "./DeviceControl.tsx";
 import { HouseMemory } from "./HouseMemory.tsx";
+import { LandlordShare } from "./LandlordShare.tsx";
 import { MouldSection } from "./MouldSection.tsx";
 import { SwitchOffHere } from "../fuse-box/SwitchOffHere.tsx";
 import type { AblagoInfo } from "./ablago-client.ts";
@@ -38,6 +39,8 @@ export interface RoomPanelProps {
   readonly climateHistory?: ClimateHistory | undefined;
   /** Trying out doors and windows for the air paths (#484). */
   readonly airTrial?: AirTrial | undefined;
+  /** Where the weekly mould summary for the landlord is kept (#486); without it, none is offered. */
+  readonly shareHome?: string | undefined;
 }
 
 /**
@@ -60,6 +63,7 @@ export function RoomPanel({
   onAblago,
   climateHistory,
   airTrial,
+  shareHome,
 }: RoomPanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const room = house.apartment.rooms.find((r) => r.id === roomId);
@@ -145,6 +149,16 @@ export function RoomPanel({
         language={language}
         t={t}
       />
+      {shareHome !== undefined && (
+        <LandlordShare
+          house={house}
+          homeId={shareHome}
+          roomId={room.id}
+          today={today}
+          language={language}
+          t={t}
+        />
+      )}
       <SwitchOffHere house={house} roomId={room.id} language={language} t={t} />
       <HouseMemory
         house={house}
