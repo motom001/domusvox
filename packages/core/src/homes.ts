@@ -246,6 +246,7 @@ export type VersionSource =
   | "memory"
   | "electrical"
   | "network"
+  | "pipes"
   | "topics";
 
 /** One saved version of a home, without its content. */
