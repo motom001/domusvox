@@ -625,3 +625,10 @@
 .face__tag {
   fill: #f2d230;
 }
+
+/* A tip where nothing is drawn yet (#456). */
+.fuse-box__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9em;
+}

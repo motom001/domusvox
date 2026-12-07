@@ -26,6 +26,7 @@ const CORES = [2, 3, 4, 5, 7];
 export function partText(part: FeedPart, t: Translate): string {
   if (part.kind === "room") return t("fuse.part.room", { room: part.roomName });
   const base = t(`fuse.part.${part.kind}`, { n: part.number, room: part.roomName });
+  if (part.name) return `${base} (${part.name})`;
   return part.what && part.kind !== "socket" && part.kind !== "switch"
     ? `${base} (${part.what})`
     : base;
