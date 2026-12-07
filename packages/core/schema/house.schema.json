@@ -1110,6 +1110,15 @@
           }
         }
       }
+    },
+    "topics": {
+      "description": "Topics switched on for everyone in this home (D65): electrical, water, heating, gas, network, workshop and topics from packages. Hiding a topic switches nothing off.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$"
+      },
+      "uniqueItems": true
     }
   },
   "$defs": {

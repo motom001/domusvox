@@ -403,6 +403,7 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     ...memoryPart(project, base, byOrder),
     ...electricalPart(project, base, byOrder),
     ...networkPart(project, base, byOrder),
+    ...optional("topics", base?.topics),
   };
 }
 
