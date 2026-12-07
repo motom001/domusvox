@@ -66,6 +66,10 @@ Doors and windows lose 3 dB, a bare opening nothing. A slab loses 18 dB (concret
 
 Levels: good from −62 dBm (video calls), enough from −70, weak from −78, below that none. A room gets the level that at least 80 % of it reaches, shown as text per room as well as in the plan. A trial access point can be moved freely to compare before and after; nothing is saved until it is accepted.
 
+## In the floor plan editor
+
+With the Network topic chosen in openPlan3D's Topic menu, its bar offers **Radio: Off | 2.4 GHz | 5 GHz | DECT** (fork #271). openPlan3D tells DomusVox the choice (`control`); DomusVox works out the coverage of every floor from the house as it is drawn and sends it back as an `overlay`: a see-through colour per level inside the rooms (green good, light green enough, orange weak, soft red none) and one word per room (`plan-editor/coverage-overlay.ts`, #609). It follows every save, so moving an access point shows its reach at once. The bar says that it is a rough estimate.
+
 ## Hints and checking a place
 
 Hints are calm and never block (`network-hints.ts`): two boxes closer than 20 m on the same channel (on 2.4 GHz channels less than 5 apart overlap), a room no box reaches on any band, an access point, repeater or switch connected to nothing, a sending box without a place. Checking a place (#472) answers for a tablet, camera or speaker where it is planned: the room, the best Wi-Fi level there and the distance to the next socket drawn on that floor; if that is not good, the nearest better place within 1.5 m (good Wi-Fi, a socket within 1.5 m), shown dashed. Nothing is saved by checking.
