@@ -42,6 +42,7 @@ The heating view estimates what each room needs and what water each loop and rad
 - Loops of one surface share by length; flow in l/min = W ÷ (69.8 × spread), spread = flow − return of the circuit (7 K for surfaces, 10 K for radiators when not given).
 - Radiators get l/h and the kv value at 10 kPa over the valve; the presetting number comes from the valve maker's table.
 - The heat source is checked against the sum of its circuits; a stove in the room is not counted.
+- Each loop's pressure loss (#567): Darcy–Weisbach with water at about 35 °C, laminar 64/Re or Blasius, 10 % for bends, valves and flow meters not counted; the flow is the one set on the meter, else the computed one. The loop with the highest loss decides the pump setting; above 25 kPa, or for a loop longer than usual for its pipe (14×2 80 m, 16×2 100 m, 17×2 120 m, 20×2 150 m), a calm hint. The pipe is kept on the manifold (`pipe`, 16×2 while missing). Checking drawn loop routes and layout suggestions are a later step.
 - "Write the flows to the manifold" stores the loop flows in `outlets[].flow`, as set on the flow meters.
 
 A full heat load calculation (DIN EN 12831, "Verfahren B") stays the heating engineer's job.

@@ -42,6 +42,7 @@ Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Sc
 - Schleifen einer Fläche teilen nach Länge; Durchfluss in l/min = W ÷ (69,8 × Spreizung), Spreizung = Vorlauf − Rücklauf des Heizkreises (ohne Angabe 7 K bei Flächen, 10 K bei Heizkörpern).
 - Heizkörper bekommen l/h und den kv-Wert bei 10 kPa am Ventil; die Voreinstellung steht in der Tabelle des Ventilherstellers.
 - Der Wärmeerzeuger wird gegen die Summe seiner Heizkreise geprüft; ein Ofen im Raum zählt nicht mit.
+- Druckverlust jeder Schleife (#567): Darcy–Weisbach mit Wasser bei etwa 35 °C, laminar 64/Re oder Blasius, 10 % für Bögen, Ventile und Durchflussmesser nicht mitgerechnet; der Durchfluss ist der am Messer eingestellte, sonst der berechnete. Die Schleife mit dem höchsten Verlust bestimmt die Pumpeneinstellung; über 25 kPa oder bei einer Schleife, die länger ist als für ihr Rohr üblich (14×2 80 m, 16×2 100 m, 17×2 120 m, 20×2 150 m), kommt ein ruhiger Hinweis. Das Rohr steht am Verteiler (`pipe`, ohne Angabe 16×2). Die Prüfung gezeichneter Schleifenwege und Verlegevorschläge folgen später.
 - „Durchflüsse an den Verteiler übernehmen“ speichert die Werte in `outlets[].flow`, wie an den Durchflussmessern eingestellt.
 
 Eine vollständige Heizlastberechnung (DIN EN 12831, Verfahren B) bleibt Sache des Heizungsbauers.

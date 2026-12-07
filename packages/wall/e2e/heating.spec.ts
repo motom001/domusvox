@@ -68,6 +68,10 @@ test("estimates the balancing and writes the loop flows to the manifold", async 
   await expect(page.getByRole("status")).toContainText("Assumptions for the balancing saved.");
   const loops = balance.getByRole("table", { name: /Manifold ground floor: flow per loop/u });
   await expect(loops.getByRole("row")).toHaveCount(6);
+  await expect(loops.getByRole("columnheader", { name: "Pressure loss" })).toBeVisible();
+  await expect(balance).toContainText("needs the most pressure");
+  await balance.getByRole("combobox", { name: /^Pipe of the loops/u }).selectOption("17x2");
+  await expect(page.getByRole("status")).toContainText("Pipe saved.");
   await balance.getByRole("button", { name: "Write the flows to the manifold" }).click();
   await expect(page.getByRole("status")).toContainText("Flows written to the manifold.");
   await expect(loops.getByRole("row").nth(1)).toContainText(/l\/min.*l\/min/u);
