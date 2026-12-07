@@ -1,6 +1,7 @@
 import {
   connectionsOf,
   electricalOf,
+  heatingOf,
   localize,
   moduleLabel,
   networkOf,
@@ -44,7 +45,18 @@ export function editorConnections(
     const name = m.name ? localize(m.name, language) : "";
     return [moduleLabel(house, m), name].filter(Boolean).join(" ") || undefined;
   };
+  // Heating parts (#478): heat sources, circuits and manifolds by name, a heated surface by its room.
+  const h = heatingOf(house);
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, localize(r.name, language)]));
+  const heating = new Map<string, string>([
+    ...[...h.heatSources, ...h.circuits, ...h.manifolds].map(
+      (x) => [x.id, localize(x.name, language)] as const,
+    ),
+    ...h.surfaces.map((s) => [s.id, rooms.get(s.roomId) ?? s.roomId] as const),
+  ]);
   const name = (id: string): string => {
+    const heated = heating.get(id);
+    if (heated) return heated;
     const board = boards.get(id);
     const circuit = circuits.get(id);
     const device = devices.get(id);
@@ -58,6 +70,8 @@ export function editorConnections(
     );
   };
   const start = (c: Connection): string => {
+    if (c.trade === "heating")
+      return c.from.port ? `${name(c.from.id)} · ${c.from.port}` : name(c.from.id);
     const circuit = circuits.get(c.source.id);
     if (!circuit) return name(c.from.id);
     const breaker = circuit.protectedBy && modules.get(circuit.protectedBy);
@@ -66,5 +80,9 @@ export function editorConnections(
   };
   return connectionsOf(house)
     .filter((c) => !(modules.has(c.to.id) && modules.has(c.from.id)))
-    .map((c) => ({ id: c.id, label: `${start(c)} → ${name(c.to.id)}`, kind: c.trade }));
+    .map((c) => {
+      // A heating loop may name a room; there the room's name is enough.
+      const to = c.trade === "heating" ? (rooms.get(c.to.id) ?? name(c.to.id)) : name(c.to.id);
+      return { id: c.id, label: `${start(c)} → ${to}`, kind: c.trade };
+    });
 }

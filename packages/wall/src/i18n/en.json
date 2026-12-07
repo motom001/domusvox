@@ -1605,6 +1605,7 @@
   "view.fuseBox": "Fuse box",
   "homes.source.electrical": "fuse box changed",
   "homes.source.network": "network changed",
+  "homes.source.heating": "heating changed",
   "fuse.intro": "Your fuse box as it hangs on the wall. Drag the parts into the rows, or tap one and then a free place. Tap a part to name it and give its values.",
   "fuse.noHome": "There is no home yet.",
   "fuse.boards": "Boards",
