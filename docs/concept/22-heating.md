@@ -51,6 +51,18 @@ A full heat load calculation (DIN EN 12831, "Verfahren B") stays the heating eng
 
 A chimney is kept with what is connected to it (#569), so Ben knows before the chimney sweep comes, and Viktor sees which flats share one. DomusVox does no chimney calculation (EN 13384: draft, flue gas temperature, condensation); that stays with the chimney sweep. It hints calmly when more stoves and boilers are connected than the chimney has flues (multiple connection, which only the sweep can approve) and, once the house knows any chimney, when a stove or fireplace does not say which chimney it uses. Sweep dates and approvals belong in the house memory.
 
+## Ready for a heat pump?
+
+Below the balancing, the heating view checks for each room whether its radiators and heating surfaces still give enough heat at a lower flow temperature (#566), again headed "rough estimate". Mara reads one sentence per room ("Study: warm enough down to 45 °C flow") and one for the house; Ben reads the table with the heat at 55, 45 and 35 °C. The room that needs the highest flow temperature decides for the whole house, and in a room that needs more than 45 °C the radiator with the smallest output is named as the one to swap first.
+
+- A heat pump runs with a small spread; 5 K between flow and return is assumed.
+- A radiator's rated output at 75/65/20 °C is the maker's value where entered, else estimated from its type and size: typical catalogue values per metre at 600 mm height (type 10 about 650, 11 about 1040, 21 about 1350, 22 about 1680, 33 about 2400 W), scaled by (height / 0.6)^0.8. Type 22 is assumed while the type is missing, type 10 for a towel radiator.
+- Output at another flow temperature after the exponent method of EN 442: rated output × (ΔT / 49.8 K)^1.3, ΔT the logarithmic mean temperature difference between water and room.
+- A heating surface gives about K × (mean water − room temperature) per m², K about 6.2 W/(m²·K) at 10 cm pipe spacing, 5.6 at 15 cm and 4.9 at 20 cm (EN 1264, tiles or thin covering), up to the comfort limit above.
+- Type and rated output per radiator are kept in `heating.design.radiators`, by the id of the radiator placed in the plan.
+
+System volume and the heat pump's minimum modulation are a later step.
+
 ## Thermostats and valve actuators
 
 Thermostat heads and room thermostats are devices of kind `thermostat` (Matter Thermostat: LocalTemperature, the set temperature, PIHeatingDemand as demand); valve actuators on a manifold are devices of kind `valve` (Matter Water Valve: open or closed). Homey (`target_temperature`, class `valve`) and Home Assistant (`climate.*`, `valve.*`) map onto them. A thermostat sits on its radiator, an actuator on the manifold, and the outlet names its actuator (`actuatorId`). The hallway list sets a thermostat half a degree warmer or colder; temperatures and positions stay state and are never stored (#479).

@@ -298,14 +298,28 @@ export function houseToOpenPlan(
   const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
   const story = (floorId: string) => level.get(floorId) ?? 0;
   const walls = house.apartment.walls ?? [];
-  const byId = new Map(walls.map((w) => [w.id, w]));
+  // Homes saved before the fix may hold the same wall id on two floors (an older save of a plan
+  // that brought only some floors). Each such wall gets its own identifier, and an opening finds
+  // its wall on its own floor, so the editor never sees a window on a wall of another floor.
+  const twice = new Set(
+    walls.filter((w, i) => walls.findIndex((v) => v.id === w.id) !== i).map((w) => w.id),
+  );
+  const wallKey = (w: { id: string; floorId: string }) =>
+    twice.has(w.id) ? `wall:${w.floorId}:${w.id}` : `wall:${w.id}`;
+  const openingsList = house.apartment.openings ?? [];
+  const openingTwice = new Set(
+    openingsList
+      .filter((o, i) => openingsList.findIndex((v) => v.id === o.id) !== i)
+      .map((o) => o.id),
+  );
+  const onFloor = new Map(walls.map((w) => [`${w.floorId}\u0000${w.id}`, w]));
   const base = { confidence: { high: {} }, polygonCorners: [], completedEdges: [] };
 
   const wallBlocks: OpenPlanSurface[] = walls.map((w) => {
     const height = w.height ?? WALL_HEIGHT;
     return {
       ...base,
-      identifier: uuidFor(`wall:${w.id}`),
+      identifier: uuidFor(wallKey(w)),
       category: { wall: {} },
       dimensions: [
         round(Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y)),
@@ -324,15 +338,18 @@ export function houseToOpenPlan(
   const windows: OpenPlanSurface[] = [];
   const openings: OpenPlanSurface[] = [];
   for (const o of house.apartment.openings ?? []) {
-    const wall = o.wallId ? byId.get(o.wallId) : undefined;
+    // Only a wall on the opening's own floor carries it; one elsewhere would make the editor refuse the plan.
+    const wall = o.wallId ? onFloor.get(`${o.floorId}\u0000${o.wallId}`) : undefined;
     if (!wall) continue;
     const width = round(Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y));
     const thickness = wall.thickness ?? WALL_THICKNESS;
     const common = {
       ...base,
-      identifier: uuidFor(`${o.kind}:${o.id}`),
+      identifier: uuidFor(
+        openingTwice.has(o.id) ? `${o.kind}:${o.floorId}:${o.id}` : `${o.kind}:${o.id}`,
+      ),
       story: story(o.floorId),
-      parentIdentifier: uuidFor(`wall:${wall.id}`),
+      parentIdentifier: uuidFor(wallKey(wall)),
     };
     if (o.kind === "window") {
       const height = o.height ?? WINDOW_HEIGHT;
@@ -1380,15 +1397,32 @@ export function applyOpenPlan(
     return { ...at, middle: { x: at.middle.x + by.x, y: at.middle.y + by.y } };
   };
 
+  // Floors the plan does not bring keep their walls and openings. New ids must not take theirs:
+  // a second "op-wall-5" on another floor sent a window to the wrong floor and the editor refused
+  // the whole plan.
+  const keptIds = new Set([
+    ...(house.apartment.walls ?? []).filter((w) => !replaced.has(w.floorId)).map((w) => w.id),
+    ...(house.apartment.openings ?? []).filter((o) => !replaced.has(o.floorId)).map((o) => o.id),
+  ]);
+  const counters = new Map<string, number>();
+  const freshId = (prefix: string): string => {
+    let n = counters.get(prefix) ?? 0;
+    let id: string;
+    do id = `${prefix}-${String(++n)}`;
+    while (keptIds.has(id));
+    counters.set(prefix, n);
+    return id;
+  };
+
   const walls: Wall[] = [];
   const wallOf = new Map<string, Wall>();
-  houseWalls.forEach((s, i) => {
+  houseWalls.forEach((s) => {
     const { middle, dir } = place(s);
     const material = wallMaterial(s.material);
     const half = size(s, 0, 0) / 2;
     if (half === 0) return;
     const wall: Wall = {
-      id: `op-wall-${String(i + 1)}`,
+      id: freshId("op-wall"),
       floorId: floorFor(s),
       roomIds: [],
       start: { x: roundCm(middle.x - dir.x * half), y: roundCm(middle.y - dir.y * half) },
@@ -1422,9 +1456,8 @@ export function applyOpenPlan(
         y: roundCm(wall.start.y + dir.y * (at + k)),
       });
       const height = size(s, 1, kind === "window" ? WINDOW_HEIGHT : DOOR_HEIGHT);
-      const n = openings.length + 1;
       const opening: Opening = {
-        id: `op-${kind}-${String(n)}`,
+        id: freshId(`op-${kind}`),
         floorId: wall.floorId,
         kind,
         wallId: wall.id,

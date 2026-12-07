@@ -40,7 +40,7 @@ const quiet = {
 test.use({ locale: "en-GB" });
 
 test("shows a ring on the whole screen and who is there with one tap", async ({ page }) => {
-  await page.route("**/api/devices", (route) => route.fulfill({ json: quiet }));
+  await page.route(/\/api\/devices(?:$|\?)/, (route) => route.fulfill({ json: quiet }));
   await page.route(`**/api/devices/${CAMERA}/picture`, (route) =>
     route.fulfill({ contentType: "image/jpeg", body: picture }),
   );

@@ -184,12 +184,26 @@ export const BUILDING_STANDARDS = [
 ] as const;
 export type BuildingStandard = (typeof BUILDING_STANDARDS)[number];
 
+/** Panel radiator types by panels and convector fins, as on the maker's label (EN 442). */
+export const RADIATOR_TYPES = ["10", "11", "21", "22", "33"] as const;
+export type RadiatorType = (typeof RADIATOR_TYPES)[number];
+
+/** What is known of a radiator placed in the plan, beyond its size (#566). */
+export interface RadiatorSpec {
+  /** Panel radiator type; type 22 is assumed while it is missing. */
+  readonly type?: RadiatorType;
+  /** Rated output in W at 75/65/20 °C from the maker's table, if known. */
+  readonly power?: number;
+}
+
 /** What the rough hydraulic balancing (#480) starts from. */
 export interface HeatingDesign {
   /** Building age or refurbishment standard; gives the heat load per square metre. */
   readonly standard?: BuildingStandard;
   /** Design outside temperature in °C for the place, e.g. -12 (Leipzig) or -14 (Dresden). */
   readonly outsideTemperature?: number;
+  /** Type and rated output per radiator placed in the plan, by its element id (#566). */
+  readonly radiators?: Readonly<Record<string, RadiatorSpec>>;
 }
 
 export interface Heating {
@@ -412,6 +426,15 @@ export function pruneHeating(house: House): House {
     return mark(m, n);
   });
   if (surfaces.length !== h.surfaces.length) changed = true;
+  let design = h.design;
+  if (design?.radiators && Object.keys(design.radiators).some((id) => !furniture.has(id))) {
+    changed = true;
+    const radiators = Object.fromEntries(
+      Object.entries(design.radiators).filter(([id]) => furniture.has(id)),
+    );
+    design =
+      Object.keys(radiators).length > 0 ? { ...design, radiators } : dropKey(design, "radiators");
+  }
   return changed
     ? withHeating(house, {
         ...h,
@@ -420,6 +443,7 @@ export function pruneHeating(house: House): House {
         manifolds,
         surfaces,
         ...(chimneys && { chimneys }),
+        ...(design && { design }),
       })
     : house;
 }
@@ -663,6 +687,27 @@ export function heatingProblems(input: unknown, parts: ReadonlySet<unknown>): st
         )
       )
         problem("heating.design.outsideTemperature must be °C between -30 and 10");
+      if (design.radiators !== undefined) {
+        if (!isObj(design.radiators)) problem("heating.design.radiators must be an object");
+        else
+          for (const [id, spec] of Object.entries(design.radiators)) {
+            const at = `heating.design.radiators.${id}`;
+            if (!isObj(spec)) {
+              problem(`${at} must be an object`);
+              continue;
+            }
+            if (
+              spec.type !== undefined &&
+              !(RADIATOR_TYPES as readonly unknown[]).includes(spec.type)
+            )
+              problem(`${at}.type must be one of ${RADIATOR_TYPES.join(", ")}`);
+            if (
+              spec.power !== undefined &&
+              !(isNum(spec.power) && spec.power > 0 && spec.power <= 20000)
+            )
+              problem(`${at}.power must be W between 0 and 20000`);
+          }
+      }
     }
   }
   return problems;
