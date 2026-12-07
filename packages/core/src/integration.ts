@@ -25,6 +25,17 @@ export type DeviceState =
     }
   | { readonly kind: "temperature"; readonly celsius: number }
   | {
+      readonly kind: "fan";
+      readonly on: boolean;
+      /** How fast, 0 to 100 percent of full speed, if the fan says. */
+      readonly percent?: number;
+    }
+  | {
+      readonly kind: "humidity";
+      /** Relative humidity in percent, 0 to 100. */
+      readonly percent: number;
+    }
+  | {
       readonly kind: "doorbell";
       /** Someone rang a moment ago; clears by itself after a minute (#264). */
       readonly ringing: boolean;

@@ -15,12 +15,17 @@ export function isLightFitting(what: string): boolean {
   return /lamp|light|leuchte|chandelier|sconce|spot|pendant/iu.test(what);
 }
 
+/** Something a fan runs in: wall fan, ventilation unit, dehumidifier, range hood (#483). */
+export function isFanFitting(what: string): boolean {
+  return /wall_fan|ventilation_unit|dehumidifier|range_hood/iu.test(what);
+}
+
 /** The parts in a room a device of this kind can sit on, in a stable order. */
 export function partsInRoom(house: House, roomId: string, kind: Device["kind"]): Part[] {
   const parts: Part[] = [];
   const counts = { window: 0, door: 0, light: 0, furniture: 0 };
   // Lamps sit in light fittings, shutters on windows, contacts on windows and doors.
-  if (kind !== "light") {
+  if (kind !== "light" && kind !== "fan") {
     for (const opening of house.apartment.openings ?? []) {
       if (!opening.roomIds.includes(roomId)) continue;
       const k = opening.kind === "window" ? "window" : "door";
@@ -29,9 +34,16 @@ export function partsInRoom(house: House, roomId: string, kind: Device["kind"]):
       parts.push({ id: opening.id, kind: k, number: counts[k] });
     }
   }
-  if (kind === "light" || kind === "gate" || kind === "camera" || kind === "doorbell") {
+  if (
+    kind === "light" ||
+    kind === "gate" ||
+    kind === "camera" ||
+    kind === "doorbell" ||
+    kind === "fan"
+  ) {
     for (const furniture of house.apartment.furniture ?? []) {
       if (furniture.roomId !== roomId) continue;
+      if (kind === "fan" && !isFanFitting(furniture.element ?? furniture.category)) continue;
       const what = furniture.element?.split(":").pop() ?? furniture.category;
       const k = isLightFitting(furniture.element ?? furniture.category) ? "light" : "furniture";
       if (kind === "light" && k !== "light") continue;

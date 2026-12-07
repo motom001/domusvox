@@ -603,7 +603,9 @@
                   "shutter",
                   "temperature",
                   "camera",
-                  "doorbell"
+                  "doorbell",
+                  "fan",
+                  "humidity"
                 ]
               },
               "attachedTo": {
@@ -929,6 +931,11 @@
                   }
                 }
               },
+              "load": {
+                "description": "The load at its end in watts, for the rough cable check (#496).",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
               "feeds": {
                 "description": "Ids of rooms, furniture or devices it feeds.",
                 "type": "array",
@@ -1132,6 +1139,15 @@
           }
         }
       }
+    },
+    "topics": {
+      "description": "Topics switched on for everyone in this home (D65): electrical, water, heating, gas, network, workshop and topics from packages. Hiding a topic switches nothing off.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$"
+      },
+      "uniqueItems": true
     }
   },
   "$defs": {
