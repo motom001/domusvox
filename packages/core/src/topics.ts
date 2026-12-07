@@ -31,6 +31,7 @@ export const LINE_KINDS = [
   "air",
   "conduit",
   "network",
+  "phone",
   "other",
 ] as const;
 export type LineKind = (typeof LINE_KINDS)[number];
