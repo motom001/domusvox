@@ -30,6 +30,23 @@ export type LocalizedName = string | Readonly<Record<string, string>>;
 export const FLOOR_KINDS = ["basement", "full", "attic", "attic-unused", "top-loft"] as const;
 export type FloorKind = (typeof FLOOR_KINDS)[number];
 
+/** What a wall is built of, as far as it matters for radio and heat (#469). */
+export const WALL_MATERIALS = [
+  "drywall",
+  "wood",
+  "glass",
+  "aerated_concrete",
+  "brick",
+  "sand_lime",
+  "concrete",
+  "metal",
+] as const;
+export type WallMaterial = (typeof WALL_MATERIALS)[number];
+
+/** What the slab under a floor is built of (#469). */
+export const SLAB_MATERIALS = ["concrete", "wood"] as const;
+export type SlabMaterial = (typeof SLAB_MATERIALS)[number];
+
 export interface Floor {
   readonly id: string;
   readonly name: LocalizedName;
@@ -37,6 +54,8 @@ export interface Floor {
   readonly level: number;
   /** What the floor is; a full floor (or a basement below ground) if missing. */
   readonly kind?: FloorKind;
+  /** The slab under this floor (the ceiling of the one below); guessed as concrete if missing. */
+  readonly slabMaterial?: SlabMaterial;
 }
 
 /** Whether people live on a floor: not in a basement, an unused attic or the top loft. */
@@ -184,6 +203,8 @@ export interface Wall {
   /** In metres; 0 or missing if unknown (room scans often do not measure it). */
   readonly thickness?: number;
   readonly height?: number;
+  /** What it is built of; guessed from thickness and position if missing (#469). */
+  readonly material?: WallMaterial;
   /**
    * Drawn along the measured outline: an editor that knows locking (openPlan3D)
    * gets it locked against moving, so the outline stays as measured.

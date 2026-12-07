@@ -32,3 +32,4 @@ export * from "./layer-store.ts";
 export * from "./memory.ts";
 export * from "./electrical.ts";
 export * from "./network.ts";
+export * from "./coverage.ts";
