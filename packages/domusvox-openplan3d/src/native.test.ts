@@ -404,7 +404,8 @@ describe("a fuse box drawn and named in openPlan3D (#456)", () => {
 describe("wall and slab materials through openPlan3D (fork #238, #258)", () => {
   it("reads them from the web project and leaves unknown ones out", () => {
     const project = webProject();
-    const [floor] = project.floors;
+    const floor = project.floors[0];
+    if (!floor) throw new Error("no floor");
     const walls = floor.walls.map((w, i) => ({
       ...w,
       material: i === 0 ? "sand_lime" : i === 1 ? "cardboard" : undefined,
