@@ -283,7 +283,14 @@ export function deviceOf(state: HaState, index: RegistryIndex): SourceDevice | u
     kind,
     zones: zonesOf(state.entity_id, index),
     state: stateOf(state, kind),
+    // Home Assistant's camera proxy sends a still picture and a live one (MJPEG) of every camera (#438).
+    ...(kind === "camera" && state.state !== "unavailable" ? { picture: "live" as const } : {}),
   };
+}
+
+/** Where Home Assistant sends a camera's picture: still, or live as MJPEG (#438). */
+export function picturePath(entityId: string, live: boolean): string {
+  return `/api/${live ? "camera_proxy_stream" : "camera_proxy"}/${encodeURIComponent(entityId)}`;
 }
 
 /** The Home Assistant entities DomusVox shows, with their states, in a stable order. */
