@@ -102,6 +102,11 @@
     "other": "{count} Tore offen: {places}"
   },
   "status.tilted": "{place} (gekippt)",
+  "status.heatersOn": {
+    "one": "{count} Heizgerät an: {places}",
+    "other": "{count} Heizgeräte an: {places}"
+  },
+  "status.windowOpenToo": "{place} bei offenem Fenster",
   "status.lightsOn": {
     "one": "{count} Licht an: {places}",
     "other": "{count} Lichter an: {places}"
@@ -1375,6 +1380,7 @@
   "smart.kind.thermostat": "Thermostat",
   "smart.kind.valve": "Ventil",
   "smart.kind.lock": "Türschloss",
+  "smart.kind.plug": "Zwischenstecker",
   "smart.kind.alarm": "Melder (Rauch, CO, Wasser)",
   "smart.privacy": "Welches Gerät wo sitzt, wird mit dem Haus in diesem Browser gespeichert. Der API-Schlüssel bleibt dort, wo DomusVox läuft.",
   "search.label": "Suche",

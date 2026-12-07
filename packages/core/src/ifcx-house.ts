@@ -288,6 +288,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   lock: "IfcActuator",
   // Smoke, CO, gas, heat and water leak alarms (#244).
   alarm: "IfcAlarm",
+  // A smart plug (#230): an outlet that switches.
+  plug: "IfcOutlet",
 };
 
 const node = (
