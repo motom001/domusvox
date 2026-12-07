@@ -14,6 +14,7 @@ import {
 } from "@domusvox/core";
 import { useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
+import { planBoxes } from "./parts.ts";
 
 export interface BoardFormProps {
   readonly house: House;
@@ -70,6 +71,18 @@ export function BoardForm({
   const first = electricalOf(house).boards.length === 0;
   const [name, setName] = useState(board ? localize(board.name, language) : t("fuse.defaultName"));
   const [roomId, setRoomId] = useState(board?.roomId ?? "");
+  const boxes = planBoxes(house, language);
+  const [attachedTo, setAttachedTo] = useState(board?.attachedTo ?? "");
+  /** Ties the board to a box drawn in the plan: its room, and its name unless one was typed. */
+  const pickBox = (id: string) => {
+    setAttachedTo(id);
+    const box = boxes.find((b) => b.id === id);
+    if (!box) return;
+    setRoomId(box.roomId);
+    const before = boxes.find((b) => b.id === attachedTo)?.name;
+    const typed = name.trim() && name.trim() !== t("fuse.defaultName") && name.trim() !== before;
+    if (box.name && !typed) setName(box.name);
+  };
   const [rows, setRows] = useState<RowDraft[]>(() => {
     const start = board
       ? board.rows.map((r, i) => ({ modules: r.modules, field: r.field ?? 0, from: i }))
@@ -134,7 +147,7 @@ export function BoardForm({
                 ? board.name
                 : { [language]: trimmed },
             ...(roomId && { roomId }),
-            ...(board?.attachedTo && { attachedTo: board.attachedTo }),
+            ...(attachedTo && { attachedTo }),
             ...(board?.fedBy && { fedBy: board.fedBy }),
             rows: rows.map((r) =>
               fields > 1 ? { modules: r.modules, field: r.field } : { modules: r.modules },
@@ -151,6 +164,31 @@ export function BoardForm({
     >
       <h2>{board ? t("fuse.changeBoard") : first ? t("fuse.firstBoard") : t("fuse.addBoard")}</h2>
       {!board && <p>{t("fuse.formIntro")}</p>}
+
+      {boxes.length > 0 ? (
+        <label class="fuse-box__field">
+          {t("fuse.planBox")}
+          <select
+            value={attachedTo}
+            onChange={(e) => {
+              pickBox(e.currentTarget.value);
+            }}
+          >
+            <option value="">{t("fuse.planBoxNone")}</option>
+            {boxes.map((box) => (
+              <option key={box.id} value={box.id}>
+                {box.name
+                  ? box.roomName
+                    ? `${box.name} · ${box.roomName}`
+                    : box.name
+                  : t("fuse.planBoxIn", { room: box.roomName || t("fuse.roomUnknown") })}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <p class="fuse-box__hint">{t("fuse.planBoxHint")}</p>
+      )}
 
       <label class="fuse-box__field">
         {t("fuse.boardName")}

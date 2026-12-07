@@ -53,6 +53,21 @@ test.beforeEach(async ({ page }) => {
           height: 0.1,
         })),
       });
+      // The fuse box drawn and named in the floor plan (#456).
+      (house.apartment as unknown as { furniture: unknown[] }).furniture.push({
+        id: "op-box",
+        roomId: "hallway",
+        category: "fuseBox",
+        element: "building_services:fuse_box",
+        name: "Verteiler Flur",
+        footprint: [
+          { x: 0, y: 1 },
+          { x: 0.4, y: 1 },
+          { x: 0.4, y: 1.15 },
+          { x: 0, y: 1.15 },
+        ],
+        height: 0.6,
+      });
     }
     localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
   });
@@ -239,5 +254,24 @@ test.describe("Fuse box in the Workbench (#440)", () => {
       .click();
     await expect(page.getByRole("button", { name: /^X1 Terminal blocks/ })).toBeVisible();
     await expectNoA11yViolations(page);
+  });
+
+  test("takes the fuse box drawn and named in the floor plan (#456)", async ({ page }) => {
+    await page.goto("./fuse-box.html?drawn");
+    await page
+      .getByLabel("Fuse box in the floor plan")
+      .selectOption({ label: "Verteiler Flur · Hallway" });
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Verteiler Flur");
+    await expect(page.getByLabel("Room")).toHaveValue("hallway");
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await page.getByRole("button", { name: "Change box" }).click();
+    await expect(page.getByLabel("Fuse box in the floor plan")).toHaveValue("op-box");
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Verteiler Flur");
+  });
+
+  test("tells where to draw the box when the plan has none (#456)", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await expect(page.getByText(/draw the fuse box in the floor plan/)).toBeVisible();
   });
 });
