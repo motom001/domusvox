@@ -36,7 +36,7 @@ Ein Ofen, der seine Verbrennungsluft aus dem Raum nimmt, ist in der Heizungsansi
 
 ## Grober hydraulischer Abgleich
 
-Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Schleife und jeder Heizkörper bekommen sollte (#480), immer überschrieben mit „grobe Schätzung“. Es ist das vereinfachte Verfahren A: Fläche × Heizlast je m² nach Baujahr oder letzter Dämmung (vor 1977 120, 1977–1994 90, 1995–2001 65, 2002–2015 50, ab 2016 35, Passivhaus 15 W/m² bei 20 °C innen und −12 °C außen), umgerechnet auf die Raumtemperatur (Bad 24 °C, Flur und Abstellraum 15 °C, Hauswirtschaftsraum 18 °C, sonst 20 °C) und die Auslegungs-Außentemperatur des Orts. Das Haus speichert nur diese beiden Annahmen in `heating.design`; fehlen sie, gelten Standardwerte und die Ansicht sagt das.
+Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Schleife und jeder Heizkörper bekommen sollte (#480), immer überschrieben mit „grobe Schätzung“. Es ist das vereinfachte Verfahren A: Fläche × Heizlast je m² nach Baujahr oder letzter Dämmung (vor 1977 120, 1977–1994 90, 1995–2001 65, 2002–2015 50, ab 2016 35, Passivhaus 15 W/m² bei 20 °C innen und −12 °C außen), umgerechnet auf die Raumtemperatur (Bad 24 °C, Flur und Abstellraum 15 °C, Hauswirtschaftsraum 18 °C, sonst 20 °C) und die Auslegungs-Außentemperatur des Orts. Das Haus speichert nur diese beiden Annahmen in `heating.design`; fehlen sie, folgt der Stand dem Baujahr (`building.built`, die damals geltende Wärmeschutzverordnung), sonst gelten Standardwerte, und die Ansicht sagt das.
 
 - Flächenheizungen übernehmen die Last des Raums zuerst, bis etwa 100 W/m² (Boden), 120 (Wand) und 70 (Decke); Heizkörper teilen sich den Rest, ein Infrarot-Paneel nimmt seinen Anteil ohne Wasser. Reicht eine Fläche allein nicht, kommt ein ruhiger Hinweis.
 - Schleifen einer Fläche teilen nach Länge; Durchfluss in l/min = W ÷ (69,8 × Spreizung), Spreizung = Vorlauf − Rücklauf des Heizkreises (ohne Angabe 7 K bei Flächen, 10 K bei Heizkörpern).
@@ -45,6 +45,18 @@ Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Sc
 - „Durchflüsse an den Verteiler übernehmen“ speichert die Werte in `outlets[].flow`, wie an den Durchflussmessern eingestellt.
 
 Eine vollständige Heizlastberechnung (DIN EN 12831, Verfahren B) bleibt Sache des Heizungsbauers.
+
+## Bereit für eine Wärmepumpe?
+
+Unter dem Abgleich prüft die Ansicht Heizung für jeden Raum, ob Heizkörper und Flächenheizung bei niedrigerer Vorlauftemperatur noch genug Wärme geben (#566), wieder überschrieben mit „grobe Schätzung“. Mara liest einen Satz je Raum („Arbeitszimmer: warm genug bis hinunter zu 45 °C Vorlauf“) und einen für das Haus; Ben liest die Tabelle mit der Wärme bei 55, 45 und 35 °C. Der Raum mit der höchsten nötigen Vorlauftemperatur bestimmt sie für das ganze Haus, und in einem Raum, der mehr als 45 °C braucht, wird der Heizkörper mit der kleinsten Leistung als der zuerst zu tauschende genannt.
+
+- Eine Wärmepumpe läuft mit kleiner Spreizung; angenommen sind 5 K zwischen Vor- und Rücklauf.
+- Die Normleistung eines Heizkörpers bei 75/65/20 °C ist der Herstellerwert, wo eingetragen, sonst aus Typ und Größe geschätzt: übliche Katalogwerte je Meter bei 600 mm Höhe (Typ 10 etwa 650, 11 etwa 1040, 21 etwa 1350, 22 etwa 1680, 33 etwa 2400 W), umgerechnet mit (Höhe / 0,6)^0,8. Fehlt der Typ, gilt Typ 22, beim Handtuchheizkörper Typ 10.
+- Leistung bei anderer Vorlauftemperatur nach dem Exponentenverfahren der EN 442: Normleistung × (ΔT / 49,8 K)^1,3, ΔT die logarithmische Übertemperatur zwischen Wasser und Raum.
+- Eine Flächenheizung gibt etwa K × (mittlere Wassertemperatur − Raumtemperatur) je m², K etwa 6,2 W/(m²·K) bei 10 cm Verlegeabstand, 5,6 bei 15 cm und 4,9 bei 20 cm (EN 1264, Fliesen oder dünner Belag), bis zur Grenze oben.
+- Typ und Normleistung je Heizkörper stehen in `heating.design.radiators`, nach der Id des Heizkörpers im Plan.
+
+Anlagenvolumen und kleinste Leistung der Wärmepumpe (Modulation) folgen später.
 
 ## Thermostate und Stellantriebe
 

@@ -1124,6 +1124,12 @@ button.menu__row:hover:not(:disabled) {
   fill: var(--furniture-other);
 }
 
+/* An appliance on a smart plug that is on (#226); its plug says "On" in words. */
+.furniture--running {
+  stroke: var(--running, #c2410c);
+  stroke-width: 3px;
+}
+
 /* High contrast: plain floors, the full light colour, furniture only as outlines. */
 :root.high-contrast .room {
   background: var(--room);
@@ -1140,6 +1146,11 @@ button.menu__row:hover:not(:disabled) {
 :root.high-contrast .furniture {
   fill: none;
   stroke: var(--muted);
+}
+
+:root.high-contrast .furniture--running {
+  stroke: var(--text);
+  stroke-width: 3px;
 }
 
 /*

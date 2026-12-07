@@ -6,8 +6,8 @@
  *   GET /api/export?home=<id>          { home, entries }                      (view)
  *   GET /api/export/events?home=<id>   Server-Sent Events: "entries" first,
  *                                      then "changed" { entries, removed }    (view)
- *   GET /api/export/settings           { groups, kept }                       (set up)
- *   PUT /api/export/settings           { groups }: what goes out (#534)       (set up)
+ *   GET /api/export/settings?home=<id> { groups, kept }                       (set up)
+ *   PUT /api/export/settings?home=<id> { groups }: what goes out (#534, #600) (set up)
  *
  * Without ?home the server's only home is meant; with several it must be
  * named, or the hub's start home is used. Only DomusVox's own results go
@@ -48,8 +48,8 @@ export interface ExportSources {
   states(): DeviceStates;
   /** Calls back when a device state changed; returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
-  /** The groups ticked in the Workbench (#534); default: status and maintenance. */
-  groups?(): readonly ExportGroup[];
+  /** The groups ticked in the Workbench for a home (#534, #600); default: status and maintenance. */
+  groups?(homeId: string): readonly ExportGroup[];
   /**
    * The rooms this requester may see in this house, or undefined for the
    * whole house. Flats (#499) plug in here.
@@ -89,16 +89,19 @@ async function entriesFor(
     states: sources.states(),
     today: sources.today?.() ?? dayOf(new Date()),
     ...(rooms && { rooms }),
-    ...(sources.groups && { groups: sources.groups() }),
+    ...(sources.groups && { groups: sources.groups(homeId) }),
   });
 }
 
 /**
- * Which groups go to the smart home (#534), chosen in the Workbench and kept
- * in the data folder (integrations/export.json); in memory without one.
+ * Which groups go to the smart home (#534), chosen in the Workbench for each
+ * home (#600) and kept in the data folder (integrations/export.json); in
+ * memory without one. A home without a choice of its own takes the one made
+ * before there was a choice per home, or the default.
  */
 export class ExportSettings {
   #groups: readonly ExportGroup[] = DEFAULT_EXPORT_GROUPS;
+  readonly #homes = new Map<string, readonly ExportGroup[]>();
   #kept: "disk" | "memory" = "memory";
   #saving: Promise<void> = Promise.resolve();
 
@@ -113,28 +116,41 @@ export class ExportSettings {
       return this.#kept;
     }
     try {
-      const data = JSON.parse(await readFile(this.file, "utf8")) as { groups?: unknown };
+      const data = JSON.parse(await readFile(this.file, "utf8")) as {
+        groups?: unknown;
+        homes?: unknown;
+      };
       const groups = parseGroups(data.groups);
       if (groups) this.#groups = groups;
+      if (typeof data.homes === "object" && data.homes !== null) {
+        for (const [home, value] of Object.entries(data.homes)) {
+          const own = parseGroups(value);
+          if (own && HOME_ID.test(home)) this.#homes.set(home, own);
+        }
+      }
     } catch {
       // Nothing chosen yet: the default.
     }
     return this.#kept;
   }
 
-  groups(): readonly ExportGroup[] {
-    return this.#groups;
+  /** The groups of a home; without one, the choice for every home without its own. */
+  groups(homeId?: string): readonly ExportGroup[] {
+    return (homeId !== undefined ? this.#homes.get(homeId) : undefined) ?? this.#groups;
   }
 
   keptOn(): "disk" | "memory" {
     return this.#kept;
   }
 
-  async set(groups: readonly ExportGroup[]): Promise<void> {
-    this.#groups = groups;
+  /** Sets the groups of a home, or without one the choice for every home without its own. */
+  async set(groups: readonly ExportGroup[], homeId?: string): Promise<void> {
+    if (homeId !== undefined && HOME_ID.test(homeId)) this.#homes.set(homeId, groups);
+    else this.#groups = groups;
     const file = this.file;
     if (!file || this.#kept !== "disk") return;
-    const text = `${JSON.stringify({ groups }, null, 2)}\n`;
+    const homes = Object.fromEntries([...this.#homes].sort(([a], [b]) => a.localeCompare(b)));
+    const text = `${JSON.stringify({ groups: this.#groups, homes }, null, 2)}\n`;
     this.#saving = this.#saving
       .catch(() => undefined)
       .then(async () => {
@@ -144,6 +160,8 @@ export class ExportSettings {
     await this.#saving;
   }
 }
+
+const HOME_ID = /^[a-z0-9-]{1,40}$/u;
 
 /** Known groups, each once, in their usual order; undefined if it is not a list of them. */
 export function parseGroups(value: unknown): ExportGroup[] | undefined {
@@ -164,8 +182,11 @@ export async function handleExportRequest(
   const url = new URL(req.url ?? "/", "http://domusvox");
   const path = url.pathname;
   if (path === "/api/export/settings" && settings) {
+    // Each home has its own choice (#600); ?home=<id> names it.
+    const asked = url.searchParams.get("home") ?? undefined;
+    const home = asked !== undefined && HOME_ID.test(asked) ? asked : undefined;
     if (req.method === "GET" || req.method === "HEAD") {
-      sendJson(res, 200, { groups: settings.groups(), kept: settings.keptOn() }, headers);
+      sendJson(res, 200, { groups: settings.groups(home), kept: settings.keptOn() }, headers);
       return true;
     }
     if (req.method !== "PUT") {
@@ -181,7 +202,7 @@ export async function handleExportRequest(
       sendJson(res, 400, { error: "Not a choice DomusVox understands." }, headers);
       return true;
     }
-    await settings.set(groups);
+    await settings.set(groups, home);
     sendJson(res, 200, { groups, kept: settings.keptOn() }, headers);
     return true;
   }

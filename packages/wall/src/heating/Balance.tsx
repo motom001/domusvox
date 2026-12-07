@@ -68,6 +68,8 @@ export function Balance({
             standard: t(`heating.standard.${a.standard}`),
             outside: number(a.outsideTemperature),
           })}
+          {a.standardFromYear !== undefined &&
+            ` ${t("heating.balance.fromYear", { year: a.standardFromYear })}`}
           {(a.standardAssumed || a.outsideAssumed) && ` ${t("heating.balance.assumed")}`}
         </p>
       ) : (
@@ -78,10 +80,9 @@ export function Balance({
               value={design.standard ?? ""}
               onChange={(e) => {
                 const value = e.currentTarget.value as BuildingStandard | "";
-                const rest =
-                  design.outsideTemperature === undefined
-                    ? {}
-                    : { outsideTemperature: design.outsideTemperature };
+                const rest = Object.fromEntries(
+                  Object.entries(design).filter(([k]) => k !== "standard"),
+                ) as typeof design;
                 onSave(
                   putHeatingDesign(house, value === "" ? rest : { ...rest, standard: value }),
                   t("heating.balance.saved"),
@@ -89,9 +90,14 @@ export function Balance({
               }}
             >
               <option value="">
-                {t("heating.standard.unknown", {
-                  standard: t(`heating.standard.${a.standard}`),
-                })}
+                {a.standardFromYear === undefined
+                  ? t("heating.standard.unknown", {
+                      standard: t(`heating.standard.${a.standard}`),
+                    })
+                  : t("heating.standard.fromYear", {
+                      standard: t(`heating.standard.${a.standard}`),
+                      year: a.standardFromYear,
+                    })}
               </option>
               {BUILDING_STANDARDS.map((s) => (
                 <option key={s} value={s}>

@@ -41,7 +41,7 @@ async function start(homes: readonly string[] = ["demo"], settings?: ExportSetti
       return () => listeners.delete(listener);
     },
     today: () => "2026-12-07",
-    ...(settings && { groups: () => settings.groups() }),
+    ...(settings && { groups: (homeId: string) => settings.groups(homeId) }),
   };
   server = createServer((req, res) => {
     void (async () => {
@@ -202,5 +202,21 @@ describe("what goes to the smart home (#534)", () => {
     const again = new ExportSettings(file);
     await again.load();
     expect(again.groups()).toEqual(["maintenance"]);
+
+    // Each home can have its own choice (#600); the others keep the common one.
+    const own = await fetch(`${base}/api/export/settings?home=demo`, {
+      method: "PUT",
+      headers: as(admin.key),
+      body: JSON.stringify({ groups: ["electrical"] }),
+    });
+    expect(own.status).toBe(200);
+    const readOwn = await fetch(`${base}/api/export/settings?home=demo`, {
+      headers: as(admin.key),
+    });
+    expect(await readOwn.json()).toMatchObject({ groups: ["electrical"] });
+    const third = new ExportSettings(file);
+    await third.load();
+    expect(third.groups("demo")).toEqual(["electrical"]);
+    expect(third.groups("other")).toEqual(["maintenance"]);
   });
 });

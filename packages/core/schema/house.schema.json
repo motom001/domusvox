@@ -1402,6 +1402,25 @@
               "type": "number",
               "minimum": -30,
               "maximum": 10
+            },
+            "radiators": {
+              "description": "Type and rated output per radiator placed in the plan, by its element id (#566).",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "enum": ["10", "11", "21", "22", "33"]
+                  },
+                  "power": {
+                    "description": "Rated output in W at 75/65/20 °C.",
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 20000
+                  }
+                }
+              }
             }
           }
         }

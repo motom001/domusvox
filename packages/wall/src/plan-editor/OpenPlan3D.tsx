@@ -1,4 +1,4 @@
-import { editorTopics } from "@domusvox/core";
+import { editorTopics, type CoverageLevel } from "@domusvox/core";
 import { shownHere } from "../topics.ts";
 import { isDark } from "../settings.ts";
 import {
@@ -47,6 +47,13 @@ import { floorsTopDown } from "../components/subviews.ts";
 import { useLaserlogLink } from "./Laserlog.tsx";
 import { roomNames } from "../room-words.ts";
 import { embeddedPicture } from "./embedded-picture.ts";
+import {
+  bandOfChoice,
+  coverageOverlay,
+  isRadioChoice,
+  overlayWords,
+  type RadioChoice,
+} from "./coverage-overlay.ts";
 
 const ADDRESS_KEY = "domusvox.openplan3d.origin";
 /** openPlan3D's own project, kept so furniture and materials are there again next time (#195). */
@@ -103,8 +110,11 @@ function keep(kept: KeptProject): void {
 interface EditorMessage {
   type: "openplan3d";
   version: number;
-  kind: "ready" | "changed" | "done";
+  kind: "ready" | "changed" | "done" | "control";
   project?: unknown;
+  /** With `control` (#609): which bar choice, and what was chosen. */
+  id?: unknown;
+  value?: unknown;
   /** Room outlines and furniture sizes openPlan3D tells beside its project. */
   rooms?: EditorExtras["rooms"];
   furniture?: EditorExtras["furniture"];
@@ -518,6 +528,38 @@ function EmbeddedOpenPlan({
   useEffect(() => {
     sendMarks();
   }, [house]);
+  // The radio choice of the Network topic (#609): the coverage follows the house as it is drawn.
+  const [radio, setRadio] = useState<RadioChoice>("off");
+  const coverageSent = useRef(false);
+  // Each room's level when the choice was made, to show what a placed access point changes.
+  const coverageBefore = useRef<
+    { radio: RadioChoice; levels: ReadonlyMap<string, CoverageLevel> } | undefined
+  >(undefined);
+  useEffect(() => {
+    const band = bandOfChoice(radio);
+    if (!editor.current || (!band && !coverageSent.current)) return;
+    coverageSent.current = band !== undefined;
+    if (!band) {
+      coverageBefore.current = undefined;
+      editor.current.postMessage(
+        { type: "openplan3d", version: 1, kind: "overlay" },
+        window.location.origin,
+      );
+      return;
+    }
+    const before =
+      coverageBefore.current?.radio === radio ? coverageBefore.current.levels : undefined;
+    const { overlay, levels } = coverageOverlay(
+      house,
+      band,
+      turnRef.current,
+      overlayWords(t, language, band),
+      before,
+    );
+    // The first picture for a choice is the "before"; one without any sender is no before.
+    if (!before && levels.size > 0) coverageBefore.current = { radio, levels };
+    editor.current.postMessage(overlay, window.location.origin);
+  }, [house, radio]);
   const place = useOverWorkArea(root);
 
   useEffect(() => {
@@ -637,6 +679,10 @@ function EmbeddedOpenPlan({
       if (!target || event.origin !== window.location.origin || event.source !== target) return;
       const message = editorMessage(event.data);
       if (!message) return;
+      if (message.kind === "control") {
+        if (message.id === "wifi" && isRadioChoice(message.value)) setRadio(message.value);
+        return;
+      }
       if (message.kind === "ready") {
         target.postMessage(
           {
@@ -722,6 +768,7 @@ function EmbeddedOpenPlan({
             onLoad(withOverhangs(house, overhangs.current), "");
           }}
         />
+        {radio !== "off" && <p class="openplan__estimate">{t("edit.openPlanCoverage")}</p>}
         {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <p class="openplan__ways">
           {t("edit.otherWays")} <a href="./scan-check.html">{t("view.scan")}</a>

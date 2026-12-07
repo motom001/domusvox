@@ -30,7 +30,7 @@ Do not use a public internet address: Homey and DomusVox sit side by side, and t
 
 Open **Workbench → Smart home**, choose **Add Homey**, enter the address and the key, and press **Connect**. DomusVox tries the connection at once and says whether Homey accepted the key.
 
-The address and the key are kept on the server in the data folder (`/data/integrations/homey.json`, readable only by DomusVox) and the key is never shown again. To change the address later, choose **Change** and leave the key empty to keep it. Without a data folder (no volume at `/data`) the connection lasts only until the container restarts.
+The address and the key are kept on the server in the data folder (`/data/integrations/homes/<home>/homey.json`, readable only by DomusVox) and the key is never shown again. To change the address later, choose **Change** and leave the key empty to keep it. Without a data folder (no volume at `/data`) the connection lasts only until the container restarts.
 
 Anyone who can open DomusVox in your home network can change this, until DomusVox has user accounts.
 
@@ -63,7 +63,7 @@ DomusVox listens to Homey's realtime channel, the one the Homey app uses too: a 
 
 Open **Workbench → Smart home**:
 
-1. Tick **Show the smart home in “…”** for the home that should show your devices (with several homes, only one does). Until you choose, it is the open home.
+1. Open the home the smart home belongs to. Every home has its own smart home: Homey connected in one home does not show in another. If Homey is connected to another home, **Bring it to this home** moves it here.
 2. **Put … devices into the suggested rooms** takes the suggestions:
     - A lamp in the Homey zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter; zones above it count too).
     - If no room has that name, the kind of room decides: the zone "Büro" goes to the room "Office", "Badezimmer" to "Bathroom". With two rooms of that kind, a floor in the zone or device name ("Obergeschoss", "OG") picks one; otherwise DomusVox does not guess.
@@ -92,7 +92,7 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | Class thermostat or heater with `target_temperature` | Thermostat: measured and set temperature, set ½ °C warmer or colder in the list (demand from `valve_position`) |
 | Class `valve` with `onoff` | Valve actuator (e.g. on the underfloor heating manifold): open or closed, switchable |
 | `locked` (without `alarm_contact`) | Electric door lock: locked, unlocked; locks with one tap, unlocking asks first |
-| Class socket (not shown as light) or heater without `target_temperature`, with `onoff` | Smart plug: on or off, switchable. Attached to a fan heater or oil radiator on the plan, it shows before leaving, with the window if one is open in its room |
+| Class socket (not shown as light) or heater without `target_temperature`, with `onoff` | Smart plug: on or off, switchable; with `measure_power` also what it draws ("On, 1,830 W"), and the appliance it feeds is outlined in the plan while it draws more than 5 W. Attached to a fan heater or oil radiator on the plan, it shows before leaving, with the window if one is open in its room |
 | `alarm_smoke`, `alarm_co`, `alarm_gas`, `alarm_heat` or `alarm_water` (battery from `alarm_battery`) | Alarm: quiet or sounding; a sounding alarm fills the hallway tablet's screen with the room in words, a weak battery shows before leaving |
 | Sensor or thermostat with `measure_temperature` (without a set temperature) | Temperature |
 | Sensor or thermostat with `measure_humidity` | Humidity (a climate sensor shows twice: temperature and humidity) |
