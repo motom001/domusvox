@@ -79,6 +79,8 @@
   "nav.subviews": "Parts of {view}",
   "nav.later": "not reached yet",
   "status.heading": "State of the home",
+  "favourites.title": "My favourites",
+  "favourites.toggle": "Favourite",
   "status.allGood": "All windows and doors are closed and all lights are off.",
   "status.beforeLeaving": "Before you leave:",
   "status.windowsOpen": {
