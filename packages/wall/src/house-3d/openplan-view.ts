@@ -1,10 +1,15 @@
 import {
+  airPaths,
   devicePosition,
+  roomClimate,
   partById,
   pointInPolygon,
   roomOutline,
   type DeviceStates,
   type House,
+  type Opening,
+  type Point,
+  type Room,
   type SunPosition,
 } from "@domusvox/core";
 import { reverseTurn, turnPoints, uuidFor, type PlanTurn } from "@domusvox/openplan3d";
@@ -142,4 +147,144 @@ export function roomAtTap(
   return house.apartment.rooms.find(
     (r) => floors.has(r.floorId) && pointInPolygon({ x, y }, roomOutline(r)),
   )?.id;
+}
+
+interface PlanPoint {
+  x: number;
+  y: number;
+}
+
+export interface OpenPlanOverlay {
+  readonly type: "openplan3d";
+  readonly version: 1;
+  readonly kind: "overlay";
+  readonly rooms: readonly { at: PlanPoint; floor?: number; color: string; opacity: number }[];
+  readonly arrows: readonly { from: PlanPoint; to: PlanPoint; floor?: number; color: string }[];
+  readonly labels: readonly { at: PlanPoint; floor?: number; text: string; height: number }[];
+}
+
+/** Calm colours, the same in light and dark: they lie see-through on the floor. */
+export const OVERLAY_COLORS = {
+  cross: "#5fae8f",
+  aired: "#86bcd6",
+  sunny: "#f0c45a",
+  arrow: "#2f7fa3",
+} as const;
+
+/** A point inside a room: the centre when it lies inside, else the middle of a line through it. */
+export function insidePoint(room: Room): Point {
+  const outline = roomOutline(room);
+  const centre = {
+    x: outline.reduce((s, p) => s + p.x, 0) / outline.length,
+    y: outline.reduce((s, p) => s + p.y, 0) / outline.length,
+  };
+  if (pointInPolygon(centre, outline)) return centre;
+  const xs: number[] = [];
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length] ?? a;
+    if (a.y > centre.y !== b.y > centre.y)
+      xs.push(a.x + ((centre.y - a.y) * (b.x - a.x)) / (b.y - a.y));
+  });
+  xs.sort((a, b) => a - b);
+  const [left, right] = xs;
+  return left !== undefined && right !== undefined
+    ? { x: (left + right) / 2, y: centre.y }
+    : centre;
+}
+
+/** For an opening to the outside: its middle and the way into its room, as a unit vector. */
+function inward(opening: Opening, room: Room): { mid: Point; n: Point } | undefined {
+  const dx = opening.end.x - opening.start.x;
+  const dy = opening.end.y - opening.start.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return undefined;
+  const mid = {
+    x: (opening.start.x + opening.end.x) / 2,
+    y: (opening.start.y + opening.end.y) / 2,
+  };
+  let n = { x: -dy / length, y: dx / length };
+  const c = insidePoint(room);
+  if ((c.x - mid.x) * n.x + (c.y - mid.y) * n.y < 0) n = { x: -n.x, y: -n.y };
+  return { mid, n };
+}
+
+/**
+ * What DomusVox draws over the house in openPlan3D (#298), for the layers that are on:
+ * with air, rooms that get fresh air (green with cross ventilation, light blue otherwise),
+ * an arrow where air comes in, and temperature and humidity where a sensor tells them;
+ * with the sun, the rooms the sun shines into. Air wins where both colour a room.
+ */
+export function viewOverlay(
+  house: House,
+  states: DeviceStates,
+  turn: PlanTurn | undefined,
+  layers: { readonly air: boolean; readonly sunny: readonly string[]; readonly language: string },
+): OpenPlanOverlay {
+  const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
+  const floorOf = (room: Room) => {
+    const floor = level.get(room.floorId);
+    return floor === undefined ? {} : { floor };
+  };
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, r]));
+  const coloured = new Map<string, string>();
+  const arrows: OpenPlanOverlay["arrows"][number][] = [];
+  const labels: OpenPlanOverlay["labels"][number][] = [];
+  if (layers.air) {
+    const air = airPaths(house, states);
+    for (const r of air) {
+      if (r.status !== "none")
+        coloured.set(r.roomId, r.status === "cross" ? OVERLAY_COLORS.cross : OVERLAY_COLORS.aired);
+    }
+    const via = new Set(air.flatMap((r) => r.via));
+    for (const opening of house.apartment.openings ?? []) {
+      const room = rooms.get(opening.roomIds[0] ?? "");
+      if (!via.has(opening.id) || !room) continue;
+      const way = inward(opening, room);
+      if (!way) continue;
+      // Wide open: a longer arrow; tilted: a short one. Metres on the house plan.
+      const wide = air.find((a) => a.roomId === room.id)?.mode !== "tilted";
+      const reach = wide ? 0.9 : 0.5;
+      arrows.push({
+        from: toPlan({ x: way.mid.x - way.n.x * 0.3, y: way.mid.y - way.n.y * 0.3 }, turn),
+        to: toPlan({ x: way.mid.x + way.n.x * reach, y: way.mid.y + way.n.y * reach }, turn),
+        ...floorOf(room),
+        color: OVERLAY_COLORS.arrow,
+      });
+    }
+    const number = (value: number, digits: number) =>
+      value.toLocaleString(layers.language, {
+        maximumFractionDigits: digits,
+        minimumFractionDigits: digits,
+      });
+    for (const room of house.apartment.rooms) {
+      const climate = roomClimate(house, states, room.id);
+      const parts = [
+        ...(climate.celsius !== undefined ? [`${number(climate.celsius, 1)} °C`] : []),
+        ...(climate.humidity !== undefined ? [`${number(climate.humidity, 0)} %`] : []),
+      ];
+      if (parts.length === 0) continue;
+      const at = insidePoint(room);
+      // A little below the room's name, which the view already shows in the middle.
+      labels.push({
+        at: toPlan({ x: at.x, y: at.y + 0.6 }, turn),
+        ...floorOf(room),
+        text: parts.join(" · "),
+        height: 60,
+      });
+    }
+  }
+  for (const id of layers.sunny) if (!coloured.has(id)) coloured.set(id, OVERLAY_COLORS.sunny);
+  return {
+    type: "openplan3d",
+    version: 1,
+    kind: "overlay",
+    rooms: [...coloured].flatMap(([id, color]) => {
+      const room = rooms.get(id);
+      return room
+        ? [{ at: toPlan(insidePoint(room), turn), ...floorOf(room), color, opacity: 0.35 }]
+        : [];
+    }),
+    arrows,
+    labels,
+  };
 }

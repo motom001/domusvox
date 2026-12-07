@@ -2,7 +2,14 @@ import { createDemoHouse } from "@domusvox/demo-house";
 import { roomOutline, type DeviceStates, type House } from "@domusvox/core";
 import { uuidFor } from "@domusvox/openplan3d";
 import { describe, expect, it } from "vitest";
-import { openPlanIds, roomAtTap, viewStates } from "./openplan-view.ts";
+import {
+  insidePoint,
+  OVERLAY_COLORS,
+  openPlanIds,
+  roomAtTap,
+  viewOverlay,
+  viewStates,
+} from "./openplan-view.ts";
 
 const house: House = createDemoHouse();
 const attached = house.household.devices.find(
@@ -140,5 +147,79 @@ describe("openPlan3D view of the hallway tablet (#298)", () => {
     const level = house.building.floors.find((f) => f.id === room.floorId)?.level ?? 0;
     expect(roomAtTap(house, { level, at: straight }, turn)).toBe(room.id);
     expect(roomAtTap(house, { level: level + 7, at: straight }, turn)).toBeUndefined();
+  });
+
+  it("draws nothing over the house while no layer is on", () => {
+    const overlay = viewOverlay(house, new Map(), undefined, {
+      air: false,
+      sunny: [],
+      language: "de",
+    });
+    expect(overlay).toMatchObject({ kind: "overlay", rooms: [], arrows: [], labels: [] });
+  });
+
+  it("colours the sunny rooms, each found again by its point", () => {
+    const room = house.apartment.rooms[0];
+    expect(room).toBeDefined();
+    if (!room) return;
+    const overlay = viewOverlay(house, new Map(), undefined, {
+      air: false,
+      sunny: [room.id, "gone"],
+      language: "de",
+    });
+    expect(overlay.rooms).toHaveLength(1);
+    const [sent] = overlay.rooms;
+    expect(sent?.color).toBe(OVERLAY_COLORS.sunny);
+    const level = house.building.floors.find((f) => f.id === room.floorId)?.level ?? 0;
+    expect(sent && roomAtTap(house, { level, at: sent.at }, undefined)).toBe(room.id);
+  });
+
+  it("with the air layer, colours aired rooms, points where air comes in and shows the climate", () => {
+    const window = house.apartment.openings?.find(
+      (o) => o.kind === "window" && o.roomIds.length === 1,
+    );
+    const contact = house.household.devices.find((d) => d.attachedTo === window?.id);
+    const thermometer = house.household.devices.find((d) => d.kind === "temperature");
+    expect(window && contact).toBeTruthy();
+    if (!window || !contact) return;
+    expect(thermometer).toBeDefined();
+    const states: DeviceStates = new Map([
+      [contact.id, { kind: "contact", open: true }],
+      ...(thermometer ? [[thermometer.id, { kind: "temperature", celsius: 21.46 }] as const] : []),
+    ]);
+    const overlay = viewOverlay(house, states, undefined, {
+      air: true,
+      sunny: house.apartment.rooms.map((r) => r.id),
+      language: "de",
+    });
+    const roomId = window.roomIds[0] ?? "";
+    const room = house.apartment.rooms.find((r) => r.id === roomId);
+    const level = house.building.floors.find((f) => f.id === room?.floorId)?.level ?? 0;
+    const coloured = overlay.rooms.find(
+      (r) => roomAtTap(house, { level, at: r.at }, undefined) === roomId,
+    );
+    expect([OVERLAY_COLORS.aired, OVERLAY_COLORS.cross]).toContain(coloured?.color);
+    expect(overlay.arrows.length).toBeGreaterThan(0);
+    // The arrow ends inside the room: air comes in.
+    const arrow = overlay.arrows[0];
+    expect(arrow && roomAtTap(house, { level, at: arrow.to }, undefined)).toBe(roomId);
+    expect(overlay.labels.map((l) => l.text)).toContain("21,5 °C");
+  });
+
+  it("finds a point inside an L-shaped room", () => {
+    const room = {
+      ...house.apartment.rooms[0],
+      outline: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 4, y: 1 },
+        { x: 1, y: 1 },
+        { x: 1, y: 4 },
+        { x: 0, y: 4 },
+      ],
+    } as House["apartment"]["rooms"][number];
+    const p = insidePoint(room);
+    expect(p.x).toBeGreaterThan(0);
+    expect(p.x).toBeLessThan(1);
   });
 });
