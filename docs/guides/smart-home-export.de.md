@@ -18,7 +18,7 @@ Jeder Wert hat eine feste Kennung (zum Beispiel `room.kitchen.open`), einen Date
 
 Eine Zentrale koppelt sich wie ein Flur-Tablet und bekommt dieselben Rechte: ihre Rolle und, sobald Wohnungen eingerichtet sind, ihre Wohnungen.
 
-1. Einen Koppelcode für eine Zentrale erstellen (Werkbank → Tablets; bis die Werkbank Zentralen anbietet: `POST /api/tablets/pairings` mit `{ "name": "Home Assistant", "role": "view", "kind": "hub" }` von einem Gerät mit Einrichten-Recht).
+1. In der Werkbank unter **Tablets → An die Hausautomation weitergeben** anhaken, was hinausgeht, einen Namen eingeben (zum Beispiel „Home Assistant“) und **Code anzeigen** wählen. Ohne Werkbank: `POST /api/tablets/pairings` mit `{ "name": "Home Assistant", "role": "view", "kind": "hub" }` von einem Gerät mit Einrichten-Recht.
 2. Die Zentrale schickt den Code einmal: `POST /api/pair/hub` mit `{ "code": "…" }`. Die Antwort enthält einmalig ihren Schlüssel (`dvx_…`); die Zentrale bewahrt ihn auf und schickt ihn als `Authorization: Bearer dvx_…`.
 3. Die Zentrale liest `GET /api/export` (alle Werte jetzt) und hält `GET /api/export/events` offen: zuerst ein Ereignis `entries` mit allem, danach `changed` mit `{ entries, removed }`.
 

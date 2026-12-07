@@ -149,11 +149,32 @@ export interface HeatingSurface {
   readonly spacing?: number;
 }
 
+/** How well the house keeps its heat, by the time it was built or last refurbished (#480). */
+export const BUILDING_STANDARDS = [
+  "before_1977",
+  "1977_1994",
+  "1995_2001",
+  "2002_2015",
+  "from_2016",
+  "passive",
+] as const;
+export type BuildingStandard = (typeof BUILDING_STANDARDS)[number];
+
+/** What the rough hydraulic balancing (#480) starts from. */
+export interface HeatingDesign {
+  /** Building age or refurbishment standard; gives the heat load per square metre. */
+  readonly standard?: BuildingStandard;
+  /** Design outside temperature in °C for the place, e.g. -12 (Leipzig) or -14 (Dresden). */
+  readonly outsideTemperature?: number;
+}
+
 export interface Heating {
   readonly heatSources: readonly HeatSource[];
   readonly circuits: readonly HeatingCircuit[];
   readonly manifolds: readonly Manifold[];
   readonly surfaces: readonly HeatingSurface[];
+  /** Assumptions for the rough hydraulic balancing (#480). */
+  readonly design?: HeatingDesign;
 }
 
 type Part = "heatSources" | "circuits" | "manifolds" | "surfaces";
@@ -187,6 +208,10 @@ export function newHeatingId(
       .padStart(6, "0")}`;
     if (!used.has(id)) return id;
   }
+}
+
+export function putHeatingDesign(house: House, design: HeatingDesign): House {
+  return withHeating(house, { ...heatingOf(house), design });
 }
 
 export function putHeatSource(house: House, source: HeatSource): House {
@@ -500,5 +525,26 @@ export function heatingProblems(input: unknown, parts: ReadonlySet<unknown>): st
     if (s.spacing !== undefined && !(isNum(s.spacing) && s.spacing >= 5 && s.spacing <= 40))
       problem(`${path}.spacing must be centimetres between 5 and 40`);
   });
+
+  const design = input.design;
+  if (design !== undefined) {
+    if (!isObj(design)) problem("heating.design must be an object");
+    else {
+      if (
+        design.standard !== undefined &&
+        !(BUILDING_STANDARDS as readonly unknown[]).includes(design.standard)
+      )
+        problem(`heating.design.standard must be one of ${BUILDING_STANDARDS.join(", ")}`);
+      if (
+        design.outsideTemperature !== undefined &&
+        !(
+          isNum(design.outsideTemperature) &&
+          design.outsideTemperature >= -30 &&
+          design.outsideTemperature <= 10
+        )
+      )
+        problem("heating.design.outsideTemperature must be °C between -30 and 10");
+    }
+  }
   return problems;
 }

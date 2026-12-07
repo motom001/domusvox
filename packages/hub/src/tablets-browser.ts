@@ -4,9 +4,18 @@
  */
 import type { KioskAction, KioskView } from "./kiosk.ts";
 import type { TabletAction, TabletStatus } from "./tablet-care.ts";
-import type { Role, TabletInfo, TabletScope, TabletStart } from "./tablets.ts";
+import type { ExportEntry, ExportGroup } from "@domusvox/core";
+import type { PairedKind, Role, TabletInfo, TabletScope, TabletStart } from "./tablets.ts";
 
-export type { Role, TabletInfo, TabletScope, TabletStart, ZoneGrant, ZoneRole } from "./tablets.ts";
+export type {
+  PairedKind,
+  Role,
+  TabletInfo,
+  TabletScope,
+  TabletStart,
+  ZoneGrant,
+  ZoneRole,
+} from "./tablets.ts";
 export type { TabletAction, TabletReport, TabletStatus } from "./tablet-care.ts";
 export type { KioskAction, KioskInfo, KioskProblem, KioskView } from "./kiosk.ts";
 
@@ -30,6 +39,7 @@ export interface Pairing {
   readonly expires: string;
   readonly name: string;
   readonly role: Role;
+  readonly kind?: "hub";
 }
 
 interface FetchOptions {
@@ -132,10 +142,11 @@ export async function createPairing(
   name: string,
   role: Role,
   options: FetchOptions = {},
+  kind: PairedKind = "tablet",
 ): Promise<Pairing> {
   const answer = await send<Pairing>(
     "/api/tablets/pairings",
-    { method: "POST", body: JSON.stringify({ name, role }) },
+    { method: "POST", body: JSON.stringify({ name, role, ...(kind === "hub" && { kind }) }) },
     options,
   );
   if (!answer) throw new TabletError(500, undefined);
@@ -286,4 +297,43 @@ export async function clearPin(options: FetchOptions = {}): Promise<void> {
 /** Whether a PIN is set. */
 export async function pinIsSet(options: FetchOptions = {}): Promise<boolean> {
   return (await send<{ set: boolean }>("/api/pin", { method: "GET" }, options))?.set ?? false;
+}
+
+/** What goes to the smart home (#534), and where the choice is kept. */
+export interface ShareSettings {
+  readonly groups: readonly ExportGroup[];
+  readonly kept: "disk" | "memory";
+}
+
+export async function shareSettings(options: FetchOptions = {}): Promise<ShareSettings> {
+  const answer = await send<ShareSettings>("/api/export/settings", { method: "GET" }, options);
+  if (!answer) throw new TabletError(500, undefined);
+  return answer;
+}
+
+export async function setShareSettings(
+  groups: readonly ExportGroup[],
+  options: FetchOptions = {},
+): Promise<ShareSettings> {
+  const answer = await send<ShareSettings>(
+    "/api/export/settings",
+    { method: "PUT", body: JSON.stringify({ groups }) },
+    options,
+  );
+  if (!answer) throw new TabletError(500, undefined);
+  return answer;
+}
+
+/** What goes out right now (#533), for the preview in the Workbench. */
+export async function sharedNow(
+  homeId: string | undefined,
+  options: FetchOptions = {},
+): Promise<readonly ExportEntry[]> {
+  const query = homeId ? `?home=${encodeURIComponent(homeId)}` : "";
+  const answer = await send<{ entries: ExportEntry[] }>(
+    `/api/export${query}`,
+    { method: "GET" },
+    options,
+  );
+  return answer?.entries ?? [];
 }
