@@ -76,6 +76,9 @@ export function domusvoxId(homeyId: string): string {
   return ID_PREFIX + homeyId.toLowerCase().replace(/[^a-z0-9-]/gu, "-");
 }
 
+/** The second DomusVox device for the humidity of a climate sensor (#483). */
+export const humidityId = (homeyId: string) => `${domusvoxId(homeyId)}-humidity`;
+
 export function homeyId(domusvoxDeviceId: string): string | undefined {
   return domusvoxDeviceId.startsWith(ID_PREFIX)
     ? domusvoxDeviceId.slice(ID_PREFIX.length)
@@ -121,9 +124,11 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   }
   // A doorbell without a door contact rings (#264).
   if (cls === "doorbell") return "doorbell";
-  if (has("measure_temperature") && (cls === "sensor" || cls === "thermostat")) {
-    return "temperature";
-  }
+  // Bathroom fans and ventilation units (#483).
+  if (cls === "fan") return has("onoff") ? "fan" : undefined;
+  const sensor = cls === "sensor" || cls === "thermostat";
+  if (has("measure_temperature") && sensor) return "temperature";
+  if (has("measure_humidity") && (sensor || cls === "dehumidifier")) return "humidity";
   return undefined;
 }
 
@@ -158,6 +163,23 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
     case "temperature": {
       const celsius = value(device, "measure_temperature");
       return typeof celsius === "number" ? { kind: "temperature", celsius } : unavailable;
+    }
+    case "fan": {
+      const on = value(device, "onoff");
+      if (typeof on !== "boolean") return unavailable;
+      // Homey keeps a fan's speed as fan_speed or dim, 0 to 1.
+      const speed = value(device, "fan_speed") ?? value(device, "dim");
+      return {
+        kind: "fan",
+        on,
+        ...(typeof speed === "number" ? { percent: clampPercent(speed * 100) } : {}),
+      };
+    }
+    case "humidity": {
+      const percent = value(device, "measure_humidity");
+      return typeof percent === "number" && percent >= 0 && percent <= 100
+        ? { kind: "humidity", percent }
+        : unavailable;
     }
     case "camera":
       return unavailable;
@@ -259,6 +281,16 @@ export function bridge(
         ? { picture: "still" as const }
         : {}),
     });
+    // A climate sensor measures humidity too: it shows as a second device (#483).
+    if (kind === "temperature" && device.capabilities.includes("measure_humidity")) {
+      out.push({
+        id: humidityId(device.id),
+        name: device.name,
+        kind: "humidity",
+        zones: zonePath(device.zone, zones),
+        state: stateOf(device, "humidity"),
+      });
+    }
   }
   return out.sort((a, b) => a.id.localeCompare(b.id));
 }
