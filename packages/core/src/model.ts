@@ -11,6 +11,7 @@
  */
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
+import type { Heating } from "./heating.ts";
 import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
 
@@ -212,6 +213,11 @@ export interface Wall {
    * gets it locked against moving, so the outline stays as measured.
    */
   readonly locked?: boolean;
+  /**
+   * Thermal transmittance in W/m²K (IFC ThermalTransmittance), e.g. from the
+   * energy certificate. Without it the year of construction gives a rough one (#485).
+   */
+  readonly uValue?: number;
   /** Where the measurements come from (D59): estimated, map, scan, plan or laser. */
   readonly provenance?: Provenance;
 }
@@ -248,6 +254,8 @@ export interface Opening {
  * Doorbells (#264) are bell pushes and intercoms: they say when someone rings.
  * Fans (#483) are extract fans, decentral fans and ventilation units: they run
  * or not, at a speed. Humidity sensors measure the relative humidity of their room.
+ * Soil sensors (#491) sit in a bed or lawn and measure soil moisture; valves are
+ * watering valves and watering controllers at a tap: open or closed.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -260,6 +268,8 @@ export const DEVICE_KINDS = [
   "doorbell",
   "fan",
   "humidity",
+  "soil",
+  "valve",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
@@ -295,6 +305,8 @@ export interface House {
     readonly floors: readonly Floor[];
     /** Where the house stands and its outline, from public data (optional). */
     readonly site?: Site;
+    /** Year of construction (IFC YearOfConstruction); a rough guide to how the walls are built (#485). */
+    readonly built?: number;
   };
   readonly apartment: {
     /** The floors this home spans; all floors of the building if missing (a whole house). */
@@ -328,6 +340,11 @@ export interface House {
    * Wi-Fi radios, and which port is connected to which.
    */
   readonly network?: Network;
+  /**
+   * The heating (#477, #478): heat sources, circuits, manifolds with their
+   * outlets and the underfloor, wall and ceiling heating of rooms.
+   */
+  readonly heating?: Heating;
   /**
    * Topics switched on for everyone in this home (D65): electrical, water,
    * network … A new home has none; hiding a topic switches nothing off.

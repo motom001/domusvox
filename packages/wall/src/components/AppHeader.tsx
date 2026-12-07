@@ -13,9 +13,10 @@ import {
 } from "../settings.ts";
 import type { SubViews } from "./subviews.ts";
 import { currentHome, loadHomes, saveHomes } from "../homes/store.ts";
-import { openHome } from "@domusvox/core";
 import { LOOKS, type LookId } from "../house-3d/looks.ts";
 import { mayDo, useMe } from "../access.ts";
+import { knownTopics, shownHere } from "../topics.ts";
+import { localize, openHome, topicOfView } from "@domusvox/core";
 
 /** True in the online demo at app.domusvox.de (DOMUSVOX_ONLINE_DEMO=true at build time). */
 const ONLINE_DEMO = (import.meta.env.DOMUSVOX_ONLINE_DEMO as boolean | undefined) === true;
@@ -45,6 +46,9 @@ export type ViewId =
   | "fuse-box"
   | "fuse-box-home"
   | "network"
+  | "heating"
+  | "heating-home"
+  | "customise"
   | "scan";
 
 export interface AppHeaderProps {
@@ -366,11 +370,77 @@ function DisplayMenu(props: DisplayMenuProps) {
  * its address in viewHref; every page then shows it in the same place.
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
-  home: ["plan", "list", "3d", "fuse-box-home"],
+  home: ["plan", "list", "3d", "fuse-box-home", "heating-home"],
   // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
   // The homes are switched and managed from the menu at the home's name (#356).
-  workbench: ["setup", "plan-edit", "devices", "fuse-box", "network", "packages", "tablets"],
+  workbench: [
+    "setup",
+    "plan-edit",
+    "devices",
+    "fuse-box",
+    "heating",
+    "network",
+    "packages",
+    "tablets",
+    "customise",
+  ],
 };
+
+/**
+ * Views of the Home area that show a view of a topic (#502): they appear only
+ * while that topic is shown.
+ */
+const HOME_TOPIC_VIEW: Partial<Record<ViewId, string>> = {
+  "fuse-box-home": "fuse-box",
+  "heating-home": "heating",
+};
+
+/** One line of the views column: a view, or the name of a topic standing over its views. */
+interface ViewLine {
+  readonly view: ViewId;
+  readonly topic?: string;
+  readonly after?: boolean;
+}
+
+/**
+ * The views of an area as shown here (#502): views of a topic only while it
+ * is shown, grouped under the topic's name below the steps (as Ablago groups
+ * its Workbench); "Customise the Workbench" stands last, below a line. The
+ * page open now always stays, with its topic.
+ */
+export function viewLines(area: Area, language: string, current?: ViewId): ViewLine[] {
+  const known = knownTopics();
+  const owner = (view: ViewId) => topicOfView(HOME_TOPIC_VIEW[view] ?? view, known);
+  // The page open now stays in the column, with its topic, even while that topic is hidden.
+  const openTopic = current ? owner(current)?.id : undefined;
+  const shown = new Set([
+    ...shownHere().map((topic) => topic.id),
+    ...(openTopic ? [openTopic] : []),
+  ]);
+  const visible = VIEWS[area].filter((view) => {
+    const topic = owner(view);
+    return !topic || shown.has(topic.id);
+  });
+  if (area === "home") return visible.map((view) => ({ view }));
+  const steps = visible.filter((view) => STEPS.includes(view));
+  const topicViews = visible.filter((view) => owner(view));
+  const rest = visible.filter((view) => !STEPS.includes(view) && !owner(view));
+  const lines: ViewLine[] = steps.map((view) => ({ view }));
+  for (const topic of known.filter((k) => shown.has(k.id))) {
+    topicViews
+      .filter((view) => owner(view)?.id === topic.id)
+      .forEach((view, n) => {
+        lines.push({
+          view,
+          ...(n === 0 && { topic: localize(topic.name, language), after: true }),
+        });
+      });
+  }
+  rest.forEach((view, n) => {
+    lines.push({ view, ...((n === 0 || view === "customise") && { after: true }) });
+  });
+  return lines;
+}
 
 /**
  * The Workbench is a short path: these views are its numbered steps, in this
@@ -409,6 +479,9 @@ const VIEW_KEY = {
   "fuse-box": "view.fuseBox",
   "fuse-box-home": "view.fuseBox",
   network: "view.network",
+  heating: "view.heating",
+  "heating-home": "view.heating",
+  customise: "view.customise",
   scan: "view.scan",
 } as const;
 
@@ -440,6 +513,12 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./fuse-box.html?home";
     case "network":
       return "./network.html";
+    case "heating":
+      return "./heating.html";
+    case "heating-home":
+      return "./heating.html?home";
+    case "customise":
+      return "./customise.html";
     case "scan":
       return "./scan-check.html";
   }
@@ -472,6 +551,7 @@ function closedViews(): readonly string[] {
  * screens only the views show, as a row; the pages keep their own choice there.
  */
 export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
+  const language = typeof document === "undefined" ? "en" : document.documentElement.lang || "en";
   const onHallway = page === "plan" || page === "list";
   const current = PART_OF[page] ?? page;
   const [closed, setClosed] = useState(closedViews);
@@ -490,10 +570,10 @@ export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
         {t(area === "workbench" ? "nav.setUp" : "nav.views")}
       </p>
       <ul>
-        {VIEWS[area].map((view) => {
+        {viewLines(area, language, current).map(({ view, topic, after }) => {
           const label = t(VIEW_KEY[view]);
           const step = area === "workbench" ? STEPS.indexOf(view) : -1;
-          const firstAfterSteps = area === "workbench" && view === VIEWS[area][STEPS.length];
+          const firstAfterSteps = after === true;
           const kids = sub?.[view as keyof SubViews] ?? [];
           const open = !closed.includes(view);
           const childCurrent = kids.some((k) => k.current);
@@ -506,6 +586,7 @@ export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
                   .join(" ") || undefined
               }
             >
+              {topic && <p class="views__topic">{topic}</p>}
               <div class="views__row">
                 {kids.length > 0 ? (
                   <button

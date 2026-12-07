@@ -178,6 +178,11 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
   );
   /** The sources asked for buildings; the address search always uses OpenStreetMap. */
   const active = sources.filter((s) => !sourceSettings.off.includes(s.id));
+  // The region's aerial photos (#265); never for the example.
+  const aerialSource =
+    state.example || !state.place
+      ? undefined
+      : sourcesFor(active, state.place).find((s) => s.aerial)?.aerial;
   /** The last address the buildings were looked up for, to ask again after a package was loaded. */
   const lastMatch = useRef<AddressMatch | undefined>(undefined);
   const lastExample = useRef(false);
@@ -925,11 +930,7 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 state={state}
                 parcelFailed={parcelFailed}
                 parcelLoading={parcelLoading}
-                aerial={
-                  state.example || !state.place
-                    ? undefined
-                    : sourcesFor(active, state.place).find((s) => s.aerial)?.aerial
-                }
+                aerial={aerialSource}
                 onRetryParcels={() => {
                   setParcelFailed(false);
                   setParcelTry((n) => n + 1);
@@ -952,7 +953,8 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
                 state={state}
                 onChange={update}
                 onConfirm={() => {
-                  const site = chosenSite(state);
+                  // The aerial photo goes along for the plan, if it was on (#552).
+                  const site = chosenSite(state, state.aerial !== false ? aerialSource : undefined);
                   if (!site) return;
                   const extent = chosenExtent(state, site.outline);
                   const roof = roofOf(state, site);
@@ -1897,12 +1899,15 @@ function chosenCandidate(state: SetupState, candidate: BuildingCandidate): Build
 }
 
 /** The house as chosen on the map, or as described from scratch (#78). */
-function chosenSite(state: SetupState): Site | undefined {
+function chosenSite(state: SetupState, aerial?: AerialSource): Site | undefined {
   const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
   const site = state.scratch
     ? siteFromScratch({ ...state.scratch, levels: state.levels ?? 1 })
     : chosen
-      ? candidateToSite(chosenCandidate(state, chosen.candidate), surroundings(state))
+      ? candidateToSite(chosenCandidate(state, chosen.candidate), {
+          ...surroundings(state),
+          ...(aerial ? { aerial } : {}),
+        })
       : undefined;
   const streets = state.streetSides;
   if (!site?.facades || !streets) return site;

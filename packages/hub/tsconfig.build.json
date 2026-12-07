@@ -23,6 +23,7 @@
     "src/kiosk.ts",
     "src/pin.ts",
     "src/ablago.ts",
+    "src/export-server.ts",
     "src/network-read.ts"
   ]
 }
