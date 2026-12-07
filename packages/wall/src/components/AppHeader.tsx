@@ -14,7 +14,7 @@ import {
 import type { SubViews } from "./subviews.ts";
 import { currentHome, loadHomes, saveHomes } from "../homes/store.ts";
 import { LOOKS, type LookId } from "../house-3d/looks.ts";
-import { mayDo, useMe } from "../access.ts";
+import { mayDo, setsUpFlat, useMe } from "../access.ts";
 import { knownTopics, shownHere } from "../topics.ts";
 import { localize, openHome, topicOfView } from "@domusvox/core";
 
@@ -105,7 +105,9 @@ export function AppHeader({
   // A tablet that may not set up (#414) does not offer the Workbench.
   // With a PIN (#129) it does, and asks for the PIN there.
   const access = useMe();
-  const mayOpenWorkbench = mayDo(access, "setup") || access?.pin === true;
+  // The tablet of a flat (#506) opens it at placing furniture and devices.
+  const flat = setsUpFlat(access);
+  const mayOpenWorkbench = mayDo(access, "setup") || access?.pin === true || flat;
   const [display, setDisplay] = useState(() => {
     const { appearance, textSize } = loadSettings();
     return { appearance, textSize };
@@ -131,7 +133,10 @@ export function AppHeader({
           {t("nav.home")}
         </a>
         {(mayOpenWorkbench || area === "workbench") && (
-          <a href="./setup.html" aria-current={area === "workbench" ? "page" : undefined}>
+          <a
+            href={flat ? "./plan-editor.html" : "./setup.html"}
+            aria-current={area === "workbench" ? "page" : undefined}
+          >
             {t("nav.workbench")}
           </a>
         )}
@@ -397,6 +402,13 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
 };
 
 /**
+ * The Workbench views of a tablet that sets up its own flat (#506): the
+ * floor plan for furniture and the smart home for devices. The rest of the
+ * Workbench belongs to a tablet for the whole house.
+ */
+export const FLAT_VIEWS: readonly ViewId[] = ["plan-edit", "devices"];
+
+/**
  * Views of the Home area that show a view of a topic (#502): they appear only
  * while that topic is shown.
  */
@@ -585,6 +597,7 @@ export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
   const onHallway = page === "plan" || page === "list";
   const current = PART_OF[page] ?? page;
   const [closed, setClosed] = useState(closedViews);
+  const flat = area === "workbench" && setsUpFlat(useMe());
   const toggle = (view: string) => {
     const next = closed.includes(view) ? closed.filter((v) => v !== view) : [...closed, view];
     setClosed(next);
@@ -600,82 +613,84 @@ export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
         {t(area === "workbench" ? "nav.setUp" : "nav.views")}
       </p>
       <ul>
-        {viewLines(area, language, current).map(({ view, topic, after }) => {
-          const label = t(VIEW_KEY[view]);
-          const step = area === "workbench" ? STEPS.indexOf(view) : -1;
-          const firstAfterSteps = after === true;
-          const kids = sub?.[view as keyof SubViews] ?? [];
-          const open = !closed.includes(view);
-          const childCurrent = kids.some((k) => k.current);
-          return (
-            <li
-              key={view}
-              class={
-                [kids.length > 0 && "views__group", firstAfterSteps && "views__after-steps"]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
-            >
-              {topic && <p class="views__topic">{topic}</p>}
-              <div class="views__row">
-                {kids.length > 0 ? (
-                  <button
-                    type="button"
-                    class="views__toggle"
-                    aria-expanded={open}
-                    aria-controls={`views-${view}`}
-                    aria-label={t("nav.subviews", { view: label })}
-                    onClick={() => {
-                      toggle(view);
-                    }}
-                  />
-                ) : (
-                  step < 0 && <span class="views__spacer" aria-hidden="true" />
-                )}
-                <a
-                  href={viewHref(view, onHallway)}
-                  aria-current={view === current ? "page" : undefined}
-                  class={view === current && childCurrent ? "is-within" : undefined}
-                >
-                  {step >= 0 && (
-                    <span class="views__step" aria-hidden="true">
-                      {step + 1}
-                    </span>
-                  )}
-                  {step >= 0 ? (
-                    <span class="views__label">
-                      {label}
-                      <span class="views__hint">
-                        {t(STEP_HINT[view as keyof typeof STEP_HINT])}
-                      </span>
-                    </span>
+        {viewLines(area, language, current)
+          .filter(({ view }) => !flat || FLAT_VIEWS.includes(view))
+          .map(({ view, topic, after }) => {
+            const label = t(VIEW_KEY[view]);
+            const step = area === "workbench" ? STEPS.indexOf(view) : -1;
+            const firstAfterSteps = after === true;
+            const kids = sub?.[view as keyof SubViews] ?? [];
+            const open = !closed.includes(view);
+            const childCurrent = kids.some((k) => k.current);
+            return (
+              <li
+                key={view}
+                class={
+                  [kids.length > 0 && "views__group", firstAfterSteps && "views__after-steps"]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
+              >
+                {topic && <p class="views__topic">{topic}</p>}
+                <div class="views__row">
+                  {kids.length > 0 ? (
+                    <button
+                      type="button"
+                      class="views__toggle"
+                      aria-expanded={open}
+                      aria-controls={`views-${view}`}
+                      aria-label={t("nav.subviews", { view: label })}
+                      onClick={() => {
+                        toggle(view);
+                      }}
+                    />
                   ) : (
-                    label
+                    step < 0 && <span class="views__spacer" aria-hidden="true" />
                   )}
-                </a>
-              </div>
-              {kids.length > 0 && (
-                <ul id={`views-${view}`} class="views__sub" hidden={!open}>
-                  {kids.map((k) => (
-                    <li key={k.id}>
-                      {k.href ? (
-                        <a href={k.href} aria-current={k.current ? "location" : undefined}>
-                          {k.label}
-                          {k.note && <span class="views__note"> · {k.note}</span>}
-                        </a>
-                      ) : (
-                        <span class="views__later">
-                          {k.label}
-                          <span class="visually-hidden"> ({t("nav.later")})</span>
+                  <a
+                    href={viewHref(view, onHallway)}
+                    aria-current={view === current ? "page" : undefined}
+                    class={view === current && childCurrent ? "is-within" : undefined}
+                  >
+                    {step >= 0 && (
+                      <span class="views__step" aria-hidden="true">
+                        {step + 1}
+                      </span>
+                    )}
+                    {step >= 0 ? (
+                      <span class="views__label">
+                        {label}
+                        <span class="views__hint">
+                          {t(STEP_HINT[view as keyof typeof STEP_HINT])}
                         </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
+                      </span>
+                    ) : (
+                      label
+                    )}
+                  </a>
+                </div>
+                {kids.length > 0 && (
+                  <ul id={`views-${view}`} class="views__sub" hidden={!open}>
+                    {kids.map((k) => (
+                      <li key={k.id}>
+                        {k.href ? (
+                          <a href={k.href} aria-current={k.current ? "location" : undefined}>
+                            {k.label}
+                            {k.note && <span class="views__note"> · {k.note}</span>}
+                          </a>
+                        ) : (
+                          <span class="views__later">
+                            {k.label}
+                            <span class="visually-hidden"> ({t("nav.later")})</span>
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
       </ul>
     </nav>
   );

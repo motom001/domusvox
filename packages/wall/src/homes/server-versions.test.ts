@@ -7,6 +7,7 @@ import {
   QUIET_MS,
   resetServerVersions,
   nameOnServer,
+  onRefusal,
   serverHistory,
   serverHomes,
   serverHouse,
@@ -151,5 +152,31 @@ describe("versions on the DomusVox server (#52)", () => {
     await nameOnServer("zuhause", "Zuhause");
     await nameOnServer("zuhause", "Zuhause");
     expect(fetched.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(1);
+  });
+
+  it("tells when the server refuses a flat's save, and when the next one is taken (#506)", async () => {
+    const heard: unknown[] = [];
+    const stop = onRefusal((refusal) => heard.push(refusal));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ error: "Nothing was saved.", reason: "outside" }), {
+            status: 409,
+          }),
+        ),
+      ),
+    );
+    mirrorToServer("zuhause", house, "editor");
+    await flushToServer();
+    expect(heard).toEqual(["outside"]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("{}", { status: 201 }))),
+    );
+    mirrorToServer("zuhause", house, "editor");
+    await flushToServer();
+    expect(heard).toEqual(["outside", undefined]);
+    stop();
   });
 });
