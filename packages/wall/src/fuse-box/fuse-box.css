@@ -490,6 +490,16 @@
   font-weight: 600;
 }
 
+/* No power in a room? (#461) */
+.fuse-box__tripped h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.fuse-box__tripped-steps li {
+  margin: 0.35rem 0;
+}
+
 .fuse-box__recognize-list {
   list-style: none;
   margin: 0.5rem 0;

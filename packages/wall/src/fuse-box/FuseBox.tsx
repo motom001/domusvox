@@ -31,6 +31,7 @@ import { ModuleDetails } from "./ModuleDetails.tsx";
 import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
 import { ModuleInfo, feedsText } from "./ModuleInfo.tsx";
 import { Recognize } from "./Recognize.tsx";
+import { Tripped } from "./Tripped.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
 
@@ -314,6 +315,7 @@ export function FuseBox({
                   )}
                 </p>
 
+                {atHome && <Tripped t={t} />}
                 <Recognize t={t} />
 
                 {chosen && atHome && (

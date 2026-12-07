@@ -213,6 +213,18 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("helps step by step when a breaker has tripped, in Home only (#461)", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await expect(page.getByText("No power in a room?")).toHaveCount(0);
+    await page.goto("./fuse-box.html?home");
+    await page.getByText("No power in a room?").click();
+    const help = page.locator(".fuse-box__tripped");
+    await expect(help.getByRole("listitem")).toHaveCount(9);
+    await expect(help.getByText(/the RCD first, then the breaker/)).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
   test("explains how to tell the parts apart, with a drawing of each", async ({ page }) => {
     await page.goto("./fuse-box.html");
     await page.getByRole("button", { name: "Create fuse box" }).click();
