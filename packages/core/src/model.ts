@@ -11,6 +11,7 @@
  */
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
+import type { Zone } from "./zones.ts";
 import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
 
@@ -301,6 +302,11 @@ export interface House {
    * Wi-Fi radios, and which port is connected to which.
    */
   readonly network?: Network;
+  /**
+   * Flats and other zones (#499): rooms grouped into a flat, also across
+   * floors, and what the flats share. Missing: the house is one zone.
+   */
+  readonly zones?: readonly Zone[];
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */

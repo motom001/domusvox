@@ -13,7 +13,7 @@
  */
 import { DEFAULT_WALL_HEIGHT } from "./glb.ts";
 import { compose, type ComposedNode, type IfcxFile } from "./ifcx.ts";
-import { DEFAULT_STOREY_HEIGHT, DEFAULT_WALL_WIDTH } from "./ifcx-house.ts";
+import { DEFAULT_STOREY_HEIGHT, DEFAULT_WALL_WIDTH, ifcxPath } from "./ifcx-house.ts";
 import { isMeasureOrigin, type Provenance } from "./measure-origin.ts";
 import { roofShapeOf, roofShapeOfIfc } from "./roof.ts";
 import type { Site } from "./site.ts";
@@ -26,6 +26,7 @@ import type {
   SwitchLink,
 } from "./electrical.ts";
 import type { Network, NetworkDevice, NetworkLink } from "./network.ts";
+import { ZONE_KINDS, type Zone } from "./zones.ts";
 import {
   boundingRect,
   HOUSE_SCHEMA,
@@ -403,7 +404,52 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     ...memoryPart(project, base, byOrder),
     ...electricalPart(project, base, byOrder),
     ...networkPart(project, base, byOrder),
+    ...zonesPart(building, base, rooms, byOrder),
   };
+}
+
+/**
+ * Flats and other zones from IfcZone nodes under the building (#499), else
+ * the ones the house had. The spaces a zone groups win over the kept copy,
+ * so a room another program moved to another zone moves here too.
+ */
+function zonesPart(
+  building: ComposedNode | undefined,
+  base: House | undefined,
+  rooms: readonly Room[],
+  byOrder: <T extends { id: string }>(items: T[], baseItems: readonly T[] | undefined) => T[],
+): { zones?: Zone[] } {
+  if (!building) return base?.zones ? { zones: [...base.zones] } : {};
+  // A space's path is DomusVox's stable path for its id, or the id itself in a foreign file.
+  const roomOf = new Map(
+    rooms.flatMap((room) => [
+      [ifcxPath("space", room.id), room.id],
+      [room.id, room.id],
+    ]),
+  );
+  const zones: Zone[] = [];
+  for (const node of kids(building, "IfcZone")) {
+    const kept = node.attributes["domusvox::zone"];
+    const value = isRec(kept) && isRec(kept.value) ? (kept.value as unknown as Zone) : undefined;
+    const groups = node.attributes["domusvox::groups"];
+    const roomIds = Array.isArray(groups)
+      ? groups.flatMap((path) => {
+          const id = typeof path === "string" ? roomOf.get(path) : undefined;
+          return id ? [id] : [];
+        })
+      : (value?.roomIds ?? []);
+    const id = value?.id ?? idOf(node);
+    const name = node.attributes["bsi::ifc::prop::Name"];
+    zones.push({
+      id,
+      name: value?.name ?? (typeof name === "string" ? name : id),
+      kind: value && ZONE_KINDS.includes(value.kind) ? value.kind : "flat",
+      roomIds,
+      ...(value?.outdoorIds && { outdoorIds: value.outdoorIds }),
+    });
+  }
+  if (zones.length === 0) return {};
+  return { zones: byOrder(zones, base?.zones) };
 }
 
 /** The fuse box from the "electrical" layer, else the one the house had (#440). */

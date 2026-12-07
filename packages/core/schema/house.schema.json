@@ -1110,6 +1110,41 @@
           }
         }
       }
+    },
+    "zones": {
+      "description": "Flats and other zones (#499, IfcZone): rooms grouped into a flat, also across floors, and what several flats share. A room is in at most one flat or shared zone; zones of kind other may overlap them. Missing: the house is one zone.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "roomIds"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "kind": {
+            "enum": ["flat", "shared", "other"]
+          },
+          "roomIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "uniqueItems": true
+          },
+          "outdoorIds": {
+            "description": "Outside areas of the site that belong to the zone.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
     }
   },
   "$defs": {

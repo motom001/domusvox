@@ -133,6 +133,10 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   }),
   /** Brick "connectsTo": the devices a network link connects. */
   "domusvox::connectsTo": { value: list(S("String")) },
+  /** A flat or other zone as DomusVox keeps it (#499); IfcZone and Name carry the standard part. */
+  "domusvox::zone": object({ kind: S("String"), value: S("Object") }),
+  /** IfcRelAssignsToGroup: the spaces a zone groups. */
+  "domusvox::groups": { value: list(S("String")) },
   /** Brick "controls": the lights a switch switches. */
   "domusvox::controls": { value: list(S("String")) },
   "domusvox::origin": object({
@@ -664,6 +668,20 @@ export function houseToIfcx(
         },
         children,
       ),
+    );
+  }
+  // Flats and other zones (#499) as IfcZone, grouping their spaces.
+  for (const zone of house.zones ?? []) {
+    const path = ifcxPath("zone", zone.id);
+    storeys[childName("Zone", zone.id)] = path;
+    built.push(
+      node(path, {
+        ...ifcClass("IfcZone"),
+        "domusvox::id": zone.id,
+        "bsi::ifc::prop::Name": localize(zone.name, "en"),
+        "domusvox::zone": { kind: zone.kind, value: zone },
+        "domusvox::groups": zone.roomIds.map((roomId) => ifcxPath("space", roomId)),
+      }),
     );
   }
   built.splice(
