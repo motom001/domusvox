@@ -223,7 +223,9 @@ export function placedNetworkDevices(
     const id = placedDeviceId(piece.id);
     if (!element || attached.has(piece.id) || ids.has(id)) return [];
     const connector =
-      element.connector && piece.variant && (CONNECTORS as readonly string[]).includes(piece.variant)
+      element.connector &&
+      piece.variant &&
+      (CONNECTORS as readonly string[]).includes(piece.variant)
         ? (piece.variant as Connector)
         : element.connector;
     return [

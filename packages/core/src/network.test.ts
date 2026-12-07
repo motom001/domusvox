@@ -312,7 +312,10 @@ describe("pieces placed in the plan (#609)", () => {
       ...(variant ? { variant } : {}),
       ...(name ? { name } : {}),
     };
-    return { ...h, apartment: { ...h.apartment, furniture: [...(h.apartment.furniture ?? []), piece] } };
+    return {
+      ...h,
+      apartment: { ...h.apartment, furniture: [...(h.apartment.furniture ?? []), piece] },
+    };
   };
 
   it("counts a placed access point as a device that sends on 2.4 and 5 GHz", () => {
