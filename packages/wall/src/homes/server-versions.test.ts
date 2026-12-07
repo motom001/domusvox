@@ -47,6 +47,7 @@ describe("versions on the DomusVox server (#52)", () => {
       "memory",
       "electrical",
       "network",
+      "routes",
       "heating",
       "domusvox",
     ]);

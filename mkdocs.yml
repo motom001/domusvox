@@ -57,6 +57,7 @@ plugins:
             Connect Homey Pro: Homey Pro verbinden
             Connect Home Assistant: Home Assistant verbinden
             Link documents from Ablago: Dokumente aus Ablago verknüpfen
+            Share results with the smart home: Ergebnisse an die Hausautomation geben
             Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
@@ -83,6 +84,7 @@ plugins:
             17 The fuse box: 17 Der Sicherungskasten
             18 Connections and routes: 18 Verbindungen und Verläufe
             19 The home network: 19 Das Heimnetz
+            21 Ventilation and mould: 21 Lüftung und Schimmel
             22 Heating: 22 Heizung
 
 nav:
@@ -93,6 +95,7 @@ nav:
       - Connect Homey Pro: guides/homey.md
       - Connect Home Assistant: guides/home-assistant.md
       - Link documents from Ablago: guides/ablago.md
+      - Share results with the smart home: guides/smart-home-export.md
       - Edit the floor plan: guides/floor-plan-editor.md
       - Enter the fuse box: guides/fuse-box.md
       - Build a package: guides/package-format.md
@@ -121,6 +124,7 @@ nav:
       - 18 Connections and routes: concept/18-connections-routes.md
       - 19 The home network: concept/19-network.md
       - 20 Topics: concept/20-topics.md
+      - 21 Ventilation and mould: concept/21-ventilation.md
       - 22 Heating: concept/22-heating.md
 
 markdown_extensions:

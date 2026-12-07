@@ -934,9 +934,11 @@ export function withPlot(
     readonly language?: string;
     /** The roof to put on the house's top floor, unless the editor has one there already. */
     readonly roof?: Rec | undefined;
+    /** An aerial photo of the plot to lay under the plot's own level (#552). */
+    readonly aerial?: PlotPhoto | undefined;
   } = {},
 ): unknown {
-  const { boundary, language = "en", roof } = options;
+  const { boundary, language = "en", roof, aerial } = options;
   if (!isRec(project) || !Array.isArray(project.floors)) return project;
   const cm = (m: number) => Math.round(m * 1000) / 10;
   const ours = (id: unknown) => typeof id === "string" && id.startsWith(PLOT_PREFIX);
@@ -947,7 +949,7 @@ export function withPlot(
   // The plot's own floor (fork #204) stays as the editor keeps it.
   const siteId = isRec(project.site) ? str(project.site.id) : "";
   const onSite = (f: Rec) => siteId !== "" && f.buildingId === siteId;
-  const siteFloors = list(project.floors).filter(onSite);
+  const keptSiteFloors = list(project.floors).filter(onSite);
   const houseFloors = withRoof(
     list(project.floors)
       .filter((f) => !ours(f.buildingId) && !onSite(f))
@@ -1019,7 +1021,7 @@ export function withPlot(
   const rest = without(project, ["buildings", "activeBuildingId", "site"]);
   // The parcel from the official map is a start: a boundary drawn in the editor stays.
   const drawnBoundary = isRec(oldSite) && list(oldSite.boundary).length >= 3;
-  const site =
+  const placedSite =
     boundary && boundary.length >= 3 && !drawnBoundary
       ? {
           ...(isRec(oldSite) ? oldSite : {}),
@@ -1027,12 +1029,28 @@ export function withPlot(
           boundary: boundary.map(([x, y]) => ({ x: cm(x), y: cm(y) })),
         }
       : oldSite;
+  // Where the plot lies, for the sun by place and time (fork #205); about a kilometre is enough.
+  const geo = house.building.site?.location;
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const site =
+    isRec(placedSite) && geo
+      ? { ...placedSite, location: { lat: round(geo.lat), lon: round(geo.lon) } }
+      : placedSite;
+  // The aerial photo under the plot's own level (#552), made for it if need be.
+  // A picture the person moved, changed or removed in the editor stays theirs.
+  const siteFloors = aerial
+    ? withPhoto(keptSiteFloors, aerial, (isRec(site) && str(site.id)) || SITE_ID)
+    : keptSiteFloors;
+  const siteWithFloor =
+    siteFloors.length > keptSiteFloors.length && !isRec(site)
+      ? { id: SITE_ID, boundary: [] }
+      : site;
   const floors = [...houseFloors, ...plotFloors, ...siteFloors];
   const wasActive = str(project.activeFloorId);
   const active = floors.some((f) => f.id === wasActive && !ours(f.buildingId))
     ? wasActive
     : str(houseFloors[0]?.id);
-  if (buildings.length === 0 && added.length === 0) {
+  if (buildings.length === 0 && added.length === 0 && siteFloors.length === 0) {
     return {
       ...rest,
       floors: [...houseFloors.map((f) => without(f, ["buildingId"])), ...siteFloors],
@@ -1056,8 +1074,72 @@ export function withPlot(
     floors,
     activeFloorId: active,
     activeBuildingId: str(activeFloor?.buildingId) || houseId,
-    ...(site === undefined ? {} : { site }),
+    ...(siteWithFloor === undefined ? {} : { site: siteWithFloor }),
   };
+}
+
+/**
+ * An aerial photo of the plot for openPlan3D (#552): the picture, its middle
+ * on the plan in metres, metres per pixel, its turn in degrees, and the name
+ * of the plot's level if one has to be made for it.
+ */
+export interface PlotPhoto {
+  readonly href: string;
+  readonly centre: readonly [number, number];
+  readonly metresPerPixel: number;
+  readonly rotation: number;
+  readonly siteName: string;
+}
+
+/** Marks the background picture DomusVox put there, to know it again. */
+const PHOTO_MARK = "domusvox-aerial";
+
+/**
+ * The plot's level with the aerial photo as its background picture (#552),
+ * made when the editor has none yet. A level with a picture of the person's own
+ * keeps it; ours is renewed, so a new photo or a turned plan comes through.
+ */
+function withPhoto(siteFloors: readonly Rec[], photo: PlotPhoto, siteId: string): Rec[] {
+  const cm = (m: number) => Math.round(m * 1000) / 10;
+  const background = {
+    dataUrl: photo.href,
+    position: { x: cm(photo.centre[0]), y: cm(photo.centre[1]) },
+    scale: Math.round(photo.metresPerPixel * 100 * 10000) / 10000,
+    opacity: 0.7,
+    rotation: Math.round(photo.rotation * 100) / 100,
+    locked: true,
+    source: PHOTO_MARK,
+  };
+  const [first, ...rest] = siteFloors;
+  if (!first) {
+    return [
+      {
+        id: `${siteId}-level`,
+        name: photo.siteName,
+        level: 0,
+        buildingId: siteId,
+        walls: [],
+        rooms: [],
+        doors: [],
+        windows: [],
+        furniture: [],
+        stairs: [],
+        columns: [],
+        guides: [],
+        measurements: [],
+        annotations: [],
+        textAnnotations: [],
+        groups: [],
+        backgroundImage: background,
+        [PHOTO_MARK]: true,
+      },
+    ];
+  }
+  const own = isRec(first.backgroundImage) && first.backgroundImage.source !== PHOTO_MARK;
+  // Removed in the editor on purpose: a level once given the photo remembers that.
+  const removed = first[PHOTO_MARK] === true && !isRec(first.backgroundImage);
+  if (own || removed) return [...siteFloors];
+  return [{ ...first, backgroundImage: background, [PHOTO_MARK]: true }, ...rest];
 }
 
 /** Our roof shapes (OpenStreetMap names) as openPlan3D calls them (fork #230). */

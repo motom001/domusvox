@@ -2,6 +2,7 @@
   "$comment": "Fictional demo house. No real address, people or devices. Safe to publish.",
   "schema": "domusvox.house/0.1",
   "building": {
+    "built": 1965,
     "name": {
       "en": "Demo house",
       "de": "Musterhaus"

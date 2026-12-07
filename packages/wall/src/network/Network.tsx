@@ -1,0 +1,703 @@
+import {
+  NETWORK_ROLES,
+  activeHome,
+  boundingRect,
+  localize,
+  networkDevicePosition,
+  networkOf,
+  openingsOnFloor,
+  putNetworkDevice,
+  removeNetworkDevice,
+  roomOutline,
+  roomsOnFloor,
+  wallsOnFloor,
+  type CoverageLevel,
+  type House,
+  type NetworkDevice,
+  type NetworkRole,
+  type Point,
+  type WifiBand,
+} from "@domusvox/core";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { AppHeader } from "../components/AppHeader.tsx";
+import { UpdateNotice } from "../components/UpdateNotice.tsx";
+import { Workspace } from "../components/Workspace.tsx";
+import { loadHomes, setPageTitle } from "../homes/store.ts";
+import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
+import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
+import {
+  TRIAL_ID,
+  coveragePixels,
+  coverageView,
+  newDevice,
+  placeDevice,
+  setChannel,
+  toggleRadio,
+  type CoverageView,
+  type Trial,
+} from "./model.ts";
+
+type BandChoice = "off" | WifiBand;
+const BAND_CHOICES: readonly BandChoice[] = ["off", 2.4, 5];
+const SENDING: readonly NetworkRole[] = ["router", "access_point", "repeater"];
+
+const LEVEL_KEY: Record<CoverageLevel, MessageKey> = {
+  good: "network.level.good",
+  enough: "network.level.enough",
+  weak: "network.level.weak",
+  none: "network.level.none",
+};
+
+const ROLE_KEY: Record<NetworkRole, MessageKey> = {
+  router: "network.role.router",
+  switch: "network.role.switch",
+  access_point: "network.role.accessPoint",
+  repeater: "network.role.repeater",
+  nas: "network.role.nas",
+  other: "network.role.other",
+};
+
+/** Short letters on the plan; the list beside it says the full words. */
+const ROLE_MARK: Record<NetworkRole, string> = {
+  router: "R",
+  switch: "S",
+  access_point: "AP",
+  repeater: "RP",
+  nas: "N",
+  other: "•",
+};
+
+const SOURCE_NAME: Record<string, string> = {
+  fritzbox: "FRITZ!Box",
+  omada: "Omada",
+  unifi: "UniFi",
+};
+
+/** The coverage as a picture URL, drawn on a canvas in the browser. */
+function usePicture(view: CoverageView | undefined): string | undefined {
+  return useMemo(() => {
+    if (!view || view.grid.columns === 0 || typeof document === "undefined") return undefined;
+    const canvas = document.createElement("canvas");
+    canvas.width = view.grid.columns;
+    canvas.height = view.grid.rows;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return undefined;
+    const pixels = coveragePixels(view.grid);
+    const image = ctx.createImageData(view.grid.columns, view.grid.rows);
+    image.data.set(pixels);
+    ctx.putImageData(image, 0, 0);
+    return canvas.toDataURL();
+  }, [view]);
+}
+
+/**
+ * The home network in the Workbench (#467): the boxes in the plan, roughly
+ * how far their Wi-Fi reaches, and a trial access point to see where a
+ * second one would help. Boxes read from a FRITZ!Box, Omada or UniFi are
+ * locked; their place is still the person's to set.
+ */
+export function Network({ initialLanguage }: { readonly initialLanguage: Language }) {
+  const [language, setLanguage] = useState(initialLanguage);
+  const t = useMemo(() => createTranslator(language), [language]);
+  const index = useMemo(loadHomes, []);
+  const open = activeHome(index);
+  const [house, setHouse] = useState<House | undefined>(() => {
+    const own = loadOwnHouse();
+    return own.kind === "mine" ? own.house : undefined;
+  });
+  const floors = useMemo(
+    () =>
+      house
+        ? [...house.building.floors]
+            .filter((f) => roomsOnFloor(house, f.id).length > 0)
+            .sort((a, b) => a.level - b.level)
+        : [],
+    [house],
+  );
+  const [floorId, setFloorId] = useState<string | undefined>(
+    () => floors.find((f) => f.level === 0)?.id ?? floors[0]?.id,
+  );
+  const floor = floors.find((f) => f.id === floorId) ?? floors[0];
+  const [band, setBand] = useState<BandChoice>(5);
+  const [armed, setArmed] = useState<string | undefined>();
+  const [trial, setTrial] = useState<Trial | undefined>();
+  const [message, setMessage] = useState("");
+  const [adding, setAdding] = useState<NetworkRole>("access_point");
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    setPageTitle(t("view.network"), open?.name ?? null);
+  }, [language, t, open?.name]);
+
+  const save = (next: House) => {
+    saveSetup({ ...loadSetup(), house: next }, "network");
+    setHouse(next);
+  };
+
+  const view = useMemo(
+    () =>
+      house && floor && band !== "off"
+        ? coverageView(house, floor.id, band, trial?.floorId === floor.id ? trial : undefined)
+        : undefined,
+    [house, floor, band, trial],
+  );
+  const picture = usePicture(view);
+
+  const header = (
+    <AppHeader
+      area="workbench"
+      t={t}
+      language={language}
+      onLanguage={setLanguage}
+      homeName={open?.name ?? null}
+    />
+  );
+
+  if (!house || !floor) {
+    return (
+      <>
+        {header}
+        <Workspace area="workbench" current="network" t={t}>
+          <div class="network">
+            <h1>{t("view.network")}</h1>
+            <p>
+              {house ? t("network.noRooms") : t("fuse.noHome")}{" "}
+              <a href={house ? "./plan-editor.html" : "./setup.html"}>
+                {house ? t("view.planEdit") : t("view.setup")}
+              </a>
+            </p>
+          </div>
+        </Workspace>
+      </>
+    );
+  }
+
+  const network = networkOf(house);
+  const roomName = new Map(house.apartment.rooms.map((r) => [r.id, localize(r.name, language)]));
+  const floorOfRoom = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
+  const onFloor = network.devices.filter((d) => d.roomId && floorOfRoom.get(d.roomId) === floor.id);
+  const elsewhere = network.devices.filter((d) => !onFloor.includes(d));
+  const rooms = roomsOnFloor(house, floor.id);
+  const extent = boundingRect(rooms.flatMap((r) => [...roomOutline(r)]));
+  const pad = 0.4;
+  const box = {
+    x: extent.x - pad,
+    y: extent.y - pad,
+    width: extent.width + 2 * pad,
+    depth: extent.depth + 2 * pad,
+  };
+  const deviceName = (d: NetworkDevice) => localize(d.name, language);
+
+  const tapAt = (point: Point) => {
+    if (armed) {
+      const device = network.devices.find((d) => d.id === armed);
+      const next = placeDevice(house, armed, floor.id, point);
+      if (next === house) {
+        setMessage(t("network.notInRoom"));
+        return;
+      }
+      save(next);
+      setArmed(undefined);
+      const roomId = networkOf(next).devices.find((d) => d.id === armed)?.roomId;
+      setMessage(
+        t("network.placed", {
+          name: device ? deviceName(device) : "",
+          room: (roomId && roomName.get(roomId)) ?? "",
+        }),
+      );
+      return;
+    }
+    if (trial) {
+      setTrial({ floorId: floor.id, position: point });
+      setMessage(t("network.trialMoved"));
+    }
+  };
+
+  const roomLevel = new Map(view?.rooms.map((r) => [r.roomId, r.level]));
+  const beforeLevel = new Map(view?.before?.map((r) => [r.roomId, r.level]));
+
+  return (
+    <>
+      {header}
+      <Workspace area="workbench" current="network" t={t}>
+        <div class="network">
+          <h1>{t("view.network")}</h1>
+          <UpdateNotice t={t} />
+          <p>{t("network.intro")}</p>
+
+          <div class="network__bar">
+            {floors.length > 1 && (
+              <div class="segmented" role="group" aria-label={t("network.floor")}>
+                <span class="segmented__title" aria-hidden="true">
+                  {t("network.floor")}
+                </span>
+                {floors.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={f.id === floor.id}
+                    onClick={() => {
+                      setFloorId(f.id);
+                    }}
+                  >
+                    {localize(f.name, language)}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div class="segmented" role="group" aria-label={t("network.wifi")}>
+              <span class="segmented__title" aria-hidden="true">
+                {t("network.wifi")}
+              </span>
+              {BAND_CHOICES.map((b) => (
+                <button
+                  key={String(b)}
+                  type="button"
+                  aria-pressed={band === b}
+                  onClick={() => {
+                    setBand(b);
+                  }}
+                >
+                  {b === "off"
+                    ? t("network.wifiOff")
+                    : t("network.ghz", { band: String(b).replace(".", t("network.decimal")) })}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {band !== "off" && <p class="network__estimate">{t("network.estimate")}</p>}
+          {message && (
+            <p class="network__message" role="status">
+              {message}
+            </p>
+          )}
+          {armed && <p class="network__hint">{t("network.tapToPlace")}</p>}
+
+          <div class="network__work">
+            <Plan
+              box={box}
+              house={house}
+              floorId={floor.id}
+              picture={picture}
+              view={view}
+              devices={onFloor}
+              trial={trial?.floorId === floor.id ? trial : undefined}
+              armed={armed}
+              language={language}
+              t={t}
+              onTap={tapAt}
+            />
+
+            <div class="network__side">
+              <section aria-labelledby="network-rooms">
+                <h2 id="network-rooms">{t("network.rooms")}</h2>
+                {band === "off" ? (
+                  <p>{t("network.chooseBand")}</p>
+                ) : view?.transmitters === 0 && !trial ? (
+                  <p>{t("network.noRadios")}</p>
+                ) : (
+                  <ul class="network__rooms">
+                    {rooms.map((r) => {
+                      const level = roomLevel.get(r.id) ?? "none";
+                      const before = beforeLevel.get(r.id);
+                      return (
+                        <li key={r.id} class={`network__room network__room--${level}`}>
+                          <span>{roomName.get(r.id)}</span>
+                          <span>
+                            {before && before !== level
+                              ? t("network.beforeAfter", {
+                                  before: t(LEVEL_KEY[before]),
+                                  after: t(LEVEL_KEY[level]),
+                                })
+                              : t(LEVEL_KEY[level])}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <div class="network__actions">
+                  {trial ? (
+                    <>
+                      <button
+                        type="button"
+                        class="primary"
+                        onClick={() => {
+                          const made = newDevice(
+                            house,
+                            "access_point",
+                            t("network.newAccessPoint"),
+                            trial,
+                          );
+                          save(made.house);
+                          setTrial(undefined);
+                          setMessage(t("network.trialTaken"));
+                        }}
+                      >
+                        {t("network.trialTake")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTrial(undefined);
+                          setMessage(t("network.trialDropped"));
+                        }}
+                      >
+                        {t("network.trialDrop")}
+                      </button>
+                    </>
+                  ) : (
+                    band !== "off" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setArmed(undefined);
+                          setTrial({
+                            floorId: floor.id,
+                            position: {
+                              x: extent.x + extent.width / 2,
+                              y: extent.y + extent.depth / 2,
+                            },
+                          });
+                          setMessage(t("network.trialStarted"));
+                        }}
+                      >
+                        {t("network.trialStart")}
+                      </button>
+                    )
+                  )}
+                </div>
+                {trial && <p class="network__hint">{t("network.trialHint")}</p>}
+              </section>
+
+              <section aria-labelledby="network-devices">
+                <h2 id="network-devices">{t("network.devices")}</h2>
+                {network.devices.length === 0 && <p>{t("network.noDevices")}</p>}
+                <ul class="network__devices">
+                  {[...onFloor, ...elsewhere].map((d) => (
+                    <DeviceRow
+                      key={d.id}
+                      house={house}
+                      device={d}
+                      placed={onFloor.includes(d)}
+                      armed={armed === d.id}
+                      roomName={d.roomId ? roomName.get(d.roomId) : undefined}
+                      language={language}
+                      t={t}
+                      onArm={() => {
+                        setTrial(undefined);
+                        setArmed(armed === d.id ? undefined : d.id);
+                      }}
+                      onRoom={(roomId) => {
+                        const room = house.apartment.rooms.find((r) => r.id === roomId);
+                        if (!room) return;
+                        // Into the middle of the room; a tap in the plan places it exactly.
+                        const c = room.area;
+                        save(
+                          putNetworkDevice(house, {
+                            ...d,
+                            roomId,
+                            position: { x: c.x + c.width / 2, y: c.y + c.depth / 2 },
+                          }),
+                        );
+                      }}
+                      onChange={save}
+                      onRemove={() => {
+                        save(removeNetworkDevice(house, d.id));
+                        setMessage(t("network.removed", { name: deviceName(d) }));
+                      }}
+                    />
+                  ))}
+                </ul>
+                <div class="network__add">
+                  <label>
+                    {t("network.addRole")}{" "}
+                    <select
+                      value={adding}
+                      onChange={(e) => {
+                        setAdding(e.currentTarget.value as NetworkRole);
+                      }}
+                    >
+                      {NETWORK_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {t(ROLE_KEY[r])}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const made = newDevice(house, adding, t(ROLE_KEY[adding]));
+                      save(made.house);
+                      setTrial(undefined);
+                      setArmed(made.id);
+                      setMessage(t("network.addedPlace", { name: t(ROLE_KEY[adding]) }));
+                    }}
+                  >
+                    {t("network.add")}
+                  </button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </Workspace>
+    </>
+  );
+}
+
+function Plan(props: {
+  readonly box: { x: number; y: number; width: number; depth: number };
+  readonly house: House;
+  readonly floorId: string;
+  readonly picture: string | undefined;
+  readonly view: CoverageView | undefined;
+  readonly devices: readonly NetworkDevice[];
+  readonly trial: Trial | undefined;
+  readonly armed: string | undefined;
+  readonly language: Language;
+  readonly t: Translate;
+  readonly onTap: (p: Point) => void;
+}) {
+  const { box, house, floorId, picture, view, devices, trial, armed, language, t, onTap } = props;
+  const svg = useRef<SVGSVGElement>(null);
+  const rooms = roomsOnFloor(house, floorId);
+  const walls = wallsOnFloor(house, floorId);
+  const openings = openingsOnFloor(house, floorId);
+  const level = new Map(view?.rooms.map((r) => [r.roomId, r.level]));
+  const pointOf = (e: MouseEvent): Point | undefined => {
+    const el = svg.current;
+    const m = el?.getScreenCTM();
+    if (!el || !m) return undefined;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  };
+  return (
+    <svg
+      ref={svg}
+      class={`network__plan${armed || trial ? " network__plan--tap" : ""}`}
+      viewBox={`${String(box.x)} ${String(box.y)} ${String(box.width)} ${String(box.depth)}`}
+      role="img"
+      aria-label={t("network.planLabel")}
+      onClick={(e) => {
+        const p = pointOf(e);
+        if (p) onTap(p);
+      }}
+    >
+      {rooms.map((r) => (
+        <polygon
+          key={r.id}
+          class="network__room-shape"
+          points={roomOutline(r)
+            .map((p) => `${String(p.x)},${String(p.y)}`)
+            .join(" ")}
+        />
+      ))}
+      {picture && view && (
+        <image
+          href={picture}
+          x={view.grid.x}
+          y={view.grid.y}
+          width={view.grid.columns * view.grid.step}
+          height={view.grid.rows * view.grid.step}
+          preserveAspectRatio="none"
+        />
+      )}
+      {walls.length === 0 &&
+        rooms.map((r) => (
+          <polygon
+            key={r.id}
+            class="network__room-edge"
+            points={roomOutline(r)
+              .map((p) => `${String(p.x)},${String(p.y)}`)
+              .join(" ")}
+          />
+        ))}
+      {walls.map((w) => (
+        <line
+          key={w.id}
+          class="network__wall"
+          x1={w.start.x}
+          y1={w.start.y}
+          x2={w.end.x}
+          y2={w.end.y}
+          stroke-width={Math.max(w.thickness ?? 0.1, 0.06)}
+        />
+      ))}
+      {openings.map((o) => (
+        <line
+          key={o.id}
+          class={`network__opening network__opening--${o.kind}`}
+          x1={o.start.x}
+          y1={o.start.y}
+          x2={o.end.x}
+          y2={o.end.y}
+        />
+      ))}
+      {rooms.map((r) => {
+        const outline = roomOutline(r);
+        const c = outline.reduce(
+          (a, p) => ({ x: a.x + p.x / outline.length, y: a.y + p.y / outline.length }),
+          {
+            x: 0,
+            y: 0,
+          },
+        );
+        const l = level.get(r.id);
+        return (
+          <text key={r.id} class="network__label" x={c.x} y={c.y} text-anchor="middle">
+            <tspan x={c.x}>{localize(r.name, language)}</tspan>
+            {l && (
+              <tspan x={c.x} dy="0.32" class="network__label-level">
+                {t(LEVEL_KEY[l])}
+              </tspan>
+            )}
+          </text>
+        );
+      })}
+      {devices.map((d) => {
+        const p = networkDevicePosition(house, d);
+        if (!p) return null;
+        return (
+          <g
+            key={d.id}
+            class={`network__device${SENDING.includes(d.role) ? " network__device--sends" : ""}`}
+          >
+            <circle cx={p.x} cy={p.y} r={0.22} />
+            <text x={p.x} y={p.y + 0.07} text-anchor="middle">
+              {ROLE_MARK[d.role]}
+            </text>
+          </g>
+        );
+      })}
+      {trial && (
+        <g class="network__device network__device--trial" data-id={TRIAL_ID}>
+          <circle cx={trial.position.x} cy={trial.position.y} r={0.22} />
+          <text x={trial.position.x} y={trial.position.y + 0.07} text-anchor="middle">
+            {ROLE_MARK.access_point}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+function DeviceRow(props: {
+  readonly house: House;
+  readonly device: NetworkDevice;
+  readonly placed: boolean;
+  readonly armed: boolean;
+  readonly roomName: string | undefined;
+  readonly language: Language;
+  readonly t: Translate;
+  readonly onArm: () => void;
+  readonly onRoom: (roomId: string) => void;
+  readonly onChange: (next: House) => void;
+  readonly onRemove: () => void;
+}) {
+  const { house, device: d, placed, armed, roomName, language, t } = props;
+  const locked = d.source !== undefined;
+  const source = d.source ? (SOURCE_NAME[d.source.integration] ?? d.source.integration) : undefined;
+  return (
+    <li class="network__device-row">
+      <div class="network__device-head">
+        <strong>{localize(d.name, language)}</strong>
+        <span class="network__role">{t(ROLE_KEY[d.role])}</span>
+        {source && <span class="network__source">{t("network.from", { source })}</span>}
+      </div>
+      <p class="network__where">
+        {placed && roomName ? t("network.inRoom", { room: roomName }) : t("network.notPlaced")}
+      </p>
+      {SENDING.includes(d.role) && (
+        <ul class="network__radios">
+          {([2.4, 5, 6] as const).map((band) => {
+            const radio = d.radios?.find((r) => r.band === band);
+            const bandText = t("network.ghz", {
+              band: String(band).replace(".", t("network.decimal")),
+            });
+            if (locked) {
+              return radio ? (
+                <li key={band}>
+                  {bandText}:{" "}
+                  {radio.channel
+                    ? t("network.channel", { channel: radio.channel })
+                    : t("network.channelAuto")}
+                  {radio.width ? `, ${t("network.width", { width: radio.width })}` : ""}
+                </li>
+              ) : null;
+            }
+            return (
+              <li key={band}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={radio !== undefined}
+                    onChange={(e) => {
+                      props.onChange(toggleRadio(house, d.id, band, e.currentTarget.checked));
+                    }}
+                  />{" "}
+                  {bandText}
+                </label>
+                {radio && (
+                  <label>
+                    {" "}
+                    {t("network.channelLabel")}{" "}
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={233}
+                      value={radio.channel ?? ""}
+                      onChange={(e) => {
+                        const n = Number.parseInt(e.currentTarget.value, 10);
+                        props.onChange(
+                          setChannel(
+                            house,
+                            d.id,
+                            band,
+                            Number.isFinite(n) && n > 0 ? n : undefined,
+                          ),
+                        );
+                      }}
+                    />
+                  </label>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div class="network__device-actions">
+        <button type="button" aria-pressed={armed} onClick={props.onArm}>
+          {armed ? t("network.placing") : t("network.place")}
+        </button>
+        <label>
+          {t("network.room")}{" "}
+          <select
+            value={d.roomId ?? ""}
+            onChange={(e) => {
+              props.onRoom(e.currentTarget.value);
+            }}
+          >
+            <option value="" disabled>
+              {t("network.chooseRoom")}
+            </option>
+            {house.apartment.rooms.map((r) => (
+              <option key={r.id} value={r.id}>
+                {localize(r.name, language)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!locked && (
+          <button type="button" onClick={props.onRemove}>
+            {t("network.remove")}
+          </button>
+        )}
+      </div>
+      {locked && <p class="network__locked">{t("network.lockedHint", { source: source ?? "" })}</p>}
+    </li>
+  );
+}

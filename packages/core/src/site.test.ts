@@ -362,6 +362,38 @@ describe("several buildings on one plot (#77)", () => {
     expect(site.plot?.map((b) => b.levels)).toEqual([1, 2]);
   });
 
+  it("keeps an aerial photo of the whole plot with a margin, in the plan's metres (#552)", () => {
+    const boxes: { south: number; west: number; north: number; east: number }[] = [];
+    const site = candidateToSite(house, {
+      plot: [{ candidate: garage, name: "Garage" }],
+      aerial: {
+        url: (box, w, h) => {
+          boxes.push(box);
+          return `https://example.org/photo?w=${String(w)}&h=${String(h)}`;
+        },
+        attribution: osm,
+      },
+    });
+    expect(siteProblems(site)).toEqual([]);
+    const aerial = site.aerial;
+    expect(aerial?.box.minX).toBeCloseTo(-15, 1);
+    expect(aerial?.box.minY).toBeCloseTo(-15, 1);
+    // The garage lies about 35 m east of the house: it is on the picture too.
+    expect(aerial?.box.maxX).toBeGreaterThan(35 + 15);
+    // 20 cm per pixel.
+    expect(aerial?.width).toBe(
+      Math.round(((aerial?.box.maxX ?? 0) - (aerial?.box.minX ?? 0)) / 0.2),
+    );
+    // The box asked for starts at the house's north-west corner, less the margin.
+    const [north] = fromLocalMetres([{ x: -15, y: -15 }], {
+      lat: Math.max(...house.outline.map((p) => p.lat)),
+      lon: Math.min(...house.outline.map((p) => p.lon)),
+    });
+    expect(boxes[0]?.north).toBeCloseTo(north?.lat ?? 0, 4);
+    expect(boxes[0]?.west).toBeCloseTo(north?.lon ?? 0, 4);
+    expect(siteProblems({ ...site, aerial: { ...aerial, url: "http://x" } })).toHaveLength(1);
+  });
+
   it("gives every building its own id", () => {
     const site = candidateToSite(house, {
       plot: [

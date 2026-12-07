@@ -6,7 +6,13 @@
  * its WebSocket API. Home Assistant's data shapes are described here only as
  * far as DomusVox reads them.
  */
-import { takesCommand, type Command, type DeviceKind, type DeviceState } from "@domusvox/core";
+import {
+  isOwnHaEntity,
+  takesCommand,
+  type Command,
+  type DeviceKind,
+  type DeviceState,
+} from "@domusvox/core";
 import type { SourceDevice, SourcePlace } from "@domusvox/hub";
 
 /** One entity state from `get_states` or a `state_changed` event. */
@@ -27,6 +33,9 @@ export interface HaEntityEntry {
   readonly hidden_by?: string | null;
   /** "config" or "diagnostic": settings and health values, not the device itself. */
   readonly entity_category?: string | null;
+  /** The integration that made the entity, e.g. "mqtt", "hue" or "domusvox". */
+  readonly platform?: string | null;
+  readonly unique_id?: string | null;
 }
 
 /** An entry of `config/device_registry/list`. */
@@ -358,9 +367,17 @@ export function zonesOf(entityId: string, index: RegistryIndex): string[] {
   return floor ? [area.name, floor.name] : [area.name];
 }
 
-/** Whether DomusVox leaves an entity out: switched off, hidden, or a setting of its device. */
+/**
+ * Whether DomusVox leaves an entity out: switched off, hidden, a setting of
+ * its device, or one of DomusVox's own results (#535), which would else come
+ * back as a second device.
+ */
 function leftOut(entry: HaEntityEntry | undefined): boolean {
-  return !!entry && [entry.disabled_by, entry.hidden_by, entry.entity_category].some(Boolean);
+  return (
+    !!entry &&
+    ([entry.disabled_by, entry.hidden_by, entry.entity_category].some(Boolean) ||
+      isOwnHaEntity(entry))
+  );
 }
 
 /** The name people see: the friendly name, else the registry's, else the entity id. */
