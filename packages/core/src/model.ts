@@ -334,6 +334,11 @@ export interface House {
    * floors, and what the flats share. Missing: the house is one zone.
    */
   readonly zones?: readonly Zone[];
+  /**
+   * Topics switched on for everyone in this home (D65): electrical, water,
+   * network … A new home has none; hiding a topic switches nothing off.
+   */
+  readonly topics?: readonly string[];
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */

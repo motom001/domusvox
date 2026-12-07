@@ -1,5 +1,5 @@
 /**
- * Rights per zone on the server (#500, D65). A tablet with a scope sees one
+ * Rights per zone on the server (#500, D66). A tablet with a scope sees one
  * home and in it only the rooms of its zones, an allow list: what is in none
  * of its zones, it does not see, so a new room or device stays hidden until
  * someone puts it into a zone. The pages hide the rest too, but the check is

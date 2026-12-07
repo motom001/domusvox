@@ -407,6 +407,7 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     ...electricalPart(project, base, byOrder),
     ...networkPart(project, base, byOrder),
     ...zonesPart(building, base, rooms, byOrder),
+    ...optional("topics", base?.topics),
   };
 }
 

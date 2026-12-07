@@ -1,5 +1,5 @@
 /**
- * Flats and other zones (#499, D65): rooms grouped into a flat, also across
+ * Flats and other zones (#499, D66): rooms grouped into a flat, also across
  * floors, and the parts that several flats share (stairwell, cellar, garden).
  *
  * A zone is IFC's IfcZone: a named group of spaces. DomusVox knows three kinds:
