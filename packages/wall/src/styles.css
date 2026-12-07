@@ -2321,8 +2321,10 @@ button.calm--night:hover:not(:disabled) {
   max-width: 100%;
 }
 
-/* The house memory line under the status (#408): quiet, due in the attention colour and in words. */
-.memory-line {
+/* The house memory line under the status (#408): quiet, due in the attention colour and in words.
+   The air line (#483) looks the same. */
+.memory-line,
+.air-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2345,7 +2347,8 @@ button.calm--night:hover:not(:disabled) {
   line-height: 1;
 }
 
-.memory-line--due {
+.memory-line--due,
+.air-line--due {
   color: var(--attention-text);
   background: var(--attention-bg);
   border-color: transparent;
@@ -2362,6 +2365,7 @@ button.calm--night:hover:not(:disabled) {
 
 .air-line {
   justify-content: flex-start;
+  cursor: default;
 }
 
 .calm__memory {
