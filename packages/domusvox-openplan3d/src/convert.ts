@@ -18,8 +18,12 @@ import {
   type RoofShape,
   type RoomUse,
   type SolarModule,
+  type SlabMaterial,
   type Wall,
+  type WallMaterial,
+  SLAB_MATERIALS,
   SOLAR_MOUNTINGS,
+  WALL_MATERIALS,
 } from "@domusvox/core";
 import { elementForCatalogId } from "./elements.ts";
 
@@ -63,6 +67,8 @@ export interface OpenPlanSurface {
   readonly sillHeight?: number;
   /** Walls: locked against moving in openPlan3D (an outline that was measured). */
   readonly locked?: boolean;
+  /** Walls: what it is built of (fork #238, #258), for the Wi-Fi coverage (#469). */
+  readonly material?: string;
   /** Objects: tilt in degrees about the width axis at the lower front edge (#262). */
   readonly tilt?: number;
   /** Objects: data openPlan3D keeps for us without reading it, e.g. a solar module's (#262). */
@@ -145,7 +151,12 @@ export interface OpenPlan {
   readonly objects?: readonly OpenPlanSurface[];
   readonly floors?: readonly unknown[];
   readonly sections?: readonly OpenPlanSection[];
-  readonly stories?: readonly { readonly index: number; readonly name?: string }[];
+  readonly stories?: readonly {
+    readonly index: number;
+    readonly name?: string;
+    /** What the slab under the storey is built of (fork #238, #258). */
+    readonly slabMaterial?: string;
+  }[];
   readonly defaults?: {
     readonly ceilingHeight?: number;
     readonly interiorWallThickness?: number;
@@ -305,6 +316,7 @@ export function houseToOpenPlan(
       story: story(w.floorId),
       parentIdentifier: null,
       ...(w.locked ? { locked: true } : {}),
+      ...(w.material ? { material: w.material } : {}),
     };
   });
 
@@ -442,7 +454,11 @@ export function houseToOpenPlan(
     sections,
     stories: [...house.building.floors]
       .sort((a, b) => a.level - b.level)
-      .map((f) => ({ index: f.level, name: localize(f.name, language) })),
+      .map((f) => ({
+        index: f.level,
+        name: localize(f.name, language),
+        ...(f.slabMaterial ? { slabMaterial: f.slabMaterial } : {}),
+      })),
     defaults: {
       ceilingHeight: mostCommon(
         walls.map((w) => w.height ?? WALL_HEIGHT),
@@ -528,10 +544,14 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const pt = (v: unknown, scale: number): Point =>
   isRec(v) ? { x: num(v.x) * scale, y: num(v.y) * scale } : { x: Number.NaN, y: Number.NaN };
 
+const wallMaterial = (v: unknown): WallMaterial | undefined => WALL_MATERIALS.find((m) => m === v);
+const slabMaterial = (v: unknown): SlabMaterial | undefined => SLAB_MATERIALS.find((m) => m === v);
+
 /** One floor's elements in plan terms, as openPlan3D's projects keep them. */
 interface NativeFloor {
   readonly level: number;
   readonly name: string;
+  readonly slabMaterial?: SlabMaterial | undefined;
   readonly walls: readonly {
     id: string;
     start: Point;
@@ -539,6 +559,7 @@ interface NativeFloor {
     height: number;
     thickness: number;
     locked?: boolean;
+    material?: WallMaterial | undefined;
   }[];
   readonly openings: readonly {
     id: string;
@@ -592,6 +613,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         story,
         parentIdentifier: null,
         ...(w.locked ? { locked: true } : {}),
+        ...(w.material ? { material: w.material } : {}),
       });
     }
     for (const o of floor.openings) {
@@ -687,7 +709,11 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
     objects,
     floors: [],
     sections,
-    stories: floors.map((f) => ({ index: f.level, ...(f.name ? { name: f.name } : {}) })),
+    stories: floors.map((f) => ({
+      index: f.level,
+      ...(f.name ? { name: f.name } : {}),
+      ...(f.slabMaterial ? { slabMaterial: f.slabMaterial } : {}),
+    })),
   };
 }
 
@@ -718,6 +744,7 @@ function fromPlanFile(plan: Rec): OpenPlan {
           height: num(w.height, WALL_HEIGHT),
           thickness: num(w.thickness, WALL_THICKNESS),
           ...(w.locked === true ? { locked: true } : {}),
+          material: wallMaterial(w.material),
         })),
         openings: list(plan.openings)
           .filter((o) => levelOfWall.get(str(o.wallID)) === level)
@@ -774,6 +801,7 @@ function fromWebProject(project: Rec): OpenPlan {
       .map((floor) => ({
         level: num(floor.level),
         name: str(floor.name),
+        slabMaterial: slabMaterial(floor.slabMaterial),
         walls: list(floor.walls).map((w) => ({
           id: str(w.id),
           start: pt(w.start, cm),
@@ -781,6 +809,7 @@ function fromWebProject(project: Rec): OpenPlan {
           height: num(w.height, WALL_HEIGHT / cm) * cm,
           thickness: num(w.thickness, WALL_THICKNESS / cm) * cm,
           ...(w.locked === true ? { locked: true } : {}),
+          material: wallMaterial(w.material),
         })),
         openings: [
           ...list(floor.doors).map((d) => ({
@@ -1235,6 +1264,12 @@ export function applyOpenPlan(
       };
       floors.push(floor);
     }
+    // What the slab is built of, as the plan says (fork #238); otherwise ours stays.
+    const slab = slabMaterial(plan.stories?.find((s) => s.index === level)?.slabMaterial);
+    if (slab && slab !== floor.slabMaterial) {
+      floor = { ...floor, slabMaterial: slab };
+      floors[floors.findIndex((f) => f.level === level)] = floor;
+    }
     floorOf.set(level, floor.id);
   }
   const replaced = new Set(floorOf.values());
@@ -1267,6 +1302,7 @@ export function applyOpenPlan(
   const wallOf = new Map<string, Wall>();
   houseWalls.forEach((s, i) => {
     const { middle, dir } = place(s);
+    const material = wallMaterial(s.material);
     const half = size(s, 0, 0) / 2;
     if (half === 0) return;
     const wall: Wall = {
@@ -1278,6 +1314,7 @@ export function applyOpenPlan(
       thickness: size(s, 2, 0.15),
       height: size(s, 1, WALL_HEIGHT),
       ...(s.locked === true ? { locked: true } : {}),
+      ...(material && { material }),
     };
     walls.push(wall);
     wallOf.set(s.identifier, wall);
