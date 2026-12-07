@@ -199,6 +199,29 @@ describe("Homey devices in DomusVox terms", () => {
       value: true,
     });
   });
+
+  it("reads an electric door lock and locks it; one with a door contact stays the door (#236)", () => {
+    const lock = {
+      id: "lock-1",
+      name: "Front door lock",
+      zone: null,
+      class: "lock",
+      capabilities: ["locked"],
+      capabilitiesObj: { locked: { value: false } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(lock)).toBe("lock");
+    expect(stateOf(lock, "lock")).toEqual({ kind: "lock", locked: false });
+    expect(writeFor({ deviceId: "homey-lock-1", action: "turn_on" }, lock)).toEqual({
+      homeyId: "lock-1",
+      capability: "locked",
+      value: true,
+    });
+    const withContact = {
+      ...lock,
+      capabilities: ["locked", "alarm_contact"],
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(withContact)).toBe("door");
+  });
 });
 
 describe("placing Homey devices in the house", () => {

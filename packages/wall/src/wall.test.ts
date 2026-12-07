@@ -92,6 +92,33 @@ describe("status line text", () => {
     expect(lines.some((l) => l.includes("not responding"))).toBe(false);
   });
 
+  it("names an unlocked front door before leaving (#236)", () => {
+    const base = createDemoHouse();
+    const house = {
+      ...base,
+      household: {
+        devices: [
+          ...base.household.devices,
+          {
+            id: "front-door-lock",
+            roomId: "hallway",
+            kind: "lock" as const,
+            name: { en: "Front door", de: "Haustür" },
+          },
+        ],
+      },
+    };
+    const integration = new DemoIntegration(house);
+    integration.set("front-door-lock", { kind: "lock", locked: false });
+    const summary = summarize(house, integration.states());
+    expect(summary.unlocked.map((d) => d.id)).toEqual(["front-door-lock"]);
+    expect(statusText(summary, house, createTranslator("de"), "de").lines).toContain(
+      "1 Tür aufgeschlossen: Haustür",
+    );
+    integration.set("front-door-lock", { kind: "lock", locked: true });
+    expect(summarize(house, integration.states()).unlocked).toEqual([]);
+  });
+
   it("says that everything is fine in one sentence", () => {
     const house = createDemoHouse();
     const integration = new DemoIntegration(house);
