@@ -256,6 +256,31 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("works out roughly what a long wallbox cable loses (#496)", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await page.getByRole("button", { name: "Circuit breaker", exact: true }).click();
+    await page.getByRole("button", { name: "Row 1, place 1, free" }).click();
+    await page.getByRole("button", { name: "Add a circuit" }).click();
+    await page.getByLabel("Load at the end (W)").fill("22000");
+    await page.getByLabel("Load at the end (W)").press("Tab");
+    await expect(page.getByText(/works out roughly how much is lost/)).toBeVisible();
+    await page.getByLabel("Cores").selectOption("5");
+    await page.getByLabel("Cross-section").selectOption("6");
+    await page.getByLabel("Length (m)").fill("90");
+    await page.getByLabel("Length (m)").press("Tab");
+    const check = page.getByRole("status").filter({ hasText: "voltage drop" });
+    await expect(check).toContainText("3.7 % voltage drop");
+    await expect(check).toContainText("more than the usual 3 %");
+    await expect(check).toContainText("With 5 × 10 mm² it would be about 2.2 %");
+    await expect(check).toContainText("qualified electrician");
+    await expectNoA11yViolations(page);
+    await page.getByLabel("Load at the end (W)").fill("11000");
+    await page.getByLabel("Load at the end (W)").press("Tab");
+    await expect(check).toContainText("1.8 % voltage drop");
+    await expect(check).not.toContainText("more than the usual");
+  });
+
   test("takes the fuse box drawn and named in the floor plan (#456)", async ({ page }) => {
     await page.goto("./fuse-box.html?drawn");
     await page
