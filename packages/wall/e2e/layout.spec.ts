@@ -85,7 +85,7 @@ const PAGES = [
 ];
 
 /** Buttons that open a form on the page, each tried once. */
-const OPENS_FORM = /^(Add|Change|Edit|New|Set up|Create)\b|another box$/u;
+const OPENS_FORM = /^(?:(?:Add|Change|Edit|New|Set up|Create)\b.*|.*another box)$/u;
 
 for (const size of [
   { name: "tablet", width: 1138, height: 712 },
