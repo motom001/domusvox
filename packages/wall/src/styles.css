@@ -2219,6 +2219,8 @@ button.calm--night:hover:not(:disabled) {
 .tablets__form label {
   display: grid;
   gap: 0.25rem;
+}
+
 /*
  * The house memory (#407): what is due first, in words and the attention
  * colour; documents as links; notes. Calm: no blinking, no badges.
