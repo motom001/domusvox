@@ -244,6 +244,7 @@ const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
   doorbell: 1.2,
   fan: 2.0,
   humidity: 1.5,
+  thermostat: 0.7,
   soil: 0.3,
   valve: 0.6,
 };
@@ -305,6 +306,10 @@ function markerState(states: DeviceStates, id: string): MarkerState {
       return "on";
     case "fan":
       return state.on ? "on" : "off";
+    case "thermostat":
+      return (state.demand ?? 0) > 0 ? "on" : "off";
+    case "valve":
+      return state.open ? "on" : "off";
     default:
       return "unknown";
   }

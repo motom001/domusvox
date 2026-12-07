@@ -170,6 +170,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "doorbell",
   "fan",
   "humidity",
+  "thermostat",
   "soil",
   "valve",
 ];

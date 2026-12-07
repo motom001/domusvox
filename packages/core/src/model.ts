@@ -256,8 +256,11 @@ export interface Opening {
  * Doorbells (#264) are bell pushes and intercoms: they say when someone rings.
  * Fans (#483) are extract fans, decentral fans and ventilation units: they run
  * or not, at a speed. Humidity sensors measure the relative humidity of their room.
- * Soil sensors (#491) sit in a bed or lawn and measure soil moisture; valves are
- * watering valves and watering controllers at a tap: open or closed.
+ * Thermostats (#479) are thermostat heads on radiators and room thermostats:
+ * they measure the room and hold a set temperature.
+ * Soil sensors (#491) sit in a bed or lawn and measure soil moisture. Valves are
+ * watering valves at a tap (#491) and the valve actuators on an underfloor
+ * heating manifold (#479): open or closed.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -270,6 +273,7 @@ export const DEVICE_KINDS = [
   "doorbell",
   "fan",
   "humidity",
+  "thermostat",
   "soil",
   "valve",
 ] as const;

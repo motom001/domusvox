@@ -46,9 +46,13 @@ Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Sc
 
 Eine vollständige Heizlastberechnung (DIN EN 12831, Verfahren B) bleibt Sache des Heizungsbauers.
 
+## Thermostate und Stellantriebe
+
+Thermostatköpfe und Raumthermostate sind Geräte der Art `thermostat` (Matter Thermostat: LocalTemperature, die eingestellte Temperatur, PIHeatingDemand als Wärmebedarf); Stellantriebe am Verteiler sind Geräte der Art `valve` (Matter Water Valve: offen oder zu). Homey (`target_temperature`, Klasse `valve`) und Home Assistant (`climate.*`, `valve.*`) bilden darauf ab. Ein Thermostat sitzt an seinem Heizkörper, ein Stellantrieb am Verteiler, und der Abgang nennt seinen Stellantrieb (`actuatorId`). In der Flurliste lässt sich ein Thermostat um ein halbes Grad wärmer oder kälter stellen; Temperaturen und Stellungen bleiben Zustand und werden nie gespeichert (#479).
+
 ## Später
 
-Vor- und Rücklauftemperatur je Heizkreis aus dem Smart Home sowie Stellantriebe und Thermostate nach Matter (#479).
+Vor- und Rücklauftemperatur je Heizkreis aus Temperaturfühlern an den Rohren.
 
 ## IFCX-Folie
 

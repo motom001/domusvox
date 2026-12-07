@@ -14,8 +14,11 @@
  * - Matter measures relative humidity in 1/100 %.
  * - A fan's speed is FanControl's PercentCurrent; it runs when that is above 0.
  *   Fans switch with OnOff where they have it (#483).
+ * - A thermostat's state is LocalTemperature in 1/100 °C; DomusVox sets a
+ *   temperature, Matter raises or lowers the setpoint by tenths of a degree
+ *   (SetpointRaiseLower), so the integration works out the step (#479).
  * - Soil moisture is SoilMeasurement's SoilMoistureMeasuredValue, in whole percent (#491).
- * - A watering valve's CurrentState is 0 closed, 1 open, 2 moving (#491).
+ * - A valve's (watering #491, heating actuator #479) CurrentState is 0 closed, 1 open, 2 moving (#491).
  * - A doorbell is a Matter switch (#264): CurrentPosition 1 while pressed;
  *   DomusVox keeps it "ringing" for a minute after the press.
  */
@@ -88,6 +91,11 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "RelativeHumidityMeasurement", element: "MeasuredValue" },
     commands: {},
   },
+  thermostat: {
+    deviceTypes: ["Thermostat"],
+    state: { cluster: "Thermostat", element: "LocalTemperature" },
+    commands: { set_temperature: { cluster: "Thermostat", element: "SetpointRaiseLower" } },
+  },
   soil: {
     deviceTypes: ["SoilSensor"],
     state: { cluster: "SoilMeasurement", element: "SoilMoistureMeasuredValue" },
@@ -125,6 +133,8 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return Math.round(state.percent ?? (state.on ? 100 : 0));
     case "humidity":
       return Math.round(state.percent * 100);
+    case "thermostat":
+      return state.celsius === undefined ? undefined : Math.round(state.celsius * 100);
     case "soil":
       return Math.round(state.percent);
     case "valve":
@@ -164,6 +174,8 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
       return typeof value === "number" && value >= 0 && value <= 10000
         ? { kind: "humidity", percent: value / 100 }
         : unavailable;
+    case "thermostat":
+      return typeof value === "number" ? { kind: "thermostat", celsius: value / 100 } : unavailable;
     case "soil":
       return typeof value === "number" && value >= 0 && value <= 100
         ? { kind: "soil", percent: value }

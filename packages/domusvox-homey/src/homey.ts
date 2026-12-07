@@ -131,8 +131,12 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   if (cls === "doorbell") return "doorbell";
   // Bathroom fans and ventilation units (#483).
   if (cls === "fan") return has("onoff") ? "fan" : undefined;
-  // Watering valves and watering controllers (#491): Homey's classes sprinkler and watervalve.
-  if (cls === "sprinkler" || cls === "watervalve") return has("onoff") ? "valve" : undefined;
+  // Thermostat heads and room thermostats hold a set temperature (#479).
+  if ((cls === "thermostat" || cls === "heater") && has("target_temperature")) return "thermostat";
+  // Watering valves and controllers (#491, classes sprinkler and watervalve) and
+  // valve actuators of underfloor heating (#479, class valve) open and close.
+  if (cls === "sprinkler" || cls === "watervalve" || cls === "valve")
+    return has("onoff") ? "valve" : undefined;
   // A soil sensor measures moisture in percent; its temperature is the soil's (#491).
   if (has("measure_moisture")) return "soil";
   const sensor = cls === "sensor" || cls === "thermostat";
@@ -190,6 +194,19 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
         ? { kind: "humidity", percent }
         : unavailable;
     }
+    case "thermostat": {
+      const target = value(device, "target_temperature");
+      if (typeof target !== "number") return unavailable;
+      const celsius = value(device, "measure_temperature");
+      // Some thermostat heads report their valve opening as valve_position (0 to 1).
+      const valve = value(device, "valve_position");
+      return {
+        kind: "thermostat",
+        target,
+        ...(typeof celsius === "number" ? { celsius } : {}),
+        ...(typeof valve === "number" ? { demand: clampPercent(valve * 100) } : {}),
+      };
+    }
     case "soil": {
       const percent = value(device, "measure_moisture");
       return typeof percent === "number" && percent >= 0 && percent <= 100
@@ -238,6 +255,11 @@ export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | un
             capability: "windowcoverings_set",
             value: clampPercent(command.position) / 100,
           }
+        : undefined;
+    case "set_temperature":
+      if (!Number.isFinite(command.celsius)) return undefined;
+      return device.capabilities.includes("target_temperature")
+        ? { homeyId: id, capability: "target_temperature", value: command.celsius }
         : undefined;
   }
 }
@@ -301,7 +323,10 @@ export function bridge(
         : {}),
     });
     // A climate sensor measures humidity too: it shows as a second device (#483).
-    if (kind === "temperature" && device.capabilities.includes("measure_humidity")) {
+    if (
+      (kind === "temperature" || kind === "thermostat") &&
+      device.capabilities.includes("measure_humidity")
+    ) {
       out.push({
         id: humidityId(device.id),
         name: device.name,

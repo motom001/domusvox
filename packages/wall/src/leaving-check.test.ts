@@ -25,6 +25,8 @@ describe("the leaving check (#403)", () => {
       if (d.kind === "temperature") states.set(d.id, { kind: "temperature", celsius: 20 });
       if (d.kind === "humidity") states.set(d.id, { kind: "humidity", percent: 50 });
       if (d.kind === "fan") states.set(d.id, { kind: "fan", on: false });
+      if (d.kind === "thermostat") states.set(d.id, { kind: "thermostat", target: 20 });
+      if (d.kind === "valve") states.set(d.id, { kind: "valve", open: true });
     }
     states.set(light.id, { kind: "light", on: true });
     states.set(window.id, { kind: "contact", open: true });

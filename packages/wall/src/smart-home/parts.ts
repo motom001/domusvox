@@ -20,12 +20,25 @@ export function isFanFitting(what: string): boolean {
   return /wall_fan|ventilation_unit|dehumidifier|range_hood/iu.test(what);
 }
 
+/** Something a thermostat head or valve actuator sits on: radiators, manifolds (#479). */
+export function isHeatingFitting(what: string): boolean {
+  return /radiator|heater|manifold|heizk/iu.test(what);
+}
+
+/** Something a valve sits on: heating fittings (#479) or garden taps and watering (#491). */
+export function isValveFitting(what: string): boolean {
+  return (
+    isHeatingFitting(what) || /tap|faucet|irrigation|sprinkler|water_butt|rain_barrel/iu.test(what)
+  );
+}
+
 /** The parts in a room a device of this kind can sit on, in a stable order. */
 export function partsInRoom(house: House, roomId: string, kind: Device["kind"]): Part[] {
   const parts: Part[] = [];
   const counts = { window: 0, door: 0, light: 0, furniture: 0 };
   // Lamps sit in light fittings, shutters on windows, contacts on windows and doors.
-  if (kind !== "light" && kind !== "fan") {
+  const heating = kind === "thermostat" || kind === "valve";
+  if (kind !== "light" && kind !== "fan" && !heating) {
     for (const opening of house.apartment.openings ?? []) {
       if (!opening.roomIds.includes(roomId)) continue;
       const k = opening.kind === "window" ? "window" : "door";
@@ -39,11 +52,15 @@ export function partsInRoom(house: House, roomId: string, kind: Device["kind"]):
     kind === "gate" ||
     kind === "camera" ||
     kind === "doorbell" ||
-    kind === "fan"
+    kind === "fan" ||
+    heating
   ) {
     for (const furniture of house.apartment.furniture ?? []) {
       if (furniture.roomId !== roomId) continue;
       if (kind === "fan" && !isFanFitting(furniture.element ?? furniture.category)) continue;
+      const fitting = furniture.element ?? furniture.category;
+      if (kind === "thermostat" && !isHeatingFitting(fitting)) continue;
+      if (kind === "valve" && !isValveFitting(fitting)) continue;
       const what = furniture.element?.split(":").pop() ?? furniture.category;
       const k = isLightFitting(furniture.element ?? furniture.category) ? "light" : "furniture";
       if (kind === "light" && k !== "light") continue;

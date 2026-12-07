@@ -1445,6 +1445,25 @@ button.device--list {
   font-weight: 600;
 }
 
+/* A thermostat keeps its name whole; state and − + move to the next line if needed (#479). */
+.device--list.device--thermostat .device__name {
+  flex: 1 1 9rem;
+  overflow-wrap: normal;
+}
+
+/* − and + beside a thermostat in the list (#479), big enough to tap. */
+.device__step {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
 /* Landscape tablet in the hallway: status on the left, house on the right. */
 @media (min-width: 900px) and (orientation: landscape) {
   #app {
