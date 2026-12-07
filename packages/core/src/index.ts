@@ -35,6 +35,8 @@ export * from "./cable-loss.ts";
 export * from "./assistant.ts";
 export * from "./connections.ts";
 export * from "./network.ts";
+export * from "./network-sync.ts";
+export * from "./network-hints.ts";
 export * from "./pipes.ts";
 export * from "./routes.ts";
 export * from "./heating.ts";

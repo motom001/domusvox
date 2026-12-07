@@ -1,0 +1,263 @@
+/**
+ * Calm hints about the home network (#467 step 9) and a check of a place
+ * for a device that needs Wi-Fi or power (#472). Hints, never blocks: the
+ * person can always keep what they have. Everything rests on the rough
+ * coverage estimate (`coverage.ts`) and says so where it is shown.
+ */
+import {
+  coverageLevel,
+  coverageScene,
+  roomCoverage,
+  smoothSignalAt,
+  transmittersOf,
+  type CoverageLevel,
+} from "./coverage.ts";
+import { roomOutline, type House, type Point } from "./model.ts";
+import {
+  linksOf,
+  networkDevicePosition,
+  networkOf,
+  type NetworkDevice,
+  type NetworkRole,
+  type WifiBand,
+} from "./network.ts";
+import { pointInPolygon } from "./site.ts";
+
+export type NetworkHint =
+  /** Two boxes near each other send on the same or an overlapping channel. */
+  | {
+      readonly kind: "same_channel";
+      readonly band: WifiBand;
+      readonly channel: number;
+      readonly deviceIds: readonly [string, string];
+    }
+  /** A room no box reaches on any band. */
+  | { readonly kind: "no_coverage"; readonly roomId: string }
+  /** An access point, repeater or switch connected to nothing. */
+  | { readonly kind: "not_linked"; readonly deviceId: string }
+  /** A box without a place, so it counts for no coverage. */
+  | { readonly kind: "not_placed"; readonly deviceId: string };
+
+const SENDING: readonly NetworkRole[] = ["router", "access_point", "repeater"];
+/** Further apart than this, two boxes on one channel hardly disturb each other indoors. */
+const NEAR = 20;
+
+/** 2.4 GHz channels closer than 5 overlap; on 5 and 6 GHz only the same channel counts. */
+function overlaps(band: WifiBand, a: number, b: number): boolean {
+  return band === 2.4 ? Math.abs(a - b) < 5 : a === b;
+}
+
+function floorOf(house: House, device: NetworkDevice): string | undefined {
+  return house.apartment.rooms.find((r) => r.id === device.roomId)?.floorId;
+}
+
+/** The hints for the whole house, most useful first. */
+export function networkHints(house: House): NetworkHint[] {
+  const { devices } = networkOf(house);
+  if (devices.length === 0) return [];
+  const hints: NetworkHint[] = [];
+  const sending = devices.filter((d) => SENDING.includes(d.role));
+
+  for (const band of [2.4, 5, 6] as const) {
+    const on = sending.filter((d) => d.radios?.some((r) => r.band === band && r.channel));
+    for (let i = 0; i < on.length; i++) {
+      for (let j = i + 1; j < on.length; j++) {
+        const a = on[i];
+        const b = on[j];
+        if (!a || !b) continue;
+        const ca = a.radios?.find((r) => r.band === band)?.channel ?? 0;
+        const cb = b.radios?.find((r) => r.band === band)?.channel ?? 0;
+        const pa = networkDevicePosition(house, a);
+        const pb = networkDevicePosition(house, b);
+        if (!pa || !pb || !overlaps(band, ca, cb)) continue;
+        const floors = house.building.floors;
+        const la = floors.find((f) => f.id === floorOf(house, a))?.level ?? 0;
+        const lb = floors.find((f) => f.id === floorOf(house, b))?.level ?? 0;
+        const distance = Math.hypot(pa.x - pb.x, pa.y - pb.y, (la - lb) * 3);
+        if (distance < NEAR) {
+          hints.push({ kind: "same_channel", band, channel: ca, deviceIds: [a.id, b.id] });
+        }
+      }
+    }
+  }
+
+  const transmitters = ([2.4, 5] as const).flatMap((band) => transmittersOf(house, band));
+  if (transmitters.length > 0) {
+    const floorIds = [...new Set(house.apartment.rooms.map((r) => r.floorId))];
+    const reached = new Set<string>();
+    for (const band of [2.4, 5] as const) {
+      const tx = transmittersOf(house, band);
+      if (tx.length === 0) continue;
+      for (const floorId of floorIds) {
+        for (const room of roomCoverage(coverageScene(house, floorId, band), house, tx)) {
+          if (room.level !== "none") reached.add(room.roomId);
+        }
+      }
+    }
+    for (const room of house.apartment.rooms) {
+      if (!reached.has(room.id)) hints.push({ kind: "no_coverage", roomId: room.id });
+    }
+  }
+
+  if (devices.length > 1) {
+    for (const d of devices) {
+      if (
+        (d.role === "access_point" || d.role === "repeater" || d.role === "switch") &&
+        linksOf(house, d.id).length === 0
+      ) {
+        hints.push({ kind: "not_linked", deviceId: d.id });
+      }
+    }
+  }
+  for (const d of devices) {
+    if (SENDING.includes(d.role) && (!d.roomId || !networkDevicePosition(house, d))) {
+      hints.push({ kind: "not_placed", deviceId: d.id });
+    }
+  }
+  return hints;
+}
+
+/** What a place needs: Wi-Fi, power, or both. */
+export interface PlaceNeeds {
+  readonly wifi: boolean;
+  readonly power: boolean;
+}
+
+export interface PlaceCheck {
+  readonly roomId?: string;
+  /** The best level any band reaches there; undefined when nothing sends yet or Wi-Fi is not needed. */
+  readonly wifi?: CoverageLevel;
+  readonly band?: WifiBand;
+  /** Metres to the nearest socket on that floor; undefined when there is none or power is not needed. */
+  readonly socket?: number;
+  /** True when the place is fine for what it needs. */
+  readonly fine: boolean;
+}
+
+export interface PlaceSuggestion extends PlaceCheck {
+  readonly position: Point;
+  /** Metres from the place that was checked. */
+  readonly moved: number;
+}
+
+/** A socket in the plan: furniture of the element electrical:socket. */
+export function isSocket(piece: {
+  readonly element?: string;
+  readonly category?: string;
+}): boolean {
+  return (
+    piece.element === "electrical:socket" ||
+    piece.category === "socket" ||
+    piece.category === "outlet"
+  );
+}
+
+/** Within this, a socket is in reach of a plug-in power supply. */
+export const SOCKET_REACH = 1.5;
+/** How far a suggestion may move from the place checked. */
+export const SUGGEST_RADIUS = 1.5;
+
+const middle = (points: readonly Point[]): Point => {
+  const s = points.reduce((a, p) => ({ x: a.x + p.x, y: a.y + p.y }), { x: 0, y: 0 });
+  return { x: s.x / points.length, y: s.y / points.length };
+};
+
+const RANK: Record<CoverageLevel, number> = { good: 3, enough: 2, weak: 1, none: 0 };
+
+/** Prepared once per check: scenes per band and the sockets of the floor. */
+function prepare(house: House, floorId: string) {
+  const bands = ([5, 2.4] as const)
+    .map((band) => ({
+      band,
+      scene: coverageScene(house, floorId, band),
+      tx: transmittersOf(house, band),
+    }))
+    .filter((b) => b.tx.length > 0);
+  const rooms = house.apartment.rooms.filter((r) => r.floorId === floorId);
+  const roomIds = new Set(rooms.map((r) => r.id));
+  const sockets = (house.apartment.furniture ?? [])
+    .filter((f) => isSocket(f) && roomIds.has(f.roomId) && f.footprint.length > 0)
+    .map((f) => middle(f.footprint));
+  return { bands, rooms, sockets };
+}
+
+function checkWith(
+  prepared: ReturnType<typeof prepare>,
+  point: Point,
+  needs: PlaceNeeds,
+): PlaceCheck {
+  const room = prepared.rooms.find((r) => pointInPolygon(point, roomOutline(r)));
+  let wifi: CoverageLevel | undefined;
+  let band: WifiBand | undefined;
+  if (needs.wifi) {
+    for (const b of prepared.bands) {
+      const level = coverageLevel(smoothSignalAt(b.scene, b.tx, point));
+      if (wifi === undefined || RANK[level] > RANK[wifi]) {
+        wifi = level;
+        band = b.band;
+      }
+    }
+  }
+  const socket =
+    needs.power && prepared.sockets.length > 0
+      ? Math.min(...prepared.sockets.map((s) => Math.hypot(s.x - point.x, s.y - point.y)))
+      : undefined;
+  const wifiFine = !needs.wifi || wifi === undefined || wifi === "good";
+  const powerFine = !needs.power || (socket !== undefined && socket <= SOCKET_REACH);
+  return {
+    ...(room ? { roomId: room.id } : {}),
+    ...(wifi ? { wifi } : {}),
+    ...(band ? { band } : {}),
+    ...(socket !== undefined ? { socket: Math.round(socket * 10) / 10 } : {}),
+    fine: room !== undefined && wifiFine && powerFine,
+  };
+}
+
+/** How a place on a floor fares for a device with these needs (#472). */
+export function checkPlace(
+  house: House,
+  floorId: string,
+  point: Point,
+  needs: PlaceNeeds,
+): PlaceCheck {
+  return checkWith(prepare(house, floorId), point, needs);
+}
+
+/**
+ * The nearest better place within about 1.5 m: in a room, good Wi-Fi if it
+ * is needed and reachable, a socket in reach if power is needed. Undefined
+ * when the place is fine already or nothing nearby is better.
+ */
+export function suggestPlace(
+  house: House,
+  floorId: string,
+  point: Point,
+  needs: PlaceNeeds,
+  step = 0.25,
+): PlaceSuggestion | undefined {
+  const prepared = prepare(house, floorId);
+  const here = checkWith(prepared, point, needs);
+  if (here.fine) return undefined;
+  const score = (c: PlaceCheck) =>
+    (c.roomId ? 100 : 0) +
+    (needs.wifi && c.wifi ? RANK[c.wifi] * 10 : 0) +
+    (needs.power && c.socket !== undefined && c.socket <= SOCKET_REACH ? 20 : 0);
+  let best: PlaceSuggestion | undefined;
+  for (let dx = -SUGGEST_RADIUS; dx <= SUGGEST_RADIUS + 1e-9; dx += step) {
+    for (let dy = -SUGGEST_RADIUS; dy <= SUGGEST_RADIUS + 1e-9; dy += step) {
+      const moved = Math.hypot(dx, dy);
+      if (moved > SUGGEST_RADIUS + 1e-9 || moved === 0) continue;
+      const position = {
+        x: Math.round((point.x + dx) * 100) / 100,
+        y: Math.round((point.y + dy) * 100) / 100,
+      };
+      const c = checkWith(prepared, position, needs);
+      const candidate: PlaceSuggestion = { ...c, position, moved: Math.round(moved * 10) / 10 };
+      if (score(c) <= score(here)) continue;
+      if (!best || score(c) > score(best) || (score(c) === score(best) && moved < best.moved)) {
+        best = candidate;
+      }
+    }
+  }
+  return best;
+}

@@ -34,6 +34,15 @@ test.describe("Network in the Workbench (#467)", () => {
       page.locator(".network__device-row", { hasText: "New access point" }),
     ).toBeVisible();
 
+    // Check a place for a tablet (#472): Wi-Fi and the next socket, nothing saved.
+    await page.getByRole("button", { name: "Check a place" }).click();
+    await page.mouse.click(box.x + box.width * 0.08, box.y + box.height * 0.12);
+    await expect(page.locator(".network__check")).toContainText("In Living room:");
+    await expect(page.locator(".network__check")).toContainText(
+      "No socket drawn on this floor yet.",
+    );
+    await page.getByRole("button", { name: "Stop checking" }).click();
+
     await page.getByRole("button", { name: "Off" }).click();
     await expect(page.getByText("Choose 2.4 GHz or 5 GHz")).toBeVisible();
 
