@@ -5,9 +5,17 @@
 import type { KioskAction, KioskView } from "./kiosk.ts";
 import type { TabletAction, TabletStatus } from "./tablet-care.ts";
 import type { ExportEntry, ExportGroup } from "@domusvox/core";
-import type { PairedKind, Role, TabletInfo, TabletStart } from "./tablets.ts";
+import type { PairedKind, Role, TabletInfo, TabletScope, TabletStart } from "./tablets.ts";
 
-export type { PairedKind, Role, TabletInfo, TabletStart } from "./tablets.ts";
+export type {
+  PairedKind,
+  Role,
+  TabletInfo,
+  TabletScope,
+  TabletStart,
+  ZoneGrant,
+  ZoneRole,
+} from "./tablets.ts";
 export type { TabletAction, TabletReport, TabletStatus } from "./tablet-care.ts";
 export type { KioskAction, KioskInfo, KioskProblem, KioskView } from "./kiosk.ts";
 
@@ -151,7 +159,13 @@ export async function cancelPairing(code: string, options: FetchOptions = {}): P
 
 export async function changeTablet(
   id: string,
-  change: { readonly name?: string; readonly role?: Role; readonly start?: TabletStart },
+  change: {
+    readonly name?: string;
+    readonly role?: Role;
+    readonly start?: TabletStart;
+    /** Rights per zone (#500); null gives the whole house back. */
+    readonly scope?: TabletScope | null;
+  },
   options: FetchOptions = {},
 ): Promise<TabletInfo> {
   const answer = await send<{ tablet: TabletInfo }>(

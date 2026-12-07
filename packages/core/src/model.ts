@@ -11,6 +11,7 @@
  */
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
+import type { Zone } from "./zones.ts";
 import type { PipeSystem } from "./pipes.ts";
 import type { Route } from "./routes.ts";
 import type { Heating } from "./heating.ts";
@@ -346,6 +347,11 @@ export interface House {
    * Wi-Fi radios, and which port is connected to which.
    */
   readonly network?: Network;
+  /**
+   * Flats and other zones (#499): rooms grouped into a flat, also across
+   * floors, and what the flats share. Missing: the house is one zone.
+   */
+  readonly zones?: readonly Zone[];
   /**
    * Drinking water (#557): house entry, meter, valves, water heater and
    * outlets, and which pipe feeds what (the connection stage of #464).

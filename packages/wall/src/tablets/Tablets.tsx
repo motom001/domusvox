@@ -17,6 +17,8 @@ import {
   type Pairing,
   type Role,
   type TabletInfo,
+  type TabletScope,
+  type ZoneRole,
 } from "@domusvox/hub";
 import { Fragment } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
@@ -25,7 +27,7 @@ import { AppHeader } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { currentHome, setPageTitle } from "../homes/store.ts";
 import { loadOwnHouse } from "../setup/state.ts";
-import { localize, type House } from "@domusvox/core";
+import { localize, zonesOf, type House } from "@domusvox/core";
 import type { TabletStart } from "@domusvox/hub";
 import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 import { QrCode } from "./qr.tsx";
@@ -225,6 +227,8 @@ function TabletList({
   const [starting, setStarting] = useState<string | undefined>();
   // The tablet whose Fully Kiosk panel is open (#417).
   const [kiosk, setKiosk] = useState<string | undefined>();
+  // The tablet whose rights per flat are open (#500).
+  const [zoning, setZoning] = useState<string | undefined>();
   // The floors and rooms of the open home, to choose a start from (#415).
   const house = useMemo(() => {
     const own = loadOwnHouse();
@@ -268,34 +272,53 @@ function TabletList({
                     {!self && <StatusLine status={status[tablet.id]} t={t} />}
                   </th>
                   <td>
-                    <select
-                      aria-label={t("tablets.roleOf", { name: tablet.name })}
-                      value={tablet.role}
-                      onChange={(e) => {
-                        const role = e.currentTarget.value as Role;
-                        onMessage(null);
-                        changeTablet(tablet.id, { role }, { base: "." })
-                          .then(() => {
-                            onMessage(
-                              t("tablets.roleChanged", {
-                                name: tablet.name,
-                                role: t(ROLE_KEY[role]),
-                              }),
-                            );
-                            onChanged();
-                          })
-                          .catch((error: unknown) => {
-                            explain(error);
-                            onChanged();
-                          });
-                      }}
-                    >
-                      {ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {t(ROLE_KEY[role])}
-                        </option>
-                      ))}
-                    </select>
+                    {!tablet.scope && (
+                      <select
+                        aria-label={t("tablets.roleOf", { name: tablet.name })}
+                        value={tablet.role}
+                        onChange={(e) => {
+                          const role = e.currentTarget.value as Role;
+                          onMessage(null);
+                          changeTablet(tablet.id, { role }, { base: "." })
+                            .then(() => {
+                              onMessage(
+                                t("tablets.roleChanged", {
+                                  name: tablet.name,
+                                  role: t(ROLE_KEY[role]),
+                                }),
+                              );
+                              onChanged();
+                            })
+                            .catch((error: unknown) => {
+                              explain(error);
+                              onChanged();
+                            });
+                        }}
+                      >
+                        {ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {t(ROLE_KEY[role])}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {(tablet.scope !== undefined ||
+                      (house !== undefined && zonesOf(house).length > 0)) && (
+                      <button
+                        type="button"
+                        class="toggle"
+                        aria-expanded={zoning === tablet.id}
+                        aria-label={t("tablets.zonesOf", {
+                          name: tablet.name,
+                          zones: scopeText(tablet.scope, house, language, t),
+                        })}
+                        onClick={() => {
+                          setZoning(zoning === tablet.id ? undefined : tablet.id);
+                        }}
+                      >
+                        {scopeText(tablet.scope, house, language, t)}
+                      </button>
+                    )}
                   </td>
                   <td>
                     <button
@@ -382,6 +405,27 @@ function TabletList({
                   <tr class="homes__panel">
                     <td colSpan={5}>
                       <KioskPanel tablet={tablet} t={t} />
+                    </td>
+                  </tr>
+                )}
+                {zoning === tablet.id && (
+                  <tr class="homes__panel">
+                    <td colSpan={5}>
+                      <ZoneRights
+                        tablet={tablet}
+                        house={house}
+                        homeId={homeId}
+                        t={t}
+                        language={language}
+                        onDone={(saved) => {
+                          setZoning(undefined);
+                          if (saved) {
+                            onMessage(t("tablets.zonesSaved", { name: tablet.name }));
+                            onChanged();
+                          }
+                        }}
+                        onFailed={explain}
+                      />
                     </td>
                   </tr>
                 )}
@@ -571,6 +615,129 @@ export function startText(
   if (room) parts.push(localize(room.name, language));
   if (start.view) parts.push(t(VIEW_KEY[start.view]));
   return parts.length > 0 ? parts.join(" · ") : t("tablets.startNone");
+}
+
+const ZONE_ROLE_KEY: Record<ZoneRole, MessageKey> = {
+  view: "tablets.role.view",
+  switch: "tablets.role.switch",
+};
+
+/** "Whole house", or the flats a tablet may see with what it may do there (#500). */
+export function scopeText(
+  scope: TabletScope | undefined,
+  house: House | undefined,
+  language: Language,
+  t: Translate,
+): string {
+  if (!scope) return t("tablets.wholeHouse");
+  const zones = house ? zonesOf(house) : [];
+  return scope.zones
+    .map((grant) => {
+      const zone = zones.find((z) => z.id === grant.zone);
+      const name = zone ? localize(zone.name, language) : t("tablets.zoneGone");
+      return `${name} (${t(ZONE_ROLE_KEY[grant.role])})`;
+    })
+    .join(", ");
+}
+
+/**
+ * Rights per flat (#500, D69): for each flat of the open home, not visible,
+ * view or switch. An allow list: what is in no chosen flat, the tablet does
+ * not see. "Whole house" gives everything back with the tablet's role.
+ */
+function ZoneRights({
+  tablet,
+  house,
+  homeId,
+  t,
+  language,
+  onDone,
+  onFailed,
+}: {
+  readonly tablet: TabletInfo;
+  readonly house: House | undefined;
+  readonly homeId: string | undefined;
+  readonly t: Translate;
+  readonly language: Language;
+  readonly onDone: (saved: boolean) => void;
+  readonly onFailed: (error: unknown) => void;
+}) {
+  const zones = house ? zonesOf(house) : [];
+  const sameHome = !tablet.scope || tablet.scope.home === homeId;
+  const [chosen, setChosen] = useState<Readonly<Record<string, ZoneRole | "">>>(() =>
+    Object.fromEntries(sameHome ? (tablet.scope?.zones.map((z) => [z.zone, z.role]) ?? []) : []),
+  );
+  const [empty, setEmpty] = useState(false);
+  const grants = zones.flatMap((zone) => {
+    const role = chosen[zone.id];
+    return role ? [{ zone: zone.id, role }] : [];
+  });
+  return (
+    <form
+      class="tablets__form"
+      aria-label={t("tablets.zonesOf", {
+        name: tablet.name,
+        zones: scopeText(tablet.scope, house, language, t),
+      })}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!homeId || grants.length === 0) {
+          setEmpty(true);
+          return;
+        }
+        changeTablet(tablet.id, { scope: { home: homeId, zones: grants } }, { base: "." })
+          .then(() => {
+            onDone(true);
+          })
+          .catch(onFailed);
+      }}
+    >
+      <p class="note">{t("tablets.zonesHint")}</p>
+      {!sameHome && <p class="note">{t("tablets.zonesOtherHome")}</p>}
+      {zones.map((zone) => (
+        <label key={zone.id}>
+          {localize(zone.name, language)}
+          <select
+            value={chosen[zone.id] ?? ""}
+            onChange={(e) => {
+              setEmpty(false);
+              setChosen({ ...chosen, [zone.id]: e.currentTarget.value as ZoneRole | "" });
+            }}
+          >
+            <option value="">{t("tablets.zoneHidden")}</option>
+            <option value="view">{t("tablets.role.view")}</option>
+            <option value="switch">{t("tablets.role.switch")}</option>
+          </select>
+        </label>
+      ))}
+      <button type="submit" class="primary">
+        {t("tablets.startSave")}
+      </button>
+      {tablet.scope && (
+        <button
+          type="button"
+          onClick={() => {
+            changeTablet(tablet.id, { scope: null }, { base: "." })
+              .then(() => {
+                onDone(true);
+              })
+              .catch(onFailed);
+          }}
+        >
+          {t("tablets.giveWholeHouse")}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          onDone(false);
+        }}
+      >
+        {t("tablets.cancel")}
+      </button>
+      {empty && <p class="result result--bad">{t("tablets.zonesEmpty")}</p>}
+    </form>
+  );
 }
 
 /** Chooses where a tablet opens (#415): floor and room of the open home, and the view. */

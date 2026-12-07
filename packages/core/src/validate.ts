@@ -14,6 +14,7 @@ import { DOCUMENT_KINDS, MEMORY_ENTRY_KINDS, WHOLE_HOUSE, isDay, isDocumentUrl }
 import { siteProblems } from "./site.ts";
 import { electricalProblems } from "./electrical.ts";
 import { networkProblems } from "./network.ts";
+import { zoneProblems } from "./zones.ts";
 import { PIPE_TRADES, pipeProblems } from "./pipes.ts";
 import { routeProblems } from "./routes.ts";
 import { heatingProblems } from "./heating.ts";
@@ -509,6 +510,15 @@ export function parseHouse(input: unknown): House {
         problem(`${path}.kind must be one of ${MEMORY_ENTRY_KINDS.join(", ")}`);
       }
     });
+  }
+
+  if (input.zones !== undefined) {
+    const site = isObject(building.site) ? building.site : {};
+    const rooms = new Set<unknown>(idsIn(apartment.rooms));
+    rooms.delete(undefined);
+    const outdoor = new Set<unknown>(idsIn(site.outdoor));
+    outdoor.delete(undefined);
+    zoneProblems(input.zones, rooms, outdoor, ids).forEach(problem);
   }
 
   if (problems.length > 0) throw new HouseValidationError(problems);

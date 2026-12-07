@@ -47,3 +47,5 @@ export * from "./mould.ts";
 export * from "./mould-week.ts";
 export * from "./export.ts";
 export * from "./topics.ts";
+// Flats and other zones (#499).
+export * from "./zones.ts";

@@ -7,7 +7,8 @@
  *   GET    /api/tablets             the paired tablets                       (set up)
  *   POST   /api/tablets/pairings    { name, role, kind? }: a code for a new tablet or hub (set up)
  *   DELETE /api/tablets/pairings/<code>  drops a code that was not used     (set up)
- *   PATCH  /api/tablets/<id>        { name?, role?, start? }                 (set up)
+ *   PATCH  /api/tablets/<id>        { name?, role?, start?, scope? }         (set up)
+ *                                   scope: { home, zones: [{ zone, role }] } or null (#500)
  *   DELETE /api/tablets/<id>        removes a tablet, its key stops working  (set up)
  *
  * accessGate() runs before every other handler: while no tablet is paired
@@ -21,10 +22,12 @@ import {
   cleanName,
   isRole,
   KEY_PREFIX,
+  parseScope,
   parseStart,
   type Role,
   type TabletInfo,
   type TabletRegistry,
+  type TabletScope,
   type TabletStart,
 } from "./tablets.ts";
 
@@ -122,10 +125,11 @@ function keyCookie(req: IncomingMessage, key: string): string {
 
 function parseChange(
   data: unknown,
-): { name?: string; role?: Role; start?: TabletStart } | undefined {
+): { name?: string; role?: Role; start?: TabletStart; scope?: TabletScope | null } | undefined {
   if (typeof data !== "object" || data === null) return undefined;
   const d = data as Record<string, unknown>;
-  const change: { name?: string; role?: Role; start?: TabletStart } = {};
+  const change: { name?: string; role?: Role; start?: TabletStart; scope?: TabletScope | null } =
+    {};
   if (d.name !== undefined) {
     const name = cleanName(d.name);
     if (!name) return undefined;
@@ -139,6 +143,12 @@ function parseChange(
     const start = parseStart(d.start);
     if (!start) return undefined;
     change.start = start;
+  }
+  // Rights per zone (#500): { home, zones: [{ zone, role }] }, or null for the whole house.
+  if (d.scope !== undefined) {
+    const scope = parseScope(d.scope);
+    if (scope === undefined) return undefined;
+    change.scope = scope;
   }
   return change;
 }
