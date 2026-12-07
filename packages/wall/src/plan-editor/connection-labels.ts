@@ -1,5 +1,8 @@
 import {
   connectionsOf,
+  PIPE_TRADES,
+  pipesOf,
+  type LocalizedName,
   electricalOf,
   heatingOf,
   localize,
@@ -38,7 +41,13 @@ export function editorConnections(
   const modules = new Map(e.modules.map((m) => [m.id, m]));
   const circuits = new Map(e.circuits.map((c) => [c.id, c]));
   const boards = new Map(e.boards.map((b) => [b.id, b]));
-  const devices = new Map(networkOf(house).devices.map((d) => [d.id, d]));
+  const devices = new Map<string, { readonly name: LocalizedName }>([
+    ...networkOf(house).devices.map((d) => [d.id, d] as const),
+    // Water and gas fittings (#557): meter, valves, water heater.
+    ...PIPE_TRADES.flatMap((trade) =>
+      pipesOf(house, trade).fittings.map((f) => [f.id, f] as const),
+    ),
+  ]);
   const moduleText = (id: string) => {
     const m = modules.get(id);
     if (!m) return undefined;

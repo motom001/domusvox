@@ -24,7 +24,8 @@ Eine Verbindung genügt für sich. Ein Verlauf sagt immer, welche Verbindung er 
 
 - Elektrik: die Stromkreise des Sicherungskastens (`circuits.feeds`, `controls` Schalter → Lampen, `fedBy` Verteiler → FI → LS, Kabel je Stromkreis; D62). Ein Stromkreis, der mehrere Teile versorgt, ergibt mehrere Verbindungen mit demselben Kabel. Seine feste Kennung ist die Stromkreis-Kennung (bzw. die des Schalters) plus das Ziel;
 - Netzwerk: die Verbindungen zwischen Router, Switches und Accesspoints (`network.links`, Art `connectsTo`);
-- Wasser, Heizung, Gas: bekommen dieselbe Form, wenn sie kommen, als eigene Folie.
+- Wasser und Gas (#557): `water` und `gas` führen je Armaturen (Hausanschluss, Zähler, Absperrventile, Filter, Druckminderer, Rückflussverhinderer, Warmwasserbereiter, Entnahmestellen) und Leitungen von einem Ende zum anderen (kalt, warm, Zirkulation; Werkstoff, DN). Ein Ende kann eine Armatur oder ein Teil des Grundrisses sein: Spüle, WC, Waschmaschine. Jede Leitung ist eine Verbindung der Art `feeds`, benannt nach der Leitung. Daraus beantwortet DomusVox „Wo ist der Haupthahn?“ und „Was drehe ich zu, damit an der Küchenspüle nichts mehr kommt?“ (jedes Ventil auf dem Weg zurück, das nächste zuerst). Wörter nach IFC 4.3: `IfcPipeFitting` ENTRY, `IfcFlowMeter`, `IfcValve` (ISOLATING, GASCOCK, PRESSUREREDUCING, CHECK, FAUCET, GASTAP), `IfcFilter`, `IfcTank`, `IfcPipeSegment`; IFCX-Folien `water` und `gas`;
+- Heizung: Wärmequellen, Verteiler und Heizkreise im eigenen Modell (#477), genauso gelesen.
 
 ## Verlauf
 
