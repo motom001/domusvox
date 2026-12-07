@@ -415,6 +415,15 @@ export function parseHouse(input: unknown): House {
     heatingProblems(input.heating, parts).forEach(problem);
   }
 
+  if (input.topics !== undefined) {
+    if (
+      !Array.isArray(input.topics) ||
+      !input.topics.every((t) => typeof t === "string" && /^[a-z0-9-]{1,40}$/.test(t))
+    ) {
+      problem("topics must be a list of topic ids");
+    }
+  }
+
   if (input.memory !== undefined) {
     const known = new Set<unknown>([WHOLE_HOUSE, ...ids, ...boardIds]);
     list(input, "memory", "memory").forEach((entry, i) => {
