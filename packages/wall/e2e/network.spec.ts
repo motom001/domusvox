@@ -43,8 +43,20 @@ test.describe("Network in the Workbench (#467)", () => {
     );
     await page.getByRole("button", { name: "Stop checking" }).click();
 
+    // DECT (#531): turn it on at the router, see its range, hang a phone on it.
+    const router = page.locator(".network__device-row", { hasText: "Router" }).first();
+    await router.getByRole("checkbox", { name: "DECT" }).check();
+    await expect(router).toContainText("Handsets: 0 of 6");
+    await page.getByRole("button", { name: "DECT", exact: true }).click();
+    await expect(living).toContainText("good");
+    await page.getByLabel("New box:").selectOption("phone");
+    await page.getByRole("button", { name: "Add" }).click();
+    const phone = page.locator(".network__device-row", { hasText: "Phone" }).last();
+    await phone.getByLabel("Base").selectOption({ index: 1 });
+    await expect(router).toContainText("Handsets: 1 of 6");
+
     await page.getByRole("button", { name: "Off" }).click();
-    await expect(page.getByText("Choose 2.4 GHz or 5 GHz")).toBeVisible();
+    await expect(page.getByText("Choose 2.4 GHz, 5 GHz or DECT")).toBeVisible();
 
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

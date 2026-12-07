@@ -37,9 +37,11 @@ Every package turns its answer into one reading (boxes with role and radios, lin
 
 The FRITZ!Box (`domusvox-fritzbox`, #522) answers its mesh list: Hosts:1 `X_AVM-DE_GetMeshListPath` over TR-064 with digest login, then a JSON file. The mesh master is the router, a mesh box reached by cable an access point, one reached over Wi-Fi or powerline a repeater; its `AP:2G`/`AP:5G`/`AP:6G` interfaces are the radios with their current channel.
 
+The FRITZ!Box also answers its DECT list (`X_AVM-DE_Dect:1`, #531): each registered handset becomes a phone hanging on the base over DECT, a DECT repeater a repeater sending DECT. The base is the mesh master, or, with `FRITZBOX_READ=dect`, the FRITZ!Box as a DECT base of its own. Only name and kind are kept, not whether a handset is on right now.
+
 Omada (`domusvox-omada`, #525) is read over the controller's Open API with client credentials: token, site, devices (gateway → router, switch, ap → access point; MAC as external id; uplink device and port; client count), then each access point's radios (actual channel, width, power). UniFi (`domusvox-unifi`, #525) is read over the Network integration API with an API key (`X-API-KEY`): sites, devices and each device's details (uplink device, radios by GHz with channel and width; consoles and gateways by model are the router). UniFi names no uplink port and no client count per box, so those stay empty.
 
-On the home server each system is set up through its environment, the secrets stay there, and the Workbench view Network offers "Read from …" for each one set up (`POST /api/network/<id>/read`, needs a device that may set up): FRITZ!Box with `FRITZBOX_PASSWORD` (or `_FILE`), `FRITZBOX_USER` and `FRITZBOX_ADDRESS` (default `http://fritz.box:49000`); Omada with `OMADA_ADDRESS`, `OMADA_ID`, `OMADA_CLIENT_ID`, `OMADA_CLIENT_SECRET` (or `_FILE`) and `OMADA_SITE`; UniFi with `UNIFI_ADDRESS`, `UNIFI_API_KEY` (or `_FILE`) and `UNIFI_SITE`. A controller or console with a certificate of its own is trusted through `NODE_EXTRA_CA_CERTS`, never by switching checks off.
+On the home server each system is set up through its environment, the secrets stay there, and the Workbench view Network offers "Read from …" for each one set up (`POST /api/network/<id>/read`, needs a device that may set up): FRITZ!Box with `FRITZBOX_PASSWORD` (or `_FILE`), `FRITZBOX_USER`, `FRITZBOX_ADDRESS` (default `http://fritz.box:49000`) and `FRITZBOX_READ` (`all`, the default, or `dect` for a FRITZ!Box that is only modem and DECT base while Omada or UniFi runs the network); Omada with `OMADA_ADDRESS`, `OMADA_ID`, `OMADA_CLIENT_ID`, `OMADA_CLIENT_SECRET` (or `_FILE`) and `OMADA_SITE`; UniFi with `UNIFI_ADDRESS`, `UNIFI_API_KEY` (or `_FILE`) and `UNIFI_SITE`. A controller or console with a certificate of its own is trusted through `NODE_EXTRA_CA_CERTS`, never by switching checks off.
 
 ## Wi-Fi coverage
 
@@ -63,6 +65,12 @@ Levels: good from −62 dBm (video calls), enough from −70, weak from −78, b
 ## Hints and checking a place
 
 Hints are calm and never block (`network-hints.ts`): two boxes closer than 20 m on the same channel (on 2.4 GHz channels less than 5 apart overlap), a room no box reaches on any band, an access point, repeater or switch connected to nothing, a sending box without a place. Checking a place (#472) answers for a tablet, camera or speaker where it is planned: the room, the best Wi-Fi level there and the distance to the next socket drawn on that floor; if that is not good, the nearest better place within 1.5 m (good Wi-Fi, a socket within 1.5 m), shown dashed. Nothing is saved by checking.
+
+## Phones and DECT
+
+Phones belong to the same view (#531): a DECT base, a handset, a desk phone, a fax machine and the socket they plug into are boxes with the roles `dect_base`, `phone`, `fax` and `socket`. A socket keeps its plug type (`tae_nfn`, `tae_f`, `tae_nff`, `rj11`, or `rj45` for a network socket); in the plan it is the catalogue's phone socket with that type as its variant. A handset hangs on its base with a link of the medium `dect`, a base, fax or desk phone on a socket with `phone_line`, and an IP-DECT base on the network (often with PoE, also in multi-cell systems) with an ordinary `cable` link. The phone cable itself is the service line kind `phone` in the plan.
+
+DECT is one more radio band (`dect`, 1.9 GHz). A FRITZ!Box can send Wi-Fi and DECT at once, a repeater either. The range uses the same estimate as Wi-Fi: 38 dB in the first metre, walls 0.55 times their loss at 5 GHz, a base sends with 24 dBm. Its levels differ because a handset hears weaker signals: good from −75 dBm, enough from −82, weak from −88. A base takes six handsets unless its radio says otherwise (`maxHandsets`); more registered handsets give a hint, so does a handset placed where DECT is weak. Checking a place can also look for DECT and for the next phone socket.
 
 ## IFCX layer
 

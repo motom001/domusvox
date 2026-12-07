@@ -8,6 +8,9 @@
  * depends on the material (values after ITU-R P.2040 as used by open planners)
  * and grows with the band. The strongest access point counts.
  *
+ * DECT (#531) uses the same model at 1.9 GHz, with its own levels: a handset
+ * hears far weaker signals than a Wi-Fi client needs.
+ *
  * What it leaves out: reflections, furniture, people, the antenna pattern. It
  * is good enough to compare places for an access point, not to promise a
  * speed; every view says "rough estimate, not a measurement".
@@ -22,7 +25,7 @@ import {
   type Wall,
   type WallMaterial,
 } from "./model.ts";
-import { networkDevicePosition, networkOf, type WifiBand } from "./network.ts";
+import { networkDevicePosition, networkOf, type RadioBand } from "./network.ts";
 import { wallsFromRooms } from "./plan-edit.ts";
 
 /** Loss in dB when the signal goes through a wall, at 5 GHz. */
@@ -47,17 +50,24 @@ export const OPENING_LOSS_5GHZ: Record<Opening["kind"], number> = {
   opening: 0,
 };
 
-/** Walls hurt less at 2.4 GHz and more at 6 GHz. */
-export const BAND_FACTOR: Record<WifiBand, number> = { 2.4: 0.6, 5: 1, 6: 1.3 };
+/** Walls hurt less at 2.4 GHz (and at DECT's 1.9 GHz) and more at 6 GHz. */
+export const BAND_FACTOR: Record<RadioBand, number> = { 2.4: 0.6, 5: 1, 6: 1.3, dect: 0.55 };
 
 /** Free-space loss in the first metre, in dB. */
-export const FIRST_METRE_LOSS: Record<WifiBand, number> = { 2.4: 40, 5: 46.4, 6: 48 };
+export const FIRST_METRE_LOSS: Record<RadioBand, number> = { 2.4: 40, 5: 46.4, 6: 48, dect: 38 };
 
 /** Distance exponent inside a house (walls are counted on their own). */
 export const DISTANCE_EXPONENT = 2.5;
 
 /** Transmit power when nobody entered one, in dBm. */
 export const DEFAULT_TX_POWER = 20;
+
+/** A DECT base sends with 250 mW (24 dBm) peak. */
+export const DECT_TX_POWER = 24;
+
+/** Transmit power of a band when nobody entered one, in dBm. */
+export const defaultTxPower = (band: RadioBand): number =>
+  band === "dect" ? DECT_TX_POWER : DEFAULT_TX_POWER;
 
 /** Height from one floor to the next, for the distance between floors. */
 const STOREY_HEIGHT = 2.8;
@@ -73,10 +83,18 @@ export const LEVEL_FLOOR: Record<Exclude<CoverageLevel, "none">, number> = {
   weak: -78,
 };
 
-export function coverageLevel(dbm: number): CoverageLevel {
-  if (dbm >= LEVEL_FLOOR.good) return "good";
-  if (dbm >= LEVEL_FLOOR.enough) return "enough";
-  if (dbm >= LEVEL_FLOOR.weak) return "weak";
+/** The same for DECT: good is clear speech, weak crackles, below that calls drop (sensitivity about −93 dBm). */
+export const DECT_LEVEL_FLOOR: Record<Exclude<CoverageLevel, "none">, number> = {
+  good: -75,
+  enough: -82,
+  weak: -88,
+};
+
+export function coverageLevel(dbm: number, band: RadioBand = 5): CoverageLevel {
+  const floor = band === "dect" ? DECT_LEVEL_FLOOR : LEVEL_FLOOR;
+  if (dbm >= floor.good) return "good";
+  if (dbm >= floor.enough) return "enough";
+  if (dbm >= floor.weak) return "weak";
   return "none";
 }
 
@@ -94,14 +112,14 @@ export interface Transmitter {
  * The radios on a band, where they are: devices with a radio on that band and a
  * place on the plan. A device's floor is the floor of its room.
  */
-export function transmittersOf(house: House, band: WifiBand): Transmitter[] {
+export function transmittersOf(house: House, band: RadioBand): Transmitter[] {
   const floorOfRoom = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
   return networkOf(house).devices.flatMap((device) => {
     const radio = device.radios?.find((r) => r.band === band);
     const position = networkDevicePosition(house, device);
     const floorId = device.roomId ? floorOfRoom.get(device.roomId) : undefined;
     if (!radio || !position || !floorId) return [];
-    return [{ id: device.id, floorId, position, txPower: radio.txPower ?? DEFAULT_TX_POWER }];
+    return [{ id: device.id, floorId, position, txPower: radio.txPower ?? defaultTxPower(band) }];
   });
 }
 
@@ -128,7 +146,7 @@ interface Obstacle {
 /** Everything about a floor the estimate needs, prepared once. */
 export interface CoverageScene {
   readonly floorId: string;
-  readonly band: WifiBand;
+  readonly band: RadioBand;
   readonly obstacles: readonly Obstacle[];
   readonly levelOf: ReadonlyMap<string, number>;
   readonly slabs: readonly Floor[];
@@ -144,7 +162,7 @@ const along = (p: Point, a: Point, b: Point) => {
   return { t, d: Math.hypot(p.x - (a.x + dx * c), p.y - (a.y + dy * c)) };
 };
 
-export function coverageScene(house: House, floorId: string, band: WifiBand): CoverageScene {
+export function coverageScene(house: House, floorId: string, band: RadioBand): CoverageScene {
   const drawn = (house.apartment.walls ?? []).filter((w) => w.floorId === floorId);
   const walls =
     drawn.length > 0
@@ -332,7 +350,7 @@ export function roomCoverage(
       for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step)
         for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step) {
           if (!inside({ x, y }, outline)) continue;
-          counts[coverageLevel(smoothSignalAt(scene, transmitters, { x, y }))]++;
+          counts[coverageLevel(smoothSignalAt(scene, transmitters, { x, y }), scene.band)]++;
           total++;
         }
       const share = Object.fromEntries(

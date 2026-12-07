@@ -14,7 +14,9 @@ import {
 } from "./coverage.ts";
 import { roomOutline, type House, type Point } from "./model.ts";
 import {
+  handsetsOf,
   linksOf,
+  maxHandsetsOf,
   networkDevicePosition,
   networkOf,
   type NetworkDevice,
@@ -36,9 +38,33 @@ export type NetworkHint =
   /** An access point, repeater or switch connected to nothing. */
   | { readonly kind: "not_linked"; readonly deviceId: string }
   /** A box without a place, so it counts for no coverage. */
-  | { readonly kind: "not_placed"; readonly deviceId: string };
+  | { readonly kind: "not_placed"; readonly deviceId: string }
+  /** A DECT base or repeater with more handsets than it takes (#531). */
+  | {
+      readonly kind: "too_many_handsets";
+      readonly deviceId: string;
+      readonly count: number;
+      readonly max: number;
+    }
+  /** A handset whose place DECT reaches weakly or not at all (#531). */
+  | {
+      readonly kind: "weak_dect";
+      readonly deviceId: string;
+      readonly level: "weak" | "none";
+    };
 
-const SENDING: readonly NetworkRole[] = ["router", "access_point", "repeater"];
+const SENDING: readonly NetworkRole[] = ["router", "access_point", "repeater", "dect_base"];
+/** Devices that do nothing until they are connected to something. */
+const NEEDS_LINK: readonly NetworkRole[] = [
+  "access_point",
+  "repeater",
+  "switch",
+  "dect_base",
+  "phone",
+  "fax",
+];
+
+const sendsDect = (d: NetworkDevice) => d.radios?.some((r) => r.band === "dect") ?? false;
 /** Further apart than this, two boxes on one channel hardly disturb each other indoors. */
 const NEAR = 20;
 
@@ -101,10 +127,7 @@ export function networkHints(house: House): NetworkHint[] {
 
   if (devices.length > 1) {
     for (const d of devices) {
-      if (
-        (d.role === "access_point" || d.role === "repeater" || d.role === "switch") &&
-        linksOf(house, d.id).length === 0
-      ) {
+      if (NEEDS_LINK.includes(d.role) && linksOf(house, d.id).length === 0) {
         hints.push({ kind: "not_linked", deviceId: d.id });
       }
     }
@@ -114,13 +137,41 @@ export function networkHints(house: House): NetworkHint[] {
       hints.push({ kind: "not_placed", deviceId: d.id });
     }
   }
+
+  for (const d of devices.filter(sendsDect)) {
+    const count = handsetsOf(house, d.id).length;
+    const max = maxHandsetsOf(d);
+    if (count > max) hints.push({ kind: "too_many_handsets", deviceId: d.id, count, max });
+  }
+  if (transmittersOf(house, "dect").length > 0) {
+    const handsets = devices.filter(
+      (d) => d.role === "phone" && linksOf(house, d.id).some((l) => l.medium === "dect"),
+    );
+    for (const d of handsets) {
+      const floorId = floorOf(house, d);
+      const position = networkDevicePosition(house, d);
+      if (!floorId || !position) continue;
+      const level = coverageLevel(
+        smoothSignalAt(
+          coverageScene(house, floorId, "dect"),
+          transmittersOf(house, "dect"),
+          position,
+        ),
+        "dect",
+      );
+      if (level === "weak" || level === "none")
+        hints.push({ kind: "weak_dect", deviceId: d.id, level });
+    }
+  }
   return hints;
 }
 
-/** What a place needs: Wi-Fi, power, or both. */
+/** What a place needs: Wi-Fi, power, and for phones DECT or a phone socket (#531). */
 export interface PlaceNeeds {
   readonly wifi: boolean;
   readonly power: boolean;
+  readonly dect?: boolean;
+  readonly phoneSocket?: boolean;
 }
 
 export interface PlaceCheck {
@@ -130,6 +181,10 @@ export interface PlaceCheck {
   readonly band?: WifiBand;
   /** Metres to the nearest socket on that floor; undefined when there is none or power is not needed. */
   readonly socket?: number;
+  /** The DECT level there; undefined when no base sends yet or DECT is not needed. */
+  readonly dect?: CoverageLevel;
+  /** Metres to the nearest phone socket on that floor; undefined when there is none or it is not needed. */
+  readonly phoneSocket?: number;
   /** True when the place is fine for what it needs. */
   readonly fine: boolean;
 }
@@ -150,6 +205,11 @@ export function isSocket(piece: {
     piece.category === "socket" ||
     piece.category === "outlet"
   );
+}
+
+/** A phone socket in the plan: furniture of the element electrical:phone_socket. */
+export function isPhoneSocket(piece: { readonly element?: string }): boolean {
+  return piece.element === "electrical:phone_socket";
 }
 
 /** Within this, a socket is in reach of a plug-in power supply. */
@@ -175,11 +235,21 @@ function prepare(house: House, floorId: string) {
     .filter((b) => b.tx.length > 0);
   const rooms = house.apartment.rooms.filter((r) => r.floorId === floorId);
   const roomIds = new Set(rooms.map((r) => r.id));
-  const sockets = (house.apartment.furniture ?? [])
-    .filter((f) => isSocket(f) && roomIds.has(f.roomId) && f.footprint.length > 0)
-    .map((f) => middle(f.footprint));
-  return { bands, rooms, sockets };
+  const pieces = (house.apartment.furniture ?? []).filter(
+    (f) => roomIds.has(f.roomId) && f.footprint.length > 0,
+  );
+  const sockets = pieces.filter((f) => isSocket(f)).map((f) => middle(f.footprint));
+  const phoneSockets = pieces.filter((f) => isPhoneSocket(f)).map((f) => middle(f.footprint));
+  const dectTx = transmittersOf(house, "dect");
+  const dect =
+    dectTx.length > 0 ? { scene: coverageScene(house, floorId, "dect"), tx: dectTx } : undefined;
+  return { bands, rooms, sockets, phoneSockets, dect };
 }
+
+const nearest = (points: readonly Point[], point: Point): number | undefined =>
+  points.length > 0
+    ? Math.min(...points.map((s) => Math.hypot(s.x - point.x, s.y - point.y)))
+    : undefined;
 
 function checkWith(
   prepared: ReturnType<typeof prepare>,
@@ -198,18 +268,25 @@ function checkWith(
       }
     }
   }
-  const socket =
-    needs.power && prepared.sockets.length > 0
-      ? Math.min(...prepared.sockets.map((s) => Math.hypot(s.x - point.x, s.y - point.y)))
+  const socket = needs.power ? nearest(prepared.sockets, point) : undefined;
+  const phoneSocket = needs.phoneSocket ? nearest(prepared.phoneSockets, point) : undefined;
+  const dect =
+    needs.dect && prepared.dect
+      ? coverageLevel(smoothSignalAt(prepared.dect.scene, prepared.dect.tx, point), "dect")
       : undefined;
   const wifiFine = !needs.wifi || wifi === undefined || wifi === "good";
   const powerFine = !needs.power || (socket !== undefined && socket <= SOCKET_REACH);
+  const dectFine = dect === undefined || dect === "good" || dect === "enough";
+  const phoneFine =
+    !needs.phoneSocket || (phoneSocket !== undefined && phoneSocket <= SOCKET_REACH);
   return {
     ...(room ? { roomId: room.id } : {}),
     ...(wifi ? { wifi } : {}),
     ...(band ? { band } : {}),
     ...(socket !== undefined ? { socket: Math.round(socket * 10) / 10 } : {}),
-    fine: room !== undefined && wifiFine && powerFine,
+    ...(dect ? { dect } : {}),
+    ...(phoneSocket !== undefined ? { phoneSocket: Math.round(phoneSocket * 10) / 10 } : {}),
+    fine: room !== undefined && wifiFine && powerFine && dectFine && phoneFine,
   };
 }
 
@@ -241,7 +318,9 @@ export function suggestPlace(
   const score = (c: PlaceCheck) =>
     (c.roomId ? 100 : 0) +
     (needs.wifi && c.wifi ? RANK[c.wifi] * 10 : 0) +
-    (needs.power && c.socket !== undefined && c.socket <= SOCKET_REACH ? 20 : 0);
+    (needs.power && c.socket !== undefined && c.socket <= SOCKET_REACH ? 20 : 0) +
+    (c.dect ? RANK[c.dect] * 10 : 0) +
+    (needs.phoneSocket && c.phoneSocket !== undefined && c.phoneSocket <= SOCKET_REACH ? 20 : 0);
   let best: PlaceSuggestion | undefined;
   for (let dx = -SUGGEST_RADIUS; dx <= SUGGEST_RADIUS + 1e-9; dx += step) {
     for (let dy = -SUGGEST_RADIUS; dy <= SUGGEST_RADIUS + 1e-9; dy += step) {

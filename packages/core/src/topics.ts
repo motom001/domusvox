@@ -32,6 +32,7 @@ export const LINE_KINDS = [
   "ventilation",
   "conduit",
   "network",
+  "phone",
   "other",
 ] as const;
 export type LineKind = (typeof LINE_KINDS)[number];
@@ -101,12 +102,15 @@ export const BUILT_IN_TOPICS: readonly Topic[] = [
   {
     id: "network",
     name: { en: "Network", de: "Netzwerk" },
-    about: { en: "Sockets, conduits, network devices", de: "Dosen, Leerrohre, Netzwerkgeräte" },
+    about: {
+      en: "Sockets, conduits, network devices, Wi-Fi and phones",
+      de: "Dosen, Leerrohre, Netzwerkgeräte, WLAN und Telefone",
+    },
     trades: ["network"],
-    lineKinds: ["network", "conduit"],
+    lineKinds: ["network", "phone", "conduit"],
     catalogCategories: ["network"],
     views: ["network"],
-    barControls: [],
+    barControls: ["wifi"],
   },
   {
     id: "ventilation",

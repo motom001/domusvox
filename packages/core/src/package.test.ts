@@ -142,7 +142,7 @@ describe("parsePackageManifest", () => {
     );
     expect(problems).toEqual([
       'topics[0].name needs "en" and "de"',
-      "topics[1].lineKinds[0] must be one of electrical, water, heating, gas, air, ventilation, conduit, network, other",
+      "topics[1].lineKinds[0] must be one of electrical, water, heating, gas, air, ventilation, conduit, network, phone, other",
     ]);
     expect(
       validManifest({

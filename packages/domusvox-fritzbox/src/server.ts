@@ -3,10 +3,15 @@
  * FRITZBOX_ADDRESS (default http://fritz.box:49000), FRITZBOX_USER and
  * FRITZBOX_PASSWORD (or FRITZBOX_PASSWORD_FILE). The password stays on the
  * server. A FRITZ!Box user with the right "FRITZ!Box settings" is needed.
+ *
+ * FRITZBOX_READ chooses what is read: "all" (default) the mesh and the DECT
+ * devices, "dect" only the DECT devices, for a FRITZ!Box that is only modem
+ * and DECT base while another system (e.g. Omada) runs the network (#531).
  */
 import type { NetworkReading } from "@domusvox/core";
+import { withDect } from "./dect.ts";
 import { readingFromMesh } from "./mesh.ts";
-import { fetchMeshList, type FritzBoxAccess } from "./tr064.ts";
+import { fetchDectEntries, fetchMeshList, type FritzBoxAccess } from "./tr064.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -40,6 +45,12 @@ export async function fritzboxReaderFromEnv(env: Env): Promise<FritzBoxReader | 
   return {
     id: "fritzbox",
     name: "FRITZ!Box",
-    read: async () => readingFromMesh(await fetchMeshList(access)),
+    read: async () => {
+      const mesh =
+        env.FRITZBOX_READ?.trim() === "dect"
+          ? undefined
+          : readingFromMesh(await fetchMeshList(access));
+      return withDect(mesh, await fetchDectEntries(access));
+    },
   };
 }

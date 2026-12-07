@@ -6,6 +6,11 @@
 import {
   COVERAGE_LEVELS,
   DEFAULT_TX_POWER,
+  RADIO_BANDS,
+  defaultTxPower,
+  newNetworkId as newLinkId,
+  putNetworkLink,
+  removeNetworkLink,
   coverageGrid,
   coverageLevel,
   coverageScene,
@@ -24,8 +29,9 @@ import {
   type Point,
   type Radio,
   type RoomCoverage,
+  type Connector,
+  type RadioBand,
   type Transmitter,
-  type WifiBand,
 } from "@domusvox/core";
 
 /** The trial access point: where it stands; it sends on every band with the usual power. */
@@ -49,7 +55,7 @@ export interface CoverageView {
 export function coverageView(
   house: House,
   floorId: string,
-  band: WifiBand,
+  band: RadioBand,
   trial?: Trial,
   step = 0.1,
 ): CoverageView {
@@ -62,7 +68,7 @@ export function coverageView(
           id: TRIAL_ID,
           floorId: trial.floorId,
           position: trial.position,
-          txPower: DEFAULT_TX_POWER,
+          txPower: defaultTxPower(band),
         },
       ]
     : own;
@@ -83,10 +89,10 @@ export const LEVEL_RGBA: Record<CoverageLevel, readonly [number, number, number,
 };
 
 /** The grid as RGBA pixels, one per cell, row by row from the top (smallest y). */
-export function coveragePixels(grid: CoverageGrid): Uint8ClampedArray {
+export function coveragePixels(grid: CoverageGrid, band: RadioBand = 5): Uint8ClampedArray {
   const out = new Uint8ClampedArray(grid.columns * grid.rows * 4);
   for (let i = 0; i < grid.values.length; i++) {
-    const rgba = LEVEL_RGBA[coverageLevel(grid.values[i] ?? -Infinity)];
+    const rgba = LEVEL_RGBA[coverageLevel(grid.values[i] ?? -Infinity, band)];
     out.set(rgba, i * 4);
   }
   return out;
@@ -119,7 +125,10 @@ export const USUAL_RADIOS: readonly Radio[] = [
   { band: 5, channel: 36, width: 80, txPower: DEFAULT_TX_POWER },
 ];
 
-/** A new device of a role; one that sends gets the usual radios. */
+/** Radios in the order of RADIO_BANDS. */
+const byBand = (a: Radio, b: Radio) => RADIO_BANDS.indexOf(a.band) - RADIO_BANDS.indexOf(b.band);
+
+/** A new device of a role; one that sends gets the usual radios, a DECT base its DECT radio. */
 export function newDevice(
   house: House,
   role: NetworkRole,
@@ -134,6 +143,8 @@ export function newDevice(
     name: { en: name },
     role,
     ...(sends ? { radios: USUAL_RADIOS } : {}),
+    ...(role === "dect_base" ? { radios: [{ band: "dect" as const }] } : {}),
+    ...(role === "socket" ? { connector: "tae_nfn" as const } : {}),
     ...(roomId && where
       ? { roomId, position: { x: round(where.position.x), y: round(where.position.y) } }
       : {}),
@@ -145,7 +156,7 @@ export function newDevice(
 export function setChannel(
   house: House,
   deviceId: string,
-  band: WifiBand,
+  band: RadioBand,
   channel: number | undefined,
 ): House {
   const device = networkOf(house).devices.find((d) => d.id === deviceId);
@@ -157,17 +168,17 @@ export function setChannel(
     channel === undefined
       ? (Object.fromEntries(Object.entries(base).filter(([k]) => k !== "channel")) as Radio)
       : { ...base, channel };
-  const radios = [...others, next].sort((a, b) => a.band - b.band);
+  const radios = [...others, next].sort(byBand);
   return putNetworkDevice(house, { ...device, radios });
 }
 
 /** Turns a band's radio on or off on a device placed by hand. */
-export function toggleRadio(house: House, deviceId: string, band: WifiBand, on: boolean): House {
+export function toggleRadio(house: House, deviceId: string, band: RadioBand, on: boolean): House {
   const device = networkOf(house).devices.find((d) => d.id === deviceId);
   if (!device || device.source) return house;
   const others = (device.radios ?? []).filter((r) => r.band !== band);
   const radios = on
-    ? [...others, { band, txPower: DEFAULT_TX_POWER }].sort((a, b) => a.band - b.band)
+    ? [...others, band === "dect" ? { band } : { band, txPower: DEFAULT_TX_POWER }].sort(byBand)
     : others;
   const rest = Object.fromEntries(
     Object.entries(device).filter(([key]) => key !== "radios"),
@@ -183,4 +194,56 @@ export function levelCounts(rooms: readonly RoomCoverage[]): Record<CoverageLeve
   >;
   for (const r of rooms) out[r.level]++;
   return out;
+}
+
+/**
+ * What a device hangs on, by hand: a handset on its DECT base ("dect"), a
+ * base, fax or desk phone on a phone socket ("phone_line") or on the network
+ * ("cable", e.g. an IP-DECT base with PoE). Replaces the device's own link of
+ * that kind; no target takes it away. Links read from a leading system stay.
+ */
+export function attachTo(
+  house: House,
+  deviceId: string,
+  kind: "dect" | "line",
+  targetId: string | undefined,
+): House {
+  const { devices, links } = networkOf(house);
+  const media = kind === "dect" ? ["dect"] : ["phone_line", "cable"];
+  let next = house;
+  for (const l of links) {
+    if (l.source || !media.includes(l.medium)) continue;
+    if (l.to.deviceId === deviceId || (kind === "line" && l.from.deviceId === deviceId))
+      next = removeNetworkLink(next, l.id);
+  }
+  const target = devices.find((d) => d.id === targetId);
+  if (!target) return next;
+  const medium = kind === "dect" ? "dect" : target.role === "socket" ? "phone_line" : "cable";
+  return putNetworkLink(next, {
+    id: newLinkId(next, "link"),
+    from: { deviceId: target.id },
+    to: { deviceId },
+    medium,
+  });
+}
+
+/** The device a handset or phone line hangs on, as attachTo set it. */
+export function attachedTo(
+  house: House,
+  deviceId: string,
+  kind: "dect" | "line",
+): string | undefined {
+  const media = kind === "dect" ? ["dect"] : ["phone_line", "cable"];
+  const link = networkOf(house).links.find(
+    (l) => media.includes(l.medium) && (l.to.deviceId === deviceId || l.from.deviceId === deviceId),
+  );
+  if (!link) return undefined;
+  return link.to.deviceId === deviceId ? link.from.deviceId : link.to.deviceId;
+}
+
+/** A socket's plug type set by hand. */
+export function setConnector(house: House, deviceId: string, connector: Connector): House {
+  const device = networkOf(house).devices.find((d) => d.id === deviceId);
+  if (!device || device.source) return house;
+  return putNetworkDevice(house, { ...device, connector });
 }

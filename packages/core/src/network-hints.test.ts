@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
 import demo from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
 import type { Furniture, House } from "./model.ts";
-import { checkPlace, isSocket, networkHints, suggestPlace } from "./network-hints.ts";
-import { networkOf, putNetworkDevice, removeNetworkLink } from "./network.ts";
+import {
+  checkPlace,
+  isPhoneSocket,
+  isSocket,
+  networkHints,
+  suggestPlace,
+} from "./network-hints.ts";
+import {
+  handsetsOf,
+  networkOf,
+  putNetworkDevice,
+  putNetworkLink,
+  removeNetworkLink,
+} from "./network.ts";
 
 const house = (): House =>
   JSON.parse(
@@ -104,5 +116,96 @@ describe("checking a place for a tablet (#472)", () => {
     expect(
       suggestPlace(next, ground(next), { x: at.x - 2, y: at.y }, { wifi: false, power: true }),
     ).toBeUndefined();
+  });
+});
+
+describe("phones and DECT (#531)", () => {
+  const withBase = (h: House): House => {
+    const router = networkOf(h).devices.find((d) => d.role === "router");
+    return putNetworkDevice(h, {
+      ...(router ?? { id: "r", name: { en: "Router" }, role: "router" }),
+      radios: [...(router?.radios ?? []), { band: "dect", maxHandsets: 2 }],
+    });
+  };
+  const handset = (h: House, id: string, roomUse: string, baseId: string): House => {
+    const room = roomOf(h, roomUse);
+    const placed = putNetworkDevice(h, {
+      id,
+      name: { en: id },
+      role: "phone",
+      roomId: room?.id ?? "",
+      position: { x: (room?.area.x ?? 0) + 0.5, y: (room?.area.y ?? 0) + 0.5 },
+    });
+    return putNetworkLink(placed, {
+      id: `${id}-dect`,
+      from: { deviceId: baseId },
+      to: { deviceId: id },
+      medium: "dect",
+    });
+  };
+
+  it("counts handsets per base and warns above what it takes", () => {
+    let h = withBase(house());
+    const baseId = networkOf(h).devices.find((d) => d.role === "router")?.id ?? "";
+    h = handset(h, "phone-1", "kitchen", baseId);
+    h = handset(h, "phone-2", "kitchen", baseId);
+    expect(handsetsOf(h, baseId).map((d) => d.id)).toEqual(["phone-1", "phone-2"]);
+    expect(networkHints(h).some((x) => x.kind === "too_many_handsets")).toBe(false);
+    h = handset(h, "phone-3", "kitchen", baseId);
+    expect(networkHints(h)).toContainEqual({
+      kind: "too_many_handsets",
+      deviceId: baseId,
+      count: 3,
+      max: 2,
+    });
+  });
+
+  it("reaches the ground floor with DECT and names a phone without a base", () => {
+    const h = withBase(house());
+    const baseId = networkOf(h).devices.find((d) => d.role === "router")?.id ?? "";
+    const near = handset(h, "phone-near", "kitchen", baseId);
+    expect(networkHints(near).some((x) => x.kind === "weak_dect")).toBe(false);
+    const lonely = putNetworkDevice(h, { id: "fax-1", name: { en: "Fax" }, role: "fax" });
+    expect(networkHints(lonely)).toContainEqual({ kind: "not_linked", deviceId: "fax-1" });
+  });
+
+  it("finds the nearest phone socket and the DECT level at a place", () => {
+    const h = withBase(house());
+    const kitchen = roomOf(h, "kitchen");
+    const x = (kitchen?.area.x ?? 0) + 1;
+    const y = (kitchen?.area.y ?? 0) + 1;
+    const socket: Furniture = {
+      id: "tae-1",
+      roomId: kitchen?.id ?? "",
+      category: "other",
+      element: "electrical:phone_socket",
+      variant: "tae_nfn",
+      footprint: [
+        { x, y },
+        { x: x + 0.08, y },
+        { x: x + 0.08, y: y + 0.02 },
+        { x, y: y + 0.02 },
+      ],
+      height: 0.08,
+    };
+    const withTae = {
+      ...h,
+      apartment: { ...h.apartment, furniture: [...(h.apartment.furniture ?? []), socket] },
+    };
+    const check = checkPlace(
+      withTae,
+      ground(h),
+      { x: x + 0.5, y: y + 0.5 },
+      {
+        wifi: false,
+        power: false,
+        dect: true,
+        phoneSocket: true,
+      },
+    );
+    expect(check.phoneSocket).toBeLessThan(1);
+    expect(["good", "enough"]).toContain(check.dect);
+    expect(check.fine).toBe(true);
+    expect(isPhoneSocket(socket)).toBe(true);
   });
 });

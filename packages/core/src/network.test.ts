@@ -19,6 +19,10 @@ import {
   removeNetworkDevice,
   removeNetworkLink,
   type NetworkDevice,
+  DECT_MAX_HANDSETS,
+  isWifiBand,
+  maxHandsetsOf,
+  networkIfc,
 } from "./network.ts";
 import { HouseValidationError, parseHouse } from "./validate.ts";
 
@@ -195,18 +199,18 @@ describe("the home network (#468)", () => {
     expect(problems).toEqual([
       'network.devices[0].id "kitchen" is used twice',
       "network.devices[0].name is missing",
-      "network.devices[0].role must be one of router, switch, access_point, repeater, nas, other",
+      "network.devices[0].role must be one of router, switch, access_point, repeater, nas, dect_base, phone, fax, socket, other",
       "network.devices[1].position needs x and y",
       "network.devices[1].height must be metres above the floor",
       "network.devices[1].source needs integration and externalId",
       "network.devices[1].radios[0].channel must be 1 to 14",
       "network.devices[1].radios[1] repeats the 2.4 GHz band",
-      "network.devices[1].radios[2].band must be one of 2.4, 5, 6 GHz",
+      "network.devices[1].radios[2].band must be one of 2.4, 5, 6 GHz or dect",
       "network.devices[1].radios[3].width must be one of 20, 40, 80, 160, 320 MHz",
       "network.devices[1].radios[3].txPower must be dBm between -40 and 40",
       "network.links[0].to.port must be text",
       "network.links[0] must connect two different devices",
-      "network.links[0].medium must be one of cable, mesh, powerline",
+      "network.links[0].medium must be one of cable, mesh, powerline, dect, phone_line",
       "network.links[1].from.deviceId is unknown",
       "network.links[1].speed must be a positive number of Mbit/s",
       "network.links[1].poe must be true or false",
@@ -263,5 +267,25 @@ describe("the home network as an IFCX layer (#468)", () => {
     expect(back.network?.links).toEqual(networkOf(h).links);
     expect(ifcxToHouse([l.built, l.network], h).network).toEqual(h.network);
     expect(ifcxToHouse([l.built], h).network).toEqual(h.network);
+  });
+});
+
+describe("phones (#531)", () => {
+  it("knows sockets by plug type and DECT radios", () => {
+    expect(networkIfc({ role: "socket", connector: "tae_nfn" })).toEqual({
+      code: "IfcOutlet",
+      type: "TELEPHONEOUTLET",
+    });
+    expect(networkIfc({ role: "socket", connector: "rj45" }).type).toBe("DATAOUTLET");
+    expect(networkIfc({ role: "phone" }).code).toBe("IfcAudioVisualAppliance");
+    expect(isWifiBand("dect")).toBe(false);
+    expect(
+      maxHandsetsOf({
+        id: "b",
+        name: { en: "Base" },
+        role: "dect_base",
+        radios: [{ band: "dect" }],
+      }),
+    ).toBe(DECT_MAX_HANDSETS);
   });
 });
