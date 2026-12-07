@@ -36,6 +36,11 @@ export interface OpenPlanStates {
   /** Roller shutters by window id: how far open, 0 down to 100 up. */
   readonly shutters: Record<string, number>;
   readonly sun?: { azimuth: number; elevation: number };
+  /** Doorbells ringing right now (#264): a calm marker above the door in 3D. */
+  readonly alerts: Record<
+    string,
+    { kind: "doorbell"; at?: { x: number; y: number }; floor?: number }
+  >;
 }
 
 /** Metres on the house plan to cm on openPlan3D's plan, which is laid straight. */
@@ -47,7 +52,7 @@ function toPlan(point: { x: number; y: number }, turn: PlanTurn | undefined) {
 /**
  * What openPlan3D draws live: open windows and doors, roller shutters on their
  * window (#436), lights that are on (on the lamp when the light sits on one,
- * else glowing in its room), and the sun.
+ * else glowing in its room), ringing doorbells (#264), and the sun.
  */
 export function viewStates(
   house: House,
@@ -58,6 +63,7 @@ export function viewStates(
   const openings: OpenPlanStates["openings"] = {};
   const lights: OpenPlanStates["lights"] = {};
   const shutters: OpenPlanStates["shutters"] = {};
+  const alerts: OpenPlanStates["alerts"] = {};
   const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
   const floorOf = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
   for (const device of house.household.devices) {
@@ -73,6 +79,20 @@ export function viewStates(
     if (state?.kind === "cover" && device.attachedTo) {
       const position = Math.round(Math.max(0, Math.min(100, state.position)));
       for (const id of openPlanIds(house, device.attachedTo)) shutters[id] = position;
+    }
+    if (state?.kind === "doorbell" && state.ringing) {
+      // Above the door it belongs to, else where the bell hangs.
+      if (device.attachedTo && partById(house, device.attachedTo)) {
+        for (const id of openPlanIds(house, device.attachedTo)) alerts[id] = { kind: "doorbell" };
+      } else {
+        const floorId = floorOf.get(device.roomId);
+        const floor = floorId === undefined ? undefined : level.get(floorId);
+        alerts[device.id] = {
+          kind: "doorbell",
+          at: toPlan(devicePosition(house, device), turn),
+          ...(floor !== undefined ? { floor } : {}),
+        };
+      }
     }
     if (state?.kind === "light") {
       if (device.attachedTo && partById(house, device.attachedTo)?.type === "furniture") {
@@ -95,6 +115,7 @@ export function viewStates(
     openings,
     lights,
     shutters,
+    alerts,
     ...(sun
       ? {
           sun: {

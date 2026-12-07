@@ -1,5 +1,5 @@
 /**
- * The house in everyday words for an AI of the person's choice (#497, D66).
+ * The house in everyday words for an AI of the person's choice (#497, D68).
  *
  * An AI talks to DomusVox through the MCP server in the hub; the hub turns
  * every tool call into one of the functions here. They read the house and

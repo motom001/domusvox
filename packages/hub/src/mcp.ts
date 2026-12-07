@@ -1,5 +1,5 @@
 /**
- * The MCP server of DomusVox (#497, D66): an AI of the person's choice reads
+ * The MCP server of DomusVox (#497, D68): an AI of the person's choice reads
  * the house and suggests changes, in everyday words.
  *
  *   POST /mcp   JSON-RPC 2.0 (Model Context Protocol, Streamable HTTP, plain JSON answers)

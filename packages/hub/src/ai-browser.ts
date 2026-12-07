@@ -1,5 +1,5 @@
 /**
- * The Workbench's side of AI assistants (#497, D66): the keys an AI uses for
+ * The Workbench's side of AI assistants (#497, D68): the keys an AI uses for
  * the MCP server and the log of what they did. No Node.js here.
  */
 import type { AiHidden, AiKeyInfo, AiLogEntry, AiRight } from "./ai-keys.ts";

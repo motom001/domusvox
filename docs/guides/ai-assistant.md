@@ -1,6 +1,6 @@
 # Describe your home to an AI
 
-Tell an AI of your choice about your home in your own words, for example "In the bathroom there is a radiator under the window, about 60 cm wide and 50 cm high". The AI reads your home in DomusVox, asks back when something is unclear, and makes a suggestion. **Nothing in your home changes until you accept the suggestion** in the Workbench. Why it works this way is in [AI assistants](../concept/21-ai-assistants.md).
+Tell an AI of your choice about your home in your own words, for example "In the bathroom there is a radiator under the window, about 60 cm wide and 50 cm high". The AI reads your home in DomusVox, asks back when something is unclear, and makes a suggestion. **Nothing in your home changes until you accept the suggestion** in the Workbench. Why it works this way is in [AI assistants](../concept/23-ai-assistants.md).
 
 DomusVox talks to the AI through an MCP server (Model Context Protocol, the open standard many AI apps use). You need your own DomusVox at home, for example on your NAS; the online demo has no server.
 

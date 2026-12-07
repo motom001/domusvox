@@ -1021,7 +1021,7 @@ export function withPlot(
   const rest = without(project, ["buildings", "activeBuildingId", "site"]);
   // The parcel from the official map is a start: a boundary drawn in the editor stays.
   const drawnBoundary = isRec(oldSite) && list(oldSite.boundary).length >= 3;
-  const site =
+  const placedSite =
     boundary && boundary.length >= 3 && !drawnBoundary
       ? {
           ...(isRec(oldSite) ? oldSite : {}),
@@ -1029,6 +1029,13 @@ export function withPlot(
           boundary: boundary.map(([x, y]) => ({ x: cm(x), y: cm(y) })),
         }
       : oldSite;
+  // Where the plot lies, for the sun by place and time (fork #205); about a kilometre is enough.
+  const geo = house.building.site?.location;
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const site =
+    isRec(placedSite) && geo
+      ? { ...placedSite, location: { lat: round(geo.lat), lon: round(geo.lon) } }
+      : placedSite;
   // The aerial photo under the plot's own level (#552), made for it if need be.
   // A picture the person moved, changed or removed in the editor stays theirs.
   const siteFloors = aerial

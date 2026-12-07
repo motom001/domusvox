@@ -1,5 +1,5 @@
 /**
- * Keys for AI assistants that talk to DomusVox through the MCP server (#497, D66).
+ * Keys for AI assistants that talk to DomusVox through the MCP server (#497, D68).
  *
  * Like a tablet (D61), every AI gets its own key (`dvxai_…`, 32 random bytes)
  * with a name and a right, created in the Workbench; only the key's SHA-256

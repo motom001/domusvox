@@ -86,8 +86,9 @@ plugins:
             18 Connections and routes: 18 Verbindungen und Verläufe
             19 The home network: 19 Das Heimnetz
             20 Topics: 20 Themen
-            21 AI assistants: 21 KI-Assistenten
+            21 Ventilation and mould: 21 Lüftung und Schimmel
             22 Heating: 22 Heizung
+            23 AI assistants: 23 KI-Assistenten
 
 nav:
   - Home: index.md
@@ -127,8 +128,9 @@ nav:
       - 18 Connections and routes: concept/18-connections-routes.md
       - 19 The home network: concept/19-network.md
       - 20 Topics: concept/20-topics.md
-      - 21 AI assistants: concept/21-ai-assistants.md
+      - 21 Ventilation and mould: concept/21-ventilation.md
       - 22 Heating: concept/22-heating.md
+      - 23 AI assistants: concept/23-ai-assistants.md
 
 markdown_extensions:
   - admonition
