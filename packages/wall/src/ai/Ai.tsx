@@ -57,7 +57,7 @@ function when(iso: string | undefined, language: Language, t: Translate): string
 }
 
 /**
- * AI assistants in the Workbench (#497, D65): the suggestions an AI made for
+ * AI assistants in the Workbench (#497, D66): the suggestions an AI made for
  * the open home, to look at and accept or discard; the keys AIs use for the
  * MCP server; and what they did lately.
  */

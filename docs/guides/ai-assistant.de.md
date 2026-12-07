@@ -1,6 +1,6 @@
 # Dein Zuhause einer KI beschreiben
 
-Erzähl einer KI deiner Wahl in deinen Worten von deinem Zuhause, zum Beispiel „Im Bad hängt unter dem Fenster ein Heizkörper, etwa 60 cm breit und 50 hoch“. Die KI liest dein Zuhause in DomusVox, fragt nach, wenn etwas unklar ist, und macht einen Vorschlag. **In deinem Zuhause ändert sich nichts, bis du den Vorschlag** in der Werkbank übernimmst. Warum das so ist, steht unter [KI-Assistenten](../concept/20-ai-assistants.md).
+Erzähl einer KI deiner Wahl in deinen Worten von deinem Zuhause, zum Beispiel „Im Bad hängt unter dem Fenster ein Heizkörper, etwa 60 cm breit und 50 hoch“. Die KI liest dein Zuhause in DomusVox, fragt nach, wenn etwas unklar ist, und macht einen Vorschlag. **In deinem Zuhause ändert sich nichts, bis du den Vorschlag** in der Werkbank übernimmst. Warum das so ist, steht unter [KI-Assistenten](../concept/21-ai-assistants.md).
 
 DomusVox spricht mit der KI über einen MCP-Server (Model Context Protocol, der offene Standard vieler KI-Apps). Du brauchst dein eigenes DomusVox zu Hause, zum Beispiel auf dem NAS; die Online-Demo hat keinen Server.
 

@@ -208,7 +208,7 @@ export function serverExportUrl(homeId: string, versionId: string): string {
   return `${homePath(homeId)}/versions/${encodeURIComponent(versionId)}/export.ifcx`;
 }
 
-/** Branches that hold an AI's suggestions (#497, D65). */
+/** Branches that hold an AI's suggestions (#497, D66). */
 export const SUGGESTION_PREFIX = "suggestion-";
 
 /** An open suggestion on the server: a branch made by an AI, waiting for a person. */
