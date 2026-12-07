@@ -1,0 +1,124 @@
+/**
+ * Connections: stage 1 of every installation (#464, D63).
+ *
+ * A connection says "A is connected to B", whatever way the cable or pipe
+ * takes; where it runs is stage 2, the route (the service line drawn in the
+ * editor). Trades that already keep their links are not stored twice: this
+ * module only reads them, so the fuse box (D62) stays the one place where
+ * electrical links are edited.
+ *
+ * Kinds follow Brick / ASHRAE 223P: `feeds` (supplies), `controls`
+ * (switches), `connectsTo` (a plain link such as a network cable). In IFC a
+ * connection is an IfcRelConnectsPorts between two IfcDistributionPorts.
+ */
+import { electricalOf, type Cable } from "./electrical.ts";
+import type { House } from "./model.ts";
+
+/** Groups of installations; the word shown to people is still open (trade, topic). */
+export const TRADES = ["electrical", "water", "heating", "gas", "network", "other"] as const;
+export type Trade = (typeof TRADES)[number];
+
+export const CONNECTION_KINDS = ["feeds", "controls", "connectsTo"] as const;
+export type ConnectionKind = (typeof CONNECTION_KINDS)[number];
+
+/** One end: an element of the house, optionally a port or terminal on it (switch port 3, terminal X1). */
+export interface ConnectionEnd {
+  readonly id: string;
+  readonly port?: string;
+}
+
+/** Where a connection is kept, so a view can open the right editor. */
+export interface ConnectionSource {
+  /** The part of the house model that holds it, e.g. "electrical". */
+  readonly layer: "electrical";
+  /** The record there: a circuit, a switch, a module or a board. */
+  readonly id: string;
+}
+
+export interface Connection {
+  /**
+   * Stable as long as its source and target stay: the source record's id and
+   * the target's id, e.g. "circuit-kitchen>kitchen". A route refers to it.
+   */
+  readonly id: string;
+  readonly trade: Trade;
+  readonly kind: ConnectionKind;
+  readonly from: ConnectionEnd;
+  readonly to: ConnectionEnd;
+  /** The cable or pipe, if known. */
+  readonly cable?: Cable;
+  readonly source: ConnectionSource;
+}
+
+/** The id of a connection from a source record to a target. */
+export const connectionId = (sourceId: string, targetId: string): string =>
+  `${sourceId}>${targetId}`;
+
+/** The connections the fuse box knows: board → modules → circuits → parts, switches → lights. */
+function electricalConnections(house: House): Connection[] {
+  const e = electricalOf(house);
+  const out: Connection[] = [];
+  const add = (c: Omit<Connection, "trade">) => out.push({ trade: "electrical", ...c });
+  for (const board of e.boards) {
+    if (board.fedBy)
+      add({
+        id: connectionId(board.fedBy, board.id),
+        kind: "feeds",
+        from: { id: board.fedBy },
+        to: { id: board.id },
+        source: { layer: "electrical", id: board.id },
+      });
+  }
+  for (const module of e.modules) {
+    if (module.fedBy)
+      add({
+        id: connectionId(module.fedBy, module.id),
+        kind: "feeds",
+        from: { id: module.fedBy },
+        to: { id: module.id },
+        source: { layer: "electrical", id: module.id },
+      });
+  }
+  for (const circuit of e.circuits) {
+    for (const target of new Set(circuit.feeds))
+      add({
+        id: connectionId(circuit.id, target),
+        kind: "feeds",
+        // Without a breaker the circuit itself is the start, so nothing is guessed.
+        from: { id: circuit.protectedBy ?? circuit.id },
+        to: { id: target },
+        ...(circuit.cable && { cable: circuit.cable }),
+        source: { layer: "electrical", id: circuit.id },
+      });
+  }
+  for (const link of e.controls ?? []) {
+    for (const light of new Set(link.lights))
+      add({
+        id: connectionId(link.switchId, light),
+        kind: "controls",
+        from: { id: link.switchId },
+        to: { id: light },
+        ...(link.cable && { cable: link.cable }),
+        source: { layer: "electrical", id: link.switchId },
+      });
+  }
+  return out;
+}
+
+/** All connections of the house, optionally of one trade. */
+export function connectionsOf(house: House, trade?: Trade): Connection[] {
+  const all = electricalConnections(house);
+  return trade ? all.filter((c) => c.trade === trade) : all;
+}
+
+/** The connections that start or end at an element (a socket, a switch, a breaker …). */
+export function connectionsAt(house: House, elementId: string, trade?: Trade): Connection[] {
+  return connectionsOf(house, trade).filter(
+    (c) => c.from.id === elementId || c.to.id === elementId,
+  );
+}
+
+/** One connection by its id, if it is still there. */
+export function connectionById(house: House, id: string): Connection | undefined {
+  return connectionsOf(house).find((c) => c.id === id);
+}
