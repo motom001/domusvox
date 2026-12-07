@@ -90,7 +90,7 @@ describe("parseHouse", () => {
       expect(problems).toEqual([
         "apartment.rooms[0].floorId must name an existing floor",
         "apartment.rooms[1].area needs x, y >= 0 and width, depth > 0 in metres",
-        "household.devices[1].kind must be one of light, window, door, gate, shutter, temperature, camera, doorbell",
+        "household.devices[1].kind must be one of light, window, door, gate, shutter, temperature, camera, doorbell, fan, humidity",
         'household.devices[2].id "kitchen-light" is used more than once',
         "household.devices[2].roomId must name an existing room",
       ]);

@@ -581,7 +581,9 @@
                   "shutter",
                   "temperature",
                   "camera",
-                  "doorbell"
+                  "doorbell",
+                  "fan",
+                  "humidity"
                 ]
               },
               "attachedTo": {

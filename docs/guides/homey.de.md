@@ -1,6 +1,6 @@
 # Homey Pro verbinden
 
-DomusVox zeigt, was dein Homey Pro weiß: Lichter, Fenster- und Türkontakte, Garagentore, Rollläden und Temperaturen. Lichter kannst du vom Flur-Tablet aus schalten und Rollläden bewegen. DomusVox spricht mit Homey nur in deinem Heimnetz, über Homeys lokale Web-API. Für die Verbindung braucht es kein Athom-Cloud-Konto.
+DomusVox zeigt, was dein Homey Pro weiß: Lichter, Fenster- und Türkontakte, Garagentore, Rollläden, Temperaturen, Luftfeuchte und Lüfter. Lichter kannst du vom Flur-Tablet aus schalten und Rollläden bewegen. DomusVox spricht mit Homey nur in deinem Heimnetz, über Homeys lokale Web-API. Für die Verbindung braucht es kein Athom-Cloud-Konto.
 
 Der API-Schlüssel bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel dein NAS). Das Flur-Tablet sieht ihn nie, es spricht nur mit DomusVox.
 
@@ -88,6 +88,8 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 | Klasse Garagentor, `garagedoor_closed` | Tor: offen oder zu |
 | Klasse Rollläden mit `windowcoverings_set` | Rollladen, bewegbar |
 | Sensor oder Thermostat mit `measure_temperature` | Temperatur |
+| Sensor oder Thermostat mit `measure_humidity` | Luftfeuchte (ein Klimasensor erscheint zweimal: Temperatur und Luftfeuchte) |
+| Klasse `fan` mit `onoff` (Stufe aus `fan_speed` oder `dim`) | Lüfter, schaltbar |
 | Klasse Kamera | Kamera (das Live-Bild kommt später) |
 
 Antwortet Homey nicht, zeigt jedes Gerät „antwortet nicht“, nie einen geratenen Zustand, und DomusVox versucht es von selbst weiter.
