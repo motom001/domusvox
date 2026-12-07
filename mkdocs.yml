@@ -84,6 +84,8 @@ plugins:
             17 The fuse box: 17 Der Sicherungskasten
             18 Connections and routes: 18 Verbindungen und Verläufe
             19 The home network: 19 Das Heimnetz
+            21 Ventilation and mould: 21 Lüftung und Schimmel
+            22 Heating: 22 Heizung
 
 nav:
   - Home: index.md
@@ -122,6 +124,8 @@ nav:
       - 18 Connections and routes: concept/18-connections-routes.md
       - 19 The home network: concept/19-network.md
       - 20 Topics: concept/20-topics.md
+      - 21 Ventilation and mould: concept/21-ventilation.md
+      - 22 Heating: concept/22-heating.md
 
 markdown_extensions:
   - admonition

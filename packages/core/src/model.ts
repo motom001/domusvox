@@ -11,6 +11,8 @@
  */
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
+import type { Route } from "./routes.ts";
+import type { Heating } from "./heating.ts";
 import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
 
@@ -339,6 +341,17 @@ export interface House {
    * Wi-Fi radios, and which port is connected to which.
    */
   readonly network?: Network;
+  /**
+   * Service lines drawn in the plan editor (#555): cables, pipes, ducts and
+   * conduits with where they run, each optionally naming the connection it
+   * carries (the route stage of #464).
+   */
+  readonly routes?: readonly Route[];
+  /**
+   * The heating (#477, #478): heat sources, circuits, manifolds with their
+   * outlets and the underfloor, wall and ceiling heating of rooms.
+   */
+  readonly heating?: Heating;
   /**
    * Topics switched on for everyone in this home (D65): electrical, water,
    * network … A new home has none; hiding a topic switches nothing off.

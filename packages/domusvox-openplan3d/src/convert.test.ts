@@ -443,7 +443,7 @@ describe("the plot in openPlan3D (#77, #187)", () => {
     buildings?: { id: string; name: string; locked?: boolean }[];
     floors: { id: string; buildingId?: string; walls: { id: string; start: unknown }[] }[];
     activeBuildingId?: string;
-    site?: { id: string; boundary: unknown[]; terrain?: unknown };
+    site?: { id: string; boundary: unknown[]; terrain?: unknown; location?: unknown };
   }
 
   it("hands the garage over as a building of its own beside the house (fork #203)", () => {
@@ -530,6 +530,26 @@ describe("the plot in openPlan3D (#77, #187)", () => {
       again.floors.find((f) => f.buildingId === `${PLOT_PREFIX}garage`)?.walls[0]?.start,
     ).toEqual({ x: 0, y: 0 });
     expect(plotInProject(again, house, plan, { boundary: parcel })).toEqual(again);
+  });
+
+  it("tells the editor where the plot lies, to about a kilometre, for the sun (fork #205)", () => {
+    const plain = withPlot();
+    const house: House = {
+      ...plain,
+      building: {
+        ...plain.building,
+        site: { ...plain.building.site!, location: { lat: 51.05123, lon: 13.73789 } },
+      },
+    };
+    const plan = houseToOpenPlan(house, { plot: true });
+    const parcel = parcelRings(house)[0];
+    const project = plotInProject(editorProject(house), house, plan, {
+      boundary: parcel,
+    }) as Project;
+    expect(project.site?.location).toEqual({ lat: 51.05, lon: 13.74 });
+    // Without a known place, nothing is made up.
+    const none = plotInProject(editorProject(plain), plain, plan, { boundary: parcel }) as Project;
+    expect(none.site?.location).toBeUndefined();
   });
 
   it("lays the aerial photo under the plot's own level and keeps the person's changes (#552)", () => {
