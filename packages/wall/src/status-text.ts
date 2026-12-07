@@ -39,6 +39,8 @@ export function statusText(
       | "status.doorsOpen"
       | "status.gatesOpen"
       | "status.lightsOn"
+      | "status.unlocked"
+      | "status.lowBattery"
       | "status.unavailable",
     devices: readonly Device[],
     place: (device: Device) => string,
@@ -48,7 +50,20 @@ export function statusText(
     lines.push(t(key, { count: devices.length, places }));
   };
 
+  // A sounding alarm comes first, with the room in words (#244).
+  for (const device of summary.alarms) {
+    const state = states?.get(device.id);
+    const what = state?.kind === "alarm" ? state.what : undefined;
+    lines.push(
+      t("status.alarm", {
+        alarm: what ? t(`alarm.sounding.${what}`) : t("alarm.sounding.any"),
+        room: roomName(device),
+      }),
+    );
+  }
   add("status.doorsOpen", summary.openDoors, deviceName);
+  // An unlocked front door matters as much as an open one (#236).
+  add("status.unlocked", summary.unlocked, deviceName);
   add("status.gatesOpen", summary.openGates, deviceName);
   // A tilted window says so, because it matters when rain comes (A4).
   const windowPlace = (device: Device) =>
@@ -57,6 +72,9 @@ export function statusText(
       : roomName(device);
   add("status.windowsOpen", summary.openWindows, windowPlace);
   add("status.lightsOn", summary.lightsOn, roomName);
+  add("status.lowBattery", summary.lowBattery, (d) =>
+    t("device.inRoom", { device: deviceName(d), room: roomName(d) }),
+  );
   // A whole system out of reach is one line, not every device it has (D53).
   const offline = new Map<string, number>();
   const silent: Device[] = [];

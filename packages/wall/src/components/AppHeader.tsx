@@ -45,7 +45,6 @@ export type ViewId =
   | "homes"
   | "setup"
   | "plan-edit"
-  | "walk"
   | "devices"
   | "packages"
   | "tablets"
@@ -507,12 +506,10 @@ const STEP_HINT = {
 } as const;
 
 /**
- * Pages that are a way into a view rather than a view of their own: the walk
- * through the home and the room scan check both make the floor plan, so the
- * floor plan stays marked while they are open.
+ * Pages that are a way into a view rather than a view of their own: the room
+ * scan check makes the floor plan, so the floor plan stays marked while it is open.
  */
 const PART_OF: Partial<Record<ViewId, ViewId>> = {
-  walk: "plan-edit",
   scan: "plan-edit",
 };
 
@@ -523,7 +520,6 @@ const VIEW_KEY = {
   homes: "view.homes",
   setup: "view.setup",
   "plan-edit": "view.planEdit",
-  walk: "view.walk",
   devices: "view.smartHome",
   packages: "view.packages",
   tablets: "view.tablets",
@@ -556,8 +552,6 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./setup.html";
     case "plan-edit":
       return "./plan-editor.html";
-    case "walk":
-      return "./plan-walk.html";
     case "devices":
       return "./smart-home.html";
     case "packages":

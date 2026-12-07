@@ -199,6 +199,51 @@ describe("Homey devices in DomusVox terms", () => {
       value: true,
     });
   });
+
+  it("reads smoke and CO alarms with a low battery (#244)", () => {
+    const alarm = {
+      id: "smoke-1",
+      name: "Hall smoke alarm",
+      zone: null,
+      class: "sensor",
+      capabilities: ["alarm_smoke", "alarm_co", "alarm_battery"],
+      capabilitiesObj: {
+        alarm_smoke: { value: false },
+        alarm_co: { value: true },
+        alarm_battery: { value: true },
+      },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(alarm)).toBe("alarm");
+    expect(stateOf(alarm, "alarm")).toEqual({
+      kind: "alarm",
+      alarm: true,
+      what: "co",
+      lowBattery: true,
+    });
+  });
+
+  it("reads an electric door lock and locks it; one with a door contact stays the door (#236)", () => {
+    const lock = {
+      id: "lock-1",
+      name: "Front door lock",
+      zone: null,
+      class: "lock",
+      capabilities: ["locked"],
+      capabilitiesObj: { locked: { value: false } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(lock)).toBe("lock");
+    expect(stateOf(lock, "lock")).toEqual({ kind: "lock", locked: false });
+    expect(writeFor({ deviceId: "homey-lock-1", action: "turn_on" }, lock)).toEqual({
+      homeyId: "lock-1",
+      capability: "locked",
+      value: true,
+    });
+    const withContact = {
+      ...lock,
+      capabilities: ["locked", "alarm_contact"],
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(withContact)).toBe("door");
+  });
 });
 
 describe("placing Homey devices in the house", () => {

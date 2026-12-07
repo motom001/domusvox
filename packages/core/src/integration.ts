@@ -50,6 +50,22 @@ export type DeviceState =
       readonly percent: number;
     }
   | {
+      readonly kind: "alarm";
+      /** The alarm sounds (#244). */
+      readonly alarm: boolean;
+      /** What it warns of, if the system says. */
+      readonly what?: AlarmKind;
+      /** The battery should be changed soon. */
+      readonly lowBattery?: boolean;
+    }
+  | {
+      readonly kind: "lock";
+      /** The bolt is thrown (#236). */
+      readonly locked: boolean;
+      /** The lock could not finish locking or unlocking. */
+      readonly jammed?: boolean;
+    }
+  | {
       readonly kind: "valve";
       /** Open: water runs, to the garden (#491) or through a heating loop (#479). */
       readonly open: boolean;
@@ -73,6 +89,10 @@ export type DeviceState =
        */
       readonly offline?: string;
     };
+
+/** What an alarm warns of (#244). */
+export const ALARM_KINDS = ["smoke", "co", "gas", "heat", "water"] as const;
+export type AlarmKind = (typeof ALARM_KINDS)[number];
 
 /** How long a doorbell counts as ringing after a ring (#264). */
 export const RING_MS = 60_000;

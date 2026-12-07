@@ -7,6 +7,7 @@
  */
 import { isOwnHomeyDevice, takesCommand } from "@domusvox/core";
 import type {
+  AlarmKind,
   Command,
   Device,
   DeviceKind,
@@ -93,6 +94,15 @@ function value(device: HomeyDevice, capability: string): unknown {
   return device.capabilitiesObj?.[capability]?.value;
 }
 
+/** Homey's alarm capabilities and what they warn of (#244). */
+const ALARM_CAPABILITIES: readonly (readonly [string, AlarmKind])[] = [
+  ["alarm_smoke", "smoke"],
+  ["alarm_co", "co"],
+  ["alarm_gas", "gas"],
+  ["alarm_heat", "heat"],
+  ["alarm_water", "water"],
+];
+
 /** Words in a device name that say what a contact sensor sits on (Homey does not know). */
 function nameSays(name: string): "door" | "gate" | undefined {
   const words = normalizeName(name).split(" ");
@@ -122,6 +132,11 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   if (cls === "windowcoverings" || cls === "blinds" || cls === "curtain" || cls === "sunshade") {
     return has("windowcoverings_set") ? "shutter" : undefined;
   }
+  // Smoke, CO, gas, heat and water leak alarms (#244).
+  if (ALARM_CAPABILITIES.some(([capability]) => has(capability))) return "alarm";
+  // An electric door lock (#236). One that also has a door contact stays the door,
+  // as before: its open or closed state matters more on the plan.
+  if (has("locked") && !has("alarm_contact")) return "lock";
   if (has("alarm_contact")) {
     const said = nameSays(device.name);
     if (said) return said;
@@ -217,6 +232,24 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       const open = value(device, "onoff");
       return typeof open === "boolean" ? { kind: "valve", open } : unavailable;
     }
+    case "alarm": {
+      const found = ALARM_CAPABILITIES.filter(([c]) => device.capabilities.includes(c));
+      const first = found[0];
+      if (!first) return unavailable;
+      const sounding = found.find(([c]) => value(device, c) === true);
+      const low = value(device, "alarm_battery") === true;
+      if (!sounding && typeof value(device, first[0]) !== "boolean") return unavailable;
+      return {
+        kind: "alarm",
+        alarm: sounding !== undefined,
+        what: (sounding ?? first)[1],
+        ...(low && { lowBattery: true }),
+      };
+    }
+    case "lock": {
+      const locked = value(device, "locked");
+      return typeof locked === "boolean" ? { kind: "lock", locked } : unavailable;
+    }
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -244,6 +277,11 @@ export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | un
   switch (command.action) {
     case "turn_on":
     case "turn_off":
+      // A lock: turn_on locks, turn_off unlocks (#236).
+      if (kind === "lock")
+        return device.capabilities.includes("locked")
+          ? { homeyId: id, capability: "locked", value: command.action === "turn_on" }
+          : undefined;
       return device.capabilities.includes("onoff")
         ? { homeyId: id, capability: "onoff", value: command.action === "turn_on" }
         : undefined;
