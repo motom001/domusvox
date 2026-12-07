@@ -286,6 +286,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   valve: "IfcValve",
   // An electric door lock (#236): IFC has no lock class; an actuator on the door.
   lock: "IfcActuator",
+  // Smoke, CO, gas, heat and water leak alarms (#244).
+  alarm: "IfcAlarm",
 };
 
 const node = (
