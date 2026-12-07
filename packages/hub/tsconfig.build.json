@@ -26,6 +26,7 @@
     "src/ai-keys.ts",
     "src/mcp.ts",
     "src/elements-file.ts",
-    "src/export-server.ts"
+    "src/export-server.ts",
+    "src/network-read.ts"
   ]
 }

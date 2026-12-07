@@ -12,6 +12,9 @@
 // (docs/guides/home-assistant.md). Both can also be added in the Workbench.
 // Ablago (optional): ABLAGO_ADDRESS and ABLAGO_API_KEY (or ABLAGO_API_KEY_FILE) link
 // documents into the house memory; the key stays on this server (docs/guides/ablago.md).
+// Home network (optional, read only, #467): FRITZBOX_PASSWORD (or _FILE) with FRITZBOX_USER and
+// FRITZBOX_ADDRESS; OMADA_ADDRESS, OMADA_ID, OMADA_CLIENT_ID, OMADA_CLIENT_SECRET (or _FILE),
+// OMADA_SITE; UNIFI_ADDRESS, UNIFI_API_KEY (or _FILE), UNIFI_SITE. Secrets stay on this server.
 // --data <folder> or DOMUSVOX_DATA: where the server keeps what it caches
 // (answers from OpenStreetMap's Overpass, #209) and the house's versions and branches
 // (homes/<home>.sqlite, #52); without it, in memory only.
@@ -36,6 +39,10 @@ import {
 import { DeviceHub, handleHubRequest } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
 import { AblagoLink, ablagoConfigFromEnv, handleAblagoRequest } from "../lib/hub/ablago.js";
+import { handleNetworkRequest } from "../lib/hub/network-read.js";
+import { fritzboxReaderFromEnv } from "../lib/fritzbox/server.js";
+import { omadaReaderFromEnv } from "../lib/omada/server.js";
+import { unifiReaderFromEnv } from "../lib/unifi/server.js";
 import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
 import { accessGate, handleTabletRequest, whoIs } from "../lib/hub/access.js";
 import { TabletRegistry } from "../lib/hub/tablets.js";
@@ -176,6 +183,20 @@ const ablago = new AblagoLink({
   fromEnv: ablagoEnv,
 });
 await ablago.load();
+// The systems that run the home network, read only (#467).
+let networkReaders;
+try {
+  networkReaders = (
+    await Promise.all([
+      fritzboxReaderFromEnv(process.env),
+      omadaReaderFromEnv(process.env),
+      unifiReaderFromEnv(process.env),
+    ])
+  ).filter((reader) => reader !== undefined);
+} catch (error) {
+  console.error(`✗ Network: cannot read a *_FILE secret (${error.code ?? "error"})`);
+  process.exit(1);
+}
 const version = JSON.parse(
   // The package's own package.json, a fixed path.
   // eslint-disable-next-line security/detect-non-literal-fs-filename
@@ -339,6 +360,7 @@ const server = createServer(async (req, res) => {
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
   if (await handleAblagoRequest(req, res, ablago, headers)) return;
+  if (await handleNetworkRequest(req, res, networkReaders, headers)) return;
   if (await handleDiscoverRequest(req, res, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (await handleHouseRequest(req, res, houseStore, headers, homeDirectory)) return;
@@ -381,6 +403,11 @@ server.listen(port, values.host, () => {
         : "OpenStreetMap answers are kept in memory only (no writable data folder).",
     );
   });
+  for (const reader of networkReaders) {
+    console.log(
+      `${reader.name}: the network is read from there (the secret stays on this server).`,
+    );
+  }
   if (mqtt && mqttConfig) {
     mqtt.start();
     console.log(

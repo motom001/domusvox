@@ -62,6 +62,9 @@ for (const pkg of [
   "domusvox-homeassistant",
   "domusvox-osm",
   "domusvox-mqtt",
+  "domusvox-fritzbox",
+  "domusvox-omada",
+  "domusvox-unifi",
 ]) {
   execFileSync(
     process.execPath,
@@ -76,7 +79,7 @@ cpSync(coreDist, at("registry/npm/domusvox/lib/core"), {
   recursive: true,
   filter: (source) => !source.endsWith(".d.ts") && !source.includes("contract"),
 });
-for (const pkg of ["hub", "homey", "homeassistant", "osm", "mqtt"]) {
+for (const pkg of ["hub", "homey", "homeassistant", "osm", "mqtt", "fritzbox", "omada", "unifi"]) {
   const dir = at("registry/npm/domusvox/lib", pkg);
   if (!existsSync(dir)) continue;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".js"))) {

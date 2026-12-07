@@ -2057,6 +2057,17 @@
   "customise.noHome": "Richte zuerst dein Zuhause ein: Die Themen für alle werden mit ihm gespeichert. Nur für mich geht schon.",
   "customise.package": "aus {name}",
   "homes.source.topics": "Themen geändert",
+  "network.readFrom": "Aus {source} lesen",
+  "network.reading": "Lese das Netzwerk aus {source} …",
+  "network.read": "Aus {source} gelesen: {added} neu, {changed} geändert, {missing} nicht gemeldet. Neue Geräte brauchen noch ihren Platz.",
+  "network.readLogin": "{source} hat die Anmeldung abgelehnt. Prüf Benutzer und Passwort auf dem Server daheim.",
+  "network.readUnreachable": "{source} hat nicht geantwortet. Ist es eingeschaltet und im selben Netz wie der Server daheim?",
+  "network.readAnswer": "{source} hat etwas geantwortet, das DomusVox nicht versteht.",
+  "network.readServer": "Der Server daheim war nicht zu erreichen.",
+  "network.clients": {
+    "one": "{count} Gerät verbunden",
+    "other": "{count} Geräte verbunden"
+  },
   "view.water": "Wasser",
   "view.gas": "Gas",
   "pipes.noHome": "Es gibt noch kein Zuhause.",
