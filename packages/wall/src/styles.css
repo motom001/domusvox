@@ -2933,5 +2933,57 @@ button.calm--night:hover:not(:disabled) {
 @keyframes alarm-room {
   to {
     opacity: 0.6;
+ * The maintenance proof of a flat (#411): a plain list that prints on its
+ * own. When printing, everything else on the page is hidden.
+ */
+.memory__proof {
+  justify-self: start;
+}
+
+.proof {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.proof h3,
+.proof__made {
+  margin: 0;
+}
+
+.proof__line {
+  display: block;
+}
+
+.proof__row--due .proof__next {
+  font-weight: 600;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .proof,
+  .proof * {
+    visibility: visible;
+  }
+
+  .proof {
+    position: absolute;
+    inset: 0 0 auto;
+    color: #000;
+    background: #fff;
+  }
+
+  .proof__actions,
+  .proof__flat,
+  .proof__hint {
+    display: none !important;
+  }
+
+  .proof__row {
+    break-inside: avoid;
+    background: none;
   }
 }

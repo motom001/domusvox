@@ -34,7 +34,7 @@ The house memory is part of the house and is versioned with it (D57, #52), but k
 - each entry is a child of the part it is about (space, device, furniture, wall, opening, storey; the building for the whole house);
 - the entry as DomusVox keeps it travels in `domusvox::memory`, so nothing gets lost on the way back.
 
-This is close to what architects and facility managers already use: COBie hands over maintenance jobs and documents per component in the same way. A COBie-like proof page per flat is planned (#411).
+This is close to what architects and facility managers already use: COBie hands over maintenance jobs and documents per component in the same way. The **maintenance proof** of a flat (#411) works like COBie's job sheet: one page per flat with every maintenance, the days it was done (newest first) and where each proof is. It takes the flat's own rooms and what is in them, the shared parts and the whole house, never another flat. Notes, the notes written at "done" and documents that are no proof stay out, and the page says so. It is printed or saved as a table (CSV) from the house memory; the days in the table stay YYYY-MM-DD so every spreadsheet sorts them.
 
 ## Who it is for
 
@@ -49,4 +49,6 @@ This is close to what architects and facility managers already use: COBie hands 
 
 **First stage** (#405): the memory in the core with its layer (#406), in the room panel (#407), due maintenance in the status line (#408), links from Ablago (#409).
 
-**Later:** photos uploaded to the DomusVox server (#410), a proof page per flat (#411), Ablago's own deadlines at the device (#412).
+**Second stage:** the maintenance proof per flat (#411).
+
+**Later:** photos uploaded to the DomusVox server (#410), Ablago's own deadlines at the device (#412).

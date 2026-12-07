@@ -38,7 +38,8 @@ export function partsInRoom(house: House, roomId: string, kind: Device["kind"]):
   const counts = { window: 0, door: 0, light: 0, furniture: 0 };
   // Lamps sit in light fittings, shutters on windows, contacts on windows and doors.
   const heating = kind === "thermostat" || kind === "valve";
-  if (kind !== "light" && kind !== "fan" && !heating) {
+  // A smart plug feeds an appliance: furniture only, a fan heater say (#230).
+  if (kind !== "light" && kind !== "fan" && kind !== "plug" && !heating) {
     for (const opening of house.apartment.openings ?? []) {
       if (!opening.roomIds.includes(roomId)) continue;
       const k = opening.kind === "window" ? "window" : "door";
@@ -53,6 +54,7 @@ export function partsInRoom(house: House, roomId: string, kind: Device["kind"]):
     kind === "camera" ||
     kind === "doorbell" ||
     kind === "fan" ||
+    kind === "plug" ||
     heating
   ) {
     for (const furniture of house.apartment.furniture ?? []) {

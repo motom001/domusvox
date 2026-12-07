@@ -18,6 +18,7 @@ export function leavingDevices(summary: StatusSummary): Device[] {
     summary.openGates,
     summary.openWindows,
     summary.lightsOn,
+    summary.heatersOn,
     summary.unavailable,
   ]) {
     for (const device of group) {

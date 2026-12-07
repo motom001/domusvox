@@ -29,7 +29,7 @@ Open **Workbench → Smart home**, choose **Add Home Assistant**, enter the addr
 
 If Home Assistant does not accept the token, DomusVox does not try again by itself: Home Assistant would block DomusVox's address after a few failed logins. Make a new token and enter it under **Change**.
 
-The address and the token are kept on the server in the data folder (`/data/integrations/homeassistant.json`, readable only by DomusVox) and the token is never shown again. To change the address later, choose **Change** and leave the token empty to keep it. Without a data folder (no volume at `/data`) the connection lasts only until the container restarts.
+The address and the token are kept on the server in the data folder (`/data/integrations/homes/<home>/homeassistant.json`, readable only by DomusVox; every home has its own) and the token is never shown again. To change the address later, choose **Change** and leave the token empty to keep it. Without a data folder (no volume at `/data`) the connection lasts only until the container restarts.
 
 Anyone who can open DomusVox in your home network can change this, until DomusVox has user accounts.
 
@@ -89,6 +89,7 @@ Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the near
 | `sensor.*` of class moisture | Soil moisture in % |
 | `valve.*` | Valve: a watering valve or the valve actuator of an underfloor heating loop, open or closed, switchable (`open_valve`, `close_valve`) |
 | `lock.*` | Electric door lock: locked, unlocked or jammed; locks with one tap, unlocking asks first (`lock`, `unlock`) |
+| `switch.*` of class outlet | Smart plug: on or off, switchable. Attached to a fan heater or oil radiator on the plan, it shows before leaving, with the window if one is open in its room |
 | `binary_sensor.*` of class smoke, carbon_monoxide, gas, heat or moisture | Alarm: quiet or sounding; a sounding alarm fills the hallway tablet's screen with the room in words |
 | `camera.*` | Camera (the live picture comes later) |
 

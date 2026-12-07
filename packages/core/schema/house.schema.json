@@ -662,7 +662,8 @@
                   "soil",
                   "valve",
                   "lock",
-                  "alarm"
+                  "alarm",
+                  "plug"
                 ]
               },
               "attachedTo": {
