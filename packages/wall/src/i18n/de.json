@@ -91,6 +91,12 @@
     "one": "{count} Tür aufgeschlossen: {places}",
     "other": "{count} Türen aufgeschlossen: {places}"
   },
+  "device.batteryLow": "Batterie schwach",
+  "status.alarm": "{alarm} in {room}",
+  "status.lowBattery": {
+    "one": "{count} Melder braucht eine neue Batterie: {places}",
+    "other": "{count} Melder brauchen eine neue Batterie: {places}"
+  },
   "status.gatesOpen": {
     "one": "{count} Tor offen: {places}",
     "other": "{count} Tore offen: {places}"
@@ -183,6 +189,20 @@
   "ring.when": "Um {time}",
   "ring.whoIsThere": "Wer ist da?",
   "ring.close": "Schließen",
+  "alarm.sounding.any": "Alarm",
+  "alarm.sounding.smoke": "Rauchalarm",
+  "alarm.sounding.co": "Kohlenmonoxid-Alarm",
+  "alarm.sounding.gas": "Gasalarm",
+  "alarm.sounding.heat": "Hitzealarm",
+  "alarm.sounding.water": "Wassermelder",
+  "alarm.title": "{alarm}: {room}",
+  "alarm.text": "{device} hat ausgelöst. Verlass den Raum bei Rauch oder Gas, und ruf im Zweifel die 112.",
+  "alarm.textWater": "{device} hat Wasser gefunden. Dreh das Wasser ab und schau, woher es kommt.",
+  "alarm.close": "Gesehen",
+  "alarm.more": {
+    "one": "Und 1 weiterer Alarm: {places}",
+    "other": "Und {count} weitere Alarme: {places}"
+  },
   "device.showPicture": "Bild zeigen",
   "device.unavailable": "Antwortet nicht",
   "device.shutterUp": "Oben",
@@ -1414,6 +1434,7 @@
   "smart.kind.thermostat": "Thermostat",
   "smart.kind.valve": "Ventil",
   "smart.kind.lock": "Türschloss",
+  "smart.kind.alarm": "Melder (Rauch, CO, Wasser)",
   "smart.privacy": "Welches Gerät wo sitzt, wird mit dem Haus in diesem Browser gespeichert. Der API-Schlüssel bleibt dort, wo DomusVox läuft.",
   "search.label": "Suche",
   "search.placeholder": "Lampen, Fenster, Räume finden …",

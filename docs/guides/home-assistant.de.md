@@ -89,6 +89,7 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 | `sensor.*` der Klasse moisture | Bodenfeuchte in % |
 | `valve.*` | Ventil: Bewässerungsventil oder Stellantrieb einer Fußbodenheizungsschleife, offen oder zu, schaltbar (`open_valve`, `close_valve`) |
 | `lock.*` | Elektrisches Türschloss: abgeschlossen, aufgeschlossen oder klemmt; abschließen mit einem Tipp, aufschließen erst nach Rückfrage (`lock`, `unlock`) |
+| `binary_sensor.*` der Klasse smoke, carbon_monoxide, gas, heat oder moisture | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten |
 | `camera.*` | Kamera (das Livebild kommt später) |
 
 Ausgeblendete und deaktivierte Entitäten sowie Einstellungen und Diagnosewerte eines Geräts (Batterie, Signal) bleiben weg. Einen Zustand, den Home Assistant nicht kennt (`unavailable`, `unknown`), zeigt DomusVox als „antwortet nicht“, nie geraten. Bricht die Verbindung ab, zeigen alle Geräte „antwortet nicht“, und DomusVox verbindet sich von selbst wieder.

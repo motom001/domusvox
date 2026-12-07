@@ -175,6 +175,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "soil",
   "valve",
   "lock",
+  "alarm",
 ];
 const DOOR_HEIGHT = 2.0;
 const WINDOW_SILL = 0.9;

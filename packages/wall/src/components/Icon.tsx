@@ -13,6 +13,7 @@ export type IconName =
   | "soil"
   | "valve"
   | "lock"
+  | "alarm"
   | "warning"
   | "check"
   | "edit";
@@ -36,6 +37,9 @@ const paths: Record<IconName, string> = {
     "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 2v5.3a2.5 2.5 0 1 0 2 0V7z",
   // A sprout above the ground line (#491).
   soil: "M11 21v-6.1C7.7 14.4 5 11.6 5 8V7h1c2.4 0 4.5 1.3 5.6 3.2C12.4 7.8 14.6 6 17.5 6H19v1c0 3.7-2.9 6.8-6 7.4V21zM2 21h20v1H2z",
+  // A round alarm on the ceiling with sound waves below (#244).
+  alarm:
+    "M3 4h18v2a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm4 8 1.4 1.4a5 5 0 0 0 0 7L7 21.8a7 7 0 0 1 0-9.8zm10 0a7 7 0 0 1 0 9.8l-1.4-1.4a5 5 0 0 0 0-7zm-5 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z",
   // A padlock (#236).
   lock: "M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3zm2 4h2v4h-2z",
   // A tap with a drop (#491).

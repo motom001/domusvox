@@ -200,6 +200,28 @@ describe("Homey devices in DomusVox terms", () => {
     });
   });
 
+  it("reads smoke and CO alarms with a low battery (#244)", () => {
+    const alarm = {
+      id: "smoke-1",
+      name: "Hall smoke alarm",
+      zone: null,
+      class: "sensor",
+      capabilities: ["alarm_smoke", "alarm_co", "alarm_battery"],
+      capabilitiesObj: {
+        alarm_smoke: { value: false },
+        alarm_co: { value: true },
+        alarm_battery: { value: true },
+      },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(alarm)).toBe("alarm");
+    expect(stateOf(alarm, "alarm")).toEqual({
+      kind: "alarm",
+      alarm: true,
+      what: "co",
+      lowBattery: true,
+    });
+  });
+
   it("reads an electric door lock and locks it; one with a door contact stays the door (#236)", () => {
     const lock = {
       id: "lock-1",
