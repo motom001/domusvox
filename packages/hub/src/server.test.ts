@@ -6,6 +6,7 @@ import type { HubStatus } from "./messages.ts";
 import {
   DeviceHub,
   handleHubRequest,
+  healthText,
   parseCommand,
   sendPicture,
   type Source,
@@ -297,5 +298,24 @@ describe("commands from the Hallway View", () => {
     });
     expect(parseCommand({ deviceId: "t", action: "set_temperature", celsius: 80 })).toBeUndefined();
     expect(parseCommand({ deviceId: "t", action: "set_temperature" })).toBeUndefined();
+  });
+});
+
+describe("/healthz (#583)", () => {
+  it("says ok first and names each smart home connection, without addresses", () => {
+    expect(healthText([])).toBe("ok");
+    expect(
+      healthText([
+        { name: "Homey", connected: true },
+        { name: "Home Assistant", connected: false },
+        { name: "MQTT", connected: true },
+      ]),
+    ).toBe("ok\nHomey: up\nHome Assistant: down\nMQTT: up");
+  });
+
+  it("lists the systems of the device hub", () => {
+    const hub = new DeviceHub();
+    hub.add(fakeSource());
+    expect(healthText(hub.status().sources)).toBe("ok\nHomey: up");
   });
 });

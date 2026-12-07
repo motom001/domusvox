@@ -15,7 +15,7 @@ Der API-Schlüssel bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel 
 
 ## 2. Homeys Adresse finden
 
-Vielleicht findet DomusVox Homey selbst: Wenn du **Werkbank → Haus und Grundstück** öffnest, fragt der DomusVox-Server einmal im Heimnetz (mDNS) nach und bietet einen gefundenen Homey mit seiner Adresse an. In Docker klappt das nur mit `network_mode: host`. Wird nichts angeboten, findest du die Adresse so:
+Vielleicht findet DomusVox Homey selbst: Wenn du **Werkbank → Zuhause festlegen** öffnest, fragt der DomusVox-Server einmal im Heimnetz (mDNS) nach und bietet einen gefundenen Homey mit seiner Adresse an. In Docker klappt das nur mit `network_mode: host`. Wird nichts angeboten, findest du die Adresse so:
 
 In der Homey-App unter **Einstellungen → Allgemein** (oder in der Geräteliste deines Routers) steht Homeys IP-Adresse, zum Beispiel `192.168.1.20`. Gib Homey im Router eine feste Adresse, damit sie sich nicht ändert.
 
