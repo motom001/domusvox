@@ -38,5 +38,6 @@ export * from "./network-sync.ts";
 export * from "./air-paths.ts";
 export * from "./room-climate.ts";
 export * from "./coverage.ts";
+export * from "./mould.ts";
 export * from "./export.ts";
 export * from "./topics.ts";
