@@ -416,6 +416,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                   onHouseChange={changeHouse}
                   ablago={ablago}
                   onAblago={setAblago}
+                  climateHistory={climateHistory}
                 />
               )}
 

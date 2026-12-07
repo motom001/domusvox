@@ -89,6 +89,8 @@ export const IFCX_STANDARD_SCHEMAS: IfcxSchemas = {
   "bsi::ifc::prop::PredefinedType": { value: S("String") },
   "bsi::ifc::prop::Location": { value: S("String") },
   "bsi::ifc::prop::NominalCurrent": { value: S("Real") },
+  "bsi::ifc::prop::ThermalTransmittance": { value: S("Real") },
+  "bsi::ifc::prop::YearOfConstruction": { value: S("String") },
   "bsi::ifc::presentation::diffuseColor": { value: list(S("Real")) },
   "bsi::ifc::presentation::opacity": { value: S("Real") },
   "usd::usdgeom::mesh": object({ points: list(point3), faceVertexIndices: list(S("Integer")) }),
@@ -271,6 +273,9 @@ function wallNodes(wall: Wall, z: number, openings: readonly Opening[]): IfcxNod
         "domusvox::id": wall.id,
         "bsi::ifc::prop::Width": width,
         "bsi::ifc::prop::Height": height,
+        ...(wall.uValue === undefined
+          ? {}
+          : { "bsi::ifc::prop::ThermalTransmittance": wall.uValue }),
         ...origin(wall.provenance),
         "domusvox::fingerprint": {
           values: fingerprint([axis.points, width, height]),
@@ -676,6 +681,10 @@ export function houseToIfcx(
       {
         ...ifcClass("IfcBuilding"),
         "bsi::ifc::prop::Name": localize(house.building.name, "en"),
+        ...(house.building.built === undefined
+          ? {}
+          : // Pset_BuildingCommon.YearOfConstruction is an IfcLabel.
+            { "bsi::ifc::prop::YearOfConstruction": String(house.building.built) }),
       },
       storeys,
     ),
