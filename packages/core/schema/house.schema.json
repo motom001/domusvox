@@ -524,6 +524,11 @@
               "roomId": {
                 "$ref": "#/$defs/id"
               },
+              "name": {
+                "description": "Optional: the person's own name for it, e.g. \"Fuse box cellar\" (#456).",
+                "type": "string",
+                "maxLength": 80
+              },
               "category": {
                 "description": "What it is, in lower camel case, e.g. \"sofa\", \"bed\", \"storage\".",
                 "type": "string",

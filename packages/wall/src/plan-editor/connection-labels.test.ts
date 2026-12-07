@@ -25,8 +25,18 @@ describe("connections handed to the editor (#464)", () => {
   });
 
   it("leaves out links inside the box", () => {
-    const ids = editorConnections(house(), "en", createTranslator("en")).map((c) => c.id);
+    const ids = editorConnections(house(), "en", createTranslator("en"))
+      .filter((c) => c.kind === "electrical")
+      .map((c) => c.id);
     expect(ids.every((id) => id.includes(">"))).toBe(true);
     expect(ids.some((id) => id.startsWith("rcd-"))).toBe(false);
+  });
+
+  it("names network devices on both ends", () => {
+    const link = editorConnections(house(), "en", createTranslator("en")).find(
+      (c) => c.id === "router-to-switch",
+    );
+    expect(link?.kind).toBe("network");
+    expect(link?.label).not.toContain("laundry-");
   });
 });
