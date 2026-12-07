@@ -15,6 +15,7 @@ import {
 } from "@domusvox/core";
 import { useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
+import { MultiSelect, type Choice } from "../components/MultiSelect.tsx";
 import { feedParts, type FeedPart } from "./parts.ts";
 
 /** Cable types people find written on the sheath in a German house. */
@@ -30,82 +31,41 @@ export function partText(part: FeedPart, t: Translate): string {
     : base;
 }
 
-/** Picks parts to add, grouped by room; the chosen ones are left out. */
-function PartPicker({
+/**
+ * Chooses parts, as Ablago's multiple choice (#454): a search field with the
+ * parts grouped by room, the chosen ones below it, each with ✕.
+ */
+function PartChooser({
   parts,
   chosen,
   label,
   t,
   onPick,
+  onRemove,
 }: {
   readonly parts: readonly FeedPart[];
   readonly chosen: readonly string[];
   readonly label: string;
   readonly t: Translate;
   readonly onPick: (id: string) => void;
-}) {
-  const rooms = [...new Set(parts.map((p) => p.roomId))];
-  return (
-    <label class="fuse-box__field">
-      {label}
-      <select
-        value=""
-        onChange={(e) => {
-          const id = e.currentTarget.value;
-          if (id) onPick(id);
-          e.currentTarget.value = "";
-        }}
-      >
-        <option value="">{t("fuse.pick")}</option>
-        {rooms.map((roomId) => {
-          const inRoom = parts.filter((p) => p.roomId === roomId && !chosen.includes(p.id));
-          if (inRoom.length === 0) return null;
-          return (
-            <optgroup key={roomId} label={inRoom[0]?.roomName ?? ""}>
-              {inRoom.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {partText(p, t)}
-                </option>
-              ))}
-            </optgroup>
-          );
-        })}
-      </select>
-    </label>
-  );
-}
-
-/** The chosen parts as small chips, each with a button to take it off. */
-function Chips({
-  ids,
-  parts,
-  t,
-  onRemove,
-}: {
-  readonly ids: readonly string[];
-  readonly parts: readonly FeedPart[];
-  readonly t: Translate;
   readonly onRemove: (id: string) => void;
 }) {
-  const known = ids.flatMap((id) => parts.find((p) => p.id === id) ?? []);
-  if (known.length === 0) return <p class="note">{t("fuse.feedsNothing")}</p>;
+  const choice = (p: FeedPart): Choice => ({ id: p.id, text: partText(p, t), group: p.roomName });
   return (
-    <ul class="fuse-box__chips">
-      {known.map((p) => (
-        <li key={p.id}>
-          {partText(p, t)}
-          <button
-            type="button"
-            aria-label={t("fuse.unlink", { what: partText(p, t) })}
-            onClick={() => {
-              onRemove(p.id);
-            }}
-          >
-            ×
-          </button>
-        </li>
-      ))}
-    </ul>
+    <MultiSelect
+      label={label}
+      placeholder={t("fuse.search")}
+      choices={parts.map(choice)}
+      chosen={chosen.flatMap((id) => {
+        const part = parts.find((p) => p.id === id);
+        return part ? [choice(part)] : [];
+      })}
+      noMatch={t("fuse.searchNothing")}
+      nothingChosen={t("fuse.feedsNothing")}
+      removeLabel={(what) => t("fuse.unlink", { what })}
+      onPick={onPick}
+      onRemove={onRemove}
+    />
   );
 }
 
@@ -241,21 +201,16 @@ export function CircuitsPanel({
               }}
             />
           </label>
-          <Chips
-            ids={c.feeds}
-            parts={parts}
-            t={t}
-            onRemove={(id) => {
-              set({ ...c, feeds: c.feeds.filter((f) => f !== id) });
-            }}
-          />
-          <PartPicker
+          <PartChooser
             parts={parts}
             chosen={c.feeds}
             label={t("fuse.feeds")}
             t={t}
             onPick={(id) => {
               set({ ...c, feeds: [...c.feeds, id] });
+            }}
+            onRemove={(id) => {
+              set({ ...c, feeds: c.feeds.filter((f) => f !== id) });
             }}
           />
           <CableFields
@@ -326,10 +281,14 @@ export function SwitchesPanel({
         return (
           <div key={s.id} class="fuse-box__circuit">
             <h3>{partText(s, t)}</h3>
-            <Chips
-              ids={chosen}
+            <PartChooser
               parts={lights}
+              chosen={chosen}
+              label={t("fuse.switchesLights")}
               t={t}
+              onPick={(id) => {
+                onHouse(setSwitchLights(house, s.id, [...chosen, id], link?.cable));
+              }}
               onRemove={(id) => {
                 onHouse(
                   setSwitchLights(
@@ -339,15 +298,6 @@ export function SwitchesPanel({
                     link?.cable,
                   ),
                 );
-              }}
-            />
-            <PartPicker
-              parts={lights}
-              chosen={chosen}
-              label={t("fuse.switchesLights")}
-              t={t}
-              onPick={(id) => {
-                onHouse(setSwitchLights(house, s.id, [...chosen, id], link?.cable));
               }}
             />
             {chosen.length > 0 && (

@@ -1691,5 +1691,7 @@
   "fuse.hint.meter": "Kleine Anzeige mit kWh. Misst den Strom eines Stromkreises, etwa der Wallbox.",
   "fuse.hint.actuator": "Smart-Home-Teil, oft mit Leuchten, kleinen Tasten und Aufschrift wie KNX, Shelly oder Homematic.",
   "fuse.hint.other": "Alles, was nirgends passt, zum Beispiel ein Netzteil oder eine Steckdose auf der Schiene.",
-  "fuse.hint.blank": "Glatte Abdeckung ohne Hebel. Sie schließt leere Plätze."
+  "fuse.hint.blank": "Glatte Abdeckung ohne Hebel. Sie schließt leere Plätze.",
+  "fuse.search": "Suchen …",
+  "fuse.searchNothing": "Nichts gefunden."
 }
