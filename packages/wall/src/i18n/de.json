@@ -77,6 +77,8 @@
   "nav.subviews": "Unterpunkte von {view}",
   "nav.later": "noch nicht erreicht",
   "status.heading": "Zustand des Zuhauses",
+  "favourites.title": "Meine Favoriten",
+  "favourites.toggle": "Favorit",
   "status.allGood": "Alle Fenster und Türen sind zu und alle Lichter sind aus.",
   "status.beforeLeaving": "Bevor du gehst:",
   "status.windowsOpen": {
