@@ -10,6 +10,7 @@
  * Dates are calendar days as "YYYY-MM-DD", without a time or a time zone:
  * "the heating was serviced on 3 March" is a day, not an instant.
  */
+import { modulesOn, type ModuleKind } from "./electrical.ts";
 import type { DeviceKind, House, LocalizedName, RoomUse } from "./model.ts";
 
 /** An entry about the whole house rather than one part of it. */
@@ -253,6 +254,8 @@ export interface MaintenanceSuggestion {
   readonly forDevice?: readonly DeviceKind[];
   readonly forFurniture?: readonly string[];
   readonly forRoom?: readonly RoomUse[];
+  /** A distribution board that holds one of these modules, e.g. an RCD (#463). */
+  readonly forBoardWith?: readonly ModuleKind[];
   readonly forHouse?: boolean;
 }
 
@@ -329,6 +332,16 @@ export const MAINTENANCE_SUGGESTIONS: readonly MaintenanceSuggestion[] = [
     why: { en: "Twice a year, makers' advice", de: "Zweimal im Jahr, Rat der Hersteller" },
     forFurniture: ["refrigerator"],
   },
+  {
+    key: "rcd-test",
+    title: { en: "Press the RCD test button", de: "Prüftaste am FI-Schutzschalter drücken" },
+    everyMonths: 6,
+    why: {
+      en: "Every six months, as the makers and VDE ask; the power goes off briefly",
+      de: "Alle sechs Monate, wie Hersteller und VDE es verlangen; der Strom ist kurz weg",
+    },
+    forBoardWith: ["rcd", "rcbo"],
+  },
 ];
 
 /**
@@ -339,6 +352,7 @@ export function maintenanceSuggestions(house: House, about: string): Maintenance
   const device = house.household.devices.find((d) => d.id === about);
   const furniture = (house.apartment.furniture ?? []).find((f) => f.id === about);
   const room = house.apartment.rooms.find((r) => r.id === about);
+  const board = (house.electrical?.boards ?? []).find((b) => b.id === about);
   // A window or door without a sensor gets what a window or door device would get.
   const opening = (house.apartment.openings ?? []).find((o) => o.id === about);
   const kind: DeviceKind | undefined =
@@ -346,13 +360,15 @@ export function maintenanceSuggestions(house: House, about: string): Maintenance
   const fits = (s: MaintenanceSuggestion) =>
     about === WHOLE_HOUSE
       ? s.forHouse === true
-      : kind
-        ? (s.forDevice?.includes(kind) ?? false)
-        : furniture
-          ? (s.forFurniture?.includes(furniture.category) ?? false)
-          : room?.use
-            ? (s.forRoom?.includes(room.use) ?? false)
-            : false;
+      : board
+        ? modulesOn(house, board.id).some((m) => s.forBoardWith?.includes(m.kind) ?? false)
+        : kind
+          ? (s.forDevice?.includes(kind) ?? false)
+          : furniture
+            ? (s.forFurniture?.includes(furniture.category) ?? false)
+            : room?.use
+              ? (s.forRoom?.includes(room.use) ?? false)
+              : false;
   const have = new Set(
     memoryAbout(house, about)
       .filter((e) => e.kind === "maintenance")

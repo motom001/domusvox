@@ -12,7 +12,7 @@ A 3D floor plan shows what the house looks like and what is switched on. The hou
 
 The next date of a maintenance follows from the last time it was done. Never done counts as due, so a newly added maintenance asks for a first "done" instead of guessing a date. **Due** means the day has come; **soon** means within 30 days. Due maintenance appears in the status line and on the calm screen, soon-due only in the room. Nothing blinks or sounds; once it is done it is gone.
 
-When someone adds a maintenance, DomusVox offers what is common for that part (smoke alarms yearly as in DIN 14676, backwashing the water filter every six months as in DIN EN 806-5, oiling window fittings yearly …), with the reason in one line. A suggestion is only an offer, never set on its own.
+When someone adds a maintenance, DomusVox offers what is common for that part (smoke alarms yearly as in DIN 14676, backwashing the water filter every six months as in DIN EN 806-5, oiling window fittings yearly, pressing the RCD test button every six months on a fuse box with an RCD …), with the reason in one line. A suggestion is only an offer, never set on its own.
 
 ## Documents stay in Ablago
 
