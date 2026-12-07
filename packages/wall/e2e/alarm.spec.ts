@@ -25,7 +25,7 @@ const quiet = {
 test.use({ locale: "en-GB" });
 
 test("marks the room of a sounding alarm on the plan, in words", async ({ page }) => {
-  await page.route("**/api/devices", (route) => route.fulfill({ json: quiet }));
+  await page.route(/\/api\/devices(?:$|\?)/, (route) => route.fulfill({ json: quiet }));
   await page.addInitScript(
     ({ initial, smoke }) => {
       // An event stream that stays open; sound() sets the alarm off.
@@ -77,6 +77,8 @@ test("marks the room of a sounding alarm on the plan, in words", async ({ page }
 
   await page.goto("./#plan");
   await expect(page.locator(".room--alarm")).toHaveCount(0);
+  // The page connects to the server's event stream when it has loaded the house.
+  await page.waitForFunction(() => "sound" in window);
   await page.evaluate(() => {
     (window as unknown as { sound: () => void }).sound();
   });
