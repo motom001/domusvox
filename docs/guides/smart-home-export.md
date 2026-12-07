@@ -24,6 +24,22 @@ A hub pairs like a hallway tablet and gets the same rights: its role, and its fl
 
 With several homes on the server, add `?home=<id>`.
 
+## MQTT
+
+If you run a broker (zigbee2mqtt brings one), DomusVox can publish its results there itself. Home Assistant then makes the entities by itself through MQTT discovery; ioBroker, openHAB and Node-RED read the same topics.
+
+| Variable | Meaning |
+| --- | --- |
+| `MQTT_URL` | `mqtt://broker:1883`, or `mqtts://broker:8883` with TLS |
+| `MQTT_USERNAME`, `MQTT_PASSWORD` or `MQTT_PASSWORD_FILE` | the broker's sign-in, if it asks for one |
+| `MQTT_BASE_TOPIC` | default `domusvox` |
+| `MQTT_DISCOVERY_PREFIX` | default `homeassistant` |
+| `MQTT_LANGUAGE` | `en` (default) or `de`: names of the entities in Home Assistant |
+
+Topics: `domusvox/status` (online, offline), `domusvox/<home>/<key as path>` with the value, for example `domusvox/demo/room/kitchen/open`, and `…/attributes` with extras as JSON. Everything is retained. Each room becomes a device in Home Assistant, placed in the area with the room's name.
+
+Everyone who may read the broker sees the whole house. For flats, give each tenant their own broker user that may only read their branch; flats get their own branches once the Workbench offers them ([#534](https://github.com/motom001/domusvox/issues/534)).
+
 ## Privacy
 
 Home Assistant keeps values for a long time. Open windows, lights and airing show when someone is at home, so only status and maintenance go out by default. Camera pictures, names of people or Wi-Fi clients, notes and documents never go out.
