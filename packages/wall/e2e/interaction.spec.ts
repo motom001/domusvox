@@ -41,7 +41,7 @@ test.describe("Header bar (D49)", () => {
     // The home shown has its name beside the areas (#214, #356), not on the Home link.
     { path: "./?demo=still", home: "Home", area: "Home", view: "Floor plan" },
     { path: "./house-3d.html?demo=still", home: "Home", area: "Home", view: "3D (early)" },
-    { path: "./setup.html", home: "Home", area: "Workbench", view: "Home and plot" },
+    { path: "./setup.html", home: "Home", area: "Workbench", view: "Find your home" },
     // The scan check is a way into the floor plan, so the floor plan stays marked (#356).
     { path: "./scan-check.html", home: "Home", area: "Workbench", view: "Floor plan" },
     { path: "./plan-editor.html", home: "Home", area: "Workbench", view: "Floor plan" },
@@ -119,19 +119,25 @@ test.describe("Same frame on every page (D49)", () => {
   test("the Workbench is three numbered steps, then the rest below a line (#356)", async ({
     page,
   }) => {
-    await page.goto("./plan-walk.html");
+    await page.goto("./scan-check.html");
     const views = page.getByRole("navigation", { name: "Views" });
     await expect(views.getByRole("link")).toHaveText([
-      /^1Home and plot/,
+      /^1Find your home/,
       /^2Floor plan/,
-      /^3Smart home/,
-      "Packages",
       "Flats",
-      "Tablets",
+      /^3Smart home/,
       "AI assistants",
+      "Tablets",
+      "Packages",
       "Customise the Workbench",
     ]);
-    // The walk is a way into the floor plan, not a view of its own.
+    // Grouped: the home, what connects it to other systems, the settings.
+    await expect(views.locator(".views__topic")).toHaveText([
+      "Your home",
+      "Connected systems",
+      "Settings",
+    ]);
+    // The scan check is a way into the floor plan, not a view of its own.
     await expect(views.getByRole("link", { name: /Floor plan/ })).toHaveAttribute(
       "aria-current",
       "page",

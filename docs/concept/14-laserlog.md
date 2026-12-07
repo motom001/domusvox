@@ -61,5 +61,5 @@ A floor that came from DomusVox goes back with its first room where DomusVox had
 ## Later
 
 - Several floors at once, with the stairs between them.
-- The laser module (`src/laser` in laserlog) as a package, so DomusVox's own walk (#270) uses the same adapters.
+- The laser module (`src/laser` in laserlog) as a package. DomusVox's own walk (#270) that would have used it is gone (#591).
 - openPlan3D's 3D view on the hallway tablet.
