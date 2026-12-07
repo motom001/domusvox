@@ -33,7 +33,7 @@ Three channels (D42), all run by [publish.yml](../.github/workflows/publish.yml)
 | `latest` | daily check: newest beta after 7 days, no open `severity:critical` issue | `0.4.0` | `npx domusvox`, `ghcr.io/motom001/domusvox` |
 
 1. Every night a `next` pre-release bundles the changes of the day. Every merge to `main` updates the release pull request "chore: release x.y.0" (release-please).
-2. On Monday the workflow starts all required checks on the release pull request and merges it when they pass. That creates the tag `vx.y.0` and the GitHub release (marked as pre-release), publishes npm (`beta`), the container image (`x.y.0`, `beta`) and PyPI, and attaches packages, SBOMs and checksums to the release.
+2. On Monday the workflow merges the release pull request once all required checks have passed on it. That creates the tag `vx.y.0` and the GitHub release (marked as pre-release), publishes npm (`beta`), the container image (`x.y.0`, `beta`) and PyPI, and attaches packages, SBOMs and checksums to the release.
 3. The daily promotion moves npm `latest`, the container tags `latest` and `x.y` and the "latest release" mark on GitHub to that version.
 
 Manual runs: *Actions → Release → Run workflow* with `next` (pre-release now), `beta` (cut now), `promote` (check the promotion now), `release` (publish the current version again) or `pypi`.
@@ -45,4 +45,5 @@ Manual runs: *Actions → Release → Run workflow* with `next` (pre-release now
 3. **npm Trusted Publisher:** for both packages, open *Settings → Trusted Publisher* on npmjs.com and choose GitHub Actions with owner `motom001`, repository `domusvox`, workflow `publish.yml`, environment `npm`. Then set *Publishing access* to "Require two-factor authentication and disallow tokens".
 4. **PyPI pending publisher:** on pypi.org, sign in, enable two-factor authentication, open *Your account → Publishing → Add a new pending publisher* (GitHub): project `domusvox`, owner `motom001`, repository `domusvox`, workflow `publish.yml`, environment `pypi`.
 5. **GitHub environments:** in the repository settings create the environments `npm` and `pypi` (optionally with yourself as required reviewer).
-6. **Container image visibility:** after the first release, open the package `domusvox` under your GitHub profile → *Packages → Package settings* and set the visibility to public.
+6. **Release token:** create a fine-grained personal access token on GitHub (*Settings → Developer settings → Fine-grained tokens*): only the repository `motom001/domusvox`, permissions *Contents* and *Pull requests* read and write, expiry one year. Store it as repository secret `RELEASE_PLEASE_TOKEN`. Without it the release pull request gets no checks and the weekly beta stops at the ruleset. Renew it before it expires.
+7. **Container image visibility:** after the first release, open the package `domusvox` under your GitHub profile → *Packages → Package settings* and set the visibility to public.
