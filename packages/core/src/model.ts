@@ -334,6 +334,11 @@ export interface House {
    * outlets and the underfloor, wall and ceiling heating of rooms.
    */
   readonly heating?: Heating;
+  /**
+   * Topics switched on for everyone in this home (D65): electrical, water,
+   * network … A new home has none; hiding a topic switches nothing off.
+   */
+  readonly topics?: readonly string[];
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */
