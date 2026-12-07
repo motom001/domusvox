@@ -5,7 +5,11 @@ import {
   listTablets,
   pairThisDevice,
   removeTablet,
+  sendTabletCommand,
+  tabletStatus,
   TabletError,
+  type TabletAction,
+  type TabletStatus,
   type Me,
   type Pairing,
   type Role,
@@ -34,6 +38,9 @@ const ROLE_HINT: Record<Role, MessageKey> = {
   setup: "tablets.role.setupHint",
 };
 const ROLES: readonly Role[] = ["view", "switch", "setup"];
+
+/** How often online, version and battery are asked again (#416). */
+const STATUS_MS = 10_000;
 
 /** How often the list is asked again while a code waits, to say when the tablet arrived. */
 const WAIT_MS = 3000;
@@ -90,6 +97,26 @@ export function Tablets({ initialLanguage }: { readonly initialLanguage: Languag
     setRound((n) => n + 1);
   };
 
+  // Online, version and battery of each tablet (#416), asked again every few seconds.
+  const [status, setStatus] = useState<Readonly<Record<string, TabletStatus>>>({});
+  useEffect(() => {
+    if (!me?.server || me.open) return;
+    let gone = false;
+    const ask = () => {
+      tabletStatus({ base: "." })
+        .then((found) => {
+          if (!gone) setStatus(found);
+        })
+        .catch(() => undefined);
+    };
+    ask();
+    const timer = window.setInterval(ask, STATUS_MS);
+    return () => {
+      gone = true;
+      window.clearInterval(timer);
+    };
+  }, [me, round]);
+
   return (
     <>
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
@@ -102,6 +129,7 @@ export function Tablets({ initialLanguage }: { readonly initialLanguage: Languag
           {me?.server && !me.open && tablets && (
             <TabletList
               tablets={tablets}
+              status={status}
               me={me}
               t={t}
               language={language}
@@ -171,6 +199,7 @@ function FirstDevice({ t }: { readonly t: Translate }) {
 
 function TabletList({
   tablets,
+  status,
   me,
   t,
   language,
@@ -178,6 +207,7 @@ function TabletList({
   onMessage,
 }: {
   readonly tablets: readonly TabletInfo[];
+  readonly status: Readonly<Record<string, TabletStatus>>;
   readonly me: Me;
   readonly t: Translate;
   readonly language: Language;
@@ -223,6 +253,7 @@ function TabletList({
                   <th scope="row">
                     {tablet.name}
                     {self && <span class="tablets__self"> · {t("tablets.thisDevice")}</span>}
+                    {!self && <StatusLine status={status[tablet.id]} t={t} />}
                   </th>
                   <td>
                     <select
@@ -270,7 +301,11 @@ function TabletList({
                       {startText(tablet.start, house, language, t)}
                     </button>
                   </td>
-                  <td>{when(tablet.lastSeen, language, t)}</td>
+                  <td>
+                    {status[tablet.id]?.online
+                      ? t("tablets.onlineNow")
+                      : when(tablet.lastSeen, language, t)}
+                  </td>
                   <td>
                     <div class="homes__row-actions">
                       {removing === tablet.id ? (
@@ -302,14 +337,19 @@ function TabletList({
                           </button>
                         </>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRemoving(tablet.id);
-                          }}
-                        >
-                          {t("tablets.remove")}
-                        </button>
+                        <>
+                          {!self && status[tablet.id]?.online && (
+                            <CareButtons tablet={tablet} t={t} onMessage={onMessage} />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRemoving(tablet.id);
+                            }}
+                          >
+                            {t("tablets.remove")}
+                          </button>
+                        </>
                       )}
                     </div>
                   </td>
@@ -616,4 +656,75 @@ function StartForm({
       {failed && <p class="result result--bad">{t("tablets.failed")}</p>}
     </form>
   );
+}
+
+const ACTION_KEY: Record<TabletAction, MessageKey> = {
+  reload: "tablets.care.reload",
+  start: "tablets.care.start",
+  wake: "tablets.care.wake",
+};
+const DONE_KEY: Record<TabletAction, MessageKey> = {
+  reload: "tablets.care.reloaded",
+  start: "tablets.care.started",
+  wake: "tablets.care.woken",
+};
+
+/** What a web page can do on a tablet that is online (#416). */
+function CareButtons({
+  tablet,
+  t,
+  onMessage,
+}: {
+  readonly tablet: TabletInfo;
+  readonly t: Translate;
+  readonly onMessage: (message: string | null) => void;
+}) {
+  return (
+    <>
+      {(["reload", "start", "wake"] as const).map((action) => (
+        <button
+          key={action}
+          type="button"
+          aria-label={t("tablets.care.on", { action: t(ACTION_KEY[action]), name: tablet.name })}
+          onClick={() => {
+            onMessage(null);
+            sendTabletCommand(tablet.id, action, { base: "." })
+              .then(() => {
+                onMessage(t(DONE_KEY[action], { name: tablet.name }));
+              })
+              .catch((error: unknown) => {
+                onMessage(
+                  error instanceof TabletError && error.reason === "offline"
+                    ? t("tablets.care.offline", { name: tablet.name })
+                    : t("tablets.failed"),
+                );
+              });
+          }}
+        >
+          {t(ACTION_KEY[action])}
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** "Online · version 0.4.0 · battery 82 %, charging", from what the tablet reported. */
+function StatusLine({
+  status,
+  t,
+}: {
+  readonly status: TabletStatus | undefined;
+  readonly t: Translate;
+}) {
+  if (!status) return null;
+  const parts: string[] = [t(status.online ? "tablets.online" : "tablets.offline")];
+  const report = status.report;
+  if (report?.version) parts.push(t("tablets.version", { version: report.version }));
+  if (report?.battery) {
+    const percent = Math.round(report.battery.level * 100);
+    parts.push(
+      t(report.battery.charging ? "tablets.batteryCharging" : "tablets.battery", { percent }),
+    );
+  }
+  return <span class="tablets__status">{parts.join(" · ")}</span>;
 }

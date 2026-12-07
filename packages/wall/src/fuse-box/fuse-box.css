@@ -1,0 +1,316 @@
+/* The fuse box in the Workbench (#440): rows of DIN rail, modules at their places. */
+.fuse-box {
+  max-width: 72rem;
+}
+
+.fuse-box__bar,
+.fuse-box__boards,
+.fuse-box__actions,
+.fuse-box__details-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.8rem 0;
+}
+
+.fuse-box__bar h2,
+.fuse-box__details-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.fuse-box__work {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+/* Phone: the parts above the box, in a few short lines. */
+@media (width < 48rem) {
+  .fuse-box__work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fuse-box__pick {
+    flex-basis: 9rem;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  .fuse-box__pick-symbol {
+    display: none;
+  }
+}
+
+.fuse-box__palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fuse-box__palette .note {
+  flex: 1 1 100%;
+  margin: 0 0 0.2rem;
+}
+
+.fuse-box__pick {
+  display: flex;
+  flex: 1 1 11rem;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  text-align: left;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  /* The finger drags the part instead of scrolling the page. */
+  touch-action: none;
+  user-select: none;
+}
+
+.fuse-box__pick-symbol {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.6rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.25rem;
+  background: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  flex: none;
+  hyphens: none;
+  overflow-wrap: normal;
+}
+
+/* The box: a calm grey frame, one rail per row. Wide boxes scroll sideways on a phone. */
+.fuse-box__board {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  overflow-x: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--frame);
+}
+
+.fuse-box__rail {
+  position: relative;
+  display: grid;
+  min-height: 9rem;
+  padding: 0.25rem 0;
+  border-radius: var(--radius);
+  /* The DIN rail behind the modules. */
+  background: linear-gradient(
+    to bottom,
+    transparent 46%,
+    var(--line) 46%,
+    var(--line) 54%,
+    transparent 54%
+  );
+}
+
+.fuse-box__free {
+  min-height: 8.5rem;
+  margin: 0 1px;
+  padding: 0;
+  border: 1px dashed var(--line);
+  border-radius: 0.2rem;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .fuse-box__free:hover:not(:disabled) {
+    background: var(--select-bg);
+  }
+}
+
+.fuse-box__module {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 8.5rem;
+  margin: 0 1px;
+  padding: 0.35rem 0.15rem;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.2rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.fuse-box__module[aria-pressed="true"] {
+  border-color: var(--select-line);
+  outline: 2px solid var(--select-line);
+  background: var(--select-bg);
+}
+
+.fuse-box__module--dragged {
+  opacity: 0.4;
+}
+
+.fuse-box__module--blank {
+  background: var(--bg);
+  border-style: dashed;
+}
+
+.fuse-box__label {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* The toggle: a small dark lever, as on a real breaker. */
+.fuse-box__lever {
+  width: 0.7rem;
+  height: 1.4rem;
+  border-radius: 0.15rem;
+  background: var(--line-strong);
+}
+
+.fuse-box__module--rcd .fuse-box__lever,
+.fuse-box__module--rcbo .fuse-box__lever {
+  width: 1.4rem;
+}
+
+.fuse-box__module--blank .fuse-box__lever,
+.fuse-box__module--meter .fuse-box__lever {
+  display: none;
+}
+
+.fuse-box__rating {
+  font-variant-numeric: tabular-nums;
+}
+
+.fuse-box__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  hyphens: auto;
+}
+
+/* One module width: the name runs upwards, as written on a narrow breaker. */
+.fuse-box__module--narrow .fuse-box__name {
+  max-height: 4.8rem;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+/* Where a dragged part would land; dashed and plain when it does not fit. */
+.fuse-box__target {
+  z-index: 2;
+  min-height: 8.5rem;
+  border: 2px solid var(--select-line);
+  border-radius: 0.2rem;
+  background: var(--select-bg);
+  pointer-events: none;
+}
+
+.fuse-box__target--no {
+  border-style: dashed;
+  border-color: var(--muted);
+  background: transparent;
+}
+
+.fuse-box__ghost {
+  position: fixed;
+  z-index: 50;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.25rem;
+  background: var(--surface);
+  box-shadow: 0 0.3rem 1rem rgb(0 0 0 / 15%);
+  font-weight: 600;
+  pointer-events: none;
+  transform: translate(-50%, -120%);
+}
+
+.fuse-box__message {
+  min-height: 1.5rem;
+}
+
+.fuse-box__details {
+  margin: 1rem 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.fuse-box__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.fuse-box__form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 34rem;
+}
+
+.fuse-box__field {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.fuse-box__field input,
+.fuse-box__field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.fuse-box__field .note {
+  margin: 0;
+}
+
+.fuse-box__check,
+.fuse-box__inline {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Finger-sized rows for radio buttons and boxes, as everywhere on the wall. */
+.fuse-box__check {
+  min-height: 2.75rem;
+}
+
+.fuse-box__inline input {
+  width: 5rem;
+  min-width: 0;
+}
+
+.fuse-box__warn {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.fuse-box__legend table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fuse-box__legend th,
+.fuse-box__legend td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}

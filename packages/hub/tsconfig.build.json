@@ -19,6 +19,7 @@
     "src/sqlite-layer-store.ts",
     "src/tablets.ts",
     "src/access.ts",
+    "src/tablet-care.ts",
     "src/ablago.ts"
   ]
 }

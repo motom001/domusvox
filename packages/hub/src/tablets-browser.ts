@@ -2,9 +2,11 @@
  * The views' side of tablets (#413, #414, D61): what this browser may do,
  * pairing it, and the list of tablets in the Workbench. No Node.js here.
  */
+import type { TabletAction, TabletStatus } from "./tablet-care.ts";
 import type { Role, TabletInfo, TabletStart } from "./tablets.ts";
 
 export type { Role, TabletInfo, TabletStart } from "./tablets.ts";
+export type { TabletAction, TabletReport, TabletStatus } from "./tablet-care.ts";
 
 /** What this browser may do on the DomusVox server. */
 export interface Me {
@@ -157,4 +159,44 @@ export async function removeTablet(id: string, options: FetchOptions = {}): Prom
 export function roleAllows(role: Role | undefined, needed: Role): boolean {
   const order: readonly Role[] = ["view", "switch", "setup"];
   return role !== undefined && order.indexOf(role) >= order.indexOf(needed);
+}
+
+/** Which tablets are online and what they reported (#416). */
+export async function tabletStatus(
+  options: FetchOptions = {},
+): Promise<Readonly<Record<string, TabletStatus>>> {
+  return (
+    (await send<Record<string, TabletStatus>>("/api/tablets/status", { method: "GET" }, options)) ??
+    {}
+  );
+}
+
+/** Sends a command to a tablet that is online; TabletError "offline" if it is not. */
+export async function sendTabletCommand(
+  id: string,
+  action: TabletAction,
+  options: FetchOptions = {},
+): Promise<void> {
+  await send(
+    `/api/tablets/${encodeURIComponent(id)}/command`,
+    { method: "POST", body: JSON.stringify({ action }) },
+    options,
+  );
+}
+
+/** Tells the server what this tablet runs; never throws. */
+export async function reportThisTablet(
+  report: {
+    readonly version?: string;
+    readonly page?: string;
+    readonly wall?: boolean;
+    readonly battery?: { readonly level: number; readonly charging: boolean };
+  },
+  options: FetchOptions = {},
+): Promise<void> {
+  try {
+    await send("/api/me/report", { method: "POST", body: JSON.stringify(report) }, options);
+  } catch {
+    // Only for the Workbench's overview; the tablet works without it.
+  }
 }
