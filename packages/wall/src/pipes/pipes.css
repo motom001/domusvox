@@ -1,0 +1,48 @@
+/* Water and gas (#557): the answers first, then fittings and pipes as tables. */
+.pipes {
+  max-width: 60rem;
+}
+
+.pipes__answer,
+.pipes__part {
+  margin: 1.2rem 0;
+}
+
+.pipes__answer h2,
+.pipes__part h2 {
+  margin-bottom: 0.4rem;
+}
+
+.pipes__part table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pipes__part th,
+.pipes__part td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.pipes__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+  margin: 0.8rem 0;
+}
+
+.pipes__field {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.pipes__valves {
+  margin: 0.6rem 0;
+  font-size: 1.1rem;
+}
+
+.pipes__message {
+  min-height: 1.5rem;
+}

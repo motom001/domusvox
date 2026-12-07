@@ -9,6 +9,7 @@ export type IconName =
   | "bell"
   | "fan"
   | "humidity"
+  | "thermostat"
   | "soil"
   | "valve"
   | "warning"
@@ -30,6 +31,8 @@ const paths: Record<IconName, string> = {
   fan: "M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0-8c3 0 4 3 2.5 6.6L12 10 9.6 8.6C8 5 9 2 12 2zm9.3 13.5c-1.5 2.6-4.6 3.2-7.3.8L12 14l2.4-1.4c3.9-.4 6.4 1.6 6.9 2.9zM3 15.5c-1.5-2.6.3-5.6 4.3-6.5L9.6 11v2.8C7.2 16.9 4.5 17 3 15.5z",
   humidity:
     "M12 2s-7 7.6-7 12.5a7 7 0 0 0 14 0C19 9.6 12 2 12 2zm-3 13h2a1 1 0 0 0 1 1v2a3 3 0 0 1-3-3z",
+  thermostat:
+    "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 2v5.3a2.5 2.5 0 1 0 2 0V7z",
   // A sprout above the ground line (#491).
   soil: "M11 21v-6.1C7.7 14.4 5 11.6 5 8V7h1c2.4 0 4.5 1.3 5.6 3.2C12.4 7.8 14.6 6 17.5 6H19v1c0 3.7-2.9 6.8-6 7.4V21zM2 21h20v1H2z",
   // A tap with a drop (#491).

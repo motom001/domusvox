@@ -102,6 +102,7 @@ DomusVox uses JSON (with a published JSON Schema, like the house model) rather t
 - **`publisher`**: who publishes it. Official packages carry `domusvox`; others a reversed domain (`org.example`). The same id from a different publisher is never accepted as an update. Once the project has a domain, `domusvox` becomes that reversed domain.
 - **`network`**: the hosts a package talks to; empty for content packages. This is what the Workbench shows as "sends data to …" (architecture rule 4).
 - **`regions`**: as in D45 for data sources (`*`, `DE`, `DE-SN`).
+- **`topics`** (optional, at most 3): topics the package brings, each with `id`, `name` and `about` in English and German, and the `trades`, `lineKinds`, `catalogCategories`, `views` and `barControls` it switches ([Topics](20-topics.md)). The `garden` package brings the topic Garden (#494).
 - **Function packages** additionally name their entry module and the core interface they implement (`SiteSource`, `Integration`, later `Layer`); they are also published to npm under `@domusvox/*` for developers.
 
 ### Versions

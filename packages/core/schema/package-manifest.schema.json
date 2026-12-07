@@ -133,6 +133,93 @@
     "icon": {
       "type": "string",
       "pattern": "^[a-z0-9_/.-]+\\.svg$"
+    },
+    "topics": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Topics the package brings (D65), e.g. Garden: the catalogue categories, service line kinds, views and bar controls switched together. Older DomusVox versions ignore it.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "about"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "name": {
+            "type": "object",
+            "required": ["en", "de"],
+            "propertyNames": {
+              "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "about": {
+            "type": "object",
+            "required": ["en", "de"],
+            "propertyNames": {
+              "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "trades": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "enum": ["electrical", "water", "heating", "gas", "ventilation", "network", "other"]
+            }
+          },
+          "lineKinds": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "enum": [
+                "electrical",
+                "water",
+                "heating",
+                "gas",
+                "air",
+                "ventilation",
+                "conduit",
+                "network",
+                "other"
+              ]
+            }
+          },
+          "catalogCategories": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,40}$"
+            }
+          },
+          "views": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,40}$"
+            }
+          },
+          "barControls": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,40}$"
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {

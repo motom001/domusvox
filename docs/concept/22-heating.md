@@ -46,9 +46,13 @@ The heating view estimates what each room needs and what water each loop and rad
 
 A full heat load calculation (DIN EN 12831, "Verfahren B") stays the heating engineer's job.
 
+## Thermostats and valve actuators
+
+Thermostat heads and room thermostats are devices of kind `thermostat` (Matter Thermostat: LocalTemperature, the set temperature, PIHeatingDemand as demand); valve actuators on a manifold are devices of kind `valve` (Matter Water Valve: open or closed). Homey (`target_temperature`, class `valve`) and Home Assistant (`climate.*`, `valve.*`) map onto them. A thermostat sits on its radiator, an actuator on the manifold, and the outlet names its actuator (`actuatorId`). The hallway list sets a thermostat half a degree warmer or colder; temperatures and positions stay state and are never stored (#479).
+
 ## Later
 
-Flow and return temperatures per circuit from the smart home and valve actuators and thermostats after Matter (#479).
+Flow and return temperatures per circuit from temperature sensors on the pipes.
 
 ## IFCX layer
 

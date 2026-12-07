@@ -68,6 +68,7 @@ export default defineConfig({
         ai: new URL("ai.html", import.meta.url).pathname,
         fuseBox: new URL("fuse-box.html", import.meta.url).pathname,
         flats: new URL("flats.html", import.meta.url).pathname,
+        pipes: new URL("pipes.html", import.meta.url).pathname,
         network: new URL("network.html", import.meta.url).pathname,
         heating: new URL("heating.html", import.meta.url).pathname,
         pair: new URL("pair.html", import.meta.url).pathname,

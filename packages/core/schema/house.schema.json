@@ -658,6 +658,7 @@
                   "doorbell",
                   "fan",
                   "humidity",
+                  "thermostat",
                   "soil",
                   "valve"
                 ]

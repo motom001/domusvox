@@ -247,6 +247,7 @@ export type VersionSource =
   | "electrical"
   | "network"
   | "zones"
+  | "pipes"
   | "heating"
   | "topics"
   | "ai";
