@@ -27,6 +27,7 @@ import type {
 } from "./electrical.ts";
 import type { Network, NetworkDevice, NetworkLink } from "./network.ts";
 import { ZONE_KINDS, type Zone } from "./zones.ts";
+import type { Route } from "./routes.ts";
 import type { Heating, HeatSource, HeatingCircuit, HeatingSurface, Manifold } from "./heating.ts";
 import {
   boundingRect,
@@ -424,6 +425,7 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     ...electricalPart(project, base, byOrder),
     ...networkPart(project, base, byOrder),
     ...zonesPart(building, base, rooms, byOrder),
+    ...routesPart(project, base, byOrder),
     ...heatingPart(project, base, byOrder),
     ...optional("topics", base?.topics),
   };
@@ -511,6 +513,27 @@ function electricalPart(
       ...(controls.length > 0 && { controls }),
     },
   };
+}
+
+/** The drawn service lines from the "routes" layer, else the ones the house had (#555). */
+function routesPart(
+  project: ComposedNode | undefined,
+  base: House | undefined,
+  byOrder: <T extends { id: string }>(items: T[], baseItems: readonly T[] | undefined) => T[],
+): { routes?: readonly Route[] } {
+  const routes: Route[] = [];
+  const seen = new Set<string>();
+  const walk = (node: ComposedNode) => {
+    const part = node.attributes["domusvox::route"];
+    if (isRec(part) && isRec(part.value) && !seen.has(node.path)) {
+      seen.add(node.path);
+      routes.push(part.value as unknown as Route);
+    }
+    for (const child of node.children.values()) walk(child);
+  };
+  if (project) walk(project);
+  if (routes.length === 0) return base?.routes ? { routes: base.routes } : {};
+  return { routes: byOrder(routes, base?.routes) };
 }
 
 /** The home network from the "network" layer, else the one the house had (#468). */

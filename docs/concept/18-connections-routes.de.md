@@ -30,6 +30,8 @@ Eine Verbindung genügt für sich. Ein Verlauf sagt immer, welche Verbindung er 
 
 Der Verlauf ist die im Grundriss-Editor gezeichnete Leitung (openPlan3D-Fork #83): eine Linie von Punkt zu Punkt mit Gewerk, Höhe über dem Boden, Durchmesser, Abzweigdosen und Unterbrechungen. Ihr **Verlauf** (das Wort, das der Editor schon nutzt) sagt, wo sie liegt: Wand, Fußboden, Decke, Erdreich, auf Putz. Ein Verlauf bekommt einen Bezug zu seiner Verbindung; an einer Steckdose oder einem Hahn zeigt der Grundriss den Verlauf, an einer Leitung, was sie verbindet.
 
+Das Haus speichert seine Verläufe in `routes` (#555), in Metern in den Koordinaten des Hauses, jeden auf seiner Etage und mit der id der Verbindung, die er trägt. Der Editor gibt seine Leitungen bei jedem Speichern ab und bekommt sie beim nächsten Öffnen zurück, auch auf einem anderen Gerät; im IFCX bilden sie die Folie `routes`: `IfcCableSegment`, `IfcPipeSegment`, `IfcDuctSegment` oder `IfcCableCarrierSegment` im Geschoss, `domusvox::carries` nennt die Verbindung.
+
 **Vorgeschlagene Verläufe** (#465): DomusVox schlägt für eine Verbindung einen groben Verlauf vor, und Ben korrigiert ihn per Ziehen. Der Vorschlag folgt dem Gebäude, nicht der Luftlinie: im Fußboden durch die Türöffnungen, in der Decke über den Türen, in der Wand der kürzeste sinnvolle Weg innerhalb der Installationszonen nach DIN 18015-3. Dieselben Regeln prüfen auch von Hand gezeichnete Verläufe: Ein Kabel in der Wand in 60 cm Höhe quer durch eine Tür läge sichtbar, also sagt der Grundriss das ruhig und nennt, was passen würde (über der Tür oder im Fußboden in Türbreite). Ein vorgeschlagener Verlauf sieht anders aus als ein bestätigter oder gemessener, bis Ben ihn bestätigt.
 
 ## Standardbegriffe

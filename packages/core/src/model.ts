@@ -12,6 +12,7 @@
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
 import type { Zone } from "./zones.ts";
+import type { Route } from "./routes.ts";
 import type { Heating } from "./heating.ts";
 import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
@@ -346,6 +347,12 @@ export interface House {
    * floors, and what the flats share. Missing: the house is one zone.
    */
   readonly zones?: readonly Zone[];
+  /**
+   * Service lines drawn in the plan editor (#555): cables, pipes, ducts and
+   * conduits with where they run, each optionally naming the connection it
+   * carries (the route stage of #464).
+   */
+  readonly routes?: readonly Route[];
   /**
    * The heating (#477, #478): heat sources, circuits, manifolds with their
    * outlets and the underfloor, wall and ceiling heating of rooms.

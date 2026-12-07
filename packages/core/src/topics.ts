@@ -105,7 +105,7 @@ export const BUILT_IN_TOPICS: readonly Topic[] = [
     trades: ["network"],
     lineKinds: ["network", "conduit"],
     catalogCategories: ["network"],
-    views: [],
+    views: ["network"],
     barControls: [],
   },
   {

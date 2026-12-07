@@ -34,6 +34,7 @@ export * from "./electrical.ts";
 export * from "./cable-loss.ts";
 export * from "./connections.ts";
 export * from "./network.ts";
+export * from "./routes.ts";
 export * from "./heating.ts";
 export * from "./network-sync.ts";
 export * from "./air-paths.ts";

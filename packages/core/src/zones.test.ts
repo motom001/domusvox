@@ -111,6 +111,7 @@ describe("a house for some rooms only", () => {
     expect(part.electrical).toBeUndefined();
     expect(part.network).toBeUndefined();
     expect(part.heating).toBeUndefined();
+    expect(part.routes).toBeUndefined();
     expect(part.memory?.some((m) => m.about === WHOLE_HOUSE_ZONE)).not.toBe(true);
     // Other flats are not even named.
     expect(part.zones?.map((z) => z.id)).toEqual(["flat-1"]);

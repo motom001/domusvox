@@ -258,15 +258,31 @@
                   "type": "object",
                   "required": ["minX", "minY", "maxX", "maxY"],
                   "properties": {
-                    "minX": { "type": "number" },
-                    "minY": { "type": "number" },
-                    "maxX": { "type": "number" },
-                    "maxY": { "type": "number" }
+                    "minX": {
+                      "type": "number"
+                    },
+                    "minY": {
+                      "type": "number"
+                    },
+                    "maxX": {
+                      "type": "number"
+                    },
+                    "maxY": {
+                      "type": "number"
+                    }
                   }
                 },
-                "width": { "type": "number", "exclusiveMinimum": 0 },
-                "height": { "type": "number", "exclusiveMinimum": 0 },
-                "attribution": { "type": "object" }
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "attribution": {
+                  "type": "object"
+                }
               }
             },
             "facades": {
@@ -1366,6 +1382,92 @@
                 "description": "Pipe spacing in centimetres."
               }
             }
+          }
+        }
+      }
+    },
+    "routes": {
+      "description": "Service lines drawn in the plan editor (#555): cables, pipes, ducts and conduits on a floor, with where they run and the connection they carry (the route stage of #464). Points in metres in the house's coordinates; height above the floor in metres.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "floorId", "points", "height"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "electrical",
+              "water",
+              "heating",
+              "gas",
+              "air",
+              "ventilation",
+              "conduit",
+              "network",
+              "other"
+            ]
+          },
+          "floorId": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["x", "y"],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "height": {
+            "type": "number"
+          },
+          "run": {
+            "enum": ["wall", "floor", "ceiling", "ground", "surface"]
+          },
+          "diameter": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "content": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "junctions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "breaks": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "connection": {
+            "type": "string",
+            "description": "The id of the connection it carries, from connectionsOf."
+          },
+          "suggested": {
+            "type": "boolean",
+            "description": "Suggested by the editor and not yet confirmed (#465)."
           }
         }
       }
