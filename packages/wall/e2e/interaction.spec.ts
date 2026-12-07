@@ -126,6 +126,7 @@ test.describe("Same frame on every page (D49)", () => {
       /^2Floor plan/,
       /^3Smart home/,
       "Fuse box",
+      "Heating",
       "Packages",
       "Tablets",
     ]);
