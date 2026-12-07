@@ -198,7 +198,7 @@ jobs:
           # The release tag for a beta; empty for next and pull requests (current commit).
           ref: ${{ needs.release-info.outputs.tag }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           package-manager-cache: false
@@ -281,7 +281,7 @@ jobs:
         with:
           name: npm-packages
           path: out/
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           # No registry-url: it would write an .npmrc that expects a token.
@@ -495,7 +495,7 @@ jobs:
           fi
           echo "Promoting $version (latest was $latest)."
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.pick.outputs.version != ''
         with:
           node-version: "26"
