@@ -49,6 +49,7 @@ export type ViewId =
   | "water-home"
   | "gas"
   | "gas-home"
+  | "network"
   | "heating"
   | "heating-home"
   | "customise"
@@ -384,6 +385,7 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
     "water",
     "gas",
     "heating",
+    "network",
     "packages",
     "tablets",
     "customise",
@@ -488,6 +490,7 @@ const VIEW_KEY = {
   "water-home": "view.water",
   gas: "view.gas",
   "gas-home": "view.gas",
+  network: "view.network",
   heating: "view.heating",
   "heating-home": "view.heating",
   customise: "view.customise",
@@ -528,6 +531,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./pipes.html?gas";
     case "gas-home":
       return "./pipes.html?gas&home";
+    case "network":
+      return "./network.html";
     case "heating":
       return "./heating.html";
     case "heating-home":
