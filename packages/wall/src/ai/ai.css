@@ -1,0 +1,125 @@
+/* AI assistants in the Workbench (#497). */
+.ai {
+  max-width: 52rem;
+}
+
+.ai__section {
+  margin-top: 1.5rem;
+}
+
+.ai__suggestion {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ai__suggestion h3 {
+  margin-top: 0;
+}
+
+.ai__changes {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.ai__sketches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ai__sketch {
+  margin: 0;
+}
+
+.ai__sketch figcaption {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ai__room {
+  fill: var(--bg);
+  stroke: var(--line-strong);
+  stroke-width: 3;
+}
+
+.ai__window {
+  stroke: var(--muted);
+  stroke-width: 6;
+}
+
+.ai__door {
+  stroke: var(--surface);
+  stroke-width: 6;
+}
+
+.ai__piece {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.ai__piece--new {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.ai__piece--gone {
+  fill: none;
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+}
+
+.ai__legend {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ai__swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: -0.1rem;
+  border-radius: 2px;
+}
+
+.ai__swatch--new {
+  background: var(--accent);
+}
+
+.ai__swatch--gone {
+  border: 1px dashed var(--muted);
+}
+
+.ai__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.ai__add,
+.ai__new {
+  margin-top: 1.5rem;
+}
+
+.ai__config {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ai__config textarea {
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+  width: 100%;
+}
+
+.ai__log {
+  padding-left: 1.25rem;
+}
+
+.ai__log-time {
+  color: var(--muted);
+}

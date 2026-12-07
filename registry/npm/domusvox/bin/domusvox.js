@@ -18,6 +18,8 @@
 // Tablets (#413, D60): until the first tablet is paired in the Workbench, everyone in the
 // network may do everything. --recover (or DOMUSVOX_RECOVER=1) prints a setup code in the log
 // to pair a device that may set up again; it is printed anyway while no such device exists.
+// AI assistants (#497): an AI of your choice reads the house and suggests changes through the
+// MCP server at /mcp, with a key created in the Workbench (docs/guides/ai-assistant.md).
 import { createReadStream, readFileSync } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
@@ -41,6 +43,9 @@ import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.
 import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
 import { handlePinRequest, PinLock, withPin } from "../lib/hub/pin.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
+import { AiKeyRegistry, handleAiKeyRequest } from "../lib/hub/ai-keys.js";
+import { handleMcpRequest } from "../lib/hub/mcp.js";
+import { elementsFromFile } from "../lib/hub/elements-file.js";
 import { ExportSettings, handleExportRequest, NewestHouses } from "../lib/hub/export-server.js";
 import { mqttConfigFromEnv, MqttPublisher } from "../lib/mqtt/server.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
@@ -260,6 +265,21 @@ const pin = new PinLock({
 await pin.load();
 
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
+
+/** Keys of AI assistants and their log (#497); only the keys' hashes are kept. */
+const aiKeys = new AiKeyRegistry({
+  file: values.data ? join(values.data, "tablets", "ai-keys.json") : undefined,
+});
+await aiKeys.load();
+/** What the AI tools read and where suggestions go: the same homes as the apps (#497, D65). */
+const mcp = {
+  keys: aiKeys,
+  storeFor: houseStore,
+  directory: homeDirectory,
+  elements: elementsFromFile(join(root, "bundled", "elements.json")),
+  states: () => new Map(hub.status().devices.map((device) => [device.id, device.state])),
+  version,
+};
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -304,6 +324,9 @@ const server = createServer(async (req, res) => {
   if (await handleKioskRequest(req, res, kiosk, (id) => tablets.get(id) !== undefined, headers))
     return;
   if (await handleTabletRequest(req, res, tablets, requester, headers)) return;
+  if (await handleAiKeyRequest(req, res, aiKeys, headers)) return;
+  // An AI comes with its own key, not as a tablet; the MCP server checks it (#497).
+  if (await handleMcpRequest(req, res, mcp, headers)) return;
   if (
     planTarget &&
     (req.url === "/plan" || req.url?.startsWith("/plan/") || req.url?.startsWith("/plan?"))
