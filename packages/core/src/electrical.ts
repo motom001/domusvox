@@ -126,6 +126,8 @@ export interface Circuit {
   /** The breaker (or fuse) that protects it. */
   readonly protectedBy?: string;
   readonly cable?: Cable;
+  /** The load at its end in watts, e.g. 11000 for a wallbox; for the rough cable check (#496). */
+  readonly load?: number;
   /** What it feeds: ids of rooms, furniture (sockets, lights, switches, appliances) or devices. */
   readonly feeds: readonly string[];
 }
@@ -709,6 +711,8 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
         if (typeof id !== "string") problem(`${path}.feeds[${String(j)}] must be an id`);
       });
     if (c.cable !== undefined) checkCable(c.cable, `${path}.cable`);
+    if (c.load !== undefined && !isPositive(c.load))
+      problem(`${path}.load must be a positive number of watts`);
   });
 
   controls.forEach((c, i) => {

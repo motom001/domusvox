@@ -1,5 +1,7 @@
 import {
   CROSS_SECTIONS,
+  USUAL_DROP_LIMIT,
+  cableAdvice,
   circuitsOf,
   electricalOf,
   localize,
@@ -165,6 +167,60 @@ function CableFields({
 }
 
 /**
+ * The load at the end of a circuit and the rough check of its cable (#496):
+ * drop and loss, and a thicker cable when the drop is more than usual.
+ * Always a guide value; a qualified electrician dimensions the cable.
+ */
+function LoadCheck({
+  circuit,
+  language,
+  t,
+  onLoad,
+}: {
+  readonly circuit: Circuit;
+  readonly language: Language;
+  readonly t: Translate;
+  readonly onLoad: (watts: number | undefined) => void;
+}) {
+  const advice = cableAdvice(circuit.cable, circuit.load);
+  const one = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  const whole = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
+  const cores = circuit.cable?.cores ?? 0;
+  return (
+    <div class="fuse-box__load">
+      <label class="fuse-box__field">
+        {t("fuse.load")}
+        <input
+          inputMode="numeric"
+          placeholder={t("fuse.loadPlaceholder")}
+          value={circuit.load ? String(circuit.load) : ""}
+          onChange={(e) => {
+            const n = Number(e.currentTarget.value.replace(/[\s.]/gu, "").replace(",", "."));
+            onLoad(Number.isFinite(n) && n > 0 ? n : undefined);
+          }}
+        />
+      </label>
+      {circuit.load && !advice && <p class="note">{t("fuse.lossNeeds")}</p>}
+      {advice && (
+        <p class={advice.fine ? "note" : "fuse-box__warn"} role="status">
+          {t(advice.loss.phases === 3 ? "fuse.lossThree" : "fuse.lossOne", {
+            drop: one.format(advice.loss.dropPercent),
+            watts: whole.format(Math.round(advice.loss.lossWatts / 10) * 10),
+          })}{" "}
+          {!advice.fine && t("fuse.lossOver", { limit: whole.format(USUAL_DROP_LIMIT) }) + " "}
+          {advice.better &&
+            t("fuse.lossBetter", {
+              cable: `${String(cores)} × ${t("fuse.mm2", { value: one.format(advice.better.crossSection) })}`,
+              drop: one.format(advice.better.loss.dropPercent),
+            }) + " "}
+          {t("fuse.lossGuide")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
  * The circuits behind one breaker (#440): name, cable and what each feeds.
  * Most breakers have one circuit; a breaker for two rooms may have two.
  */
@@ -223,6 +279,17 @@ export function CircuitsPanel({
                 Object.entries(c).filter(([k]) => k !== "cable"),
               ) as unknown as Circuit;
               set(cable ? { ...rest, cable } : rest);
+            }}
+          />
+          <LoadCheck
+            circuit={c}
+            language={language}
+            t={t}
+            onLoad={(watts) => {
+              const rest = Object.fromEntries(
+                Object.entries(c).filter(([k]) => k !== "load"),
+              ) as unknown as Circuit;
+              set(watts ? { ...rest, load: watts } : rest);
             }}
           />
           <div class="fuse-box__actions">
