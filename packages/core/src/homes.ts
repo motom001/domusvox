@@ -246,6 +246,7 @@ export type VersionSource =
   | "memory"
   | "electrical"
   | "network"
+  | "pipes"
   | "heating"
   | "topics"
   | "ai";

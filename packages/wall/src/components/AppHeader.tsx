@@ -46,6 +46,10 @@ export type ViewId =
   | "ai"
   | "fuse-box"
   | "fuse-box-home"
+  | "water"
+  | "water-home"
+  | "gas"
+  | "gas-home"
   | "network"
   | "heating"
   | "heating-home"
@@ -371,7 +375,7 @@ function DisplayMenu(props: DisplayMenuProps) {
  * its address in viewHref; every page then shows it in the same place.
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
-  home: ["plan", "list", "3d", "fuse-box-home", "heating-home"],
+  home: ["plan", "list", "3d", "fuse-box-home", "water-home", "heating-home", "gas-home"],
   // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
   // The homes are switched and managed from the menu at the home's name (#356).
   workbench: [
@@ -379,6 +383,8 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
     "plan-edit",
     "devices",
     "fuse-box",
+    "water",
+    "gas",
     "heating",
     "network",
     "packages",
@@ -394,6 +400,8 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
  */
 const HOME_TOPIC_VIEW: Partial<Record<ViewId, string>> = {
   "fuse-box-home": "fuse-box",
+  "water-home": "water",
+  "gas-home": "gas",
   "heating-home": "heating",
 };
 
@@ -481,6 +489,10 @@ const VIEW_KEY = {
   ai: "view.ai",
   "fuse-box": "view.fuseBox",
   "fuse-box-home": "view.fuseBox",
+  water: "view.water",
+  "water-home": "view.water",
+  gas: "view.gas",
+  "gas-home": "view.gas",
   network: "view.network",
   heating: "view.heating",
   "heating-home": "view.heating",
@@ -516,6 +528,14 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./fuse-box.html";
     case "fuse-box-home":
       return "./fuse-box.html?home";
+    case "water":
+      return "./pipes.html?water";
+    case "water-home":
+      return "./pipes.html?water&home";
+    case "gas":
+      return "./pipes.html?gas";
+    case "gas-home":
+      return "./pipes.html?gas&home";
     case "network":
       return "./network.html";
     case "heating":

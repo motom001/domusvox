@@ -75,7 +75,7 @@ export const BUILT_IN_TOPICS: readonly Topic[] = [
     trades: ["water"],
     lineKinds: ["water"],
     catalogCategories: ["plumbing", "bathroom"],
-    views: [],
+    views: ["water"],
     barControls: [],
   },
   {
@@ -95,7 +95,7 @@ export const BUILT_IN_TOPICS: readonly Topic[] = [
     trades: ["gas"],
     lineKinds: ["gas"],
     catalogCategories: ["gas"],
-    views: [],
+    views: ["gas"],
     barControls: [],
   },
   {
