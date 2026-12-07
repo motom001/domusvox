@@ -128,8 +128,28 @@ describe("Homey devices in DomusVox terms", () => {
 
   it("bridges only what DomusVox shows, with prefixed ids", () => {
     const bridged = bridge(devices, zones);
-    expect(bridged).toHaveLength(9);
+    expect(bridged).toHaveLength(10);
     expect(bridged.every((d) => d.id.startsWith("homey-"))).toBe(true);
+  });
+
+  it("shows the humidity of a climate sensor as a device of its own (#483)", () => {
+    const humidity = bridge(devices, zones).find(
+      (d) => d.id === "homey-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00106-humidity",
+    );
+    expect(humidity).toMatchObject({ kind: "humidity", state: { kind: "humidity", percent: 48 } });
+  });
+
+  it("reads fans with their speed (#483)", () => {
+    const fan = {
+      id: "fan-1",
+      name: "Bathroom fan",
+      zone: null,
+      class: "fan",
+      capabilities: ["onoff", "dim"],
+      capabilitiesObj: { onoff: { value: true }, dim: { value: 0.6 } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(fan)).toBe("fan");
+    expect(stateOf(fan, "fan")).toEqual({ kind: "fan", on: true, percent: 60 });
   });
 });
 

@@ -17,7 +17,8 @@ export function createDemoHouse(): House {
 /**
  * The state the demo starts in: two lights on and the kitchen window open,
  * so the status line has something to say. The bedroom shutter is down and
- * the one in the children's room halfway.
+ * the one in the children's room halfway. The bathroom is humid after a
+ * shower and its fan is off, so the hint "air now" shows (#483).
  */
 export function initialDemoStates(house: House): Map<string, DeviceState> {
   const states = new Map<string, DeviceState>();
@@ -28,6 +29,7 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
     "living-room-temperature": 21.5,
     "bathroom-temperature": 23,
   };
+  const humidity: Record<string, number> = { "bathroom-humidity": 74 };
   for (const device of house.household.devices) {
     switch (device.kind) {
       case "light":
@@ -44,6 +46,12 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "temperature":
         states.set(device.id, { kind: "temperature", celsius: temperatures[device.id] ?? 20 });
         break;
+      case "fan":
+        states.set(device.id, { kind: "fan", on: false });
+        break;
+      case "humidity":
+        states.set(device.id, { kind: "humidity", percent: humidity[device.id] ?? 50 });
+        break;
     }
   }
   return states;
@@ -55,7 +63,15 @@ export interface DemoOptions {
    * Real shutters take a few seconds; 0 moves them at once (for tests).
    */
   readonly shutterStepMs?: number;
+  /**
+   * How often a running fan takes two points off the humidity of its room,
+   * in milliseconds (#483). The demo dries faster than a real bathroom.
+   */
+  readonly dryStepMs?: number;
 }
+
+/** Where a running fan stops drying the demo bathroom. */
+const DRY = 55;
 
 const SHUTTER_STEP = 10;
 
@@ -66,6 +82,9 @@ export class DemoIntegration implements Integration {
   readonly #listeners = new Set<StatesListener>();
   readonly #moving = new Map<string, ReturnType<typeof setInterval>>();
   readonly #shutterStepMs: number;
+  readonly #dryStepMs: number;
+  readonly #house: House;
+  readonly #drying = new Map<string, ReturnType<typeof setInterval>>();
 
   constructor(
     house: House,
@@ -74,6 +93,8 @@ export class DemoIntegration implements Integration {
   ) {
     this.#states = new Map(states);
     this.#shutterStepMs = options.shutterStepMs ?? 300;
+    this.#dryStepMs = options.dryStepMs ?? 30_000;
+    this.#house = house;
   }
 
   states(): DeviceStates {
@@ -100,6 +121,12 @@ export class DemoIntegration implements Integration {
       this.#move(command.deviceId, current.position, command.position);
       return Promise.resolve();
     }
+    if (current?.kind === "fan") {
+      const on = command.action === "turn_on";
+      this.set(command.deviceId, { kind: "fan", on });
+      this.#dry(command.deviceId, on);
+      return Promise.resolve();
+    }
     if (current?.kind !== "light") {
       return Promise.reject(new Error(`Device ${command.deviceId} cannot be switched`));
     }
@@ -107,10 +134,37 @@ export class DemoIntegration implements Integration {
     return Promise.resolve();
   }
 
+  /** A running fan dries its room step by step, down to 55 %. */
+  #dry(fanId: string, on: boolean): void {
+    clearInterval(this.#drying.get(fanId));
+    this.#drying.delete(fanId);
+    if (!on) return;
+    const roomId = this.#house.household.devices.find((d) => d.id === fanId)?.roomId;
+    const sensors = this.#house.household.devices.filter(
+      (d) => d.roomId === roomId && d.kind === "humidity",
+    );
+    const timer = setInterval(() => {
+      let done = true;
+      for (const sensor of sensors) {
+        const state = this.#states.get(sensor.id);
+        if (state?.kind !== "humidity" || state.percent <= DRY) continue;
+        done = false;
+        this.set(sensor.id, { kind: "humidity", percent: Math.max(DRY, state.percent - 2) });
+      }
+      if (done) {
+        clearInterval(timer);
+        this.#drying.delete(fanId);
+      }
+    }, this.#dryStepMs);
+    this.#drying.set(fanId, timer);
+  }
+
   /** Stops all moving shutters, e.g. when the demo is closed. */
   dispose(): void {
     for (const timer of this.#moving.values()) clearInterval(timer);
     this.#moving.clear();
+    for (const timer of this.#drying.values()) clearInterval(timer);
+    this.#drying.clear();
   }
 
   /** Moves a shutter step by step, like a real one, and reports every step. */
