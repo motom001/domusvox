@@ -35,8 +35,8 @@ async function expectNoA11yViolations(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.route("**/api/devices", (route) => route.fulfill({ json: status }));
-  await page.route("**/api/devices/events", (route) =>
+  await page.route(/\/api\/devices(?:$|\?)/, (route) => route.fulfill({ json: status }));
+  await page.route(/\/api\/devices\/events(?:$|\?)/, (route) =>
     route.fulfill({
       contentType: "text/event-stream",
       body: `event: status\ndata: ${JSON.stringify(status)}\n\n`,

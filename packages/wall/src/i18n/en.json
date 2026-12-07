@@ -104,6 +104,11 @@
     "other": "{count} gates open: {places}"
   },
   "status.tilted": "{place} (tilted)",
+  "status.heatersOn": {
+    "one": "{count} heater on: {places}",
+    "other": "{count} heaters on: {places}"
+  },
+  "status.windowOpenToo": "{place} with the window open",
   "status.lightsOn": {
     "one": "{count} light on: {places}",
     "other": "{count} lights on: {places}"
@@ -1291,7 +1296,7 @@
   "packages.problem.noVersion": "No version of {id} fits {range}.",
   "packages.problem.publisher": "{id} is already installed from {publisher}, not from the catalogue.",
   "homes.source.devices": "smart home devices",
-  "smart.intro": "Here you choose which home shows the devices of your smart home, and which room each device belongs to. Window, door and gate sensors can also sit on a window or door of the plan, so the plan shows it open or closed.",
+  "smart.intro": "Here you connect this home's smart home and choose which room each device belongs to. Every home has its own smart home. Window, door and gate sensors can also sit on a window or door of the plan, so the plan shows it open or closed.",
   "smart.checking": "Asking DomusVox about the smart home …",
   "smart.notSetUp": "No smart home is connected to this DomusVox yet. Homey or Home Assistant is set up where DomusVox runs (on the NAS, say).",
   "smart.guide": "How to connect {source}",
@@ -1333,8 +1338,8 @@
   "smart.problem.unreachable": "{source} does not answer. DomusVox keeps trying by itself.",
   "smart.problem.error": "{source} answered with an error. DomusVox keeps trying by itself.",
   "smart.noHome": "Set up a home first, then put the devices into its rooms.",
-  "smart.connectHome": "Show the smart home in “{name}”",
-  "smart.otherConnected": "The smart home is shown in “{name}” right now. Ticking the box moves it here.",
+  "smart.elsewhere": "{source} is connected to “{name}”, not to this home.",
+  "smart.takeOver": "Bring it to this home (from “{name}”)",
   "smart.placedCount": "{placed} of {count} devices are in a room.",
   "smart.takeSuggestions": "Put {count} devices into the suggested rooms",
   "smart.onlyFree": "Only show devices without a room",
@@ -1381,6 +1386,7 @@
   "smart.kind.thermostat": "Thermostat",
   "smart.kind.valve": "Valve",
   "smart.kind.lock": "Door lock",
+  "smart.kind.plug": "Smart plug",
   "smart.kind.alarm": "Alarm (smoke, CO, water)",
   "smart.kind.speaker": "Speaker",
   "smart.privacy": "Which device sits where is kept with the home in this browser. The API key stays where DomusVox runs.",
@@ -2286,5 +2292,27 @@
   "flat.refused.outside": "Not saved: from this tablet only furniture, devices and notes in the rooms of your flat can be changed. Something else was changed. Reload the page to see the house as it is saved.",
   "flat.refused.invalid": "Not saved: this change does not fit the rest of the house. Reload the page and try again.",
   "flat.refused.noFlat": "Not saved: this tablet may not set up a flat any more. A tablet for the whole house can change that under Tablets.",
-  "flat.refused.noHouse": "Not saved yet: the house is not on the server. A tablet for the whole house saves it first."
+  "flat.refused.noHouse": "Not saved yet: the house is not on the server. A tablet for the whole house saves it first.",
+  "proof.open": "Maintenance proof",
+  "proof.heading": "Maintenance proof",
+  "proof.headingFlat": "Maintenance proof: {flat}",
+  "proof.made": "As of {date}",
+  "proof.what": "Every maintenance with the days it was done and its proof, to print or save for a tenant, an insurer or the next owner. Notes, other documents and other flats stay out.",
+  "proof.flat": "Flat",
+  "proof.empty": "No maintenance noted for this flat yet.",
+  "proof.scope.flat": "In the flat",
+  "proof.scope.shared": "Shared by the flats",
+  "proof.col.maintenance": "Maintenance",
+  "proof.col.where": "Where",
+  "proof.col.every": "How often",
+  "proof.col.done": "Done on",
+  "proof.col.proofs": "Proof",
+  "proof.col.next": "Next time",
+  "proof.never": "Not done yet",
+  "proof.dueNow": "Due now",
+  "proof.dueSince": "Due since {date}",
+  "proof.proofInAblago": "Proof in Ablago",
+  "proof.print": "Print",
+  "proof.csv": "Save as table (CSV)",
+  "proof.back": "Back to the house memory"
 }

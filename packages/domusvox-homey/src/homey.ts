@@ -150,6 +150,8 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   if (cls === "fan") return has("onoff") ? "fan" : undefined;
   // Thermostat heads and room thermostats hold a set temperature (#479).
   if ((cls === "thermostat" || cls === "heater") && has("target_temperature")) return "thermostat";
+  // Smart plugs, and heaters that only switch on and off (#230).
+  if ((cls === "socket" || cls === "heater") && has("onoff")) return "plug";
   // Watering valves and controllers (#491, classes sprinkler and watervalve) and
   // valve actuators of underfloor heating (#479, class valve) open and close.
   if (cls === "sprinkler" || cls === "watervalve" || cls === "valve")
@@ -172,9 +174,10 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
   const unavailable: DeviceState = { kind: "unavailable" };
   if (device.available === false) return unavailable;
   switch (kind) {
-    case "light": {
+    case "light":
+    case "plug": {
       const on = value(device, "onoff");
-      return typeof on === "boolean" ? { kind: "light", on } : unavailable;
+      return typeof on === "boolean" ? { kind, on } : unavailable;
     }
     case "window":
     case "door":

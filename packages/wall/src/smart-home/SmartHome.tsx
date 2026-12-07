@@ -26,7 +26,7 @@ import { Workspace } from "../components/Workspace.tsx";
 import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 import { loadSetup, saveSetup } from "../setup/state.ts";
-import { connectedHomeId, setConnectedHome } from "./connection.ts";
+import { smartHomeOf } from "./connection.ts";
 import { partsInRoom, type Part } from "./parts.ts";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { TakeOverPlaces } from "./TakeOverPlaces.tsx";
@@ -47,6 +47,7 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   valve: "smart.kind.valve",
   lock: "smart.kind.lock",
   alarm: "smart.kind.alarm",
+  plug: "smart.kind.plug",
   speaker: "smart.kind.speaker",
 };
 
@@ -74,8 +75,9 @@ function partLabel(part: Part, t: Translate): string {
 }
 
 /**
- * The smart home in the Workbench (#47): which home shows the Homey devices,
- * and which room (and window, door or gate) each device belongs to. Devices
+ * The smart home in the Workbench (#47): the systems of the open home (each
+ * home has its own), and which room (and window, door or gate) each device
+ * belongs to. Devices
  * whose Homey zone has the name of a room are suggested for that room.
  */
 
@@ -94,7 +96,8 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   const t = useMemo(() => createTranslator(language), [language]);
   const index = useMemo(loadHomes, []);
   const open = activeHome(index);
-  const [connected, setConnected] = useState(() => connectedHomeId(index));
+  // The systems belong to the open home (#47); without a home yet, to none.
+  const home = useMemo(smartHomeOf, []);
   const [house, setHouse] = useState(loadHouse);
   const [status, setStatus] = useState<HubStatus | null | undefined>();
   const [states, setStates] = useState<DeviceStates>(new Map());
@@ -118,14 +121,14 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
   useEffect(() => {
     let link: CoreLink | undefined;
     let gone = false;
-    void sourceSetups({ base: "." }).then((found) => {
+    void sourceSetups({ base: ".", home }).then((found) => {
       if (!gone) setSetups(found ?? null);
     });
-    void coreStatus({ base: "." }).then((found) => {
+    void coreStatus({ base: ".", home }).then((found) => {
       if (gone) return;
       setStatus(found ?? null);
       if (!found) return;
-      link = new CoreLink(found, { base: "." });
+      link = new CoreLink(found, { base: ".", home });
       link.subscribe(setStates);
       link.onStatus(setStatus);
       link.start();
@@ -134,14 +137,13 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
       gone = true;
       link?.stop();
     };
-  }, [round]);
+  }, [round, home]);
 
   const save = (next: House) => {
     saveSetup({ ...loadSetup(), house: next }, "devices");
     setHouse(next);
   };
 
-  const isConnected = open !== undefined && connected === open.id;
   const devices = status?.devices ?? [];
   const placedById = new Map(house?.household.devices.map((d) => [d.id, d]) ?? []);
   const suggestions = house
@@ -152,7 +154,7 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
     : [];
   const placedCount = devices.filter((d) => placedById.has(d.id)).length;
   const shown = devices.filter((d) => !onlyFree || !placedById.has(d.id) || placedNow.has(d.id));
-  const connectedName = index.homes.find((h) => h.id === connected)?.name;
+  const homeName = (id: string) => index.homes.find((h) => h.id === id)?.name ?? id;
 
   return (
     <>
@@ -181,6 +183,8 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
           {setups && (
             <SourcesPanel
               setups={setups}
+              home={home}
+              homeName={homeName}
               t={t}
               onChanged={() => {
                 setRound((n) => n + 1);
@@ -224,22 +228,6 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
             )
           ) : (
             <>
-              <label class="smart-home__connect">
-                <input
-                  type="checkbox"
-                  checked={isConnected}
-                  onChange={(event) => {
-                    const on = event.currentTarget.checked;
-                    setConnectedHome(on ? open.id : null);
-                    setConnected(on ? open.id : undefined);
-                  }}
-                />
-                <span>{t("smart.connectHome", { name: open.name })}</span>
-              </label>
-              {!isConnected && connectedName && (
-                <p class="note">{t("smart.otherConnected", { name: connectedName })}</p>
-              )}
-
               {status && devices.length > 0 && (
                 <>
                   <p>{t("smart.placedCount", { placed: placedCount, count: devices.length })}</p>

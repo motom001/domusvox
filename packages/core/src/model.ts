@@ -263,6 +263,8 @@ export interface Opening {
  * watering valves at a tap (#491) and the valve actuators on an underfloor
  * heating manifold (#479): open or closed.
  * Locks (#236) are electric door locks on their door: locked, unlocked or jammed.
+ * Plugs (#230) are smart plugs, on or off; attached to the appliance plugged in
+ * (a fan heater, say), which then counts before leaving.
  * Alarms (#244) are smoke, carbon monoxide, gas, heat and water leak alarms on
  * their alarm object: quiet or sounding, and whether the battery is low.
  * Speakers (#240) play music or speak, on the speaker placed as furniture.
@@ -283,6 +285,7 @@ export const DEVICE_KINDS = [
   "valve",
   "lock",
   "alarm",
+  "plug",
   "speaker",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];

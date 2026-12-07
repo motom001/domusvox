@@ -59,6 +59,11 @@ export type DeviceState =
       readonly lowBattery?: boolean;
     }
   | {
+      readonly kind: "plug";
+      /** Power goes to what is plugged in (#230). */
+      readonly on: boolean;
+    }
+  | {
       readonly kind: "speaker";
       /** Music or speech is playing now (#240). */
       readonly playing: boolean;

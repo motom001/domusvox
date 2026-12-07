@@ -56,6 +56,8 @@ describe("the capability vocabulary (#435)", () => {
     expect(toMatterValue({ kind: "valve", open: true })).toBe(1);
     expect(fromMatterValue("valve", 2)).toEqual({ kind: "valve", open: true });
     expect(fromMatterValue("valve", 0)).toEqual({ kind: "valve", open: false });
+    expect(toMatterValue({ kind: "plug", on: true })).toBe(true);
+    expect(fromMatterValue("plug", false)).toEqual({ kind: "plug", on: false });
     expect(toMatterValue({ kind: "lock", locked: true })).toBe(1);
     expect(toMatterValue({ kind: "lock", locked: false })).toBe(2);
     expect(fromMatterValue("lock", 3)).toEqual({ kind: "lock", locked: false });

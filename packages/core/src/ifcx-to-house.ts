@@ -176,6 +176,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "valve",
   "lock",
   "alarm",
+  "plug",
   "speaker",
 ];
 const DOOR_HEIGHT = 2.0;
