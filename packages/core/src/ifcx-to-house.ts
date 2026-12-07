@@ -49,6 +49,12 @@ type Rec = Readonly<Record<string, unknown>>;
 
 const isRec = (value: unknown): value is Rec =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+/** A year from an IfcLabel such as "1965" (or a plain number). */
+const yearOf = (value: unknown): number | undefined => {
+  const year = typeof value === "string" ? Number.parseInt(value, 10) : value;
+  return Number.isInteger(year) ? (year as number) : undefined;
+};
+
 const num = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 const classOf = (node: ComposedNode): string | undefined => {
@@ -359,6 +365,10 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
             DEFAULT_WALL_HEIGHT,
           ),
         ),
+        ...optional(
+          "uValue",
+          num(node.attributes["bsi::ifc::prop::ThermalTransmittance"]) ?? was?.uValue,
+        ),
         ...optional("provenance", provenanceOf(node.attributes, was?.provenance)),
       });
       for (const hosted of kids(node, "IfcDoor", "IfcWindow")) opening(hosted, floorId, z, id);
@@ -391,6 +401,10 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
           ? base.building.name
           : buildingName,
       floors,
+      ...optional(
+        "built",
+        yearOf(building?.attributes["bsi::ifc::prop::YearOfConstruction"]) ?? base?.building.built,
+      ),
       ...optional("site", building ? site : base?.building.site),
     },
     apartment: {
