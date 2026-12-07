@@ -36,3 +36,4 @@ export * from "./connections.ts";
 export * from "./network.ts";
 export * from "./room-climate.ts";
 export * from "./coverage.ts";
+export * from "./topics.ts";
