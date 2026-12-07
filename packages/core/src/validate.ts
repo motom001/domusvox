@@ -44,10 +44,11 @@ const isPoint = (value: unknown): boolean =>
 /**
  * Devices that can sit on a part of the house: contact sensors on windows and
  * doors, lamps in their fittings, shutters on windows, cameras (#289). Only a
- * loose thermometer cannot, as in the Workbench → Smart home.
+ * loose thermometer or humidity sensor cannot, as in the Workbench → Smart home.
+ * Fans sit on their wall fan or ventilation unit (#483).
  */
 const ATTACHABLE: ReadonlySet<unknown> = new Set(
-  DEVICE_KINDS.filter((kind) => kind !== "temperature"),
+  DEVICE_KINDS.filter((kind) => kind !== "temperature" && kind !== "humidity"),
 );
 
 /** A camera's live picture: an http, https or rtsp address with a host. */
@@ -395,6 +396,15 @@ export function parseHouse(input: unknown): House {
     ]);
     parts.delete(undefined);
     networkProblems(input.network, parts).forEach(problem);
+  }
+
+  if (input.topics !== undefined) {
+    if (
+      !Array.isArray(input.topics) ||
+      !input.topics.every((t) => typeof t === "string" && /^[a-z0-9-]{1,40}$/.test(t))
+    ) {
+      problem("topics must be a list of topic ids");
+    }
   }
 
   if (input.memory !== undefined) {

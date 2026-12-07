@@ -80,6 +80,34 @@ describe("demo house", () => {
   });
 });
 
+describe("demo bathroom fan (#483)", () => {
+  it("dries the humid bathroom while the fan runs", async () => {
+    vi.useFakeTimers();
+    try {
+      const integration = new DemoIntegration(createDemoHouse(), undefined, { dryStepMs: 1000 });
+      expect(integration.states().get("bathroom-humidity")).toEqual({
+        kind: "humidity",
+        percent: 74,
+      });
+      await integration.execute({ deviceId: "bathroom-fan", action: "turn_on" });
+      expect(integration.states().get("bathroom-fan")).toEqual({ kind: "fan", on: true });
+      vi.advanceTimersByTime(3000);
+      expect(integration.states().get("bathroom-humidity")).toEqual({
+        kind: "humidity",
+        percent: 68,
+      });
+      vi.advanceTimersByTime(60_000);
+      expect(integration.states().get("bathroom-humidity")).toEqual({
+        kind: "humidity",
+        percent: 55,
+      });
+      integration.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("demo day", () => {
   it("only uses devices of the demo house, with fitting states", () => {
     const house = createDemoHouse();
