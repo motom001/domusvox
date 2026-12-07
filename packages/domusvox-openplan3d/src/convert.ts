@@ -67,6 +67,8 @@ export interface OpenPlanSurface {
   readonly tilt?: number;
   /** Objects: data openPlan3D keeps for us without reading it, e.g. a solar module's (#262). */
   readonly attributes?: Readonly<Record<string, unknown>>;
+  /** Objects: the name someone gave the piece, e.g. "Verteiler Flur" (fork #234). */
+  readonly name?: string;
 }
 
 /** The key under an object's `attributes` that carries a solar module's data through openPlan3D. */
@@ -96,17 +98,24 @@ function tiltOf(value: unknown): number | undefined {
 }
 
 /** A piece's tilt and solar module data from an object of the plan. */
-function objectData(s: OpenPlanSurface): Pick<Furniture, "tilt" | "solar"> {
+function objectData(s: OpenPlanSurface): Pick<Furniture, "tilt" | "solar" | "name"> {
   const tilt = tiltOf(s.tilt);
   const solar = solarModuleOf(s.attributes?.[SOLAR_ATTRIBUTE]);
-  return { ...(tilt ? { tilt } : {}), ...(solar ? { solar } : {}) };
+  const name = nameOf(s.name);
+  return { ...(tilt ? { tilt } : {}), ...(solar ? { solar } : {}), ...(name ? { name } : {}) };
 }
 
-/** What an object carries beside its block: its tilt and a solar module's data. */
-function objectExtras(tilt: number | undefined, solar: SolarModule | undefined) {
+/** A piece's name as we keep it: trimmed, at most 80 characters, or nothing. */
+function nameOf(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, 80) : undefined;
+}
+
+/** What an object carries beside its block: its tilt, a solar module's data and its name. */
+function objectExtras(tilt: number | undefined, solar: SolarModule | undefined, name?: string) {
   return {
     ...(tilt ? { tilt } : {}),
     ...(solar ? { attributes: { [SOLAR_ATTRIBUTE]: solar } } : {}),
+    ...(name ? { name } : {}),
   };
 }
 
@@ -367,7 +376,7 @@ export function houseToOpenPlan(
       transform: t,
       story: story(room.floorId),
       parentIdentifier: null,
-      ...objectExtras(tiltOf(f.tilt), f.solar),
+      ...objectExtras(tiltOf(f.tilt), f.solar, f.name),
     });
   }
 
@@ -553,6 +562,7 @@ interface NativeFloor {
     height: number;
     tilt?: number | undefined;
     solar?: SolarModule | undefined;
+    name?: string | undefined;
   }[];
 }
 
@@ -662,7 +672,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         transform: t,
         story,
         parentIdentifier: null,
-        ...objectExtras(f.tilt, f.solar),
+        ...objectExtras(f.tilt, f.solar, f.name),
       });
     }
   }
@@ -822,6 +832,7 @@ function fromWebProject(project: Rec): OpenPlan {
             solar: solarModuleOf(
               isRec(kept[str(f.id)]) ? (kept[str(f.id)] as Rec)[SOLAR_ATTRIBUTE] : undefined,
             ),
+            name: nameOf(f.name),
           };
         }),
       })),
@@ -1383,8 +1394,27 @@ export function applyOpenPlan(
     });
   }
 
-  // Furniture in the rooms of the plan's floors.
+  // Furniture in the rooms of the plan's floors. A piece keeps its id over
+  // every round trip, so that circuits and devices that name it still do.
   const furniture: Furniture[] = [];
+  const ourIds = new Map(
+    (house.apartment.furniture ?? []).map((f) => [uuidFor(`object:${f.id}`), f.id]),
+  );
+  const taken = new Set<string>();
+  const idFor = (s: OpenPlanSurface, i: number): string => {
+    const own = ourIds.get(s.identifier);
+    const plain = s.identifier
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+/, "");
+    const candidates = [own, plain ? `op-${plain}` : undefined, `op-object-${String(i + 1)}`];
+    let id = candidates.find((c): c is string => c !== undefined && !taken.has(c));
+    for (let n = 2; !id; n++)
+      if (!taken.has(`op-object-${String(i + 1)}-${String(n)}`))
+        id = `op-object-${String(i + 1)}-${String(n)}`;
+    taken.add(id);
+    return id;
+  };
   (plan.objects ?? []).forEach((s, i) => {
     const floorId = floorFor(s);
     const { middle, dir } = place(s);
@@ -1401,7 +1431,7 @@ export function applyOpenPlan(
     });
     const element = elementForCatalogId(Object.keys(s.category)[0] ?? "");
     furniture.push({
-      id: `op-object-${String(i + 1)}`,
+      id: idFor(s, i),
       roomId: room.id,
       category: categoryFor(Object.keys(s.category)[0] ?? "storage"),
       footprint: [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)],
