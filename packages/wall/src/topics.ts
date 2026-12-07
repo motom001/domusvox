@@ -16,11 +16,29 @@ import {
   type Topic,
 } from "@domusvox/core";
 import { currentHome } from "./homes/store.ts";
+import type { PackageRecord } from "./packages/archive.ts";
+import { listInstalled } from "./packages/store.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "./setup/state.ts";
 
-/** All topics known here; packages add theirs later (#502). */
+let fromPackages: readonly Topic[] = [];
+
+/** Takes the topics the installed packages bring, such as Garden (#494). */
+export function setPackageTopics(records: readonly PackageRecord[]): void {
+  fromPackages = records.flatMap((record) => record.manifest.topics ?? []);
+}
+
+/** Reads the installed packages once more; without storage the built-in topics stay. */
+export async function loadPackageTopics(): Promise<void> {
+  try {
+    setPackageTopics(await listInstalled());
+  } catch {
+    // The built-in topics are enough to go on.
+  }
+}
+
+/** All topics known here: the built-in ones, then those installed packages bring (#494). */
 export function knownTopics(): Topic[] {
-  return allTopics();
+  return allTopics(fromPackages);
 }
 
 const mineKey = (homeId: string) => `domusvox.topics.mine.${homeId}`;

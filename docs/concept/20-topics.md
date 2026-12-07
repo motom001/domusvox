@@ -18,7 +18,7 @@ Hiding a topic switches nothing off: what was entered stays, and links and the s
 
 ## What a topic brings
 
-A topic is a short description in the core (`packages/core/src/topics.ts`), not a screen of its own. Packages from the registry can bring topics of their own or add to a built-in one (more views, categories or bar controls).
+A topic is a short description in the core (`packages/core/src/topics.ts`), not a screen of its own. Packages from the registry can bring topics of their own or add to a built-in one (more views, categories or bar controls). They name them in their manifest under `topics`; the Garden topic (plants, beds, watering, rain) comes this way with the `garden` package, so the built-in list stays at seven.
 
 | Topic | Line kinds | Catalogue categories | Views | Trades (D63) |
 | --- | --- | --- | --- | --- |
