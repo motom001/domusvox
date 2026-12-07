@@ -210,6 +210,23 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     const info = page.getByRole("region", { name: /^F1, Circuit breaker/ });
     await expect(info.getByText("Socket 1 · Kitchen")).toBeVisible();
     await expect(page.getByRole("button", { name: "Print labels" })).toBeVisible();
+    // The sticker for the box door opens this box at Home (#462).
+    await expect(
+      page.getByRole("img", { name: /^QR code that opens the fuse box .+ at Home$/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/open on this computer itself/)).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
+  test("helps step by step when a breaker has tripped, in Home only (#461)", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await expect(page.getByText("No power in a room?")).toHaveCount(0);
+    await page.goto("./fuse-box.html?home");
+    await page.getByText("No power in a room?").click();
+    const help = page.locator(".fuse-box__tripped");
+    await expect(help.getByRole("listitem")).toHaveCount(9);
+    await expect(help.getByText(/the RCD first, then the breaker/)).toBeVisible();
     await expectNoA11yViolations(page);
   });
 
