@@ -3,6 +3,8 @@ import { usualWidth, type ModuleKind } from "@domusvox/core";
 /** Width of one module place (TE) and height of a device front, in drawing units. */
 const PLACE = 18;
 const HEIGHT = 90;
+/** The letter printed on the test button of every RCD, in any language. */
+const TEST_MARK = "T";
 
 /** A lever as on breakers and switches: a dark grip in a recess. */
 function Lever({ x, width }: { readonly x: number; readonly width: number }) {
@@ -43,7 +45,7 @@ function TestButton({ x }: { readonly x: number }) {
     <g>
       <rect x={x - 6} y={22} width={12} height={9} rx={2} class="face__test" />
       <text x={x} y={29.5} class="face__test-text" text-anchor="middle">
-        T
+        {TEST_MARK}
       </text>
     </g>
   );
