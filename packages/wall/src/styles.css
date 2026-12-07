@@ -2444,3 +2444,58 @@ button.calm--night:hover:not(:disabled) {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/*
+ * Someone rang (#264): the whole screen says so, in words and in colour,
+ * steady and calm, never by sound alone.
+ */
+.ring {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 2rem;
+  color: var(--attention-text);
+  background: var(--attention-bg);
+  border: 0.5rem solid var(--attention-text);
+}
+
+.ring__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 100%;
+  text-align: center;
+}
+
+.ring__icon .icon {
+  width: 5rem;
+  height: 5rem;
+}
+
+.ring h2 {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1.2;
+}
+
+.ring__where {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.ring__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.ring__actions button {
+  min-width: 12rem;
+  font-size: 1.2rem;
+}

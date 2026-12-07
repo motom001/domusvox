@@ -99,6 +99,13 @@ bereithält, mit der Uhrzeit, zu der DomusVox es geholt hat. Ein Livebild hat
 Homey nicht. Der Schlüssel bleibt auf dem DomusVox-Server, nichts wird
 gespeichert. Kamerabilder sehen nur Tablets, die schalten dürfen.
 
+## Klingeln
+
+Ein Homey-Gerät der Klasse *doorbell* klingelt auf dem Wand-Tablet, solange
+Homey seinen Alarm (`alarm_generic`) meldet. Hält die Klingel ein Bild in
+Homey bereit, zeigt **Wer ist da?** es. Mit einer echten Klingel in Homey noch
+nicht ausprobiert.
+
 ## Datenschutz und Sicherheit
 
 - DomusVox spricht nur mit Homey und mit den Browsern in deinem Heimnetz. Leite seinen Port im Internet-Router nicht weiter.

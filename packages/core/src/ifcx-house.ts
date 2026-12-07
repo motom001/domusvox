@@ -213,6 +213,7 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   shutter: "IfcActuator",
   temperature: "IfcSensor",
   camera: "IfcAudioVisualAppliance",
+  doorbell: "IfcAlarm",
 };
 
 const node = (

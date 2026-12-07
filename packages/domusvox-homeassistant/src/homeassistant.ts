@@ -105,6 +105,9 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       return undefined;
     case "sensor":
       return deviceClass === "temperature" ? "temperature" : undefined;
+    case "event":
+      // Doorbells and intercoms send an event entity with device class doorbell (#264).
+      return deviceClass === "doorbell" ? "doorbell" : undefined;
     default:
       return undefined;
   }
@@ -127,7 +130,7 @@ function celsiusOf(state: HaState): number | undefined {
  * "unknown" and values DomusVox does not understand are "unavailable":
  * DomusVox never guesses.
  */
-export function stateOf(state: HaState, kind: DeviceKind): DeviceState {
+export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): DeviceState {
   const unavailable: DeviceState = { kind: "unavailable" };
   const domain = domainOf(state.entity_id);
   const s = state.state;
@@ -171,7 +174,29 @@ export function stateOf(state: HaState, kind: DeviceKind): DeviceState {
     }
     case "camera":
       return unavailable;
+    case "doorbell": {
+      // An event entity's state is the time of its last event.
+      if (s === "unavailable") return unavailable;
+      const at = Date.parse(s);
+      if (!Number.isFinite(at)) return { kind: "doorbell", ringing: false };
+      return { kind: "doorbell", ringing: now - at < RING_MS && now >= at - 5000, since: s };
+    }
   }
+}
+
+/** How long a doorbell counts as ringing after a ring (#264), as RING_MS in the core. */
+export const RING_MS = 60_000;
+
+/** When a ringing doorbell among these stops ringing; undefined if none rings. */
+export function nextRingEnd(states: Iterable<HaState>, now = Date.now()): number | undefined {
+  let end: number | undefined;
+  for (const state of states) {
+    if (kindOf(state) !== "doorbell") continue;
+    const at = Date.parse(state.state);
+    if (!Number.isFinite(at) || now - at >= RING_MS) continue;
+    end = Math.min(end ?? Infinity, at + RING_MS);
+  }
+  return end;
 }
 
 /** A service call for Home Assistant: `call_service` with domain, service and data. */
@@ -273,7 +298,11 @@ function nameOf(state: HaState, index: RegistryIndex): string {
 }
 
 /** One entity as the hub sees it, or undefined if DomusVox does not show it. */
-export function deviceOf(state: HaState, index: RegistryIndex): SourceDevice | undefined {
+export function deviceOf(
+  state: HaState,
+  index: RegistryIndex,
+  now = Date.now(),
+): SourceDevice | undefined {
   if (leftOut(index.entities.get(state.entity_id))) return undefined;
   const kind = kindOf(state);
   if (!kind) return undefined;
@@ -282,10 +311,23 @@ export function deviceOf(state: HaState, index: RegistryIndex): SourceDevice | u
     name: nameOf(state, index),
     kind,
     zones: zonesOf(state.entity_id, index),
-    state: stateOf(state, kind),
+    state: stateOf(state, kind, now),
+    ...(kind === "doorbell" ? cameraOfDevice(state.entity_id, index) : {}),
     // Home Assistant's camera proxy sends a still picture and a live one (MJPEG) of every camera (#438).
     ...(kind === "camera" && state.state !== "unavailable" ? { picture: "live" as const } : {}),
   };
+}
+
+/** A video doorbell's camera: a camera entity of the same device (#264). */
+function cameraOfDevice(entityId: string, index: RegistryIndex): { camera?: string } {
+  const deviceId = index.entities.get(entityId)?.device_id;
+  if (!deviceId) return {};
+  for (const entry of index.entities.values()) {
+    if (entry.device_id === deviceId && entry.entity_id.startsWith("camera.") && !leftOut(entry)) {
+      return { camera: domusvoxId(entry.entity_id) };
+    }
+  }
+  return {};
 }
 
 /** Where Home Assistant sends a camera's picture: still, or live as MJPEG (#438). */
@@ -294,10 +336,14 @@ export function picturePath(entityId: string, live: boolean): string {
 }
 
 /** The Home Assistant entities DomusVox shows, with their states, in a stable order. */
-export function bridge(states: Iterable<HaState>, index: RegistryIndex): SourceDevice[] {
+export function bridge(
+  states: Iterable<HaState>,
+  index: RegistryIndex,
+  now = Date.now(),
+): SourceDevice[] {
   const out: SourceDevice[] = [];
   for (const state of states) {
-    const device = deviceOf(state, index);
+    const device = deviceOf(state, index, now);
     if (device) out.push(device);
   }
   return out.sort((a, b) => a.id.localeCompare(b.id));

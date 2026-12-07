@@ -95,6 +95,14 @@ minutes. DomusVox asks Home Assistant's camera proxy for the picture and passes
 it on to the tablet: the token stays on the DomusVox server, nothing is kept.
 Only tablets that may switch see camera pictures.
 
+## Doorbells
+
+Doorbells and intercoms that Home Assistant shows as an event entity of class
+*doorbell* ring on the wall tablet: for a minute the whole screen says
+"Someone is ringing" with the door's name and the time, never by sound alone.
+**Who is there?** shows the camera of the same device (a video doorbell), else
+a camera on the same door, else the only camera in the room.
+
 ## Privacy and safety
 
 - DomusVox only talks to Home Assistant and to the browsers in your home network. Do not forward its port on your internet router.

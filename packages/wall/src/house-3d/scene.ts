@@ -241,6 +241,7 @@ const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
   shutter: 2.1,
   temperature: 1.5,
   camera: 2.4,
+  doorbell: 1.2,
 };
 
 const OPENING_DEFAULTS: Readonly<Record<OpeningKind, { bottom: number; height: number }>> = {

@@ -7,6 +7,7 @@ import {
   domusvoxId,
   indexRegistry,
   kindOf,
+  nextRingEnd,
   placesOf,
   serviceFor,
   stateOf,
@@ -215,5 +216,51 @@ describe("the capability vocabulary (#435)", () => {
         if (call) expect(kind && takesCommand(kind, command.action), s.entity_id).toBe(true);
       }
     }
+  });
+});
+
+describe("doorbells (#264)", () => {
+  const bell = (at: string): HaState => ({
+    entity_id: "event.front_door_ding",
+    state: at,
+    attributes: { device_class: "doorbell", friendly_name: "Front door", event_type: "ring" },
+  });
+  const now = Date.parse("2026-12-06T22:00:30Z");
+  const withCamera = indexRegistry({
+    ...registry,
+    entities: [
+      ...registry.entities,
+      { entity_id: "event.front_door_ding", device_id: "dev-door", area_id: null },
+      { entity_id: "camera.front_door", device_id: "dev-door", area_id: null },
+    ],
+  });
+
+  it("are event entities of class doorbell that ring for a minute", () => {
+    expect(kindOf(bell("2026-12-06T22:00:00.000+00:00"))).toBe("doorbell");
+    expect(stateOf(bell("2026-12-06T22:00:00.000+00:00"), "doorbell", now)).toEqual({
+      kind: "doorbell",
+      ringing: true,
+      since: "2026-12-06T22:00:00.000+00:00",
+    });
+    expect(stateOf(bell("2026-12-06T21:58:00.000+00:00"), "doorbell", now)).toMatchObject({
+      ringing: false,
+    });
+    expect(stateOf(bell("unknown"), "doorbell", now)).toEqual({ kind: "doorbell", ringing: false });
+    expect(stateOf(bell("unavailable"), "doorbell", now)).toEqual({ kind: "unavailable" });
+    expect(nextRingEnd([bell("2026-12-06T22:00:00.000+00:00")], now)).toBe(
+      Date.parse("2026-12-06T22:01:00Z"),
+    );
+    expect(nextRingEnd([bell("2026-12-06T21:58:00.000+00:00")], now)).toBeUndefined();
+  });
+
+  it("name the camera of the same device (a video doorbell)", () => {
+    const [device] = bridge([bell("2026-12-06T22:00:00.000+00:00")], withCamera, now);
+    expect(device).toMatchObject({
+      id: "homeassistant-event-front-door-ding",
+      kind: "doorbell",
+      camera: "homeassistant-camera-front-door",
+    });
+    const [alone] = bridge([bell("2026-12-06T22:00:00.000+00:00")], index, now);
+    expect(alone?.camera).toBeUndefined();
   });
 });

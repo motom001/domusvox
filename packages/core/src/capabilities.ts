@@ -11,6 +11,8 @@
  * - A Matter contact sensor's StateValue is true while there is contact,
  *   which means closed.
  * - Matter measures temperatures in 1/100 °C.
+ * - A doorbell is a Matter switch (#264): CurrentPosition 1 while pressed;
+ *   DomusVox keeps it "ringing" for a minute after the press.
  */
 import type { Command, DeviceState } from "./integration.ts";
 import type { DeviceKind } from "./model.ts";
@@ -63,6 +65,11 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     deviceTypes: ["Camera"],
     commands: {},
   },
+  doorbell: {
+    deviceTypes: ["Doorbell", "AudioDoorbell"],
+    state: { cluster: "Switch", element: "CurrentPosition" },
+    commands: {},
+  },
 };
 
 /** Whether a device of this kind takes this command. */
@@ -81,6 +88,8 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return 100 - state.position;
     case "temperature":
       return Math.round(state.celsius * 100);
+    case "doorbell":
+      return state.ringing ? 1 : 0;
     case "unavailable":
       return undefined;
   }
@@ -106,5 +115,7 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
         : unavailable;
     case "camera":
       return unavailable;
+    case "doorbell":
+      return typeof value === "number" ? { kind: "doorbell", ringing: value > 0 } : unavailable;
   }
 }

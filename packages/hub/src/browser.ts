@@ -131,6 +131,11 @@ export class CoreLink implements Integration {
     return { still: `${at}/picture`, ...(kind === "live" ? { live: `${at}/live` } : {}) };
   }
 
+  /** A doorbell's camera, as its system knows it (#264). */
+  cameraOf(deviceId: string): string | undefined {
+    return this.current.devices.find((d) => d.id === deviceId)?.camera;
+  }
+
   /** Sends a command; resolves with its id once the core accepted it. */
   async execute(command: Command): Promise<void> {
     await this.send(command);

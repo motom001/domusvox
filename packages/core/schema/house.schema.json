@@ -572,8 +572,17 @@
                 "$ref": "#/$defs/id"
               },
               "kind": {
-                "description": "Windows, doors and gates stand for their contact sensors (a garage door is a door), shutters for roller shutters or blinds. Cameras show where they look.",
-                "enum": ["light", "window", "door", "gate", "shutter", "temperature", "camera"]
+                "description": "Windows, doors and gates stand for their contact sensors (a garage door is a door), shutters for roller shutters or blinds. Cameras show where they look. Doorbells say when someone rings.",
+                "enum": [
+                  "light",
+                  "window",
+                  "door",
+                  "gate",
+                  "shutter",
+                  "temperature",
+                  "camera",
+                  "doorbell"
+                ]
               },
               "attachedTo": {
                 "description": "Windows, doors and gates: the id of the opening or piece of furniture (a garden gate) the sensor sits on. Cameras: the camera placed as furniture. Lights: the light fitting they sit in; shutters: their window. Not for temperature sensors.",

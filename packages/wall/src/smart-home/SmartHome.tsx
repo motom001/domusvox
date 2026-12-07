@@ -31,6 +31,7 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   shutter: "smart.kind.shutter",
   temperature: "smart.kind.temperature",
   camera: "smart.kind.camera",
+  doorbell: "smart.kind.doorbell",
 };
 
 const PROBLEM_KEY: Record<SourceProblem, MessageKey> = {

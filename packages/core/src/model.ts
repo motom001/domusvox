@@ -221,6 +221,7 @@ export interface Opening {
  * What a device is. Windows, doors and gates stand for their contact sensors
  * (a garage door is a door), shutters for roller shutters or blinds that move up and down.
  * Cameras show where they look; their live picture opens from their stream address.
+ * Doorbells (#264) are bell pushes and intercoms: they say when someone rings.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -230,6 +231,7 @@ export const DEVICE_KINDS = [
   "shutter",
   "temperature",
   "camera",
+  "doorbell",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
@@ -245,6 +247,8 @@ export interface Device {
    * opening or of a piece of furniture (a garden gate placed as furniture).
    * The plan then draws that part open, tilted or closed.
    * Cameras: the camera placed as furniture, which shows where it looks.
+   * Doorbells: the door (an opening) or the bell push or mailbox column
+   * placed as furniture; a camera on the same part shows who rings.
    * Lights: the light fitting they sit in; shutters: their window.
    * Temperature sensors sit on nothing.
    */

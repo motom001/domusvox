@@ -22,6 +22,11 @@ export interface SourceDevice {
    * picture, "live" when the system can also send a moving one.
    */
   readonly picture?: PictureKind;
+  /**
+   * Doorbells: a camera of the same device in the system (a video doorbell),
+   * so a ring can show who is there (#264).
+   */
+  readonly camera?: string;
 }
 
 /** What picture a camera offers through the core: a single one, or also a live one. */
