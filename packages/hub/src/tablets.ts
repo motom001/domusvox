@@ -81,12 +81,21 @@ export function parseScope(value: unknown): TabletScope | null | undefined {
 export function scopeRole(scope: TabletScope): ZoneRole {
   return scope.zones.some((z) => z.role === "switch") ? "switch" : "view";
 }
+/**
+ * A tablet, or a smart home hub (Home Assistant, Homey) that reads what
+ * DomusVox works out (#533). A hub pairs with the same code, role and rights,
+ * but takes its key in the answer instead of a cookie.
+ */
+export const DEVICE_KINDS = ["tablet", "hub"] as const;
+export type PairedKind = (typeof DEVICE_KINDS)[number];
 
 /** What the views learn about a tablet: never its key or the key's hash. */
 export interface TabletInfo {
   readonly id: string;
   readonly name: string;
   readonly role: Role;
+  /** Left out for tablets. */
+  readonly kind?: "hub";
   readonly start: TabletStart;
   /** Rights per zone (#500); missing: the whole house. */
   readonly scope?: TabletScope | undefined;
@@ -103,6 +112,8 @@ export interface Pairing {
   readonly expires: string;
   readonly name: string;
   readonly role: Role;
+  /** Left out for tablets. */
+  readonly kind?: "hub";
 }
 
 export type PairResult =
@@ -241,14 +252,15 @@ export class TabletRegistry {
   }
 
   /** A code that pairs one tablet with this name and role within 10 minutes. */
-  createPairing(name: string, role: Role): Pairing {
+  createPairing(name: string, role: Role, kind: PairedKind = "tablet"): Pairing {
     this.dropExpired();
     let code = newCode();
     while (this.pairings.has(code)) code = newCode();
     const until = this.now() + PAIRING_MS;
-    const pairing = { code, name, role, expires: new Date(until).toISOString(), until };
+    const hub = kind === "hub" ? ({ kind: "hub" } as const) : {};
+    const pairing = { code, name, role, ...hub, expires: new Date(until).toISOString(), until };
     this.pairings.set(code, pairing);
-    return { code, name, role, expires: pairing.expires };
+    return { code, name, role, ...hub, expires: pairing.expires };
   }
 
   /** Drops a code before it is used (e.g. the dialog was closed). */
@@ -256,13 +268,23 @@ export class TabletRegistry {
     this.pairings.delete(normalizeCode(code));
   }
 
-  /** Pairs a tablet with a code; the key in the answer is never shown again. */
-  async pair(code: string, start: TabletStart = {}): Promise<PairResult> {
+  /**
+   * Pairs a tablet (or, with kind "hub", a smart home hub) with a code; the
+   * key in the answer is never shown again. A tablet's code does not pair a
+   * hub, nor the other way round.
+   */
+  async pair(
+    code: string,
+    start: TabletStart = {},
+    kind: PairedKind = "tablet",
+  ): Promise<PairResult> {
     const now = this.now();
     this.wrong = this.wrong.filter((at) => now - at < PAIRING_MS);
     if (this.wrong.length >= MAX_WRONG_CODES) return { ok: false, reason: "blocked" };
     const wanted = normalizeCode(code);
-    const pairing = [...this.pairings.values()].find((p) => sameText(p.code, wanted));
+    const pairing = [...this.pairings.values()].find(
+      (p) => sameText(p.code, wanted) && (p.kind ?? "tablet") === kind,
+    );
     if (!pairing) {
       this.wrong.push(now);
       // Too many wrong guesses: no open code can be guessed any more.
@@ -276,6 +298,7 @@ export class TabletRegistry {
       id: randomUUID(),
       name: pairing.name,
       role: pairing.role,
+      ...(pairing.kind && { kind: pairing.kind }),
       start,
       created: new Date(now).toISOString(),
       lastSeen: new Date(now).toISOString(),
@@ -390,6 +413,7 @@ function info(t: StoredTablet): TabletInfo {
     id: t.id,
     name: t.name,
     role: t.role,
+    ...(t.kind === "hub" && { kind: t.kind }),
     start: t.start,
     ...(t.scope !== undefined && { scope: t.scope }),
     created: t.created,

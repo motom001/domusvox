@@ -163,6 +163,18 @@ export async function handleScopedRequest(
     return true;
   }
 
+  if (path === "/api/export" || path.startsWith("/api/export/")) {
+    // The export filters rooms itself (roomsFor); here only another home is refused.
+    const asked = url.searchParams.get("home");
+    if (asked && asked !== scope.home) {
+      sendJson(res, 404, { error: "No such home." }, headers);
+      return true;
+    }
+    if (!asked) url.searchParams.set("home", scope.home);
+    req.url = `${url.pathname}${url.search}`;
+    return false;
+  }
+
   if (path.startsWith("/api/homes/")) {
     const rest = path.slice("/api/homes/".length);
     const homeId = rest.split("/")[0] ?? "";

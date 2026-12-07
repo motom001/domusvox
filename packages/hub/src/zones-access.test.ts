@@ -155,6 +155,12 @@ describe("rights per zone on the server", () => {
     expect(all.status).toBe(200);
   });
 
+  it("keeps the export to the tablet's own home", async () => {
+    const { base, asMara } = await start();
+    const other = await fetch(`${base}/api/export?home=other`, { headers: asMara });
+    expect(other.status).toBe(404);
+  });
+
   it("hands out the house cut down to the zones' rooms", async () => {
     const { base, asMara, version } = await start();
     const res = await fetch(`${base}/api/homes/rental/versions/${version}`, { headers: asMara });
