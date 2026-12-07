@@ -27,7 +27,7 @@ What the house keeps is versioned with it: devices, radios as set, links. Whethe
 
 ## Connection and route
 
-A link is the connection stage of chapter 18 (#464): A is connected to B, wherever the cable runs. Links appear in the common view of all connections with kind `network`. Where the cable runs is the route stage: a service line of kind `network` in the plan that names its connection.
+A link is the connection stage of [chapter 18](18-connections-routes.md): A is connected to B, wherever the cable runs. Links appear in the common view of all connections with kind `network`. Where the cable runs is the route stage: a service line of kind `network` in the plan that names its connection.
 
 ## Systems that lead
 

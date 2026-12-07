@@ -31,4 +31,5 @@ export * from "./ifcx-requirements.ts";
 export * from "./layer-store.ts";
 export * from "./memory.ts";
 export * from "./electrical.ts";
+export * from "./connections.ts";
 export * from "./network.ts";

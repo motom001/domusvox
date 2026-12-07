@@ -59,6 +59,6 @@ Jeder Hinweis zur Installation sagt klar: Das ersetzt keine Elektrofachkraft; Ar
 
 ## Später
 
-- im Editor gezeichnete Leitungen (Leitungen, openPlan3D-Fork #83) mit ihrem Stromkreis verbinden;
+- im Editor gezeichnete Leitungen (Leitungen, openPlan3D-Fork #83) mit ihrem Stromkreis verbinden, siehe [Verbindungen und Verläufe](18-connections-routes.md);
 - „Sicherung 7 ist vielleicht herausgesprungen“, wenn alle Geräte eines Stromkreises zugleich offline gehen (#202);
 - Änderungen als Variante mit Hinweisen planen (#330).
