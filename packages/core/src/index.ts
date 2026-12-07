@@ -38,3 +38,4 @@ export * from "./heating.ts";
 export * from "./heating-balance.ts";
 export * from "./room-climate.ts";
 export * from "./coverage.ts";
+export * from "./topics.ts";
