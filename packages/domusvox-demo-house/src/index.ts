@@ -65,6 +65,9 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "plug":
         states.set(device.id, { kind: "plug", on: false });
         break;
+      case "motion":
+        states.set(device.id, { kind: "motion", detected: false });
+        break;
     }
   }
   return states;

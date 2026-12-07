@@ -82,6 +82,8 @@ export function domusvoxId(homeyId: string): string {
 
 /** The second DomusVox device for the humidity of a climate sensor (#483). */
 export const humidityId = (homeyId: string) => `${domusvoxId(homeyId)}-humidity`;
+/** The second DomusVox device for the motion of a sensor that measures temperature too (#194). */
+export const motionId = (homeyId: string) => `${domusvoxId(homeyId)}-motion`;
 
 export function homeyId(domusvoxDeviceId: string): string | undefined {
   return domusvoxDeviceId.startsWith(ID_PREFIX)
@@ -159,6 +161,8 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   const sensor = cls === "sensor" || cls === "thermostat";
   if (has("measure_temperature") && sensor) return "temperature";
   if (has("measure_humidity") && (sensor || cls === "dehumidifier")) return "humidity";
+  // A motion sensor (#194); one that measures temperature too shows twice, see bridge().
+  if (has("alarm_motion")) return "motion";
   return undefined;
 }
 
@@ -175,6 +179,10 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
     case "light": {
       const on = value(device, "onoff");
       return typeof on === "boolean" ? { kind: "light", on } : unavailable;
+    }
+    case "motion": {
+      const detected = value(device, "alarm_motion");
+      return typeof detected === "boolean" ? { kind: "motion", detected } : unavailable;
     }
     case "plug": {
       const on = value(device, "onoff");
@@ -380,6 +388,16 @@ export function bridge(
         kind: "humidity",
         zones: zonePath(device.zone, zones),
         state: stateOf(device, "humidity"),
+      });
+    }
+    // A multi-sensor (motion, temperature, light) is a thermometer and a motion sensor (#194).
+    if (kind !== "motion" && kind !== "alarm" && device.capabilities.includes("alarm_motion")) {
+      out.push({
+        id: motionId(device.id),
+        name: device.name,
+        kind: "motion",
+        zones: zonePath(device.zone, zones),
+        state: stateOf(device, "motion"),
       });
     }
   }

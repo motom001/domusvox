@@ -91,6 +91,7 @@ Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the near
 | `lock.*` | Electric door lock: locked, unlocked or jammed; locks with one tap, unlocking asks first (`lock`, `unlock`) |
 | `switch.*` of class outlet | Smart plug: on or off, switchable. Attached to a fan heater or oil radiator on the plan, it shows before leaving, with the window if one is open in its room |
 | `binary_sensor.*` of class smoke, carbon_monoxide, gas, heat or moisture | Alarm: quiet or sounding; a sounding alarm fills the hallway tablet's screen with the room in words |
+| `binary_sensor.*` of class motion, occupancy or presence | Motion sensor: movement or none, shown only |
 | `camera.*` | Camera (the live picture comes later) |
 
 Hidden and disabled entities and the settings and diagnostics of a device (battery, signal) are left out. A state Home Assistant does not know (`unavailable`, `unknown`) shows as "not answering", never as a guess. When the connection breaks, every device shows as "not answering" and DomusVox connects again by itself.

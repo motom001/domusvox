@@ -241,6 +241,20 @@ describe("entities", () => {
     );
   });
 
+  it("read motion and presence sensors (#194)", () => {
+    const motion = {
+      entity_id: "binary_sensor.hallway_motion",
+      state: "on",
+      attributes: { device_class: "occupancy" },
+    };
+    expect(kindOf(motion)).toBe("motion");
+    expect(stateOf(motion, "motion")).toEqual({ kind: "motion", detected: true });
+    expect(stateOf({ ...motion, state: "off" }, "motion")).toEqual({
+      kind: "motion",
+      detected: false,
+    });
+  });
+
   it("read smart plugs, and leave other switches out (#230)", () => {
     const plug = {
       entity_id: "switch.fan_heater",

@@ -223,6 +223,31 @@ describe("Homey devices in DomusVox terms", () => {
     });
   });
 
+  it("reads motion sensors; a multi-sensor is a thermometer and a motion sensor (#194)", () => {
+    const motion = {
+      id: "pir-1",
+      name: "Hallway motion",
+      zone: null,
+      class: "sensor",
+      capabilities: ["alarm_motion", "measure_luminance"],
+      capabilitiesObj: { alarm_motion: { value: true } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(motion)).toBe("motion");
+    expect(stateOf(motion, "motion")).toEqual({ kind: "motion", detected: true });
+    const multi = {
+      ...motion,
+      capabilities: ["alarm_motion", "measure_temperature"],
+      capabilitiesObj: { alarm_motion: { value: false }, measure_temperature: { value: 20.5 } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(multi)).toBe("temperature");
+    const bridged = bridge([multi], new Map());
+    expect(bridged.map((d) => [d.id, d.kind])).toEqual([
+      ["homey-pir-1", "temperature"],
+      ["homey-pir-1-motion", "motion"],
+    ]);
+    expect(bridged[1]?.state).toEqual({ kind: "motion", detected: false });
+  });
+
   it("reads a smart plug and a heater that only switches, and switches them (#230)", () => {
     const plug = {
       id: "plug-1",

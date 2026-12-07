@@ -15,6 +15,7 @@ export type IconName =
   | "lock"
   | "alarm"
   | "plug"
+  | "motion"
   | "warning"
   | "check"
   | "edit";
@@ -41,6 +42,9 @@ const paths: Record<IconName, string> = {
   // A round alarm on the ceiling with sound waves below (#244).
   alarm:
     "M3 4h18v2a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm4 8 1.4 1.4a5 5 0 0 0 0 7L7 21.8a7 7 0 0 1 0-9.8zm10 0a7 7 0 0 1 0 9.8l-1.4-1.4a5 5 0 0 0 0-7zm-5 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z",
+  // A person walking (#194).
+  motion:
+    "M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6z",
   // A plug with two pins and its cable (#230).
   plug: "M8 2h2v5h4V2h2v5h2v5a6 6 0 0 1-5 5.9V22h-2v-4.1A6 6 0 0 1 6 12V7h2z",
   // A padlock (#236).

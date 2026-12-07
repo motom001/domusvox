@@ -20,6 +20,7 @@
  * - Soil moisture is SoilMeasurement's SoilMoistureMeasuredValue, in whole percent (#491).
  * - A smoke and CO alarm's ExpressedState is 0 normal, 1 smoke alarm, 2 CO alarm,
  *   3 battery alert, …; it only reports, nothing is switched (#244).
+ * - A motion sensor's Occupancy is a bitmap; bit 0 set means someone is there (#194).
  * - A door lock's LockState is 0 not fully locked (jammed), 1 locked, 2 unlocked, 3 unlatched;
  *   turn_on locks (LockDoor), turn_off unlocks (UnlockDoor) (#236).
  * - A valve's (watering #491, heating actuator #479) CurrentState is 0 closed, 1 open, 2 moving (#491).
@@ -105,6 +106,11 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "SoilMeasurement", element: "SoilMoistureMeasuredValue" },
     commands: {},
   },
+  motion: {
+    deviceTypes: ["OccupancySensor"],
+    state: { cluster: "OccupancySensing", element: "Occupancy" },
+    commands: {},
+  },
   plug: {
     deviceTypes: ["OnOffPlugInUnit"],
     state: { cluster: "OnOff", element: "OnOff" },
@@ -147,6 +153,8 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
     case "light":
     case "plug":
       return state.on;
+    case "motion":
+      return state.detected ? 1 : 0;
     case "contact":
       return !state.open;
     case "cover":
@@ -183,6 +191,11 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
       return typeof value === "boolean" ? { kind: "light", on: value } : unavailable;
     case "plug":
       return typeof value === "boolean" ? { kind: "plug", on: value } : unavailable;
+    case "motion":
+      // Occupancy is a bitmap; its lowest bit says occupied.
+      return typeof value === "number"
+        ? { kind: "motion", detected: (value & 1) === 1 }
+        : unavailable;
     case "window":
     case "door":
     case "gate":

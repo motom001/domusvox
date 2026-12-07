@@ -96,6 +96,7 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | `alarm_smoke`, `alarm_co`, `alarm_gas`, `alarm_heat` or `alarm_water` (battery from `alarm_battery`) | Alarm: quiet or sounding; a sounding alarm fills the hallway tablet's screen with the room in words, a weak battery shows before leaving |
 | Sensor or thermostat with `measure_temperature` (without a set temperature) | Temperature |
 | Sensor or thermostat with `measure_humidity` | Humidity (a climate sensor shows twice: temperature and humidity) |
+| `alarm_motion` | Motion sensor: movement or none, shown only. A sensor that measures temperature too shows twice: temperature and motion |
 | Class `fan` with `onoff` (speed from `fan_speed` or `dim`) | Fan, switchable |
 | Sensor with `measure_moisture` | Soil moisture in % |
 | Class `sprinkler` or `watervalve` with `onoff` | Watering valve: open or closed (shown only, not switched) |

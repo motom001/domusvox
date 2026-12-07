@@ -91,6 +91,7 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 | `lock.*` | Elektrisches Türschloss: abgeschlossen, aufgeschlossen oder klemmt; abschließen mit einem Tipp, aufschließen erst nach Rückfrage (`lock`, `unlock`) |
 | `switch.*` der Klasse outlet | Zwischenstecker: an oder aus, schaltbar. Im Plan an einen Heizlüfter oder Ölradiator gehängt, zeigt er sich vor dem Gehen, mit dem Fenster, wenn eins im Raum offen ist |
 | `binary_sensor.*` der Klasse smoke, carbon_monoxide, gas, heat oder moisture | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten |
+| `binary_sensor.*` der Klasse motion, occupancy oder presence | Bewegungsmelder: Bewegung oder keine, nur angezeigt |
 | `camera.*` | Kamera (das Livebild kommt später) |
 
 Ausgeblendete und deaktivierte Entitäten sowie Einstellungen und Diagnosewerte eines Geräts (Batterie, Signal) bleiben weg. Einen Zustand, den Home Assistant nicht kennt (`unavailable`, `unknown`), zeigt DomusVox als „antwortet nicht“, nie geraten. Bricht die Verbindung ab, zeigen alle Geräte „antwortet nicht“, und DomusVox verbindet sich von selbst wieder.

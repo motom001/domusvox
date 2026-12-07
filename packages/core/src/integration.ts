@@ -59,6 +59,11 @@ export type DeviceState =
       readonly lowBattery?: boolean;
     }
   | {
+      readonly kind: "motion";
+      /** Someone moves in front of the sensor, or is there (presence) (#194). */
+      readonly detected: boolean;
+    }
+  | {
       readonly kind: "plug";
       /** Power goes to what is plugged in (#230). */
       readonly on: boolean;
