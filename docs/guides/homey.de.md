@@ -30,7 +30,7 @@ Nimm keine öffentliche Internetadresse: Homey und DomusVox stehen nebeneinander
 
 Öffne **Werkbank → Smart Home**, wähle **Homey hinzufügen**, trag Adresse und Schlüssel ein und drück **Verbinden**. DomusVox probiert die Verbindung sofort und sagt, ob Homey den Schlüssel annimmt.
 
-Adresse und Schlüssel liegen dann auf dem Server im Datenordner (`/data/integrations/homey.json`, nur für DomusVox lesbar); der Schlüssel wird nie wieder angezeigt. Um später die Adresse zu ändern, wählst du **Ändern** und lässt den Schlüssel leer, dann bleibt er. Ohne Datenordner (kein Volume auf `/data`) gilt die Verbindung nur bis zum Neustart des Containers.
+Adresse und Schlüssel liegen dann auf dem Server im Datenordner (`/data/integrations/homes/<haus>/homey.json`, nur für DomusVox lesbar); der Schlüssel wird nie wieder angezeigt. Um später die Adresse zu ändern, wählst du **Ändern** und lässt den Schlüssel leer, dann bleibt er. Ohne Datenordner (kein Volume auf `/data`) gilt die Verbindung nur bis zum Neustart des Containers.
 
 Solange DomusVox keine Benutzerkonten hat, kann das jeder ändern, der DomusVox in deinem Heimnetz öffnen kann.
 
@@ -63,7 +63,7 @@ DomusVox hört Homeys Echtzeit-Kanal, den auch die Homey-App nutzt: Eine Lampe, 
 
 Öffne **Werkbank → Smart Home**:
 
-1. Setze den Haken bei **Smart Home in „…“ zeigen** für das Haus, das deine Geräte zeigen soll (bei mehreren Häusern zeigt es nur eines). Solange du nichts wählst, ist es das geöffnete Haus.
+1. Öffne das Haus, zu dem das Smart Home gehört. Jedes Haus hat sein eigenes Smart Home: Ein Homey, das in einem Haus verbunden ist, erscheint in keinem anderen. Ist Homey mit einem anderen Haus verbunden, holst du es mit **Zu diesem Haus holen** hierher.
 2. **… Geräte in die vorgeschlagenen Räume legen** übernimmt die Vorschläge:
     - Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
     - Heißt kein Raum so, entscheidet die Raumart: Die Zone „Büro“ kommt in den Raum „Office“, „Badezimmer“ in „Bathroom“. Gibt es zwei Räume dieser Art, wählt ein Geschoss im Zonen- oder Gerätenamen („Obergeschoss“, „OG“) einen aus; sonst rät DomusVox nicht.
