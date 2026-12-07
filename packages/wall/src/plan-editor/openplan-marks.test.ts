@@ -49,6 +49,12 @@ describe("marks over openPlan3D", () => {
     expect(problem?.label).toContain("0.8 m");
   });
 
+  it("draws the house on floors outside a flat too, so a floor moved by mistake finds its place", () => {
+    const flat: House = { ...house, apartment: { ...house.apartment, floorIds: ["upper"] } };
+    const frames = planMarks(flat, [], undefined, t, "en").filter((m) => m.tone === "frame");
+    expect(frames.map((m) => m.level)).toEqual([0, 1]);
+  });
+
   it("turns the marks like the plan", () => {
     const turn = { angle: Math.PI / 2, pivot: { x: 0, y: 0 } };
     const frame = planMarks(house, [], turn, t, "en")[0];
