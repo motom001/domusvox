@@ -1,0 +1,21 @@
+{
+  "name": "@domusvox/omada",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox and TP-Link Omada: gateway, switches and access points with their radios, read from the controller's Open API. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-omada"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  }
+}

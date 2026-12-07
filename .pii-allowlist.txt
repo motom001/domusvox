@@ -4,3 +4,7 @@ noreply@anthropic.com
 9497035+motom001@users.noreply.github.com
 security@example.com
 testrealm@host.com
+AA-BB-CC-00-00-01
+AA-BB-CC-00-00-02
+AA-BB-CC-00-00-03
+AA-BB-CC-00-00-04

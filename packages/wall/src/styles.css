@@ -2728,3 +2728,33 @@ button.calm--night:hover:not(:disabled) {
   stroke: currentColor;
   stroke-width: 1.8;
 }
+
+/* Cold outside walls (#485): calm, a warn tag and the basis in small words. */
+.mould-section {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.mould-section h3,
+.mould-section p {
+  margin: 0;
+}
+
+.mould-section__spots {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mould-section__note {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.tag--warn {
+  color: var(--attention-text);
+  background: var(--attention-bg);
+}
