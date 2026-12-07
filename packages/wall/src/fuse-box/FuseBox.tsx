@@ -31,6 +31,8 @@ import { ModuleDetails } from "./ModuleDetails.tsx";
 import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
 import { ModuleInfo, feedsText } from "./ModuleInfo.tsx";
 import { Recognize } from "./Recognize.tsx";
+import { Tripped } from "./Tripped.tsx";
+import { Sticker } from "./Sticker.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
 
@@ -59,7 +61,10 @@ export function FuseBox({
     return own.kind === "mine" ? own.house : undefined;
   });
   const boards = house ? electricalOf(house).boards : [];
-  const [boardId, setBoardId] = useState<string | undefined>(boards[0]?.id);
+  // "?board=": the box a sticker on its door opens (#462).
+  const [boardId, setBoardId] = useState<string | undefined>(
+    () => new URLSearchParams(window.location.search).get("board") ?? boards[0]?.id,
+  );
   const board = boards.find((b) => b.id === boardId) ?? boards[0];
   const [editing, setEditing] = useState<"new" | "board" | undefined>(
     boards.length === 0 && !atHome ? "new" : undefined,
@@ -314,6 +319,7 @@ export function FuseBox({
                   )}
                 </p>
 
+                {atHome && <Tripped t={t} />}
                 <Recognize t={t} />
 
                 {chosen && atHome && (
@@ -359,6 +365,7 @@ export function FuseBox({
                 )}
 
                 <Legend house={house} board={board} language={language} t={t} />
+                <Sticker board={board} language={language} t={t} />
                 {!atHome && (
                   <SwitchesPanel house={house} language={language} t={t} onHouse={save} />
                 )}

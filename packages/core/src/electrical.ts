@@ -488,6 +488,55 @@ export function circuitsFeeding(house: House, partId: string): Circuit[] {
   return roomOf === undefined ? [] : circuits.filter((c) => c.feeds.includes(roomOf));
 }
 
+/**
+ * The breakers to switch off before working on a part (#460): those of the
+ * circuits that feed it, or for a light without its own circuit those that
+ * feed its switch; for a room those of the room and of everything in it.
+ * Only breakers that are entered; a smart switch never counts as off.
+ */
+export function breakersFor(house: House, partId: string): BoardModule[] {
+  const e = electricalOf(house);
+  let circuits: Circuit[];
+  if (house.apartment.rooms.some((r) => r.id === partId)) {
+    const inRoom = new Set<string>([partId]);
+    for (const f of house.apartment.furniture ?? []) if (f.roomId === partId) inRoom.add(f.id);
+    for (const d of house.household.devices) if (d.roomId === partId) inRoom.add(d.id);
+    circuits = e.circuits.filter((c) => c.feeds.some((id) => inRoom.has(id)));
+  } else {
+    circuits = circuitsFeeding(house, partId);
+    if (circuits.length === 0)
+      circuits = (e.controls ?? [])
+        .filter((c) => c.lights.includes(partId))
+        .flatMap((c) => circuitsFeeding(house, c.switchId));
+  }
+  const ids = new Set(circuits.flatMap((c) => (c.protectedBy ? [c.protectedBy] : [])));
+  return e.modules.filter((m) => ids.has(m.id));
+}
+
+/** Where a module sits, as someone in front of the open box counts, all from 1. */
+export interface ModulePlace {
+  /** The field from the left; `fields` says how many the board has. */
+  readonly field: number;
+  readonly fields: number;
+  /** The row from the top within its field. */
+  readonly row: number;
+  /** The how-manyth part from the left in its row, cover plates left out. */
+  readonly fromLeft: number;
+}
+
+export function placeOf(house: House, module: BoardModule): ModulePlace | undefined {
+  const board = electricalOf(house).boards.find((b) => b.id === module.boardId);
+  if (!board) return undefined;
+  const field = fieldOf(board, module.row);
+  const fields = new Set(board.rows.map((_, i) => fieldOf(board, i))).size;
+  const row = board.rows.filter((_, i) => i <= module.row && fieldOf(board, i) === field).length;
+  const fromLeft =
+    modulesOn(house, board.id)
+      .filter((m) => m.row === module.row && m.kind !== "blank")
+      .findIndex((m) => m.id === module.id) + 1;
+  return { field: field + 1, fields, row, fromLeft };
+}
+
 /** The chain upstream of a module: its RCD, the board's feed, … nearest first. */
 export function upstreamOf(house: House, moduleId: string): BoardModule[] {
   const e = electricalOf(house);
