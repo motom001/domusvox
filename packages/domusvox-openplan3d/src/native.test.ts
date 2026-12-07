@@ -361,3 +361,42 @@ describe("tilt and solar data through openPlan3D (#262)", () => {
     expect(objects.filter((o) => o.attributes)).toHaveLength(1);
   });
 });
+
+describe("a fuse box drawn and named in openPlan3D (#456)", () => {
+  /** The web project with a named fuse box symbol beside the bed. */
+  function withBox() {
+    const project = webProject();
+    const floor = project.floors[0]!;
+    const box = {
+      id: "k7p2m9qa",
+      catalogId: "sym_panel",
+      position: { x: 20, y: 30 },
+      rotation: 0,
+      scale: { x: 1, y: 1, z: 1 },
+      width: 40,
+      depth: 15,
+      height: 0,
+      name: "  Verteiler Keller ",
+    };
+    return { ...project, floors: [{ ...floor, furniture: [...floor.furniture, box] }] };
+  }
+
+  it("is the fuse box element and keeps its name", () => {
+    const furniture = applyOpenPlan(empty, withBox(), { newName }).house.apartment.furniture ?? [];
+    const box = furniture.find((f) => f.element === "building_services:fuse_box");
+    expect(box).toMatchObject({ category: "fuseBox", name: "Verteiler Keller", id: "op-k7p2m9qa" });
+  });
+
+  it("keeps every piece's id over a round trip, so links to it hold", () => {
+    const once = applyOpenPlan(empty, withBox(), { newName }).house;
+    const ids = (once.apartment.furniture ?? []).map((f) => f.id).sort();
+    expect(ids).toEqual(["op-bed", "op-cold", "op-k7p2m9qa"]);
+    // Handed to openPlan3D as a plan and back: the same ids, and the name.
+    const twice = applyOpenPlan(once, houseToOpenPlan(once), { newName }).house;
+    expect((twice.apartment.furniture ?? []).map((f) => f.id).sort()).toEqual(ids);
+    expect(twice.apartment.furniture?.find((f) => f.id === "op-k7p2m9qa")?.name).toBe(
+      "Verteiler Keller",
+    );
+    expect(parseHouse(JSON.parse(JSON.stringify(twice)))).toBeTruthy();
+  });
+});

@@ -14,6 +14,8 @@ export interface FeedPart {
   readonly number: number;
   /** For appliances and devices: what it is, e.g. "oven" or the device's own name. */
   readonly what?: string;
+  /** The name someone gave the piece in the plan, e.g. "Stove socket" (#456). */
+  readonly name?: string;
 }
 
 const APPLIANCE =
@@ -46,7 +48,7 @@ export function feedParts(house: House, language: string): FeedPart[] {
     const roomName = localize(room.name, language);
     parts.push({ id: room.id, kind: "room", roomId: room.id, roomName, number: 0 });
     const counts: Record<string, number> = {};
-    const add = (id: string, kind: Exclude<FeedKind, "room">, what?: string) => {
+    const add = (id: string, kind: Exclude<FeedKind, "room">, what?: string, name?: string) => {
       counts[kind] = (counts[kind] ?? 0) + 1;
       parts.push({
         id,
@@ -55,12 +57,14 @@ export function feedParts(house: House, language: string): FeedPart[] {
         roomName,
         number: counts[kind],
         ...(what && { what }),
+        ...(name && { name }),
       });
     };
     for (const f of house.apartment.furniture ?? []) {
       if (f.roomId !== room.id) continue;
       const kind = feedKindOf(f.element ?? f.category);
-      if (kind) add(f.id, kind, (f.element?.split(":").pop() ?? f.category).replace(/_/gu, " "));
+      if (kind)
+        add(f.id, kind, (f.element?.split(":").pop() ?? f.category).replace(/_/gu, " "), f.name);
     }
     for (const d of house.household.devices) {
       if (d.roomId !== room.id) continue;
@@ -73,4 +77,29 @@ export function feedParts(house: House, language: string): FeedPart[] {
     }
   }
   return parts;
+}
+
+/** The fuse box element, as packages and openPlan3D's plan symbol name it (#456). */
+export const FUSE_BOX_ELEMENT = "building_services:fuse_box";
+
+/** A fuse box drawn in the plan, to tie a board to (#456). */
+export interface PlanBox {
+  readonly id: string;
+  readonly roomId: string;
+  readonly roomName: string;
+  /** The name it was given in the plan, if any. */
+  readonly name?: string;
+}
+
+/** The fuse boxes drawn in the plan, room by room. */
+export function planBoxes(house: House, language: string): PlanBox[] {
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, localize(r.name, language)]));
+  return (house.apartment.furniture ?? [])
+    .filter((f) => f.element === FUSE_BOX_ELEMENT || f.category === "fuseBox")
+    .map((f) => ({
+      id: f.id,
+      roomId: f.roomId,
+      roomName: rooms.get(f.roomId) ?? "",
+      ...(f.name && { name: f.name }),
+    }));
 }
