@@ -434,3 +434,12 @@ export async function sendPicture(
     res.off("close", end);
   }
 }
+
+/**
+ * The answer of GET /healthz (#583): "ok" first, so the container stays
+ * healthy, then one line per smart home connection. Names only, never an
+ * address or a key: the answer is open to everyone in the network.
+ */
+export function healthText(connections: readonly Pick<SourceInfo, "name" | "connected">[]): string {
+  return ["ok", ...connections.map((c) => `${c.name}: ${c.connected ? "up" : "down"}`)].join("\n");
+}

@@ -1,4 +1,13 @@
-import { activeHome, localize, parseHouse, type DeviceStates, type House } from "@domusvox/core";
+import {
+  activeHome,
+  floorId,
+  floorName,
+  HOUSE_SCHEMA,
+  localize,
+  parseHouse,
+  type DeviceStates,
+  type House,
+} from "@domusvox/core";
 import { placeDevice, suggestedRoom, type BridgedDevice } from "@domusvox/homey";
 import {
   CoreLink,
@@ -21,7 +30,6 @@ import { smartHomeOf } from "./connection.ts";
 import { partsInRoom, type Part } from "./parts.ts";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { TakeOverPlaces } from "./TakeOverPlaces.tsx";
-import { emptyHouse } from "../plan-walk/PlanWalk.tsx";
 
 const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   light: "smart.kind.light",
@@ -38,6 +46,7 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   soil: "smart.kind.soil",
   valve: "smart.kind.valve",
   lock: "smart.kind.lock",
+  alarm: "smart.kind.alarm",
 };
 
 const PROBLEM_KEY: Record<SourceProblem, MessageKey> = {
@@ -69,6 +78,17 @@ function partLabel(part: Part, t: Translate): string {
  * belongs to. Devices
  * whose Homey zone has the name of a room are suggested for that room.
  */
+
+/** A house with only a ground floor, for taking over the smart home's rooms before any house exists. */
+function emptyHouse(): House {
+  return {
+    schema: HOUSE_SCHEMA,
+    building: { name: "DomusVox", floors: [{ id: floorId(0), level: 0, name: floorName(0) }] },
+    apartment: { rooms: [], walls: [] },
+    household: { devices: [] },
+  };
+}
+
 export function SmartHome({ initialLanguage }: { readonly initialLanguage: Language }) {
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
