@@ -43,6 +43,7 @@ export type ViewId =
   | "devices"
   | "packages"
   | "tablets"
+  | "ai"
   | "fuse-box"
   | "fuse-box-home"
   | "network"
@@ -382,6 +383,7 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
     "network",
     "packages",
     "tablets",
+    "ai",
     "customise",
   ],
 };
@@ -476,6 +478,7 @@ const VIEW_KEY = {
   devices: "view.smartHome",
   packages: "view.packages",
   tablets: "view.tablets",
+  ai: "view.ai",
   "fuse-box": "view.fuseBox",
   "fuse-box-home": "view.fuseBox",
   network: "view.network",
@@ -507,6 +510,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./packages.html";
     case "tablets":
       return "./tablets.html";
+    case "ai":
+      return "./ai.html";
     case "fuse-box":
       return "./fuse-box.html";
     case "fuse-box-home":

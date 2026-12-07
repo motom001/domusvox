@@ -37,6 +37,8 @@ const LAYER_ORDER: readonly (keyof HouseLayers)[] = [
   "memory",
   "electrical",
   "network",
+  "water",
+  "gas",
   "routes",
   "heating",
   "domusvox",
@@ -208,6 +210,68 @@ export async function serverHouse(homeId: string, versionId: string): Promise<Ho
 /** Where a version can be downloaded as one .ifcx file, e.g. for an architect. */
 export function serverExportUrl(homeId: string, versionId: string): string {
   return `${homePath(homeId)}/versions/${encodeURIComponent(versionId)}/export.ifcx`;
+}
+
+/** Branches that hold an AI's suggestions (#497, D68). */
+export const SUGGESTION_PREFIX = "suggestion-";
+
+/** An open suggestion on the server: a branch made by an AI, waiting for a person. */
+export interface ServerSuggestion {
+  readonly name: string;
+  /** The version of main it was made from. */
+  readonly from: string;
+  /** Its newest version. */
+  readonly head: string;
+  readonly at?: string | undefined;
+  /** "ai: Claude Desktop" */
+  readonly origin?: string | undefined;
+  /** What the AI did last, e.g. "Panel radiator → Bathroom". */
+  readonly message?: string | undefined;
+}
+
+/** The open suggestions of a home, oldest first; empty where there is no server. */
+export async function serverSuggestions(homeId: string): Promise<readonly ServerSuggestion[]> {
+  const body = await getJson(`${homePath(homeId)}/branches`);
+  const branches = (body as { branches?: unknown } | undefined)?.branches;
+  if (!Array.isArray(branches)) return [];
+  const open = branches.flatMap((b: unknown) => {
+    if (typeof b !== "object" || b === null) return [];
+    const { name, head, from } = b as Record<string, unknown>;
+    return typeof name === "string" &&
+      name.startsWith(SUGGESTION_PREFIX) &&
+      typeof head === "string" &&
+      typeof from === "string"
+      ? [{ name, head, from }]
+      : [];
+  });
+  const found = await Promise.all(
+    open.map(async (s) => {
+      const history = (await getJson(
+        `${homePath(homeId)}/history?branch=${encodeURIComponent(s.name)}`,
+      )) as { versions?: { at?: unknown; origin?: unknown; message?: unknown }[] } | undefined;
+      const version = history?.versions?.[0];
+      const text = (v: unknown) => (typeof v === "string" ? v : undefined);
+      return {
+        ...s,
+        at: text(version?.at),
+        origin: text(version?.origin),
+        message: text(version?.message),
+      };
+    }),
+  );
+  return found.sort(
+    (a, b) =>
+      Number(a.name.slice(SUGGESTION_PREFIX.length)) -
+      Number(b.name.slice(SUGGESTION_PREFIX.length)),
+  );
+}
+
+/** Drops a suggestion's branch on the server, after it was accepted or discarded. */
+export async function dropSuggestion(homeId: string, name: string): Promise<void> {
+  const response = await fetch(`${homePath(homeId)}/branches/${encodeURIComponent(name)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok && response.status !== 404) throw new Error(`HTTP ${String(response.status)}`);
 }
 
 /** For tests: forget what was sent and whether there is a server. */
