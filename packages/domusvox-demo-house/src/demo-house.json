@@ -1810,6 +1810,174 @@
       }
     ]
   },
+  "water": {
+    "fittings": [
+      {
+        "id": "water-entry",
+        "role": "entry",
+        "name": {
+          "en": "House connection",
+          "de": "Hausanschluss"
+        },
+        "roomId": "laundry"
+      },
+      {
+        "id": "water-meter",
+        "role": "meter",
+        "name": {
+          "en": "Water meter",
+          "de": "Wasserzähler"
+        },
+        "roomId": "laundry"
+      },
+      {
+        "id": "water-main",
+        "role": "shutoff",
+        "name": {
+          "en": "Main stopcock",
+          "de": "Hauptabsperrventil"
+        },
+        "roomId": "laundry"
+      },
+      {
+        "id": "water-filter",
+        "role": "filter",
+        "name": {
+          "en": "Filter",
+          "de": "Filter"
+        },
+        "roomId": "laundry"
+      },
+      {
+        "id": "water-reducer",
+        "role": "pressure_reducer",
+        "name": {
+          "en": "Pressure reducer",
+          "de": "Druckminderer"
+        },
+        "roomId": "laundry"
+      },
+      {
+        "id": "water-valve-ground",
+        "role": "shutoff",
+        "name": {
+          "en": "Valve ground floor",
+          "de": "Ventil Erdgeschoss"
+        },
+        "roomId": "laundry"
+      },
+      {
+        "id": "water-valve-upper",
+        "role": "shutoff",
+        "name": {
+          "en": "Valve upper floor",
+          "de": "Ventil Obergeschoss"
+        },
+        "roomId": "laundry"
+      },
+      {
+        "id": "water-heater",
+        "role": "water_heater",
+        "name": {
+          "en": "Hot water tank",
+          "de": "Warmwasserspeicher"
+        },
+        "roomId": "laundry"
+      }
+    ],
+    "pipes": [
+      {
+        "id": "water-pipe-meter",
+        "from": "water-entry",
+        "to": "water-meter",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-main",
+        "from": "water-meter",
+        "to": "water-main",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-filter",
+        "from": "water-main",
+        "to": "water-filter",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-reducer",
+        "from": "water-filter",
+        "to": "water-reducer",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-ground",
+        "from": "water-reducer",
+        "to": "water-valve-ground",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-upper",
+        "from": "water-reducer",
+        "to": "water-valve-upper",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-heater",
+        "from": "water-reducer",
+        "to": "water-heater",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-washer",
+        "from": "water-valve-ground",
+        "to": "laundry-washer-dryer",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-wc",
+        "from": "water-valve-ground",
+        "to": "guest-wc-toilet",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-wc-sink",
+        "from": "water-valve-ground",
+        "to": "guest-wc-sink",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-bath-sink",
+        "from": "water-valve-upper",
+        "to": "bathroom-sink",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-bath-wc",
+        "from": "water-valve-upper",
+        "to": "bathroom-toilet",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-bathtub",
+        "from": "water-valve-upper",
+        "to": "bathroom-bathtub",
+        "medium": "cold"
+      },
+      {
+        "id": "water-pipe-hot-sink",
+        "from": "water-heater",
+        "to": "bathroom-sink",
+        "medium": "hot"
+      },
+      {
+        "id": "water-pipe-hot-bathtub",
+        "from": "water-heater",
+        "to": "bathroom-bathtub",
+        "medium": "hot"
+      }
+    ]
+  },
   "heating": {
     "heatSources": [
       {

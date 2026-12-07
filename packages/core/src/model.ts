@@ -12,6 +12,7 @@
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
 import type { Zone } from "./zones.ts";
+import type { PipeSystem } from "./pipes.ts";
 import type { Route } from "./routes.ts";
 import type { Heating } from "./heating.ts";
 import type { MemoryEntry } from "./memory.ts";
@@ -347,6 +348,13 @@ export interface House {
    * floors, and what the flats share. Missing: the house is one zone.
    */
   readonly zones?: readonly Zone[];
+  /**
+   * Drinking water (#557): house entry, meter, valves, water heater and
+   * outlets, and which pipe feeds what (the connection stage of #464).
+   */
+  readonly water?: PipeSystem;
+  /** Gas (#557): house entry, meter, gas cocks and appliances, and which pipe feeds what. */
+  readonly gas?: PipeSystem;
   /**
    * Service lines drawn in the plan editor (#555): cables, pipes, ducts and
    * conduits with where they run, each optionally naming the connection it

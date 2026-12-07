@@ -27,6 +27,7 @@ import type {
 } from "./electrical.ts";
 import type { Network, NetworkDevice, NetworkLink } from "./network.ts";
 import { ZONE_KINDS, type Zone } from "./zones.ts";
+import type { Fitting, Pipe, PipeSystem, PipeTrade } from "./pipes.ts";
 import type { Route } from "./routes.ts";
 import type { Heating, HeatSource, HeatingCircuit, HeatingSurface, Manifold } from "./heating.ts";
 import {
@@ -425,6 +426,8 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     ...electricalPart(project, base, byOrder),
     ...networkPart(project, base, byOrder),
     ...zonesPart(building, base, rooms, byOrder),
+    ...pipesPart("water", project, base, byOrder),
+    ...pipesPart("gas", project, base, byOrder),
     ...routesPart(project, base, byOrder),
     ...heatingPart(project, base, byOrder),
     ...optional("topics", base?.topics),
@@ -512,6 +515,36 @@ function electricalPart(
       circuits: byOrder(circuits, b?.circuits),
       ...(controls.length > 0 && { controls }),
     },
+  };
+}
+
+/** Water or gas from its layer, else what the house had (#557). Paths tell the two apart. */
+function pipesPart(
+  trade: PipeTrade,
+  project: ComposedNode | undefined,
+  base: House | undefined,
+  byOrder: <T extends { id: string }>(items: T[], baseItems: readonly T[] | undefined) => T[],
+): Partial<Record<PipeTrade, PipeSystem>> {
+  const fittings: Fitting[] = [];
+  const pipes: Pipe[] = [];
+  const seen = new Set<string>();
+  const walk = (node: ComposedNode) => {
+    const part = node.attributes["domusvox::pipes"];
+    if (isRec(part) && isRec(part.value) && !seen.has(node.path)) {
+      seen.add(node.path);
+      const id = String(part.value.id);
+      if (part.part === "fitting" && node.path === ifcxPath(`${trade}-fitting`, id))
+        fittings.push(part.value as unknown as Fitting);
+      else if (part.part === "pipe" && node.path === ifcxPath(`${trade}-pipe`, id))
+        pipes.push(part.value as unknown as Pipe);
+    }
+    for (const child of node.children.values()) walk(child);
+  };
+  if (project) walk(project);
+  const had = base?.[trade];
+  if (fittings.length + pipes.length === 0) return had ? { [trade]: had } : {};
+  return {
+    [trade]: { fittings: byOrder(fittings, had?.fittings), pipes: byOrder(pipes, had?.pipes) },
   };
 }
 

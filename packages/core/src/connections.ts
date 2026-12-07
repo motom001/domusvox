@@ -14,6 +14,7 @@
 import { electricalOf, type Cable } from "./electrical.ts";
 import type { House } from "./model.ts";
 import { networkOf } from "./network.ts";
+import { PIPE_TRADES, pipesOf } from "./pipes.ts";
 import { heatingOf } from "./heating.ts";
 
 /** Groups of installations; the word shown to people is still open (trade, topic). */
@@ -40,7 +41,7 @@ export interface ConnectionEnd {
 /** Where a connection is kept, so a view can open the right editor. */
 export interface ConnectionSource {
   /** The part of the house model that holds it, e.g. "electrical". */
-  readonly layer: "electrical" | "network" | "heating";
+  readonly layer: "electrical" | "network" | "heating" | "water" | "gas";
   /** The record there: a circuit, a switch, a module, a board or a network link. */
   readonly id: string;
 }
@@ -127,6 +128,20 @@ function networkConnections(house: House): Connection[] {
   }));
 }
 
+/** Water and gas pipes (#557): each pipe feeds its far end, named after the pipe. */
+function pipeConnections(house: House): Connection[] {
+  return PIPE_TRADES.flatMap((trade) =>
+    pipesOf(house, trade).pipes.map((pipe): Connection => ({
+      id: pipe.id,
+      trade,
+      kind: "feeds",
+      from: { id: pipe.from },
+      to: { id: pipe.to },
+      source: { layer: trade, id: pipe.id },
+    })),
+  );
+}
+
 /**
  * The heating (#478): heat source → circuit → manifold → loop target, a
  * circuit straight to its radiators, a stove's water jacket to the heat
@@ -186,6 +201,7 @@ export function connectionsOf(house: House, trade?: Trade): Connection[] {
   const all = [
     ...electricalConnections(house),
     ...networkConnections(house),
+    ...pipeConnections(house),
     ...heatingConnections(house),
   ];
   return trade ? all.filter((c) => c.trade === trade) : all;

@@ -1,0 +1,24 @@
+{
+  "name": "@domusvox/mqtt",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox results over MQTT, with Home Assistant discovery: house status, open windows, due maintenance and more for any broker. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-mqtt"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev"
+  },
+  "devDependencies": {
+    "@domusvox/demo-house": "0.1.0-dev"
+  }
+}

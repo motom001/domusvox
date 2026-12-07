@@ -15,6 +15,7 @@ import { siteProblems } from "./site.ts";
 import { electricalProblems } from "./electrical.ts";
 import { networkProblems } from "./network.ts";
 import { zoneProblems } from "./zones.ts";
+import { PIPE_TRADES, pipeProblems } from "./pipes.ts";
 import { routeProblems } from "./routes.ts";
 import { heatingProblems } from "./heating.ts";
 import { isElementRef } from "./package.ts";
@@ -427,6 +428,27 @@ export function parseHouse(input: unknown): House {
     ]);
     parts.delete(undefined);
     heatingProblems(input.heating, parts).forEach(problem);
+  }
+
+  if (PIPE_TRADES.some((trade) => input[trade] !== undefined)) {
+    const e = isObject(input.electrical) ? input.electrical : {};
+    const n = isObject(input.network) ? input.network : {};
+    const parts = new Set<unknown>([
+      ...idsIn(apartment.rooms),
+      ...idsIn(apartment.furniture),
+      ...idsIn(household.devices),
+      ...boardIds,
+      ...idsIn(e.modules),
+      ...idsIn(e.circuits),
+      ...idsIn(n.devices),
+      ...idsIn(n.links),
+    ]);
+    parts.delete(undefined);
+    const taken = new Set<unknown>();
+    for (const trade of PIPE_TRADES) {
+      if (input[trade] !== undefined)
+        pipeProblems(trade, input[trade], parts, taken).forEach(problem);
+    }
   }
 
   if (input.routes !== undefined) {
