@@ -1,5 +1,5 @@
 /**
- * A tablet with rights per zone (#500, D68) keeps only its own home, as the
+ * A tablet with rights per zone (#500, D69) keeps only its own home, as the
  * server hands it out: cut down to the rooms of its zones. A house this
  * browser kept from before (the whole house, other homes) is dropped, so the
  * tablet of one flat never shows another flat, even from its own storage.

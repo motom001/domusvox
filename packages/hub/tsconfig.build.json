@@ -24,6 +24,9 @@
     "src/pin.ts",
     "src/ablago.ts",
     "src/zones-access.ts",
+    "src/ai-keys.ts",
+    "src/mcp.ts",
+    "src/elements-file.ts",
     "src/export-server.ts"
   ]
 }

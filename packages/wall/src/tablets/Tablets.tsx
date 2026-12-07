@@ -636,7 +636,7 @@ export function scopeText(
 }
 
 /**
- * Rights per flat (#500, D68): for each flat of the open home, not visible,
+ * Rights per flat (#500, D69): for each flat of the open home, not visible,
  * view or switch. An allow list: what is in no chosen flat, the tablet does
  * not see. "Whole house" gives everything back with the tablet's role.
  */

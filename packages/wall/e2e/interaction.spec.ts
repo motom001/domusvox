@@ -128,6 +128,7 @@ test.describe("Same frame on every page (D49)", () => {
       "Packages",
       "Flats",
       "Tablets",
+      "AI assistants",
       "Customise the Workbench",
     ]);
     // The walk is a way into the floor plan, not a view of its own.

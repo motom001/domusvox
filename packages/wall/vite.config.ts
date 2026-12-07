@@ -65,6 +65,7 @@ export default defineConfig({
         planWalk: new URL("plan-walk.html", import.meta.url).pathname,
         smartHome: new URL("smart-home.html", import.meta.url).pathname,
         tablets: new URL("tablets.html", import.meta.url).pathname,
+        ai: new URL("ai.html", import.meta.url).pathname,
         fuseBox: new URL("fuse-box.html", import.meta.url).pathname,
         flats: new URL("flats.html", import.meta.url).pathname,
         network: new URL("network.html", import.meta.url).pathname,
