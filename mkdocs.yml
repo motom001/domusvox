@@ -56,6 +56,7 @@ plugins:
             Set up the hallway tablet: Flur-Tablet einrichten
             Connect Homey Pro: Homey Pro verbinden
             Connect Home Assistant: Home Assistant verbinden
+            Link documents from Ablago: Dokumente aus Ablago verknüpfen
             Edit the floor plan: Grundriss bearbeiten
             Test with a screen reader: Mit Screenreader testen
             See a change without trying it out: Änderungen sehen ohne Ausprobieren
@@ -78,6 +79,7 @@ plugins:
             14 Measuring with laserlog: 14 Messen mit laserlog
             15 The house memory: 15 Das Hausgedächtnis
             16 Tablets: 16 Tablets
+            17 The fuse box: 17 Der Sicherungskasten
 
 nav:
   - Home: index.md
@@ -86,6 +88,7 @@ nav:
       - Set up the hallway tablet: guides/hallway-tablet.md
       - Connect Homey Pro: guides/homey.md
       - Connect Home Assistant: guides/home-assistant.md
+      - Link documents from Ablago: guides/ablago.md
       - Edit the floor plan: guides/floor-plan-editor.md
       - Build a package: guides/package-format.md
       - Test with a screen reader: guides/accessibility-testing.md
@@ -109,6 +112,7 @@ nav:
       - 14 Measuring with laserlog: concept/14-laserlog.md
       - 15 The house memory: concept/15-house-memory.md
       - 16 Tablets: concept/16-tablets.md
+      - 17 The fuse box: concept/17-fuse-box.md
 
 markdown_extensions:
   - admonition

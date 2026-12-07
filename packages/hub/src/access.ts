@@ -79,6 +79,8 @@ export function neededRole(method: string, url: string): Role | undefined {
   if (path === "/api/devices/command") return "switch";
   if (path === "/api/devices" || path.startsWith("/api/devices/")) return "view";
   if (path === "/api/overpass") return "view";
+  // Where Ablago is, so every tablet can open a linked document; searching and connecting need "setup".
+  if (path === "/api/ablago" && (method === "GET" || method === "HEAD")) return "view";
   if (path === "/api/homes" || path.startsWith("/api/homes/")) {
     return method === "GET" || method === "HEAD" ? "view" : "setup";
   }

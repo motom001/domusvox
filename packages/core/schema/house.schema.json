@@ -109,6 +109,32 @@
                 "minimum": 0
               }
             },
+            "roofPitch": {
+              "description": "Roof pitch in degrees; on a mansard roof its steep lower part.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 80
+            },
+            "roofUpperPitch": {
+              "description": "Pitch of the upper part of a mansard roof, in degrees.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 80
+            },
+            "roofOverhang": {
+              "description": "How far the roof reaches past the walls, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "roofColor": {
+              "description": "Colour of the roof covering.",
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "roofProvenance": {
+              "$ref": "#/$defs/provenance"
+            },
             "sources": {
               "type": "array",
               "items": {
@@ -677,6 +703,223 @@
             }
           }
         ]
+      }
+    },
+    "electrical": {
+      "description": "The fuse box and its circuits (#440): distribution boards with rows and modules, circuits with breaker, cable and what they feed, and which switch switches which lights.",
+      "type": "object",
+      "required": ["boards", "modules", "circuits"],
+      "additionalProperties": false,
+      "properties": {
+        "boards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "rows", "labels"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "roomId": {
+                "description": "The room it hangs in.",
+                "type": "string"
+              },
+              "attachedTo": {
+                "description": "The fuse box placed in the plan (a piece of furniture).",
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "required": ["modules"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "modules": {
+                      "description": "Module widths (TE) on this row of DIN rail.",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 24
+                    }
+                  }
+                }
+              },
+              "labels": {
+                "type": "object",
+                "required": ["scheme"],
+                "additionalProperties": false,
+                "properties": {
+                  "scheme": {
+                    "enum": ["continuous", "row", "free"]
+                  },
+                  "prefix": {
+                    "type": "string"
+                  }
+                }
+              },
+              "fedBy": {
+                "description": "The module in another board that feeds this one.",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "boardId", "row", "slot", "width", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "boardId": {
+                "type": "string"
+              },
+              "row": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "slot": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24
+              },
+              "kind": {
+                "enum": [
+                  "main_switch",
+                  "rcd",
+                  "mcb",
+                  "rcbo",
+                  "afdd",
+                  "surge",
+                  "fuse",
+                  "impulse_relay",
+                  "staircase_timer",
+                  "contactor",
+                  "transformer",
+                  "meter",
+                  "actuator",
+                  "other",
+                  "blank"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "ratedCurrent": {
+                "description": "Ampere.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "characteristic": {
+                "enum": ["B", "C", "D", "K", "Z"]
+              },
+              "poles": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "residualCurrent": {
+                "description": "Milliampere.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "rcdType": {
+                "enum": ["AC", "A", "F", "B"]
+              },
+              "fedBy": {
+                "description": "The module upstream, e.g. the RCD in front of a breaker.",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "circuits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "feeds"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "protectedBy": {
+                "type": "string"
+              },
+              "cable": {
+                "type": "object",
+                "required": ["cores", "crossSection"],
+                "additionalProperties": false,
+                "properties": {
+                  "cores": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
+                  "crossSection": {
+                    "description": "mm²",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "length": {
+                    "description": "Metres.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              },
+              "feeds": {
+                "description": "Ids of rooms, furniture or devices it feeds.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["switchId", "lights"],
+            "additionalProperties": false,
+            "properties": {
+              "switchId": {
+                "type": "string"
+              },
+              "lights": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
