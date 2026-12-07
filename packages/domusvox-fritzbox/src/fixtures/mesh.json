@@ -1,0 +1,158 @@
+{
+  "schema_version": "5.6",
+  "nodes": [
+    {
+      "uid": "n-1",
+      "device_name": "FRITZ!Box 7590 AX",
+      "device_model": "FRITZ!Box 7590 AX",
+      "is_meshed": true,
+      "mesh_role": "master",
+      "node_interfaces": [
+        {
+          "uid": "ni-1-lan1",
+          "name": "LAN:1",
+          "type": "LAN",
+          "node_links": [
+            {
+              "uid": "nl-1",
+              "state": "CONNECTED",
+              "node_1_uid": "n-1",
+              "node_2_uid": "n-2",
+              "node_interface_1_uid": "ni-1-lan1",
+              "node_interface_2_uid": "ni-2-lan1",
+              "max_data_rate_rx": 1000000,
+              "max_data_rate_tx": 1000000
+            }
+          ]
+        },
+        {
+          "uid": "ni-1-ap2",
+          "name": "AP:2G:0",
+          "type": "WLAN",
+          "current_channel": 6,
+          "node_links": [
+            {
+              "uid": "nl-3",
+              "state": "CONNECTED",
+              "node_1_uid": "n-1",
+              "node_2_uid": "n-9",
+              "node_interface_1_uid": "ni-1-ap2",
+              "node_interface_2_uid": "ni-9-w",
+              "max_data_rate_rx": 144000,
+              "max_data_rate_tx": 144000
+            }
+          ]
+        },
+        {
+          "uid": "ni-1-ap5",
+          "name": "AP:5G:0",
+          "type": "WLAN",
+          "current_channel": 36,
+          "node_links": [
+            {
+              "uid": "nl-4",
+              "state": "CONNECTED",
+              "node_1_uid": "n-1",
+              "node_2_uid": "n-3",
+              "node_interface_1_uid": "ni-1-ap5",
+              "node_interface_2_uid": "ni-3-up5",
+              "max_data_rate_rx": 866000,
+              "max_data_rate_tx": 866000
+            },
+            {
+              "uid": "nl-5",
+              "state": "DISCONNECTED",
+              "node_1_uid": "n-1",
+              "node_2_uid": "n-8",
+              "node_interface_1_uid": "ni-1-ap5",
+              "node_interface_2_uid": "ni-8-w"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "uid": "n-2",
+      "device_name": "FRITZ!Box 7530 Keller",
+      "is_meshed": true,
+      "mesh_role": "slave",
+      "node_interfaces": [
+        { "uid": "ni-2-lan1", "name": "LAN:1", "type": "LAN", "node_links": [] },
+        {
+          "uid": "ni-2-ap5",
+          "name": "AP:5G:0",
+          "type": "WLAN",
+          "current_channel": 100,
+          "node_links": []
+        }
+      ]
+    },
+    {
+      "uid": "n-3",
+      "device_name": "FRITZ!Repeater 1200 AX",
+      "is_meshed": true,
+      "mesh_role": "slave",
+      "node_interfaces": [
+        {
+          "uid": "ni-3-up5",
+          "name": "UPLINK:5G:0",
+          "type": "WLAN",
+          "current_channel": 36,
+          "node_links": []
+        },
+        {
+          "uid": "ni-3-ap2",
+          "name": "AP:2G:0",
+          "type": "WLAN",
+          "current_channel": 11,
+          "node_links": [
+            {
+              "uid": "nl-6",
+              "state": "CONNECTED",
+              "node_1_uid": "n-3",
+              "node_2_uid": "n-9",
+              "node_interface_1_uid": "ni-3-ap2",
+              "node_interface_2_uid": "ni-9-w"
+            },
+            {
+              "uid": "nl-7",
+              "state": "CONNECTED",
+              "node_1_uid": "n-3",
+              "node_2_uid": "n-7",
+              "node_interface_1_uid": "ni-3-ap2",
+              "node_interface_2_uid": "ni-7-w"
+            }
+          ]
+        },
+        {
+          "uid": "ni-3-ap5",
+          "name": "AP:5G:0",
+          "type": "WLAN",
+          "current_channel": 36,
+          "node_links": []
+        }
+      ]
+    },
+    {
+      "uid": "n-7",
+      "device_name": "Annas-iPhone",
+      "is_meshed": false,
+      "mesh_role": "unknown",
+      "node_interfaces": []
+    },
+    {
+      "uid": "n-8",
+      "device_name": "Laptop-Ben",
+      "is_meshed": false,
+      "mesh_role": "unknown",
+      "node_interfaces": []
+    },
+    {
+      "uid": "n-9",
+      "device_name": "Fernseher",
+      "is_meshed": false,
+      "mesh_role": "unknown",
+      "node_interfaces": []
+    }
+  ]
+}

@@ -18,8 +18,12 @@ import {
   type RoofShape,
   type RoomUse,
   type SolarModule,
+  type SlabMaterial,
   type Wall,
+  type WallMaterial,
+  SLAB_MATERIALS,
   SOLAR_MOUNTINGS,
+  WALL_MATERIALS,
 } from "@domusvox/core";
 import { elementForCatalogId } from "./elements.ts";
 
@@ -63,6 +67,8 @@ export interface OpenPlanSurface {
   readonly sillHeight?: number;
   /** Walls: locked against moving in openPlan3D (an outline that was measured). */
   readonly locked?: boolean;
+  /** Walls: what it is built of (fork #238, #258), for the Wi-Fi coverage (#469). */
+  readonly material?: string;
   /** Objects: tilt in degrees about the width axis at the lower front edge (#262). */
   readonly tilt?: number;
   /** Objects: data openPlan3D keeps for us without reading it, e.g. a solar module's (#262). */
@@ -145,7 +151,12 @@ export interface OpenPlan {
   readonly objects?: readonly OpenPlanSurface[];
   readonly floors?: readonly unknown[];
   readonly sections?: readonly OpenPlanSection[];
-  readonly stories?: readonly { readonly index: number; readonly name?: string }[];
+  readonly stories?: readonly {
+    readonly index: number;
+    readonly name?: string;
+    /** What the slab under the storey is built of (fork #238, #258). */
+    readonly slabMaterial?: string;
+  }[];
   readonly defaults?: {
     readonly ceilingHeight?: number;
     readonly interiorWallThickness?: number;
@@ -305,6 +316,7 @@ export function houseToOpenPlan(
       story: story(w.floorId),
       parentIdentifier: null,
       ...(w.locked ? { locked: true } : {}),
+      ...(w.material ? { material: w.material } : {}),
     };
   });
 
@@ -442,7 +454,11 @@ export function houseToOpenPlan(
     sections,
     stories: [...house.building.floors]
       .sort((a, b) => a.level - b.level)
-      .map((f) => ({ index: f.level, name: localize(f.name, language) })),
+      .map((f) => ({
+        index: f.level,
+        name: localize(f.name, language),
+        ...(f.slabMaterial ? { slabMaterial: f.slabMaterial } : {}),
+      })),
     defaults: {
       ceilingHeight: mostCommon(
         walls.map((w) => w.height ?? WALL_HEIGHT),
@@ -528,10 +544,14 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const pt = (v: unknown, scale: number): Point =>
   isRec(v) ? { x: num(v.x) * scale, y: num(v.y) * scale } : { x: Number.NaN, y: Number.NaN };
 
+const wallMaterial = (v: unknown): WallMaterial | undefined => WALL_MATERIALS.find((m) => m === v);
+const slabMaterial = (v: unknown): SlabMaterial | undefined => SLAB_MATERIALS.find((m) => m === v);
+
 /** One floor's elements in plan terms, as openPlan3D's projects keep them. */
 interface NativeFloor {
   readonly level: number;
   readonly name: string;
+  readonly slabMaterial?: SlabMaterial | undefined;
   readonly walls: readonly {
     id: string;
     start: Point;
@@ -539,6 +559,7 @@ interface NativeFloor {
     height: number;
     thickness: number;
     locked?: boolean;
+    material?: WallMaterial | undefined;
   }[];
   readonly openings: readonly {
     id: string;
@@ -592,6 +613,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         story,
         parentIdentifier: null,
         ...(w.locked ? { locked: true } : {}),
+        ...(w.material ? { material: w.material } : {}),
       });
     }
     for (const o of floor.openings) {
@@ -687,7 +709,11 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
     objects,
     floors: [],
     sections,
-    stories: floors.map((f) => ({ index: f.level, ...(f.name ? { name: f.name } : {}) })),
+    stories: floors.map((f) => ({
+      index: f.level,
+      ...(f.name ? { name: f.name } : {}),
+      ...(f.slabMaterial ? { slabMaterial: f.slabMaterial } : {}),
+    })),
   };
 }
 
@@ -718,6 +744,7 @@ function fromPlanFile(plan: Rec): OpenPlan {
           height: num(w.height, WALL_HEIGHT),
           thickness: num(w.thickness, WALL_THICKNESS),
           ...(w.locked === true ? { locked: true } : {}),
+          material: wallMaterial(w.material),
         })),
         openings: list(plan.openings)
           .filter((o) => levelOfWall.get(str(o.wallID)) === level)
@@ -774,6 +801,7 @@ function fromWebProject(project: Rec): OpenPlan {
       .map((floor) => ({
         level: num(floor.level),
         name: str(floor.name),
+        slabMaterial: slabMaterial(floor.slabMaterial),
         walls: list(floor.walls).map((w) => ({
           id: str(w.id),
           start: pt(w.start, cm),
@@ -781,6 +809,7 @@ function fromWebProject(project: Rec): OpenPlan {
           height: num(w.height, WALL_HEIGHT / cm) * cm,
           thickness: num(w.thickness, WALL_THICKNESS / cm) * cm,
           ...(w.locked === true ? { locked: true } : {}),
+          material: wallMaterial(w.material),
         })),
         openings: [
           ...list(floor.doors).map((d) => ({
@@ -905,9 +934,11 @@ export function withPlot(
     readonly language?: string;
     /** The roof to put on the house's top floor, unless the editor has one there already. */
     readonly roof?: Rec | undefined;
+    /** An aerial photo of the plot to lay under the plot's own level (#552). */
+    readonly aerial?: PlotPhoto | undefined;
   } = {},
 ): unknown {
-  const { boundary, language = "en", roof } = options;
+  const { boundary, language = "en", roof, aerial } = options;
   if (!isRec(project) || !Array.isArray(project.floors)) return project;
   const cm = (m: number) => Math.round(m * 1000) / 10;
   const ours = (id: unknown) => typeof id === "string" && id.startsWith(PLOT_PREFIX);
@@ -918,7 +949,7 @@ export function withPlot(
   // The plot's own floor (fork #204) stays as the editor keeps it.
   const siteId = isRec(project.site) ? str(project.site.id) : "";
   const onSite = (f: Rec) => siteId !== "" && f.buildingId === siteId;
-  const siteFloors = list(project.floors).filter(onSite);
+  const keptSiteFloors = list(project.floors).filter(onSite);
   const houseFloors = withRoof(
     list(project.floors)
       .filter((f) => !ours(f.buildingId) && !onSite(f))
@@ -998,12 +1029,21 @@ export function withPlot(
           boundary: boundary.map(([x, y]) => ({ x: cm(x), y: cm(y) })),
         }
       : oldSite;
+  // The aerial photo under the plot's own level (#552), made for it if need be.
+  // A picture the person moved, changed or removed in the editor stays theirs.
+  const siteFloors = aerial
+    ? withPhoto(keptSiteFloors, aerial, (isRec(site) && str(site.id)) || SITE_ID)
+    : keptSiteFloors;
+  const siteWithFloor =
+    siteFloors.length > keptSiteFloors.length && !isRec(site)
+      ? { id: SITE_ID, boundary: [] }
+      : site;
   const floors = [...houseFloors, ...plotFloors, ...siteFloors];
   const wasActive = str(project.activeFloorId);
   const active = floors.some((f) => f.id === wasActive && !ours(f.buildingId))
     ? wasActive
     : str(houseFloors[0]?.id);
-  if (buildings.length === 0 && added.length === 0) {
+  if (buildings.length === 0 && added.length === 0 && siteFloors.length === 0) {
     return {
       ...rest,
       floors: [...houseFloors.map((f) => without(f, ["buildingId"])), ...siteFloors],
@@ -1027,8 +1067,72 @@ export function withPlot(
     floors,
     activeFloorId: active,
     activeBuildingId: str(activeFloor?.buildingId) || houseId,
-    ...(site === undefined ? {} : { site }),
+    ...(siteWithFloor === undefined ? {} : { site: siteWithFloor }),
   };
+}
+
+/**
+ * An aerial photo of the plot for openPlan3D (#552): the picture, its middle
+ * on the plan in metres, metres per pixel, its turn in degrees, and the name
+ * of the plot's level if one has to be made for it.
+ */
+export interface PlotPhoto {
+  readonly href: string;
+  readonly centre: readonly [number, number];
+  readonly metresPerPixel: number;
+  readonly rotation: number;
+  readonly siteName: string;
+}
+
+/** Marks the background picture DomusVox put there, to know it again. */
+const PHOTO_MARK = "domusvox-aerial";
+
+/**
+ * The plot's level with the aerial photo as its background picture (#552),
+ * made when the editor has none yet. A level with a picture of the person's own
+ * keeps it; ours is renewed, so a new photo or a turned plan comes through.
+ */
+function withPhoto(siteFloors: readonly Rec[], photo: PlotPhoto, siteId: string): Rec[] {
+  const cm = (m: number) => Math.round(m * 1000) / 10;
+  const background = {
+    dataUrl: photo.href,
+    position: { x: cm(photo.centre[0]), y: cm(photo.centre[1]) },
+    scale: Math.round(photo.metresPerPixel * 100 * 10000) / 10000,
+    opacity: 0.7,
+    rotation: Math.round(photo.rotation * 100) / 100,
+    locked: true,
+    source: PHOTO_MARK,
+  };
+  const [first, ...rest] = siteFloors;
+  if (!first) {
+    return [
+      {
+        id: `${siteId}-level`,
+        name: photo.siteName,
+        level: 0,
+        buildingId: siteId,
+        walls: [],
+        rooms: [],
+        doors: [],
+        windows: [],
+        furniture: [],
+        stairs: [],
+        columns: [],
+        guides: [],
+        measurements: [],
+        annotations: [],
+        textAnnotations: [],
+        groups: [],
+        backgroundImage: background,
+        [PHOTO_MARK]: true,
+      },
+    ];
+  }
+  const own = isRec(first.backgroundImage) && first.backgroundImage.source !== PHOTO_MARK;
+  // Removed in the editor on purpose: a level once given the photo remembers that.
+  const removed = first[PHOTO_MARK] === true && !isRec(first.backgroundImage);
+  if (own || removed) return [...siteFloors];
+  return [{ ...first, backgroundImage: background, [PHOTO_MARK]: true }, ...rest];
 }
 
 /** Our roof shapes (OpenStreetMap names) as openPlan3D calls them (fork #230). */
@@ -1235,6 +1339,12 @@ export function applyOpenPlan(
       };
       floors.push(floor);
     }
+    // What the slab is built of, as the plan says (fork #238); otherwise ours stays.
+    const slab = slabMaterial(plan.stories?.find((s) => s.index === level)?.slabMaterial);
+    if (slab && slab !== floor.slabMaterial) {
+      floor = { ...floor, slabMaterial: slab };
+      floors[floors.findIndex((f) => f.level === level)] = floor;
+    }
     floorOf.set(level, floor.id);
   }
   const replaced = new Set(floorOf.values());
@@ -1267,6 +1377,7 @@ export function applyOpenPlan(
   const wallOf = new Map<string, Wall>();
   houseWalls.forEach((s, i) => {
     const { middle, dir } = place(s);
+    const material = wallMaterial(s.material);
     const half = size(s, 0, 0) / 2;
     if (half === 0) return;
     const wall: Wall = {
@@ -1278,6 +1389,7 @@ export function applyOpenPlan(
       thickness: size(s, 2, 0.15),
       height: size(s, 1, WALL_HEIGHT),
       ...(s.locked === true ? { locked: true } : {}),
+      ...(material && { material }),
     };
     walls.push(wall);
     wallOf.set(s.identifier, wall);

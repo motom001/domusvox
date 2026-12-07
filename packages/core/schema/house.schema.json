@@ -239,6 +239,30 @@
                 }
               }
             },
+            "aerial": {
+              "description": "An aerial photo of the plot to lay under the plan: the address of the picture from the region's open map service, the box it covers in the same metres as the outline, its size in pixels and the credit. Like an address, it tells where the house is.",
+              "type": "object",
+              "required": ["url", "box", "width", "height", "attribution"],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "box": {
+                  "type": "object",
+                  "required": ["minX", "minY", "maxX", "maxY"],
+                  "properties": {
+                    "minX": { "type": "number" },
+                    "minY": { "type": "number" },
+                    "maxX": { "type": "number" },
+                    "maxY": { "type": "number" }
+                  }
+                },
+                "width": { "type": "number", "exclusiveMinimum": 0 },
+                "height": { "type": "number", "exclusiveMinimum": 0 },
+                "attribution": { "type": "object" }
+              }
+            },
             "facades": {
               "description": "The sides of the house: the wall from outline corner `index` to the next one, the direction it faces, its length and whether it is the street side or a wall shared with a neighbouring building.",
               "type": "array",
@@ -605,7 +629,9 @@
                   "camera",
                   "doorbell",
                   "fan",
-                  "humidity"
+                  "humidity",
+                  "soil",
+                  "valve"
                 ]
               },
               "attachedTo": {
