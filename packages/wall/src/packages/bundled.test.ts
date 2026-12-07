@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseCatalog, type InstalledPackage } from "@domusvox/core";
-import { bundleCatalog, bundledArchiveName, type BundleLock } from "../../bundled-packages.ts";
+import { zipSync, strToU8 } from "fflate";
+import {
+  bundleCatalog,
+  bundledArchiveName,
+  elementIndex,
+  type BundleLock,
+} from "../../bundled-packages.ts";
 import { bundledToInstall } from "./bundled.ts";
 
 const SITE = "https://registry.example";
@@ -79,6 +85,42 @@ describe("bundling the official packages (build)", () => {
         packages: [{ id: "garden", version: "1.4.1", sha256: "f".repeat(64) }],
       }),
     ).toThrow(/checksum/);
+  });
+});
+
+describe("the element list for the AI tools (#497)", () => {
+  it("lists every element with its package and leaves models and colours out", () => {
+    const archive = zipSync({
+      "heat/manifest.json": strToU8(JSON.stringify({ content: { elements: "elements.json" } })),
+      "heat/elements.json": strToU8(
+        JSON.stringify({
+          elements: [
+            {
+              key: "panel_radiator",
+              category: "heating",
+              names: { en: "Panel radiator", de: "Flachheizkörper" },
+              size: { width: 1, depth: 0.12, height: 0.6 },
+              model: "models/radiator.glb",
+            },
+          ],
+        }),
+      ),
+    });
+    const empty = zipSync({ "look/manifest.json": strToU8(JSON.stringify({ content: {} })) });
+    expect(
+      elementIndex([
+        { id: "heat", bytes: archive },
+        { id: "look", bytes: empty },
+      ]),
+    ).toEqual([
+      {
+        packageId: "heat",
+        key: "panel_radiator",
+        category: "heating",
+        names: { en: "Panel radiator", de: "Flachheizkörper" },
+        size: { width: 1, depth: 0.12, height: 0.6 },
+      },
+    ]);
   });
 });
 
