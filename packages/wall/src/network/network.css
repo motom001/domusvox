@@ -1,0 +1,163 @@
+/* The home network in the Workbench (#467): plan with coverage beside rooms and boxes. */
+.network {
+  max-width: 76rem;
+}
+
+.network__bar,
+.network__actions,
+.network__add,
+.network__device-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.6rem 0;
+}
+
+.network__estimate,
+.network__hint,
+.network__locked,
+.network__where {
+  color: var(--muted);
+}
+
+.network__work {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (width < 56rem) {
+  .network__work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.network__plan {
+  width: 100%;
+  height: auto;
+  max-height: calc(100dvh - 14rem);
+  border: 1px solid var(--line, #ccc);
+  border-radius: 0.5rem;
+  background: var(--surface, transparent);
+}
+
+.network__plan--tap {
+  cursor: crosshair;
+}
+
+.network__room-shape {
+  fill: var(--surface-2, rgb(127 127 127 / 6%));
+  stroke: none;
+}
+
+.network__wall {
+  stroke: currentcolor;
+  stroke-linecap: square;
+}
+
+.network__opening {
+  stroke: var(--surface, #fff);
+  stroke-width: 0.12px;
+}
+
+.network__opening--window {
+  stroke: var(--accent, #3b4cca);
+  stroke-width: 0.05px;
+}
+
+/* Lengths in the plan are metres. */
+.network__label {
+  font-size: 0.26px;
+  fill: currentcolor;
+  pointer-events: none;
+}
+
+.network__label-level {
+  font-size: 0.22px;
+  font-weight: 600;
+}
+
+.network__device circle {
+  fill: var(--surface, #fff);
+  stroke: currentcolor;
+  stroke-width: 0.04px;
+}
+
+.network__device--sends circle {
+  stroke: var(--accent, #3b4cca);
+  stroke-width: 0.06px;
+}
+
+.network__device--trial circle {
+  stroke-dasharray: 0.08 0.06;
+}
+
+.network__device text {
+  font-size: 0.18px;
+  font-weight: 700;
+  fill: currentcolor;
+  pointer-events: none;
+}
+
+.network__rooms,
+.network__devices,
+.network__radios {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.network__room {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-inline-start: 0.3rem solid transparent;
+}
+
+.network__room--good {
+  border-color: rgb(46 125 50);
+}
+
+.network__room--enough {
+  border-color: rgb(124 179 66);
+}
+
+.network__room--weak {
+  border-color: rgb(239 154 32);
+}
+
+.network__room--none {
+  border-color: var(--muted, #888);
+  border-inline-start-style: dashed;
+}
+
+.network__device-row {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line, #ccc);
+}
+
+.network__device-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.network__role,
+.network__source {
+  color: var(--muted);
+}
+
+.network__radios input[type="number"] {
+  width: 5rem;
+}
+
+/* Without drawn walls, the room edges stand for them. */
+.network__room-edge {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 0.1px;
+}
