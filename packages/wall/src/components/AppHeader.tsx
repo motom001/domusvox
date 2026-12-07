@@ -1,6 +1,12 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { languageName, LANGUAGES, type Language, type Translate } from "../i18n/index.ts";
+import {
+  languageName,
+  LANGUAGES,
+  type Language,
+  type MessageKey,
+  type Translate,
+} from "../i18n/index.ts";
 import {
   APPEARANCES,
   applyDisplay,
@@ -381,21 +387,21 @@ function DisplayMenu(props: DisplayMenuProps) {
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
   home: ["plan", "list", "3d", "fuse-box-home", "water-home", "heating-home", "gas-home"],
-  // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
+  // Three steps to a home on the wall, in groups (one editor, #356); see WORKBENCH_GROUPS.
   // The homes are switched and managed from the menu at the home's name (#356).
   workbench: [
     "setup",
     "plan-edit",
-    "devices",
+    "flats",
     "fuse-box",
     "water",
     "gas",
     "heating",
     "network",
-    "packages",
-    "flats",
-    "tablets",
+    "devices",
     "ai",
+    "tablets",
+    "packages",
     "customise",
   ],
 };
@@ -418,10 +424,24 @@ const HOME_TOPIC_VIEW: Partial<Record<ViewId, string>> = {
   "heating-home": "heating",
 };
 
-/** One line of the views column: a view, or the name of a topic standing over its views. */
+/**
+ * The groups of the Workbench (#356): the home itself, then the topics of the
+ * house under their own names, then what connects it to other systems, then
+ * the settings. Each group stands under its heading, below a line.
+ */
+const WORKBENCH_GROUPS: readonly { heading: MessageKey; views: readonly ViewId[] }[] = [
+  { heading: "nav.group.home", views: ["setup", "plan-edit", "flats"] },
+  { heading: "nav.group.connect", views: ["devices", "ai"] },
+  { heading: "nav.group.settings", views: ["tablets", "packages", "customise"] },
+];
+
+/** One line of the views column: a view, with the heading of a group or a topic standing over it. */
 interface ViewLine {
   readonly view: ViewId;
+  /** The name of a topic (#502), already in the page's language. */
   readonly topic?: string;
+  /** The heading of a Workbench group (#356). */
+  readonly heading?: MessageKey;
   readonly after?: boolean;
 }
 
@@ -431,7 +451,12 @@ interface ViewLine {
  * its Workbench); "Customise the Workbench" stands last, below a line. The
  * page open now always stays, with its topic.
  */
-export function viewLines(area: Area, language: string, current?: ViewId): ViewLine[] {
+export function viewLines(
+  area: Area,
+  language: string,
+  current?: ViewId,
+  only?: readonly ViewId[],
+): ViewLine[] {
   const known = knownTopics();
   const owner = (view: ViewId) => topicOfView(HOME_TOPIC_VIEW[view] ?? view, known);
   // The page open now stays in the column, with its topic, even while that topic is hidden.
@@ -442,15 +467,17 @@ export function viewLines(area: Area, language: string, current?: ViewId): ViewL
   ]);
   const visible = VIEWS[area].filter((view) => {
     const topic = owner(view);
-    return !topic || shown.has(topic.id);
+    return (!topic || shown.has(topic.id)) && (!only || only.includes(view));
   });
   if (area === "home") return visible.map((view) => ({ view }));
-  const steps = visible.filter((view) => STEPS.includes(view));
-  const topicViews = visible.filter((view) => owner(view));
-  const rest = visible.filter((view) => !STEPS.includes(view) && !owner(view));
-  const lines: ViewLine[] = steps.map((view) => ({ view }));
+  const group = (views: readonly ViewId[], heading: MessageKey, after: boolean): ViewLine[] =>
+    visible
+      .filter((view) => views.includes(view))
+      .map((view, n) => (n === 0 ? { view, heading, ...(after && { after }) } : { view }));
+  const [home, connect, settings] = WORKBENCH_GROUPS;
+  const lines: ViewLine[] = home ? group(home.views, home.heading, false) : [];
   for (const topic of known.filter((k) => shown.has(k.id))) {
-    topicViews
+    visible
       .filter((view) => owner(view)?.id === topic.id)
       .forEach((view, n) => {
         lines.push({
@@ -459,9 +486,9 @@ export function viewLines(area: Area, language: string, current?: ViewId): ViewL
         });
       });
   }
-  rest.forEach((view, n) => {
-    lines.push({ view, ...((n === 0 || view === "customise") && { after: true }) });
-  });
+  for (const next of [connect, settings]) {
+    if (next) lines.push(...group(next.views, next.heading, lines.length > 0));
+  }
   return lines;
 }
 
@@ -603,13 +630,15 @@ export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
   };
   return (
     <nav class="views" aria-label={t("nav.views")}>
-      <p class="views__title" aria-hidden="true">
-        {t(area === "workbench" ? "nav.setUp" : "nav.views")}
-      </p>
+      {/* The Workbench names its groups instead (#356). */}
+      {area !== "workbench" && (
+        <p class="views__title" aria-hidden="true">
+          {t("nav.views")}
+        </p>
+      )}
       <ul>
-        {viewLines(area, language, current)
-          .filter(({ view }) => !flat || FLAT_VIEWS.includes(view))
-          .map(({ view, topic, after }) => {
+        {viewLines(area, language, current, flat ? FLAT_VIEWS : undefined).map(
+          ({ view, topic, heading, after }) => {
             const label = t(VIEW_KEY[view]);
             const step = area === "workbench" ? STEPS.indexOf(view) : -1;
             const firstAfterSteps = after === true;
@@ -625,7 +654,9 @@ export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
                     .join(" ") || undefined
                 }
               >
-                {topic && <p class="views__topic">{topic}</p>}
+                {(topic ?? heading) && (
+                  <p class="views__topic">{topic ?? (heading && t(heading))}</p>
+                )}
                 <div class="views__row">
                   {kids.length > 0 ? (
                     <button
@@ -684,7 +715,8 @@ export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
                 )}
               </li>
             );
-          })}
+          },
+        )}
       </ul>
     </nav>
   );
