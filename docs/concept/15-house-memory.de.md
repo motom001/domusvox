@@ -34,7 +34,7 @@ Das Hausgedächtnis gehört zum Haus und hat seine Versionen mit (D57, #52), lie
 - jeder Eintrag ist Kind des Teils, um das es geht (Raum, Gerät, Möbel, Wand, Öffnung, Geschoss; das Gebäude für das ganze Haus);
 - der Eintrag, wie DomusVox ihn führt, reist in `domusvox::memory` mit, damit auf dem Rückweg nichts verloren geht.
 
-Das ist nah an dem, was Architekten und Gebäudeverwalter schon nutzen: COBie übergibt Wartungsaufgaben und Dokumente je Bauteil auf dieselbe Art. Eine COBie-ähnliche Nachweisseite je Wohnung ist geplant (#411).
+Das ist nah an dem, was Architekten und Gebäudeverwalter schon nutzen: COBie übergibt Wartungsaufgaben und Dokumente je Bauteil auf dieselbe Art. Der **Wartungsnachweis** einer Wohnung (#411) funktioniert wie das Job-Blatt von COBie: eine Seite je Wohnung mit jeder Wartung, den Tagen, an denen sie erledigt wurde (neueste zuerst), und wo der jeweilige Nachweis liegt. Er nimmt die eigenen Räume der Wohnung und was darin ist, die Gemeinschaftsflächen und das ganze Haus, nie eine andere Wohnung. Notizen, die Notizen beim „Erledigt“ und Dokumente, die kein Nachweis sind, bleiben draußen, und die Seite sagt das. Gedruckt oder als Tabelle (CSV) gespeichert wird er aus dem Hausgedächtnis; die Tage in der Tabelle bleiben JJJJ-MM-TT, damit jede Tabellenkalkulation sie richtig sortiert.
 
 ## Für wen
 
@@ -49,4 +49,6 @@ Das ist nah an dem, was Architekten und Gebäudeverwalter schon nutzen: COBie ü
 
 **Erste Stufe** (#405): das Gedächtnis im Kern mit seiner Folie (#406), im Raum-Panel (#407), fällige Wartung in der Statuszeile (#408), Verweise aus Ablago (#409).
 
-**Später:** Fotos auf den DomusVox-Server hochladen (#410), Nachweisseite je Wohnung (#411), Ablagos eigene Fristen am Gerät (#412).
+**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411).
+
+**Später:** Fotos auf den DomusVox-Server hochladen (#410), Ablagos eigene Fristen am Gerät (#412).
