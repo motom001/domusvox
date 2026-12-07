@@ -113,7 +113,11 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       if (deviceClass === "garage_door") return "gate";
       return undefined;
     case "sensor":
-      return deviceClass === "temperature" ? "temperature" : undefined;
+      if (deviceClass === "temperature") return "temperature";
+      return deviceClass === "humidity" ? "humidity" : undefined;
+    case "fan":
+      // Bathroom fans, decentral fans and ventilation units (#483).
+      return "fan";
     case "event":
       // Doorbells and intercoms send an event entity with device class doorbell (#264).
       return deviceClass === "doorbell" ? "doorbell" : undefined;
@@ -181,6 +185,21 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
       const celsius = celsiusOf(state);
       return celsius === undefined ? unavailable : { kind: "temperature", celsius };
     }
+    case "fan": {
+      if (s !== "on" && s !== "off") return unavailable;
+      const percent = attribute(state, "percentage");
+      return {
+        kind: "fan",
+        on: s === "on",
+        ...(typeof percent === "number" ? { percent: clampPercent(percent) } : {}),
+      };
+    }
+    case "humidity": {
+      const percent = Number.parseFloat(s);
+      return Number.isFinite(percent) && percent >= 0 && percent <= 100
+        ? { kind: "humidity", percent }
+        : unavailable;
+    }
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -227,7 +246,9 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
   switch (command.action) {
     case "turn_on":
     case "turn_off":
-      return domain === "light" ? { domain, service: command.action, entityId } : undefined;
+      return domain === "light" || domain === "fan"
+        ? { domain, service: command.action, entityId }
+        : undefined;
     case "set_position": {
       if (domain !== "cover" || !Number.isFinite(command.position)) return undefined;
       const position = clampPercent(command.position);
