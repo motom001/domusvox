@@ -92,6 +92,7 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 | Sensor oder Thermostat mit `measure_temperature` (ohne eingestellte Temperatur) | Temperatur |
 | Klasse Thermostat oder Heizung mit `target_temperature` | Thermostat: gemessene und eingestellte Temperatur, in der Liste ½ °C wärmer oder kälter stellbar (Wärmebedarf aus `valve_position`) |
 | Klasse `valve` mit `onoff` | Stellantrieb (z. B. am Fußbodenheizungsverteiler): offen oder zu, schaltbar |
+| `locked` (ohne `alarm_contact`) | Elektrisches Türschloss: abgeschlossen oder aufgeschlossen; abschließen mit einem Tipp, aufschließen erst nach Rückfrage |
 | Sensor oder Thermostat mit `measure_humidity` | Luftfeuchte (ein Klimasensor erscheint zweimal: Temperatur und Luftfeuchte) |
 | Klasse `fan` mit `onoff` (Stufe aus `fan_speed` oder `dim`) | Lüfter, schaltbar |
 | Sensor mit `measure_moisture` | Bodenfeuchte in % |

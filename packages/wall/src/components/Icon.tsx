@@ -12,6 +12,7 @@ export type IconName =
   | "thermostat"
   | "soil"
   | "valve"
+  | "lock"
   | "warning"
   | "check"
   | "edit";
@@ -35,6 +36,8 @@ const paths: Record<IconName, string> = {
     "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 2v5.3a2.5 2.5 0 1 0 2 0V7z",
   // A sprout above the ground line (#491).
   soil: "M11 21v-6.1C7.7 14.4 5 11.6 5 8V7h1c2.4 0 4.5 1.3 5.6 3.2C12.4 7.8 14.6 6 17.5 6H19v1c0 3.7-2.9 6.8-6 7.4V21zM2 21h20v1H2z",
+  // A padlock (#236).
+  lock: "M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3zm2 4h2v4h-2z",
   // A tap with a drop (#491).
   valve:
     "M4 7h9V5H9V3h10v2h-4v2h3a3 3 0 0 1 3 3v3h-3v-3H4zm14 9s-2 2.3-2 3.6a2 2 0 0 0 4 0c0-1.3-2-3.6-2-3.6z",

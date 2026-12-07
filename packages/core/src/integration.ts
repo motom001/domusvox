@@ -50,6 +50,13 @@ export type DeviceState =
       readonly percent: number;
     }
   | {
+      readonly kind: "lock";
+      /** The bolt is thrown (#236). */
+      readonly locked: boolean;
+      /** The lock could not finish locking or unlocking. */
+      readonly jammed?: boolean;
+    }
+  | {
       readonly kind: "valve";
       /** Open: water runs, to the garden (#491) or through a heating loop (#479). */
       readonly open: boolean;

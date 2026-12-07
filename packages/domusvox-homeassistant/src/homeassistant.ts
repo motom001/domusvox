@@ -124,6 +124,9 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     case "fan":
       // Bathroom fans, decentral fans and ventilation units (#483).
       return "fan";
+    case "lock":
+      // Electric door locks (#236).
+      return "lock";
     case "climate":
       // Thermostat heads and room thermostats (#479).
       return "thermostat";
@@ -239,6 +242,12 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ...(typeof position === "number" ? { percent: clampPercent(position) } : {}),
       };
     }
+    case "lock":
+      // Locking and unlocking count as not yet locked; open means unlatched (#236).
+      if (s === "jammed") return { kind: "lock", locked: false, jammed: true };
+      if (!["locked", "unlocked", "locking", "unlocking", "open", "opening"].includes(s))
+        return unavailable;
+      return { kind: "lock", locked: s === "locked" };
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -285,6 +294,10 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
   switch (command.action) {
     case "turn_on":
     case "turn_off":
+      // A lock: turn_on locks, turn_off unlocks (#236).
+      if (domain === "lock") {
+        return { domain, service: command.action === "turn_on" ? "lock" : "unlock", entityId };
+      }
       if (domain === "valve") {
         return {
           domain,

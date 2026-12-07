@@ -87,6 +87,10 @@
     "one": "{count} door open: {places}",
     "other": "{count} doors open: {places}"
   },
+  "status.unlocked": {
+    "one": "{count} door unlocked: {places}",
+    "other": "{count} doors unlocked: {places}"
+  },
   "status.gatesOpen": {
     "one": "{count} gate open: {places}",
     "other": "{count} gates open: {places}"
@@ -140,6 +144,12 @@
   "device.on": "On",
   "device.off": "Off",
   "device.open": "Open",
+  "device.locked": "Locked",
+  "device.unlocked": "Unlocked",
+  "device.jammed": "Lock jammed",
+  "device.unlockAsk": "Unlock {device}?",
+  "device.unlock": "Unlock",
+  "device.cancel": "Cancel",
   "device.closed": "Closed",
   "device.tilted": "Tilted",
   "device.openPartly": "{percent}% open",
@@ -1403,6 +1413,7 @@
   "smart.kind.humidity": "Humidity",
   "smart.kind.thermostat": "Thermostat",
   "smart.kind.valve": "Valve",
+  "smart.kind.lock": "Door lock",
   "smart.privacy": "Which device sits where is kept with the home in this browser. The API key stays where DomusVox runs.",
   "search.label": "Search",
   "search.placeholder": "Find lights, windows, rooms …",

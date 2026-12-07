@@ -39,6 +39,7 @@ export function statusText(
       | "status.doorsOpen"
       | "status.gatesOpen"
       | "status.lightsOn"
+      | "status.unlocked"
       | "status.unavailable",
     devices: readonly Device[],
     place: (device: Device) => string,
@@ -49,6 +50,8 @@ export function statusText(
   };
 
   add("status.doorsOpen", summary.openDoors, deviceName);
+  // An unlocked front door matters as much as an open one (#236).
+  add("status.unlocked", summary.unlocked, deviceName);
   add("status.gatesOpen", summary.openGates, deviceName);
   // A tilted window says so, because it matters when rain comes (A4).
   const windowPlace = (device: Device) =>
