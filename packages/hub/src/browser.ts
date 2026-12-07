@@ -4,6 +4,7 @@
  * another system itself, so keys stay on the server.
  */
 import type {
+  CameraPicture,
   Command,
   DeviceState,
   DeviceStates,
@@ -120,6 +121,14 @@ export class CoreLink implements Integration {
   sourceName(deviceId: string): string | undefined {
     const source = this.current.devices.find((d) => d.id === deviceId)?.source;
     return this.current.sources.find((s) => s.id === source)?.name;
+  }
+
+  /** A camera's picture through this server (#438), if its system has one. */
+  picture(deviceId: string): CameraPicture | undefined {
+    const kind = this.current.devices.find((d) => d.id === deviceId)?.picture;
+    if (!kind) return undefined;
+    const at = `${this.base}/api/devices/${encodeURIComponent(deviceId)}`;
+    return { still: `${at}/picture`, ...(kind === "live" ? { live: `${at}/live` } : {}) };
   }
 
   /** Sends a command; resolves with its id once the core accepted it. */

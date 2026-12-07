@@ -183,9 +183,9 @@ describe("configuration", () => {
   });
 
   it("connects to its own Home Assistant as an add-on", () => {
-    expect(homeAssistantConfigFromEnv({ SUPERVISOR_TOKEN: TOKEN })?.websocketUrl).toBe(
-      "ws://supervisor/core/websocket",
-    );
+    const config = homeAssistantConfigFromEnv({ SUPERVISOR_TOKEN: TOKEN });
+    expect(config?.websocketUrl).toBe("ws://supervisor/core/websocket");
+    expect(config?.httpUrl).toBe("http://supervisor/core");
   });
 
   it("understands addresses as people type them", () => {
@@ -197,6 +197,43 @@ describe("configuration", () => {
     expect(websocketUrlOf("homeassistant.local")).toBe(
       "ws://homeassistant.local:8123/api/websocket",
     );
+  });
+});
+
+describe("camera pictures (#438)", () => {
+  it("come from the camera proxy with the token, still or live", async () => {
+    const ha = fakeHomeAssistant();
+    const asked: { url: string; auth: string | null }[] = [];
+    const bridge = new HomeAssistantBridge({
+      address: "http://ha.test:8123",
+      token: TOKEN,
+      socket: ha.socket,
+      retryMs: 10,
+      fetch: (input, init) => {
+        asked.push({
+          url: input as string,
+          auth: new Headers(init?.headers).get("authorization"),
+        });
+        return Promise.resolve(new Response("jpeg", { headers: { "Content-Type": "image/jpeg" } }));
+      },
+    });
+    bridge.start();
+    await until(() => bridge.status().connected);
+    const camera = bridge.status().devices.find((d) => d.id === "homeassistant-camera-driveway");
+    expect(camera?.picture).toBe("live");
+    const signal = new AbortController().signal;
+    expect(await bridge.picture("homeassistant-camera-driveway", false, signal)).toBeDefined();
+    await bridge.picture("homeassistant-camera-driveway", true, signal);
+    expect(asked).toEqual([
+      { url: "http://ha.test:8123/api/camera_proxy/camera.driveway", auth: `Bearer ${TOKEN}` },
+      {
+        url: "http://ha.test:8123/api/camera_proxy_stream/camera.driveway",
+        auth: `Bearer ${TOKEN}`,
+      },
+    ]);
+    // A lamp has no picture.
+    expect(await bridge.picture("homeassistant-light-hallway", false, signal)).toBeUndefined();
+    bridge.stop();
   });
 });
 

@@ -92,6 +92,13 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 
 Antwortet Homey nicht, zeigt jedes Gerät „antwortet nicht“, nie einen geratenen Zustand, und DomusVox versucht es von selbst weiter.
 
+## Kamerabilder
+
+Ein Tipp auf eine Kamera im Flurblick zeigt das Bild, das ihre Homey-App
+bereithält, mit der Uhrzeit, zu der DomusVox es geholt hat. Ein Livebild hat
+Homey nicht. Der Schlüssel bleibt auf dem DomusVox-Server, nichts wird
+gespeichert. Kamerabilder sehen nur Tablets, die schalten dürfen.
+
 ## Datenschutz und Sicherheit
 
 - DomusVox spricht nur mit Homey und mit den Browsern in deinem Heimnetz. Leite seinen Port im Internet-Router nicht weiter.

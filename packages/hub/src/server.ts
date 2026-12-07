@@ -6,6 +6,8 @@
  *   GET  /api/devices/events   Server-Sent Events: "status" on every change,
  *                              "command" when a command failed
  *   POST /api/devices/command  { deviceId, action, position? } → 202 { id }
+ *   GET  /api/devices/<id>/picture  a camera's picture, passed through (#438)
+ *   GET  /api/devices/<id>/live     its live picture (MJPEG), at most five minutes
  *
  * A command is answered at once with its id; whether it worked shows in the
  * states that follow. Commands are accepted only from pages of this server.
@@ -42,6 +44,12 @@ export interface Source {
   stop(): void;
   /** Resolves when the system accepted the command; rejects if it refused it. */
   execute(command: Command): Promise<void>;
+  /**
+   * A camera's picture from the system, as its answer (#438): a still one, or
+   * the live one. Undefined if the device has none. The address and key stay
+   * here; the server only passes the picture on and keeps nothing.
+   */
+  picture?(deviceId: string, live: boolean, signal: AbortSignal): Promise<Response | undefined>;
 }
 
 export type HubEvent =
@@ -134,6 +142,23 @@ export class DeviceHub {
       });
     });
     return id;
+  }
+
+  /** A camera's picture from the system it belongs to; undefined if none has one. */
+  async picture(
+    deviceId: string,
+    live: boolean,
+    signal: AbortSignal,
+  ): Promise<Response | undefined> {
+    for (const { source } of this.sources.values()) {
+      const device = source.status().devices.find((d) => d.id === deviceId);
+      if (!device) continue;
+      if (!device.picture || (live && device.picture !== "live") || !source.picture) {
+        return undefined;
+      }
+      return source.picture(deviceId, live, signal);
+    }
+    return undefined;
   }
 
   private emit(event: HubEvent): void {
@@ -252,6 +277,101 @@ export async function handleHubRequest(
     return true;
   }
 
+  const picture = /^\/api\/devices\/([a-z0-9-]+)\/(picture|live)$/u.exec(path);
+  if (picture && req.method === "GET") {
+    await sendPicture(res, hub, picture[1] ?? "", picture[2] === "live", headers);
+    return true;
+  }
+
   sendJson(res, 405, { error: "Not allowed." }, headers);
   return true;
+}
+
+/** A still picture larger than this is not a camera picture. */
+const PICTURE_LIMIT = 10 * 1024 * 1024;
+/** The server ends a live picture after this, even if the tablet forgot it. */
+export const LIVE_LIMIT_MS = 5 * 60_000;
+
+/** What a camera picture may be: an image, or MJPEG for the live one. */
+function pictureType(type: string, live: boolean): string | undefined {
+  const plain = type.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(plain)) return plain;
+  if (live && plain === "multipart/x-mixed-replace") return type;
+  return undefined;
+}
+
+/**
+ * Passes a camera's picture through (#438). Nothing is written to disk; the
+ * request to the system ends when the tablet goes away or the time is up.
+ */
+export async function sendPicture(
+  res: ServerResponse,
+  hub: DeviceHub,
+  deviceId: string,
+  live: boolean,
+  headers: Readonly<Record<string, string>> = {},
+  liveLimitMs = LIVE_LIMIT_MS,
+): Promise<void> {
+  const abort = new AbortController();
+  const end = () => {
+    abort.abort();
+  };
+  // The response closes when the tablet goes away (the request may close earlier: it has no body).
+  res.on("close", end);
+  const timer = setTimeout(end, live ? liveLimitMs : 15_000);
+  try {
+    let answer: Response | undefined;
+    try {
+      answer = await hub.picture(deviceId, live, abort.signal);
+    } catch {
+      sendJson(res, 502, { error: "The smart home system did not send the picture." }, headers);
+      return;
+    }
+    if (!answer) {
+      sendJson(res, 404, { error: "This device has no picture." }, headers);
+      return;
+    }
+    const type = pictureType(answer.headers.get("content-type") ?? "", live);
+    if (!answer.ok || !answer.body || !type) {
+      await answer.body?.cancel().catch(() => undefined);
+      sendJson(res, 502, { error: "The smart home system did not send the picture." }, headers);
+      return;
+    }
+    res.writeHead(200, {
+      ...headers,
+      "Content-Type": type,
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+    let size = 0;
+    const reader = answer.body.getReader();
+    // Time is up or the tablet left: stop reading, whatever the system does.
+    const stopReading = () => {
+      reader.cancel().catch(() => undefined);
+    };
+    abort.signal.addEventListener("abort", stopReading);
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done || res.destroyed) break;
+        size += value.byteLength;
+        if (!live && size > PICTURE_LIMIT) break;
+        if (!res.write(value)) {
+          await new Promise<void>((resolve) => {
+            res.once("drain", resolve);
+            res.once("close", resolve);
+          });
+        }
+      }
+    } catch {
+      // The camera or the tablet went away; what came so far was passed on.
+    } finally {
+      abort.signal.removeEventListener("abort", stopReading);
+      await reader.cancel().catch(() => undefined);
+    }
+    res.end();
+  } finally {
+    clearTimeout(timer);
+    res.off("close", end);
+  }
 }

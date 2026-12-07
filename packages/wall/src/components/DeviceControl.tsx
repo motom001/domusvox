@@ -1,7 +1,9 @@
 import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
+import type { ComponentChildren } from "preact";
 import { formatTemperature, type Language, type Translate } from "../i18n/index.ts";
-import { useContext } from "preact/hooks";
+import { useContext, useState } from "preact/hooks";
 import { useMaySwitch } from "../access.ts";
+import { CameraView, PictureContext } from "./CameraView.tsx";
 import { PendingContext } from "../use-commands.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
@@ -103,24 +105,7 @@ export function DeviceControl(props: DeviceControlProps) {
     );
 
   if (device.kind === "camera") {
-    // A camera has no state to show; tapping it opens its live picture.
-    const live = liveLink(device);
-    const cameraClasses = `device device--${variant} device--camera`;
-    const content = (
-      <>
-        <Icon name="camera" />
-        {context}
-        <span class="device__state">{live ? t("device.live") : t("device.camera")}</span>
-      </>
-    );
-    return live ? (
-      <a class={cameraClasses} href={live} target="_blank" rel="noopener noreferrer">
-        {content}
-        <span class="visually-hidden">, {t("device.opensNewWindow")}</span>
-      </a>
-    ) : (
-      <span class={cameraClasses}>{content}</span>
-    );
+    return <CameraControl {...props} name={name} context={context} />;
   }
 
   if (state?.kind === "light" && maySwitch) {
@@ -168,5 +153,71 @@ export function DeviceControl(props: DeviceControlProps) {
       {context}
       <span class="device__state">{label}</span>
     </span>
+  );
+}
+
+/**
+ * A camera (#438). With a picture through the DomusVox server, a tap shows it
+ * right here; otherwise an http(s) stream address opens in a new window.
+ */
+function CameraControl(
+  props: DeviceControlProps & { readonly name: string; readonly context: ComponentChildren },
+) {
+  const { device, language, t, variant, name, context } = props;
+  // A tablet that may only view does not see camera pictures (#414); the server checks too.
+  const maySwitch = useMaySwitch();
+  const pictureOf = useContext(PictureContext);
+  const picture = maySwitch ? pictureOf(device.id) : undefined;
+  const [open, setOpen] = useState(false);
+  const live = liveLink(device);
+  const cameraClasses = `device device--${variant} device--camera`;
+  const content = (
+    <>
+      <Icon name="camera" />
+      {context}
+      <span class="device__state">
+        {picture?.live || (!picture && live)
+          ? t("device.live")
+          : picture
+            ? t("device.picture")
+            : t("device.camera")}
+      </span>
+    </>
+  );
+  if (picture) {
+    return (
+      <>
+        <button
+          type="button"
+          class={cameraClasses}
+          aria-haspopup="dialog"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          {content}
+          <span class="visually-hidden">, {t("device.showPicture")}</span>
+        </button>
+        {open && (
+          <CameraView
+            name={name}
+            picture={picture}
+            language={language}
+            t={t}
+            onClose={() => {
+              setOpen(false);
+            }}
+          />
+        )}
+      </>
+    );
+  }
+  return live ? (
+    <a class={cameraClasses} href={live} target="_blank" rel="noopener noreferrer">
+      {content}
+      <span class="visually-hidden">, {t("device.opensNewWindow")}</span>
+    </a>
+  ) : (
+    <span class={cameraClasses}>{content}</span>
   );
 }

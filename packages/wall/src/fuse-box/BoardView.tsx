@@ -1,0 +1,173 @@
+import {
+  fits,
+  localize,
+  moduleLabel,
+  modulesOn,
+  type BoardModule,
+  type DistributionBoard,
+  type House,
+  type ModuleKind,
+} from "@domusvox/core";
+import type { Language, Translate } from "../i18n/index.ts";
+import { kindName, ratingText } from "./texts.ts";
+import type { DragPreview } from "./useRailDrag.ts";
+
+/** What waits to be placed with the next tap on a free place: a new module or one being moved. */
+export type Armed =
+  | { readonly type: "kind"; readonly kind: ModuleKind }
+  | { readonly type: "move"; readonly moduleId: string };
+
+export interface BoardViewProps {
+  readonly house: House;
+  readonly board: DistributionBoard;
+  readonly language: Language;
+  readonly t: Translate;
+  readonly selected: string | undefined;
+  readonly armed: Armed | undefined;
+  readonly preview: DragPreview | undefined;
+  readonly onSelect: (id: string | undefined) => void;
+  readonly onPlace: (target: { row: number; slot: number }, what: Armed) => void;
+  readonly onDragStart: (event: PointerEvent, what: Armed, width: number) => void;
+}
+
+/**
+ * The board as it hangs on the wall: one rail per row, modules at their
+ * places. Free places are buttons, so a module can be placed by tapping
+ * (or with the keyboard) as well as by dragging. A selected module moves
+ * with the arrow keys.
+ */
+export function BoardView(props: BoardViewProps) {
+  const { house, board, language, t, selected, armed, preview } = props;
+  const modules = modulesOn(house, board.id);
+  const dragged =
+    preview?.what.type === "move"
+      ? modules.find((m) => preview.what.type === "move" && m.id === preview.what.moduleId)
+      : undefined;
+  const ghostText =
+    preview?.what.type === "kind"
+      ? t(`fuse.short.${preview.what.kind}`)
+      : dragged
+        ? moduleLabel(house, dragged) || kindName(dragged.kind, t)
+        : "";
+
+  const moveBy = (module: BoardModule, dRow: number, dSlot: number) => {
+    const target = { row: module.row + dRow, slot: module.slot + dSlot };
+    if (fits(house, board.id, { ...target, width: module.width }, module.id)) {
+      props.onPlace(target, { type: "move", moduleId: module.id });
+    }
+  };
+
+  return (
+    <div class="fuse-box__board" aria-label={localize(board.name, language)} role="group">
+      {board.rows.map((row, r) => {
+        const inRow = modules.filter((m) => m.row === r);
+        const taken = new Set(
+          inRow.flatMap((m) => Array.from({ length: m.width }, (_, i) => m.slot + i)),
+        );
+        const target = preview?.target?.row === r ? preview.target : undefined;
+        return (
+          <div
+            key={r}
+            class="fuse-box__rail"
+            data-rail={r}
+            data-modules={row.modules}
+            style={{ gridTemplateColumns: `repeat(${String(row.modules)}, minmax(2.6rem, 1fr))` }}
+            role="group"
+            aria-label={t("fuse.row", { row: r + 1, modules: row.modules })}
+          >
+            {Array.from({ length: row.modules }, (_, slot) =>
+              taken.has(slot) ? null : (
+                <button
+                  key={`free-${String(slot)}`}
+                  type="button"
+                  class="fuse-box__free"
+                  style={{ gridColumn: `${String(slot + 1)} / span 1`, gridRow: "1" }}
+                  aria-label={t("fuse.free", { row: r + 1, slot: slot + 1 })}
+                  tabIndex={armed ? 0 : -1}
+                  onClick={() => {
+                    if (armed) props.onPlace({ row: r, slot }, armed);
+                  }}
+                />
+              ),
+            )}
+            {target && (
+              <div
+                class={`fuse-box__target ${target.ok ? "" : "fuse-box__target--no"}`}
+                style={{
+                  gridColumn: `${String(target.slot + 1)} / span ${String(preview?.width ?? 1)}`,
+                  gridRow: "1",
+                }}
+                aria-hidden="true"
+              />
+            )}
+            {inRow.map((m) => {
+              const label = moduleLabel(house, m);
+              const rating = ratingText(m);
+              const isDragged = dragged?.id === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  class={`fuse-box__module fuse-box__module--${m.kind}${isDragged ? " fuse-box__module--dragged" : ""}${m.width === 1 ? " fuse-box__module--narrow" : ""}`}
+                  style={{
+                    gridColumn: `${String(m.slot + 1)} / span ${String(m.width)}`,
+                    gridRow: "1",
+                  }}
+                  data-module={m.id}
+                  aria-pressed={selected === m.id}
+                  aria-describedby={selected === m.id ? "fuse-keys" : undefined}
+                  onPointerDown={(event) => {
+                    props.onDragStart(event, { type: "move", moduleId: m.id }, m.width);
+                  }}
+                  onClick={() => {
+                    props.onSelect(selected === m.id ? undefined : m.id);
+                  }}
+                  onKeyDown={(event) => {
+                    const step: Record<string, [number, number]> = {
+                      ArrowLeft: [0, -1],
+                      ArrowRight: [0, 1],
+                      ArrowUp: [-1, 0],
+                      ArrowDown: [1, 0],
+                    };
+                    const by = step[event.key];
+                    if (by && selected === m.id) {
+                      event.preventDefault();
+                      moveBy(m, by[0], by[1]);
+                    } else if (event.key === "Escape") props.onSelect(undefined);
+                  }}
+                >
+                  <span class="fuse-box__label">{label}</span>
+                  <span class="fuse-box__lever" aria-hidden="true" />
+                  {/* The kind is read out; on the module the rating says enough. */}
+                  {rating ? (
+                    <>
+                      <span class="visually-hidden">{kindName(m.kind, t)}</span>
+                      <span class="fuse-box__rating">{rating}</span>
+                    </>
+                  ) : (
+                    <span class="fuse-box__rating">{kindName(m.kind, t)}</span>
+                  )}
+                  {m.name && <span class="fuse-box__name">{localize(m.name, language)}</span>}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
+      {selected && (
+        <p id="fuse-keys" class="visually-hidden">
+          {t("fuse.keys")}
+        </p>
+      )}
+      {preview && (
+        <div
+          class={`fuse-box__ghost fuse-box__ghost--${preview.what.type === "kind" ? preview.what.kind : "move"}`}
+          style={{ left: `${String(preview.x)}px`, top: `${String(preview.y)}px` }}
+          aria-hidden="true"
+        >
+          {ghostText}
+        </div>
+      )}
+    </div>
+  );
+}

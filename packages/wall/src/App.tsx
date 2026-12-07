@@ -30,6 +30,7 @@ import { statusText } from "./status-text.ts";
 import { PendingContext, useCommands } from "./use-commands.ts";
 import { loadLook, saveLook, type LookId } from "./house-3d/looks.ts";
 import { useStates } from "./use-states.ts";
+import { PictureContext } from "./components/CameraView.tsx";
 import { MaySwitchContext, mayDo, useMe } from "./access.ts";
 import { startHash, startPlace } from "./start.ts";
 
@@ -303,6 +304,12 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
     language,
   );
 
+  // Camera pictures come through the DomusVox server, if there is one (#438).
+  const pictureOf = useCallback(
+    (deviceId: string) => integration.picture?.(deviceId),
+    [integration],
+  );
+
   // A tablet that may only view shows states without switches (#414); the demo house is
   // simulated in this browser, so it can always be tried.
   const maySwitch = home.id === "demo" || mayDo(access, "switch");
@@ -335,109 +342,115 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
         })}
       >
         <PendingContext.Provider value={pending}>
-          <div class="hallway">
-            <div class="main__title">
-              <h1>{t("app.title")}</h1>
-              <p class="main__house">{localize(house.building.name, language)}</p>
-            </div>
-            <StatusLine summary={summary} text={text} heading={t("status.heading")} />
-            <LeavingCheck
-              house={house}
-              summary={summary}
-              states={states}
-              language={language}
-              t={t}
-              onCommand={onCommand}
-            />
-            <MemoryLine
-              line={memoryDue}
-              open={memoryOpen}
-              t={t}
-              onOpen={() => {
-                setOpenRoom(undefined);
-                setMemoryOpen(true);
-              }}
-            />
-
-            <div role="alert" class={error ? "alert" : "visually-hidden"}>
-              {error}
-            </div>
-
-            {memoryOpen && (
-              <MemoryPanel
-                house={house}
-                today={today}
-                language={language}
-                t={t}
-                onHouseChange={changeHouse}
-                ablago={ablago}
-                onAblago={setAblago}
-                onClose={closeMemory}
-              />
-            )}
-
-            {view === "plan" && openRoom && (
-              <RoomPanel
-                house={house}
-                roomId={openRoom}
-                states={states}
-                language={language}
-                t={t}
-                onCommand={onCommand}
-                onClose={closeRoom}
-                today={today}
-                onHouseChange={changeHouse}
-                ablago={ablago}
-                onAblago={setAblago}
-              />
-            )}
-
-            {view === "plan" && readingOrder.length > 1 && (
-              <div class="controls only-narrow">
-                <div class="segmented" role="group" aria-label={t("floor.label")}>
-                  {[...readingOrder].reverse().map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      aria-pressed={f.id === floor?.id}
-                      onClick={() => {
-                        setOpenRoom(undefined);
-                        setFloorId(f.id);
-                        window.history.replaceState(null, "", `#plan/${encodeURIComponent(f.id)}`);
-                      }}
-                    >
-                      {localize(f.name, language)}
-                    </button>
-                  ))}
-                </div>
+          <PictureContext.Provider value={pictureOf}>
+            <div class="hallway">
+              <div class="main__title">
+                <h1>{t("app.title")}</h1>
+                <p class="main__house">{localize(house.building.name, language)}</p>
               </div>
-            )}
+              <StatusLine summary={summary} text={text} heading={t("status.heading")} />
+              <LeavingCheck
+                house={house}
+                summary={summary}
+                states={states}
+                language={language}
+                t={t}
+                onCommand={onCommand}
+              />
+              <MemoryLine
+                line={memoryDue}
+                open={memoryOpen}
+                t={t}
+                onOpen={() => {
+                  setOpenRoom(undefined);
+                  setMemoryOpen(true);
+                }}
+              />
 
-            {view === "plan" && floor ? (
-              <FloorPlan
-                house={house}
-                floor={floor}
-                states={states}
-                language={language}
-                t={t}
-                onCommand={onCommand}
-                onOpenRoom={setOpenRoom}
-                openRoomId={openRoom}
-                look={look}
-                found={found}
-                hereRoomId={place?.room}
-              />
-            ) : (
-              <RoomList
-                house={house}
-                floors={readingOrder}
-                states={states}
-                language={language}
-                t={t}
-                onCommand={onCommand}
-              />
-            )}
-          </div>
+              <div role="alert" class={error ? "alert" : "visually-hidden"}>
+                {error}
+              </div>
+
+              {memoryOpen && (
+                <MemoryPanel
+                  house={house}
+                  today={today}
+                  language={language}
+                  t={t}
+                  onHouseChange={changeHouse}
+                  ablago={ablago}
+                  onAblago={setAblago}
+                  onClose={closeMemory}
+                />
+              )}
+
+              {view === "plan" && openRoom && (
+                <RoomPanel
+                  house={house}
+                  roomId={openRoom}
+                  states={states}
+                  language={language}
+                  t={t}
+                  onCommand={onCommand}
+                  onClose={closeRoom}
+                  today={today}
+                  onHouseChange={changeHouse}
+                  ablago={ablago}
+                  onAblago={setAblago}
+                />
+              )}
+
+              {view === "plan" && readingOrder.length > 1 && (
+                <div class="controls only-narrow">
+                  <div class="segmented" role="group" aria-label={t("floor.label")}>
+                    {[...readingOrder].reverse().map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        aria-pressed={f.id === floor?.id}
+                        onClick={() => {
+                          setOpenRoom(undefined);
+                          setFloorId(f.id);
+                          window.history.replaceState(
+                            null,
+                            "",
+                            `#plan/${encodeURIComponent(f.id)}`,
+                          );
+                        }}
+                      >
+                        {localize(f.name, language)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {view === "plan" && floor ? (
+                <FloorPlan
+                  house={house}
+                  floor={floor}
+                  states={states}
+                  language={language}
+                  t={t}
+                  onCommand={onCommand}
+                  onOpenRoom={setOpenRoom}
+                  openRoomId={openRoom}
+                  look={look}
+                  found={found}
+                  hereRoomId={place?.room}
+                />
+              ) : (
+                <RoomList
+                  house={house}
+                  floors={readingOrder}
+                  states={states}
+                  language={language}
+                  t={t}
+                  onCommand={onCommand}
+                />
+              )}
+            </div>
+          </PictureContext.Provider>
         </PendingContext.Provider>
       </Workspace>
       {!wall && <Footer t={t} demo={home.id === "demo"} />}
