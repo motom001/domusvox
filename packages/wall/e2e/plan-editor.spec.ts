@@ -510,7 +510,7 @@ test.describe("Floor plan editor (#139)", () => {
     await page.goto("./plan-editor.html");
     const editor = page.getByRole("region", { name: "Floor plan", exact: true });
     await expect(editor).toBeVisible();
-    await expect(editor.getByRole("link", { name: "Walk through your home" })).toBeVisible();
+    await expect(editor.getByRole("link", { name: "Check a room scan" })).toBeVisible();
     // The laser meter in openPlan3D needs Web Bluetooth inside the frame (#249).
     await expect(editor.locator("iframe")).toHaveAttribute("allow", "bluetooth");
     // The header and the views stay in sight.
