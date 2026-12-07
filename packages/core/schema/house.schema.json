@@ -661,7 +661,8 @@
                   "thermostat",
                   "soil",
                   "valve",
-                  "lock"
+                  "lock",
+                  "alarm"
                 ]
               },
               "attachedTo": {

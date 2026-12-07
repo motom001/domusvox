@@ -39,6 +39,7 @@ import { loadLook, saveLook, type LookId } from "./house-3d/looks.ts";
 import { useStates } from "./use-states.ts";
 import { PictureContext } from "./components/CameraView.tsx";
 import { DoorbellAlert } from "./components/DoorbellAlert.tsx";
+import { AlarmAlert } from "./components/AlarmAlert.tsx";
 import { MaySwitchContext, mayDo, useMe } from "./access.ts";
 import { startHash, startPlace } from "./start.ts";
 
@@ -387,6 +388,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
       >
         <PendingContext.Provider value={pending}>
           <PictureContext.Provider value={pictureOf}>
+            <AlarmAlert house={house} states={states} language={language} t={t} />
             <DoorbellAlert
               house={house}
               states={states}

@@ -4,7 +4,7 @@ Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht tri
 
 ## Beginnen
 
-- Ein Haus, in dem noch nichts gezeichnet ist, fragt zuerst **Wie willst du anfangen?**: Räume gleich hier zeichnen, mit einer Vorlage beginnen (solange es keinen Umriss gibt), mit dem Handy durchgehen, mit dem Laser messen (laserlog) oder einen Raumscan laden. Jeder Weg führt zum selben Grundriss.
+- Ein Haus, in dem noch nichts gezeichnet ist, fragt zuerst **Wie willst du anfangen?**: Räume gleich hier zeichnen, mit einer Vorlage beginnen (solange es keinen Umriss gibt), mit dem Laser messen (laserlog) oder einen Raumscan laden. Jeder Weg führt zum selben Grundriss.
 - Mit deinem eigenen Zuhause aus **Zuhause einrichten** zeigt der Editor dessen Wände. Jede Änderung wird sofort in diesem Browser gespeichert.
 - Ohne eigenes Zuhause zeigt er das Musterhaus. Du kannst alles ausprobieren; nichts wird gespeichert.
 - Ein Geschoss ohne Wände bietet **Wänden um die Räume** (aus gezeichneten oder gescannten Räumen) und **Wänden entlang des Hausumrisses** (aus öffentlichen Kartendaten) an.
@@ -89,13 +89,9 @@ Ohne den Container, zum Beispiel in der Demo auf der Website, öffnet sich openP
 
 Zurück kommt er so: in openPlan3D als JSON oder Projekt-ZIP exportieren und die Datei bei **Aus openPlan3D zurückholen** wählen. In den Geschossen in der Datei ersetzen ihre Wände, Türen, Fenster und Möbel die hiesigen, und die Räume werden neu gefunden: Ein Raum, der bleibt, wo er war, behält Namen und Geräte, und Namen aus openPlan3D kommen mit. Rückgängig nimmt alles zurück. Unter **Wo openPlan3D läuft** trägst du die Adresse eines openPlan3D ein, das du zu Hause betreibst.
 
-## Räume auf dem Handy nachmessen
+## Mit dem Laser messen
 
-In der Werkbank bietet **Rundgang durchs Zuhause** **Räume nachmessen** an, sobald das Geschoss Räume hat, etwa nach openPlan3D oder einem Scan. Wähl einen Raum: Du siehst ihn allein, mit Türen und Fenstern, und jede Länge, die du messen kannst, ist ein Knopf auf der Skizze und in der Liste darunter: die Länge jeder Wand, die Abstände von den Ecken zu Türen und Fenstern, ihre Breiten, ihre Höhen und die Raumhöhe. Tipp eines an, gib die Zahl ein und wähl **Übernehmen**; das nächste Maß öffnet sich von selbst.
-
-Gemessen wird von Wandfläche zu Wandfläche, wie mit Zollstock oder Laser. DomusVox rechnet mit der Wanddicke auf die Wandmitten um. Eine längere oder kürzere Wand verschiebt die Wand an ihrem Ende, und der Raum daneben geht mit; Türen und Fenster behalten ihren Abstand zur Ecke. Ein Wert, der nicht passt (ein Fenster fiele etwa von seiner Wand), wird mit einem Hinweis abgelehnt. **Einen Schritt zurück** nimmt ein Maß zurück.
-
-**Laser verbinden** koppelt einen Bosch-Laser per Bluetooth (getestet mit dem Universal Distance 50C), in Chrome oder Edge unter Android, Windows, macOS oder Linux. Schließ vorher die Bosch-App; in den Systemeinstellungen musst du ihn nicht koppeln. Jede Messung am Gerät landet im offenen Maß. Safari und das iPhone können kein Web Bluetooth: Dort tippst du die Zahlen ein.
+Längen im Grundriss können direkt von einem Bluetooth-Laser kommen: Der Grundriss übernimmt die Messung in die Länge, die du gerade bearbeitest. Um ein ganzes Geschoss Wand für Wand zu messen, wähl unter **Wie willst du anfangen?** den Weg **Mit dem Laser messen**; laserlog misst und gibt das Geschoss zurück. Den früheren Rundgang durchs Zuhause mit eigenem **Räume nachmessen** gibt es nicht mehr (#591).
 
 ## Tastatur und Screenreader
 
