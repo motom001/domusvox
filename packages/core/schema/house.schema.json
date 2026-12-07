@@ -20,6 +20,12 @@
         "name": {
           "$ref": "#/$defs/name"
         },
+        "built": {
+          "description": "Year of construction (IFC YearOfConstruction); a rough guide to how the walls are built.",
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 2200
+        },
         "floors": {
           "type": "array",
           "minItems": 1,
@@ -467,6 +473,12 @@
               "locked": {
                 "description": "Drawn along the measured outline; editors that know locking keep it from being moved.",
                 "type": "boolean"
+              },
+              "uValue": {
+                "description": "Thermal transmittance in W/m²K (IFC ThermalTransmittance), e.g. from the energy certificate.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10
               },
               "provenance": {
                 "$ref": "#/$defs/provenance"
