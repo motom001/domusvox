@@ -80,3 +80,22 @@
   font-size: 0.9rem;
   color: var(--muted, inherit);
 }
+
+.kiosk h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.kiosk__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.kiosk__brightness {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
