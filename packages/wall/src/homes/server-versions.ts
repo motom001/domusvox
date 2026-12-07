@@ -38,6 +38,7 @@ const LAYER_ORDER: readonly (keyof HouseLayers)[] = [
   "electrical",
   "network",
   "routes",
+  "heating",
   "domusvox",
 ];
 

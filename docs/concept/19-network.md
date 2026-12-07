@@ -37,6 +37,8 @@ Every package turns its answer into one reading (boxes with role and radios, lin
 
 The FRITZ!Box (`domusvox-fritzbox`, #522) answers its mesh list: Hosts:1 `X_AVM-DE_GetMeshListPath` over TR-064 with digest login, then a JSON file. The mesh master is the router, a mesh box reached by cable an access point, one reached over Wi-Fi or powerline a repeater; its `AP:2G`/`AP:5G`/`AP:6G` interfaces are the radios with their current channel.
 
+Omada (`domusvox-omada`, #525) is read over the controller's Open API with client credentials: token, site, devices (gateway → router, switch, ap → access point; MAC as external id; uplink device and port; client count), then each access point's radios (actual channel, width, power). UniFi (`domusvox-unifi`, #525) is read over the Network integration API with an API key (`X-API-KEY`): sites, devices and each device's details (uplink device, radios by GHz with channel and width; consoles and gateways by model are the router). UniFi names no uplink port and no client count per box, so those stay empty.
+
 ## Wi-Fi coverage
 
 The coverage is a rough estimate from distance and walls and always says so (`coverage.ts`, #469). It uses the COST-231 multi-wall model: the loss in the first metre (40 dB at 2.4 GHz, 46 dB at 5 GHz), a distance term with exponent 2.5, and a loss for every wall, door, window and slab on the straight line from the access point. The strongest access point counts. Reflections, furniture and the antenna pattern are left out.
