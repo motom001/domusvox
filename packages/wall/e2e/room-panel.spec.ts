@@ -29,6 +29,22 @@ test.describe("Room panel in English", () => {
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
+  test("says which breaker switches the room and its lights off (#460)", async ({ page }) => {
+    await page.goto(STILL);
+    await page.getByRole("button", { name: "Kitchen: show everything" }).click(corner);
+    const safe = page
+      .getByRole("region", { name: "Kitchen" })
+      .getByRole("region", { name: "Switch off safely" });
+    await expect(safe).toContainText("A light switch or a smart switch does not count as off.");
+    await expect(
+      safe.getByRole("listitem").filter({ hasText: "Kitchen (whole room)" }),
+    ).toContainText("Hallway board, row 2, number 2 from the left");
+    await expect(safe.getByRole("link", { name: "Show the fuse box" })).toHaveAttribute(
+      "href",
+      "./fuse-box.html?home&board=hallway-board",
+    );
+  });
+
   test("turns all lights of the room off", async ({ page }) => {
     await page.goto(STILL);
     await page.getByRole("button", { name: "Living room: show everything" }).click(corner);
