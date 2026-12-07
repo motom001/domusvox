@@ -4,6 +4,7 @@ import { parseCatalog, planInstall, type InstallStep } from "@domusvox/core";
 import basisElements from "../../../core/src/fixtures/basis/elements.json" with { type: "json" };
 import basisManifest from "../../../core/src/fixtures/basis/manifest.json" with { type: "json" };
 import { ArchiveError, readArchive, sha256 } from "./archive.ts";
+import { InstallError, installFailure } from "./store.ts";
 
 const SITE = "https://registry.example";
 const SQUARE =
@@ -97,5 +98,21 @@ describe("package archives (#170)", () => {
   it("refuses a manifest that names another package or version", async () => {
     expect(await refused(archive({}, { ...basisManifest, version: "9.9.9" }))).toBe("manifest");
     expect(await refused(strToU8("not a zip"))).toBe("manifest");
+  });
+
+  it("calls a package this DomusVox cannot read yet incompatible, not unsafe", async () => {
+    expect(await refused(archive({}, { ...basisManifest, schema: 2 }))).toBe("incompatible");
+  });
+
+  it("says unsafe only for real check failures", () => {
+    const check = (reason: ArchiveError["reason"]) =>
+      installFailure(new InstallError("basis", "check", new ArchiveError("basis", reason)));
+    expect(check("incompatible")).toBe("packages.incompatible");
+    expect(check("checksum")).toBe("packages.checkFailed");
+    expect(check("symbol")).toBe("packages.checkFailed");
+    expect(installFailure(new InstallError("basis", "download", new Error("404")))).toBe(
+      "packages.downloadFailed",
+    );
+    expect(installFailure(new Error("QuotaExceededError"))).toBe("packages.storageFailed");
   });
 });
