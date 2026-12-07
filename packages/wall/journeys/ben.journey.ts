@@ -45,8 +45,8 @@ journey(
 journey(
   { id: "ben-smart-home", persona: "Ben", title: "connects Homey and places the devices" },
   async ({ page, shot }) => {
-    await page.route("**/api/devices", (route) => route.fulfill({ json: homey }));
-    await page.route("**/api/devices/events", (route) =>
+    await page.route(/\/api\/devices(?:$|\?)/, (route) => route.fulfill({ json: homey }));
+    await page.route(/\/api\/devices\/events(?:$|\?)/, (route) =>
       route.fulfill({
         contentType: "text/event-stream",
         body: `event: status\ndata: ${JSON.stringify(homey)}\n\n`,

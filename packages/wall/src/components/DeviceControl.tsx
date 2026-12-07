@@ -33,6 +33,7 @@ const icons: Record<Device["kind"], IconName> = {
   valve: "valve",
   lock: "lock",
   alarm: "alarm",
+  plug: "plug",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -53,6 +54,7 @@ export function stateLabel(
   if (!state || state.kind === "unavailable") return t("device.unavailable");
   switch (state.kind) {
     case "light":
+    case "plug":
       return state.on ? t("device.on") : t("device.off");
     case "contact":
       if (openness(state) === "tilted") return t("device.tilted");
@@ -124,6 +126,7 @@ export function DeviceControl(props: DeviceControlProps) {
   const active =
     (state?.kind === "light" && state.on) ||
     (state?.kind === "fan" && state.on) ||
+    (state?.kind === "plug" && state.on) ||
     (state?.kind === "valve" && state.open) ||
     (state?.kind === "lock" && !state.locked) ||
     (state?.kind === "alarm" && state.alarm) ||
@@ -153,7 +156,7 @@ export function DeviceControl(props: DeviceControlProps) {
     return <CameraControl {...props} name={name} context={context} />;
   }
 
-  if ((state?.kind === "light" || state?.kind === "fan") && maySwitch) {
+  if ((state?.kind === "light" || state?.kind === "fan" || state?.kind === "plug") && maySwitch) {
     return (
       <button
         type="button"

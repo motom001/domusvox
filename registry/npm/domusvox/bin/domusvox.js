@@ -165,12 +165,6 @@ try {
 }
 // Every smart home system feeds the device hub; the views only talk to the hub (D53).
 const hub = new DeviceHub();
-// Systems added in the Workbench are kept in the data folder; environment variables win.
-const sourceSettings = new SourceSettings(hub, {
-  kinds: [homeySourceKind(homeyConfig?.pollMs), homeAssistantSourceKind()],
-  dir: values.data ? join(values.data, "integrations") : undefined,
-  locked: [...(homeyConfig ? ["homey"] : []), ...(homeAssistantConfig ? ["homeassistant"] : [])],
-});
 // Ablago for the house memory (#409): set up in the house memory or through the environment.
 let ablagoEnv;
 try {
@@ -248,6 +242,34 @@ function houseStore(homeId) {
 const zoneGuard = new ZoneGuard(houseStore);
 /** What DomusVox works out, for Home Assistant, Homey and MQTT (#533): the newest house of each home. */
 const newestHouses = new NewestHouses(houseStore);
+/**
+ * The smart home systems of every home (#47): added in the Workbench and kept in the data
+ * folder per home, or set up through environment variables (which then cannot be changed
+ * there). A system from before systems belonged to a home goes to the home whose house
+ * already holds the most of its devices.
+ */
+const sourceSettings = new SourceSettings(hub, {
+  kinds: [homeySourceKind(homeyConfig?.pollMs), homeAssistantSourceKind()],
+  dir: values.data ? join(values.data, "integrations") : undefined,
+  fromEnv: [
+    ...(homeyConfig ? [new HomeyBridge(homeyConfig)] : []),
+    ...(homeAssistantConfig ? [new HomeAssistantBridge(homeAssistantConfig)] : []),
+  ],
+  guessHome: async (sourceId) => {
+    let best;
+    let most = 0;
+    for (const { id } of await homeDirectory.list()) {
+      const house = await newestHouses.house(id).catch(() => undefined);
+      const count =
+        house?.household.devices.filter((d) => d.id.startsWith(`${sourceId}-`)).length ?? 0;
+      if (count > most) {
+        best = id;
+        most = count;
+      }
+    }
+    return best;
+  },
+});
 /** What goes out at all, chosen in the Workbench (#534). */
 const exportSettings = new ExportSettings(
   values.data ? join(values.data, "integrations", "export.json") : undefined,
@@ -433,18 +455,19 @@ server.listen(port, values.host, () => {
     );
   }
   if (homeyConfig) {
-    hub.add(new HomeyBridge(homeyConfig));
     console.log(`Homey: connecting to ${homeyConfig.address} (the API key stays on this server).`);
   }
   if (homeAssistantConfig) {
-    hub.add(new HomeAssistantBridge(homeAssistantConfig));
     console.log(
       `Home Assistant: connecting to ${homeAssistantConfig.address} (the token stays on this server).`,
     );
   }
   void sourceSettings.load().then(() => {
     for (const setup of sourceSettings.setups()) {
-      if (setup.set && !setup.locked) console.log(`${setup.name}: set up in the Workbench.`);
+      const homes = setup.elsewhere?.length ?? 0;
+      if (homes > 0) console.log(`${setup.name}: set up for ${homes} home(s).`);
+      if (setup.set)
+        console.log(`${setup.name}: not yet part of a home; the first home that asks takes it.`);
     }
   });
   console.log(

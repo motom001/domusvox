@@ -106,6 +106,11 @@
     "other": "{count} Tore offen: {places}"
   },
   "status.tilted": "{place} (gekippt)",
+  "status.heatersOn": {
+    "one": "{count} Heizgerät an: {places}",
+    "other": "{count} Heizgeräte an: {places}"
+  },
+  "status.windowOpenToo": "{place} bei offenem Fenster",
   "status.lightsOn": {
     "one": "{count} Licht an: {places}",
     "other": "{count} Lichter an: {places}"
@@ -1289,7 +1294,7 @@
   "packages.problem.noVersion": "Keine Version von {id} passt zu {range}.",
   "packages.problem.publisher": "{id} ist schon von {publisher} installiert, nicht aus dem Katalog.",
   "homes.source.devices": "Smart-Home-Geräte",
-  "smart.intro": "Hier wählst du, welches Haus die Geräte deines Smart Homes zeigt und in welchen Raum jedes Gerät gehört. Fenster-, Tür- und Torkontakte können zusätzlich an einem Fenster oder einer Tür im Grundriss sitzen, dann zeigt der Plan sie offen oder zu.",
+  "smart.intro": "Hier verbindest du das Smart Home dieses Hauses und legst fest, in welchen Raum jedes Gerät gehört. Jedes Haus hat sein eigenes Smart Home. Fenster-, Tür- und Torkontakte können zusätzlich an einem Fenster oder einer Tür im Grundriss sitzen, dann zeigt der Plan sie offen oder zu.",
   "smart.checking": "Frage DomusVox nach dem Smart Home …",
   "smart.notSetUp": "Mit diesem DomusVox ist noch kein Smart Home verbunden. Homey oder Home Assistant wird dort eingerichtet, wo DomusVox läuft (zum Beispiel auf dem NAS).",
   "smart.guide": "So verbindest du {source}",
@@ -1331,8 +1336,8 @@
   "smart.problem.unreachable": "{source} antwortet nicht. DomusVox versucht es von selbst weiter.",
   "smart.problem.error": "{source} hat mit einem Fehler geantwortet. DomusVox versucht es von selbst weiter.",
   "smart.noHome": "Richte zuerst ein Haus ein, dann kommen die Geräte in seine Räume.",
-  "smart.connectHome": "Smart Home in „{name}“ zeigen",
-  "smart.otherConnected": "Das Smart Home wird gerade in „{name}“ gezeigt. Mit dem Haken wechselt es hierher.",
+  "smart.elsewhere": "{source} ist mit „{name}“ verbunden, nicht mit diesem Haus.",
+  "smart.takeOver": "Zu diesem Haus holen (aus „{name}“)",
   "smart.placedCount": "{placed} von {count} Geräten sind einem Raum zugeordnet.",
   "smart.takeSuggestions": "{count} Geräte in die vorgeschlagenen Räume legen",
   "smart.onlyFree": "Nur Geräte ohne Raum zeigen",
@@ -1379,6 +1384,7 @@
   "smart.kind.thermostat": "Thermostat",
   "smart.kind.valve": "Ventil",
   "smart.kind.lock": "Türschloss",
+  "smart.kind.plug": "Zwischenstecker",
   "smart.kind.alarm": "Melder (Rauch, CO, Wasser)",
   "smart.privacy": "Welches Gerät wo sitzt, wird mit dem Haus in diesem Browser gespeichert. Der API-Schlüssel bleibt dort, wo DomusVox läuft.",
   "search.label": "Suche",
@@ -2283,5 +2289,27 @@
   "flat.refused.outside": "Nicht gespeichert: Von diesem Tablet aus lassen sich nur Möbel, Geräte und Notizen in den Räumen deiner Wohnung ändern. Es wurde etwas anderes geändert. Lade die Seite neu, dann siehst du das Haus, wie es gespeichert ist.",
   "flat.refused.invalid": "Nicht gespeichert: Diese Änderung passt nicht zum übrigen Haus. Lade die Seite neu und versuche es noch einmal.",
   "flat.refused.noFlat": "Nicht gespeichert: Dieses Tablet darf keine Wohnung mehr einrichten. Ein Tablet für das ganze Haus kann das unter Tablets ändern.",
-  "flat.refused.noHouse": "Noch nicht gespeichert: Das Haus ist noch nicht auf dem Server. Ein Tablet für das ganze Haus speichert es zuerst."
+  "flat.refused.noHouse": "Noch nicht gespeichert: Das Haus ist noch nicht auf dem Server. Ein Tablet für das ganze Haus speichert es zuerst.",
+  "proof.open": "Wartungsnachweis",
+  "proof.heading": "Wartungsnachweis",
+  "proof.headingFlat": "Wartungsnachweis: {flat}",
+  "proof.made": "Stand {date}",
+  "proof.what": "Jede Wartung mit den Tagen, an denen sie erledigt wurde, und ihrem Nachweis, zum Drucken oder Speichern für Mieter, Versicherung oder neue Eigentümer. Notizen, andere Dokumente und andere Wohnungen bleiben draußen.",
+  "proof.flat": "Wohnung",
+  "proof.empty": "Für diese Wohnung ist noch keine Wartung notiert.",
+  "proof.scope.flat": "In der Wohnung",
+  "proof.scope.shared": "Gemeinschaftlich",
+  "proof.col.maintenance": "Wartung",
+  "proof.col.where": "Wo",
+  "proof.col.every": "Wie oft",
+  "proof.col.done": "Erledigt am",
+  "proof.col.proofs": "Nachweis",
+  "proof.col.next": "Nächstes Mal",
+  "proof.never": "Noch nicht erledigt",
+  "proof.dueNow": "Jetzt fällig",
+  "proof.dueSince": "Fällig seit {date}",
+  "proof.proofInAblago": "Nachweis in Ablago",
+  "proof.print": "Drucken",
+  "proof.csv": "Als Tabelle speichern (CSV)",
+  "proof.back": "Zurück zum Hausgedächtnis"
 }

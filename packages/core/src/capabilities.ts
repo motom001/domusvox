@@ -105,6 +105,14 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "SoilMeasurement", element: "SoilMoistureMeasuredValue" },
     commands: {},
   },
+  plug: {
+    deviceTypes: ["OnOffPlugInUnit"],
+    state: { cluster: "OnOff", element: "OnOff" },
+    commands: {
+      turn_on: { cluster: "OnOff", element: "On" },
+      turn_off: { cluster: "OnOff", element: "Off" },
+    },
+  },
   alarm: {
     deviceTypes: ["SmokeCoAlarm", "WaterLeakDetector"],
     state: { cluster: "SmokeCoAlarm", element: "ExpressedState" },
@@ -137,6 +145,7 @@ export function takesCommand(kind: DeviceKind, action: Command["action"]): boole
 export function toMatterValue(state: DeviceState): boolean | number | undefined {
   switch (state.kind) {
     case "light":
+    case "plug":
       return state.on;
     case "contact":
       return !state.open;
@@ -172,6 +181,8 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
   switch (kind) {
     case "light":
       return typeof value === "boolean" ? { kind: "light", on: value } : unavailable;
+    case "plug":
+      return typeof value === "boolean" ? { kind: "plug", on: value } : unavailable;
     case "window":
     case "door":
     case "gate":
