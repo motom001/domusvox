@@ -38,6 +38,7 @@ import {
 } from "./renderer.ts";
 
 const NO_DEVICES: readonly Device[] = [];
+const NO_ROOMS: readonly string[] = [];
 
 export interface HouseChoice {
   /** Switches a light or moves a shutter; missing for a house without a smart home yet. */
@@ -74,6 +75,25 @@ const nowMinutes = () => {
 const WEATHER_KEY = "domusvox.house3d.weather";
 /** Ask Open-Meteo again after half an hour at the earliest. */
 const WEATHER_FRESH_MS = 30 * 60 * 1000;
+
+const AIR_KEY = "domusvox.house3d.air";
+
+/** Whether the air layer is on, on this device (the hallway tablet keeps it). */
+function loadAirShown(): boolean {
+  try {
+    return localStorage.getItem(AIR_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function saveAirShown(on: boolean): void {
+  try {
+    localStorage.setItem(AIR_KEY, on ? "on" : "off");
+  } catch {
+    // Storage blocked: the choice lasts for this visit only.
+  }
+}
 
 function loadWeatherWanted(): boolean {
   try {
@@ -125,6 +145,7 @@ export function House3D({
   const [level, setLevel] = useState<number | null>(null);
   const [roofShown, setRoofShown] = useState(true);
   const [sunShown, setSunShown] = useState(false);
+  const [airShown, setAirShown] = useState(loadAirShown);
   const [minutes, setMinutes] = useState(nowMinutes);
   const [weatherWanted, setWeatherWanted] = useState(loadWeatherWanted);
   const [weather, setWeather] = useState<WeatherState>({ status: "off" });
@@ -577,6 +598,19 @@ export function House3D({
             >
               {t("house3d.sun")}
             </button>
+            {supported && openPlan && (
+              <button
+                type="button"
+                class="toggle"
+                aria-pressed={airShown}
+                onClick={() => {
+                  setAirShown(!airShown);
+                  saveAirShown(!airShown);
+                }}
+              >
+                {t("house3d.air")}
+              </button>
+            )}
           </div>
 
           {sunShown && (
@@ -643,6 +677,8 @@ export function House3D({
                   house={house}
                   states={states}
                   place={place}
+                  air={airShown}
+                  sunny={sunShown && share >= 0.3 ? sunnyRooms(house, states, sun) : NO_ROOMS}
                   language={language}
                   t={t}
                   onRoom={setTappedRoom}

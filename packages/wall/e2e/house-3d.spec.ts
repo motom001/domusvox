@@ -231,11 +231,24 @@ test.describe("3D view through openPlan3D (#298)", () => {
         .evaluate((f: HTMLIFrameElement) =>
           (f.contentWindow as unknown as { got: { kind: string }[] }).got.map((m) => m.kind),
         );
-    await expect.poll(got).toEqual(expect.arrayContaining(["load", "states"]));
+    await expect.poll(got).toEqual(expect.arrayContaining(["load", "states", "overlay"]));
     // The room of the light that is on opens with its controls.
     const room = page.locator(".house3d__room");
     await expect(room.getByRole("heading", { level: 2 })).not.toBeEmpty();
     await expect(room.getByRole("button").first()).toBeVisible();
+    // The air layer draws over the house: temperatures and humidity of the rooms with sensors.
+    const lastOverlay = () =>
+      page
+        .locator("iframe.house3d__openplan")
+        .evaluate(
+          (f: HTMLIFrameElement) =>
+            (f.contentWindow as unknown as { got: { kind: string; labels?: unknown[] }[] }).got
+              .filter((m) => m.kind === "overlay")
+              .at(-1)?.labels?.length ?? 0,
+        );
+    await expect.poll(lastOverlay).toBe(0);
+    await page.getByRole("button", { name: "Air", exact: true }).click();
+    await expect.poll(lastOverlay).toBeGreaterThan(0);
     await expectNoA11yViolations(page);
   });
 });

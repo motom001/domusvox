@@ -9,7 +9,7 @@ import type { PlanTurn } from "@domusvox/openplan3d";
 import { useEffect, useRef } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
 import { viewLoad } from "../plan-editor/OpenPlan3D.tsx";
-import { roomAtTap, viewStates } from "./openplan-view.ts";
+import { roomAtTap, viewOverlay, viewStates } from "./openplan-view.ts";
 
 /** openPlan3D's view mode, served by the container next to DomusVox. */
 const VIEW_PATH = "/plan/editor?embed=1&view=1";
@@ -44,6 +44,8 @@ export function OpenPlanView({
   house,
   states,
   place,
+  air,
+  sunny,
   language,
   t,
   onRoom,
@@ -51,6 +53,10 @@ export function OpenPlanView({
   house: House;
   states: DeviceStates;
   place: GeoPoint;
+  /** The air layer: rooms with fresh air, arrows where it comes in, temperature and humidity. */
+  air: boolean;
+  /** Rooms the sun shines into, coloured while the sun layer is on. */
+  sunny: readonly string[];
   language: Language;
   t: Translate;
   onRoom: (roomId: string) => void;
@@ -58,13 +64,18 @@ export function OpenPlanView({
   const frame = useRef<HTMLIFrameElement>(null);
   const view = useRef<Window | undefined>(undefined);
   const turn = useRef<PlanTurn | undefined>(undefined);
-  const latest = useRef({ house, states, place, onRoom });
-  latest.current = { house, states, place, onRoom };
+  const latest = useRef({ house, states, place, air, sunny, onRoom });
+  latest.current = { house, states, place, air, sunny, onRoom };
 
   const send = () => {
-    const { house: h, states: s, place: p } = latest.current;
+    const { house: h, states: s, place: p, air: a, sunny: lit } = latest.current;
     view.current?.postMessage(
       viewStates(h, s, turn.current, sunPosition(p, new Date())),
+      window.location.origin,
+    );
+    // What DomusVox computed about the rooms, drawn over the house (#298).
+    view.current?.postMessage(
+      viewOverlay(h, s, turn.current, { air: a, sunny: lit, language }),
       window.location.origin,
     );
   };
@@ -97,7 +108,7 @@ export function OpenPlanView({
   }, [language]);
 
   // Every change of a light or window goes over at once.
-  useEffect(send, [states, house]);
+  useEffect(send, [states, house, air, sunny.join(",")]);
 
   return (
     <iframe

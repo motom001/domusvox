@@ -736,6 +736,7 @@
   "house3d.look.contrast": "Hoher Kontrast",
   "house3d.sun": "Sonne",
   "house3d.time": "Uhrzeit: {time}",
+  "house3d.air": "Luft",
   "house3d.now": "Jetzt",
   "house3d.sunAt": "Sonne aus {direction}, {height}° über dem Horizont.",
   "house3d.sunDown": "Um {time} steht die Sonne unter dem Horizont.",
