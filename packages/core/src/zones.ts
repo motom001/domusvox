@@ -101,14 +101,13 @@ export function putZone(house: House, zoneId: string, zone: Zone | undefined): H
 }
 
 /**
- * The rooms the given zones cover. The whole-house zone, or a house without
- * zones, covers every room. Unknown zone ids cover nothing.
+ * The rooms the given zones cover, as an allow list: the whole-house zone
+ * covers every room, a zone the house does not have covers nothing (also in
+ * a house without zones, whose only zone is the whole house).
  */
 export function roomsInZones(house: House, zoneIds: Iterable<string>): Set<string> {
   const wanted = new Set(zoneIds);
-  if (wanted.has(WHOLE_HOUSE_ZONE) || zonesOf(house).length === 0) {
-    return wanted.size > 0 ? new Set(house.apartment.rooms.map((r) => r.id)) : new Set();
-  }
+  if (wanted.has(WHOLE_HOUSE_ZONE)) return new Set(house.apartment.rooms.map((r) => r.id));
   return new Set(
     zonesOf(house)
       .filter((zone) => wanted.has(zone.id))

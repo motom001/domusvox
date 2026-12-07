@@ -52,7 +52,8 @@ describe("zones", () => {
     const h = house();
     expect(roomsWithoutZone(h)).toEqual([]);
     expect(roomsInZones(h, [WHOLE_HOUSE_ZONE]).size).toBe(h.apartment.rooms.length);
-    expect(roomsInZones(h, ["flat-1"]).size).toBe(h.apartment.rooms.length);
+    // An allow list: a zone the house does not have gives nothing.
+    expect(roomsInZones(h, ["flat-1"]).size).toBe(0);
     expect(roomsInZones(h, []).size).toBe(0);
   });
 
