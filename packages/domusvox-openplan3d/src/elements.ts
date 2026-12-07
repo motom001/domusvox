@@ -14,6 +14,7 @@ export const OPENPLAN3D_ELEMENTS: Readonly<Record<string, string>> = {
   sym_smoke: "electrical:smoke_alarm",
   sym_ceiling_fan: "electrical:ceiling_fan",
   sym_junction: "electrical:junction_box",
+  sym_panel: "building_services:fuse_box",
   // Plumbing: openPlan3D's plan symbols
   sym_water_supply: "building_services:water_valve",
   sym_drain: "building_services:floor_drain",
