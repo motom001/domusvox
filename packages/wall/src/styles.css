@@ -2773,6 +2773,31 @@ button.calm--night:hover:not(:disabled) {
   font-size: 0.9em;
 }
 
+/* Switch off safely (#460) */
+.switch-off {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.switch-off h3,
+.switch-off p {
+  margin: 0;
+}
+
+.switch-off__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.switch-off__list li {
+  display: flex;
+  flex-direction: column;
+}
+
 .tag--warn {
   color: var(--attention-text);
   background: var(--attention-bg);

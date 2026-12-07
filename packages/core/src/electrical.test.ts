@@ -4,6 +4,7 @@ import { schemaProblems } from "./ifcx.ts";
 import { houseToIfcx, ifcxPath } from "./ifcx-house.ts";
 import { ifcxToHouse } from "./ifcx-to-house.ts";
 import {
+  breakersFor,
   cableText,
   circuitsFeeding,
   circuitsOf,
@@ -14,6 +15,7 @@ import {
   moduleLabel,
   modulesOn,
   newElectricalId,
+  placeOf,
   pruneElectrical,
   putBoard,
   putCircuit,
@@ -338,6 +340,38 @@ describe("the fuse box (#440)", () => {
     expect(boardNode?.children).toEqual({
       Memory_memory_e_check: ifcxPath("memory", "memory-e-check"),
     });
+  });
+});
+
+describe("which breaker switches this off (#460)", () => {
+  it("names the breakers of a part, of its switch and of a whole room", () => {
+    const h = house();
+    const ids = (part: string) => breakersFor(h, part).map((m) => m.id);
+    expect(ids("bathroom-light")).toEqual(["breaker-lights-upper"]);
+    expect(ids("kitchen")).toEqual(["breaker-kitchen", "breaker-lights-ground"]);
+    expect(ids("laundry-light")).toEqual([]);
+
+    // A lamp without its own circuit is off when its switch's breaker is off.
+    let withSwitch = putCircuit(h, {
+      id: "circuit-laundry",
+      name: "Laundry",
+      protectedBy: "breaker-bathroom",
+      feeds: ["laundry-switch"],
+    });
+    withSwitch = setSwitchLights(withSwitch, "laundry-switch", ["laundry-light"]);
+    expect(breakersFor(withSwitch, "laundry-light").map((m) => m.id)).toEqual(["breaker-bathroom"]);
+  });
+
+  it("says where a breaker sits, as counted in front of the box", () => {
+    const h = house();
+    const module = electricalOf(h).modules.find((m) => m.id === "breaker-lights-ground")!;
+    expect(placeOf(h, module)).toEqual({ field: 1, fields: 1, row: 2, fromLeft: 4 });
+    const two = putBoard(h, {
+      ...electricalOf(h).boards[0]!,
+      rows: [{ modules: 12 }, { modules: 12, field: 1 }, { modules: 12, field: 1 }],
+    });
+    const moved = electricalOf(two).modules.find((m) => m.id === "breaker-bathroom")!;
+    expect(placeOf(two, moved)).toEqual({ field: 2, fields: 2, row: 2, fromLeft: 2 });
   });
 });
 
