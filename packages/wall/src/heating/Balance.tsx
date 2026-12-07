@@ -78,10 +78,9 @@ export function Balance({
               value={design.standard ?? ""}
               onChange={(e) => {
                 const value = e.currentTarget.value as BuildingStandard | "";
-                const rest =
-                  design.outsideTemperature === undefined
-                    ? {}
-                    : { outsideTemperature: design.outsideTemperature };
+                const rest = Object.fromEntries(
+                  Object.entries(design).filter(([k]) => k !== "standard"),
+                ) as typeof design;
                 onSave(
                   putHeatingDesign(house, value === "" ? rest : { ...rest, standard: value }),
                   t("heating.balance.saved"),
