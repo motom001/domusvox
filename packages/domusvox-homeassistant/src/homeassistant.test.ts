@@ -142,6 +142,25 @@ describe("entities", () => {
       ),
     ).toEqual({ kind: "temperature", celsius: 20 });
   });
+
+  it("read fans and humidity (#483)", () => {
+    const fan = { entity_id: "fan.bathroom", state: "on", attributes: { percentage: 66.7 } };
+    expect(kindOf(fan)).toBe("fan");
+    expect(stateOf(fan, "fan")).toEqual({ kind: "fan", on: true, percent: 67 });
+    const humid = {
+      entity_id: "sensor.bathroom_humidity",
+      state: "78.5",
+      attributes: { device_class: "humidity", unit_of_measurement: "%" },
+    };
+    expect(kindOf(humid)).toBe("humidity");
+    expect(stateOf(humid, "humidity")).toEqual({ kind: "humidity", percent: 78.5 });
+    expect(stateOf({ ...humid, state: "unknown" }, "humidity")).toEqual({ kind: "unavailable" });
+    expect(serviceFor({ deviceId: domusvoxId(fan.entity_id), action: "turn_off" }, fan)).toEqual({
+      domain: "fan",
+      service: "turn_off",
+      entityId: "fan.bathroom",
+    });
+  });
 });
 
 describe("commands", () => {
@@ -262,5 +281,31 @@ describe("doorbells (#264)", () => {
     });
     const [alone] = bridge([bell("2026-12-06T22:00:00.000+00:00")], index, now);
     expect(alone?.camera).toBeUndefined();
+  });
+
+  it("read soil sensors and watering valves (#491)", () => {
+    const soil = {
+      entity_id: "sensor.bed_south_moisture",
+      state: "41",
+      attributes: { device_class: "moisture", unit_of_measurement: "%" },
+    };
+    expect(kindOf(soil)).toBe("soil");
+    expect(stateOf(soil, "soil")).toEqual({ kind: "soil", percent: 41 });
+    const valve = {
+      entity_id: "valve.zone_1",
+      state: "closed",
+      attributes: { device_class: "water" },
+    };
+    expect(kindOf(valve)).toBe("valve");
+    expect(stateOf(valve, "valve")).toEqual({ kind: "valve", open: false });
+    expect(stateOf({ ...valve, state: "opening" }, "valve")).toEqual({ kind: "valve", open: true });
+    expect(kindOf({ ...valve, attributes: { device_class: "gas" } })).toBeUndefined();
+    expect(serviceFor({ deviceId: domusvoxId(valve.entity_id), action: "turn_on" }, valve)).toEqual(
+      {
+        domain: "valve",
+        service: "open_valve",
+        entityId: "valve.zone_1",
+      },
+    );
   });
 });

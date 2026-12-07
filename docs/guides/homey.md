@@ -1,6 +1,6 @@
 # Connect Homey Pro
 
-DomusVox shows what your Homey Pro knows: lights, window and door contacts, garage doors, shutters and temperatures. You can switch lights and move shutters from the hallway tablet. DomusVox talks to Homey only inside your home network, through Homey's local Web API. No Athom cloud account is involved in the connection.
+DomusVox shows what your Homey Pro knows: lights, window and door contacts, garage doors, shutters, temperatures, humidity, fans, soil moisture and watering valves. You can switch lights and move shutters from the hallway tablet. DomusVox talks to Homey only inside your home network, through Homey's local Web API. No Athom cloud account is involved in the connection.
 
 The API key stays on the device that runs DomusVox (your NAS, say). The hallway tablet never sees it; it only talks to DomusVox.
 
@@ -88,6 +88,10 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | Class garage door, `garagedoor_closed` | Gate: open or closed |
 | Class window coverings with `windowcoverings_set` | Shutter, can be moved |
 | Sensor or thermostat with `measure_temperature` | Temperature |
+| Sensor or thermostat with `measure_humidity` | Humidity (a climate sensor shows twice: temperature and humidity) |
+| Class `fan` with `onoff` (speed from `fan_speed` or `dim`) | Fan, switchable |
+| Sensor with `measure_moisture` | Soil moisture in % |
+| Class `sprinkler` or `watervalve` with `onoff` | Watering valve: open or closed (shown only, not switched) |
 | Class camera | Camera (the live picture comes later) |
 
 When Homey does not answer, every device shows as "not answering", never as a guessed state, and DomusVox keeps trying by itself.

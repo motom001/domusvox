@@ -33,9 +33,28 @@ A link is the connection stage of [chapter 18](18-connections-routes.md): A is c
 
 FRITZ!Box (TR-064, only in the home network), TP-Link Omada (Open API of the controller) and UniFi (API key) know channels, ports and which device hangs where. DomusVox reads them, never writes: what comes from there is locked in DomusVox and labelled with its source; changes are made there. Each is a package of its own on the home server (D9, D64), because the smart home hubs (Homey, Home Assistant) pass on presence but neither topology nor radio channels.
 
+Every package turns its answer into one reading (boxes with role and radios, links between them, a client count per box), and the core merges it (`network-sync.ts`): devices and links are matched by `source`, a new box arrives without a place for the person to put it in the plan, position, room and height stay the person's, links drawn by hand stay, and a box the system no longer reports is named, not deleted. Clients are only counted; their names and addresses are dropped inside the package, before anything is kept.
+
+The FRITZ!Box (`domusvox-fritzbox`, #522) answers its mesh list: Hosts:1 `X_AVM-DE_GetMeshListPath` over TR-064 with digest login, then a JSON file. The mesh master is the router, a mesh box reached by cable an access point, one reached over Wi-Fi or powerline a repeater; its `AP:2G`/`AP:5G`/`AP:6G` interfaces are the radios with their current channel.
+
 ## Wi-Fi coverage
 
-The coverage is a rough estimate from distance and walls (COST-231 multi-wall model, wall loss by material) and always says so. It shows four levels, good, enough, weak and none, as text per room as well as in the plan. A trial access point can be moved freely to compare before and after; nothing is saved until it is accepted (#469 and following).
+The coverage is a rough estimate from distance and walls and always says so (`coverage.ts`, #469). It uses the COST-231 multi-wall model: the loss in the first metre (40 dB at 2.4 GHz, 46 dB at 5 GHz), a distance term with exponent 2.5, and a loss for every wall, door, window and slab on the straight line from the access point. The strongest access point counts. Reflections, furniture and the antenna pattern are left out.
+
+| Wall material | Loss at 5 GHz | Guessed when |
+| --- | --- | --- |
+| drywall | 4 dB | inner wall under 12 cm |
+| wood | 5 dB | outer wall under 15 cm |
+| glass | 3 dB | never |
+| aerated concrete | 8 dB | never |
+| brick | 10 dB | outer wall, or inner wall from 12 cm |
+| sand-lime brick | 12 dB | inner wall from 15 cm |
+| concrete | 15 dB | never |
+| metal | 30 dB | never |
+
+Doors and windows lose 3 dB, a bare opening nothing. A slab loses 18 dB (concrete, the default) or 7 dB (wood). At 2.4 GHz walls lose 0.6 times as much, at 6 GHz 1.3 times. Walls and slabs can be given their material in the plan; values follow ITU-R P.2040 as the open planners Beamwise and Plexus use them.
+
+Levels: good from −62 dBm (video calls), enough from −70, weak from −78, below that none. A room gets the level that at least 80 % of it reaches, shown as text per room as well as in the plan. A trial access point can be moved freely to compare before and after; nothing is saved until it is accepted.
 
 ## IFCX layer
 

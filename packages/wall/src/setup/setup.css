@@ -165,24 +165,50 @@
   font-weight: 600;
 }
 
-/* Parcels: the chosen ones dashed, bordering ones faint; tap to add (#77). */
-.setup__parcel {
+/* Parcels (#77, #550): a dark edge under a light dashed line, so the boundary
+   reads on the plain map and on aerial photos alike; the chosen ones stronger. */
+.setup__parcel,
+.setup__parcel-label {
   cursor: pointer;
 }
 
 .setup__parcel polygon {
   fill: transparent;
-  stroke: var(--text);
-  opacity: 0.35;
+  stroke-linejoin: round;
 }
 
-.setup__parcel.is-chosen polygon {
-  opacity: 0.8;
+.setup__parcel-edge {
+  stroke: var(--surface);
+  opacity: 0.7;
 }
 
-.setup__parcel text {
+.setup__parcel-line {
+  stroke: var(--active-line);
+  opacity: 0.75;
+}
+
+.setup__parcel.is-chosen .setup__parcel-edge {
+  opacity: 0.9;
+}
+
+.setup__parcel.is-chosen .setup__parcel-line {
+  opacity: 1;
+}
+
+/* The parcel number on a small label, unlike the bare building numbers. */
+.setup__parcel-label rect {
+  fill: var(--surface);
+  stroke: var(--active-line);
+  opacity: 0.9;
+}
+
+.setup__parcel-label text {
   fill: var(--text);
-  opacity: 0.6;
+  font-weight: 600;
+}
+
+.setup__parcel-label:not(.is-chosen) {
+  opacity: 0.85;
 }
 
 /* The chosen building: filled and with a thick outline, so it does not rely on colour alone. */
@@ -995,9 +1021,20 @@
   stroke: #ffd600;
 }
 
-.setup__map.has-aerial .setup__parcel polygon {
-  stroke: #fff;
-  opacity: 0.9;
+.setup__map.has-aerial .setup__parcel-edge {
+  stroke: #17202b;
+  opacity: 0.75;
+}
+
+.setup__map.has-aerial .setup__parcel-line {
+  stroke: #ffa45c;
+  opacity: 0.95;
+}
+
+.setup__map.has-aerial .setup__parcel-label rect {
+  fill: rgb(23 32 43 / 0.82);
+  stroke: #ffa45c;
+  opacity: 1;
 }
 
 .setup__map.has-aerial text {
@@ -1006,6 +1043,46 @@
   stroke-width: 3px;
   paint-order: stroke;
   vector-effect: non-scaling-stroke;
+}
+
+.setup__map.has-aerial .setup__parcel-label text {
+  fill: #fff;
+  stroke: none;
+}
+
+/* High contrast: solid, thicker boundaries and labels with a full frame. */
+:root.high-contrast .setup__parcel-edge {
+  stroke: #000;
+  opacity: 1;
+}
+
+:root.high-contrast .setup__parcel-line {
+  stroke: #ff8c1a;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+:root.high-contrast .setup__map:not(.has-aerial) .setup__parcel-line {
+  stroke: #000;
+}
+
+:root.high-contrast .setup__map:not(.has-aerial) .setup__parcel-edge {
+  stroke: #fff;
+}
+
+:root.high-contrast .setup__parcel-label,
+:root.high-contrast .setup__parcel-label rect {
+  opacity: 1;
+}
+
+:root.high-contrast .setup__parcel-label rect {
+  fill: #000;
+  stroke: #ff8c1a;
+}
+
+:root.high-contrast .setup__parcel-label text {
+  fill: #fff;
+  stroke: none;
 }
 
 /* What the search for the buildings is waiting for (#312). */

@@ -8,6 +8,7 @@ DomusVox zeigt deinen Sicherungskasten so, wie er an der Wand hängt, und sagt, 
 
 Öffne **Werkbank → Sicherungskasten**. DomusVox fragt:
 
+- **Kasten im Grundriss**: Hast du den Kasten im Grundriss eingezeichnet (**Elektro → Sicherungskasten**) und ihm dort einen Namen gegeben, wählst du ihn hier aus. Name und Raum werden übernommen.
 - **Reihen**: wie viele Reihen mit Teilen der Kasten hat.
 - **Plätze je Reihe**: wie viele schmale Plätze (Teilungseinheiten, „TE“) in eine Reihe passen. Übliche Kästen haben 12, breite 18 oder 24. Reihen dürfen verschieden sein: Haken bei „Alle Reihen haben gleich viele Plätze“ entfernen.
 - **Beschriftung**: wie das Klebeschild zählt. *Durchgezählt* ergibt F1, F2, … über alle Reihen (der Buchstabe lässt sich ändern, z. B. Q). *Reihe und Platz* ergibt 1.1, 1.2, … 2.1. *Nur, was ich eintippe* überlässt die Bezeichnungen dir.
@@ -25,6 +26,8 @@ Unsicher, welches Teil was ist? Öffne unter dem Kasten **Woran erkenne ich die 
 ## 3. Sagen, was jeder Stromkreis versorgt
 
 Wähle einen LS-Schalter und **Stromkreis hinzufügen**. Unter **Versorgt** wählst du einen ganzen Raum oder die Steckdosen, Lampen und Geräte aus dem Grundriss, auch smarte Lampen aus Homey oder Home Assistant. Gib das **Kabel** an: Adern × Querschnitt (z. B. 3 × 1,5 mm² oder 5 × 2,5 mm²), Typ und Länge, wenn bekannt.
+
+Mit der Länge und der **Last am Ende** (z. B. 11000 W für eine Wallbox) rechnet DomusVox grob aus, wie viel Spannung und Leistung das Kabel unterwegs verliert. Liegt der Spannungsfall über den üblichen 3 %, nennt es das nächstdickere Kabel, das reichen würde, z. B. 5 × 10 mm² statt 5 × 6 mm² über 90 m für eine 22-kW-Wallbox. Das ist ein Richtwert für die Planung: Das Kabel bemisst eine Elektrofachkraft.
 
 Unter **Schalter und Lampen** bekommt jeder im Grundriss gezeichnete Schalter die Lampen, die er schaltet, und das Kabel dorthin.
 

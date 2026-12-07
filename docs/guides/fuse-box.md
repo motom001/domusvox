@@ -8,6 +8,7 @@ DomusVox shows your fuse box as it hangs on the wall and tells you which breaker
 
 Open **Workbench → Fuse box**. DomusVox asks:
 
+- **Fuse box in the floor plan**: if you drew the box in the floor plan (**Electrical → Fuse box**) and gave it a name there, pick it here. Name and room are taken over.
 - **Rows**: how many rows of parts are in the box.
 - **Places per row**: how many narrow places (module widths, "TE") fit in one row. Usual boxes have 12, wide ones 18 or 24. Rows may differ: untick "All rows have the same number of places".
 - **Labels**: how the sticker counts. *Counted through* gives F1, F2, … across all rows (the letter can be changed, e.g. Q). *Row and place* gives 1.1, 1.2, … 2.1. *Only what I type* leaves labels to you.
@@ -25,6 +26,8 @@ Not sure which part is which? Open **How do I tell the parts apart?** under the 
 ## 3. Say what each circuit feeds
 
 Choose a circuit breaker and **Add a circuit**. Under **Feeds** pick a whole room or the sockets, lights and appliances drawn in the floor plan, and smart lamps from Homey or Home Assistant. Give the **cable**: cores × cross-section (e.g. 3 × 1.5 mm² or 5 × 2.5 mm²), type and length if known.
+
+With the length and the **Load at the end** (e.g. 11000 W for a wallbox) DomusVox works out roughly how much voltage and power the cable loses on the way. If the voltage drop is more than the usual 3 %, it names the next thicker cable that would do, e.g. 5 × 10 mm² instead of 5 × 6 mm² over 90 m for a 22 kW wallbox. This is a guide value for planning: a qualified electrician dimensions the cable.
 
 Under **Switches and lights** each switch drawn in the plan gets the lights it switches and the cable to them.
 

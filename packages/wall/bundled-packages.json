@@ -3,8 +3,8 @@
   "packages": [
     {
       "id": "appliances",
-      "version": "1.0.5",
-      "sha256": "f5ab7d44929edf81521de254ebbda27beed045e8aa8dc3a8aa385aac7cd80557"
+      "version": "1.1.0",
+      "sha256": "841e698c2088d5bb32c7778de448bd01e5dae88f2c104d70fb922f6e7e4d5879"
     },
     {
       "id": "basis",
@@ -13,8 +13,8 @@
     },
     {
       "id": "building_services",
-      "version": "1.1.3",
-      "sha256": "6a8a36add612451bfa8ac2eab6387bff04a49da7764678364b9174bf42861384"
+      "version": "1.4.0",
+      "sha256": "36541198db5878a95fcb2ea853ffe7f7c41e701f62680765086f863963025e41"
     },
     {
       "id": "electrical",
@@ -23,13 +23,13 @@
     },
     {
       "id": "furniture_home",
-      "version": "2.3.2",
-      "sha256": "cbeb9d7580ac5bda50037f33f2fd81c074e59dda88ca4c31186a128c5e576222"
+      "version": "2.4.0",
+      "sha256": "b035e4e43b13d158b86b97bf8979cd19e0f5039cd0f4baba26594feb077c8d7f"
     },
     {
       "id": "garden",
-      "version": "1.4.1",
-      "sha256": "627d85f3402ee4ac482b6e7e230099eb0d46e9f3d9d14074364c677627a6f862"
+      "version": "1.5.0",
+      "sha256": "0397f226fa764492eccbfad9057c4176fcfe8f433b3b3519303bc171caf109ab"
     },
     {
       "id": "seasonal",

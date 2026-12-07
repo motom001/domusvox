@@ -53,6 +53,21 @@ test.beforeEach(async ({ page }) => {
           height: 0.1,
         })),
       });
+      // The fuse box drawn and named in the floor plan (#456).
+      (house.apartment as unknown as { furniture: unknown[] }).furniture.push({
+        id: "op-box",
+        roomId: "hallway",
+        category: "fuseBox",
+        element: "building_services:fuse_box",
+        name: "Verteiler Flur",
+        footprint: [
+          { x: 0, y: 1 },
+          { x: 0.4, y: 1 },
+          { x: 0.4, y: 1.15 },
+          { x: 0, y: 1.15 },
+        ],
+        height: 0.6,
+      });
     }
     localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
   });
@@ -239,5 +254,49 @@ test.describe("Fuse box in the Workbench (#440)", () => {
       .click();
     await expect(page.getByRole("button", { name: /^X1 Terminal blocks/ })).toBeVisible();
     await expectNoA11yViolations(page);
+  });
+
+  test("works out roughly what a long wallbox cable loses (#496)", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await page.getByRole("button", { name: "Circuit breaker", exact: true }).click();
+    await page.getByRole("button", { name: "Row 1, place 1, free" }).click();
+    await page.getByRole("button", { name: "Add a circuit" }).click();
+    await page.getByLabel("Load at the end (W)").fill("22000");
+    await page.getByLabel("Load at the end (W)").press("Tab");
+    await expect(page.getByText(/works out roughly how much is lost/)).toBeVisible();
+    await page.getByLabel("Cores").selectOption("5");
+    await page.getByLabel("Cross-section").selectOption("6");
+    await page.getByLabel("Length (m)").fill("90");
+    await page.getByLabel("Length (m)").press("Tab");
+    const check = page.getByRole("status").filter({ hasText: "voltage drop" });
+    await expect(check).toContainText("3.7 % voltage drop");
+    await expect(check).toContainText("more than the usual 3 %");
+    await expect(check).toContainText("With 5 × 10 mm² it would be about 2.2 %");
+    await expect(check).toContainText("qualified electrician");
+    await expectNoA11yViolations(page);
+    await page.getByLabel("Load at the end (W)").fill("11000");
+    await page.getByLabel("Load at the end (W)").press("Tab");
+    await expect(check).toContainText("1.8 % voltage drop");
+    await expect(check).not.toContainText("more than the usual");
+  });
+
+  test("takes the fuse box drawn and named in the floor plan (#456)", async ({ page }) => {
+    await page.goto("./fuse-box.html?drawn");
+    await page
+      .getByLabel("Fuse box in the floor plan")
+      .selectOption({ label: "Verteiler Flur · Hallway" });
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Verteiler Flur");
+    await expect(page.getByLabel("Room")).toHaveValue("hallway");
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    await page.getByRole("button", { name: "Change box" }).click();
+    await expect(page.getByLabel("Fuse box in the floor plan")).toHaveValue("op-box");
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Verteiler Flur");
+  });
+
+  test("tells where to draw the box when the plan has none (#456)", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await expect(page.getByText(/draw the fuse box in the floor plan/)).toBeVisible();
   });
 });

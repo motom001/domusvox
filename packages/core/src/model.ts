@@ -30,6 +30,23 @@ export type LocalizedName = string | Readonly<Record<string, string>>;
 export const FLOOR_KINDS = ["basement", "full", "attic", "attic-unused", "top-loft"] as const;
 export type FloorKind = (typeof FLOOR_KINDS)[number];
 
+/** What a wall is built of, as far as it matters for radio and heat (#469). */
+export const WALL_MATERIALS = [
+  "drywall",
+  "wood",
+  "glass",
+  "aerated_concrete",
+  "brick",
+  "sand_lime",
+  "concrete",
+  "metal",
+] as const;
+export type WallMaterial = (typeof WALL_MATERIALS)[number];
+
+/** What the slab under a floor is built of (#469). */
+export const SLAB_MATERIALS = ["concrete", "wood"] as const;
+export type SlabMaterial = (typeof SLAB_MATERIALS)[number];
+
 export interface Floor {
   readonly id: string;
   readonly name: LocalizedName;
@@ -37,6 +54,8 @@ export interface Floor {
   readonly level: number;
   /** What the floor is; a full floor (or a basement below ground) if missing. */
   readonly kind?: FloorKind;
+  /** The slab under this floor (the ceiling of the one below); guessed as concrete if missing. */
+  readonly slabMaterial?: SlabMaterial;
 }
 
 /** Whether people live on a floor: not in a basement, an unused attic or the top loft. */
@@ -117,6 +136,8 @@ export interface Furniture {
   readonly roomId: string;
   /** What it is, in RoomPlan's words in lower camel case, e.g. "sofa", "bed", "storage", "washerDryer". */
   readonly category: string;
+  /** Optional: the person's own name for it, e.g. "Fuse box cellar" (#456), as given in the plan editor. */
+  readonly name?: string;
   /** Footprint corners on the floor plan, in metres. */
   readonly footprint: readonly Point[];
   /** Height in metres. */
@@ -184,6 +205,8 @@ export interface Wall {
   /** In metres; 0 or missing if unknown (room scans often do not measure it). */
   readonly thickness?: number;
   readonly height?: number;
+  /** What it is built of; guessed from thickness and position if missing (#469). */
+  readonly material?: WallMaterial;
   /**
    * Drawn along the measured outline: an editor that knows locking (openPlan3D)
    * gets it locked against moving, so the outline stays as measured.
@@ -223,6 +246,10 @@ export interface Opening {
  * (a garage door is a door), shutters for roller shutters or blinds that move up and down.
  * Cameras show where they look; their live picture opens from their stream address.
  * Doorbells (#264) are bell pushes and intercoms: they say when someone rings.
+ * Fans (#483) are extract fans, decentral fans and ventilation units: they run
+ * or not, at a speed. Humidity sensors measure the relative humidity of their room.
+ * Soil sensors (#491) sit in a bed or lawn and measure soil moisture; valves are
+ * watering valves and watering controllers at a tap: open or closed.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -233,6 +260,10 @@ export const DEVICE_KINDS = [
   "temperature",
   "camera",
   "doorbell",
+  "fan",
+  "humidity",
+  "soil",
+  "valve",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
@@ -301,6 +332,11 @@ export interface House {
    * Wi-Fi radios, and which port is connected to which.
    */
   readonly network?: Network;
+  /**
+   * Topics switched on for everyone in this home (D65): electrical, water,
+   * network … A new home has none; hiding a topic switches nothing off.
+   */
+  readonly topics?: readonly string[];
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */

@@ -242,6 +242,10 @@ const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
   temperature: 1.5,
   camera: 2.4,
   doorbell: 1.2,
+  fan: 2.0,
+  humidity: 1.5,
+  soil: 0.3,
+  valve: 0.6,
 };
 
 const OPENING_DEFAULTS: Readonly<Record<OpeningKind, { bottom: number; height: number }>> = {
@@ -297,7 +301,10 @@ function markerState(states: DeviceStates, id: string): MarkerState {
     case "cover":
       return state.position < 100 ? "down" : "up";
     case "temperature":
+    case "humidity":
       return "on";
+    case "fan":
+      return state.on ? "on" : "off";
     default:
       return "unknown";
   }

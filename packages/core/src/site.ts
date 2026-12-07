@@ -45,6 +45,27 @@ export interface OutdoorArea {
   readonly use: OutdoorUse;
 }
 
+/**
+ * An aerial photo of the plot (#552): where to load it and which part of the
+ * plan it covers, in the same metres as the outline (x east, y south, north up).
+ * Like the address, the address of the picture tells where the house is.
+ */
+export interface SiteAerial {
+  /** The address of the picture, as the region's open map service gives it. */
+  readonly url: string;
+  /** The box the picture covers, in metres on the plan. */
+  readonly box: {
+    readonly minX: number;
+    readonly minY: number;
+    readonly maxX: number;
+    readonly maxY: number;
+  };
+  /** Its size in pixels. */
+  readonly width: number;
+  readonly height: number;
+  readonly attribution: Attribution;
+}
+
 export interface Site {
   /**
    * The position of the building, rounded to about 100 m (three decimals),
@@ -92,6 +113,8 @@ export interface Site {
   readonly plot?: readonly PlotBuilding[];
   /** The parcels the house and its plot stand on, in the same metres as the outline (#77). */
   readonly parcels?: readonly (readonly Point[])[];
+  /** An aerial photo of the plot, to lay under the plan (#552). */
+  readonly aerial?: SiteAerial;
 }
 
 /** Another building on the same plot, in the same metres as the house outline. */
@@ -310,6 +333,29 @@ export function siteProblems(site: unknown, path = "building.site"): string[] {
       !site.gables.every((g: unknown) => typeof g === "number" && Number.isInteger(g) && g >= 0))
   ) {
     problems.push(`${path}.gables must list facade numbers`);
+  }
+  const aerial = site.aerial;
+  if (aerial !== undefined) {
+    const box = isObject(aerial) ? aerial.box : undefined;
+    if (
+      !isObject(aerial) ||
+      typeof aerial.url !== "string" ||
+      !aerial.url.startsWith("https://") ||
+      !isObject(box) ||
+      !isNumber(box.minX) ||
+      !isNumber(box.minY) ||
+      !isNumber(box.maxX) ||
+      !isNumber(box.maxY) ||
+      box.maxX <= box.minX ||
+      box.maxY <= box.minY ||
+      !isNumber(aerial.width) ||
+      !isNumber(aerial.height) ||
+      aerial.width <= 0 ||
+      aerial.height <= 0 ||
+      !isObject(aerial.attribution)
+    ) {
+      problems.push(`${path}.aerial needs an https address, a box in metres, a size and a credit`);
+    }
   }
   for (const key of ["roofPitch", "roofUpperPitch"] as const) {
     const pitch = site[key];

@@ -4,7 +4,9 @@ import {
   HOUSE_SCHEMA,
   OPENING_KINDS,
   ROOM_USES,
+  SLAB_MATERIALS,
   SOLAR_MOUNTINGS,
+  WALL_MATERIALS,
   type House,
 } from "./model.ts";
 import { extentProblems } from "./extent.ts";
@@ -42,10 +44,12 @@ const isPoint = (value: unknown): boolean =>
 /**
  * Devices that can sit on a part of the house: contact sensors on windows and
  * doors, lamps in their fittings, shutters on windows, cameras (#289). Only a
- * loose thermometer cannot, as in the Workbench → Smart home.
+ * loose thermometer or humidity sensor cannot, as in the Workbench → Smart home.
+ * Fans sit on their wall fan or ventilation unit (#483). A soil sensor sits
+ * loose in its bed; a watering valve on its tap or valve box (#491).
  */
 const ATTACHABLE: ReadonlySet<unknown> = new Set(
-  DEVICE_KINDS.filter((kind) => kind !== "temperature"),
+  DEVICE_KINDS.filter((kind) => kind !== "temperature" && kind !== "humidity" && kind !== "soil"),
 );
 
 /** A camera's live picture: an http, https or rtsp address with a host. */
@@ -113,6 +117,12 @@ export function parseHouse(input: unknown): House {
     if (!Number.isInteger(floor.level)) problem(`${path}.level must be a whole number`);
     if (floor.kind !== undefined && !(FLOOR_KINDS as readonly unknown[]).includes(floor.kind)) {
       problem(`${path}.kind must be one of ${FLOOR_KINDS.join(", ")}`);
+    }
+    if (
+      floor.slabMaterial !== undefined &&
+      !(SLAB_MATERIALS as readonly unknown[]).includes(floor.slabMaterial)
+    ) {
+      problem(`${path}.slabMaterial must be one of ${SLAB_MATERIALS.join(", ")}`);
     }
   });
   if (floorIds.size === 0) problem("building.floors needs at least one floor");
@@ -212,6 +222,12 @@ export function parseHouse(input: unknown): House {
   if (apartment.walls !== undefined) {
     list(apartment, "walls", "apartment.walls").forEach((wall, i) => {
       part(wall, `apartment.walls[${i}]`);
+      if (
+        wall.material !== undefined &&
+        !(WALL_MATERIALS as readonly unknown[]).includes(wall.material)
+      ) {
+        problem(`apartment.walls[${i}].material must be one of ${WALL_MATERIALS.join(", ")}`);
+      }
       if (typeof wall.id === "string") wallIds.add(wall.id);
     });
   }
@@ -278,6 +294,12 @@ export function parseHouse(input: unknown): House {
         )
       ) {
         problem(`${path}.colours must map colour slots to colour keys, e.g. { "front": "oak" }`);
+      }
+      if (
+        item.name !== undefined &&
+        (typeof item.name !== "string" || item.name.length === 0 || item.name.length > 80)
+      ) {
+        problem(`${path}.name must be text of 1 to 80 characters`);
       }
       if (
         item.tilt !== undefined &&
@@ -375,6 +397,15 @@ export function parseHouse(input: unknown): House {
     ]);
     parts.delete(undefined);
     networkProblems(input.network, parts).forEach(problem);
+  }
+
+  if (input.topics !== undefined) {
+    if (
+      !Array.isArray(input.topics) ||
+      !input.topics.every((t) => typeof t === "string" && /^[a-z0-9-]{1,40}$/.test(t))
+    ) {
+      problem("topics must be a list of topic ids");
+    }
   }
 
   if (input.memory !== undefined) {

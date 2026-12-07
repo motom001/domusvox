@@ -229,6 +229,10 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   temperature: "IfcSensor",
   camera: "IfcAudioVisualAppliance",
   doorbell: "IfcAlarm",
+  fan: "IfcFan",
+  humidity: "IfcSensor",
+  soil: "IfcSensor",
+  valve: "IfcValve",
 };
 
 const node = (

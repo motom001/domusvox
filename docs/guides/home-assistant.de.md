@@ -1,6 +1,6 @@
 # Home Assistant verbinden
 
-DomusVox zeigt, was dein Home Assistant weiß: Lampen, Fenster- und Türsensoren, Garagentore und Tore, Rollläden und Jalousien, Temperaturen und Kameras. Lampen schaltest du und Rollläden fährst du vom Flur-Tablet aus. DomusVox spricht mit Home Assistant nur in deinem Heimnetz, über dessen WebSocket-Schnittstelle, und erfährt jede Änderung in dem Moment, in dem Home Assistant sie kennt. Ein Cloud-Konto ist nicht beteiligt.
+DomusVox zeigt, was dein Home Assistant weiß: Lampen, Fenster- und Türsensoren, Garagentore und Tore, Rollläden und Jalousien, Temperaturen, Luftfeuchte, Lüfter, Kameras, Bodenfeuchte und Bewässerungsventile. Lampen schaltest du und Rollläden fährst du vom Flur-Tablet aus. DomusVox spricht mit Home Assistant nur in deinem Heimnetz, über dessen WebSocket-Schnittstelle, und erfährt jede Änderung in dem Moment, in dem Home Assistant sie kennt. Ein Cloud-Konto ist nicht beteiligt.
 
 Der Zugriffstoken bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel dein NAS). Das Flur-Tablet sieht ihn nie; es spricht nur mit DomusVox.
 
@@ -83,6 +83,10 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 | `binary_sensor.*` der Klasse Garagentor, `cover.*` der Klasse Garage oder Tor | Tor: offen oder zu |
 | `cover.*` der Klasse Rollladen, Jalousie, Rollo, Vorhang, Markise oder Fenster, oder ohne Klasse | Rollladen, fahrbar (auf eine Stellung oder auf und zu) |
 | `sensor.*` der Klasse Temperatur (°C, °F oder K) | Temperatur in °C |
+| `sensor.*` der Klasse Luftfeuchte | Luftfeuchte in % |
+| `fan.*` (Stufe aus `percentage`) | Lüfter, schaltbar |
+| `sensor.*` der Klasse moisture | Bodenfeuchte in % |
+| `valve.*` | Bewässerungsventil: offen oder zu (nur angezeigt, nicht geschaltet) |
 | `camera.*` | Kamera (das Livebild kommt später) |
 
 Ausgeblendete und deaktivierte Entitäten sowie Einstellungen und Diagnosewerte eines Geräts (Batterie, Signal) bleiben weg. Einen Zustand, den Home Assistant nicht kennt (`unavailable`, `unknown`), zeigt DomusVox als „antwortet nicht“, nie geraten. Bricht die Verbindung ab, zeigen alle Geräte „antwortet nicht“, und DomusVox verbindet sich von selbst wieder.

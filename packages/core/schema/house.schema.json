@@ -40,6 +40,10 @@
               "kind": {
                 "description": "What the floor is; a full floor (or a basement below ground) if missing.",
                 "enum": ["basement", "full", "attic", "attic-unused", "top-loft"]
+              },
+              "slabMaterial": {
+                "description": "The slab under this floor (#469); concrete if missing.",
+                "enum": ["concrete", "wood"]
               }
             }
           }
@@ -233,6 +237,30 @@
                     }
                   }
                 }
+              }
+            },
+            "aerial": {
+              "description": "An aerial photo of the plot to lay under the plan: the address of the picture from the region's open map service, the box it covers in the same metres as the outline, its size in pixels and the credit. Like an address, it tells where the house is.",
+              "type": "object",
+              "required": ["url", "box", "width", "height", "attribution"],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "box": {
+                  "type": "object",
+                  "required": ["minX", "minY", "maxX", "maxY"],
+                  "properties": {
+                    "minX": { "type": "number" },
+                    "minY": { "type": "number" },
+                    "maxX": { "type": "number" },
+                    "maxY": { "type": "number" }
+                  }
+                },
+                "width": { "type": "number", "exclusiveMinimum": 0 },
+                "height": { "type": "number", "exclusiveMinimum": 0 },
+                "attribution": { "type": "object" }
               }
             },
             "facades": {
@@ -442,6 +470,19 @@
               },
               "provenance": {
                 "$ref": "#/$defs/provenance"
+              },
+              "material": {
+                "description": "What the wall is built of (#469); guessed from thickness and position if missing.",
+                "enum": [
+                  "drywall",
+                  "wood",
+                  "glass",
+                  "aerated_concrete",
+                  "brick",
+                  "sand_lime",
+                  "concrete",
+                  "metal"
+                ]
               }
             }
           }
@@ -512,6 +553,11 @@
               "roomId": {
                 "$ref": "#/$defs/id"
               },
+              "name": {
+                "description": "Optional: the person's own name for it, e.g. \"Fuse box cellar\" (#456).",
+                "type": "string",
+                "maxLength": 80
+              },
               "category": {
                 "description": "What it is, in lower camel case, e.g. \"sofa\", \"bed\", \"storage\".",
                 "type": "string",
@@ -581,7 +627,11 @@
                   "shutter",
                   "temperature",
                   "camera",
-                  "doorbell"
+                  "doorbell",
+                  "fan",
+                  "humidity",
+                  "soil",
+                  "valve"
                 ]
               },
               "attachedTo": {
@@ -907,6 +957,11 @@
                   }
                 }
               },
+              "load": {
+                "description": "The load at its end in watts, for the rough cable check (#496).",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
               "feeds": {
                 "description": "Ids of rooms, furniture or devices it feeds.",
                 "type": "array",
@@ -1110,6 +1165,15 @@
           }
         }
       }
+    },
+    "topics": {
+      "description": "Topics switched on for everyone in this home (D65): electrical, water, heating, gas, network, workshop and topics from packages. Hiding a topic switches nothing off.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$"
+      },
+      "uniqueItems": true
     }
   },
   "$defs": {

@@ -32,6 +32,10 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   temperature: "smart.kind.temperature",
   camera: "smart.kind.camera",
   doorbell: "smart.kind.doorbell",
+  fan: "smart.kind.fan",
+  humidity: "smart.kind.humidity",
+  soil: "smart.kind.soil",
+  valve: "smart.kind.valve",
 };
 
 const PROBLEM_KEY: Record<SourceProblem, MessageKey> = {
@@ -316,7 +320,7 @@ function DeviceRow({
   const placed = house.household.devices.find((d) => d.id === device.id);
   const roomId = placed?.roomId;
   const parts = roomId ? partsInRoom(house, roomId, device.kind) : [];
-  const attachable = device.kind !== "temperature";
+  const attachable = device.kind !== "temperature" && device.kind !== "humidity";
   const roomSelectId = `room-${device.id}`;
   const partSelectId = `part-${device.id}`;
   const floors = [...house.building.floors]
