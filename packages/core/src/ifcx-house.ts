@@ -20,6 +20,11 @@
  *   as IfcCommunicationsAppliance in their space, links between them as
  *   children of the building (IfcCableSegment for cables) with Brick
  *   `domusvox::connectsTo` naming both ends; radios in `domusvox::network`.
+ * - "heating": the heating (#478): heat sources (IfcBoiler, IfcHeatExchanger,
+ *   IfcSpaceHeater …) and manifolds (IfcPipeFitting JUNCTION) in their space,
+ *   circuits as IfcDistributionCircuit and heating surfaces as IfcSpaceHeater
+ *   in their room; links as Brick `domusvox::feeds`, values in
+ *   `domusvox::heating`.
  * - "domusvox": the house as DomusVox keeps it (`domusvox::house` on the
  *   project), for what IFCX has no place for: a door's swing, the site from
  *   the address search. Other programs can ignore it; DomusVox reads the
@@ -42,6 +47,7 @@ import {
 import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
 import { MODULE_IFC, electricalOf } from "./electrical.ts";
 import { NETWORK_IFC, networkOf } from "./network.ts";
+import { HEAT_SOURCE_IFC, heatingOf } from "./heating.ts";
 import {
   localize,
   roomOutline,
@@ -131,6 +137,12 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
     predefinedType: S("String", { optional: true }),
     value: S("Object"),
   }),
+  /** A heating part as DomusVox keeps it (#478), with its IFC predefined type. */
+  "domusvox::heating": object({
+    part: S("String"),
+    predefinedType: S("String", { optional: true }),
+    value: S("Object"),
+  }),
   /** Brick "connectsTo": the devices a network link connects. */
   "domusvox::connectsTo": { value: list(S("String")) },
   /** Brick "controls": the lights a switch switches. */
@@ -157,6 +169,8 @@ export interface HouseLayers {
   readonly electrical: IfcxFile;
   /** The home network (#468). */
   readonly network: IfcxFile;
+  /** The heating (#478). */
+  readonly heating: IfcxFile;
   /** The house as DomusVox keeps it; only for DomusVox (see above). */
   readonly domusvox: IfcxFile;
 }
@@ -517,6 +531,110 @@ function networkNodes(house: House, building: string): IfcxNode[] {
   return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
 }
 
+function heatingNodes(house: House, building: string): IfcxNode[] {
+  const h = heatingOf(house);
+  const children = new Map<string, Record<string, string>>();
+  const addChild = (parent: string, name: string, path: string) =>
+    children.set(parent, { ...children.get(parent), [name]: path });
+  const nodes: IfcxNode[] = [];
+  const own = new Map<string, string>();
+  for (const s of h.heatSources) own.set(s.id, ifcxPath("heat-source", s.id));
+  for (const c of h.circuits) own.set(c.id, ifcxPath("heating-circuit", c.id));
+  for (const m of h.manifolds) own.set(m.id, ifcxPath("manifold", m.id));
+  for (const s of h.surfaces) own.set(s.id, ifcxPath("heating-surface", s.id));
+  // Targets outside the heating (rooms, radiators) by their own paths.
+  const target = (id: string) => own.get(id) ?? partPath(house, id);
+  const feeds = (ids: readonly string[]) => {
+    const paths = ids.map(target).filter((p): p is string => p !== undefined);
+    return paths.length > 0 ? { "domusvox::feeds": paths } : {};
+  };
+  const pathOf = (id: string) => own.get(id) ?? ifcxPath("heating", id);
+  const put = (
+    path: string,
+    parent: string,
+    name: string,
+    code: string | undefined,
+    id: string,
+    label: string | undefined,
+    heating: { part: string; predefinedType?: string; value: unknown },
+    links: readonly string[] = [],
+  ) => {
+    addChild(parent, name, path);
+    nodes.push(
+      node(path, {
+        ...(code && ifcClass(code)),
+        "domusvox::id": id,
+        ...(label && { "bsi::ifc::prop::Name": label }),
+        "domusvox::heating": heating,
+        ...feeds(links),
+      }),
+    );
+  };
+  for (const s of h.heatSources) {
+    const ifc = HEAT_SOURCE_IFC[s.kind];
+    const room = s.roomId ? partPath(house, s.roomId) : undefined;
+    put(
+      pathOf(s.id),
+      room ?? building,
+      childName("HeatSource", s.id),
+      ifc.code,
+      s.id,
+      localize(s.name, "en"),
+      { part: "heatSource", predefinedType: ifc.type, value: s },
+      s.feeds ? [s.feeds] : [],
+    );
+  }
+  for (const c of h.circuits) {
+    const links = [
+      ...h.manifolds.filter((m) => m.circuitId === c.id).map((m) => m.id),
+      ...(c.feeds ?? []),
+    ];
+    const parent = (c.heatSourceId ? own.get(c.heatSourceId) : undefined) ?? building;
+    put(
+      pathOf(c.id),
+      parent,
+      childName("Circuit", c.id),
+      "IfcDistributionCircuit",
+      c.id,
+      localize(c.name, "en"),
+      { part: "circuit", predefinedType: "HEATING", value: c },
+      links,
+    );
+  }
+  for (const m of h.manifolds) {
+    const room = m.roomId ? partPath(house, m.roomId) : undefined;
+    const links = m.outlets.flatMap((o) => (o.feeds ? [o.feeds] : []));
+    put(
+      pathOf(m.id),
+      room ?? building,
+      childName("Manifold", m.id),
+      "IfcPipeFitting",
+      m.id,
+      localize(m.name, "en"),
+      { part: "manifold", predefinedType: "JUNCTION", value: m },
+      links,
+    );
+  }
+  for (const s of h.surfaces) {
+    const room = partPath(house, s.roomId);
+    put(
+      pathOf(s.id),
+      room ?? building,
+      childName("HeatingSurface", s.id),
+      "IfcSpaceHeater",
+      s.id,
+      undefined,
+      { part: "surface", predefinedType: "USERDEFINED", value: s },
+    );
+  }
+  const out = nodes.map((x) => {
+    const c = children.get(x.path);
+    children.delete(x.path);
+    return node(x.path, x.attributes, c);
+  });
+  return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...out];
+}
+
 const documentLocation = (target: DocumentTarget) =>
   "url" in target
     ? target.url
@@ -706,6 +824,7 @@ export function houseToIfcx(
     memory: layer("memory", memoryNodes(house, building)),
     electrical: layer("electrical", electricalNodes(house, building)),
     network: layer("network", networkNodes(house, building)),
+    heating: layer("heating", heatingNodes(house, building)),
     domusvox: layer(DOMUSVOX_LAYER, [node(project, { "domusvox::house": house })]),
   };
 }

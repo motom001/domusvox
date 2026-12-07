@@ -913,6 +913,181 @@
           }
         ],
         "height": 1.9
+      },
+      {
+        "id": "laundry-gas-boiler",
+        "roomId": "laundry",
+        "category": "boiler",
+        "footprint": [
+          {
+            "x": 7.2,
+            "y": 8
+          },
+          {
+            "x": 7.64,
+            "y": 8
+          },
+          {
+            "x": 7.64,
+            "y": 7.65
+          },
+          {
+            "x": 7.2,
+            "y": 7.65
+          }
+        ],
+        "height": 0.72,
+        "element": "building_services:gas_boiler"
+      },
+      {
+        "id": "hallway-manifold",
+        "roomId": "hallway",
+        "category": "manifold",
+        "footprint": [
+          {
+            "x": 1.0,
+            "y": 8
+          },
+          {
+            "x": 1.55,
+            "y": 8
+          },
+          {
+            "x": 1.55,
+            "y": 7.89
+          },
+          {
+            "x": 1.0,
+            "y": 7.89
+          }
+        ],
+        "height": 0.7,
+        "element": "building_services:underfloor_manifold"
+      },
+      {
+        "id": "living-room-stove",
+        "roomId": "living-room",
+        "category": "fireplace",
+        "footprint": [
+          {
+            "x": 4.6,
+            "y": 0
+          },
+          {
+            "x": 5.15,
+            "y": 0
+          },
+          {
+            "x": 5.15,
+            "y": 0.6
+          },
+          {
+            "x": 4.6,
+            "y": 0.6
+          }
+        ],
+        "height": 2.2,
+        "element": "furniture_home:wood_stove"
+      },
+      {
+        "id": "bedroom-radiator",
+        "roomId": "bedroom",
+        "category": "radiator",
+        "footprint": [
+          {
+            "x": 1.5,
+            "y": 0
+          },
+          {
+            "x": 2.5,
+            "y": 0
+          },
+          {
+            "x": 2.5,
+            "y": 0.12
+          },
+          {
+            "x": 1.5,
+            "y": 0.12
+          }
+        ],
+        "height": 0.6,
+        "element": "building_services:panel_radiator"
+      },
+      {
+        "id": "childrens-room-radiator",
+        "roomId": "childrens-room",
+        "category": "radiator",
+        "footprint": [
+          {
+            "x": 6.5,
+            "y": 0
+          },
+          {
+            "x": 7.5,
+            "y": 0
+          },
+          {
+            "x": 7.5,
+            "y": 0.12
+          },
+          {
+            "x": 6.5,
+            "y": 0.12
+          }
+        ],
+        "height": 0.6,
+        "element": "building_services:panel_radiator"
+      },
+      {
+        "id": "study-radiator",
+        "roomId": "study",
+        "category": "radiator",
+        "footprint": [
+          {
+            "x": 8,
+            "y": 8
+          },
+          {
+            "x": 9,
+            "y": 8
+          },
+          {
+            "x": 9,
+            "y": 7.88
+          },
+          {
+            "x": 8,
+            "y": 7.88
+          }
+        ],
+        "height": 0.6,
+        "element": "building_services:panel_radiator"
+      },
+      {
+        "id": "bathroom-towel-radiator",
+        "roomId": "bathroom",
+        "category": "radiator",
+        "footprint": [
+          {
+            "x": 0,
+            "y": 6.8
+          },
+          {
+            "x": 0,
+            "y": 6.2
+          },
+          {
+            "x": 0.1,
+            "y": 6.2
+          },
+          {
+            "x": 0.1,
+            "y": 6.8
+          }
+        ],
+        "height": 1.2,
+        "element": "building_services:towel_radiator"
       }
     ]
   },
@@ -1605,6 +1780,130 @@
         },
         "medium": "cable",
         "speed": 1000
+      }
+    ]
+  },
+  "heating": {
+    "heatSources": [
+      {
+        "id": "heat-gas-boiler",
+        "name": {
+          "en": "Gas boiler",
+          "de": "Gastherme"
+        },
+        "kind": "gas_boiler",
+        "roomId": "laundry",
+        "attachedTo": "laundry-gas-boiler",
+        "combustionAir": "outside",
+        "power": 15
+      },
+      {
+        "id": "heat-wood-stove",
+        "name": {
+          "en": "Wood stove",
+          "de": "Kaminofen"
+        },
+        "kind": "wood_stove",
+        "roomId": "living-room",
+        "attachedTo": "living-room-stove",
+        "combustionAir": "outside",
+        "waterJacket": false,
+        "power": 6
+      }
+    ],
+    "circuits": [
+      {
+        "id": "hc-underfloor",
+        "name": {
+          "en": "Underfloor heating ground floor",
+          "de": "Fußbodenheizung Erdgeschoss"
+        },
+        "heatSourceId": "heat-gas-boiler",
+        "type": "mixed",
+        "flowTemperature": 35,
+        "returnTemperature": 28
+      },
+      {
+        "id": "hc-radiators",
+        "name": {
+          "en": "Radiators upper floor",
+          "de": "Heizkörper Obergeschoss"
+        },
+        "heatSourceId": "heat-gas-boiler",
+        "type": "direct",
+        "flowTemperature": 55,
+        "returnTemperature": 45,
+        "feeds": [
+          "bedroom-radiator",
+          "childrens-room-radiator",
+          "study-radiator",
+          "bathroom-towel-radiator"
+        ]
+      }
+    ],
+    "manifolds": [
+      {
+        "id": "manifold-ground-floor",
+        "name": {
+          "en": "Manifold ground floor",
+          "de": "Verteiler Erdgeschoss"
+        },
+        "circuitId": "hc-underfloor",
+        "roomId": "hallway",
+        "attachedTo": "hallway-manifold",
+        "outlets": [
+          {
+            "number": 1,
+            "feeds": "surface-living-room",
+            "length": 85
+          },
+          {
+            "number": 2,
+            "feeds": "surface-living-room",
+            "length": 80
+          },
+          {
+            "number": 3,
+            "feeds": "surface-kitchen",
+            "length": 95
+          },
+          {
+            "number": 4,
+            "feeds": "surface-hallway",
+            "length": 60
+          },
+          {
+            "number": 5,
+            "feeds": "surface-guest-wc",
+            "length": 25
+          }
+        ]
+      }
+    ],
+    "surfaces": [
+      {
+        "id": "surface-living-room",
+        "roomId": "living-room",
+        "kind": "floor",
+        "spacing": 15
+      },
+      {
+        "id": "surface-kitchen",
+        "roomId": "kitchen",
+        "kind": "floor",
+        "spacing": 15
+      },
+      {
+        "id": "surface-hallway",
+        "roomId": "hallway",
+        "kind": "floor",
+        "spacing": 15
+      },
+      {
+        "id": "surface-guest-wc",
+        "roomId": "guest-wc",
+        "kind": "floor",
+        "spacing": 10
       }
     ]
   }

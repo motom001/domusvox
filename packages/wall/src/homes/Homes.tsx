@@ -48,6 +48,7 @@ const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   memory: "homes.source.memory",
   electrical: "homes.source.electrical",
   network: "homes.source.network",
+  heating: "homes.source.heating",
 };
 
 /** Remembers that the person chose the demo house; a new home should start empty instead. */
