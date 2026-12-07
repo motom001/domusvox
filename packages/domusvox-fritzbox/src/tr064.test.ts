@@ -49,8 +49,8 @@ describe("fetching the mesh list", () => {
       }
       return new Response("", { status: 404 });
     };
-    return ((input: string | URL | Request, init?: RequestInit) =>
-      Promise.resolve(fake(input, init)));
+    return (input: string | URL | Request, init?: RequestInit) =>
+      Promise.resolve(fake(input, init));
   };
 
   it("logs in with digest and reads the list", async () => {

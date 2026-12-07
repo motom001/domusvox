@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import demo from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
 import {
+  BAND_FACTOR,
   coverageGrid,
   coverageLevel,
   coverageScene,
+  defaultTxPower,
   roomCoverage,
   signalAt,
   signalFrom,
@@ -38,7 +40,7 @@ const wall = (roomIds: string[], thickness?: number): Wall => ({
 
 describe("Wi-Fi coverage (#469)", () => {
   it("names levels from the signal", () => {
-    expect([-50, -62, -65, -75, -90].map(coverageLevel)).toEqual([
+    expect([-50, -62, -65, -75, -90].map((d) => coverageLevel(d))).toEqual([
       "good",
       "good",
       "enough",
@@ -143,5 +145,16 @@ describe("Wi-Fi coverage (#469)", () => {
     expect(grid.values).toHaveLength(8000);
     expect(Number.isFinite(grid.values[0])).toBe(true);
     expect(took).toBeLessThan(1000);
+  });
+});
+
+describe("DECT range (#531)", () => {
+  it("has its own levels: a handset hears weaker signals than Wi-Fi needs", () => {
+    expect(coverageLevel(-75, 5)).toBe("weak");
+    expect(coverageLevel(-80, 5)).toBe("none");
+    expect(coverageLevel(-80, "dect")).toBe("enough");
+    expect(coverageLevel(-95, "dect")).toBe("none");
+    expect(defaultTxPower("dect")).toBe(24);
+    expect(BAND_FACTOR.dect).toBeLessThan(BAND_FACTOR[2.4]);
   });
 });

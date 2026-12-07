@@ -17,7 +17,7 @@ import type {
   ReadLink,
   WifiBand,
 } from "@domusvox/core";
-import { CHANNEL_WIDTHS, WIFI_BANDS } from "@domusvox/core";
+import { CHANNEL_WIDTHS, RADIO_BANDS, WIFI_BANDS } from "@domusvox/core";
 
 export const UNIFI = "unifi";
 
@@ -71,7 +71,9 @@ export function unifiRadios(radios: readonly UnifiRadio[] | undefined): Radio[] 
       ...(width ? { width } : {}),
     });
   }
-  return [...out.values()].sort((a, b) => a.band - b.band);
+  return [...out.values()].sort(
+    (a, b) => RADIO_BANDS.indexOf(a.band) - RADIO_BANDS.indexOf(b.band),
+  );
 }
 
 /** The site's devices (with details) as a reading. */

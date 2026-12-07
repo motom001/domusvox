@@ -1,4 +1,4 @@
-import { networkOf, type House } from "@domusvox/core";
+import { handsetsOf, networkOf, type House } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import demo from "../../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
 import {
@@ -9,7 +9,10 @@ import {
   newDevice,
   placeDevice,
   roomAt,
+  attachTo,
+  attachedTo,
   setChannel,
+  setConnector,
   toggleRadio,
 } from "./model.ts";
 
@@ -84,5 +87,44 @@ describe("network view (#467 steps 5 and 6)", () => {
       },
     };
     expect(setChannel(locked, made.id, 5, 44)).toBe(locked);
+  });
+});
+
+describe("phones and DECT in the network view (#531)", () => {
+  it("turns DECT on at the router and shows its range", () => {
+    const h = house();
+    const router = networkOf(h).devices.find((d) => d.role === "router")?.id ?? "";
+    const withDect = toggleRadio(h, router, "dect", true);
+    const radios = networkOf(withDect).devices.find((d) => d.id === router)?.radios ?? [];
+    expect(radios.map((r) => r.band)).toEqual([2.4, 5, "dect"]);
+    const view = coverageView(withDect, ground(h), "dect", undefined, 0.3);
+    expect(view.transmitters).toBe(1);
+    expect(view.rooms.some((r) => r.level === "good")).toBe(true);
+  });
+
+  it("hangs a handset on a base and a base on a phone socket", () => {
+    let h = house();
+    const base = newDevice(h, "dect_base", "Base");
+    h = base.house;
+    expect(networkOf(h).devices.find((d) => d.id === base.id)?.radios).toEqual([{ band: "dect" }]);
+    const phone = newDevice(h, "phone", "Kitchen phone");
+    h = attachTo(phone.house, phone.id, "dect", base.id);
+    expect(handsetsOf(h, base.id).map((d) => d.id)).toEqual([phone.id]);
+    expect(attachedTo(h, phone.id, "dect")).toBe(base.id);
+    h = attachTo(h, phone.id, "dect", undefined);
+    expect(handsetsOf(h, base.id)).toEqual([]);
+
+    const socket = newDevice(h, "socket", "TAE hallway");
+    h = setConnector(socket.house, socket.id, "tae_f");
+    expect(networkOf(h).devices.find((d) => d.id === socket.id)?.connector).toBe("tae_f");
+    h = attachTo(h, base.id, "line", socket.id);
+    expect(networkOf(h).links.find((l) => l.to.deviceId === base.id)?.medium).toBe("phone_line");
+    // An IP-DECT base on the network instead: the line becomes a cable.
+    const router = networkOf(h).devices.find((d) => d.role === "router")?.id ?? "";
+    h = attachTo(h, base.id, "line", router);
+    const lines = networkOf(h).links.filter(
+      (l) => l.to.deviceId === base.id && l.medium !== "dect",
+    );
+    expect(lines.map((l) => l.medium)).toEqual(["cable"]);
   });
 });

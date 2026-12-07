@@ -41,7 +41,7 @@ import {
 } from "./ifcx.ts";
 import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
 import { MODULE_IFC, electricalOf } from "./electrical.ts";
-import { NETWORK_IFC, networkOf } from "./network.ts";
+import { networkIfc, networkOf } from "./network.ts";
 import {
   localize,
   roomOutline,
@@ -483,7 +483,7 @@ function networkNodes(house: House, building: string): IfcxNode[] {
     const path = ifcxPath("network-device", device.id);
     const room = device.roomId ? partPath(house, device.roomId) : undefined;
     addChild(room ?? building, childName("Network", device.id), path);
-    const ifc = NETWORK_IFC[device.role];
+    const ifc = networkIfc(device);
     nodes.push(
       node(path, {
         ...ifcClass(ifc.code),
@@ -499,7 +499,8 @@ function networkNodes(house: House, building: string): IfcxNode[] {
     addChild(building, childName("Link", link.id), path);
     nodes.push(
       node(path, {
-        ...(link.medium === "cable" && ifcClass("IfcCableSegment")),
+        ...((link.medium === "cable" || link.medium === "phone_line") &&
+          ifcClass("IfcCableSegment")),
         "domusvox::id": link.id,
         "domusvox::network": { part: "link", value: link },
         "domusvox::connectsTo": [

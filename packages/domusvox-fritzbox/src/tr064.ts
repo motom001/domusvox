@@ -1,5 +1,6 @@
 /**
- * Fetching the mesh list from a FRITZ!Box over TR-064 (#522). Runs on the
+ * Fetching the mesh list and the DECT devices from a FRITZ!Box over TR-064
+ * (#522, #531). Runs on the
  * home server only: it holds the FRITZ!Box user's password, which never
  * reaches a browser or the house file.
  *
@@ -113,39 +114,111 @@ export class FritzBoxError extends Error {
   }
 }
 
-/** The path the mesh list is served at, e.g. "/meshlist.lua?sid=…". */
-export async function meshListPath(
+const soapBody = (service: string, action: string, args: Readonly<Record<string, string>>) =>
+  `<?xml version="1.0" encoding="utf-8"?>` +
+  `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" ` +
+  `s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">` +
+  `<s:Body><u:${action} xmlns:u="${service}">` +
+  Object.entries(args)
+    .map(([k, v]) => `<${k}>${v}</${k}>`)
+    .join("") +
+  `</u:${action}></s:Body></s:Envelope>`;
+
+/** One SOAP action; answers the response text, or undefined when the box does not know it. */
+async function soap(
   access: FritzBoxAccess,
-  fetcher: Fetch = fetch,
-): Promise<string> {
-  const body =
-    `<?xml version="1.0" encoding="utf-8"?>` +
-    `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" ` +
-    `s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">` +
-    `<s:Body><u:${ACTION} xmlns:u="${SERVICE}"></u:${ACTION}></s:Body></s:Envelope>`;
+  fetcher: Fetch,
+  control: string,
+  service: string,
+  action: string,
+  args: Readonly<Record<string, string>> = {},
+): Promise<{ readonly ok: boolean; readonly status: number; readonly text: string }> {
   let response: Response;
   try {
-    response = await withDigest(fetcher, access, CONTROL, {
+    response = await withDigest(fetcher, access, control, {
       method: "POST",
       headers: {
         "content-type": 'text/xml; charset="utf-8"',
-        soapaction: `"${SERVICE}#${ACTION}"`,
+        soapaction: `"${service}#${action}"`,
       },
-      body,
+      body: soapBody(service, action, args),
     });
   } catch (error) {
     throw new FritzBoxError("unreachable", `FRITZ!Box not reachable: ${String(error)}`);
   }
   if (response.status === 401) throw new FritzBoxError("login", "FRITZ!Box refused the login");
-  const text = await response.text();
-  const path = /<NewX_AVM-DE_MeshListPath>([^<]+)<\/NewX_AVM-DE_MeshListPath>/u.exec(text)?.[1];
-  if (!response.ok || !path) {
+  return { ok: response.ok, status: response.status, text: await response.text() };
+}
+
+/** The text of one element of a SOAP answer. */
+function field(text: string, name: string): string | undefined {
+  const open = `<${name}>`;
+  const start = text.indexOf(open);
+  if (start < 0) return undefined;
+  const end = text.indexOf(`</${name}>`, start);
+  if (end < 0) return undefined;
+  return text
+    .slice(start + open.length, end)
+    .replace(/&lt;/gu, "<")
+    .replace(/&gt;/gu, ">")
+    .replace(/&quot;/gu, '"')
+    .replace(/&apos;/gu, "'")
+    .replace(/&amp;/gu, "&");
+}
+
+/** The path the mesh list is served at, e.g. "/meshlist.lua?sid=…". */
+export async function meshListPath(
+  access: FritzBoxAccess,
+  fetcher: Fetch = fetch,
+): Promise<string> {
+  const answer = await soap(access, fetcher, CONTROL, SERVICE, ACTION);
+  const path = field(answer.text, "NewX_AVM-DE_MeshListPath");
+  if (!answer.ok || !path) {
     throw new FritzBoxError(
       "answer",
-      `FRITZ!Box gave no mesh list (HTTP ${String(response.status)})`,
+      `FRITZ!Box gave no mesh list (HTTP ${String(answer.status)})`,
     );
   }
-  return path.replace(/&amp;/gu, "&");
+  return path;
+}
+
+/** A DECT device registered at the FRITZ!Box: a handset or a DECT repeater. */
+export interface DectEntry {
+  readonly id: string;
+  readonly active: boolean;
+  readonly name: string;
+  readonly model: string;
+}
+
+const DECT_SERVICE = "urn:dslforum-org:service:X_AVM-DE_Dect:1";
+const DECT_CONTROL = "/upnp/control/x_dect";
+
+/**
+ * The handsets and DECT repeaters registered at the FRITZ!Box (#531), over
+ * X_AVM-DE_Dect:1. A box without DECT (or with it switched off) answers none.
+ */
+export async function fetchDectEntries(
+  access: FritzBoxAccess,
+  fetcher: Fetch = fetch,
+): Promise<DectEntry[]> {
+  const count = await soap(access, fetcher, DECT_CONTROL, DECT_SERVICE, "GetNumberOfDectEntries");
+  if (!count.ok) return [];
+  const n = Number.parseInt(field(count.text, "NewNumberOfEntries") ?? "0", 10);
+  const out: DectEntry[] = [];
+  for (let i = 0; i < Math.min(Number.isFinite(n) ? n : 0, 64); i++) {
+    const entry = await soap(access, fetcher, DECT_CONTROL, DECT_SERVICE, "GetGenericDectEntry", {
+      NewIndex: String(i),
+    });
+    const id = field(entry.text, "NewID");
+    if (!entry.ok || !id) continue;
+    out.push({
+      id,
+      active: field(entry.text, "NewActive") === "1",
+      name: field(entry.text, "NewName") ?? "",
+      model: field(entry.text, "NewModel") ?? "",
+    });
+  }
+  return out;
 }
 
 /** The mesh list itself. */

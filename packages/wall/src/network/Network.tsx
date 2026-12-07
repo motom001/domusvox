@@ -1,5 +1,9 @@
 import {
+  CONNECTORS,
   NETWORK_ROLES,
+  handsetsOf,
+  maxHandsetsOf,
+  type Connector,
   activeHome,
   applyNetworkReading,
   checkPlace,
@@ -23,7 +27,7 @@ import {
   type NetworkDevice,
   type NetworkRole,
   type Point,
-  type WifiBand,
+  type RadioBand,
 } from "@domusvox/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
@@ -38,7 +42,10 @@ import {
   coverageView,
   newDevice,
   placeDevice,
+  attachTo,
+  attachedTo,
   setChannel,
+  setConnector,
   toggleRadio,
   type CoverageView,
   type Trial,
@@ -50,9 +57,23 @@ import {
   type NetworkSource,
 } from "./network-client.ts";
 
-type BandChoice = "off" | WifiBand;
-const BAND_CHOICES: readonly BandChoice[] = ["off", 2.4, 5];
-const SENDING: readonly NetworkRole[] = ["router", "access_point", "repeater"];
+type BandChoice = "off" | RadioBand;
+const BAND_CHOICES: readonly BandChoice[] = ["off", 2.4, 5, "dect"];
+const SENDING: readonly NetworkRole[] = ["router", "access_point", "repeater", "dect_base"];
+/** The bands a device of a role can send on: a router may be a DECT base too (FRITZ!Box). */
+const BANDS_OF: Partial<Record<NetworkRole, readonly RadioBand[]>> = {
+  router: [2.4, 5, 6, "dect"],
+  access_point: [2.4, 5, 6],
+  repeater: [2.4, 5, 6, "dect"],
+  dect_base: ["dect"],
+};
+/** Roles that hang on a phone socket or the network by one line. */
+const ON_A_LINE: readonly NetworkRole[] = ["dect_base", "fax", "phone"];
+
+const bandText = (band: RadioBand, t: Translate) =>
+  band === "dect"
+    ? t("network.dect")
+    : t("network.ghz", { band: String(band).replace(".", t("network.decimal")) });
 
 const LEVEL_KEY: Record<CoverageLevel, MessageKey> = {
   good: "network.level.good",
@@ -67,6 +88,10 @@ const ROLE_KEY: Record<NetworkRole, MessageKey> = {
   access_point: "network.role.accessPoint",
   repeater: "network.role.repeater",
   nas: "network.role.nas",
+  dect_base: "network.role.dectBase",
+  phone: "network.role.phone",
+  fax: "network.role.fax",
+  socket: "network.role.socket",
   other: "network.role.other",
 };
 
@@ -77,7 +102,19 @@ const ROLE_MARK: Record<NetworkRole, string> = {
   access_point: "AP",
   repeater: "RP",
   nas: "N",
+  dect_base: "B",
+  phone: "T",
+  fax: "F",
+  socket: "D",
   other: "•",
+};
+
+const CONNECTOR_KEY: Record<Connector, MessageKey> = {
+  tae_nfn: "network.connector.tae_nfn",
+  tae_f: "network.connector.tae_f",
+  tae_nff: "network.connector.tae_nff",
+  rj11: "network.connector.rj11",
+  rj45: "network.connector.rj45",
 };
 
 const READ_PROBLEM_KEY: Record<"login" | "unreachable" | "answer" | "server", MessageKey> = {
@@ -94,7 +131,7 @@ const SOURCE_NAME: Record<string, string> = {
 };
 
 /** The coverage as a picture URL, drawn on a canvas in the browser. */
-function usePicture(view: CoverageView | undefined): string | undefined {
+function usePicture(view: CoverageView | undefined, band: RadioBand): string | undefined {
   return useMemo(() => {
     if (!view || view.grid.columns === 0 || typeof document === "undefined") return undefined;
     const canvas = document.createElement("canvas");
@@ -102,12 +139,12 @@ function usePicture(view: CoverageView | undefined): string | undefined {
     canvas.height = view.grid.rows;
     const ctx = canvas.getContext("2d");
     if (!ctx) return undefined;
-    const pixels = coveragePixels(view.grid);
+    const pixels = coveragePixels(view.grid, band);
     const image = ctx.createImageData(view.grid.columns, view.grid.rows);
     image.data.set(pixels);
     ctx.putImageData(image, 0, 0);
     return canvas.toDataURL();
-  }, [view]);
+  }, [view, band]);
 }
 
 /**
@@ -149,7 +186,7 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
   const [clients, setClients] = useState<Readonly<Record<string, number>>>({});
   // Checking a place for a tablet, camera or speaker (#472): nothing is saved.
   const [checking, setChecking] = useState(false);
-  const [needs, setNeeds] = useState({ wifi: true, power: true });
+  const [needs, setNeeds] = useState({ wifi: true, power: true, dect: false, phoneSocket: false });
   const [check, setCheck] = useState<
     { point: Point; result: PlaceCheck; suggestion: PlaceSuggestion | undefined } | undefined
   >();
@@ -175,7 +212,7 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
         : undefined,
     [house, floor, band, trial],
   );
-  const picture = usePicture(view);
+  const picture = usePicture(view, band === "off" ? 5 : band);
 
   const header = (
     <AppHeader
@@ -327,9 +364,7 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                     setBand(b);
                   }}
                 >
-                  {b === "off"
-                    ? t("network.wifiOff")
-                    : t("network.ghz", { band: String(b).replace(".", t("network.decimal")) })}
+                  {b === "off" ? t("network.wifiOff") : bandText(b, t)}
                 </button>
               ))}
             </div>
@@ -352,6 +387,7 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
               view={view}
               devices={onFloor}
               trial={trial?.floorId === floor.id ? trial : undefined}
+              trialMark={band === "dect" ? ROLE_MARK.repeater : ROLE_MARK.access_point}
               check={checking ? check : undefined}
               armed={armed ?? (checking ? "check" : undefined)}
               language={language}
@@ -394,6 +430,28 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                         type="button"
                         class="primary"
                         onClick={() => {
+                          if (band === "dect") {
+                            const made = newDevice(
+                              house,
+                              "repeater",
+                              t("network.newDectRepeater"),
+                              trial,
+                            );
+                            const device = networkOf(made.house).devices.find(
+                              (x) => x.id === made.id,
+                            );
+                            save(
+                              device
+                                ? putNetworkDevice(made.house, {
+                                    ...device,
+                                    radios: [{ band: "dect" }],
+                                  })
+                                : made.house,
+                            );
+                            setTrial(undefined);
+                            setMessage(t("network.trialTakenDect"));
+                            return;
+                          }
                           const made = newDevice(
                             house,
                             "access_point",
@@ -405,7 +463,7 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                           setMessage(t("network.trialTaken"));
                         }}
                       >
-                        {t("network.trialTake")}
+                        {band === "dect" ? t("network.trialTakeDect") : t("network.trialTake")}
                       </button>
                       <button
                         type="button"
@@ -433,12 +491,16 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                           setMessage(t("network.trialStarted"));
                         }}
                       >
-                        {t("network.trialStart")}
+                        {band === "dect" ? t("network.trialStartDect") : t("network.trialStart")}
                       </button>
                     )
                   )}
                 </div>
-                {trial && <p class="network__hint">{t("network.trialHint")}</p>}
+                {trial && (
+                  <p class="network__hint">
+                    {t(band === "dect" ? "network.trialHintDect" : "network.trialHint")}
+                  </p>
+                )}
               </section>
 
               <section aria-labelledby="network-check">
@@ -467,6 +529,28 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                     />{" "}
                     {t("network.needsPower")}
                   </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={needs.dect}
+                      onChange={(e) => {
+                        setNeeds({ ...needs, dect: e.currentTarget.checked });
+                        setCheck(undefined);
+                      }}
+                    />{" "}
+                    {t("network.needsDect")}
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={needs.phoneSocket}
+                      onChange={(e) => {
+                        setNeeds({ ...needs, phoneSocket: e.currentTarget.checked });
+                        setCheck(undefined);
+                      }}
+                    />{" "}
+                    {t("network.needsPhoneSocket")}
+                  </label>
                   <button
                     type="button"
                     aria-pressed={checking}
@@ -483,14 +567,14 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                 {checking && !check && <p class="network__hint">{t("network.checkTap")}</p>}
                 {checking && check && (
                   <div class="network__check" role="status">
-                    <p>{placeText(check.result, roomName, t, needs.power)}</p>
+                    <p>{placeText(check.result, roomName, t, needs)}</p>
                     {check.suggestion ? (
                       <>
                         <p>
                           {t("network.suggestion", {
                             moved: check.suggestion.moved.toLocaleString(language),
                           })}{" "}
-                          {placeText(check.suggestion, roomName, t, needs.power)}
+                          {placeText(check.suggestion, roomName, t, needs)}
                         </p>
                         <button
                           type="button"
@@ -613,6 +697,7 @@ function Plan(props: {
   readonly view: CoverageView | undefined;
   readonly devices: readonly NetworkDevice[];
   readonly trial: Trial | undefined;
+  readonly trialMark: string;
   readonly check: { point: Point; suggestion: PlaceSuggestion | undefined } | undefined;
   readonly armed: string | undefined;
   readonly language: Language;
@@ -750,7 +835,7 @@ function Plan(props: {
         <g class="network__device network__device--trial" data-id={TRIAL_ID}>
           <circle cx={trial.position.x} cy={trial.position.y} r={0.22} />
           <text x={trial.position.x} y={trial.position.y + 0.07} text-anchor="middle">
-            {ROLE_MARK.access_point}
+            {props.trialMark}
           </text>
         </g>
       )}
@@ -788,15 +873,35 @@ function DeviceRow(props: {
       </p>
       {SENDING.includes(d.role) && (
         <ul class="network__radios">
-          {([2.4, 5, 6] as const).map((band) => {
+          {(BANDS_OF[d.role] ?? []).map((band) => {
             const radio = d.radios?.find((r) => r.band === band);
-            const bandText = t("network.ghz", {
-              band: String(band).replace(".", t("network.decimal")),
-            });
+            const name = bandText(band, t);
+            if (band === "dect") {
+              const count = handsetsOf(house, d.id).length;
+              return locked && !radio ? null : (
+                <li key={band}>
+                  {locked ? (
+                    name
+                  ) : (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={radio !== undefined}
+                        onChange={(e) => {
+                          props.onChange(toggleRadio(house, d.id, band, e.currentTarget.checked));
+                        }}
+                      />{" "}
+                      {name}
+                    </label>
+                  )}
+                  {radio && <> · {t("network.handsets", { count, max: maxHandsetsOf(d) })}</>}
+                </li>
+              );
+            }
             if (locked) {
               return radio ? (
                 <li key={band}>
-                  {bandText}:{" "}
+                  {name}:{" "}
                   {radio.channel
                     ? t("network.channel", { channel: radio.channel })
                     : t("network.channelAuto")}
@@ -814,7 +919,7 @@ function DeviceRow(props: {
                       props.onChange(toggleRadio(house, d.id, band, e.currentTarget.checked));
                     }}
                   />{" "}
-                  {bandText}
+                  {name}
                 </label>
                 {radio && (
                   <label>
@@ -844,6 +949,44 @@ function DeviceRow(props: {
             );
           })}
         </ul>
+      )}
+      {d.role === "phone" && (
+        <Attach
+          house={house}
+          device={d}
+          kind="dect"
+          language={language}
+          t={t}
+          onChange={props.onChange}
+        />
+      )}
+      {ON_A_LINE.includes(d.role) && (
+        <Attach
+          house={house}
+          device={d}
+          kind="line"
+          language={language}
+          t={t}
+          onChange={props.onChange}
+        />
+      )}
+      {d.role === "socket" && (
+        <label class="network__attach">
+          {t("network.connectorLabel")}{" "}
+          <select
+            value={d.connector ?? "tae_nfn"}
+            disabled={locked}
+            onChange={(e) => {
+              props.onChange(setConnector(house, d.id, e.currentTarget.value as Connector));
+            }}
+          >
+            {CONNECTORS.map((c) => (
+              <option key={c} value={c}>
+                {t(CONNECTOR_KEY[c])}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       <div class="network__device-actions">
         <button type="button" aria-pressed={armed} onClick={props.onArm}>
@@ -885,12 +1028,63 @@ const WIFI_KEY: Record<CoverageLevel, MessageKey> = {
   none: "network.placeWifi.none",
 };
 
-/** A place in words: room, Wi-Fi and socket. */
+const DECT_KEY: Record<CoverageLevel, MessageKey> = {
+  good: "network.placeDect.good",
+  enough: "network.placeDect.enough",
+  weak: "network.placeDect.weak",
+  none: "network.placeDect.none",
+};
+
+/**
+ * Picks what a device hangs on: a handset its DECT base, a base, fax or phone
+ * a phone socket or a box on the network (IP-DECT, often with PoE).
+ */
+function Attach(props: {
+  readonly house: House;
+  readonly device: NetworkDevice;
+  readonly kind: "dect" | "line";
+  readonly language: Language;
+  readonly t: Translate;
+  readonly onChange: (next: House) => void;
+}) {
+  const { house, device, kind, language, t } = props;
+  const targets = networkOf(house).devices.filter((x) =>
+    x.id === device.id
+      ? false
+      : kind === "dect"
+        ? (x.radios ?? []).some((r) => r.band === "dect")
+        : x.role === "socket" || x.role === "router" || x.role === "switch",
+  );
+  const current = attachedTo(house, device.id, kind) ?? "";
+  return (
+    <label class="network__attach">
+      {t(kind === "dect" ? "network.baseLabel" : "network.lineLabel")}{" "}
+      <select
+        value={current}
+        onChange={(e) => {
+          props.onChange(attachTo(house, device.id, kind, e.currentTarget.value || undefined));
+        }}
+      >
+        <option value="">{t("network.nothing")}</option>
+        {targets.map((x) => (
+          <option key={x.id} value={x.id}>
+            {localize(x.name, language)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** A place in words: room, Wi-Fi, DECT and the sockets it needs. */
 function placeText(
   c: PlaceCheck,
   roomName: ReadonlyMap<string, string>,
   t: Translate,
-  needsPower = false,
+  needs: { readonly power: boolean; readonly phoneSocket: boolean } = {
+    power: false,
+    phoneSocket: false,
+  },
 ): string {
   const parts = [
     c.roomId
@@ -899,8 +1093,14 @@ function placeText(
     ...(c.wifi ? [t(WIFI_KEY[c.wifi])] : []),
     ...(c.socket !== undefined
       ? [t("network.placeSocket", { metres: c.socket.toLocaleString() })]
-      : needsPower
+      : needs.power
         ? [t("network.placeNoSocket")]
+        : []),
+    ...(c.dect ? [t(DECT_KEY[c.dect])] : []),
+    ...(c.phoneSocket !== undefined
+      ? [t("network.placePhoneSocket", { metres: c.phoneSocket.toLocaleString() })]
+      : needs.phoneSocket
+        ? [t("network.placeNoPhoneSocket")]
         : []),
   ];
   return parts.join(" ");
@@ -927,6 +1127,16 @@ function Hints({ house, language, t }: { house: House; language: Language; t: Tr
         return t("network.hint.notLinked", { name: devices.get(h.deviceId) ?? "" });
       case "not_placed":
         return t("network.hint.notPlaced", { name: devices.get(h.deviceId) ?? "" });
+      case "too_many_handsets":
+        return t("network.hint.tooManyHandsets", {
+          name: devices.get(h.deviceId) ?? "",
+          count: h.count,
+          max: h.max,
+        });
+      case "weak_dect":
+        return t(h.level === "weak" ? "network.hint.weakDect" : "network.hint.noDect", {
+          name: devices.get(h.deviceId) ?? "",
+        });
     }
   };
   return (

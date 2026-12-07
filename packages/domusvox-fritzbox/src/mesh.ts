@@ -17,6 +17,7 @@ import type {
   ReadLink,
   WifiBand,
 } from "@domusvox/core";
+import { RADIO_BANDS } from "@domusvox/core";
 
 export const FRITZBOX = "fritzbox";
 
@@ -83,7 +84,9 @@ function radiosOf(node: MeshNode): Radio[] {
       ...(typeof channel === "number" && channel > 0 ? { channel } : {}),
     });
   }
-  return [...radios.values()].sort((a, b) => a.band - b.band);
+  return [...radios.values()].sort(
+    (a, b) => RADIO_BANDS.indexOf(a.band) - RADIO_BANDS.indexOf(b.band),
+  );
 }
 
 /** Turns the mesh list into what the core merges; clients only as counts. */

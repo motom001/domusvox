@@ -13,6 +13,12 @@
  * cable runs. Where it runs is the "route" stage, a service line of kind
  * `network` drawn in the plan.
  *
+ * Phones belong here too (#531): DECT bases, handsets, desk phones, fax
+ * machines and the phone sockets they plug into. DECT is one more radio band;
+ * a handset is linked to its base with the medium "dect", a base or fax to a
+ * socket with "phone_line". An IP-DECT base on the network is a base with a
+ * cable link, often with PoE.
+ *
  * Words follow IFC 4.3 (IfcCommunicationsAppliance with its predefined types,
  * IfcCableSegment, ports at the ends); the link follows Brick "connectsTo".
  * Radio values have no place in IFC and stay DomusVox's own.
@@ -26,6 +32,10 @@ export const NETWORK_ROLES = [
   "access_point",
   "repeater",
   "nas",
+  "dect_base",
+  "phone",
+  "fax",
+  "socket",
   "other",
 ] as const;
 export type NetworkRole = (typeof NETWORK_ROLES)[number];
@@ -34,12 +44,25 @@ export type NetworkRole = (typeof NETWORK_ROLES)[number];
 export const WIFI_BANDS = [2.4, 5, 6] as const;
 export type WifiBand = (typeof WIFI_BANDS)[number];
 
+/** Every radio band: the Wi-Fi bands and DECT (1.9 GHz, for cordless phones). */
+export const RADIO_BANDS = [...WIFI_BANDS, "dect"] as const;
+export type RadioBand = (typeof RADIO_BANDS)[number];
+
+export const isWifiBand = (band: RadioBand): band is WifiBand => band !== "dect";
+
+/** Handsets a DECT base takes when nobody entered a number: GAP bases and the FRITZ!Box take six. */
+export const DECT_MAX_HANDSETS = 6;
+
+/** Plug types of a socket: the German TAE ones, Western (RJ11) for phones, RJ45 for the network. */
+export const CONNECTORS = ["tae_nfn", "tae_f", "tae_nff", "rj11", "rj45"] as const;
+export type Connector = (typeof CONNECTORS)[number];
+
 /** Channel widths in MHz. */
 export const CHANNEL_WIDTHS = [20, 40, 80, 160, 320] as const;
 export type ChannelWidth = (typeof CHANNEL_WIDTHS)[number];
 
 /** How two devices are connected. */
-export const LINK_MEDIA = ["cable", "mesh", "powerline"] as const;
+export const LINK_MEDIA = ["cable", "mesh", "powerline", "dect", "phone_line"] as const;
 export type LinkMedium = (typeof LINK_MEDIA)[number];
 
 /** Lowest and highest channel number per band. */
@@ -56,16 +79,32 @@ export const NETWORK_IFC: Record<NetworkRole, { readonly code: string; readonly 
   access_point: { code: "IfcCommunicationsAppliance", type: "NETWORKAPPLIANCE" },
   repeater: { code: "IfcCommunicationsAppliance", type: "REPEATER" },
   nas: { code: "IfcCommunicationsAppliance", type: "COMPUTER" },
+  dect_base: { code: "IfcCommunicationsAppliance", type: "TELEPHONYEXCHANGE" },
+  phone: { code: "IfcAudioVisualAppliance", type: "TELEPHONE" },
+  fax: { code: "IfcCommunicationsAppliance", type: "FAX" },
+  socket: { code: "IfcOutlet", type: "TELEPHONEOUTLET" },
   other: { code: "IfcCommunicationsAppliance", type: "NOTDEFINED" },
 };
 
-/** One Wi-Fi radio of a device. */
+/** IFC class and predefined type of a device: a socket for RJ45 is a data outlet. */
+export function networkIfc(device: Pick<NetworkDevice, "role" | "connector">): {
+  readonly code: string;
+  readonly type: string;
+} {
+  if (device.role === "socket" && device.connector === "rj45")
+    return { code: "IfcOutlet", type: "DATAOUTLET" };
+  return NETWORK_IFC[device.role];
+}
+
+/** One radio of a device: Wi-Fi, or DECT for a base or repeater. */
 export interface Radio {
-  readonly band: WifiBand;
+  readonly band: RadioBand;
   readonly channel?: number;
   readonly width?: ChannelWidth;
   /** Transmit power in dBm (EIRP), e.g. 20. */
   readonly txPower?: number;
+  /** DECT only: how many handsets the base takes. */
+  readonly maxHandsets?: number;
 }
 
 /** The system a device or link was read from, e.g. { integration: "omada", externalId: "AA-BB-…" }. */
@@ -88,6 +127,8 @@ export interface NetworkDevice {
   /** Height above the floor in metres, e.g. 2.4 for one on the ceiling. */
   readonly height?: number;
   readonly radios?: readonly Radio[];
+  /** A socket's plug type. */
+  readonly connector?: Connector;
   readonly source?: NetworkSource;
 }
 
@@ -183,8 +224,8 @@ export function otherEnd(link: NetworkLink, deviceId: string): LinkEnd {
   return link.from.deviceId === deviceId ? link.to : link.from;
 }
 
-/** The devices that send Wi-Fi on a band, with that radio. */
-export function radiosOn(house: House, band: WifiBand): { device: NetworkDevice; radio: Radio }[] {
+/** The devices that send on a band, with that radio. */
+export function radiosOn(house: House, band: RadioBand): { device: NetworkDevice; radio: Radio }[] {
   return networkOf(house).devices.flatMap((device) =>
     (device.radios ?? []).filter((r) => r.band === band).map((radio) => ({ device, radio })),
   );
@@ -284,6 +325,8 @@ export function networkProblems(input: unknown, parts: ReadonlySet<unknown>): st
     }
     if (d.height !== undefined && !(isNum(d.height) && (d.height as number) >= 0))
       problem(`${path}.height must be metres above the floor`);
+    if (d.connector !== undefined && !(CONNECTORS as readonly unknown[]).includes(d.connector))
+      problem(`${path}.connector must be one of ${CONNECTORS.join(", ")}`);
     checkSource(d.source, path);
     if (d.radios === undefined) return;
     if (!Array.isArray(d.radios)) {
@@ -297,8 +340,20 @@ export function networkProblems(input: unknown, parts: ReadonlySet<unknown>): st
         problem(`${at} must be an object`);
         return;
       }
+      if (r.band === "dect") {
+        if (bands.has(r.band)) problem(`${at} repeats the DECT band`);
+        bands.add(r.band);
+        if (
+          r.maxHandsets !== undefined &&
+          !(Number.isInteger(r.maxHandsets) && (r.maxHandsets as number) > 0)
+        )
+          problem(`${at}.maxHandsets must be a whole number above 0`);
+        if (r.txPower !== undefined && !(isNum(r.txPower) && Math.abs(r.txPower as number) <= 40))
+          problem(`${at}.txPower must be dBm between -40 and 40`);
+        return;
+      }
       if (!(WIFI_BANDS as readonly unknown[]).includes(r.band)) {
-        problem(`${at}.band must be one of ${WIFI_BANDS.join(", ")} GHz`);
+        problem(`${at}.band must be one of ${WIFI_BANDS.join(", ")} GHz or dect`);
         return;
       }
       if (bands.has(r.band)) problem(`${at} repeats the ${String(r.band)} GHz band`);
@@ -338,4 +393,18 @@ export function networkProblems(input: unknown, parts: ReadonlySet<unknown>): st
     checkSource(l.source, path);
   });
   return problems;
+}
+
+/** The handsets registered at a DECT base or repeater: devices linked to it over DECT. */
+export function handsetsOf(house: House, baseId: string): NetworkDevice[] {
+  const devices = networkOf(house).devices;
+  return linksOf(house, baseId)
+    .filter((l) => l.medium === "dect")
+    .map((l) => devices.find((d) => d.id === otherEnd(l, baseId).deviceId))
+    .filter((d): d is NetworkDevice => d?.role === "phone");
+}
+
+/** How many handsets a base takes: its own number, else the usual six. */
+export function maxHandsetsOf(device: NetworkDevice): number {
+  return device.radios?.find((r) => r.band === "dect")?.maxHandsets ?? DECT_MAX_HANDSETS;
 }
