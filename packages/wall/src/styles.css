@@ -2215,6 +2215,52 @@ button.calm--night:hover:not(:disabled) {
   margin: 0;
 }
 
+/* Rooms that get fresh air through open windows and doors (#484) */
+.room--aired {
+  box-shadow:
+    inset 0 0 0 3px var(--plan-wall, var(--wall)),
+    inset 0 0 0 100vmax rgb(56 189 248 / 0.16);
+}
+
+.plan__shape--aired {
+  stroke: #0ea5e9;
+  stroke-width: 4px;
+  stroke-dasharray: 10 6;
+}
+
+.air-section {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.air-section h3 {
+  margin: 0;
+}
+
+.air-section p {
+  margin: 0;
+}
+
+.air-section__note {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.air-section__openings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.air-section__openings li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
 .room--found {
   box-shadow:
     inset 0 0 0 3px var(--plan-wall, var(--wall)),
