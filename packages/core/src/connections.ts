@@ -17,7 +17,15 @@ import { networkOf } from "./network.ts";
 import { heatingOf } from "./heating.ts";
 
 /** Groups of installations; the word shown to people is still open (trade, topic). */
-export const TRADES = ["electrical", "water", "heating", "gas", "network", "other"] as const;
+export const TRADES = [
+  "electrical",
+  "water",
+  "heating",
+  "gas",
+  "ventilation",
+  "network",
+  "other",
+] as const;
 export type Trade = (typeof TRADES)[number];
 
 export const CONNECTION_KINDS = ["feeds", "controls", "connectsTo"] as const;
