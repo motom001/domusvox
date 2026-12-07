@@ -2861,3 +2861,80 @@ button.calm--night:hover:not(:disabled) {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/*
+ * The maintenance proof of a flat (#411): a plain table that prints on its
+ * own. When printing, everything else on the page is hidden.
+ */
+.memory__proof {
+  justify-self: start;
+}
+
+.proof {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.proof h3,
+.proof__made {
+  margin: 0;
+}
+
+.proof__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.proof__table :where(th, td) {
+  padding: 0.4rem 0.5rem 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.proof__table tbody th {
+  font-weight: 600;
+}
+
+.proof__table .memory__when {
+  display: block;
+  font-weight: normal;
+}
+
+.proof__done {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof__row--due td:last-child {
+  font-weight: 600;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .proof,
+  .proof * {
+    visibility: visible;
+  }
+
+  .proof {
+    position: absolute;
+    inset: 0 0 auto;
+    color: #000;
+    background: #fff;
+  }
+
+  .proof__actions,
+  .proof__flat,
+  .proof__hint {
+    display: none !important;
+  }
+
+  .proof__table tr {
+    break-inside: avoid;
+  }
+}

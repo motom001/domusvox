@@ -34,6 +34,24 @@ test.describe("House memory line in English", () => {
     await page.clock.runFor(2500);
     await expect(page.locator(".calm__memory")).toHaveText("Due: Check the smoke alarms (Hallway)");
   });
+
+  test("prints the maintenance proof without notes (#411)", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-06T10:00:00"));
+    await page.goto(STILL);
+    await page.getByRole("button", { name: /Open house memory/ }).click();
+    await page.getByRole("button", { name: "Maintenance proof" }).click();
+    const proof = page.getByRole("region", { name: "Maintenance proof" });
+    const table = proof.getByRole("table");
+    await expect(table.getByRole("rowheader", { name: /Service the heating/ })).toBeVisible();
+    await expect(table).toContainText("January 20, 2026");
+    await expect(table).not.toContainText("Burner cleaned");
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await proof.getByRole("button", { name: "Back to the house memory" }).click();
+    await expect(page.getByRole("button", { name: "Maintenance proof" })).toBeVisible();
+  });
 });
 
 test("the memory line speaks German", async ({ browser }) => {
