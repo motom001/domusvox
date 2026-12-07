@@ -2512,3 +2512,143 @@ button.calm--night:hover:not(:disabled) {
   min-width: 12rem;
   font-size: 1.2rem;
 }
+
+/* Choose several entries, as Ablago's Mehrfachauswahl (#454): search field with
+   a lens, suggestions under it in groups, the chosen ones below with ✕. */
+.multi-select {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.multi-select__box {
+  position: relative;
+}
+
+.multi-select__lens {
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.multi-select__field {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-left: 2.2rem;
+}
+
+.multi-select__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.multi-select__list .note {
+  margin: 6px 10px;
+}
+
+.multi-select__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.multi-select__group + .multi-select__group {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+.multi-select__group-title {
+  margin: 4px 10px 2px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.multi-select__list .multi-select__option {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+.multi-select__list .multi-select__option.is-active {
+  background: var(--accent-soft);
+}
+
+@media (hover: hover) {
+  .multi-select__list .multi-select__option:hover {
+    background: var(--accent-soft);
+  }
+}
+
+@media (pointer: coarse) {
+  .multi-select__field,
+  .multi-select__list .multi-select__option {
+    min-height: 44px;
+  }
+}
+
+.multi-select__chosen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.multi-select__chosen li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 2px 2px 2px 10px;
+  border-radius: var(--radius);
+  background: var(--sink);
+}
+
+.multi-select__chosen .multi-select__remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.multi-select__remove svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}

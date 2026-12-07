@@ -1691,5 +1691,7 @@
   "fuse.hint.meter": "A small display with kWh. Measures one circuit, such as the wall box.",
   "fuse.hint.actuator": "A smart home part, often with lights, small keys and KNX, Shelly or Homematic printed on it.",
   "fuse.hint.other": "Anything that fits nowhere else, such as a power supply or a socket on the rail.",
-  "fuse.hint.blank": "A plain cover without a lever. It closes empty places."
+  "fuse.hint.blank": "A plain cover without a lever. It closes empty places.",
+  "fuse.search": "Search …",
+  "fuse.searchNothing": "Nothing found."
 }

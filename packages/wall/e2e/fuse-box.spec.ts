@@ -147,9 +147,17 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.getByRole("button", { name: "Add a circuit" }).click();
     await page.getByLabel("Circuit", { exact: true }).fill("Kitchen sockets");
     await page.getByLabel("Circuit", { exact: true }).press("Tab");
-    await page.getByLabel("Feeds").selectOption({ label: "Socket 1 · Kitchen" });
-    await page.getByLabel("Feeds").selectOption({ label: "Hallway (whole room)" });
+    // As in Ablago: type to search, Enter takes the first match; or tap a suggestion.
+    const feeds = page.getByRole("combobox", { name: "Feeds" });
+    await feeds.fill("socket");
+    await expect(page.getByRole("group", { name: "Kitchen" })).toBeVisible();
+    await feeds.press("Enter");
+    await feeds.click();
+    await page.getByRole("option", { name: "Hallway (whole room)" }).click();
     await expect(page.getByRole("button", { name: "Remove Socket 1 · Kitchen" })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Socket 1 · Kitchen" })).toHaveCount(0);
+    await feeds.press("Escape");
+    await expect(page.getByRole("listbox", { name: "Feeds" })).toHaveCount(0);
     await page.getByLabel("Cores").selectOption("3");
     await page.getByLabel("Cross-section").selectOption("2.5");
     await page.getByLabel("Type").fill("NYM-J");
@@ -158,9 +166,8 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await expect(legend.getByRole("cell", { name: "NYM-J 3 × 2.5 mm²" })).toBeVisible();
 
     const switches = page.getByRole("region", { name: "Switches and lights" });
-    await switches
-      .getByLabel("Switches")
-      .selectOption({ label: "Light 1 · Kitchen (pendant light)" });
+    await switches.getByRole("combobox", { name: "Switches" }).click();
+    await switches.getByRole("option", { name: "Light 1 · Kitchen (pendant light)" }).click();
     await expect(
       switches.getByRole("button", { name: "Remove Light 1 · Kitchen (pendant light)" }),
     ).toBeVisible();
@@ -175,7 +182,8 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.getByRole("button", { name: "Circuit breaker", exact: true }).click();
     await page.getByRole("button", { name: "Row 1, place 1, free" }).click();
     await page.getByRole("button", { name: "Add a circuit" }).click();
-    await page.getByLabel("Feeds").selectOption({ label: "Socket 1 · Kitchen" });
+    await page.getByRole("combobox", { name: "Feeds" }).click();
+    await page.getByRole("option", { name: "Socket 1 · Kitchen" }).click();
 
     await page.goto("./fuse-box.html?home");
     await expect(page.getByRole("link", { name: "Fuse box", exact: true })).toHaveAttribute(
