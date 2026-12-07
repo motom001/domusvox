@@ -326,6 +326,65 @@ describe("back from openPlan3D", () => {
   });
 });
 
+describe("a plan that brings only some floors", () => {
+  /** The small flat on the ground floor, read back once so its parts carry the editor's ids, and an empty upper floor. */
+  function twoFloors(): House {
+    const once = applyOpenPlan(small(), JSON.parse(JSON.stringify(houseToOpenPlan(small()))), {
+      newName,
+    }).house;
+    return {
+      ...once,
+      building: {
+        ...once.building,
+        floors: [...once.building.floors, { id: "og", level: 1, name: { en: "Upper floor" } }],
+      },
+    };
+  }
+  const upstairs = () => {
+    const plan = JSON.parse(JSON.stringify(houseToOpenPlan(small()))) as Record<string, unknown>;
+    for (const key of ["walls", "doors", "windows", "openings", "objects"]) {
+      plan[key] = ((plan[key] ?? []) as Record<string, unknown>[]).map((s) => ({ ...s, story: 1 }));
+    }
+    return plan;
+  };
+  /** Every door and window hangs on a wall of its own story, and no two walls share an identifier. */
+  function expectSound(house: House) {
+    const plan = houseToOpenPlan(house);
+    const walls = plan.walls ?? [];
+    expect(new Set(walls.map((w) => w.identifier)).size).toBe(walls.length);
+    for (const o of [...(plan.doors ?? []), ...(plan.windows ?? [])]) {
+      expect(walls.find((w) => w.identifier === o.parentIdentifier)?.story).toBe(o.story);
+    }
+  }
+
+  it("gives new walls and openings ids no kept floor uses", () => {
+    const result = applyOpenPlan(twoFloors(), upstairs(), { newName });
+    const walls = result.house.apartment.walls ?? [];
+    const openings = result.house.apartment.openings ?? [];
+    expect(new Set(walls.map((w) => w.id)).size).toBe(walls.length);
+    expect(new Set(openings.map((o) => o.id)).size).toBe(openings.length);
+    expect(openings.filter((o) => o.floorId === "og")).toHaveLength(2);
+    expectSound(result.house);
+  });
+
+  it("still hands over a home saved with the same wall ids on two floors, each window on its own floor", () => {
+    const house = twoFloors();
+    const copy = <T extends { floorId: string }>(list: readonly T[] | undefined) =>
+      (list ?? []).map((x) => ({ ...x, floorId: "og" }));
+    const broken: House = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        walls: [...(house.apartment.walls ?? []), ...copy(house.apartment.walls)],
+        openings: [...(house.apartment.openings ?? []), ...copy(house.apartment.openings)],
+      },
+    };
+    expectSound(broken);
+    const plan = houseToOpenPlan(broken);
+    expect(plan.windows?.filter((w) => w.story === 1)).toHaveLength(1);
+  });
+});
+
 describe("the plot in openPlan3D (#77, #187)", () => {
   /** The small house with a garage beside it and the parcel around both. */
   function withPlot(): House {
