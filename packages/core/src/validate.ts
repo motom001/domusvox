@@ -15,6 +15,7 @@ import { siteProblems } from "./site.ts";
 import { electricalProblems } from "./electrical.ts";
 import { networkProblems } from "./network.ts";
 import { PIPE_TRADES, pipeProblems } from "./pipes.ts";
+import { routeProblems } from "./routes.ts";
 import { heatingProblems } from "./heating.ts";
 import { isElementRef } from "./package.ts";
 import { MEASURE_ORIGINS, isMeasureOrigin } from "./measure-origin.ts";
@@ -447,6 +448,10 @@ export function parseHouse(input: unknown): House {
       if (input[trade] !== undefined)
         pipeProblems(trade, input[trade], parts, taken).forEach(problem);
     }
+  }
+
+  if (input.routes !== undefined) {
+    routeProblems(input.routes, floorIds, ids).forEach(problem);
   }
 
   if (input.topics !== undefined) {

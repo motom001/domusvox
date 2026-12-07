@@ -31,6 +31,8 @@ A connection is enough on its own. A route always tells which connection it carr
 
 The route is the service line drawn in the plan editor (openPlan3D fork #83): a line from point to point with a trade, a height above the floor, a diameter, junction boxes and breaks. Its **run** (German „Verlauf“, the word the editor already uses) says where it lies: wall, floor, ceiling, ground, surface. A route gets a link to its connection; from a socket or a tap the plan shows its route, from a line what it connects.
 
+The house keeps its routes in `routes` (#555), in metres in the house's own coordinates, each on its floor with the id of the connection it carries. The editor hands its lines over on every save and gets them back on the next load, on any device; in IFCX they form the layer `routes`: `IfcCableSegment`, `IfcPipeSegment`, `IfcDuctSegment` or `IfcCableCarrierSegment` in the storey, with `domusvox::carries` naming the connection.
+
 **Suggested routes** (#465): DomusVox proposes a rough route for a connection and Ben corrects it by dragging. The suggestion follows the building, not a straight line: in the floor through the door openings, in the ceiling above the doors, in a wall the shortest sensible way inside the installation zones of DIN 18015-3. The same rules check routes that were drawn by hand: a cable in a wall at 60 cm crossing a door would be visible, so the plan says so calmly and names what would fit (above the door, or in the floor within the door width). A suggested route looks different from a confirmed or measured one until Ben confirms it.
 
 ## Standard words
