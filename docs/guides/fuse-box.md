@@ -39,4 +39,6 @@ At **Home → Fuse box** the box is only shown: tap a part to see what it switch
 
 Before you change a lamp, tap the room on the plan: **Switch off safely** names the breaker for the room and for each socket, light and appliance in it, and where it sits ("row 2, number 4 from the left"; with several fields also the field). A light switch or a smart switch never counts as off.
 
+**Documents for the electrician** follow from what you entered, with nothing to type twice: a single-line diagram (feed, RCDs, breakers, circuits with their cables), the cable list and the parts list. They print with the labels.
+
 Photos of the box and test reports (E-Check) belong in the house memory at the box.

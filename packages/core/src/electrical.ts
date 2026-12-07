@@ -537,6 +537,39 @@ export function placeOf(house: House, module: BoardModule): ModulePlace | undefi
   return { field: field + 1, fields, row, fromLeft };
 }
 
+/** A part of the box in the single-line diagram (#568) with what hangs behind it. */
+export interface LineNode {
+  readonly module: BoardModule;
+  readonly children: readonly LineNode[];
+  /** The circuits it protects, in the order they were entered. */
+  readonly circuits: readonly Circuit[];
+}
+
+/**
+ * The single-line diagram of a board (#568), drawn only from what was entered
+ * in the fuse box: the parts not fed by another part of this board at the
+ * top, the parts that name them as `fedBy` below, and the circuits at the
+ * end. Cover plates, terminal blocks and busbars are left out.
+ */
+export function singleLine(house: House, boardId: string): LineNode[] {
+  const on = modulesOn(house, boardId).filter((m) => !UNCOUNTED.has(m.kind));
+  const ids = new Set(on.map((m) => m.id));
+  const seen = new Set<string>();
+  const node = (module: BoardModule): LineNode => {
+    seen.add(module.id);
+    return {
+      module,
+      children: on.filter((m) => m.fedBy === module.id && !seen.has(m.id)).map(node),
+      circuits: circuitsOf(house, module.id),
+    };
+  };
+  const roots = on.filter((m) => m.fedBy === undefined || !ids.has(m.fedBy));
+  const tree = roots.map(node);
+  // Parts in a loop of fedBy (never by the editor, maybe by an import) still show.
+  for (const m of on) if (!seen.has(m.id)) tree.push(node(m));
+  return tree;
+}
+
 /** The chain upstream of a module: its RCD, the board's feed, … nearest first. */
 export function upstreamOf(house: House, moduleId: string): BoardModule[] {
   const e = electricalOf(house);

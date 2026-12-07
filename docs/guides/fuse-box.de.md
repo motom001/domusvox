@@ -39,4 +39,6 @@ Unter **Zuhause → Sicherungskasten** wird der Kasten nur gezeigt: Tipp ein Tei
 
 Bevor du eine Lampe tauschst, tipp den Raum im Plan an: **Sicher abschalten** nennt die Sicherung für den Raum und für jede Steckdose, Lampe und jedes Gerät darin, und wo sie sitzt („Reihe 2, 4. von links“; bei mehreren Feldern auch das Feld). Ein Lichtschalter oder ein Smart-Home-Schalter gilt nie als aus.
 
+**Unterlagen für die Elektrofachkraft** ergeben sich aus dem Eingetragenen, ohne etwas doppelt einzugeben: ein Übersichtsschaltplan (Einspeisung, FI, Sicherungsautomaten, Stromkreise mit ihren Kabeln), die Kabelliste und die Stückliste. Sie werden mit der Beschriftung gedruckt.
+
 Fotos vom Kasten und Prüfprotokolle (E-Check) gehören ins Hausgedächtnis am Kasten.
