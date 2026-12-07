@@ -542,10 +542,17 @@ describe("the plot in openPlan3D (#77, #187)", () => {
       rotation: 12,
       siteName: "Plot",
     };
-    type Background = { dataUrl: string; position: unknown; scale: number; rotation: number };
+    interface Background {
+      dataUrl: string;
+      position: unknown;
+      scale: number;
+      rotation: number;
+    }
     const photoOf = (p: Project) =>
-      (p.floors.find((f) => f.buildingId === p.site?.id) as { backgroundImage?: Background })
-        ?.backgroundImage;
+      (
+        p.floors.find((f) => f.buildingId === p.site?.id) as
+          { backgroundImage?: Background } | undefined
+      )?.backgroundImage;
     const once = plotInProject(editorProject(house), house, plan, { aerial }) as Project;
     expect(photoOf(once)).toMatchObject({
       dataUrl: aerial.href,
@@ -568,12 +575,12 @@ describe("the plot in openPlan3D (#77, #187)", () => {
     const changed = {
       ...once,
       floors: once.floors.map((f) => (f === level ? { ...f, backgroundImage: own } : f)),
-    } as Project;
+    };
     expect(photoOf(plotInProject(changed, house, plan, { aerial }) as Project)).toEqual(own);
     const removed = {
       ...once,
       floors: once.floors.map((f) => (f === level ? { ...f, backgroundImage: undefined } : f)),
-    } as Project;
+    };
     expect(photoOf(plotInProject(removed, house, plan, { aerial }) as Project)).toBeUndefined();
   });
 
