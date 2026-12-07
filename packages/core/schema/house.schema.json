@@ -929,6 +929,11 @@
                   }
                 }
               },
+              "load": {
+                "description": "The load at its end in watts, for the rough cable check (#496).",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
               "feeds": {
                 "description": "Ids of rooms, furniture or devices it feeds.",
                 "type": "array",
