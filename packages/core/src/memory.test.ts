@@ -147,6 +147,20 @@ describe("changing the house memory (#406)", () => {
     expect(maintenanceSuggestions(h, "bathroom").map((s) => s.key)).toEqual([]);
     expect(maintenanceSuggestions(h, "bedroom").map((s) => s.key)).toEqual(["smoke-alarms"]);
   });
+
+  it("offers the RCD test for a board with an RCD, never sets it on its own (#463)", () => {
+    const h = house();
+    expect(maintenanceSuggestions(h, "hallway-board").map((s) => s.key)).toEqual(["rcd-test"]);
+    const withoutRcd: House = {
+      ...h,
+      electrical: {
+        ...h.electrical!,
+        modules: h.electrical!.modules.filter((m) => m.kind !== "rcd" && m.kind !== "rcbo"),
+      },
+    };
+    expect(maintenanceSuggestions(withoutRcd, "hallway-board")).toEqual([]);
+    expect(memoryAbout(h, "hallway-board").some((e) => e.kind === "maintenance")).toBe(false);
+  });
 });
 
 describe("checking the house memory (#406)", () => {

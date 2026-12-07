@@ -12,7 +12,7 @@ Ein 3D-Grundriss zeigt, wie das Haus aussieht und was gerade an ist. Das Hausged
 
 Der nächste Termin einer Wartung folgt aus dem letzten Mal. Nie erledigt zählt als fällig: Eine neu angelegte Wartung bittet um ein erstes „Erledigt“, statt ein Datum zu raten. **Fällig** heißt, der Tag ist da; **bald** heißt, innerhalb von 30 Tagen. Fällige Wartungen stehen in der Statuszeile und auf dem Ruhebild, bald fällige nur im Raum. Nichts blinkt oder piept; ist es erledigt, ist es weg.
 
-Legt jemand eine Wartung an, bietet DomusVox an, was für dieses Teil üblich ist (Rauchmelder jährlich nach DIN 14676, Wasserfilter alle sechs Monate rückspülen nach DIN EN 806-5, Fensterbeschläge jährlich ölen …), mit dem Grund in einer Zeile. Ein Vorschlag ist nur ein Angebot und wird nie von selbst gesetzt.
+Legt jemand eine Wartung an, bietet DomusVox an, was für dieses Teil üblich ist (Rauchmelder jährlich nach DIN 14676, Wasserfilter alle sechs Monate rückspülen nach DIN EN 806-5, Fensterbeschläge jährlich ölen, am Sicherungskasten mit FI-Schutzschalter alle sechs Monate die Prüftaste drücken …), mit dem Grund in einer Zeile. Ein Vorschlag ist nur ein Angebot und wird nie von selbst gesetzt.
 
 ## Dokumente bleiben in Ablago
 
