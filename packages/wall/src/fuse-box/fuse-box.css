@@ -446,6 +446,9 @@
   .fuse-box__details,
   .fuse-box__circuits,
   .fuse-box__switches,
+  .fuse-box__recognize,
+  .fuse-box__sticker > h2,
+  .fuse-box__sticker-hint,
   .fuse-box__free {
     display: none !important;
   }
@@ -468,9 +471,41 @@
     background: #fff;
   }
 
-  .fuse-box__legend {
+  .fuse-box__legend,
+  .fuse-box__sticker {
     break-inside: avoid;
   }
+
+  .fuse-box__sticker-card {
+    border: 1px dashed #000;
+  }
+}
+
+/* Sticker for the box door (#462): about 6 cm wide when printed. */
+.fuse-box__sticker {
+  margin: 1rem 0;
+}
+
+.fuse-box__sticker-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  color: #000;
+  border-radius: 4px;
+}
+
+.fuse-box__sticker-card .qr {
+  width: 3cm;
+  height: 3cm;
+}
+
+.fuse-box__sticker-card figcaption {
+  display: flex;
+  flex-direction: column;
+  max-width: 12rem;
 }
 
 .fuse-box__legend td:last-child {

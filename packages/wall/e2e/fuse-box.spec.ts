@@ -210,6 +210,11 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     const info = page.getByRole("region", { name: /^F1, Circuit breaker/ });
     await expect(info.getByText("Socket 1 · Kitchen")).toBeVisible();
     await expect(page.getByRole("button", { name: "Print labels" })).toBeVisible();
+    // The sticker for the box door opens this box at Home (#462).
+    await expect(
+      page.getByRole("img", { name: /^QR code that opens the fuse box .+ at Home$/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/open on this computer itself/)).toBeVisible();
     await expectNoA11yViolations(page);
   });
 

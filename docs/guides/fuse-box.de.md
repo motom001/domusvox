@@ -35,6 +35,6 @@ Was du nicht weißt, bleibt leer. Nichts wird geraten.
 
 ## 4. Nachsehen und drucken
 
-Unter **Zuhause → Sicherungskasten** wird der Kasten nur gezeigt: Tipp ein Teil an, um zu sehen, was es abschaltet. **Beschriftung drucken** druckt den Kasten und die Liste der Bezeichnungen für die Kastentür. **Kein Strom in einem Raum?** führt dich in Ruhe Schritt für Schritt durchs Wiedereinschalten eines ausgelösten Automaten oder FI und sagt, wann du lieber eine Elektrofachkraft rufst.
+Unter **Zuhause → Sicherungskasten** wird der Kasten nur gezeigt: Tipp ein Teil an, um zu sehen, was es abschaltet. **Beschriftung drucken** druckt den Kasten und die Liste der Bezeichnungen für die Kastentür, dazu einen QR-Aufkleber: Ein Handy im Heimnetz, das ihn scannt, öffnet diesen Kasten unter Zuhause. Der Code enthält nur die Adresse von DomusVox in deinem Heimnetz; druck ihn deshalb von dieser Adresse aus (zum Beispiel vom NAS), nicht von `localhost`. **Kein Strom in einem Raum?** führt dich in Ruhe Schritt für Schritt durchs Wiedereinschalten eines ausgelösten Automaten oder FI und sagt, wann du lieber eine Elektrofachkraft rufst.
 
 Fotos vom Kasten und Prüfprotokolle (E-Check) gehören ins Hausgedächtnis am Kasten.
