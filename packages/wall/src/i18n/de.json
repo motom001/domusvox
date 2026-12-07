@@ -155,6 +155,7 @@
   "calm.wake": "Zuhause zeigen",
   "calm.outside": "Draußen {temperature}, {sky}",
   "device.on": "An",
+  "device.onWatts": "An, {watts}",
   "device.off": "Aus",
   "device.open": "Offen",
   "device.locked": "Abgeschlossen",
