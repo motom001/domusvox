@@ -57,6 +57,42 @@ describe("CoreLink in the views", () => {
     expect(events.closed).toBe(true);
   });
 
+  it("knows where camera pictures are (#438)", () => {
+    const link = new CoreLink(
+      {
+        ...status,
+        devices: [
+          ...status.devices,
+          {
+            id: "homeassistant-camera-door",
+            name: "Door",
+            kind: "camera",
+            zones: [],
+            state: { kind: "unavailable" },
+            source: "homeassistant",
+            picture: "live",
+          },
+          {
+            id: "homey-cam",
+            name: "Garden",
+            kind: "camera",
+            zones: [],
+            state: { kind: "unavailable" },
+            source: "homey",
+            picture: "still",
+          },
+        ],
+      },
+      { base: "." },
+    );
+    expect(link.picture("homeassistant-camera-door")).toEqual({
+      still: "./api/devices/homeassistant-camera-door/picture",
+      live: "./api/devices/homeassistant-camera-door/live",
+    });
+    expect(link.picture("homey-cam")).toEqual({ still: "./api/devices/homey-cam/picture" });
+    expect(link.picture("homey-lamp")).toBeUndefined();
+  });
+
   it("passes on commands a system could not carry out", () => {
     const events = fakeEvents();
     const link = new CoreLink(status, { eventSource: () => events });

@@ -87,6 +87,14 @@ Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the near
 
 Hidden and disabled entities and the settings and diagnostics of a device (battery, signal) are left out. A state Home Assistant does not know (`unavailable`, `unknown`) shows as "not answering", never as a guess. When the connection breaks, every device shows as "not answering" and DomusVox connects again by itself.
 
+## Camera pictures
+
+A tap on a camera in the Hallway View shows its picture, with the time it was
+taken. **Watch live** shows the moving picture; it ends by itself after two
+minutes. DomusVox asks Home Assistant's camera proxy for the picture and passes
+it on to the tablet: the token stays on the DomusVox server, nothing is kept.
+Only tablets that may switch see camera pictures.
+
 ## Privacy and safety
 
 - DomusVox only talks to Home Assistant and to the browsers in your home network. Do not forward its port on your internet router.

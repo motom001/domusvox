@@ -243,7 +243,8 @@ export type VersionSource =
   | "restore"
   | "import"
   | "devices"
-  | "memory";
+  | "memory"
+  | "electrical";
 
 /** One saved version of a home, without its content. */
 export interface VersionInfo {

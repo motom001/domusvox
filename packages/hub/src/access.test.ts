@@ -47,6 +47,8 @@ describe("access to the DomusVox server", () => {
     expect(neededRole("GET", "/api/me")).toBeUndefined();
     expect(neededRole("POST", "/api/pair")).toBeUndefined();
     expect(neededRole("GET", "/api/devices/events")).toBe("view");
+    expect(neededRole("GET", "/api/devices/homey-cam/picture")).toBe("switch");
+    expect(neededRole("GET", "/api/devices/homeassistant-camera-door/live")).toBe("switch");
     expect(neededRole("POST", "/api/devices/command")).toBe("switch");
     expect(neededRole("GET", "/api/homes/zuhause/history?branch=main")).toBe("view");
     expect(neededRole("POST", "/api/homes/zuhause/versions")).toBe("setup");

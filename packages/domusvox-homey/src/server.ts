@@ -27,6 +27,7 @@ import {
   bridge,
   domusvoxId,
   kindOf,
+  picturePathOf,
   placesOf,
   writeFor,
   type HomeyDevice,
@@ -142,6 +143,15 @@ export class HomeyClient {
   async device(deviceId: string): Promise<HomeyDevice | undefined> {
     const device = await this.request(`devices/device/${encodeURIComponent(deviceId)}`);
     return isHomeyDevice(device) ? device : undefined;
+  }
+
+  /** A picture Homey keeps (#438), at a path from picturePathOf; passed on, never kept. */
+  picture(path: string, signal: AbortSignal): Promise<Response> {
+    return this.fetch(`${this.config.address}${path}`, {
+      headers: { Authorization: `Bearer ${this.config.apiKey}` },
+      signal,
+      redirect: "error",
+    });
   }
 
   async zones(): Promise<HomeyZone[]> {
@@ -387,6 +397,18 @@ export class HomeyBridge implements Source {
     for (const ms of this.realtimeUp ? FOLLOW_UP_MS.slice(-1) : FOLLOW_UP_MS) {
       setTimeout(() => void this.lookAt(write.homeyId), ms);
     }
+  }
+
+  /** A camera's picture as Homey keeps it (#438); Homey has no live picture. */
+  async picture(
+    deviceId: string,
+    live: boolean,
+    signal: AbortSignal,
+  ): Promise<Response | undefined> {
+    if (live) return undefined;
+    const device = [...this.homeyDevices.values()].find((d) => domusvoxId(d.id) === deviceId);
+    const path = device && picturePathOf(device);
+    return path ? this.client.picture(path, signal) : undefined;
   }
 
   /** Reads one device and passes its state on at once. */

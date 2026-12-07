@@ -3,7 +3,13 @@ import type { AddressInfo } from "node:net";
 import type { Command } from "@domusvox/core";
 import { afterEach, describe, expect, it } from "vitest";
 import type { HubStatus } from "./messages.ts";
-import { DeviceHub, handleHubRequest, type Source, type SourceStatus } from "./server.ts";
+import {
+  DeviceHub,
+  handleHubRequest,
+  sendPicture,
+  type Source,
+  type SourceStatus,
+} from "./server.ts";
 
 /** A smart home system in memory: one lamp, can be switched off or refuse. */
 function fakeSource(id = "homey", name = "Homey") {
@@ -170,5 +176,113 @@ describe("/api/devices on the DomusVox server", () => {
     expect(ok.status).toBe(202);
     expect(await ok.json()).toMatchObject({ id: expect.any(String) as string });
     expect(homey.executed).toEqual([{ deviceId: "homey-lamp", action: "turn_on" }]);
+  });
+
+  /** A camera that sends a small picture, or a live picture that never ends. */
+  function cameraSource(picture: "still" | "live", answer: () => Response) {
+    const source = fakeSource();
+    const asked: { live: boolean; signal: AbortSignal }[] = [];
+    source.set({
+      connected: true,
+      devices: [
+        {
+          id: "homey-door",
+          name: "Door camera",
+          kind: "camera",
+          zones: ["Hall"],
+          state: { kind: "unavailable" },
+          picture,
+        },
+        ...source.status().devices,
+      ],
+    });
+    Object.assign(source, {
+      picture: (_id: string, live: boolean, signal: AbortSignal) => {
+        asked.push({ live, signal });
+        return Promise.resolve(answer());
+      },
+    });
+    return { source, asked };
+  }
+
+  it("passes a camera's still picture through and keeps nothing", async () => {
+    const hub = new DeviceHub();
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const { source } = cameraSource(
+      "still",
+      () => new Response(jpeg, { headers: { "Content-Type": "image/jpeg" } }),
+    );
+    hub.add(source);
+    const base = await serve(hub);
+    const answer = await fetch(`${base}/api/devices/homey-door/picture`);
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("content-type")).toBe("image/jpeg");
+    expect(answer.headers.get("cache-control")).toBe("no-store");
+    expect(new Uint8Array(await answer.arrayBuffer())).toEqual(jpeg);
+    // A still camera has no live picture; a lamp has no picture at all.
+    expect((await fetch(`${base}/api/devices/homey-door/live`)).status).toBe(404);
+    expect((await fetch(`${base}/api/devices/homey-lamp/picture`)).status).toBe(404);
+    expect((await fetch(`${base}/api/devices/nobody/picture`)).status).toBe(404);
+  });
+
+  it("refuses what is not a picture", async () => {
+    const hub = new DeviceHub();
+    const { source } = cameraSource(
+      "still",
+      () => new Response("<script>", { headers: { "Content-Type": "text/html" } }),
+    );
+    hub.add(source);
+    const base = await serve(hub);
+    expect((await fetch(`${base}/api/devices/homey-door/picture`)).status).toBe(502);
+  });
+
+  it("ends a live picture when the tablet goes away", async () => {
+    const hub = new DeviceHub();
+    const boundary = "frame";
+    const { source, asked } = cameraSource("live", () => {
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          controller.enqueue(new TextEncoder().encode(`--${boundary}\r\n`));
+          return new Promise((r) => setTimeout(r, 20));
+        },
+      });
+      return new Response(stream, {
+        headers: { "Content-Type": `multipart/x-mixed-replace; boundary=${boundary}` },
+      });
+    });
+    hub.add(source);
+    const base = await serve(hub);
+    const answer = await fetch(`${base}/api/devices/homey-door/live`);
+    expect(answer.headers.get("content-type")).toContain("multipart/x-mixed-replace");
+    const reader = answer.body?.getReader();
+    await reader?.read();
+    await reader?.cancel();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(asked[0]?.live).toBe(true);
+    expect(asked[0]?.signal.aborted).toBe(true);
+  });
+
+  it("ends a live picture after the time limit", async () => {
+    const hub = new DeviceHub();
+    const { source, asked } = cameraSource(
+      "live",
+      () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            pull: () => new Promise((r) => setTimeout(r, 10)),
+          }),
+          { headers: { "Content-Type": "multipart/x-mixed-replace; boundary=x" } },
+        ),
+    );
+    hub.add(source);
+    const created = createServer((req, res) => {
+      void sendPicture(res, hub, "homey-door", true, {}, 50);
+    });
+    server = created;
+    await new Promise<void>((resolve) => created.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(created.address() as AddressInfo).port}`;
+    const answer = await fetch(`${base}/`);
+    await answer.arrayBuffer(); // ends by itself
+    expect(asked[0]?.signal.aborted).toBe(true);
   });
 });

@@ -77,6 +77,8 @@ export function neededRole(method: string, url: string): Role | undefined {
   if (path === "/plan" || path.startsWith("/plan/")) return "view";
   if (!path.startsWith("/api/")) return undefined;
   if (path === "/api/devices/command") return "switch";
+  // Camera pictures show people: only tablets that may switch see them (#438).
+  if (/^\/api\/devices\/[^/]+\/(picture|live)$/u.test(path)) return "switch";
   if (path === "/api/devices" || path.startsWith("/api/devices/")) return "view";
   if (path === "/api/overpass") return "view";
   // Where Ablago is, so every tablet can open a linked document; searching and connecting need "setup".

@@ -45,6 +45,13 @@ export type Command =
       readonly position: number;
     };
 
+/** Addresses of a camera's picture on the DomusVox server (#438). */
+export interface CameraPicture {
+  readonly still: string;
+  /** MJPEG, for an <img>; missing if the system has no live picture. */
+  readonly live?: string;
+}
+
 export type StatesListener = (states: DeviceStates) => void;
 
 export interface Integration {
@@ -61,6 +68,11 @@ export interface Integration {
   execute(command: Command): Promise<void>;
   /** The name of the system a device comes from ("Homey"), for messages like "Homey did not respond". */
   sourceName?(deviceId: string): string | undefined;
+  /**
+   * Where a camera's picture can be seen through the DomusVox server (#438):
+   * a still picture, and a live one if the system has it. Undefined if none.
+   */
+  picture?(deviceId: string): CameraPicture | undefined;
   /** Called when the system refused or could not carry out an accepted command. */
   onCommandFailed?(listener: (failed: { readonly deviceId: string }) => void): () => void;
 }

@@ -43,6 +43,10 @@ function fakeHomey() {
       if (cap) cap.value = body.value;
       return Promise.resolve(Response.json({}));
     }
+    if (url.pathname.startsWith("/api/image/")) {
+      reads.push(url.pathname);
+      return Promise.resolve(new Response("jpeg", { headers: { "Content-Type": "image/jpeg" } }));
+    }
     return Promise.resolve(new Response("", { status: 404 }));
   };
   return {
@@ -146,5 +150,22 @@ describe("HomeyBridge", () => {
       on: false,
     });
     bridge.stop();
+  });
+});
+
+describe("camera pictures (#438)", () => {
+  it("come from Homey with the key, still only", async () => {
+    const homey = fakeHomey();
+    const bridge = new HomeyBridge({ address: "http://homey", apiKey: KEY, fetch: homey.fetch });
+    await bridge.refresh();
+    const id = "homey-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00108";
+    const camera = bridge.status().devices.find((d) => d.kind === "camera");
+    expect(camera?.picture).toBe("still");
+    const signal = new AbortController().signal;
+    const answer = await bridge.picture(camera?.id ?? id, false, signal);
+    expect(await answer?.text()).toBe("jpeg");
+    expect(homey.reads.at(-1)).toMatch(/^\/api\/image\//u);
+    expect(await bridge.picture(camera?.id ?? id, true, signal)).toBeUndefined();
+    expect(await bridge.picture(`homey-${LIGHT}`, false, signal)).toBeUndefined();
   });
 });
