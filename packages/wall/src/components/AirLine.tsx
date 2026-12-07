@@ -60,10 +60,7 @@ export function AirLine(props: {
   return (
     <ul class="air-lines">
       {hints.map((hint) => (
-        <li
-          key={hint.roomId}
-          class={`air-line${hint.kind === "airNow" ? " air-line--due" : ""}`}
-        >
+        <li key={hint.roomId} class={`air-line${hint.kind === "airNow" ? " air-line--due" : ""}`}>
           <Icon name="humidity" />
           <span>{airText(hint, house, language, t)}</span>
         </li>
