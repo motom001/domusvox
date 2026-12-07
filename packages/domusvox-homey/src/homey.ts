@@ -5,7 +5,7 @@
  * and by the Hallway View (which places the devices in the rooms of the house).
  * Homey's own data shapes are described here only as far as DomusVox reads them.
  */
-import { takesCommand } from "@domusvox/core";
+import { isOwnHomeyDevice, takesCommand } from "@domusvox/core";
 import type {
   Command,
   Device,
@@ -37,6 +37,9 @@ export interface HomeyDevice {
   readonly available?: boolean;
   /** Cameras: the pictures the device's app keeps up to date in Homey (#438). */
   readonly images?: readonly HomeyDeviceImage[] | null;
+  /** The app and driver it comes from, e.g. "homey:app:com.athom.hue:bridge". */
+  readonly driverId?: string | null;
+  readonly ownerUri?: string | null;
 }
 
 /** One picture of a device, as Homey lists it. */
@@ -107,6 +110,8 @@ function nameSays(name: string): "door" | "gate" | undefined {
  * the person can correct that later.
  */
 export function kindOf(device: HomeyDevice): DeviceKind | undefined {
+  // DomusVox's own results in Homey (#535) would else come back as a second device.
+  if (isOwnHomeyDevice(device)) return undefined;
   const cls = device.virtualClass ?? device.class;
   const has = (capability: string) => device.capabilities.includes(capability);
   if (cls === "camera") return "camera";
@@ -126,6 +131,10 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   if (cls === "doorbell") return "doorbell";
   // Bathroom fans and ventilation units (#483).
   if (cls === "fan") return has("onoff") ? "fan" : undefined;
+  // Watering valves and watering controllers (#491): Homey's classes sprinkler and watervalve.
+  if (cls === "sprinkler" || cls === "watervalve") return has("onoff") ? "valve" : undefined;
+  // A soil sensor measures moisture in percent; its temperature is the soil's (#491).
+  if (has("measure_moisture")) return "soil";
   const sensor = cls === "sensor" || cls === "thermostat";
   if (has("measure_temperature") && sensor) return "temperature";
   if (has("measure_humidity") && (sensor || cls === "dehumidifier")) return "humidity";
@@ -180,6 +189,16 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       return typeof percent === "number" && percent >= 0 && percent <= 100
         ? { kind: "humidity", percent }
         : unavailable;
+    }
+    case "soil": {
+      const percent = value(device, "measure_moisture");
+      return typeof percent === "number" && percent >= 0 && percent <= 100
+        ? { kind: "soil", percent }
+        : unavailable;
+    }
+    case "valve": {
+      const open = value(device, "onoff");
+      return typeof open === "boolean" ? { kind: "valve", open } : unavailable;
     }
     case "camera":
       return unavailable;

@@ -20,6 +20,12 @@
         "name": {
           "$ref": "#/$defs/name"
         },
+        "built": {
+          "description": "Year of construction (IFC YearOfConstruction); a rough guide to how the walls are built.",
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 2200
+        },
         "floors": {
           "type": "array",
           "minItems": 1,
@@ -239,6 +245,30 @@
                 }
               }
             },
+            "aerial": {
+              "description": "An aerial photo of the plot to lay under the plan: the address of the picture from the region's open map service, the box it covers in the same metres as the outline, its size in pixels and the credit. Like an address, it tells where the house is.",
+              "type": "object",
+              "required": ["url", "box", "width", "height", "attribution"],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "box": {
+                  "type": "object",
+                  "required": ["minX", "minY", "maxX", "maxY"],
+                  "properties": {
+                    "minX": { "type": "number" },
+                    "minY": { "type": "number" },
+                    "maxX": { "type": "number" },
+                    "maxY": { "type": "number" }
+                  }
+                },
+                "width": { "type": "number", "exclusiveMinimum": 0 },
+                "height": { "type": "number", "exclusiveMinimum": 0 },
+                "attribution": { "type": "object" }
+              }
+            },
             "facades": {
               "description": "The sides of the house: the wall from outline corner `index` to the next one, the direction it faces, its length and whether it is the street side or a wall shared with a neighbouring building.",
               "type": "array",
@@ -444,6 +474,12 @@
                 "description": "Drawn along the measured outline; editors that know locking keep it from being moved.",
                 "type": "boolean"
               },
+              "uValue": {
+                "description": "Thermal transmittance in W/m²K (IFC ThermalTransmittance), e.g. from the energy certificate.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10
+              },
               "provenance": {
                 "$ref": "#/$defs/provenance"
               },
@@ -605,7 +641,9 @@
                   "camera",
                   "doorbell",
                   "fan",
-                  "humidity"
+                  "humidity",
+                  "soil",
+                  "valve"
                 ]
               },
               "attachedTo": {
