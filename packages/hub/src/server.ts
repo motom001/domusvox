@@ -58,44 +58,70 @@ export type HubEvent =
 
 type HubListener = (event: HubEvent) => void;
 
+/**
+ * The device hub: every smart home system of every home, each kept with the
+ * home it belongs to (#47, D51). A system without a home yet (set up before
+ * there were homes, or before the first home) counts for every home until a
+ * home takes it over.
+ */
 export class DeviceHub {
-  private readonly sources = new Map<string, { source: Source; unsubscribe: () => void }>();
+  private readonly sources = new Map<
+    string,
+    { source: Source; home: string | undefined; unsubscribe: () => void }
+  >();
   private readonly listeners = new Set<HubListener>();
 
-  /** Adds an integration (or replaces the one with the same id) and starts it. */
-  add(source: Source): void {
-    this.remove(source.id, false);
+  /** Adds an integration for a home (or replaces the one with the same id there) and starts it. */
+  add(source: Source, home?: string): void {
+    this.remove(source.id, home, false);
     const unsubscribe = source.subscribe(() => {
       this.emit({ type: "status", status: this.status() });
     });
-    this.sources.set(source.id, { source, unsubscribe });
+    this.sources.set(hubKey(source.id, home), { source, home, unsubscribe });
     source.start();
     this.emit({ type: "status", status: this.status() });
   }
 
-  /** Stops and removes an integration; its devices leave with it. */
-  remove(id: string, announce = true): void {
-    const entry = this.sources.get(id);
+  /** Stops and removes an integration of a home; its devices leave with it. */
+  remove(id: string, home?: string, announce = true): void {
+    const key = hubKey(id, home);
+    const entry = this.sources.get(key);
     if (!entry) return;
     entry.unsubscribe();
     entry.source.stop();
-    this.sources.delete(id);
+    this.sources.delete(key);
     if (announce) this.emit({ type: "status", status: this.status() });
   }
 
-  has(id: string): boolean {
-    return this.sources.has(id);
+  /** Gives a running integration to another home, without connecting again. */
+  move(id: string, from: string | undefined, to: string): void {
+    const entry = this.sources.get(hubKey(id, from));
+    if (!entry || from === to) return;
+    this.remove(id, to, false);
+    this.sources.delete(hubKey(id, from));
+    this.sources.set(hubKey(id, to), { ...entry, home: to });
+    this.emit({ type: "status", status: this.status() });
+  }
+
+  has(id: string, home?: string): boolean {
+    return this.sources.has(hubKey(id, home));
   }
 
   stop(): void {
-    for (const id of [...this.sources.keys()]) this.remove(id, false);
+    for (const entry of [...this.sources.values()]) this.remove(entry.source.id, entry.home, false);
   }
 
-  status(): HubStatus {
+  /**
+   * Systems, devices and places: of one home (and the systems without a home
+   * yet), or of every home when none is named.
+   */
+  status(home?: string): HubStatus {
     const sources: SourceInfo[] = [];
     const devices: HubDevice[] = [];
     const places: (SourcePlace & { source: string })[] = [];
-    for (const { source } of this.sources.values()) {
+    for (const entry of this.sources.values()) {
+      if (home !== undefined && entry.home !== undefined && entry.home !== home) continue;
+      const { source } = entry;
       const status = source.status();
       for (const place of status.places ?? []) places.push({ ...place, source: source.id });
       sources.push({
@@ -164,6 +190,18 @@ export class DeviceHub {
   private emit(event: HubEvent): void {
     for (const listener of this.listeners) listener(event);
   }
+}
+
+function hubKey(id: string, home: string | undefined): string {
+  return `${home ?? ""}/${id}`;
+}
+
+/** The home a request names with ?home=<id>; undefined if none (or not a home id). */
+export function askedHome(url: string | undefined): string | undefined {
+  const query = (url ?? "").split("?")[1];
+  if (!query) return undefined;
+  const home = new URLSearchParams(query).get("home");
+  return home !== null && /^[a-z0-9-]{1,40}$/u.test(home) ? home : undefined;
 }
 
 const JSON_HEADERS = {
@@ -245,8 +283,11 @@ export async function handleHubRequest(
   const path = (req.url ?? "/").split("?")[0];
   if (path !== "/api/devices" && !path?.startsWith("/api/devices/")) return false;
 
+  // With ?home=<id>, only the systems of that home (#47); without, every one.
+  const home = askedHome(req.url);
+
   if (path === "/api/devices" && req.method === "GET") {
-    sendJson(res, 200, hub.status(), headers);
+    sendJson(res, 200, hub.status(home), headers);
     return true;
   }
 
@@ -258,10 +299,14 @@ export async function handleHubRequest(
       Connection: "keep-alive",
     });
     const send = (event: HubEvent) => {
-      const body = event.type === "status" ? event.status : event.failed;
+      if (event.type === "command" && home !== undefined) {
+        // Only failures of this home's devices.
+        if (!hub.status(home).devices.some((d) => d.id === event.failed.deviceId)) return;
+      }
+      const body = event.type === "status" ? hub.status(home) : event.failed;
       res.write(`event: ${event.type}\ndata: ${JSON.stringify(body)}\n\n`);
     };
-    send({ type: "status", status: hub.status() });
+    send({ type: "status", status: hub.status(home) });
     const unsubscribe = hub.subscribe(send);
     // A comment line every 25 seconds keeps proxies from closing a quiet stream.
     const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 25_000);
@@ -388,4 +433,13 @@ export async function sendPicture(
     clearTimeout(timer);
     res.off("close", end);
   }
+}
+
+/**
+ * The answer of GET /healthz (#583): "ok" first, so the container stays
+ * healthy, then one line per smart home connection. Names only, never an
+ * address or a key: the answer is open to everyone in the network.
+ */
+export function healthText(connections: readonly Pick<SourceInfo, "name" | "connected">[]): string {
+  return ["ok", ...connections.map((c) => `${c.name}: ${c.connected ? "up" : "down"}`)].join("\n");
 }

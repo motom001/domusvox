@@ -1,7 +1,8 @@
 import { WHOLE_HOUSE, memoryOf, type House } from "@domusvox/core";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
 import { HouseMemory } from "./HouseMemory.tsx";
+import { MaintenanceProof } from "./MaintenanceProof.tsx";
 import type { AblagoInfo } from "./ablago-client.ts";
 
 export interface MemoryPanelProps {
@@ -19,7 +20,8 @@ export interface MemoryPanelProps {
  * The whole house memory in one place (#408): everything due first, with the
  * room or device it belongs to, and what belongs to the whole house (heating,
  * gutters). Opened from the memory line under the status; works like the room
- * panel: heading read first, Escape or "Close" goes back.
+ * panel: heading read first, Escape or "Close" goes back. From here the
+ * maintenance proof of a flat (#411) is printed or saved.
  */
 export function MemoryPanel({
   house,
@@ -32,6 +34,7 @@ export function MemoryPanel({
   onClose,
 }: MemoryPanelProps) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const [proof, setProof] = useState(false);
   useEffect(() => {
     heading.current?.focus();
   }, []);
@@ -55,19 +58,45 @@ export function MemoryPanel({
           {t("roomPanel.close")}
         </button>
       </div>
-      <HouseMemory
-        house={house}
-        entries={memoryOf(house)}
-        parts={[WHOLE_HOUSE, ...house.apartment.rooms.map((r) => r.id)]}
-        today={today}
-        language={language}
-        t={t}
-        onChange={onHouseChange}
-        ablago={ablago}
-        onAblago={onAblago}
-        idPrefix="house"
-        ownPanel
-      />
+      {proof ? (
+        <MaintenanceProof
+          house={house}
+          today={today}
+          language={language}
+          t={t}
+          ablagoAddress={ablago?.address}
+          onBack={() => {
+            setProof(false);
+          }}
+        />
+      ) : (
+        <>
+          <HouseMemory
+            house={house}
+            entries={memoryOf(house)}
+            parts={[WHOLE_HOUSE, ...house.apartment.rooms.map((r) => r.id)]}
+            today={today}
+            language={language}
+            t={t}
+            onChange={onHouseChange}
+            ablago={ablago}
+            onAblago={onAblago}
+            idPrefix="house"
+            ownPanel
+          />
+          {memoryOf(house).some((e) => e.kind === "maintenance") && (
+            <button
+              type="button"
+              class="secondary memory__proof"
+              onClick={() => {
+                setProof(true);
+              }}
+            >
+              {t("proof.open")}
+            </button>
+          )}
+        </>
+      )}
     </section>
   );
 }

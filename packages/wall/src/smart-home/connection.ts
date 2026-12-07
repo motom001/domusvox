@@ -1,51 +1,37 @@
-import type { HomeIndex } from "@domusvox/core";
+import { activeHome } from "@domusvox/core";
 import { CoreLink, coreStatus } from "@domusvox/hub";
 import { loadHomes } from "../homes/store.ts";
 
+/** Where this browser kept which home showed the devices, before systems belonged to a home. */
+const OLD_KEY = "domusvox.homey.home";
+
 /**
- * Which home in this browser shows the devices of the smart home (#47). Until
- * the person chooses, it is the open home. Kept in this browser, like the homes.
+ * The open home's id, to ask the DomusVox server for that home's smart home
+ * systems only (#47): the systems belong to a home, kept on the server, so
+ * another home starts without them. Undefined while there is no home yet: then
+ * the server shows the systems that have no home either.
  */
-const KEY = "domusvox.homey.home";
-
-export function storedConnectedHome(): string | null | undefined {
+export function smartHomeOf(): string | undefined {
   try {
-    const value = localStorage.getItem(KEY);
-    // "" means: no home is connected.
-    return value === null ? undefined : value === "" ? null : value;
+    // The choice per browser is gone: the server knows which home a system belongs to.
+    localStorage.removeItem(OLD_KEY);
   } catch {
-    return undefined;
+    // Storage blocked: nothing to tidy up.
   }
-}
-
-/** The id of the connected home, or undefined when none is. */
-export function connectedHomeId(index: HomeIndex): string | undefined {
-  const stored = storedConnectedHome();
-  if (stored === null) return undefined;
-  if (stored && index.homes.some((h) => h.id === stored)) return stored;
-  return index.active;
-}
-
-export function setConnectedHome(id: string | null): void {
-  try {
-    localStorage.setItem(KEY, id ?? "");
-  } catch {
-    // Storage blocked: the choice lasts for this visit only.
-  }
+  return activeHome(loadHomes())?.id;
 }
 
 /**
- * The smart home of the open home, if it is the connected one and the DomusVox
- * server this page came from has a smart home system set up; started and
- * ready to subscribe. The views only talk to the DomusVox core (D53). A static
- * copy of DomusVox (the demo on GitHub Pages) has no /api: undefined.
+ * The smart home of the open home, if the DomusVox server this page came from
+ * has a smart home system set up for it; started and ready to subscribe. The
+ * views only talk to the DomusVox core (D53). A static copy of DomusVox (the
+ * demo on GitHub Pages) has no /api: undefined.
  */
 export async function connectSmartHome(): Promise<CoreLink | undefined> {
-  const index = loadHomes();
-  if (connectedHomeId(index) !== index.active) return undefined;
-  const status = await coreStatus({ base: "." });
+  const home = smartHomeOf();
+  const status = await coreStatus({ base: ".", home });
   if (!status) return undefined;
-  const link = new CoreLink(status, { base: "." });
+  const link = new CoreLink(status, { base: ".", home });
   link.start();
   return link;
 }

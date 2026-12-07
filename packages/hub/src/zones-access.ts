@@ -272,7 +272,7 @@ export async function handleScopedRequest(
   if (path !== "/api/devices" && !path.startsWith("/api/devices/")) return false;
 
   if (path === "/api/devices" && method === "GET") {
-    sendJson(res, 200, statusFor(hub.status(), await guard.rights(scope)), headers);
+    sendJson(res, 200, statusFor(hub.status(scope.home), await guard.rights(scope)), headers);
     return true;
   }
 
@@ -286,9 +286,9 @@ export async function handleScopedRequest(
     });
     const sendStatus = (status: HubStatus) =>
       res.write(`event: status\ndata: ${JSON.stringify(statusFor(status, rights))}\n\n`);
-    sendStatus(hub.status());
+    sendStatus(hub.status(scope.home));
     const unsubscribe = hub.subscribe((event) => {
-      if (event.type === "status") sendStatus(event.status);
+      if (event.type === "status") sendStatus(hub.status(scope.home));
       else if (rights.see.has(event.failed.deviceId)) {
         res.write(`event: command\ndata: ${JSON.stringify(event.failed)}\n\n`);
       }

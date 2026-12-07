@@ -30,6 +30,7 @@ export * from "./plan-rules.ts";
 export * from "./ifcx-requirements.ts";
 export * from "./layer-store.ts";
 export * from "./memory.ts";
+export * from "./maintenance-proof.ts";
 export * from "./electrical.ts";
 export * from "./cable-loss.ts";
 export * from "./assistant.ts";

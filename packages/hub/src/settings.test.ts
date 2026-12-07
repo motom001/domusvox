@@ -1,6 +1,6 @@
 /* A temporary folder made by the test itself. */
 /* eslint-disable security/detect-non-literal-fs-filename */
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -58,12 +58,12 @@ describe("SourceSettings", () => {
     await settings.load();
     expect(settings.setups()[0]).toMatchObject({ set: false, locked: false, kept: "disk" });
 
-    const answer = await settings.save("homey", { address: "10.0.0.2", apiKey: "good" });
+    const answer = await settings.save("homey", { address: "10.0.0.2", apiKey: "good" }, "home-a");
     expect(answer).toMatchObject({ connected: true });
-    const setup = settings.setups()[0];
+    const setup = settings.setups("home-a")[0];
     expect(setup).toMatchObject({ set: true, values: { address: "10.0.0.2" } });
     expect(JSON.stringify(setup)).not.toContain("good");
-    const file = join(dir, "homey.json");
+    const file = join(dir, "homes", "home-a", "homey.json");
     expect(JSON.parse(await readFile(file, "utf8"))).toEqual({
       address: "10.0.0.2",
       apiKey: "good",
@@ -73,7 +73,71 @@ describe("SourceSettings", () => {
     // After a restart it connects again by itself.
     const again = new SourceSettings(new DeviceHub(), { kinds: [kind()], dir });
     await again.load();
-    expect(again.setups()[0]?.set).toBe(true);
+    expect(again.setups("home-a")[0]?.set).toBe(true);
+    hub.stop();
+  });
+
+  it("keeps each home's systems apart (#47)", async () => {
+    dir = await mkdtemp(join(tmpdir(), "domusvox-"));
+    const hub = new DeviceHub();
+    const settings = new SourceSettings(hub, { kinds: [kind()], dir, answerMs: 50 });
+    await settings.load();
+    await settings.save("homey", { address: "10.0.0.2", apiKey: "good" }, "home-a");
+    // Another home starts without it, and says where it is.
+    expect(settings.setups("home-b")[0]).toMatchObject({ set: false, elsewhere: ["home-a"] });
+    expect(hub.status("home-b").sources).toEqual([]);
+    expect(hub.status("home-a").sources).toHaveLength(1);
+
+    // It can have one of its own …
+    await settings.save("homey", { address: "10.0.0.9", apiKey: "good" }, "home-b");
+    expect(settings.setups("home-b")[0]).toMatchObject({ values: { address: "10.0.0.9" } });
+    expect(settings.setups("home-a")[0]).toMatchObject({ values: { address: "10.0.0.2" } });
+    expect(hub.status().sources).toHaveLength(2);
+    // … and removing it leaves the other home's alone.
+    await settings.remove("homey", "home-b");
+    expect(settings.setups("home-a")[0]?.set).toBe(true);
+
+    // Taking it over moves it, file included.
+    await settings.move("homey", "home-a", "home-b");
+    expect(settings.setups("home-a")[0]).toMatchObject({ set: false, elsewhere: ["home-b"] });
+    expect(hub.status("home-a").sources).toEqual([]);
+    const again = new SourceSettings(new DeviceHub(), { kinds: [kind()], dir });
+    await again.load();
+    expect(again.setups("home-b")[0]).toMatchObject({ set: true, values: { address: "10.0.0.2" } });
+    hub.stop();
+  });
+
+  it("gives a system from before homes to the home that holds its devices", async () => {
+    dir = await mkdtemp(join(tmpdir(), "domusvox-"));
+    await writeFile(join(dir, "homey.json"), JSON.stringify({ address: "a", apiKey: "good" }));
+    const hub = new DeviceHub();
+    const settings = new SourceSettings(hub, {
+      kinds: [kind()],
+      dir,
+      guessHome: (id) => Promise.resolve(id === "homey" ? "own-house" : undefined),
+    });
+    await settings.load();
+    expect(settings.setups("own-house")[0]?.set).toBe(true);
+    expect(settings.setups("trial")[0]).toMatchObject({ set: false, elsewhere: ["own-house"] });
+    expect(
+      JSON.parse(await readFile(join(dir, "homes", "own-house", "homey.json"), "utf8")),
+    ).toEqual({ address: "a", apiKey: "good" });
+    await expect(stat(join(dir, "homey.json"))).rejects.toThrow();
+    hub.stop();
+  });
+
+  it("lets the first home that asks take a system no home holds yet", async () => {
+    dir = await mkdtemp(join(tmpdir(), "domusvox-"));
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "homey.json"), JSON.stringify({ address: "a", apiKey: "good" }));
+    const hub = new DeviceHub();
+    const settings = new SourceSettings(hub, { kinds: [kind()], dir });
+    await settings.load();
+    // Before any home: it counts for every home.
+    expect(hub.status("anything").sources).toHaveLength(1);
+    await settings.claim("first");
+    expect(hub.status("second").sources).toEqual([]);
+    expect(settings.setups("first")[0]?.set).toBe(true);
     hub.stop();
   });
 
@@ -93,8 +157,29 @@ describe("SourceSettings", () => {
     hub.stop();
   });
 
-  it("leaves systems from the environment alone", () => {
-    const settings = new SourceSettings(new DeviceHub(), { kinds: [kind()], locked: ["homey"] });
-    expect(settings.setups()[0]).toMatchObject({ set: true, locked: true, kept: "memory" });
+  it("leaves systems from the environment alone, but lets them belong to a home", async () => {
+    dir = await mkdtemp(join(tmpdir(), "domusvox-"));
+    const fromEnv = kind().create({ address: "a", apiKey: "good" });
+    const settings = new SourceSettings(new DeviceHub(), {
+      kinds: [kind()],
+      fromEnv: [fromEnv],
+      dir,
+    });
+    await settings.load();
+    expect(settings.setups()[0]).toMatchObject({ set: true, locked: true });
+    await settings.claim("home-a");
+    expect(settings.setups("home-a")[0]).toMatchObject({ set: true, locked: true });
+    expect(settings.setups("home-b")[0]).toMatchObject({ set: false, elsewhere: ["home-a"] });
+    // The home it belongs to is kept for the next start.
+    expect(JSON.parse(await readFile(join(dir, "env-homes.json"), "utf8"))).toEqual({
+      homey: "home-a",
+    });
+    const again = new SourceSettings(new DeviceHub(), {
+      kinds: [kind()],
+      fromEnv: [kind().create({ address: "a", apiKey: "good" })],
+      dir,
+    });
+    await again.load();
+    expect(again.setups("home-a")[0]?.set).toBe(true);
   });
 });
