@@ -47,6 +47,7 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   valve: "smart.kind.valve",
   lock: "smart.kind.lock",
   alarm: "smart.kind.alarm",
+  plug: "smart.kind.plug",
 };
 
 const PROBLEM_KEY: Record<SourceProblem, MessageKey> = {

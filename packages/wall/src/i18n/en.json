@@ -73,7 +73,9 @@
   "nav.workbench": "Workbench",
   "nav.display": "Display",
   "nav.views": "Views",
-  "nav.setUp": "Set up",
+  "nav.group.home": "Your home",
+  "nav.group.connect": "Connected systems",
+  "nav.group.settings": "Settings",
   "nav.subviews": "Parts of {view}",
   "nav.later": "not reached yet",
   "status.heading": "State of the home",
@@ -102,6 +104,11 @@
     "other": "{count} gates open: {places}"
   },
   "status.tilted": "{place} (tilted)",
+  "status.heatersOn": {
+    "one": "{count} heater on: {places}",
+    "other": "{count} heaters on: {places}"
+  },
+  "status.windowOpenToo": "{place} with the window open",
   "status.lightsOn": {
     "one": "{count} light on: {places}",
     "other": "{count} lights on: {places}"
@@ -135,7 +142,7 @@
   "view.plan": "Floor plan",
   "view.list": "List",
   "view.3d": "3D (early)",
-  "view.setup": "Home and plot",
+  "view.setup": "Find your home",
   "view.setupHint": "Address, building, plot",
   "view.scan": "Check a room scan",
   "floor.label": "Floor",
@@ -1375,6 +1382,7 @@
   "smart.kind.thermostat": "Thermostat",
   "smart.kind.valve": "Valve",
   "smart.kind.lock": "Door lock",
+  "smart.kind.plug": "Smart plug",
   "smart.kind.alarm": "Alarm (smoke, CO, water)",
   "smart.privacy": "Which device sits where is kept with the home in this browser. The API key stays where DomusVox runs.",
   "search.label": "Search",

@@ -190,12 +190,13 @@ export function planMarks(
   const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
   const outline = house.building.site?.outline;
   if (outline && outline.length >= 3) {
-    const own = house.apartment.floorIds;
     const points = turnPoints(
       openRing(outline).map((p) => [p.x, p.y] as const),
       turn,
     );
-    for (const floor of house.building.floors.filter((f) => !own || own.includes(f.id))) {
+    // Every floor of the building, not only the home's own: a floor moved by mistake finds its
+    // place again, and the editor offers to align it with the outline (fork #274).
+    for (const floor of house.building.floors) {
       marks.push({
         id: `house-${String(floor.level)}`,
         level: floor.level,
