@@ -600,3 +600,23 @@
 .face__key {
   fill: #c9c9c5;
 }
+
+.face__terminal {
+  fill: #b9bec6;
+  stroke: #7a7a76;
+  stroke-width: 0.5;
+}
+
+.face__terminal--n {
+  fill: #3d7fc4;
+}
+
+.face__terminal--pe {
+  fill: #e1c62f;
+  stroke: #2e9e4f;
+  stroke-width: 2;
+}
+
+.face__tag {
+  fill: #f2d230;
+}

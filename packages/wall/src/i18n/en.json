@@ -1703,5 +1703,7 @@
   "fuse.kind.busbar": "N/PE terminals",
   "fuse.short.terminals": "X",
   "fuse.short.busbar": "N/PE",
-  "fuse.field": "Field {field}"
+  "fuse.field": "Field {field}",
+  "fuse.hint.terminals": "Many narrow grey, blue or green-yellow terminals close together, often with a yellow tag X1, X2. The cables to the rooms end here.",
+  "fuse.hint.busbar": "Blue (N) and green-yellow (PE) terminal strips with screws, usually at the very top or bottom. All neutral and earth wires meet here."
 }

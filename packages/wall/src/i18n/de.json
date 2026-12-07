@@ -1703,5 +1703,7 @@
   "fuse.kind.busbar": "N/PE-Klemmen",
   "fuse.short.terminals": "X",
   "fuse.short.busbar": "N/PE",
-  "fuse.field": "Feld {field}"
+  "fuse.field": "Feld {field}",
+  "fuse.hint.terminals": "Viele schmale graue, blaue oder grün-gelbe Klemmen dicht an dicht, oft mit gelbem Schild X1, X2. Hier enden die Leitungen in die Räume.",
+  "fuse.hint.busbar": "Blaue (N) und grün-gelbe (PE) Klemmleisten mit Schrauben, meist ganz oben oder unten. Hier treffen sich alle Neutral- und Schutzleiter."
 }
