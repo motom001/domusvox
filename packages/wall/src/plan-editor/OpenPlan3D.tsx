@@ -6,6 +6,7 @@ import {
   localize,
   openRing,
   roomOutline,
+  withRoutes,
   type Finding,
   type House,
   type LocalizedName,
@@ -31,6 +32,8 @@ import {
   withPlot,
   editorRoof,
   roofFromProject,
+  routesFromProject,
+  withProjectRoutes,
   type EditorExtras,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -523,8 +526,15 @@ function EmbeddedOpenPlan({
   useEffect(() => {
     const unturned = houseToOpenPlan(start.current, { language, plot: true });
     // What goes over: the plan with the plot's buildings, and the parcels around it.
+    // The drawn lines too (#555): lines changed elsewhere make the kept project stale.
     const handover = (h: House, plan = houseToOpenPlan(h, { language, plot: true })) =>
-      fingerprint(sortedJson({ plan: { ...plan, story: 0 }, parcels: parcelRings(h) }));
+      fingerprint(
+        sortedJson({
+          plan: { ...plan, story: 0 },
+          parcels: parcelRings(h),
+          ...(h.routes?.length ? { routes: h.routes } : {}),
+        }),
+      );
     const handedOver = handover(start.current, unturned);
     const kept = loadKept();
     // openPlan3D's own project while the house is as it was then: furniture and materials stay.
@@ -538,14 +548,20 @@ function EmbeddedOpenPlan({
     const boundary = parcels.length === 1 && parcels[0] ? turnPoints(parcels[0], turn) : undefined;
     // The roof as the house knows it, on the top floor (fork #230).
     const roof = editorRoof(start.current);
-    const onPlot = (project: unknown) =>
-      withPlot(project, start.current, handed, { boundary, language, roof });
     const hasPlot =
       (start.current.building.site?.plot?.length ?? 0) > 0 ||
       boundary !== undefined ||
       roof !== undefined;
+    const hasRoutes = (start.current.routes?.length ?? 0) > 0;
+    // The plot and the lines the house keeps (#555), put into openPlan3D's project.
+    const onPlot = (project: unknown) =>
+      withProjectRoutes(
+        withPlot(project, start.current, handed, { boundary, language, roof }),
+        start.current,
+        turn,
+      );
     // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
-    let plotPending = !resume && hasPlot;
+    let plotPending = !resume && (hasPlot || hasRoutes);
     let baseline: string | undefined;
     const loadMessage = () => ({
       type: "openplan3d",
@@ -577,9 +593,15 @@ function EmbeddedOpenPlan({
         language,
         keepPlace: true,
       });
+      const shaped = roofFromProject(
+        withOverhangs(applied.house, overhangs.current),
+        project,
+        roof,
+      );
+      // The drawn lines, turned back into the house's coordinates (#555).
       const result = {
         ...applied,
-        house: roofFromProject(withOverhangs(applied.house, overhangs.current), project, roof),
+        house: withRoutes(shaped, routesFromProject(project, shaped, turn)),
       };
       keep({
         plan: handover(result.house),

@@ -20,6 +20,10 @@
  *   as IfcCommunicationsAppliance in their space, links between them as
  *   children of the building (IfcCableSegment for cables) with Brick
  *   `domusvox::connectsTo` naming both ends; radios in `domusvox::network`.
+ * - "routes": service lines drawn in the editor (#555) as IfcCableSegment,
+ *   IfcPipeSegment, IfcDuctSegment or IfcCableCarrierSegment in their
+ *   storey, the line itself in `domusvox::route` (plan metres, height above
+ *   the floor) and `domusvox::carries` naming the connection id.
  * - "domusvox": the house as DomusVox keeps it (`domusvox::house` on the
  *   project), for what IFCX has no place for: a door's swing, the site from
  *   the address search. Other programs can ignore it; DomusVox reads the
@@ -42,6 +46,7 @@ import {
 import { WHOLE_HOUSE, memoryOf, type DocumentTarget } from "./memory.ts";
 import { MODULE_IFC, electricalOf } from "./electrical.ts";
 import { NETWORK_IFC, networkOf } from "./network.ts";
+import { ROUTE_IFC } from "./routes.ts";
 import {
   localize,
   roomOutline,
@@ -131,6 +136,13 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
     predefinedType: S("String", { optional: true }),
     value: S("Object"),
   }),
+  /** A drawn service line as DomusVox keeps it (#555), with its IFC predefined type. */
+  "domusvox::route": object({
+    predefinedType: S("String", { optional: true }),
+    value: S("Object"),
+  }),
+  /** The id of the connection a route carries (connectionsOf, #464). */
+  "domusvox::carries": { value: S("String") },
   /** Brick "connectsTo": the devices a network link connects. */
   "domusvox::connectsTo": { value: list(S("String")) },
   /** Brick "controls": the lights a switch switches. */
@@ -157,6 +169,8 @@ export interface HouseLayers {
   readonly electrical: IfcxFile;
   /** The home network (#468). */
   readonly network: IfcxFile;
+  /** Service lines drawn in the editor (#555). */
+  readonly routes: IfcxFile;
   /** The house as DomusVox keeps it; only for DomusVox (see above). */
   readonly domusvox: IfcxFile;
 }
@@ -521,6 +535,28 @@ function networkNodes(house: House, building: string): IfcxNode[] {
   return [...[...children].map(([parent, c]) => node(parent, undefined, c)), ...own];
 }
 
+function routeNodes(house: House): IfcxNode[] {
+  const floors = new Set(house.building.floors.map((f) => f.id));
+  const byStorey = new Map<string, Record<string, string>>();
+  const nodes: IfcxNode[] = [];
+  for (const route of house.routes ?? []) {
+    if (!floors.has(route.floorId)) continue;
+    const path = ifcxPath("route", route.id);
+    const storey = ifcxPath("storey", route.floorId);
+    byStorey.set(storey, { ...byStorey.get(storey), [childName("Route", route.id)]: path });
+    const ifc = ROUTE_IFC[route.kind];
+    nodes.push(
+      node(path, {
+        ...ifcClass(ifc.code),
+        "domusvox::id": route.id,
+        "domusvox::route": { predefinedType: ifc.type, value: route },
+        ...(route.connection !== undefined && { "domusvox::carries": route.connection }),
+      }),
+    );
+  }
+  return [...[...byStorey].map(([parent, c]) => node(parent, undefined, c)), ...nodes];
+}
+
 const documentLocation = (target: DocumentTarget) =>
   "url" in target
     ? target.url
@@ -710,6 +746,7 @@ export function houseToIfcx(
     memory: layer("memory", memoryNodes(house, building)),
     electrical: layer("electrical", electricalNodes(house, building)),
     network: layer("network", networkNodes(house, building)),
+    routes: layer("routes", routeNodes(house)),
     domusvox: layer(DOMUSVOX_LAYER, [node(project, { "domusvox::house": house })]),
   };
 }
