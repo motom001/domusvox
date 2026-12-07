@@ -1006,10 +1006,9 @@ export function PlanEditor({
           <p class={source === "demo" ? "editor__note" : "editor__note"}>
             {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
           </p>
-          {/* The walk and the scan check make the same floor plan; they are ways in, not views (#356). */}
+          {/* The scan check makes the same floor plan; it is a way in, not a view (#356). */}
           <p class="editor__ways">
-            {t("edit.otherWays")} <a href="./plan-walk.html">{t("view.walk")}</a> ·{" "}
-            <a href="./scan-check.html">{t("view.scan")}</a>
+            {t("edit.otherWays")} <a href="./scan-check.html">{t("view.scan")}</a>
           </p>
           <LaserlogBack
             house={house}

@@ -221,6 +221,26 @@ describe("entities", () => {
     );
   });
 
+  it("read smoke, CO and water leak alarms, never switched (#244)", () => {
+    const smoke = {
+      entity_id: "binary_sensor.hall_smoke",
+      state: "on",
+      attributes: { device_class: "smoke" },
+    };
+    expect(kindOf(smoke)).toBe("alarm");
+    expect(stateOf(smoke, "alarm")).toEqual({ kind: "alarm", alarm: true, what: "smoke" });
+    const leak = {
+      entity_id: "binary_sensor.washer_leak",
+      state: "off",
+      attributes: { device_class: "moisture" },
+    };
+    expect(stateOf(leak, "alarm")).toEqual({ kind: "alarm", alarm: false, what: "water" });
+    expect(kindOf({ ...leak, attributes: { device_class: "constructor" } })).toBeUndefined();
+    expect(serviceFor({ deviceId: domusvoxId(smoke.entity_id), action: "turn_off" }, smoke)).toBe(
+      undefined,
+    );
+  });
+
   it("read electric door locks, lock and unlock (#236)", () => {
     const lock = { entity_id: "lock.front_door", state: "unlocked", attributes: {} };
     expect(kindOf(lock)).toBe("lock");
