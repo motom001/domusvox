@@ -41,6 +41,7 @@ import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.
 import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
 import { handlePinRequest, PinLock, withPin } from "../lib/hub/pin.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
+import { handleScopedRequest, ZoneGuard } from "../lib/hub/zones-access.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
@@ -208,6 +209,9 @@ function houseStore(homeId) {
   return store;
 }
 
+/** Reads the houses to check rights per zone (#500). */
+const zoneGuard = new ZoneGuard(houseStore);
+
 /** The tablets paired with this server and what each may do (#413, #414). */
 const tablets = new TabletRegistry({
   file: values.data ? join(values.data, "tablets", "tablets.json") : undefined,
@@ -279,6 +283,9 @@ const server = createServer(async (req, res) => {
     forwardToPlan(req, res);
     return;
   }
+  // Tablets with rights per zone get only their zones' rooms and devices (#500).
+  if (await handleScopedRequest(req, res, requester, zoneGuard, hub, homeDirectory, headers))
+    return;
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
   if (await handleAblagoRequest(req, res, ablago, headers)) return;

@@ -11,6 +11,7 @@ import "./styles.css";
 import { connectCare } from "./care.ts";
 import { me } from "./access.ts";
 import { openStartHome } from "./start.ts";
+import { takeZoneHome } from "./homes/zone-home.ts";
 import { isInstalledApp, isWallMode, keepScreenOn } from "./wall-tablet.ts";
 
 // The demo house, always there to look around. Real homes connect through an
@@ -27,6 +28,9 @@ if (new URLSearchParams(window.location.search).get("demo") !== "still") {
 const wall = isWallMode();
 if (wall) document.documentElement.classList.add("wall");
 if (isInstalledApp() || wall) keepScreenOn();
+
+// A tablet with rights per zone keeps only its own home, cut down by the server (#500).
+await takeZoneHome(await me());
 
 // A paired tablet opens its own home, or its 3D view (#415); the address wins.
 if (!openStartHome((await me()).tablet?.start, window.location.hash)) {
