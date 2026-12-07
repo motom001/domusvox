@@ -9,18 +9,20 @@ import "./fuse-box.css";
 
 // A stored house that cannot be read is said plainly, not shown as "no house yet" (#289).
 const own = loadOwnHouse();
+// "?home": the box only shown, in the Home area (#440).
+const atHome = new URLSearchParams(window.location.search).has("home");
 const root = document.getElementById("app");
 if (root) {
   render(
     own.kind === "unreadable" ? (
       <UnreadableHome
-        area="workbench"
-        current="fuse-box"
+        area={atHome ? "home" : "workbench"}
+        current={atHome ? "fuse-box-home" : "fuse-box"}
         initialLanguage={loadSettings().language}
         problems={own.problems}
       />
     ) : (
-      <FuseBox initialLanguage={loadSettings().language} />
+      <FuseBox initialLanguage={loadSettings().language} atHome={atHome} />
     ),
     root,
   );

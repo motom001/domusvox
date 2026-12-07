@@ -43,6 +43,7 @@ export type ViewId =
   | "packages"
   | "tablets"
   | "fuse-box"
+  | "fuse-box-home"
   | "scan";
 
 export interface AppHeaderProps {
@@ -364,7 +365,7 @@ function DisplayMenu(props: DisplayMenuProps) {
  * its address in viewHref; every page then shows it in the same place.
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
-  home: ["plan", "list", "3d"],
+  home: ["plan", "list", "3d", "fuse-box-home"],
   // Three steps to a home on the wall, then what is needed now and then (one editor, #356).
   // The homes are switched and managed from the menu at the home's name (#356).
   workbench: ["setup", "plan-edit", "devices", "fuse-box", "packages", "tablets"],
@@ -405,6 +406,7 @@ const VIEW_KEY = {
   packages: "view.packages",
   tablets: "view.tablets",
   "fuse-box": "view.fuseBox",
+  "fuse-box-home": "view.fuseBox",
   scan: "view.scan",
 } as const;
 
@@ -432,6 +434,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./tablets.html";
     case "fuse-box":
       return "./fuse-box.html";
+    case "fuse-box-home":
+      return "./fuse-box.html?home";
     case "scan":
       return "./scan-check.html";
   }

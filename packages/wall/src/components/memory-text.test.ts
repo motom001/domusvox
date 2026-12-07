@@ -48,6 +48,7 @@ describe("house memory in words (#407)", () => {
     const house = createDemoHouse();
     expect(partName(house, "house", "de", de)).toBe("Ganzes Haus");
     expect(partName(house, "kitchen", "de", de)).toBe("Küche");
+    expect(partName(house, "hallway-board", "de", de)).toBe("Verteiler Flur");
   });
 
   it("opens web addresses and Ablago folders, the latter only with Ablago's address", () => {

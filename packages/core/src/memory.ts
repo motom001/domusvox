@@ -151,6 +151,8 @@ export function partsInRoom(house: House, roomId: string): Set<string> {
   for (const opening of house.apartment.openings ?? []) {
     if (opening.roomIds.includes(roomId)) ids.add(opening.id);
   }
+  for (const board of house.electrical?.boards ?? [])
+    if (board.roomId === roomId) ids.add(board.id);
   return ids;
 }
 
