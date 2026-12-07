@@ -284,6 +284,9 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   soil: "IfcSensor",
   // Watering valves and heating valve actuators alike (#491, #479).
   valve: "IfcValve",
+  // Smoke, carbon monoxide and water leak alarms (#244).
+  smoke: "IfcAlarm",
+  leak: "IfcSensor",
 };
 
 const node = (

@@ -186,6 +186,33 @@ describe("entities", () => {
     });
   });
 
+  it("read smoke, carbon monoxide and water leak alarms (#244)", () => {
+    const sensor = (id: string, deviceClass: string, s: string) => ({
+      entity_id: `binary_sensor.${id}`,
+      state: s,
+      attributes: { device_class: deviceClass },
+    });
+    expect(kindOf(sensor("hall_smoke", "smoke", "off"))).toBe("smoke");
+    expect(kindOf(sensor("hall_co", "carbon_monoxide", "off"))).toBe("smoke");
+    expect(kindOf(sensor("laundry_leak", "moisture", "off"))).toBe("leak");
+    expect(stateOf(sensor("hall_smoke", "smoke", "on"), "smoke")).toEqual({
+      kind: "alarm",
+      alarm: "smoke",
+    });
+    expect(stateOf(sensor("hall_co", "carbon_monoxide", "on"), "smoke")).toEqual({
+      kind: "alarm",
+      alarm: "co",
+    });
+    expect(stateOf(sensor("laundry_leak", "moisture", "on"), "leak")).toEqual({
+      kind: "alarm",
+      alarm: "water",
+    });
+    expect(stateOf(sensor("laundry_leak", "moisture", "off"), "leak")).toEqual({ kind: "alarm" });
+    expect(stateOf(sensor("hall_smoke", "smoke", "unavailable"), "smoke")).toEqual({
+      kind: "unavailable",
+    });
+  });
+
   it("read thermostats and valves, and set a temperature (#479)", () => {
     const head = {
       entity_id: "climate.bedroom_radiator",

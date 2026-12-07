@@ -127,6 +127,9 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
     if (said) return said;
     return cls === "doorbell" || cls === "lock" ? "door" : "window";
   }
+  // Smoke, carbon monoxide and water leak alarms (#244).
+  if (has("alarm_smoke") || has("alarm_co")) return "smoke";
+  if (has("alarm_water")) return "leak";
   // A doorbell without a door contact rings (#264).
   if (cls === "doorbell") return "doorbell";
   // Bathroom fans and ventilation units (#483).
@@ -223,6 +226,21 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       // Doorbell apps in Homey raise alarm_generic for a moment when someone rings.
       const ringing = value(device, "alarm_generic");
       return { kind: "doorbell", ringing: ringing === true };
+    }
+    case "smoke":
+    case "leak": {
+      const smoke = value(device, "alarm_smoke");
+      const co = value(device, "alarm_co");
+      const water = value(device, "alarm_water");
+      const known = kind === "leak" ? [water] : [smoke, co];
+      if (!known.some((v) => typeof v === "boolean")) return unavailable;
+      const alarm =
+        smoke === true ? "smoke" : co === true ? "co" : water === true ? "water" : undefined;
+      return {
+        kind: "alarm",
+        ...(alarm ? { alarm } : {}),
+        ...(value(device, "alarm_battery") === true ? { lowBattery: true } : {}),
+      };
     }
   }
 }

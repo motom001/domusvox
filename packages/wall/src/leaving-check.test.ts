@@ -27,6 +27,7 @@ describe("the leaving check (#403)", () => {
       if (d.kind === "fan") states.set(d.id, { kind: "fan", on: false });
       if (d.kind === "thermostat") states.set(d.id, { kind: "thermostat", target: 20 });
       if (d.kind === "valve") states.set(d.id, { kind: "valve", open: true });
+      if (d.kind === "smoke" || d.kind === "leak") states.set(d.id, { kind: "alarm" });
     }
     states.set(light.id, { kind: "light", on: true });
     states.set(window.id, { kind: "contact", open: true });
@@ -35,5 +36,22 @@ describe("the leaving check (#403)", () => {
     expect(list.map((d) => d.id)).toEqual([door.id, window.id, light.id]);
     if (camera) expect(list).not.toContain(camera);
     expect(lightsStillOn(list, states)).toEqual([light]);
+  });
+
+  it("puts an alarm going off first and a low battery after the lights (#244)", () => {
+    const states = new Map<string, DeviceState>(
+      house.household.devices.map((d) => [d.id, { kind: "light", on: false }]),
+    );
+    for (const d of house.household.devices) {
+      if (d.kind === "window" || d.kind === "door" || d.kind === "gate")
+        states.set(d.id, { kind: "contact", open: false });
+      if (d.kind !== "light" && d.kind !== "window" && d.kind !== "door" && d.kind !== "gate")
+        states.set(d.id, { kind: "alarm" });
+    }
+    states.set("landing-smoke", { kind: "alarm", lowBattery: true });
+    states.set("laundry-leak", { kind: "alarm", alarm: "water" });
+    if (light) states.set(light.id, { kind: "light", on: true });
+    const list = leavingDevices(summarize(house, states)).map((d) => d.id);
+    expect(list).toEqual(["laundry-leak", light?.id, "landing-smoke"]);
   });
 });

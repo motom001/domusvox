@@ -39,6 +39,7 @@ import { loadLook, saveLook, type LookId } from "./house-3d/looks.ts";
 import { useStates } from "./use-states.ts";
 import { PictureContext } from "./components/CameraView.tsx";
 import { DoorbellAlert } from "./components/DoorbellAlert.tsx";
+import { AlarmAlert, alarmRooms } from "./components/AlarmAlert.tsx";
 import { MaySwitchContext, mayDo, useMe } from "./access.ts";
 import { startHash, startPlace } from "./start.ts";
 
@@ -257,9 +258,24 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
       return undefined;
     });
   }, []);
+  // A room to open once the plan shows its floor (an alarm's "Show on the plan", #244).
+  const roomToShow = useRef<string | undefined>(undefined);
   useEffect(() => {
-    setOpenRoom(undefined);
+    setOpenRoom(roomToShow.current);
+    roomToShow.current = undefined;
   }, [floorId, view]);
+  const showRoom = useCallback(
+    (roomId: string) => {
+      const room = house.apartment.rooms.find((r) => r.id === roomId);
+      if (!room) return;
+      roomToShow.current = roomId;
+      setOpenRoom(roomId);
+      setFloorId(room.floorId);
+      setView("plan");
+      window.history.replaceState(null, "", `#plan/${encodeURIComponent(room.floorId)}`);
+    },
+    [house],
+  );
 
   // The tablet's own start (#415): its floor and view, its room marked "You are here".
   // Applied once when the server answered, unless the address named a view, and again
@@ -395,6 +411,13 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
               pictureOf={pictureOf}
               cameraOf={integration.cameraOf?.bind(integration)}
             />
+            <AlarmAlert
+              house={house}
+              states={states}
+              language={language}
+              t={t}
+              onShowRoom={showRoom}
+            />
             <div class="hallway">
               <div class="main__title">
                 <h1>{t("app.title")}</h1>
@@ -510,6 +533,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                   found={found}
                   hereRoomId={place?.room}
                   aired={airedRooms}
+                  alarms={alarmRooms(house, states)}
                 />
               ) : (
                 <RoomList

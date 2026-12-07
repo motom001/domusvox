@@ -111,6 +111,9 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       if (deviceClass === "window" || deviceClass === "opening") return "window";
       if (deviceClass === "door") return "door";
       if (deviceClass === "garage_door") return "gate";
+      // Smoke, carbon monoxide and water leak alarms (#244).
+      if (deviceClass === "smoke" || deviceClass === "carbon_monoxide") return "smoke";
+      if (deviceClass === "moisture") return "leak";
       return undefined;
     case "sensor":
       if (deviceClass === "temperature") return "temperature";
@@ -247,6 +250,14 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
       const at = Date.parse(s);
       if (!Number.isFinite(at)) return { kind: "doorbell", ringing: false };
       return { kind: "doorbell", ringing: now - at < RING_MS && now >= at - 5000, since: s };
+    }
+    case "smoke":
+    case "leak": {
+      // A binary sensor is "on" while it alarms; its battery is a separate entity.
+      if (s !== "on" && s !== "off") return unavailable;
+      if (s === "off") return { kind: "alarm" };
+      const co = attribute(state, "device_class") === "carbon_monoxide";
+      return { kind: "alarm", alarm: kind === "leak" ? "water" : co ? "co" : "smoke" };
     }
   }
 }

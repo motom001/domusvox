@@ -160,6 +160,35 @@ describe("Homey devices in DomusVox terms", () => {
     expect(stateOf(fan, "fan")).toEqual({ kind: "fan", on: true, percent: 60 });
   });
 
+  it("reads smoke, carbon monoxide and water alarms with a low battery (#244)", () => {
+    const smoke = {
+      id: "smoke-1",
+      name: "Smoke alarm",
+      zone: null,
+      class: "sensor",
+      capabilities: ["alarm_smoke", "alarm_co", "alarm_battery"],
+      capabilitiesObj: {
+        alarm_smoke: { value: false },
+        alarm_co: { value: true },
+        alarm_battery: { value: true },
+      },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(smoke)).toBe("smoke");
+    expect(stateOf(smoke, "smoke")).toEqual({ kind: "alarm", alarm: "co", lowBattery: true });
+    const leak = {
+      id: "leak-1",
+      name: "Water sensor",
+      zone: null,
+      class: "sensor",
+      capabilities: ["alarm_water", "measure_temperature"],
+      capabilitiesObj: { alarm_water: { value: false } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(leak)).toBe("leak");
+    expect(stateOf(leak, "leak")).toEqual({ kind: "alarm" });
+    const silent = { ...leak, capabilitiesObj: {} } as unknown as Parameters<typeof kindOf>[0];
+    expect(stateOf(silent, "leak")).toEqual({ kind: "unavailable" });
+  });
+
   it("reads thermostat heads and valve actuators, and sets a temperature (#479)", () => {
     const head = {
       id: "trv-1",

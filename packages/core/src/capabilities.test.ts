@@ -65,6 +65,17 @@ describe("the capability vocabulary (#435)", () => {
     expect(toMatterValue({ kind: "valve", open: true })).toBe(1);
     expect(fromMatterValue("valve", 0)).toEqual({ kind: "valve", open: false });
     expect(fromMatterValue("valve", 7)).toEqual({ kind: "unavailable" });
+    // Smoke and carbon monoxide alarms, also from an interconnected one, and water leaks (#244).
+    expect(fromMatterValue("smoke", 1)).toEqual({ kind: "alarm", alarm: "smoke" });
+    expect(fromMatterValue("smoke", 8)).toEqual({ kind: "alarm", alarm: "co" });
+    expect(fromMatterValue("smoke", 3)).toEqual({ kind: "alarm", lowBattery: true });
+    expect(fromMatterValue("smoke", 4)).toEqual({ kind: "alarm" });
+    expect(fromMatterValue("smoke", "loud")).toEqual({ kind: "unavailable" });
+    expect(toMatterValue({ kind: "alarm", alarm: "co" })).toBe(2);
+    expect(toMatterValue({ kind: "alarm" }, "smoke")).toBe(0);
+    expect(fromMatterValue("leak", true)).toEqual({ kind: "alarm", alarm: "water" });
+    expect(toMatterValue({ kind: "alarm" }, "leak")).toBe(false);
+    expect(takesCommand("smoke", "turn_off")).toBe(false);
   });
 
   it("says which kinds take which commands", () => {

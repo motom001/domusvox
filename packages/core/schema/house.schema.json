@@ -646,7 +646,7 @@
                 "$ref": "#/$defs/id"
               },
               "kind": {
-                "description": "Windows, doors and gates stand for their contact sensors (a garage door is a door), shutters for roller shutters or blinds. Cameras show where they look. Doorbells say when someone rings.",
+                "description": "Windows, doors and gates stand for their contact sensors (a garage door is a door), shutters for roller shutters or blinds. Cameras show where they look. Doorbells say when someone rings. Smoke alarms (smoke and carbon monoxide) and water leak sensors raise an alarm.",
                 "enum": [
                   "light",
                   "window",
@@ -660,7 +660,9 @@
                   "humidity",
                   "thermostat",
                   "soil",
-                  "valve"
+                  "valve",
+                  "smoke",
+                  "leak"
                 ]
               },
               "attachedTo": {

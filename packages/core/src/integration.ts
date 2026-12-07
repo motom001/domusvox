@@ -66,6 +66,17 @@ export type DeviceState =
       readonly since?: string;
     }
   | {
+      readonly kind: "alarm";
+      /**
+       * What it alarms about right now (#244): smoke, carbon monoxide or water;
+       * undefined while it is quiet. A test or a neighbour's alarm in the same
+       * interconnected group counts as the cause it reports.
+       */
+      readonly alarm?: "smoke" | "co" | "water";
+      /** The battery is low and should be changed soon. */
+      readonly lowBattery?: boolean;
+    }
+  | {
       readonly kind: "unavailable";
       /**
        * Set when the whole smart home system cannot be reached (its name, e.g. "Homey"),

@@ -21,6 +21,10 @@
  * - A valve's (watering #491, heating actuator #479) CurrentState is 0 closed, 1 open, 2 moving (#491).
  * - A doorbell is a Matter switch (#264): CurrentPosition 1 while pressed;
  *   DomusVox keeps it "ringing" for a minute after the press.
+ * - A smoke alarm is a SmokeCoAlarm (#244), smoke and carbon monoxide in one
+ *   body; its ExpressedState says what it sounds for (1 smoke, 2 carbon
+ *   monoxide, 7 and 8 the same from an interconnected alarm, 3 battery).
+ * - A water leak sensor is a WaterLeakDetector: BooleanState true is a leak.
  */
 import type { Command, DeviceState } from "./integration.ts";
 import type { DeviceKind } from "./model.ts";
@@ -109,15 +113,31 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
       turn_off: { cluster: "ValveConfigurationAndControl", element: "Close" },
     },
   },
+  smoke: {
+    deviceTypes: ["SmokeCoAlarm"],
+    state: { cluster: "SmokeCoAlarm", element: "ExpressedState" },
+    commands: {},
+  },
+  leak: {
+    deviceTypes: ["WaterLeakDetector"],
+    state: { cluster: "BooleanState", element: "StateValue" },
+    commands: {},
+  },
 };
+
+/** SmokeCoAlarm ExpressedState values DomusVox reads (#244). */
+const EXPRESSED = { normal: 0, smoke: 1, co: 2, battery: 3, linkedSmoke: 7, linkedCo: 8 } as const;
 
 /** Whether a device of this kind takes this command. */
 export function takesCommand(kind: DeviceKind, action: Command["action"]): boolean {
   return CAPABILITIES[kind].commands[action] !== undefined;
 }
 
-/** A DomusVox state as the value of its Matter attribute; undefined when it has none. */
-export function toMatterValue(state: DeviceState): boolean | number | undefined {
+/**
+ * A DomusVox state as the value of its Matter attribute; undefined when it has
+ * none. Alarms need the device kind: a water leak sensor's value is a boolean.
+ */
+export function toMatterValue(state: DeviceState, kind?: DeviceKind): boolean | number | undefined {
   switch (state.kind) {
     case "light":
       return state.on;
@@ -139,6 +159,11 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return Math.round(state.percent);
     case "valve":
       return state.open ? 1 : 0;
+    case "alarm":
+      if (kind === "leak" || state.alarm === "water") return state.alarm === "water";
+      if (state.alarm === "smoke") return EXPRESSED.smoke;
+      if (state.alarm === "co") return EXPRESSED.co;
+      return state.lowBattery ? EXPRESSED.battery : EXPRESSED.normal;
     case "unavailable":
       return undefined;
   }
@@ -184,6 +209,20 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
       // 2 is "transitioning": not closed any more, so water may run.
       return value === 0 || value === 1 || value === 2
         ? { kind: "valve", open: value !== 0 }
+        : unavailable;
+    case "smoke":
+      if (value === EXPRESSED.smoke || value === EXPRESSED.linkedSmoke)
+        return { kind: "alarm", alarm: "smoke" };
+      if (value === EXPRESSED.co || value === EXPRESSED.linkedCo)
+        return { kind: "alarm", alarm: "co" };
+      if (value === EXPRESSED.battery) return { kind: "alarm", lowBattery: true };
+      // Testing, a hardware fault or end of service: quiet, not an alarm.
+      return typeof value === "number" ? { kind: "alarm" } : unavailable;
+    case "leak":
+      return typeof value === "boolean"
+        ? value
+          ? { kind: "alarm", alarm: "water" }
+          : { kind: "alarm" }
         : unavailable;
   }
 }

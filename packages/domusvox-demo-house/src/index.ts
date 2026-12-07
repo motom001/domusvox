@@ -59,6 +59,11 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "valve":
         states.set(device.id, { kind: "valve", open: true });
         break;
+      case "smoke":
+      case "leak":
+        // Smoke alarms and the water sensor are quiet (#244).
+        states.set(device.id, { kind: "alarm" });
+        break;
     }
   }
   return states;

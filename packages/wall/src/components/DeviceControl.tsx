@@ -31,6 +31,8 @@ const icons: Record<Device["kind"], IconName> = {
   thermostat: "thermostat",
   soil: "soil",
   valve: "valve",
+  smoke: "smoke",
+  leak: "leak",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -86,6 +88,9 @@ export function stateLabel(
       return t("device.soil", { percent: Math.round(state.percent) });
     case "valve":
       return state.open ? t("device.open") : t("device.closed");
+    case "alarm":
+      if (state.alarm) return t(`device.alarm.${state.alarm}`);
+      return state.lowBattery ? t("device.lowBattery") : t("device.quiet");
   }
 }
 
@@ -117,7 +122,8 @@ export function DeviceControl(props: DeviceControlProps) {
     (state?.kind === "valve" && state.open) ||
     (state?.kind === "thermostat" && (state.demand ?? 0) > 0) ||
     (state?.kind === "contact" && state.open) ||
-    (state?.kind === "cover" && state.moving !== undefined);
+    (state?.kind === "cover" && state.moving !== undefined) ||
+    (state?.kind === "alarm" && state.alarm !== undefined);
   const unavailable = !state || state.kind === "unavailable";
   const classes = [
     "device",

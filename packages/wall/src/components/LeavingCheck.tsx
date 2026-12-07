@@ -6,17 +6,20 @@ import { DeviceControl } from "./DeviceControl.tsx";
 
 /**
  * What to look at before leaving, in the order people walk out (#403): doors
- * and the gate first, then windows, then lights, then what cannot be told.
+ * and the gate first, then windows, then lights, then alarms with a low
+ * battery (#244), then what cannot be told. An alarm going off comes first.
  * Cameras never appear; they have nothing to report.
  */
 export function leavingDevices(summary: StatusSummary): Device[] {
   const seen = new Set<string>();
   const list: Device[] = [];
   for (const group of [
+    summary.alarms,
     summary.openDoors,
     summary.openGates,
     summary.openWindows,
     summary.lightsOn,
+    summary.lowBattery,
     summary.unavailable,
   ]) {
     for (const device of group) {

@@ -12,6 +12,8 @@ export type IconName =
   | "thermostat"
   | "soil"
   | "valve"
+  | "smoke"
+  | "leak"
   | "warning"
   | "check"
   | "edit";
@@ -38,6 +40,11 @@ const paths: Record<IconName, string> = {
   // A tap with a drop (#491).
   valve:
     "M4 7h9V5H9V3h10v2h-4v2h3a3 3 0 0 1 3 3v3h-3v-3H4zm14 9s-2 2.3-2 3.6a2 2 0 0 0 4 0c0-1.3-2-3.6-2-3.6z",
+  // A smoke alarm on the ceiling (#244).
+  smoke:
+    "M3 2h18v1.5H3zm9 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm0 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  // Two drops on the floor (#244).
+  leak: "M8 3s-4 4.4-4 7.2a4 4 0 0 0 8 0C12 7.4 8 3 8 3zm9 8s-3 3.3-3 5.4a3 3 0 0 0 6 0c0-2.1-3-5.4-3-5.4zM2 21h20v1.5H2z",
   warning: "M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z",
   check: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
   edit: "M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z",

@@ -1459,6 +1459,45 @@
           "x": 1.27,
           "y": 7.95
         }
+      },
+      {
+        "id": "hallway-smoke",
+        "roomId": "hallway",
+        "kind": "smoke",
+        "name": {
+          "en": "Smoke alarm",
+          "de": "Rauchmelder"
+        },
+        "position": {
+          "x": 2.5,
+          "y": 6.5
+        }
+      },
+      {
+        "id": "landing-smoke",
+        "roomId": "landing",
+        "kind": "smoke",
+        "name": {
+          "en": "Smoke alarm",
+          "de": "Rauchmelder"
+        },
+        "position": {
+          "x": 5,
+          "y": 6.5
+        }
+      },
+      {
+        "id": "laundry-leak",
+        "roomId": "laundry",
+        "kind": "leak",
+        "name": {
+          "en": "Water sensor",
+          "de": "Wassermelder"
+        },
+        "position": {
+          "x": 9.5,
+          "y": 7.5
+        }
       }
     ]
   },
