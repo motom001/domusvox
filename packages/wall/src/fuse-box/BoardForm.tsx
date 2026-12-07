@@ -1,6 +1,7 @@
 import {
   DEFAULT_ROW_MODULES,
   LABEL_SCHEMES,
+  MAX_FIELDS,
   MAX_ROWS,
   MAX_ROW_MODULES,
   electricalOf,
@@ -20,13 +21,37 @@ export interface BoardFormProps {
   readonly board: DistributionBoard | undefined;
   readonly language: Language;
   readonly t: Translate;
-  readonly onSave: (board: DistributionBoard) => void;
+  /** The board, and where each earlier row went (earlier index → new index). */
+  readonly onSave: (board: DistributionBoard, rowMap: readonly (number | undefined)[]) => void;
   readonly onRemove: (() => void) | undefined;
   readonly onCancel: (() => void) | undefined;
 }
 
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, Number.isFinite(n) ? Math.round(n) : min));
+
+/** A row while the form is open: its width, its field and which row it was before. */
+interface RowDraft {
+  readonly modules: number;
+  readonly field: number;
+  readonly from?: number;
+}
+
+/**
+ * The rows for `fields` fields of `perField` rows each (#455), keeping the
+ * rows there were, field by field, top to bottom.
+ */
+function arrange(before: readonly RowDraft[], fields: number, perField: number): RowDraft[] {
+  const out: RowDraft[] = [];
+  for (let field = 0; field < fields; field++) {
+    const own = before.filter((r) => r.field === field).slice(0, perField);
+    const last = own.at(-1) ?? before.at(-1);
+    while (own.length < perField)
+      own.push({ modules: last?.modules ?? DEFAULT_ROW_MODULES, field });
+    out.push(...own);
+  }
+  return out;
+}
 
 /**
  * How the box looks, asked once in plain words (#440): its name and room,
@@ -45,33 +70,54 @@ export function BoardForm({
   const first = electricalOf(house).boards.length === 0;
   const [name, setName] = useState(board ? localize(board.name, language) : t("fuse.defaultName"));
   const [roomId, setRoomId] = useState(board?.roomId ?? "");
-  const [rows, setRows] = useState<number[]>(
-    board
-      ? board.rows.map((r) => r.modules)
-      : [DEFAULT_ROW_MODULES, DEFAULT_ROW_MODULES, DEFAULT_ROW_MODULES],
+  const [rows, setRows] = useState<RowDraft[]>(() => {
+    const start = board
+      ? board.rows.map((r, i) => ({ modules: r.modules, field: r.field ?? 0, from: i }))
+      : [0, 1, 2].map(() => ({ modules: DEFAULT_ROW_MODULES, field: 0 }));
+    // Field by field, keeping the order within each field.
+    return [...start].sort((a, b) => a.field - b.field);
+  });
+  const fields = Math.max(...rows.map((r) => r.field)) + 1;
+  const perField = Math.max(
+    ...Array.from({ length: fields }, (_, f) => rows.filter((r) => r.field === f).length),
   );
   const [scheme, setScheme] = useState<LabelScheme>(board?.labels.scheme ?? "continuous");
   const [prefix, setPrefix] = useState(board?.labels.prefix ?? "F");
-  const [sameWidth, setSameWidth] = useState(rows.every((r) => r === rows[0]));
+  const [sameWidth, setSameWidth] = useState(rows.every((r) => r.modules === rows[0]?.modules));
 
+  /** Earlier row index → new index; undefined where the row is gone. */
+  const rowMap = board
+    ? board.rows.map((_, i) => {
+        const at = rows.findIndex((r) => r.from === i);
+        return at < 0 ? undefined : at;
+      })
+    : [];
   const lost = board
     ? modulesOn(house, board.id).filter((m) => {
-        const row = rows[m.row];
-        return row === undefined || m.slot + m.width > row;
+        const at = rowMap[m.row];
+        const row = at === undefined ? undefined : rows[at];
+        return row === undefined || m.slot + m.width > row.modules;
       }).length
     : 0;
 
   const setCount = (count: number) => {
-    const n = clamp(count, 1, MAX_ROWS);
-    setRows((before) =>
-      Array.from({ length: n }, (_, i) => before[i] ?? before.at(-1) ?? DEFAULT_ROW_MODULES),
-    );
+    const n = clamp(count, 1, Math.floor(MAX_ROWS / fields));
+    setRows((before) => arrange(before, fields, n));
+  };
+  const setFields = (count: number) => {
+    const n = clamp(count, 1, MAX_FIELDS);
+    setRows((before) => arrange(before, n, Math.min(perField, Math.floor(MAX_ROWS / n))));
   };
   const setWidth = (i: number, modules: number) => {
     const m = clamp(modules, 1, MAX_ROW_MODULES);
-    setRows((before) =>
-      sameWidth ? before.map(() => m) : before.map((r, j) => (j === i ? m : r)),
-    );
+    setRows((before) => before.map((r, j) => (sameWidth || j === i ? { ...r, modules: m } : r)));
+  };
+  const rowName = (i: number) => {
+    const row = rows[i];
+    const inField = rows.slice(0, i).filter((r) => r.field === row?.field).length + 1;
+    return fields > 1
+      ? t("fuse.widthFieldRow", { field: (row?.field ?? 0) + 1, row: inField })
+      : t("fuse.widthRow", { row: i + 1 });
   };
 
   return (
@@ -80,21 +126,27 @@ export function BoardForm({
       onSubmit={(event) => {
         event.preventDefault();
         const trimmed = name.trim() || t("fuse.defaultName");
-        onSave({
-          id: board?.id ?? newElectricalId(house, "board"),
-          name:
-            board && localize(board.name, language) === trimmed
-              ? board.name
-              : { [language]: trimmed },
-          ...(roomId && { roomId }),
-          ...(board?.attachedTo && { attachedTo: board.attachedTo }),
-          ...(board?.fedBy && { fedBy: board.fedBy }),
-          rows: rows.map((modules) => ({ modules })),
-          labels: {
-            scheme,
-            ...(scheme === "continuous" && prefix.trim() && { prefix: prefix.trim() }),
+        onSave(
+          {
+            id: board?.id ?? newElectricalId(house, "board"),
+            name:
+              board && localize(board.name, language) === trimmed
+                ? board.name
+                : { [language]: trimmed },
+            ...(roomId && { roomId }),
+            ...(board?.attachedTo && { attachedTo: board.attachedTo }),
+            ...(board?.fedBy && { fedBy: board.fedBy }),
+            rows: rows.map((r) =>
+              fields > 1 ? { modules: r.modules, field: r.field } : { modules: r.modules },
+            ),
+            labels: {
+              scheme,
+              ...((scheme === "continuous" || scheme === "rcd") &&
+                prefix.trim() && { prefix: prefix.trim() }),
+            },
           },
-        });
+          rowMap,
+        );
       }}
     >
       <h2>{board ? t("fuse.changeBoard") : first ? t("fuse.firstBoard") : t("fuse.addBoard")}</h2>
@@ -128,13 +180,28 @@ export function BoardForm({
       </label>
 
       <label class="fuse-box__field">
-        {t("fuse.rows")}
+        {t("fuse.fields")}
         <input
           type="number"
           inputMode="numeric"
           min={1}
-          max={MAX_ROWS}
-          value={rows.length}
+          max={MAX_FIELDS}
+          value={fields}
+          onInput={(e) => {
+            setFields(Number(e.currentTarget.value));
+          }}
+        />
+        <span class="note">{t("fuse.fieldsHint")}</span>
+      </label>
+
+      <label class="fuse-box__field">
+        {fields > 1 ? t("fuse.rowsPerField") : t("fuse.rows")}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={Math.floor(MAX_ROWS / fields)}
+          value={perField}
           onInput={(e) => {
             setCount(Number(e.currentTarget.value));
           }}
@@ -151,14 +218,16 @@ export function BoardForm({
             onChange={(e) => {
               setSameWidth(e.currentTarget.checked);
               if (e.currentTarget.checked)
-                setRows((before) => before.map(() => before[0] ?? DEFAULT_ROW_MODULES));
+                setRows((before) =>
+                  before.map((r) => ({ ...r, modules: before[0]?.modules ?? DEFAULT_ROW_MODULES })),
+                );
             }}
           />
           {t("fuse.sameWidth")}
         </label>
-        {(sameWidth ? rows.slice(0, 1) : rows).map((modules, i) => (
+        {(sameWidth ? rows.slice(0, 1) : rows).map(({ modules }, i) => (
           <label key={i} class="fuse-box__inline">
-            {sameWidth ? t("fuse.widthAll") : t("fuse.widthRow", { row: i + 1 })}
+            {sameWidth ? t("fuse.widthAll") : rowName(i)}
             <input
               type="number"
               inputMode="numeric"
@@ -188,7 +257,7 @@ export function BoardForm({
             {t(`fuse.scheme.${s}`, { prefix: prefix || "F" })}
           </label>
         ))}
-        {scheme === "continuous" && (
+        {(scheme === "continuous" || scheme === "rcd") && (
           <label class="fuse-box__inline">
             {t("fuse.prefix")}
             <input

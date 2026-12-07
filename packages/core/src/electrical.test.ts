@@ -41,7 +41,7 @@ const label = (h: House, id: string) => {
   if (!m) throw new Error(id);
   return moduleLabel(h, m);
 };
-const withScheme = (h: House, scheme: "continuous" | "row" | "free", prefix?: string) => {
+const withScheme = (h: House, scheme: "continuous" | "row" | "rcd" | "free", prefix?: string) => {
   const b = electricalOf(h).boards[0];
   if (!b) throw new Error("no board");
   return putBoard(h, { ...b, labels: { scheme, ...(prefix && { prefix }) } });
@@ -78,6 +78,79 @@ describe("the fuse box (#440)", () => {
       label: "-F7",
     });
     expect(label(own, "breaker-cooker")).toBe("-F7");
+  });
+
+  it("counts per RCD: the RCD F3, the breakers behind it F3.1, F3.2 … from the RCD outwards (#455)", () => {
+    const h = withScheme(house(), "rcd");
+    expect(label(h, "main-switch")).toBe("F1");
+    expect(label(h, "surge-protection")).toBe("F2");
+    expect(label(h, "rcd-1")).toBe("F3");
+    expect(label(h, "breaker-kitchen")).toBe("F3.1");
+    expect(label(h, "breaker-cooker")).toBe("F3.2");
+    expect(label(h, "breaker-lights-ground")).toBe("F3.3");
+    expect(label(h, "rcd-2")).toBe("F4");
+    expect(label(h, "breaker-lights-upper")).toBe("F4.2");
+    // An RCD at the right end counts its breakers from the right, and on into the next row.
+    const rcd = electricalOf(h).modules.find((m) => m.id === "rcd-2")!;
+    let right = putModule(h, { ...rcd, slot: 8 });
+    right = putModule(right, {
+      id: "breaker-above",
+      boardId: board,
+      row: 1,
+      slot: 11,
+      width: 1,
+      kind: "mcb",
+      fedBy: "rcd-2",
+    });
+    expect(label(right, "breaker-lights-upper")).toBe("F4.1");
+    expect(label(right, "breaker-bathroom")).toBe("F4.2");
+    expect(label(right, "breaker-above")).toBe("F4.3");
+  });
+
+  it("counts terminal blocks X1, X2 … and gives N/PE terminals no number (#455)", () => {
+    let h = putModule(house(), {
+      id: "x-a",
+      boardId: board,
+      row: 0,
+      slot: 8,
+      width: 4,
+      kind: "terminals",
+    });
+    h = putModule(h, { id: "pe", boardId: board, row: 2, slot: 8, width: 4, kind: "busbar" });
+    h = putModule(h, { id: "x-b", boardId: board, row: 2, slot: 6, width: 2, kind: "terminals" });
+    expect(label(h, "x-a")).toBe("X1");
+    expect(label(h, "x-b")).toBe("X2");
+    expect(label(h, "pe")).toBe("");
+    expect(label(h, "rcd-2")).toBe("F7");
+  });
+
+  it("reads fields side by side one after the other and keeps modules when rows move (#455)", () => {
+    const h = house();
+    const b = electricalOf(h).boards[0]!;
+    // Two fields: the first two rows on the left, the third row becomes the first on the right.
+    const two = putBoard(
+      h,
+      {
+        ...b,
+        rows: [
+          { modules: 12, field: 0 },
+          { modules: 12, field: 0 },
+          { modules: 12, field: 1 },
+          { modules: 12, field: 1 },
+        ],
+      },
+      [0, 1, 2],
+    );
+    expect(() => parseHouse(two)).not.toThrow();
+    expect(modulesOn(two, board).at(-1)?.id).toBe("breaker-lights-upper");
+    expect(label(two, "rcd-2")).toBe("F7");
+    // Dropping the middle row takes its modules; the others move up.
+    const less = putBoard(h, { ...b, rows: [{ modules: 12 }, { modules: 12 }] }, [0, undefined, 1]);
+    expect(modulesOn(less, board).map((m) => m.id)).not.toContain("breaker-kitchen");
+    expect(electricalOf(less).modules.find((m) => m.id === "rcd-2")?.row).toBe(1);
+    expect(electricalOf(less).modules.find((m) => m.id === "breaker-bathroom")?.fedBy).toBe(
+      "rcd-2",
+    );
   });
 
   it("gives blanks no number", () => {

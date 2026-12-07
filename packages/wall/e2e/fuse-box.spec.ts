@@ -60,9 +60,9 @@ test.beforeEach(async ({ page }) => {
 
 /** The middle of a free place on a rail, to drop onto. */
 async function freePlace(page: Page, row: number, slot: number) {
-  const box = await page
-    .getByRole("button", { name: `Row ${row}, place ${slot}, free` })
-    .boundingBox();
+  const place = page.getByRole("button", { name: `Row ${row}, place ${slot}, free` });
+  await place.scrollIntoViewIfNeeded();
+  const box = await place.boundingBox();
   if (!box) throw new Error("no place");
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
@@ -86,9 +86,9 @@ test.describe("Fuse box in the Workbench (#440)", () => {
 
     // Drag a residual current device from the parts to the start of row 1.
     const pick = page.getByRole("button", { name: "Residual current device" });
+    const to = await freePlace(page, 1, 1);
     const from = await pick.boundingBox();
     if (!from) throw new Error("no part");
-    const to = await freePlace(page, 1, 1);
     await page.mouse.move(from.x + 10, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 8 });
@@ -204,7 +204,40 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.getByText("How do I tell the parts apart?").click();
     const help = page.locator(".fuse-box__recognize");
     await expect(help.getByText(/test button marked T/)).toBeVisible();
-    await expect(help.locator("svg.face")).toHaveCount(15);
+    await expect(help.locator("svg.face")).toHaveCount(17);
+    await expectNoA11yViolations(page);
+  });
+
+  test("sets up two fields side by side and counts per RCD, as on the sticker (#455)", async ({
+    page,
+  }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("spinbutton", { name: "Fields side by side" }).fill("2");
+    await page.getByRole("spinbutton", { name: "Rows per field" }).fill("1");
+    await page.getByLabel(/^Per RCD/).check();
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    const right = page.getByRole("group", { name: "Field 2" });
+    await expect(right.getByRole("group", { name: "Row 1, 12 places" })).toBeVisible();
+
+    // An RCD at the right end of field 2, a breaker left of it, behind it.
+    await page.getByRole("button", { name: "Residual current device" }).click();
+    await right.getByRole("button", { name: "Row 1, place 9, free" }).click();
+    await page.getByRole("button", { name: "Circuit breaker", exact: true }).click();
+    await right.getByRole("button", { name: "Row 1, place 8, free" }).click();
+    // Not behind anything yet, the breaker comes first; once behind the RCD it counts from it.
+    await page
+      .getByRole("combobox", { name: /^Behind/ })
+      .selectOption({ label: "F2, Residual current device" });
+    await expect(right.getByRole("button", { name: /^F1 Residual current device/ })).toBeVisible();
+    await expect(right.getByRole("button", { name: /^F1\.1 Circuit breaker/ })).toBeVisible();
+
+    // Terminal blocks count on their own.
+    await page.getByRole("button", { name: "Terminal blocks" }).click();
+    await page
+      .getByRole("group", { name: "Field 1" })
+      .getByRole("button", { name: "Row 1, place 1, free" })
+      .click();
+    await expect(page.getByRole("button", { name: /^X1 Terminal blocks/ })).toBeVisible();
     await expectNoA11yViolations(page);
   });
 });

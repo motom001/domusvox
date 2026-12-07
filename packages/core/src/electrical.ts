@@ -32,12 +32,18 @@ export const MODULE_KINDS = [
   "meter",
   "actuator",
   "other",
+  "terminals",
+  "busbar",
   "blank",
 ] as const;
 export type ModuleKind = (typeof MODULE_KINDS)[number];
 
-/** How the labels on the sticker are counted. */
-export const LABEL_SCHEMES = ["continuous", "row", "free"] as const;
+/**
+ * How the labels on the sticker are counted: one after the other (F1, F2 …),
+ * per row (1.1, 1.2 …), per residual current device (#455: the RCD is F1, the
+ * breakers behind it F1.1, F1.2 … counted from the RCD outwards) or not at all.
+ */
+export const LABEL_SCHEMES = ["continuous", "row", "rcd", "free"] as const;
 export type LabelScheme = (typeof LABEL_SCHEMES)[number];
 
 export const CHARACTERISTICS = ["B", "C", "D", "K", "Z"] as const;
@@ -52,6 +58,11 @@ export const CROSS_SECTIONS = [0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35] as const
 /** A row of DIN rail and how many module widths fit on it. */
 export interface BoardRow {
   readonly modules: number;
+  /**
+   * The field (column of rails) it is in, from 0 at the left (#455). Larger
+   * cabinets have two or three fields side by side; missing means 0.
+   */
+  readonly field?: number;
 }
 
 export interface DistributionBoard {
@@ -151,6 +162,8 @@ export const MODULE_IFC: Record<ModuleKind, { readonly code: string; readonly ty
   meter: { code: "IfcFlowMeter", type: "ENERGYMETER" },
   actuator: { code: "IfcActuator", type: "ELECTRICACTUATOR" },
   other: { code: "IfcDistributionControlElement" },
+  terminals: { code: "IfcDiscreteAccessory", type: "USERDEFINED" },
+  busbar: { code: "IfcDiscreteAccessory", type: "USERDEFINED" },
   blank: { code: "IfcDiscreteAccessory" },
 };
 
@@ -166,8 +179,8 @@ export const PROTECTIVE_KINDS: ReadonlySet<ModuleKind> = new Set([
 export const RESIDUAL_KINDS: ReadonlySet<ModuleKind> = new Set(["rcd", "rcbo"]);
 /** Kinds that have a tripping curve. */
 export const CURVE_KINDS: ReadonlySet<ModuleKind> = new Set(["mcb", "rcbo", "afdd"]);
-/** Kinds that get no number on the sticker. */
-const UNCOUNTED: ReadonlySet<ModuleKind> = new Set(["blank"]);
+/** Kinds that get no F number on the sticker (terminal blocks are counted X1, X2 …). */
+const UNCOUNTED: ReadonlySet<ModuleKind> = new Set(["blank", "terminals", "busbar"]);
 
 /** The usual width of a module in module widths, from its kind and poles. */
 export function usualWidth(kind: ModuleKind, poles?: number): number {
@@ -190,6 +203,10 @@ export function usualWidth(kind: ModuleKind, poles?: number): number {
       return 4;
     case "transformer":
       return 2;
+    case "terminals":
+      return 6;
+    case "busbar":
+      return 4;
     default:
       return 1;
   }
@@ -197,7 +214,9 @@ export function usualWidth(kind: ModuleKind, poles?: number): number {
 
 export const DEFAULT_ROW_MODULES = 12;
 export const MAX_ROW_MODULES = 24;
-export const MAX_ROWS = 12;
+export const MAX_ROWS = 24;
+/** Fields (columns of rails) side by side in one cabinet. */
+export const MAX_FIELDS = 4;
 
 export function electricalOf(house: House): Electrical {
   return house.electrical ?? { boards: [], modules: [], circuits: [] };
@@ -205,26 +224,71 @@ export function electricalOf(house: House): Electrical {
 
 const withElectrical = (house: House, electrical: Electrical): House => ({ ...house, electrical });
 
-/** The modules of a board in reading order: row by row, left to right. */
+/** The field a row is in (#455), 0 when the board has only one. */
+export function fieldOf(board: DistributionBoard, row: number): number {
+  return board.rows[row]?.field ?? 0;
+}
+
+/** The modules of a board in reading order: field by field, then row by row, left to right. */
 export function modulesOn(house: House, boardId: string): BoardModule[] {
+  const board = electricalOf(house).boards.find((b) => b.id === boardId);
+  const field = (m: BoardModule) => (board ? fieldOf(board, m.row) : 0);
   return electricalOf(house)
     .modules.filter((m) => m.boardId === boardId)
-    .sort((a, b) => a.row - b.row || a.slot - b.slot);
+    .sort((a, b) => field(a) - field(b) || a.row - b.row || a.slot - b.slot);
+}
+
+/**
+ * The breakers behind a residual current device in the order of its sticker
+ * (#455): from the RCD outwards along its own row first, then the other rows,
+ * nearest first. Only modules on the same board that name it as `fedBy`.
+ */
+export function rcdGroup(house: House, rcd: BoardModule): BoardModule[] {
+  const centre = (m: BoardModule) => m.slot + m.width / 2;
+  return modulesOn(house, rcd.boardId)
+    .filter((m) => m.fedBy === rcd.id && !UNCOUNTED.has(m.kind))
+    .sort(
+      (a, b) =>
+        Math.abs(a.row - rcd.row) - Math.abs(b.row - rcd.row) ||
+        a.row - b.row ||
+        Math.abs(centre(a) - centre(rcd)) - Math.abs(centre(b) - centre(rcd)),
+    );
 }
 
 /** The label on the sticker: the module's own, else counted after the board's scheme. */
 export function moduleLabel(house: House, module: BoardModule): string {
   if (module.label) return module.label;
   const board = electricalOf(house).boards.find((b) => b.id === module.boardId);
-  if (!board || UNCOUNTED.has(module.kind)) return "";
-  const counted = modulesOn(house, board.id).filter((m) => !UNCOUNTED.has(m.kind));
+  if (!board) return "";
+  const all = modulesOn(house, board.id);
+  if (module.kind === "terminals") {
+    // Terminal blocks are counted on their own, as on the yellow tags: X1, X2 …
+    const n = all.filter((m) => m.kind === "terminals").findIndex((m) => m.id === module.id) + 1;
+    return board.labels.scheme === "free" ? "" : `X${String(n)}`;
+  }
+  if (UNCOUNTED.has(module.kind)) return "";
+  const counted = all.filter((m) => !UNCOUNTED.has(m.kind));
+  const prefix = board.labels.prefix ?? "F";
   if (board.labels.scheme === "continuous") {
     const n = counted.findIndex((m) => m.id === module.id) + 1;
-    return `${board.labels.prefix ?? "F"}${String(n)}`;
+    return `${prefix}${String(n)}`;
   }
   if (board.labels.scheme === "row") {
     const n = counted.filter((m) => m.row === module.row).findIndex((m) => m.id === module.id) + 1;
     return `${String(module.row + 1)}.${String(n)}`;
+  }
+  if (board.labels.scheme === "rcd") {
+    // The RCDs and everything not behind one count F1, F2 …; behind an RCD F1.1, F1.2 …
+    const rcds = new Map(counted.filter((m) => m.kind === "rcd").map((m) => [m.id, m]));
+    const behind = (m: BoardModule) => m.fedBy !== undefined && rcds.has(m.fedBy);
+    const top = counted.filter((m) => !behind(m));
+    const rcd = module.fedBy === undefined ? undefined : rcds.get(module.fedBy);
+    if (rcd) {
+      const group = `${prefix}${String(top.findIndex((m) => m.id === rcd.id) + 1)}`;
+      const n = rcdGroup(house, rcd).findIndex((m) => m.id === module.id) + 1;
+      return `${group}.${String(n)}`;
+    }
+    return `${prefix}${String(top.findIndex((m) => m.id === module.id) + 1)}`;
   }
   return "";
 }
@@ -294,9 +358,26 @@ const replace = <T extends { readonly id: string }>(items: readonly T[], item: T
 };
 
 /** Adds a board or replaces the one with the same id; modules that no longer fit are taken off. */
-export function putBoard(house: House, board: DistributionBoard): House {
+export function putBoard(
+  house: House,
+  board: DistributionBoard,
+  /**
+   * Where each earlier row went (#455), when rows were added, removed or moved
+   * to another field: earlier index → new index, undefined when it is gone.
+   */
+  rowMap?: readonly (number | undefined)[],
+): House {
   const e = electricalOf(house);
-  const next = withElectrical(house, { ...e, boards: replace(e.boards, board) });
+  // Rows that are gone take their modules along (and the links to them).
+  const gone = rowMap
+    ? e.modules.filter((m) => m.boardId === board.id && rowMap[m.row] === undefined)
+    : [];
+  const start = gone.reduce((h, m) => removeModule(h, m.id), house);
+  const e2 = electricalOf(start);
+  const moved = rowMap
+    ? e2.modules.map((m) => (m.boardId === board.id ? { ...m, row: rowMap[m.row] ?? m.row } : m))
+    : e2.modules;
+  const next = withElectrical(start, { ...e2, modules: moved, boards: replace(e2.boards, board) });
   const outside = modulesOn(next, board.id).filter((m) => {
     const row = board.rows[m.row];
     return !row || m.slot + m.width > row.modules;
@@ -556,6 +637,8 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       b.rows.forEach((r, j) => {
         if (!isObj(r) || !isInt(r.modules, 1, MAX_ROW_MODULES))
           problem(`${path}.rows[${String(j)}].modules must be 1 to ${String(MAX_ROW_MODULES)}`);
+        if (isObj(r) && r.field !== undefined && !isInt(r.field, 0, MAX_FIELDS - 1))
+          problem(`${path}.rows[${String(j)}].field must be 0 to ${String(MAX_FIELDS - 1)}`);
       });
     }
     const labels = b.labels;

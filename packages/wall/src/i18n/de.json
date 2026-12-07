@@ -1693,5 +1693,15 @@
   "fuse.hint.other": "Alles, was nirgends passt, zum Beispiel ein Netzteil oder eine Steckdose auf der Schiene.",
   "fuse.hint.blank": "Glatte Abdeckung ohne Hebel. Sie schließt leere Plätze.",
   "fuse.search": "Suchen …",
-  "fuse.searchNothing": "Nichts gefunden."
+  "fuse.searchNothing": "Nichts gefunden.",
+  "fuse.fields": "Felder nebeneinander",
+  "fuse.fieldsHint": "Große Schränke haben zwei oder drei Spalten mit Schienen.",
+  "fuse.rowsPerField": "Reihen je Feld",
+  "fuse.widthFieldRow": "Feld {field}, Reihe {row}",
+  "fuse.scheme.rcd": "Je FI: FI {prefix}1, dahinter {prefix}1.1, {prefix}1.2, …",
+  "fuse.kind.terminals": "Reihenklemmen",
+  "fuse.kind.busbar": "N/PE-Klemmen",
+  "fuse.short.terminals": "X",
+  "fuse.short.busbar": "N/PE",
+  "fuse.field": "Feld {field}"
 }
