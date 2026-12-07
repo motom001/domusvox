@@ -125,10 +125,10 @@ test.describe("Same frame on every page (D49)", () => {
       /^1Home and plot/,
       /^2Floor plan/,
       /^3Smart home/,
-      "Fuse box",
       "Packages",
       "Tablets",
       "AI assistants",
+      "Customise the Workbench",
     ]);
     // The walk is a way into the floor plan, not a view of its own.
     await expect(views.getByRole("link", { name: /Floor plan/ })).toHaveAttribute(

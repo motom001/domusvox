@@ -36,6 +36,18 @@ export type DeviceState =
       readonly percent: number;
     }
   | {
+      readonly kind: "soil";
+      /** Soil moisture in percent, 0 (dry) to 100 (wet) (#491). */
+      readonly percent: number;
+    }
+  | {
+      readonly kind: "valve";
+      /** A watering valve is open: water runs (#491). */
+      readonly open: boolean;
+      /** Seconds until it closes by itself, if the valve says. */
+      readonly remaining?: number;
+    }
+  | {
       readonly kind: "doorbell";
       /** Someone rang a moment ago; clears by itself after a minute (#264). */
       readonly ringing: boolean;
