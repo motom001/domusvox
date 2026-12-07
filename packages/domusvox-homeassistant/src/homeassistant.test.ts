@@ -241,6 +241,23 @@ describe("entities", () => {
     );
   });
 
+  it("read smart plugs, and leave other switches out (#230)", () => {
+    const plug = {
+      entity_id: "switch.fan_heater",
+      state: "on",
+      attributes: { device_class: "outlet" },
+    };
+    expect(kindOf(plug)).toBe("plug");
+    expect(kindOf({ ...plug, attributes: {} })).toBeUndefined();
+    expect(stateOf(plug, "plug")).toEqual({ kind: "plug", on: true });
+    expect(stateOf({ ...plug, state: "unavailable" }, "plug")).toEqual({ kind: "unavailable" });
+    expect(serviceFor({ deviceId: domusvoxId(plug.entity_id), action: "turn_off" }, plug)).toEqual({
+      domain: "switch",
+      service: "turn_off",
+      entityId: "switch.fan_heater",
+    });
+  });
+
   it("read electric door locks, lock and unlock (#236)", () => {
     const lock = { entity_id: "lock.front_door", state: "unlocked", attributes: {} };
     expect(kindOf(lock)).toBe("lock");

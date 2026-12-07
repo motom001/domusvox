@@ -17,6 +17,12 @@ describe("parts a sensor can sit on", () => {
     expect(parts[0]?.kind).toBe("door");
   });
 
+  it("offers a smart plug the furniture of its room, no windows or doors (#230)", () => {
+    const parts = partsInRoom(house, "living-room", "plug");
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.every((p) => p.kind === "furniture" || p.kind === "light")).toBe(true);
+  });
+
   it("offers lamps only light fittings, and shutters only windows", () => {
     const base = createDemoHouse();
     const roomId = base.apartment.rooms[0]?.id ?? "";

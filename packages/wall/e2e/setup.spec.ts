@@ -65,7 +65,7 @@ test.describe("Setup assistant", () => {
         },
       }),
     );
-    await page.route("**/api/sources", (route) => route.fulfill({ json: [setup] }));
+    await page.route(/\/api\/sources(?:$|\?)/, (route) => route.fulfill({ json: [setup] }));
 
     await page.goto("./setup.html");
     const found = page.getByRole("region", { name: "Start with your smart home?" });

@@ -29,7 +29,7 @@ Nimm lieber die Adresse im Heimnetz als eine öffentliche Internetadresse. Eine 
 
 Nimmt Home Assistant den Token nicht an, versucht DomusVox es nicht von selbst wieder: Home Assistant würde die Adresse von DomusVox nach ein paar Fehlversuchen sperren. Lege einen neuen Token an und gib ihn unter **Ändern** ein.
 
-Adresse und Token liegen auf dem Server im Datenordner (`/data/integrations/homeassistant.json`, nur für DomusVox lesbar), der Token wird nie wieder angezeigt. Um später die Adresse zu ändern, wähle **Ändern** und lass den Token leer, dann bleibt er. Ohne Datenordner (kein Volume unter `/data`) hält die Verbindung nur bis zum nächsten Neustart des Containers.
+Adresse und Token liegen auf dem Server im Datenordner (`/data/integrations/homes/<haus>/homeassistant.json`, nur für DomusVox lesbar; jedes Haus hat sein eigenes), der Token wird nie wieder angezeigt. Um später die Adresse zu ändern, wähle **Ändern** und lass den Token leer, dann bleibt er. Ohne Datenordner (kein Volume unter `/data`) hält die Verbindung nur bis zum nächsten Neustart des Containers.
 
 Bis DomusVox Benutzerkonten hat, kann das jede Person ändern, die DomusVox in deinem Heimnetz öffnen kann.
 
@@ -89,6 +89,7 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 | `sensor.*` der Klasse moisture | Bodenfeuchte in % |
 | `valve.*` | Ventil: Bewässerungsventil oder Stellantrieb einer Fußbodenheizungsschleife, offen oder zu, schaltbar (`open_valve`, `close_valve`) |
 | `lock.*` | Elektrisches Türschloss: abgeschlossen, aufgeschlossen oder klemmt; abschließen mit einem Tipp, aufschließen erst nach Rückfrage (`lock`, `unlock`) |
+| `switch.*` der Klasse outlet | Zwischenstecker: an oder aus, schaltbar. Im Plan an einen Heizlüfter oder Ölradiator gehängt, zeigt er sich vor dem Gehen, mit dem Fenster, wenn eins im Raum offen ist |
 | `binary_sensor.*` der Klasse smoke, carbon_monoxide, gas, heat oder moisture | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten |
 | `camera.*` | Kamera (das Livebild kommt später) |
 
