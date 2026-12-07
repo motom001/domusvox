@@ -40,4 +40,12 @@ describe("connections handed to the editor (#464)", () => {
       kind: "heating",
     });
   });
+
+  it("names network devices on both ends", () => {
+    const link = editorConnections(house(), "en", createTranslator("en")).find(
+      (c) => c.id === "router-to-switch",
+    );
+    expect(link?.kind).toBe("network");
+    expect(link?.label).not.toContain("laundry-");
+  });
 });
