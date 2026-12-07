@@ -422,6 +422,15 @@ describe("placing one device by hand", () => {
     expect(suggestedRoom(english, downstairs)).toBe("bath-eg");
   });
 
+  it("suggests the hallway with the front door for the zone Eingang", () => {
+    // The demo house has two hallways: "Flur" with the front door and "Flur oben".
+    const bell = { ...window(), kind: "doorbell" as const, name: "Klingel", zones: ["Eingang"] };
+    expect(suggestedRoom(createDemoHouse(), bell)).toBe("hallway");
+    expect(suggestedRoom(createDemoHouse(), { ...bell, zones: ["Entrance", "Home"] })).toBe(
+      "hallway",
+    );
+  });
+
   it("puts a device into a room, onto a part, and takes it out again", () => {
     const opening = createDemoHouse().apartment.openings?.find((o) =>
       o.roomIds.includes("kitchen"),
