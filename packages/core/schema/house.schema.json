@@ -617,7 +617,9 @@
                   "camera",
                   "doorbell",
                   "fan",
-                  "humidity"
+                  "humidity",
+                  "soil",
+                  "valve"
                 ]
               },
               "attachedTo": {

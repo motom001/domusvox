@@ -45,10 +45,11 @@ const isPoint = (value: unknown): boolean =>
  * Devices that can sit on a part of the house: contact sensors on windows and
  * doors, lamps in their fittings, shutters on windows, cameras (#289). Only a
  * loose thermometer or humidity sensor cannot, as in the Workbench → Smart home.
- * Fans sit on their wall fan or ventilation unit (#483).
+ * Fans sit on their wall fan or ventilation unit (#483). A soil sensor sits
+ * loose in its bed; a watering valve on its tap or valve box (#491).
  */
 const ATTACHABLE: ReadonlySet<unknown> = new Set(
-  DEVICE_KINDS.filter((kind) => kind !== "temperature" && kind !== "humidity"),
+  DEVICE_KINDS.filter((kind) => kind !== "temperature" && kind !== "humidity" && kind !== "soil"),
 );
 
 /** A camera's live picture: an http, https or rtsp address with a host. */

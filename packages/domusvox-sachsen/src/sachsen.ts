@@ -217,9 +217,32 @@ export function parseNumberedParcels(xml: string): NumberedParcel[] {
         ? denominator
           ? `${numerator}/${denominator}`
           : numerator
-        : undefined;
+        : numberFromKey(tagText(feature, "ave:flstkennz"));
       return [number ? { ring, number } : { ring }];
     });
+}
+
+/**
+ * The parcel number from the parcel identifier (Flurstückskennzeichen, #550),
+ * where the numerator and denominator are not given on their own: land (2),
+ * district (4), field (3), numerator (5), denominator (4), e.g.
+ * "141234001001230004__" is "123/4". Underscores fill empty places.
+ */
+export function numberFromKey(key: string | undefined): string | undefined {
+  const k = key?.trim();
+  if (!k || k.length < 14) return undefined;
+  const numerator = k
+    .slice(9, 14)
+    .replace(/_/g, "")
+    .replace(/^0+(?=\d)/, "");
+  if (!/^\d+$/.test(numerator) || numerator === "0") return undefined;
+  const denominator = k
+    .slice(14, 18)
+    .replace(/_/g, "")
+    .replace(/^0+(?=\d)/, "");
+  return /^\d+$/.test(denominator) && denominator !== "0"
+    ? `${numerator}/${denominator}`
+    : numerator;
 }
 
 /** A box of ± radius metres around a point, as the WFS BBOX parameter (lat/lon order). */
