@@ -2777,3 +2777,27 @@ button.calm--night:hover:not(:disabled) {
   color: var(--attention-text);
   background: var(--attention-bg);
 }
+
+/* For the landlord (#486): what goes, the exact words, and the way out. */
+.share__points {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.share__text {
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  font: inherit;
+  white-space: pre-wrap;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

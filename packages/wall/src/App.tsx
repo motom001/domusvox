@@ -1,4 +1,5 @@
-import { setPageTitle } from "./homes/store.ts";
+import { currentHome, setPageTitle } from "./homes/store.ts";
+import { useMouldDays } from "./components/landlord-share.ts";
 import { AppHeader } from "./components/AppHeader.tsx";
 import { Workspace } from "./components/Workspace.tsx";
 import { UpdateNotice } from "./components/UpdateNotice.tsx";
@@ -294,6 +295,9 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
 
   // The house memory (#408): one calm line under the status, and its panel.
   const today = dayOf(new Date());
+  // The weekly mould summary for the landlord (#486): days are noted only while the tenant has it on.
+  const shareHome = home.id === "mine" ? (currentHome()?.id ?? "mine") : "demo";
+  useMouldDays(shareHome, house, states, climateHistory, today);
   const memoryDue = dueLine(house, today, language, t);
   const [memoryOpen, setMemoryOpen] = useState(false);
   // Ablago for documents (#409), only for the own house and only where there is a DomusVox server.
@@ -446,6 +450,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                   onAblago={setAblago}
                   climateHistory={climateHistory}
                   airTrial={airTrial}
+                  shareHome={shareHome}
                 />
               )}
 
