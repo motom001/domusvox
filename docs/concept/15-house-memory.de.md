@@ -9,6 +9,9 @@ Ein 3D-Grundriss zeigt, wie das Haus aussieht und was gerade an ist. Das Hausged
 | Wartung | Rauchmelder prüfen, alle 12 Monate | Titel, Abstand in Monaten, jedes Mal, wenn sie erledigt wurde (Tag, Notiz und Nachweis nach Wunsch) |
 | Dokument | Handbuch der Heizung, Garantie der Spülmaschine, Foto vom Typenschild | Titel, Art (Handbuch, Datenblatt, Garantie, Rechnung, Vertrag, Foto, Sonstiges) und wo es liegt: eine Webadresse oder eine Mappe in Ablago |
 | Notiz | „Sicherungskasten hinter der Garderobe, oben links“ | Titel, Text, Tag |
+| Gerätedaten | Waschmaschine: Acme W 100, eingebaut am 3. März 2024, Garantie bis 2. März 2027 | Titel, Hersteller, Modell, Tag des Kaufs oder Einbaus, letzter Tag der Garantie (alles freiwillig) |
+
+**Lebenslauf eines Geräts:** Ein Gerät mit Gerätedaten zeigt darunter zugeklappt seinen Lebenslauf: wann es eingebaut wurde, jede erledigte Wartung (mit ihrer Notiz), jede Notiz und das Ende der Garantie, das Neueste zuerst. Kurz bevor die Garantie endet (30 Tage), sagt es der Raum in Ruhe; die Statuszeile bleibt still, denn eine Garantie ist keine Aufgabe. Eine Ablago-Frist am letzten Tag der Garantie wird nicht noch einmal gezeigt (#412).
 
 Der nächste Termin einer Wartung folgt aus dem letzten Mal. Nie erledigt zählt als fällig: Eine neu angelegte Wartung bittet um ein erstes „Erledigt“, statt ein Datum zu raten. **Fällig** heißt, der Tag ist da; **bald** heißt, innerhalb von 30 Tagen. Fällige Wartungen stehen in der Statuszeile und auf dem Ruhebild, bald fällige nur im Raum. Nichts blinkt oder piept; ist es erledigt, ist es weg.
 
@@ -50,4 +53,4 @@ Das ist nah an dem, was Architekten und Gebäudeverwalter schon nutzen: COBie ü
 
 **Erste Stufe** (#405): das Gedächtnis im Kern mit seiner Folie (#406), im Raum-Panel (#407), fällige Wartung in der Statuszeile (#408), Verweise aus Ablago (#409).
 
-**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411), Ablagos eigene Fristen am Gerät (#412) und Fotos, die zu Hause bleiben (#410).
+**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411), Ablagos eigene Fristen am Gerät (#412) Fotos, die zu Hause bleiben (#410), und der Lebenslauf eines Geräts.

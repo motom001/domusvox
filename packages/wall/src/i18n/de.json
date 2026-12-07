@@ -2377,5 +2377,18 @@
   "memory.photoPreview": "Das Foto, wie es gespeichert ist",
   "memory.photoRead": "Dieses Bild lässt sich nicht lesen. Versuch es mit einem JPEG-, PNG- oder WebP-Foto.",
   "memory.photoServer": "Der DomusVox-Server konnte das Foto nicht speichern. Versuch es später noch einmal.",
-  "memory.photoBig": "Das Foto ist zu groß für den Server."
+  "memory.photoBig": "Das Foto ist zu groß für den Server.",
+  "memory.kind.facts": "Gerätedaten",
+  "memory.maker": "Hersteller",
+  "memory.model": "Modell",
+  "memory.installed": "Gekauft oder eingebaut am",
+  "memory.warrantyUntil": "Garantie bis",
+  "memory.warrantyHint": "Der letzte Tag der Garantie. Kurz vorher sagt es der Raum in Ruhe; die Statuszeile bleibt still.",
+  "memory.installedOn": "eingebaut am {date}",
+  "memory.warrantyRuns": "Garantie bis {date}",
+  "memory.warrantyEnds": "Garantie endet am {date}",
+  "memory.warrantyEnded": "Garantie endete am {date}",
+  "memory.lifeStory": "Lebenslauf",
+  "memory.storyInstalled": "Gekauft oder eingebaut",
+  "memory.storyWarranty": "Ende der Garantie"
 }
