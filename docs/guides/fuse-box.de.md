@@ -8,6 +8,7 @@ DomusVox zeigt deinen Sicherungskasten so, wie er an der Wand hängt, und sagt, 
 
 Öffne **Werkbank → Sicherungskasten**. DomusVox fragt:
 
+- **Kasten im Grundriss**: Hast du den Kasten im Grundriss eingezeichnet (**Elektro → Sicherungskasten**) und ihm dort einen Namen gegeben, wählst du ihn hier aus. Name und Raum werden übernommen.
 - **Reihen**: wie viele Reihen mit Teilen der Kasten hat.
 - **Plätze je Reihe**: wie viele schmale Plätze (Teilungseinheiten, „TE“) in eine Reihe passen. Übliche Kästen haben 12, breite 18 oder 24. Reihen dürfen verschieden sein: Haken bei „Alle Reihen haben gleich viele Plätze“ entfernen.
 - **Beschriftung**: wie das Klebeschild zählt. *Durchgezählt* ergibt F1, F2, … über alle Reihen (der Buchstabe lässt sich ändern, z. B. Q). *Reihe und Platz* ergibt 1.1, 1.2, … 2.1. *Nur, was ich eintippe* überlässt die Bezeichnungen dir.

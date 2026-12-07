@@ -117,6 +117,8 @@ export interface Furniture {
   readonly roomId: string;
   /** What it is, in RoomPlan's words in lower camel case, e.g. "sofa", "bed", "storage", "washerDryer". */
   readonly category: string;
+  /** Optional: the person's own name for it, e.g. "Fuse box cellar" (#456), as given in the plan editor. */
+  readonly name?: string;
   /** Footprint corners on the floor plan, in metres. */
   readonly footprint: readonly Point[];
   /** Height in metres. */
