@@ -20,6 +20,8 @@ Drag a part from the list into a row, with a finger or the mouse. Or tap the par
 
 Tap a part to give its values: what it is for ("Kitchen sockets"), rated current, curve (B16), poles, residual current (30 mA) and the RCD it sits behind. Its own label always wins over the counted one.
 
+Not sure which part is which? Open **How do I tell the parts apart?** under the box. It shows each part as it looks from the front, with what to look for: the RCD has a test button marked T and says 30 mA, a circuit breaker is one place wide and says B16 or C16.
+
 ## 3. Say what each circuit feeds
 
 Choose a circuit breaker and **Add a circuit**. Under **Feeds** pick a whole room or the sockets, lights and appliances drawn in the floor plan, and smart lamps from Homey or Home Assistant. Give the **cable**: cores × cross-section (e.g. 3 × 1.5 mm² or 5 × 2.5 mm²), type and length if known.

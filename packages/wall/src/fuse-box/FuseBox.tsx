@@ -30,6 +30,7 @@ import { BoardView, type Armed } from "./BoardView.tsx";
 import { ModuleDetails } from "./ModuleDetails.tsx";
 import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
 import { ModuleInfo, feedsText } from "./ModuleInfo.tsx";
+import { Recognize } from "./Recognize.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
 
@@ -312,6 +313,8 @@ export function FuseBox({
                     </>
                   )}
                 </p>
+
+                <Recognize t={t} />
 
                 {chosen && atHome && (
                   <ModuleInfo house={house} module={chosen} language={language} t={t} />

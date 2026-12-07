@@ -426,3 +426,132 @@
 .fuse-box__legend td:last-child {
   white-space: nowrap;
 }
+
+/* How do I tell the parts apart? (#440) */
+.fuse-box__recognize {
+  margin: 0.75rem 0;
+}
+
+.fuse-box__recognize summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.fuse-box__recognize-list {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.fuse-box__recognize-list li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.fuse-box__recognize-list p {
+  margin: 0.2rem 0 0;
+}
+
+.fuse-box__recognize-face {
+  flex: none;
+  width: 6.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.face {
+  flex: none;
+}
+
+.face__body {
+  fill: #f4f4f2;
+  stroke: #9a9a96;
+  stroke-width: 1;
+}
+
+.face__band {
+  fill: #d8d8d4;
+}
+
+.face__screw {
+  fill: #c9c9c5;
+  stroke: #7a7a76;
+  stroke-width: 0.8;
+}
+
+.face__recess {
+  fill: #dcdcd8;
+}
+
+.face__lever {
+  fill: #2b2b2b;
+}
+
+.face__lever--red {
+  fill: #b3261e;
+}
+
+.face__test {
+  fill: #2f6fb5;
+}
+
+.face__test-text {
+  fill: #fff;
+  font:
+    700 7px system-ui,
+    sans-serif;
+}
+
+.face__print {
+  fill: #333;
+  font:
+    600 7px system-ui,
+    sans-serif;
+}
+
+.face__led {
+  fill: #2e9e4f;
+}
+
+.face__plug {
+  fill: #e4e4e0;
+  stroke: #9a9a96;
+  stroke-width: 0.8;
+}
+
+.face__window {
+  fill: #2e9e4f;
+}
+
+.face__cap,
+.face__dial {
+  fill: #e0e0dc;
+  stroke: #7a7a76;
+  stroke-width: 1;
+}
+
+.face__dot {
+  fill: #c62828;
+}
+
+.face__dial-hand {
+  stroke: #333;
+  stroke-width: 1.2;
+}
+
+.face__display {
+  fill: #cfe3d4;
+  stroke: #7a7a76;
+  stroke-width: 0.8;
+}
+
+.face__key {
+  fill: #c9c9c5;
+}
