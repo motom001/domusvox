@@ -1,6 +1,6 @@
 {
   "name": "domusvox",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "DomusVox: open-source digital twin of the home. Homes speak human. Preview: the Hallway View with a demo house, started with npx domusvox.",
   "keywords": [
     "domusvox",
