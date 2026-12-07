@@ -15,7 +15,7 @@ Der API-Schlüssel bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel 
 
 ## 2. Homeys Adresse finden
 
-Vielleicht findet DomusVox Homey selbst: Wenn du **Werkbank → Haus und Grundstück** öffnest, fragt der DomusVox-Server einmal im Heimnetz (mDNS) nach und bietet einen gefundenen Homey mit seiner Adresse an. In Docker klappt das nur mit `network_mode: host`. Wird nichts angeboten, findest du die Adresse so:
+Vielleicht findet DomusVox Homey selbst: Wenn du **Werkbank → Zuhause festlegen** öffnest, fragt der DomusVox-Server einmal im Heimnetz (mDNS) nach und bietet einen gefundenen Homey mit seiner Adresse an. In Docker klappt das nur mit `network_mode: host`. Wird nichts angeboten, findest du die Adresse so:
 
 In der Homey-App unter **Einstellungen → Allgemein** (oder in der Geräteliste deines Routers) steht Homeys IP-Adresse, zum Beispiel `192.168.1.20`. Gib Homey im Router eine feste Adresse, damit sie sich nicht ändert.
 
@@ -30,7 +30,7 @@ Nimm keine öffentliche Internetadresse: Homey und DomusVox stehen nebeneinander
 
 Öffne **Werkbank → Smart Home**, wähle **Homey hinzufügen**, trag Adresse und Schlüssel ein und drück **Verbinden**. DomusVox probiert die Verbindung sofort und sagt, ob Homey den Schlüssel annimmt.
 
-Adresse und Schlüssel liegen dann auf dem Server im Datenordner (`/data/integrations/homey.json`, nur für DomusVox lesbar); der Schlüssel wird nie wieder angezeigt. Um später die Adresse zu ändern, wählst du **Ändern** und lässt den Schlüssel leer, dann bleibt er. Ohne Datenordner (kein Volume auf `/data`) gilt die Verbindung nur bis zum Neustart des Containers.
+Adresse und Schlüssel liegen dann auf dem Server im Datenordner (`/data/integrations/homes/<haus>/homey.json`, nur für DomusVox lesbar); der Schlüssel wird nie wieder angezeigt. Um später die Adresse zu ändern, wählst du **Ändern** und lässt den Schlüssel leer, dann bleibt er. Ohne Datenordner (kein Volume auf `/data`) gilt die Verbindung nur bis zum Neustart des Containers.
 
 Solange DomusVox keine Benutzerkonten hat, kann das jeder ändern, der DomusVox in deinem Heimnetz öffnen kann.
 
@@ -63,7 +63,7 @@ DomusVox hört Homeys Echtzeit-Kanal, den auch die Homey-App nutzt: Eine Lampe, 
 
 Öffne **Werkbank → Smart Home**:
 
-1. Setze den Haken bei **Smart Home in „…“ zeigen** für das Haus, das deine Geräte zeigen soll (bei mehreren Häusern zeigt es nur eines). Solange du nichts wählst, ist es das geöffnete Haus.
+1. Öffne das Haus, zu dem das Smart Home gehört. Jedes Haus hat sein eigenes Smart Home: Ein Homey, das in einem Haus verbunden ist, erscheint in keinem anderen. Ist Homey mit einem anderen Haus verbunden, holst du es mit **Zu diesem Haus holen** hierher.
 2. **… Geräte in die vorgeschlagenen Räume legen** übernimmt die Vorschläge:
     - Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
     - Heißt kein Raum so, entscheidet die Raumart: Die Zone „Büro“ kommt in den Raum „Office“, „Badezimmer“ in „Bathroom“. Gibt es zwei Räume dieser Art, wählt ein Geschoss im Zonen- oder Gerätenamen („Obergeschoss“, „OG“) einen aus; sonst rät DomusVox nicht.
@@ -93,6 +93,7 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 | Klasse Thermostat oder Heizung mit `target_temperature` | Thermostat: gemessene und eingestellte Temperatur, in der Liste ½ °C wärmer oder kälter stellbar (Wärmebedarf aus `valve_position`) |
 | Klasse `valve` mit `onoff` | Stellantrieb (z. B. am Fußbodenheizungsverteiler): offen oder zu, schaltbar |
 | `locked` (ohne `alarm_contact`) | Elektrisches Türschloss: abgeschlossen oder aufgeschlossen; abschließen mit einem Tipp, aufschließen erst nach Rückfrage |
+| Klasse Steckdose (nicht als Licht angezeigt) oder Heizung ohne `target_temperature`, mit `onoff` | Zwischenstecker: an oder aus, schaltbar. Im Plan an einen Heizlüfter oder Ölradiator gehängt, zeigt er sich vor dem Gehen, mit dem Fenster, wenn eins im Raum offen ist |
 | `alarm_smoke`, `alarm_co`, `alarm_gas`, `alarm_heat` oder `alarm_water` (Batterie aus `alarm_battery`) | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten, eine schwache Batterie zeigt sich vor dem Gehen |
 | Sensor oder Thermostat mit `measure_humidity` | Luftfeuchte (ein Klimasensor erscheint zweimal: Temperatur und Luftfeuchte) |
 | Klasse `fan` mit `onoff` (Stufe aus `fan_speed` oder `dim`) | Lüfter, schaltbar |

@@ -151,6 +151,64 @@ describe("status line text", () => {
     expect(summarize(house, integration.states()).unlocked).toEqual([]);
   });
 
+  it("names a fan heater left on, and the open window in its room (#230)", () => {
+    const base = createDemoHouse();
+    const house = {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        furniture: [
+          ...(base.apartment.furniture ?? []),
+          {
+            id: "fan-heater",
+            roomId: "bathroom",
+            category: "fanHeater",
+            footprint: [
+              { x: 0, y: 0 },
+              { x: 0.3, y: 0 },
+              { x: 0.3, y: 0.2 },
+              { x: 0, y: 0.2 },
+            ],
+            height: 0.3,
+          },
+        ],
+      },
+      household: {
+        devices: [
+          ...base.household.devices,
+          {
+            id: "heater-plug",
+            roomId: "bathroom",
+            kind: "plug" as const,
+            name: { en: "Fan heater", de: "Heizlüfter" },
+            attachedTo: "fan-heater",
+          },
+          {
+            id: "fridge-plug",
+            roomId: "kitchen",
+            kind: "plug" as const,
+            name: { en: "Fridge", de: "Kühlschrank" },
+          },
+        ],
+      },
+    };
+    const integration = new DemoIntegration(house);
+    integration.set("heater-plug", { kind: "plug", on: true });
+    integration.set("fridge-plug", { kind: "plug", on: true });
+    const t = createTranslator("de");
+    let summary = summarize(house, integration.states());
+    expect(summary.heatersOn.map((d) => d.id)).toEqual(["heater-plug"]);
+    expect(statusText(summary, house, t, "de").lines).toContain("1 Heizgerät an: Badezimmer");
+    integration.set("bathroom-window", { kind: "contact", open: true });
+    summary = summarize(house, integration.states());
+    expect(summary.heatingOutside.map((d) => d.id)).toEqual(["heater-plug"]);
+    expect(statusText(summary, house, t, "de").lines).toContain(
+      "1 Heizgerät an: Badezimmer bei offenem Fenster",
+    );
+    integration.set("heater-plug", { kind: "plug", on: false });
+    expect(summarize(house, integration.states()).heatersOn).toEqual([]);
+  });
+
   it("says that everything is fine in one sentence", () => {
     const house = createDemoHouse();
     const integration = new DemoIntegration(house);

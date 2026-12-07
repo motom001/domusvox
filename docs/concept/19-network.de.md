@@ -21,6 +21,10 @@ Router, Switches und Accesspoints werden im Grundriss platziert wie jedes andere
 
 Die Elemente selbst gibt es in der Registry schon: Accesspoint, Netzwerk-Switch und NAS in `building_services`, die Netzwerkdose in `electrical`. Im Grundriss gezeichnete Kabel sind die Leitungen des Forks mit der Art `network`.
 
+## Im Plan gestellt
+
+Ein Stück, das im Grundriss-Editor gestellt wird und ein bekanntes Netzwerk-Element ist (Router, Accesspoint, Switch, NAS, DECT-Basis und -Repeater, Telefone, Fax, Netzwerk- und Telefondosen aus den offiziellen Paketen), zählt sofort als Netzwerkgerät, mit Rolle und Funk aus dem Element (#609, `placedNetworkDevices`). Es wird nicht doppelt gespeichert: Erst wenn etwas daran geändert wird (ein Kanal, eine Verbindung), wird es in `network` behalten, angehängt an das Stück. Die IFCX-Folie und das Lesen aus FRITZ!Box, Omada und UniFi arbeiten mit dem Behaltenen.
+
 ## Getrennt gehalten: was sich minütlich ändert
 
 Was das Haus behält, wird mit ihm versioniert: Geräte, Funkteile wie eingestellt, Verbindungen. Ob ein Gerät online ist, wie viele Geräte angemeldet sind und welchen Kanal ein Funkteil selbst gewählt hat, ist Zustand aus dem System, das das Netz betreibt, und wird nie gespeichert. Namen und MAC-Adressen angemeldeter Geräte werden weder gespeichert noch gezeigt, nur ihre Anzahl.
@@ -61,6 +65,10 @@ Die Ausleuchtung ist eine grobe Schätzung aus Abstand und Wänden und sagt das 
 Türen und Fenster dämpfen 3 dB, eine bloße Öffnung nichts. Eine Decke dämpft 18 dB (Beton, Standard) oder 7 dB (Holz). Bei 2,4 GHz dämpfen Wände 0,6-mal so stark, bei 6 GHz 1,3-mal. Wände und Decken können im Grundriss ihr Material bekommen; die Werte folgen ITU-R P.2040, wie die offenen Planer Beamwise und Plexus sie nutzen.
 
 Stufen: gut ab −62 dBm (Videotelefonie), reicht ab −70, schwach ab −78, darunter kein Empfang. Ein Raum bekommt die Stufe, die mindestens 80 % von ihm erreichen, als Text je Raum wie im Grundriss. Ein Probe-Accesspoint lässt sich frei verschieben, um vorher und nachher zu vergleichen; gespeichert wird erst beim Übernehmen.
+
+## Im Grundriss-Editor
+
+Ist im Thema-Menü von openPlan3D das Thema Netzwerk gewählt, bietet seine Leiste **Funk: Aus | 2,4 GHz | 5 GHz | DECT** (Fork #271). openPlan3D sagt DomusVox die Wahl (`control`); DomusVox rechnet die Ausleuchtung jedes Geschosses aus dem Haus, wie es gezeichnet ist, und schickt sie als `overlay` zurück: eine durchscheinende Farbe je Stufe in den Räumen (grün gut, hellgrün reicht, orange schwach, zartes Rot keiner) und ein Wort je Raum (`plan-editor/coverage-overlay.ts`, #609). Sie folgt jedem Speichern, ein verschobener Accesspoint zeigt seine Reichweite also sofort. Die Leiste sagt dazu, dass es eine grobe Schätzung ist. Räume, deren Stufe sich seit der Wahl geändert hat, sagen das (`schwach → gut`): Ein zur Probe gestellter Accesspoint zeigt so, was er bringt, Rückgängig nimmt ihn wieder weg. Jedes gestellte Gerät, das WLAN, DECT oder eine Dose braucht (Wand-Tablet, smarter Lautsprecher, Kamera, Telefone, Fax, DECT-Basis), bekommt darüber ein kurzes Schild mit dem, was es dort findet: die Stufe und die Meter zur nächsten Steckdose oder Telefondose (#472).
 
 ## Hinweise und Platz prüfen
 

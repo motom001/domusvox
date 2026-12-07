@@ -21,6 +21,10 @@ Routers, switches and access points are placed in the plan like any other elemen
 
 The elements themselves are the ones the registry already has: access point, network switch and NAS in `building_services`, the data socket in `electrical`. Cables drawn in the plan are the fork's service lines of kind `network`.
 
+## Placed in the plan
+
+A piece placed in the floor plan editor that is a known network element (router, access point, switch, NAS, DECT base and repeater, phones, fax, network and phone sockets from the official packages) counts as a network device at once, with its role and radios taken from the element (#609, `placedNetworkDevices`). It is not stored twice: only when something is changed about it (a channel, a link) is it kept in `network`, attached to the piece. The IFCX layer and the readers of FRITZ!Box, Omada and UniFi work with what is kept.
+
 ## Kept apart: what changes by the minute
 
 What the house keeps is versioned with it: devices, radios as set, links. Whether a device is online, how many clients are connected and which channel a radio picked by itself is state from the system that runs the network and is never stored. Names and MAC addresses of clients are neither stored nor shown, only their count.
@@ -61,6 +65,10 @@ The coverage is a rough estimate from distance and walls and always says so (`co
 Doors and windows lose 3 dB, a bare opening nothing. A slab loses 18 dB (concrete, the default) or 7 dB (wood). At 2.4 GHz walls lose 0.6 times as much, at 6 GHz 1.3 times. Walls and slabs can be given their material in the plan; values follow ITU-R P.2040 as the open planners Beamwise and Plexus use them.
 
 Levels: good from −62 dBm (video calls), enough from −70, weak from −78, below that none. A room gets the level that at least 80 % of it reaches, shown as text per room as well as in the plan. A trial access point can be moved freely to compare before and after; nothing is saved until it is accepted.
+
+## In the floor plan editor
+
+With the Network topic chosen in openPlan3D's Topic menu, its bar offers **Radio: Off | 2.4 GHz | 5 GHz | DECT** (fork #271). openPlan3D tells DomusVox the choice (`control`); DomusVox works out the coverage of every floor from the house as it is drawn and sends it back as an `overlay`: a see-through colour per level inside the rooms (green good, light green enough, orange weak, soft red none) and one word per room (`plan-editor/coverage-overlay.ts`, #609). It follows every save, so moving an access point shows its reach at once. The bar says that it is a rough estimate. Rooms whose level changed since the choice was made say so (`weak → good`), so an access point placed to try shows what it brings; Undo takes it away again. Every placed device that needs Wi-Fi, DECT or a socket (wall tablet, smart speaker, camera, phones, fax, DECT base) gets a short label above it with what it finds there: the level and the metres to the next socket or phone socket (#472).
 
 ## Hints and checking a place
 
