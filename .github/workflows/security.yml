@@ -93,7 +93,7 @@ jobs:
           curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="app">'
           docker rm -f dv
       - name: Install Trivy
-        uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # same as trivy-action v0.36.0 uses
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # same as trivy-action v0.36.0 uses
         with:
           version: v0.70.0
           cache: true
