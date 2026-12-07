@@ -49,6 +49,7 @@ const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   electrical: "homes.source.electrical",
   network: "homes.source.network",
   heating: "homes.source.heating",
+  topics: "homes.source.topics",
 };
 
 /** Remembers that the person chose the demo house; a new home should start empty instead. */

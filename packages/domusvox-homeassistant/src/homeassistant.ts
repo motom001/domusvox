@@ -105,7 +105,12 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       return undefined;
     case "sensor":
       if (deviceClass === "temperature") return "temperature";
+      // Soil moisture sensors report the device class moisture (#491).
+      if (deviceClass === "moisture") return "soil";
       return deviceClass === "humidity" ? "humidity" : undefined;
+    case "valve":
+      // Watering valves and controllers (#491); gas valves stay out.
+      return deviceClass === "gas" ? undefined : "valve";
     case "fan":
       // Bathroom fans, decentral fans and ventilation units (#483).
       return "fan";
@@ -191,6 +196,17 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ? { kind: "humidity", percent }
         : unavailable;
     }
+    case "soil": {
+      const percent = Number.parseFloat(s);
+      return Number.isFinite(percent) && percent >= 0 && percent <= 100
+        ? { kind: "soil", percent }
+        : unavailable;
+    }
+    case "valve":
+      // Opening and closing count as open: water may run.
+      return ["open", "opening", "closed", "closing"].includes(s)
+        ? { kind: "valve", open: s !== "closed" }
+        : unavailable;
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -237,6 +253,13 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
   switch (command.action) {
     case "turn_on":
     case "turn_off":
+      if (domain === "valve") {
+        return {
+          domain,
+          service: command.action === "turn_on" ? "open_valve" : "close_valve",
+          entityId,
+        };
+      }
       return domain === "light" || domain === "fan"
         ? { domain, service: command.action, entityId }
         : undefined;

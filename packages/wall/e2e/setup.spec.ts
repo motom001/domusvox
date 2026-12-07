@@ -516,7 +516,9 @@ test.describe("Setup assistant", () => {
     await page.getByRole("checkbox", { name: /^Parcel 125 · next door to the east/ }).check();
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(2);
     await expectNoA11yViolations(page);
-    await page.locator(".setup__parcel", { hasText: "125" }).click();
+    // Each parcel carries its number on a label of its own, apart from the building numbers (#550).
+    await expect(page.locator(".setup__parcel-label")).toHaveText(["123/4", "125"]);
+    await page.locator(".setup__parcel-label", { hasText: "125" }).click();
     await expect(page.locator(".setup__parcel.is-chosen")).toHaveCount(1);
     // The small map zooms and moves, so close neighbours can be told apart.
     const map = page.locator("svg.setup__map");

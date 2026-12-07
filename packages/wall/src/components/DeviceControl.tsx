@@ -28,6 +28,8 @@ const icons: Record<Device["kind"], IconName> = {
   doorbell: "bell",
   fan: "fan",
   humidity: "humidity",
+  soil: "soil",
+  valve: "valve",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -71,6 +73,10 @@ export function stateLabel(
         : t("device.running");
     case "humidity":
       return t("device.humidity", { percent: Math.round(state.percent) });
+    case "soil":
+      return t("device.soil", { percent: Math.round(state.percent) });
+    case "valve":
+      return state.open ? t("device.watering") : t("device.valveClosed");
   }
 }
 
@@ -96,6 +102,7 @@ export function DeviceControl(props: DeviceControlProps) {
   const active =
     (state?.kind === "light" && state.on) ||
     (state?.kind === "fan" && state.on) ||
+    (state?.kind === "valve" && state.open) ||
     (state?.kind === "contact" && state.open) ||
     (state?.kind === "cover" && state.moving !== undefined);
   const unavailable = !state || state.kind === "unavailable";
