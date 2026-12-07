@@ -73,3 +73,10 @@
 .access-note {
   max-width: 40rem;
 }
+
+.tablets__status {
+  display: block;
+  font-weight: normal;
+  font-size: 0.9rem;
+  color: var(--muted, inherit);
+}

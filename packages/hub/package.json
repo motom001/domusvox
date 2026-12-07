@@ -12,6 +12,7 @@
     "./settings": "./src/settings.ts",
     "./access": "./src/access.ts",
     "./tablets": "./src/tablets.ts",
+    "./tablet-care": "./src/tablet-care.ts",
     "./discover": "./src/discover.ts",
     "./layer-store": "./src/sqlite-layer-store.ts",
     "./ablago": "./src/ablago.ts"
