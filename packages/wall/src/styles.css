@@ -2933,6 +2933,10 @@ button.calm--night:hover:not(:disabled) {
 @keyframes alarm-room {
   to {
     opacity: 0.6;
+  }
+}
+
+/*
  * The maintenance proof of a flat (#411): a plain list that prints on its
  * own. When printing, everything else on the page is hidden.
  */
