@@ -5,7 +5,7 @@
  * and by the Hallway View (which places the devices in the rooms of the house).
  * Homey's own data shapes are described here only as far as DomusVox reads them.
  */
-import { takesCommand } from "@domusvox/core";
+import { isOwnHomeyDevice, takesCommand } from "@domusvox/core";
 import type {
   Command,
   Device,
@@ -37,6 +37,9 @@ export interface HomeyDevice {
   readonly available?: boolean;
   /** Cameras: the pictures the device's app keeps up to date in Homey (#438). */
   readonly images?: readonly HomeyDeviceImage[] | null;
+  /** The app and driver it comes from, e.g. "homey:app:com.athom.hue:bridge". */
+  readonly driverId?: string | null;
+  readonly ownerUri?: string | null;
 }
 
 /** One picture of a device, as Homey lists it. */
@@ -104,6 +107,8 @@ function nameSays(name: string): "door" | "gate" | undefined {
  * the person can correct that later.
  */
 export function kindOf(device: HomeyDevice): DeviceKind | undefined {
+  // DomusVox's own results in Homey (#535) would else come back as a second device.
+  if (isOwnHomeyDevice(device)) return undefined;
   const cls = device.virtualClass ?? device.class;
   const has = (capability: string) => device.capabilities.includes(capability);
   if (cls === "camera") return "camera";

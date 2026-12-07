@@ -25,6 +25,34 @@ import { summarize } from "./status.ts";
 
 /** The origin every way out marks its entities with, so no import reads them back in (#535). */
 export const DOMUSVOX_ORIGIN = "domusvox";
+/** Unique ids of DomusVox's entities in Home Assistant (integration and MQTT) start with this. */
+export const DOMUSVOX_UNIQUE_ID_PREFIX = `${DOMUSVOX_ORIGIN}-`;
+/** The id of the DomusVox app for Homey (#537); its devices are DomusVox's own. */
+export const DOMUSVOX_HOMEY_APP = "de.domusvox";
+
+/** Whether a Home Assistant entity is one DomusVox made itself, by its integration or over MQTT. */
+export function isOwnHaEntity(entry: {
+  readonly platform?: string | null;
+  readonly unique_id?: string | null;
+}): boolean {
+  return (
+    entry.platform === DOMUSVOX_ORIGIN ||
+    (entry.unique_id?.startsWith(DOMUSVOX_UNIQUE_ID_PREFIX) ?? false)
+  );
+}
+
+/** Whether a Homey device belongs to the DomusVox app, by its driver ("homey:app:de.domusvox:room"). */
+export function isOwnHomeyDevice(device: {
+  readonly driverId?: string | null;
+  readonly ownerUri?: string | null;
+}): boolean {
+  const app = `homey:app:${DOMUSVOX_HOMEY_APP}`;
+  return (
+    device.ownerUri === app ||
+    device.driverId === app ||
+    (device.driverId?.startsWith(`${app}:`) ?? false)
+  );
+}
 
 /** The data types the hubs know; see the concept doc of epic #540 for the mapping per hub. */
 export const EXPORT_TYPES = ["binary", "number", "enum", "text", "date", "event"] as const;

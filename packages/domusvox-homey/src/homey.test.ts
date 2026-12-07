@@ -61,6 +61,14 @@ describe("Homey devices in DomusVox terms", () => {
     expect(kindOf(byName("Washing machine plug"))).toBeUndefined();
   });
 
+  it("leaves out the DomusVox app's own devices (#535)", () => {
+    const light = byName("Kitchen light");
+    expect(kindOf({ ...light, driverId: "homey:app:de.domusvox:room" })).toBeUndefined();
+    expect(kindOf({ ...light, ownerUri: "homey:app:de.domusvox" })).toBeUndefined();
+    expect(kindOf({ ...light, driverId: "homey:app:de.domusvox.other:x" })).toBe("light");
+    expect(kindOf({ ...light, driverId: "homey:app:com.athom.hue:bulb" })).toBe("light");
+  });
+
   it("reads door and gate from German names too", () => {
     const contact = (name: string): HomeyDevice => ({
       id: "x",
