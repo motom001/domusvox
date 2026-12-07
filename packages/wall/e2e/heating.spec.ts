@@ -1,0 +1,59 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import demoHouse from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
+
+async function expectNoA11yViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    results.violations.map(
+      (v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`,
+    ),
+  ).toEqual([]);
+}
+
+// The demo house: gas boiler, wood stove, underfloor heating downstairs, radiators upstairs.
+const demo = JSON.stringify(demoHouse);
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((text) => {
+    if (localStorage.getItem("domusvox.homes") !== null) return;
+    const house = JSON.parse(text) as Record<string, unknown>;
+    delete house.$comment;
+    localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+  }, demo);
+});
+
+test("shows in Home how each room gets warm, and the loops of the manifold", async ({ page }) => {
+  await page.goto("./heating.html?home");
+  await expect(page.getByRole("heading", { level: 1, name: "Heating" })).toBeVisible();
+  const rooms = page.getByRole("table").first();
+  await expect(rooms.getByRole("row", { name: /Kitchen/u })).toContainText(
+    "Underfloor heating (Manifold ground floor, loop 3)",
+  );
+  await expect(page.getByRole("button", { name: "Add heat source" })).toHaveCount(0);
+  await expectNoA11yViolations(page);
+});
+
+test("assigns a loop in the Workbench and adds a heat source", async ({ page }) => {
+  await page.goto("./heating.html");
+  await page
+    .getByRole("group", { name: "Loops of the manifold" })
+    .getByRole("button")
+    .nth(2)
+    .click();
+  const heats = page.getByRole("combobox", { name: /^Heats/u });
+  await expect(heats).toHaveValue("surface-kitchen");
+  await page.getByRole("button", { name: "Add loop" }).click();
+  await expect(page.getByRole("status")).toContainText("Loop 6 added.");
+  await expect(
+    page.getByText("Loop 6 of Manifold ground floor does not say yet what it heats."),
+  ).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  await page.getByRole("button", { name: "Add heat source" }).click();
+  await page.getByRole("combobox", { name: /^Kind/u }).selectOption("heat_pump_air");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Heat source" })).toBeVisible();
+});
