@@ -532,6 +532,51 @@ describe("the plot in openPlan3D (#77, #187)", () => {
     expect(plotInProject(again, house, plan, { boundary: parcel })).toEqual(again);
   });
 
+  it("lays the aerial photo under the plot's own level and keeps the person's changes (#552)", () => {
+    const house = withPlot();
+    const plan = houseToOpenPlan(house, { plot: true });
+    const aerial = {
+      href: "data:image/jpeg;base64,/9j/",
+      centre: [5, 3] as const,
+      metresPerPixel: 0.2,
+      rotation: 12,
+      siteName: "Plot",
+    };
+    type Background = { dataUrl: string; position: unknown; scale: number; rotation: number };
+    const photoOf = (p: Project) =>
+      (p.floors.find((f) => f.buildingId === p.site?.id) as { backgroundImage?: Background })
+        ?.backgroundImage;
+    const once = plotInProject(editorProject(house), house, plan, { aerial }) as Project;
+    expect(photoOf(once)).toMatchObject({
+      dataUrl: aerial.href,
+      position: { x: 500, y: 300 },
+      scale: 20,
+      rotation: 12,
+      locked: true,
+    });
+    // The plot's level reads nothing back into the house.
+    expect(readOpenPlan(once).walls).toHaveLength(
+      (plan.walls ?? []).filter((w) => !w.identifier.startsWith(PLOT_PREFIX)).length,
+    );
+    expect(plotInProject(once, house, plan, { aerial })).toEqual(once);
+    // A picture the person put there or changed stays; a removed photo stays removed.
+    const level = once.floors.find((f) => f.buildingId === once.site?.id) as Record<
+      string,
+      unknown
+    >;
+    const own = { dataUrl: "data:image/png;base64,AA==", position: { x: 0, y: 0 }, scale: 1 };
+    const changed = {
+      ...once,
+      floors: once.floors.map((f) => (f === level ? { ...f, backgroundImage: own } : f)),
+    } as Project;
+    expect(photoOf(plotInProject(changed, house, plan, { aerial }) as Project)).toEqual(own);
+    const removed = {
+      ...once,
+      floors: once.floors.map((f) => (f === level ? { ...f, backgroundImage: undefined } : f)),
+    } as Project;
+    expect(photoOf(plotInProject(removed, house, plan, { aerial }) as Project)).toBeUndefined();
+  });
+
   it("leaves the plot's own floor alone and reads none of it back (fork #204)", () => {
     const house = withPlot();
     const plan = houseToOpenPlan(house, { plot: true });

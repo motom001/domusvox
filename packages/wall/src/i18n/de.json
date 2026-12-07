@@ -885,6 +885,7 @@
   "edit.openPlanHere": "openPlan3D läuft hier in DomusVox mit: Was du dort zeichnest, kommt sofort hier an.",
   "edit.openPlanLayer": "Grundriss",
   "edit.openPlanParcel": "Flurstück",
+  "edit.openPlanPlotLevel": "Grundstück",
   "edit.openPlanFits": "Alles passt zusammen.",
   "edit.openPlanRoomOutside": "{floor}: „{room}“ ragt an der Seite nach {facing} {rooms} m über den Hausumriss (gestrichelte Linie) hinaus. Schiebe seine Wand dort bis an die gestrichelte Linie zurück. Steht das Haus dort wirklich vor, etwa mit einem Erker, wähle „Passt so“.",
   "edit.openPlanShow": "Zeigen",

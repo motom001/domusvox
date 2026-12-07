@@ -30,6 +30,7 @@ import {
   editorRoof,
   roofFromProject,
   type EditorExtras,
+  type PlotPhoto,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { wallsFromRooms } from "@domusvox/core";
@@ -40,6 +41,7 @@ import { findingTexts } from "../setup/Findings.tsx";
 import { floorsTopDown } from "../components/subviews.ts";
 import { useLaserlogLink } from "./Laserlog.tsx";
 import { roomNames } from "../room-words.ts";
+import { embeddedPicture } from "./embedded-picture.ts";
 
 const ADDRESS_KEY = "domusvox.openplan3d.origin";
 /** openPlan3D's own project, kept so furniture and materials are there again next time (#195). */
@@ -536,12 +538,36 @@ function EmbeddedOpenPlan({
     const boundary = parcels.length === 1 && parcels[0] ? turnPoints(parcels[0], turn) : undefined;
     // The roof as the house knows it, on the top floor (fork #230).
     const roof = editorRoof(start.current);
+    // The aerial photo of the plot under its own level (#552), embedded as a picture
+    // once it is fetched, so it travels with the project; until then by its address.
+    const aerial = start.current.building.site?.aerial;
+    let photoHref = aerial?.url;
+    if (aerial) {
+      void embeddedPicture(aerial.url).then((href) => {
+        if (href) photoHref = href;
+      });
+    }
+    const photo = (): PlotPhoto | undefined => {
+      if (!aerial || !photoHref) return undefined;
+      const { box } = aerial;
+      const [centre] = turnPoints([[(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]], turn);
+      return centre
+        ? {
+            href: photoHref,
+            centre,
+            metresPerPixel: (box.maxX - box.minX) / aerial.width,
+            rotation: turn ? (turn.angle * 180) / Math.PI : 0,
+            siteName: t("edit.openPlanPlotLevel"),
+          }
+        : undefined;
+    };
     const onPlot = (project: unknown) =>
-      withPlot(project, start.current, handed, { boundary, language, roof });
+      withPlot(project, start.current, handed, { boundary, language, roof, aerial: photo() });
     const hasPlot =
       (start.current.building.site?.plot?.length ?? 0) > 0 ||
       boundary !== undefined ||
-      roof !== undefined;
+      roof !== undefined ||
+      aerial !== undefined;
     // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
     let plotPending = !resume && hasPlot;
     let baseline: string | undefined;

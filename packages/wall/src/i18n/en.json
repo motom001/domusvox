@@ -885,6 +885,7 @@
   "edit.openPlanHere": "openPlan3D runs inside DomusVox here: what you draw there is taken over at once.",
   "edit.openPlanLayer": "Floor plan",
   "edit.openPlanParcel": "Parcel",
+  "edit.openPlanPlotLevel": "Plot",
   "edit.openPlanFits": "Everything fits together.",
   "edit.openPlanRoomOutside": "{floor}: “{room}” sticks out {rooms} m on the side facing {facing}, beyond the outline of the house (the dashed line). Move its wall there back to the dashed line. If the house really is built out there, as with an oriel, choose “That’s right”.",
   "edit.openPlanShow": "Show",
