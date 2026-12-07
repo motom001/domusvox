@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { unzipSync } from "fflate";
 import type { Plugin } from "vite";
 
 /**
@@ -74,6 +75,55 @@ export function bundleCatalog(
   return { catalog: { ...catalog, site, packages }, archives };
 }
 
+/** What an AI may know of an element (#497): no models, symbols or colours. */
+const INDEX_FIELDS = [
+  "key",
+  "category",
+  "names",
+  "spoken",
+  "size",
+  "resize",
+  "placement",
+  "clearance",
+] as const;
+
+/**
+ * The element types of the bundled packages in one list (#497), so the server
+ * can offer them to an AI without unpacking anything. Each entry names its
+ * package. A package without elements adds nothing.
+ */
+export function elementIndex(
+  archives: readonly { readonly id: string; readonly bytes: Uint8Array }[],
+): { packageId: string; [field: string]: unknown }[] {
+  const decoder = new TextDecoder();
+  return archives.flatMap(({ id, bytes }) => {
+    const files = unzipSync(bytes);
+    const file = (name: string) => files[`${id}/${name}`];
+    const manifestBytes = file("manifest.json");
+    if (!manifestBytes) return [];
+    const manifest = JSON.parse(decoder.decode(manifestBytes)) as {
+      content?: { elements?: string };
+    };
+    const path = manifest.content?.elements;
+    const elementsBytes = path ? file(path) : undefined;
+    if (!elementsBytes) return [];
+    const parsed = JSON.parse(decoder.decode(elementsBytes)) as { elements?: unknown };
+    if (!Array.isArray(parsed.elements)) return [];
+    return parsed.elements.flatMap((element: unknown) => {
+      if (typeof element !== "object" || element === null) return [];
+      const e = element as Record<string, unknown>;
+      return [
+        {
+          packageId: id,
+          ...Object.fromEntries(
+            INDEX_FIELDS.filter((f) => e[f] !== undefined).map((f) => [f, e[f]]),
+          ),
+        },
+      ];
+    });
+  });
+}
+
 async function read(source: string): Promise<Uint8Array> {
   if (!source.startsWith("https://")) {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- a local mirror for offline builds
@@ -102,6 +152,7 @@ export function bundledPackages(lockFile: URL): Plugin {
       const catalogBytes = await read(mirror ? join(mirror, "catalog.json") : lock.catalog);
       const raw = JSON.parse(new TextDecoder().decode(catalogBytes)) as RawCatalog;
       const { catalog, archives } = bundleCatalog(raw, lock);
+      const unpacked: { id: string; bytes: Uint8Array }[] = [];
       for (const archive of archives) {
         const file = bundledArchiveName(archive.id, archive.version);
         // Archives are read from where the catalogue was read, whatever site it names.
@@ -115,7 +166,14 @@ export function bundledPackages(lockFile: URL): Plugin {
           throw new Error(`Bundled package ${archive.id} ${archive.version}: checksum mismatch`);
         }
         this.emitFile({ type: "asset", fileName: `bundled/${file}`, source: bytes });
+        unpacked.push({ id: archive.id, bytes });
       }
+      // The elements in one list, for the AI tools of the server (#497).
+      this.emitFile({
+        type: "asset",
+        fileName: "bundled/elements.json",
+        source: `${JSON.stringify({ elements: elementIndex(unpacked) })}\n`,
+      });
       this.emitFile({
         type: "asset",
         fileName: "bundled/catalog.json",

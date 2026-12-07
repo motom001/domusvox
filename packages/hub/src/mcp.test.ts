@@ -1,0 +1,291 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  addOpeningToWall,
+  addRoom,
+  HOUSE_SCHEMA,
+  houseToIfcx,
+  ifcxToHouse,
+  MAIN_BRANCH,
+  MemoryLayerStore,
+  type AssistantElement,
+  type House,
+} from "@domusvox/core";
+import { AiKeyRegistry, handleAiKeyRequest, type AiRight } from "./ai-keys.ts";
+import { JsonHomeDirectory } from "./home-directory.ts";
+import { handleMcpRequest, MCP_PATH } from "./mcp.ts";
+
+const radiator: AssistantElement = {
+  packageId: "building_services",
+  key: "panel_radiator",
+  category: "heating",
+  names: { en: "Panel radiator", de: "Flachheizkörper" },
+  spoken: { en: "Panel radiator under the window", de: "Flachheizkörper unter dem Fenster" },
+  size: { width: 1, depth: 0.12, height: 0.6 },
+  resize: { width: [0.4, 3], height: [0.3, 0.9] },
+  placement: { rule: "at-wall", gap: 0.04 },
+};
+
+/** A bathroom 3 × 2.5 with one window in the north wall. */
+function bathroom(): { house: House; window: string } {
+  const empty: House = {
+    schema: HOUSE_SCHEMA,
+    building: { name: "Test", floors: [{ id: "eg", level: 0, name: { en: "Ground floor" } }] },
+    apartment: { rooms: [], walls: [], openings: [] },
+    household: { devices: [] },
+  };
+  const room = addRoom(
+    empty,
+    "eg",
+    { x: 0, y: 0, width: 3, depth: 2.5 },
+    { name: { en: "Bathroom", de: "Bad" }, use: "bathroom" },
+    () => ({ en: "Room" }),
+  );
+  const north = room.house.apartment.walls?.find((w) => w.start.y === 0 && w.end.y === 0);
+  const done = addOpeningToWall(room.house, north?.id ?? "", "window", { at: 1.5, width: 1 });
+  return {
+    house: done.house,
+    window: done.house.apartment.openings?.find((o) => o.kind === "window")?.id ?? "",
+  };
+}
+
+/* Answers are checked field by field below; a loose shape keeps the tests short. */
+interface Content {
+  readonly [field: string]: unknown;
+  readonly problem?: string;
+  readonly choices?: readonly string[];
+  readonly suggestion?: string;
+  readonly item?: string;
+  readonly name?: string;
+  readonly walls?: unknown;
+  readonly elements?: readonly { readonly element: string }[];
+  readonly suggestions?: unknown;
+}
+interface Answer {
+  readonly result: {
+    readonly [field: string]: unknown;
+    readonly instructions?: string;
+    readonly tools?: readonly { readonly name: string }[];
+  };
+}
+
+const ORDER = [
+  "built",
+  "furnishing",
+  "smartHome",
+  "memory",
+  "electrical",
+  "network",
+  "domusvox",
+] as const;
+
+describe("the MCP server for an AI of the person's choice (#497)", () => {
+  let server: Server | undefined;
+  afterEach(() => {
+    server?.closeAllConnections();
+    server?.close();
+  });
+
+  async function serve() {
+    const { house, window } = bathroom();
+    const store = new MemoryLayerStore();
+    const layers = houseToIfcx(house, { id: "home" });
+    await store.commit(MAIN_BRANCH, {
+      origin: "setup",
+      layers: ORDER.map((name) => ({ name, file: layers[name] })),
+    });
+    const directory = new JsonHomeDirectory();
+    await directory.put("home", "Mein Haus");
+    const keys = new AiKeyRegistry();
+    const deps = {
+      keys,
+      storeFor: () => store,
+      directory,
+      elements: () => Promise.resolve([radiator]),
+      states: () => new Map(),
+      version: "0.0.0-test",
+    };
+    const created = createServer((req, res) => {
+      void (async () => {
+        if (await handleAiKeyRequest(req, res, keys)) return;
+        if (await handleMcpRequest(req, res, deps)) return;
+        res.writeHead(404).end();
+      })();
+    });
+    server = created;
+    await new Promise<void>((resolve) => created.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${String((created.address() as AddressInfo).port)}`;
+    return { base, store, keys, window };
+  }
+
+  async function keyFor(base: string, right: AiRight): Promise<string> {
+    const answer = await fetch(`${base}/api/ai-keys`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: `Claude ${right}`, right }),
+    });
+    expect(answer.status).toBe(201);
+    return ((await answer.json()) as { key: string }).key;
+  }
+
+  let next = 1;
+  const rpc = async (base: string, key: string | undefined, method: string, params = {}) => {
+    const answer = await fetch(`${base}${MCP_PATH}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        ...(key && { Authorization: `Bearer ${key}` }),
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: next++, method, params }),
+    });
+    return { status: answer.status, body: (await answer.json()) as Answer };
+  };
+  const call = async (base: string, key: string, name: string, args: Record<string, unknown>) =>
+    (await rpc(base, key, "tools/call", { name, arguments: args })).body.result as {
+      structuredContent: Content;
+      isError?: boolean;
+    };
+
+  it("lets no AI in without a key from the Workbench", async () => {
+    const { base } = await serve();
+    const answer = await fetch(`${base}${MCP_PATH}`, { method: "POST", body: "{}" });
+    expect(answer.status).toBe(401);
+    expect(answer.headers.get("www-authenticate")).toContain("Bearer");
+    const forged = await rpc(base, "dvxai_not-a-key", "ping");
+    expect(forged.status).toBe(401);
+  });
+
+  it("refuses pages of other sites", async () => {
+    const { base } = await serve();
+    const key = await keyFor(base, "read");
+    const answer = await fetch(`${base}${MCP_PATH}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, Origin: "https://evil.example" },
+      body: "{}",
+    });
+    expect(answer.status).toBe(403);
+  });
+
+  it("introduces itself and offers only reading to a read key", async () => {
+    const { base } = await serve();
+    const key = await keyFor(base, "read");
+    const init = await rpc(base, key, "initialize", { protocolVersion: "2025-06-18" });
+    expect(init.body.result).toMatchObject({
+      protocolVersion: "2025-06-18",
+      serverInfo: { name: "domusvox" },
+    });
+    expect(init.body.result.instructions).toContain("suggestion");
+    const tools = (await rpc(base, key, "tools/list")).body.result.tools ?? [];
+    expect(tools.map((t) => t.name)).toEqual([
+      "list_homes",
+      "house_overview",
+      "describe_room",
+      "search_catalogue",
+      "house_state",
+    ]);
+    const refused = await call(base, key, "suggest_place", { element: "x", room: "Bad" });
+    expect(refused.isError).toBe(true);
+  });
+
+  it("describes the bathroom and finds the radiator in the catalogue", async () => {
+    const { base, window } = await serve();
+    const key = await keyFor(base, "read");
+    const room = await call(base, key, "describe_room", { room: "Bad", language: "de" });
+    expect(room.structuredContent.name).toBe("Bad");
+    expect(JSON.stringify(room.structuredContent.walls)).toContain(window);
+    const found = await call(base, key, "search_catalogue", {
+      words: "Heizkörper",
+      language: "de",
+    });
+    expect(found.structuredContent.elements?.[0]?.element).toBe("building_services:panel_radiator");
+  });
+
+  it("keeps a suggestion on a branch of its own and leaves main alone", async () => {
+    const { base, store, keys, window } = await serve();
+    const key = await keyFor(base, "suggest");
+    const mainBefore = (await store.branches()).find((b) => b.name === MAIN_BRANCH)?.head;
+    const placed = await call(base, key, "suggest_place", {
+      element: "building_services:panel_radiator",
+      room: "Bad",
+      underWindow: window,
+      width: 0.6,
+      height: 0.5,
+      language: "de",
+    });
+    expect(placed.isError).toBeUndefined();
+    expect(placed.structuredContent).toMatchObject({
+      suggestion: "suggestion-1",
+      placed: { room: "Bad", facing: "N", widthMetres: 0.6 },
+    });
+    const branches = await store.branches();
+    expect(branches.find((b) => b.name === MAIN_BRANCH)?.head).toBe(mainBefore);
+    const branch = branches.find((b) => b.name === "suggestion-1");
+    expect(branch?.from).toBe(mainBefore);
+    const version = await store.version(branch?.head ?? "");
+    expect(version?.origin).toBe("ai: Claude suggest");
+    const suggested = ifcxToHouse((await store.layers(branch?.head ?? "")).map((l) => l.file));
+    expect(suggested.apartment.furniture?.map((f) => f.element)).toEqual([
+      "building_services:panel_radiator",
+    ]);
+
+    // A second step adds to the same suggestion.
+    const moved = await call(base, key, "suggest_place", {
+      element: "building_services:panel_radiator",
+      room: "Bad",
+      wall: "N",
+      along: "left",
+      replaces: placed.structuredContent.item,
+      suggestion: "suggestion-1",
+    });
+    expect(moved.structuredContent.suggestion).toBe("suggestion-1");
+    const list = await call(base, key, "list_suggestions", {});
+    expect(list.structuredContent.suggestions).toEqual([
+      expect.objectContaining({
+        suggestion: "suggestion-1",
+        added: [placed.structuredContent.item],
+      }),
+    ]);
+    expect(keys.entries().map((e) => e.tool)).toEqual([
+      "list_suggestions",
+      "suggest_place",
+      "suggest_place",
+    ]);
+    expect(keys.entries()[2]?.summary).toContain("Flachheizkörper");
+
+    const dropped = await call(base, key, "discard_suggestion", { suggestion: "suggestion-1" });
+    expect(dropped.isError).toBeUndefined();
+    expect((await store.branches()).map((b) => b.name)).toEqual([MAIN_BRANCH]);
+  });
+
+  it("asks back with the choices instead of guessing", async () => {
+    const { base } = await serve();
+    const key = await keyFor(base, "suggest");
+    const answer = await call(base, key, "suggest_place", {
+      element: "building_services:panel_radiator",
+      room: "Bad",
+    });
+    expect(answer.isError).toBe(true);
+    expect(answer.structuredContent.problem).toContain("which wall");
+    expect(answer.structuredContent.choices).toHaveLength(4);
+  });
+
+  it("stops a removed key at once", async () => {
+    const { base, keys } = await serve();
+    const key = await keyFor(base, "read");
+    expect((await rpc(base, key, "ping")).status).toBe(200);
+    const id = keys.list()[0]?.id ?? "";
+    expect((await fetch(`${base}/api/ai-keys/${id}`, { method: "DELETE" })).status).toBe(204);
+    expect((await rpc(base, key, "ping")).status).toBe(401);
+  });
+
+  it("does not let a key that expired in", async () => {
+    let now = Date.parse("2026-12-07T08:00:00Z");
+    const keys = new AiKeyRegistry({ now: () => now });
+    const { key } = await keys.create({ name: "Test", right: "read", days: 1 });
+    expect(keys.authenticate(key)?.name).toBe("Test");
+    now += 2 * 86_400_000;
+    expect(keys.authenticate(key)).toBeUndefined();
+  });
+});
