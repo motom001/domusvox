@@ -1,3 +1,5 @@
+import { editorTopics } from "@domusvox/core";
+import { shownHere } from "../topics.ts";
 import { isDark } from "../settings.ts";
 import {
   checkPlausibility,
@@ -562,6 +564,8 @@ function EmbeddedOpenPlan({
       done: false,
       // What a drawn line can carry: circuits and switches from the fuse box (#464).
       connections: editorConnections(start.current, language, t),
+      // The topics shown here, for the editor's Topic menu (#502); none means no menu.
+      topics: editorTopics(shownHere(), language),
     });
     const take = (project: unknown, extras: EditorExtras = {}) => {
       const back = turnPlan(

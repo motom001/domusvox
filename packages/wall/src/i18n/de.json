@@ -1873,5 +1873,26 @@
   "heating.viaManifold": {
     "one": "{manifold}, Schleife {loops}",
     "other": "{manifold}, Schleifen {loops}"
-  }
+  },
+  "device.soil": "{percent} % Bodenfeuchte",
+  "device.watering": "Wässert",
+  "device.valveClosed": "Zu",
+  "smart.kind.soil": "Bodensensor",
+  "smart.kind.valve": "Bewässerungsventil",
+  "view.customise": "Werkbank anpassen",
+  "customise.lead": "Blende aus, was dieses Zuhause nicht braucht.",
+  "customise.nothingOff": "Ausblenden schaltet nichts ab: Eingetragenes bleibt, die Suche findet es weiter.",
+  "customise.topics": "Themen",
+  "customise.topicsHint": "Ein Thema bringt seine Ansichten in die Liste links und eine Wahl im Menü „Thema“ des Grundrisses. Ein neues Zuhause hat keins.",
+  "customise.forEveryone": "für alle",
+  "customise.onlyMe": "nur für mich",
+  "customise.forEveryoneLabel": "{name} für alle zeigen",
+  "customise.onlyMeLabel": "{name} nur für mich zeigen, auf diesem Gerät",
+  "customise.setUpHidden": "eingerichtet, aber ausgeblendet",
+  "customise.save": "Speichern",
+  "customise.discard": "Verwerfen",
+  "customise.saved": "Gespeichert. Die Liste links zeigt jetzt die gewählten Themen.",
+  "customise.noHome": "Richte zuerst dein Zuhause ein: Die Themen für alle werden mit ihm gespeichert. Nur für mich geht schon.",
+  "customise.package": "aus {name}",
+  "homes.source.topics": "Themen geändert"
 }
