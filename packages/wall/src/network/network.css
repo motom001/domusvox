@@ -161,3 +161,25 @@
   stroke: currentcolor;
   stroke-width: 0.1px;
 }
+
+/* The place being checked (#472) and the suggestion, dashed. */
+.network__check-mark rect {
+  fill: var(--surface, #fff);
+  stroke: currentcolor;
+  stroke-width: 0.04px;
+}
+
+.network__check-mark--suggestion rect {
+  stroke: var(--accent, #3b4cca);
+  stroke-dasharray: 0.06 0.05;
+}
+
+.network__check {
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 0.3rem solid var(--accent, #3b4cca);
+}
+
+.network__hints {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}

@@ -2,6 +2,12 @@ import {
   NETWORK_ROLES,
   activeHome,
   applyNetworkReading,
+  checkPlace,
+  networkHints,
+  suggestPlace,
+  type NetworkHint,
+  type PlaceCheck,
+  type PlaceSuggestion,
   boundingRect,
   localize,
   networkDevicePosition,
@@ -141,6 +147,12 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
   const [reading, setReading] = useState<string | undefined>();
   // Connected clients per box from the last reading: shown, never stored.
   const [clients, setClients] = useState<Readonly<Record<string, number>>>({});
+  // Checking a place for a tablet, camera or speaker (#472): nothing is saved.
+  const [checking, setChecking] = useState(false);
+  const [needs, setNeeds] = useState({ wifi: true, power: true });
+  const [check, setCheck] = useState<
+    { point: Point; result: PlaceCheck; suggestion: PlaceSuggestion | undefined } | undefined
+  >();
 
   useEffect(() => {
     void networkSources().then(setSources);
@@ -210,7 +222,19 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
   };
   const deviceName = (d: NetworkDevice) => localize(d.name, language);
 
+  const checkAt = (point: Point) => {
+    setCheck({
+      point,
+      result: checkPlace(house, floor.id, point, needs),
+      suggestion: suggestPlace(house, floor.id, point, needs),
+    });
+  };
+
   const tapAt = (point: Point) => {
+    if (checking) {
+      checkAt(point);
+      return;
+    }
     if (armed) {
       const device = network.devices.find((d) => d.id === armed);
       const next = placeDevice(house, armed, floor.id, point);
@@ -328,7 +352,8 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
               view={view}
               devices={onFloor}
               trial={trial?.floorId === floor.id ? trial : undefined}
-              armed={armed}
+              check={checking ? check : undefined}
+              armed={armed ?? (checking ? "check" : undefined)}
               language={language}
               t={t}
               onTap={tapAt}
@@ -415,6 +440,76 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                 </div>
                 {trial && <p class="network__hint">{t("network.trialHint")}</p>}
               </section>
+
+              <section aria-labelledby="network-check">
+                <h2 id="network-check">{t("network.checkTitle")}</h2>
+                <p>{t("network.checkIntro")}</p>
+                <div class="network__actions">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={needs.wifi}
+                      onChange={(e) => {
+                        setNeeds({ ...needs, wifi: e.currentTarget.checked });
+                        setCheck(undefined);
+                      }}
+                    />{" "}
+                    {t("network.needsWifi")}
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={needs.power}
+                      onChange={(e) => {
+                        setNeeds({ ...needs, power: e.currentTarget.checked });
+                        setCheck(undefined);
+                      }}
+                    />{" "}
+                    {t("network.needsPower")}
+                  </label>
+                  <button
+                    type="button"
+                    aria-pressed={checking}
+                    onClick={() => {
+                      setArmed(undefined);
+                      setTrial(undefined);
+                      setChecking(!checking);
+                      setCheck(undefined);
+                    }}
+                  >
+                    {checking ? t("network.checkStop") : t("network.checkStart")}
+                  </button>
+                </div>
+                {checking && !check && <p class="network__hint">{t("network.checkTap")}</p>}
+                {checking && check && (
+                  <div class="network__check" role="status">
+                    <p>{placeText(check.result, roomName, t, needs.power)}</p>
+                    {check.suggestion ? (
+                      <>
+                        <p>
+                          {t("network.suggestion", {
+                            moved: check.suggestion.moved.toLocaleString(language),
+                          })}{" "}
+                          {placeText(check.suggestion, roomName, t, needs.power)}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (check.suggestion) checkAt(check.suggestion.position);
+                          }}
+                        >
+                          {t("network.suggestionTake")}
+                        </button>
+                      </>
+                    ) : (
+                      !check.result.fine && <p>{t("network.noSuggestion")}</p>
+                    )}
+                    <p class="network__hint">{t("network.estimate")}</p>
+                  </div>
+                )}
+              </section>
+
+              <Hints house={house} language={language} t={t} />
 
               <section aria-labelledby="network-devices">
                 <h2 id="network-devices">{t("network.devices")}</h2>
@@ -518,12 +613,14 @@ function Plan(props: {
   readonly view: CoverageView | undefined;
   readonly devices: readonly NetworkDevice[];
   readonly trial: Trial | undefined;
+  readonly check: { point: Point; suggestion: PlaceSuggestion | undefined } | undefined;
   readonly armed: string | undefined;
   readonly language: Language;
   readonly t: Translate;
   readonly onTap: (p: Point) => void;
 }) {
-  const { box, house, floorId, picture, view, devices, trial, armed, language, t, onTap } = props;
+  const { box, house, floorId, picture, view, devices, trial, check, armed, language, t, onTap } =
+    props;
   const svg = useRef<SVGSVGElement>(null);
   const rooms = roomsOnFloor(house, floorId);
   const walls = wallsOnFloor(house, floorId);
@@ -634,6 +731,21 @@ function Plan(props: {
           </g>
         );
       })}
+      {check && (
+        <g class="network__check-mark">
+          <rect x={check.point.x - 0.15} y={check.point.y - 0.1} width={0.3} height={0.2} />
+        </g>
+      )}
+      {check?.suggestion && (
+        <g class="network__check-mark network__check-mark--suggestion">
+          <rect
+            x={check.suggestion.position.x - 0.15}
+            y={check.suggestion.position.y - 0.1}
+            width={0.3}
+            height={0.2}
+          />
+        </g>
+      )}
       {trial && (
         <g class="network__device network__device--trial" data-id={TRIAL_ID}>
           <circle cx={trial.position.x} cy={trial.position.y} r={0.22} />
@@ -763,5 +875,68 @@ function DeviceRow(props: {
       </div>
       {locked && <p class="network__locked">{t("network.lockedHint", { source: source ?? "" })}</p>}
     </li>
+  );
+}
+
+const WIFI_KEY: Record<CoverageLevel, MessageKey> = {
+  good: "network.placeWifi.good",
+  enough: "network.placeWifi.enough",
+  weak: "network.placeWifi.weak",
+  none: "network.placeWifi.none",
+};
+
+/** A place in words: room, Wi-Fi and socket. */
+function placeText(
+  c: PlaceCheck,
+  roomName: ReadonlyMap<string, string>,
+  t: Translate,
+  needsPower = false,
+): string {
+  const parts = [
+    c.roomId
+      ? t("network.placeIn", { room: roomName.get(c.roomId) ?? "" })
+      : t("network.placeOutside"),
+    ...(c.wifi ? [t(WIFI_KEY[c.wifi])] : []),
+    ...(c.socket !== undefined
+      ? [t("network.placeSocket", { metres: c.socket.toLocaleString() })]
+      : needsPower
+        ? [t("network.placeNoSocket")]
+        : []),
+  ];
+  return parts.join(" ");
+}
+
+/** The calm hints about the network (#467 step 9). */
+function Hints({ house, language, t }: { house: House; language: Language; t: Translate }) {
+  const hints = useMemo(() => networkHints(house), [house]);
+  if (hints.length === 0) return null;
+  const devices = new Map(networkOf(house).devices.map((d) => [d.id, localize(d.name, language)]));
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, localize(r.name, language)]));
+  const text = (h: NetworkHint): string => {
+    switch (h.kind) {
+      case "same_channel":
+        return t("network.hint.sameChannel", {
+          a: devices.get(h.deviceIds[0]) ?? "",
+          b: devices.get(h.deviceIds[1]) ?? "",
+          band: String(h.band).replace(".", t("network.decimal")),
+          channel: h.channel,
+        });
+      case "no_coverage":
+        return t("network.hint.noCoverage", { room: rooms.get(h.roomId) ?? "" });
+      case "not_linked":
+        return t("network.hint.notLinked", { name: devices.get(h.deviceId) ?? "" });
+      case "not_placed":
+        return t("network.hint.notPlaced", { name: devices.get(h.deviceId) ?? "" });
+    }
+  };
+  return (
+    <section aria-labelledby="network-hints">
+      <h2 id="network-hints">{t("network.hints")}</h2>
+      <ul class="network__hints">
+        {hints.map((h, i) => (
+          <li key={String(i)}>{text(h)}</li>
+        ))}
+      </ul>
+    </section>
   );
 }
