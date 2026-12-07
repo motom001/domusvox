@@ -42,6 +42,7 @@ import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
 import { handlePinRequest, PinLock, withPin } from "../lib/hub/pin.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
 import { handleExportRequest, NewestHouses } from "../lib/hub/export-server.js";
+import { mqttConfigFromEnv, MqttPublisher } from "../lib/mqtt/server.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
@@ -133,6 +134,13 @@ try {
   console.error(`✗ Homey: cannot read HOMEY_API_KEY_FILE (${error.code ?? "error"})`);
   process.exit(1);
 }
+let mqttConfig;
+try {
+  mqttConfig = mqttConfigFromEnv();
+} catch (error) {
+  console.error(`✗ MQTT: cannot read MQTT_PASSWORD_FILE (${error.code ?? "error"})`);
+  process.exit(1);
+}
 let homeAssistantConfig;
 try {
   homeAssistantConfig = homeAssistantConfigFromEnv();
@@ -220,6 +228,11 @@ const exportSources = {
       if (event.type === "status") listener();
     }),
 };
+
+/** DomusVox's own results to an MQTT broker, with Home Assistant discovery (#536). */
+const mqtt = mqttConfig
+  ? new MqttPublisher(mqttConfig, { ...exportSources, homes: () => homeDirectory.list() }, version)
+  : undefined;
 
 /** The tablets paired with this server and what each may do (#413, #414). */
 const tablets = new TabletRegistry({
@@ -338,6 +351,12 @@ server.listen(port, values.host, () => {
         : "OpenStreetMap answers are kept in memory only (no writable data folder).",
     );
   });
+  if (mqtt && mqttConfig) {
+    mqtt.start();
+    console.log(
+      `MQTT: publishing DomusVox's results to ${new URL(mqttConfig.url).host} under ${mqttConfig.base}/.`,
+    );
+  }
   if (homeyConfig) {
     hub.add(new HomeyBridge(homeyConfig));
     console.log(`Homey: connecting to ${homeyConfig.address} (the API key stays on this server).`);
@@ -377,6 +396,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     planServer?.kill(signal);
     hub.stop();
+    mqtt?.stop();
     for (const store of houseStores.values()) store.close?.();
     server.closeAllConnections();
     server.close(() => process.exit(0));

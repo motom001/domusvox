@@ -24,6 +24,22 @@ Eine Zentrale koppelt sich wie ein Flur-Tablet und bekommt dieselben Rechte: ihr
 
 Mit mehreren Häusern auf dem Server `?home=<id>` anhängen.
 
+## MQTT
+
+Wenn du einen Broker betreibst (zigbee2mqtt bringt einen mit), kann DomusVox seine Ergebnisse selbst dorthin schicken. Home Assistant legt die Entitäten dann per MQTT-Discovery von selbst an; ioBroker, openHAB und Node-RED lesen dieselben Topics.
+
+| Variable | Bedeutung |
+| --- | --- |
+| `MQTT_URL` | `mqtt://broker:1883`, oder `mqtts://broker:8883` mit TLS |
+| `MQTT_USERNAME`, `MQTT_PASSWORD` oder `MQTT_PASSWORD_FILE` | die Anmeldung am Broker, falls er eine verlangt |
+| `MQTT_BASE_TOPIC` | Vorgabe `domusvox` |
+| `MQTT_DISCOVERY_PREFIX` | Vorgabe `homeassistant` |
+| `MQTT_LANGUAGE` | `en` (Vorgabe) oder `de`: Namen der Entitäten in Home Assistant |
+
+Topics: `domusvox/status` (online, offline), `domusvox/<haus>/<kennung als pfad>` mit dem Wert, zum Beispiel `domusvox/demo/room/kitchen/open`, und `…/attributes` mit Zusätzen als JSON. Alles wird gehalten (retained). Jeder Raum wird in Home Assistant ein Gerät, im Bereich mit dem Namen des Raums.
+
+Wer den Broker lesen darf, sieht das ganze Haus. Für Wohnungen bekommt jeder Mieter einen eigenen Broker-Benutzer, der nur seinen Zweig lesen darf; eigene Zweige je Wohnung kommen, sobald die Werkbank sie anbietet ([#534](https://github.com/motom001/domusvox/issues/534)).
+
 ## Datenschutz
 
 Home Assistant speichert Werte lange. Offene Fenster, Lichter und Lüften verraten, wann jemand zu Hause ist. Deshalb gehen voreingestellt nur Status und Wartung hinaus. Kamerabilder, Namen von Personen oder WLAN-Geräten, Notizen und Dokumente gehen nie hinaus.
