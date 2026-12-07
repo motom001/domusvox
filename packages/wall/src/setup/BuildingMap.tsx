@@ -7,6 +7,7 @@ import {
 } from "@domusvox/core";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
+import { parcelLabelPoint } from "./parcel-label.ts";
 
 /** How far in the map can be zoomed: eight times, enough to tell a garage from the house. */
 const MAX_ZOOM = 8;
@@ -47,8 +48,8 @@ export function BuildingMap({
   /** Further buildings ticked as part of the same plot (#77). */
   plotIds?: readonly string[];
   /**
-   * Parcels around the chosen building (#77): the chosen ones dashed, the
-   * bordering ones faint; tapping one adds or removes it (the list does the same).
+   * Parcels around the chosen building (#77): the chosen ones dashed and
+   * stronger, the bordering ones thinner, each with its number (#550); tapping one adds or removes it (the list does the same).
    */
   parcels?: readonly {
     ring: readonly GeoPoint[];
@@ -263,29 +264,23 @@ export function BuildingMap({
           />
         )}
         {grounds.map((g) => {
-          // The name in the north-west corner, where buildings rarely are.
-          const cx = Math.min(...g.local.map((p) => p.x)) + fontSize * 0.3;
-          const cy = Math.min(...g.local.map((p) => p.y)) + fontSize * 0.8;
+          const points = g.local.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+          const width = fontSize * (g.chosen ? 0.16 : 0.1);
+          // A dark edge under a light dashed line (#550), so the boundary shows on
+          // grass, roofs and the plain map alike.
           return (
             <g
               key={g.letter}
               class={`setup__parcel${g.chosen ? " is-chosen" : ""}`}
               onClick={g.onTap}
             >
+              <polygon class="setup__parcel-edge" points={points} stroke-width={width * 2.2} />
               <polygon
-                points={g.local.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}
-                stroke-width={fontSize * (g.chosen ? 0.15 : 0.08)}
-                stroke-dasharray={`${String(fontSize * 0.6)} ${String(fontSize * 0.4)}`}
+                class="setup__parcel-line"
+                points={points}
+                stroke-width={width}
+                stroke-dasharray={`${String(fontSize * 0.6)} ${String(fontSize * 0.35)}`}
               />
-              <text
-                x={cx}
-                y={cy}
-                font-size={fontSize}
-                text-anchor="start"
-                dominant-baseline="middle"
-              >
-                {g.letter}
-              </text>
             </g>
           );
         })}
@@ -311,6 +306,39 @@ export function BuildingMap({
                 dominant-baseline="middle"
               >
                 {i + 1}
+              </text>
+            </g>
+          );
+        })}
+        {grounds.map((g) => {
+          // The parcel's number on a small label inside it, off the buildings (#550),
+          // so it is not taken for a building number.
+          const at = parcelLabelPoint(g.local, shapes);
+          const size = fontSize * 0.8;
+          const width = size * (0.62 * g.letter.length + 0.8);
+          const height = size * 1.45;
+          return (
+            <g
+              key={`label-${g.letter}`}
+              class={`setup__parcel-label${g.chosen ? " is-chosen" : ""}`}
+              onClick={g.onTap}
+            >
+              <rect
+                x={at.x - width / 2}
+                y={at.y - height / 2}
+                width={width}
+                height={height}
+                rx={height * 0.3}
+                stroke-width={size * 0.08}
+              />
+              <text
+                x={at.x}
+                y={at.y}
+                font-size={size}
+                text-anchor="middle"
+                dominant-baseline="central"
+              >
+                {g.letter}
               </text>
             </g>
           );
