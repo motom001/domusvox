@@ -670,7 +670,8 @@
                   "valve",
                   "lock",
                   "alarm",
-                  "plug"
+                  "plug",
+                  "speaker"
                 ]
               },
               "attachedTo": {

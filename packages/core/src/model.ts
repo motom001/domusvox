@@ -273,6 +273,7 @@ export interface Opening {
  * (a fan heater, say), which then counts before leaving.
  * Alarms (#244) are smoke, carbon monoxide, gas, heat and water leak alarms on
  * their alarm object: quiet or sounding, and whether the battery is low.
+ * Speakers (#240) play music or speak, on the speaker placed as furniture.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -291,6 +292,7 @@ export const DEVICE_KINDS = [
   "lock",
   "alarm",
   "plug",
+  "speaker",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 

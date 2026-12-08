@@ -250,6 +250,7 @@ const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
   lock: 1.05,
   alarm: 2.3,
   plug: 0.3,
+  speaker: 1.0,
 };
 
 const OPENING_DEFAULTS: Readonly<Record<OpeningKind, { bottom: number; height: number }>> = {

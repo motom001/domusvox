@@ -3209,3 +3209,30 @@ caption {
   margin: 0.25rem 0 0;
   padding-inline-start: 1.25rem;
 }
+
+/* A speaker that plays (#240): its volume beside the state, and calm rings around the icon. */
+.device__extra {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.device--speaker.is-active .icon {
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.2rem var(--active-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .device--speaker.is-active .icon {
+    animation: speaker-rings 1.6s ease-out infinite;
+  }
+}
+
+@keyframes speaker-rings {
+  from {
+    box-shadow: 0 0 0 0 var(--active-line);
+  }
+
+  to {
+    box-shadow: 0 0 0 0.6rem transparent;
+  }
+}

@@ -90,6 +90,7 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 | `valve.*` | Ventil: Bewässerungsventil oder Stellantrieb einer Fußbodenheizungsschleife, offen oder zu, schaltbar (`open_valve`, `close_valve`) |
 | `lock.*` | Elektrisches Türschloss: abgeschlossen, aufgeschlossen oder klemmt; abschließen mit einem Tipp, aufschließen erst nach Rückfrage (`lock`, `unlock`) |
 | `switch.*` der Klasse outlet | Zwischenstecker: an oder aus, schaltbar. Im Plan an einen Heizlüfter oder Ölradiator gehängt, zeigt er sich vor dem Gehen, mit dem Fenster, wenn eins im Raum offen ist |
+| `media_player.*` (Geräteklasse speaker oder keine) | Lautsprecher: was er spielt und wie laut; spielt und hält an mit einem Tipp (`media_play`, `media_pause`) |
 | `binary_sensor.*` der Klasse smoke, carbon_monoxide, gas, heat oder moisture | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten |
 | `camera.*` | Kamera (das Livebild kommt später) |
 
