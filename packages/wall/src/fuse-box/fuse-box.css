@@ -406,7 +406,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 0.25rem;
   background: var(--surface);
-  box-shadow: 0 0.3rem 1rem rgb(0 0 0 / 15%);
+  box-shadow: 0 0.3rem 1rem var(--shadow-soft);
   font-weight: 600;
   pointer-events: none;
   transform: translate(-50%, -120%);
@@ -913,7 +913,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 20%);
+  box-shadow: 0 0.4rem 1.2rem var(--shadow);
 }
 
 .part-menu__title {

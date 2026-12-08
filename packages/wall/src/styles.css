@@ -39,6 +39,12 @@
   /* Filled buttons on hover: a little darker in light mode, a little lighter in dark mode (Ablago). */
   --button-hover: brightness(0.88);
   --frame: 1px;
+  /* Shadows under floating panels and the scrim behind sheets, as in Ablago (--schatten-zart,
+     --schatten, --schatten-stark, --schleier). Stronger in dark mode, so panels still lift off. */
+  --shadow-soft: rgb(15 23 42 / 12%);
+  --shadow: rgb(15 23 42 / 18%);
+  --shadow-strong: rgb(15 23 42 / 28%);
+  --scrim: rgb(0 0 0 / 35%);
   --focus: #1f4e79;
   /* 6 px for controls and 8 px for cards, as in Ablago (#272); in rem so larger text scales them. */
   --radius: 0.4286rem;
@@ -103,6 +109,10 @@
     --border: #646e7e;
     --line-strong: #3a4452;
     --button-hover: brightness(1.15);
+    --shadow-soft: rgb(0 0 0 / 30%);
+    --shadow: rgb(0 0 0 / 45%);
+    --shadow-strong: rgb(0 0 0 / 55%);
+    --scrim: rgb(0 0 0 / 55%);
     --focus: #8db8e0;
     --floor-wood: #2a251f;
     --floor-wood-line: rgb(255 220 170 / 5%);
@@ -147,6 +157,10 @@
   --border: #646e7e;
   --line-strong: #3a4452;
   --button-hover: brightness(1.15);
+  --shadow-soft: rgb(0 0 0 / 30%);
+  --shadow: rgb(0 0 0 / 45%);
+  --shadow-strong: rgb(0 0 0 / 55%);
+  --scrim: rgb(0 0 0 / 55%);
   --focus: #8db8e0;
   --floor-wood: #2a251f;
   --floor-wood-line: rgb(255 220 170 / 5%);
@@ -721,7 +735,7 @@ a.menu__row:hover {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+  box-shadow: 0 8px 24px var(--shadow-soft);
 }
 
 /* Menu groups as in Ablago (#272): a small grey heading, then plain rows with a tick column. */
@@ -784,7 +798,7 @@ button.menu__row:hover:not(:disabled) {
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgb(0 0 0 / 35%);
+    background: var(--scrim);
   }
 
   .menu__panel {
@@ -2287,7 +2301,7 @@ button.calm--night:hover:not(:disabled) {
   background: var(--surface);
   border: var(--frame) solid var(--line-strong);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  box-shadow: 0 8px 24px var(--shadow-soft);
 }
 
 .search__chips,
@@ -2802,7 +2816,7 @@ button.calm--night:hover:not(:disabled) {
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  box-shadow: 0 8px 24px var(--shadow-soft);
 }
 
 .multi-select__list .note {

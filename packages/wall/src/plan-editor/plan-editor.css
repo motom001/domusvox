@@ -456,7 +456,7 @@
   background: var(--surface);
   border: var(--frame) solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+  box-shadow: 0 6px 24px var(--shadow);
   font-size: 0.9rem;
 }
 
