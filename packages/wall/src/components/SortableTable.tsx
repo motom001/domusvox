@@ -13,7 +13,7 @@ export interface TableSort<R> {
   /** Sorts by this column; a second click turns the direction round. */
   readonly toggle: (key: string) => void;
   /** The rows in the chosen order; the original order while no column is chosen. */
-  readonly apply: (rows: readonly R[]) => R[];
+  readonly apply: <T extends R>(rows: readonly T[]) => T[];
 }
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -49,7 +49,7 @@ export function useTableSort<R>(
         setDirection("ascending");
       }
     },
-    apply: (rows) => {
+    apply: <T extends R>(rows: readonly T[]): T[] => {
       const read = key ? columns[key] : undefined;
       if (!read) return [...rows];
       const sign = direction === "ascending" ? 1 : -1;

@@ -10,6 +10,7 @@ import {
   type ModuleKind,
 } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
+import { partProblems } from "./checks.ts";
 import { kindName, ratingText } from "./texts.ts";
 import type { DragPreview } from "./useRailDrag.ts";
 
@@ -31,6 +32,8 @@ export interface BoardViewProps {
   /** Only shown (Home): parts can be chosen to read about them, not moved. */
   readonly readOnly?: boolean;
   readonly onSelect: (id: string | undefined) => void;
+  /** Opens the menu of a part at a point: right click, long press, or the menu key. */
+  readonly onMenu?: (id: string, at: { x: number; y: number }) => void;
   readonly onPlace: (target: { row: number; slot: number }, what: Armed) => void;
   readonly onDragStart: (event: PointerEvent, what: Armed, width: number) => void;
 }
@@ -44,6 +47,9 @@ export interface BoardViewProps {
 export function BoardView(props: BoardViewProps) {
   const { house, board, language, t, selected, armed, preview } = props;
   const modules = modulesOn(house, board.id);
+  const problems = new Set(
+    props.readOnly ? [] : modules.filter((m) => partProblems(house, m).length > 0).map((m) => m.id),
+  );
   const dragged =
     preview?.what.type === "move"
       ? modules.find((m) => preview.what.type === "move" && m.id === preview.what.moduleId)
@@ -147,7 +153,21 @@ export function BoardView(props: BoardViewProps) {
                     onClick={() => {
                       props.onSelect(selected === m.id ? undefined : m.id);
                     }}
+                    onContextMenu={(event) => {
+                      if (!props.onMenu) return;
+                      event.preventDefault();
+                      props.onMenu(m.id, { x: event.clientX, y: event.clientY });
+                    }}
                     onKeyDown={(event) => {
+                      if (
+                        props.onMenu &&
+                        (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
+                      ) {
+                        event.preventDefault();
+                        const box = event.currentTarget.getBoundingClientRect();
+                        props.onMenu(m.id, { x: box.left + box.width / 2, y: box.bottom });
+                        return;
+                      }
                       const step: Record<string, [number, number]> = {
                         ArrowLeft: [0, -1],
                         ArrowRight: [0, 1],
@@ -162,6 +182,12 @@ export function BoardView(props: BoardViewProps) {
                     }}
                   >
                     <span class="fuse-box__label">{label}</span>
+                    {problems.has(m.id) && (
+                      <span class="fuse-box__problem" title={t("fuse.checkThis")}>
+                        <span aria-hidden="true">!</span>
+                        <span class="visually-hidden">{t("fuse.checkThis")}</span>
+                      </span>
+                    )}
                     <span class="fuse-box__lever" aria-hidden="true" />
                     {/* The kind is read out; on the module the rating says enough. */}
                     {rating ? (

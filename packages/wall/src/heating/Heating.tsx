@@ -27,6 +27,7 @@ import {
 } from "@domusvox/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
+import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { loadHomes, setPageTitle } from "../homes/store.ts";
@@ -479,16 +480,25 @@ function RoomsHeat({
   readonly language: Language;
   readonly t: Translate;
 }) {
-  const rooms = roomsHeat(house, language, t);
-  if (rooms.every((r) => r.lines.length === 0)) return null;
+  const all = roomsHeat(house, language, t);
+  const sort = useTableSort<(typeof all)[number]>({
+    room: (r) => r.name,
+    warmedBy: (r) => (r.lines.length > 0 ? r.lines.join("; ") : undefined),
+  });
+  if (all.every((r) => r.lines.length === 0)) return null;
+  const rooms = sort.apply(all);
   return (
     <section class="fuse-box__legend" aria-labelledby="heating-rooms">
       <h2 id="heating-rooms">{t("heating.rooms")}</h2>
       <table>
         <thead>
           <tr>
-            <th scope="col">{t("heating.room")}</th>
-            <th scope="col">{t("heating.warmedBy")}</th>
+            <SortHeader sort={sort} column="room" t={t}>
+              {t("heating.room")}
+            </SortHeader>
+            <SortHeader sort={sort} column="warmedBy" t={t}>
+              {t("heating.warmedBy")}
+            </SortHeader>
           </tr>
         </thead>
         <tbody>

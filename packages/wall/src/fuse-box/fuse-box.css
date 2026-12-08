@@ -871,3 +871,119 @@
     grid-row: auto;
   }
 }
+
+/* A part that looks wrong: a round "!" in the corner and the reasons in words beside the box. */
+.fuse-box__problem {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--attention-bg);
+  color: var(--attention-text);
+  border: 1px solid var(--attention-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fuse-box__problems {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.75rem;
+  border-radius: var(--radius-card);
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.fuse-box__assign {
+  justify-self: start;
+  margin: 0 0 0.25rem;
+}
+
+/* The menu of a part, at the place it was opened. */
+.part-menu {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  min-width: 13rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 20%);
+}
+
+.part-menu__title {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.part-menu__item {
+  justify-content: flex-start;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.part-menu__item--remove {
+  color: var(--bad-text);
+}
+
+/*
+ * Tablet and narrower (#617 review): the parts wrap in a few short lines above
+ * the box, so the box gets the whole width and the chosen part comes right under it.
+ */
+@container (width < 68rem) {
+  .fuse-box__work:not(.fuse-box__work--view) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fuse-box__tools {
+    grid-row: auto;
+  }
+
+  .fuse-box__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .fuse-box__list button {
+    width: auto;
+  }
+
+  .fuse-box__pick {
+    flex: 0 1 auto;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.6rem;
+  }
+
+  .fuse-box__palette .note {
+    padding: 0;
+    background: none;
+    color: var(--muted);
+  }
+}
+
+/* A card's button stays its own size instead of spanning the card (#617 review). */
+.fuse-box__circuit > button,
+.fuse-box__circuit > .fuse-box__actions > button {
+  justify-self: start;
+}
+
+/* Facts next to a heading are text, not something to press. */
+.fuse-box__bar .note {
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+/* A chip without a button keeps its padding on both sides. */
+.fuse-box__chips li:not(:has(button)) {
+  padding-right: 0.6rem;
+}

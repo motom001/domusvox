@@ -14,6 +14,7 @@ import {
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
+import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { createTranslator, type Language, type MessageKey, type Translate } from "../i18n/index.ts";
 import {
@@ -85,6 +86,10 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
   const t = useMemo(() => createTranslator(language), [language]);
   const [index, setIndexState] = useState<HomeIndex>(loadHomes);
   const [changing, setChanging] = useState<string | undefined>();
+  const sort = useTableSort<HomeIndex["homes"][number]>({
+    name: (h) => h.name,
+    changed: (h) => h.changedAt,
+  });
   const [notice, setNotice] = useState<Notice | undefined>();
   const [newName, setNewName] = useState("");
   /** Whether this page came from a DomusVox server, which keeps the versions too. */
@@ -180,15 +185,19 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
                 <caption class="visually-hidden">{t("homes.title")}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">{t("homes.name")}</th>
-                    <th scope="col">{t("homes.changed")}</th>
+                    <SortHeader sort={sort} column="name" t={t}>
+                      {t("homes.name")}
+                    </SortHeader>
+                    <SortHeader sort={sort} column="changed" t={t}>
+                      {t("homes.changed")}
+                    </SortHeader>
                     <th scope="col">
                       <span class="visually-hidden">{t("homes.actions")}</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {index.homes.map((home) => (
+                  {sort.apply(index.homes).map((home) => (
                     <HomeRow
                       key={home.id}
                       home={home}

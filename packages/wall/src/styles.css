@@ -3171,3 +3171,10 @@ label > input:is([type="number"], [inputmode="decimal"], [inputmode="numeric"]) 
   margin: 0;
   font-size: 1rem;
 }
+
+/* A table's title stands at its start like a small heading, not centred above it. */
+caption {
+  padding: 0.75rem 0 0.35rem;
+  text-align: start;
+  font-weight: 600;
+}

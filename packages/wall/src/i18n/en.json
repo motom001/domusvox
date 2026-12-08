@@ -2367,5 +2367,22 @@
   "proof.back": "Back to the house memory",
   "memory.deadlines": "Deadlines in Ablago",
   "memory.deadlinesHint": "Ablago reminds you of these; DomusVox only shows them here.",
-  "memory.deadlineNoText": "Deadline"
+  "memory.deadlineNoText": "Deadline",
+  "fuse.checkThis": "Please check",
+  "fuse.problem.noRcd": "No RCD in front: circuits for sockets and lights normally need one today.",
+  "fuse.problem.rcdBehindRcd": "RCD behind another RCD: the first one may trip as well. Usually they sit side by side.",
+  "fuse.problem.cableThin": "The cable looks too thin for this rated current. Check cross-section and breaker.",
+  "fuse.problem.dropHigh": "The voltage drop on the cable is higher than usual (see the circuit below).",
+  "fuse.menu.edit": "Edit",
+  "fuse.menu.move": "Move",
+  "fuse.menu.duplicate": "Duplicate",
+  "fuse.menu.assign": "Choose what hangs on it",
+  "fuse.menu.remove": "Take out",
+  "fuse.assignInBox": "Tap in the box",
+  "fuse.assignActive": "Tapping in the box …",
+  "fuse.assignStart": "Tap the parts that hang on {holder}. A second tap takes one off.",
+  "fuse.assignOn": "{part} now hangs on {holder}.",
+  "fuse.assignOff": "{part} no longer hangs on {holder}.",
+  "fuse.assignNo": "{part} cannot hang on {holder}.",
+  "fuse.assignDone": "Done"
 }
