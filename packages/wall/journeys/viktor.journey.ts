@@ -11,7 +11,7 @@ journey(
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await shot("Homes: the first one");
 
-    await page.getByLabel("Name des neuen Hauses").fill("Mietshaus Lindenstraße");
+    await page.getByLabel("Name des neuen Zuhauses").fill("Mietshaus Lindenstraße");
     await page.getByRole("button", { name: "Anlegen und einrichten" }).click();
     await expect(page).toHaveURL(/setup\.html/);
     await shot("A second house starts empty in the setup");
