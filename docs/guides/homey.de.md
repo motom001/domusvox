@@ -93,7 +93,7 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 | Klasse Thermostat oder Heizung mit `target_temperature` | Thermostat: gemessene und eingestellte Temperatur, in der Liste ½ °C wärmer oder kälter stellbar (Wärmebedarf aus `valve_position`) |
 | Klasse `valve` mit `onoff` | Stellantrieb (z. B. am Fußbodenheizungsverteiler): offen oder zu, schaltbar |
 | `locked` (ohne `alarm_contact`) | Elektrisches Türschloss: abgeschlossen oder aufgeschlossen; abschließen mit einem Tipp, aufschließen erst nach Rückfrage |
-| Klasse Steckdose (nicht als Licht angezeigt) oder Heizung ohne `target_temperature`, mit `onoff` | Zwischenstecker: an oder aus, schaltbar. Im Plan an einen Heizlüfter oder Ölradiator gehängt, zeigt er sich vor dem Gehen, mit dem Fenster, wenn eins im Raum offen ist |
+| Klasse Steckdose (nicht als Licht angezeigt) oder Heizung ohne `target_temperature`, mit `onoff` | Zwischenstecker: an oder aus, schaltbar; mit `measure_power` auch, was er zieht („An, 1.830 W“), und das Gerät daran ist im Plan umrandet, solange es mehr als 5 W zieht. Im Plan an einen Heizlüfter oder Ölradiator gehängt, zeigt er sich vor dem Gehen, mit dem Fenster, wenn eins im Raum offen ist |
 | `alarm_smoke`, `alarm_co`, `alarm_gas`, `alarm_heat` oder `alarm_water` (Batterie aus `alarm_battery`) | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten, eine schwache Batterie zeigt sich vor dem Gehen |
 | Sensor oder Thermostat mit `measure_humidity` | Luftfeuchte (ein Klimasensor erscheint zweimal: Temperatur und Luftfeuchte) |
 | Klasse `fan` mit `onoff` (Stufe aus `fan_speed` oder `dim`) | Lüfter, schaltbar |

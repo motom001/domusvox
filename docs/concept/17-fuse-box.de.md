@@ -55,6 +55,8 @@ Der Kasten gehört zum Hausmodell (`House.electrical`) und hat als eigene IFCX-F
 
 Der Editor zeigt die Reihen als Hutschiene mit Teilungseinheiten. Ein Bauteil wird aus der Auswahl in eine Reihe gezogen oder im Kasten verschoben; mit dem Finger (Flur-Tablet, Handy), mit der Maus oder ganz ohne Ziehen: Bauteil antippen, freien Platz antippen, oder per Tastatur. Wo es nicht passt, bleibt der Platz ruhig und sagt, warum.
 
+Auf einem breiten Bildschirm hat der Editor drei Spalten: links die Kästen des Zuhauses und die Teile, in der Mitte der Kasten, rechts direkt daneben das gewählte Teil mit seinen Werten; schmaler kommt das gewählte Teil direkt unter den Kasten. Ein Teil **hängt an** einem anderen, das näher an der Einspeisung sitzt (Hauptschalter, dann FI, dann LS); das lässt sich am Teil eintragen oder umgekehrt am FI oder LS unter „Was hängt daran?“, und der Kasten umrandet, was zusammengehört. N/PE-Klemmen hängen nur an einem FI, weil der Neutralleiter durch ihn läuft; eine Blindabdeckung hängt an nichts.
+
 Jeder Hinweis zur Installation sagt klar: Das ersetzt keine Elektrofachkraft; Arbeiten am Stromnetz nur durch Fachleute.
 
 ## Später
