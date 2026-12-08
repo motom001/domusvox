@@ -2111,6 +2111,8 @@ input[type="file"]:disabled::file-selector-button {
 
 .room-panel {
   display: grid;
+  /* A long word or button never pushes the panel's content past its border. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding: 1.286rem 1.429rem;
   background: var(--surface);
@@ -2120,6 +2122,7 @@ input[type="file"]:disabled::file-selector-button {
 
 .room-panel__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -3170,6 +3173,41 @@ label > input:is([type="number"], [inputmode="decimal"], [inputmode="numeric"]) 
 .memory__deadlines h4 {
   margin: 0;
   font-size: 1rem;
+}
+
+/* A table's title stands at its start like a small heading, not centred above it. */
+caption {
+  padding: 0.75rem 0 0.35rem;
+  text-align: start;
+  font-weight: 600;
+}
+
+/* Photos in the house memory (#410): a small picture next to the title. */
+.memory__photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.memory__photo img,
+.memory__preview {
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.memory__preview {
+  justify-self: start;
+}
+
+/* Device life story: folded under the device's details. */
+.memory__story summary {
+  cursor: pointer;
+}
+
+.memory__story ol {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
 }
 
 /*

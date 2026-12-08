@@ -10,7 +10,14 @@ import {
   type House,
 } from "./model.ts";
 import { extentProblems } from "./extent.ts";
-import { DOCUMENT_KINDS, MEMORY_ENTRY_KINDS, WHOLE_HOUSE, isDay, isDocumentUrl } from "./memory.ts";
+import {
+  DOCUMENT_KINDS,
+  MEMORY_ENTRY_KINDS,
+  WHOLE_HOUSE,
+  isDay,
+  isDocumentUrl,
+  isPhotoId,
+} from "./memory.ts";
 import { siteProblems } from "./site.ts";
 import { electricalProblems } from "./electrical.ts";
 import { networkProblems } from "./network.ts";
@@ -484,7 +491,9 @@ export function parseHouse(input: unknown): House {
           if (documentId !== undefined && (typeof documentId !== "string" || documentId === "")) {
             problem(`${where}.ablago.documentId must be text`);
           }
-        } else problem(`${where} needs a url or an ablago folder`);
+        } else if (isObject(value) && "photo" in value) {
+          if (!isPhotoId(value.photo)) problem(`${where}.photo must be the id of a kept photo`);
+        } else problem(`${where} needs a url, an ablago folder or a photo`);
       };
       if (entry.kind === "maintenance") {
         const every = entry.everyMonths;
@@ -506,6 +515,18 @@ export function parseHouse(input: unknown): House {
       } else if (entry.kind === "note") {
         if (!isName(entry.text)) problem(`${path}.text is missing`);
         if (!isDay(entry.date)) problem(`${path}.date must be a day as YYYY-MM-DD`);
+      } else if (entry.kind === "facts") {
+        for (const key of ["maker", "model"] as const) {
+          const value = entry[key];
+          if (value !== undefined && (typeof value !== "string" || value.length > 120)) {
+            problem(`${path}.${key} must be text of at most 120 characters`);
+          }
+        }
+        for (const key of ["installed", "warrantyUntil"] as const) {
+          if (entry[key] !== undefined && !isDay(entry[key])) {
+            problem(`${path}.${key} must be a day as YYYY-MM-DD`);
+          }
+        }
       } else {
         problem(`${path}.kind must be one of ${MEMORY_ENTRY_KINDS.join(", ")}`);
       }

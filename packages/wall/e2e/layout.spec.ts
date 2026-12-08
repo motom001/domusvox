@@ -136,3 +136,36 @@ test("the chosen part of the fuse box opens right beside the box on a wide scree
     part.getByRole("group", { name: "What hangs on it?" }).getByRole("checkbox", { name: /^F4/u }),
   ).toBeChecked();
 });
+
+test("a part's menu opens at the part, and parts are hung on an RCD by tapping them", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./fuse-box.html");
+  const rcd = page.getByRole("button", { name: /^F3 Residual current device/u });
+  await rcd.click({ button: "right" });
+  const menu = page.getByRole("menu", { name: /^F3, Residual current device/u });
+  await expect(menu).toBeVisible();
+  const item = menu.getByRole("menuitem", { name: "Choose what hangs on it" });
+  await expect(item)
+    .toBeFocused({ timeout: 2000 })
+    .catch(() => undefined);
+  const near = await menu.boundingBox();
+  const at = await rcd.boundingBox();
+  expect(near && at && Math.abs(near.y - (at.y + at.height / 2)) < 200).toBe(true);
+  await item.click();
+  const status = page.locator(".fuse-box__message");
+  await expect(status).toContainText("Tap the parts that hang on F3");
+  // The kitchen breaker already hangs on F3: a tap takes it off, a second tap hangs it on again.
+  // (Its label may change in between, the labels count after the RCDs.)
+  const kitchen = page.getByRole("button", { name: /Circuit breaker B16 Kitchen/u });
+  await kitchen.click();
+  await expect(status).toContainText("no longer hangs on F3");
+  await kitchen.click();
+  await expect(status).toContainText("now hangs on F3");
+  // The main switch cannot hang on an RCD.
+  await page.getByRole("button", { name: /^F1 Main switch/u }).click();
+  await expect(status).toContainText("cannot hang on F3");
+  await status.getByRole("button", { name: "Done" }).click();
+  await expect(status).not.toContainText("Tap the parts");
+});

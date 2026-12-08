@@ -16,6 +16,7 @@ import {
   type RcdType,
 } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
+import { partProblems } from "./checks.ts";
 import { kindName, moduleText } from "./texts.ts";
 
 /** Parts that other parts hang on (are fed from): the main switch, an RCD, a breaker or fuse. */
@@ -66,10 +67,14 @@ export interface ModuleDetailsProps {
   readonly onMove: () => void;
   readonly onRemove: () => void;
   readonly onClose: () => void;
+  /** Starts choosing in the box what hangs on this part. */
+  readonly onAssign?: () => void;
+  /** Whether that choosing is on right now. */
+  readonly assigning?: boolean;
 }
 
 /** Leaves out a key whose value was cleared, so nothing empty is kept. */
-function withValue<K extends keyof BoardModule>(
+export function withValue<K extends keyof BoardModule>(
   module: BoardModule,
   key: K,
   value: BoardModule[K] | undefined,
@@ -98,7 +103,10 @@ export function ModuleDetails({
   onMove,
   onRemove,
   onClose,
+  onAssign,
+  assigning = false,
 }: ModuleDetailsProps) {
+  const problems = partProblems(house, module);
   const counted = moduleLabel(house, withValue(module, "label", undefined));
   const all = electricalOf(house).modules;
   const below = hangingOn(all, module.id);
@@ -129,6 +137,13 @@ export function ModuleDetails({
           {t("fuse.close")}
         </button>
       </div>
+      {problems.length > 0 && (
+        <ul class="fuse-box__problems" aria-label={t("fuse.checkThis")}>
+          {problems.map((p) => (
+            <li key={p}>{t(`fuse.problem.${p}`)}</li>
+          ))}
+        </ul>
+      )}
       <div class="fuse-box__grid">
         <label class="fuse-box__field">
           {t("fuse.label")}
@@ -294,6 +309,16 @@ export function ModuleDetails({
       {candidates.length > 0 && (
         <fieldset class="form-field fuse-box__holds">
           <legend>{t("fuse.holds")}</legend>
+          {onAssign && (
+            <button
+              type="button"
+              class="fuse-box__assign"
+              aria-pressed={assigning}
+              onClick={onAssign}
+            >
+              {assigning ? t("fuse.assignActive") : t("fuse.assignInBox")}
+            </button>
+          )}
           {candidates.map((m) => (
             <label key={m.id} class="form-choice">
               <input

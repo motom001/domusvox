@@ -27,12 +27,14 @@ import {
 } from "@domusvox/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
+import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type Translate } from "../i18n/index.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { Balance } from "./Balance.tsx";
+import { Chimneys } from "./Chimneys.tsx";
 import { HeatPump } from "./HeatPump.tsx";
 import { heatPartName, heatTargets, roomsHeat, sourceKindName, surfaceKindName } from "./texts.ts";
 
@@ -423,6 +425,18 @@ export function Heating({
             </section>
           )}
 
+          <Chimneys
+            house={house}
+            language={language}
+            t={t}
+            atHome={atHome}
+            onSave={(next, text) => {
+              setUndo(house);
+              save(next);
+              setMessage(text);
+            }}
+          />
+
           <Balance
             house={house}
             language={language}
@@ -479,16 +493,25 @@ function RoomsHeat({
   readonly language: Language;
   readonly t: Translate;
 }) {
-  const rooms = roomsHeat(house, language, t);
-  if (rooms.every((r) => r.lines.length === 0)) return null;
+  const all = roomsHeat(house, language, t);
+  const sort = useTableSort<(typeof all)[number]>({
+    room: (r) => r.name,
+    warmedBy: (r) => (r.lines.length > 0 ? r.lines.join("; ") : undefined),
+  });
+  if (all.every((r) => r.lines.length === 0)) return null;
+  const rooms = sort.apply(all);
   return (
     <section class="fuse-box__legend" aria-labelledby="heating-rooms">
       <h2 id="heating-rooms">{t("heating.rooms")}</h2>
       <table>
         <thead>
           <tr>
-            <th scope="col">{t("heating.room")}</th>
-            <th scope="col">{t("heating.warmedBy")}</th>
+            <SortHeader sort={sort} column="room" t={t}>
+              {t("heating.room")}
+            </SortHeader>
+            <SortHeader sort={sort} column="warmedBy" t={t}>
+              {t("heating.warmedBy")}
+            </SortHeader>
           </tr>
         </thead>
         <tbody>
@@ -726,6 +749,7 @@ function PartForm({
       const next: HeatSource = {
         ...(editing.item?.attachedTo && { attachedTo: editing.item.attachedTo }),
         ...(editing.item?.feeds && jacket && { feeds: editing.item.feeds }),
+        ...(editing.item?.chimneyId && burns && { chimneyId: editing.item.chimneyId }),
         id,
         name: named,
         kind,
@@ -751,6 +775,7 @@ function PartForm({
       const count = Math.max(1, Math.min(32, outlets));
       const next: Manifold = {
         ...(editing.item?.attachedTo && { attachedTo: editing.item.attachedTo }),
+        ...(editing.item?.pipe && { pipe: editing.item.pipe }),
         id: editing.item?.id ?? newHeatingId(house, "manifold"),
         name: named,
         ...(circuitId && { circuitId }),
