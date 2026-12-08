@@ -38,6 +38,12 @@ After DIN 4108-2 and EN ISO 13788, steady state: θsi = θi − Rsi / RT · (θi
 - **Outside**: 0 °C as a typical cold day until a sensor or weather package knows better.
 - **Levels**: nothing, "watch the humidity" (from 70 %), "mould risk" (from 80 %), with advice: move furniture away from the wall, air wide in the morning.
 
+## Condensation inside a wall
+
+Before insulating an outside wall, Ben enters its layers from inside to outside in the heating view (#570): plaster, brick, insulation, vapour retarder and so on, each with its thickness. The layers live on a drawn wall (`wall.layers`) or, for all outside walls without their own, on the building (`building.outsideWallLayers`), so a house without drawn walls can say it too; the mould estimate above then takes the U-value from the layers when no U-value is entered. Material values (λ, μ) are rounded design values of DIN 4108-4 and EN ISO 10456; foils are given by their usual sd value.
+
+The check is the Glaser method of DIN 4108-3 / EN ISO 13788 in the standard winter climate (20 °C and 50 % inside, −5 °C and 80 % outside, Rsi 0.25, Rse 0.04 m²K/W): temperature and vapour pressure through each layer, and each layer where the vapour pressure would rise above saturation is named. It says whether and where water may condense, not how much or whether it dries out in summer; a hygrothermal simulation (WUFI) stays the expert's job (D28).
+
 ## Landlord and tenant
 
 Knowledge flows from landlord to tenant, data does not flow back (#486, D66).

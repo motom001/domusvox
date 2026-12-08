@@ -333,6 +333,7 @@ function wallNodes(wall: Wall, z: number, openings: readonly Opening[]): IfcxNod
         ...(wall.uValue === undefined
           ? {}
           : { "bsi::ifc::prop::ThermalTransmittance": wall.uValue }),
+        ...(wall.layers && wall.layers.length > 0 && { "domusvox::layers": wall.layers }),
         ...origin(wall.provenance),
         "domusvox::fingerprint": {
           values: fingerprint([axis.points, width, height]),
@@ -952,6 +953,9 @@ export function houseToIfcx(
           ? {}
           : // Pset_BuildingCommon.YearOfConstruction is an IfcLabel.
             { "bsi::ifc::prop::YearOfConstruction": String(house.building.built) }),
+        ...(house.building.outsideWallLayers && {
+          "domusvox::outsideWallLayers": house.building.outsideWallLayers,
+        }),
       },
       storeys,
     ),
