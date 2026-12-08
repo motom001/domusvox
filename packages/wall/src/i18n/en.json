@@ -1494,6 +1494,7 @@
   "pair.blocked": "Too many wrong codes. Wait ten minutes and make a new code in the Workbench.",
   "pair.failed": "Pairing did not work. Please try again.",
   "plan.youAreHere": "You are here",
+  "plan.alarm": "Alarm",
   "tablets.start": "Start",
   "tablets.startOf": "Start of {name}: {start}",
   "tablets.startNone": "as before",

@@ -558,6 +558,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                       found={found}
                       hereRoomId={place?.room}
                       aired={airedRooms}
+                      alarms={new Set(summary.alarms.map((d) => d.roomId))}
                     />
                   ) : (
                     <RoomList

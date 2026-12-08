@@ -3262,3 +3262,56 @@ caption {
     box-shadow: 0 0 0 0.6rem transparent;
   }
 }
+
+/*
+ * The room where an alarm sounds (#244): a strong frame and the word "Alarm",
+ * never colour alone. It pulses once a second (far below three flashes a
+ * second); with reduced motion it stays still.
+ */
+.room--alarm {
+  box-shadow:
+    inset 0 0 0 3px var(--plan-wall, var(--wall)),
+    inset 0 0 0 8px var(--bad-text);
+}
+
+.room--shaped.room--alarm {
+  box-shadow: none;
+}
+
+.plan__shape--alarm {
+  stroke: var(--bad-text);
+  stroke-width: 6px;
+}
+
+.room__alarm {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--bad-text);
+  color: var(--surface, Canvas);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.room__alarm .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room--alarm,
+  .plan__shape--alarm {
+    animation: alarm-room 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes alarm-room {
+  to {
+    opacity: 0.6;
+  }
+}
