@@ -9,6 +9,9 @@ A 3D floor plan shows what the house looks like and what is switched on. The hou
 | Maintenance | Check the smoke alarms, every 12 months | title, interval in months, every time it was done (day, optional note, optional proof) |
 | Document | Manual of the heating, warranty of the dishwasher, photo of the type plate | title, kind (manual, data sheet, warranty, invoice, contract, photo, other) and where it is: a web address or a folder in Ablago |
 | Note | "Fuse box behind the coat rack, top left" | title, text, day |
+| Device details | Washing machine: Acme W 100, put in on 3 March 2024, warranty until 2 March 2027 | title, maker, model, day it was bought or put in, last day of the warranty (all optional) |
+
+**Device life story:** a device or appliance with its details shows its life folded underneath: when it was put in, every maintenance done (with its note), every note and the end of the warranty, newest first. Shortly before the warranty ends (30 days), the room says so calmly; the status line stays quiet, because a warranty is no task. An Ablago deadline on the last day of the warranty is not shown again (#412).
 
 The next date of a maintenance follows from the last time it was done. Never done counts as due, so a newly added maintenance asks for a first "done" instead of guessing a date. **Due** means the day has come; **soon** means within 30 days. Due maintenance appears in the status line and on the calm screen, soon-due only in the room. Nothing blinks or sounds; once it is done it is gone.
 
@@ -50,4 +53,4 @@ This is close to what architects and facility managers already use: COBie hands 
 
 **First stage** (#405): the memory in the core with its layer (#406), in the room panel (#407), due maintenance in the status line (#408), links from Ablago (#409).
 
-**Second stage:** the maintenance proof per flat (#411), Ablago's own deadlines at the device (#412) and photos kept at home (#410).
+**Second stage:** the maintenance proof per flat (#411), Ablago's own deadlines at the device (#412), photos kept at home (#410) and the device life story.
