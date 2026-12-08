@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
 
-export type PartAction = "edit" | "move" | "duplicate" | "assign" | "remove";
+export type PartAction = "edit" | "move" | "duplicate" | "assign" | "outage" | "remove";
 
 /**
  * The menu of a part, right where it was opened (#617 review): a right click,

@@ -2443,5 +2443,8 @@
   "memory.warrantyEnded": "warranty ended on {date}",
   "memory.lifeStory": "Life story",
   "memory.storyInstalled": "Bought or put in",
-  "memory.storyWarranty": "End of the warranty"
+  "memory.storyWarranty": "End of the warranty",
+  "fuse.menu.outage": "What goes dark?",
+  "fuse.outage": "If {part} is off, these go dark: {circuits}. The outlined parts go off with it.",
+  "fuse.outageNone": "No circuit is entered behind {part} yet."
 }

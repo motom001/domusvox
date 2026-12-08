@@ -169,3 +169,16 @@ test("a part's menu opens at the part, and parts are hung on an RCD by tapping t
   await status.getByRole("button", { name: "Done" }).click();
   await expect(status).not.toContainText("Tap the parts");
 });
+
+test("a part's menu shows what goes dark when it is off, outlined in the box", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./fuse-box.html");
+  await page
+    .getByRole("button", { name: /^F3 Residual current device/u })
+    .click({ button: "right" });
+  await page.getByRole("menuitem", { name: "What goes dark?" }).click();
+  const status = page.locator(".fuse-box__message");
+  await expect(status).toContainText("If F3");
+  await expect(status).toContainText("go dark:");
+  await expect(page.locator(".fuse-box__module--related").first()).toBeVisible();
+});
