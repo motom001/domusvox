@@ -1,7 +1,9 @@
 import type { House } from "@domusvox/core";
 import { createDemoHouse } from "@domusvox/demo-house";
 import { describe, expect, it } from "vitest";
-import { isLightFitting, partsInRoom } from "./parts.ts";
+import { createTranslator } from "../i18n/index.ts";
+import { isLightFitting, partsInRoom, type Part } from "./parts.ts";
+import { partLabels, showDevice } from "./SmartHome.tsx";
 
 describe("parts a sensor can sit on", () => {
   const house: House = createDemoHouse();
@@ -44,10 +46,63 @@ describe("parts a sensor can sit on", () => {
       },
     };
     const lights = partsInRoom(withFittings, roomId, "light");
-    expect(lights).toEqual([{ id: "fitting", kind: "light", number: 1, what: "chandelier" }]);
+    expect(lights).toEqual([
+      {
+        id: "fitting",
+        kind: "light",
+        number: 1,
+        what: "chandelier",
+        category: "furniture",
+        element: "electrical:chandelier",
+      },
+    ]);
     expect(isLightFitting("basis:ceiling_lamp")).toBe(true);
     expect(isLightFitting("sofa")).toBe(false);
     const shutterParts = partsInRoom(withFittings, roomId, "shutter");
     expect(shutterParts.every((p) => p.kind === "window")).toBe(true);
+  });
+});
+
+describe("the device list (#47)", () => {
+  const t = createTranslator("de");
+  const spot = (id: string, number: number): Part => ({
+    id,
+    kind: "light",
+    number,
+    what: "recessed_spot",
+    category: "furniture",
+    element: "electrical:recessed_spot",
+  });
+
+  it("names parts from the catalogue and numbers only what repeats", () => {
+    const names = new Map([
+      ["electrical:recessed_spot", { de: "Einbaustrahler", en: "Recessed spot" }],
+    ]);
+    const parts: Part[] = [
+      spot("a", 1),
+      spot("b", 2),
+      { ...spot("c", 3), element: "electrical:pendant_light", what: "pendant_light" },
+      { ...spot("d", 4), name: "Esstischlampe" },
+      { id: "w", kind: "window", number: 1 },
+    ];
+    expect([...partLabels(parts, t, names, "de").values()]).toEqual([
+      "Einbaustrahler 1",
+      "Einbaustrahler 2",
+      "pendant light",
+      "Esstischlampe",
+      "Fenster 1",
+    ]);
+  });
+
+  it("shows devices without a room, or not yet on anything", () => {
+    const lamp = { kind: "light" } as Parameters<typeof showDevice>[0];
+    const thermometer = { kind: "temperature" } as Parameters<typeof showDevice>[0];
+    const inRoom = { roomId: "kitchen" };
+    expect(showDevice(lamp, undefined, "noRoom")).toBe(true);
+    expect(showDevice(lamp, inRoom, "noRoom")).toBe(false);
+    expect(showDevice(lamp, inRoom, "noPart")).toBe(true);
+    expect(showDevice(lamp, { ...inRoom, attachedTo: "spot" }, "noPart")).toBe(false);
+    expect(showDevice(thermometer, inRoom, "noPart")).toBe(false);
+    expect(showDevice(lamp, { ...inRoom, attachedTo: "spot" }, "all")).toBe(true);
   });
 });
