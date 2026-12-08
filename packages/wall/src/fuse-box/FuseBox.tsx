@@ -20,6 +20,13 @@ import {
 } from "@domusvox/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
+import {
+  FILTER_FROM_ROWS,
+  SortHeader,
+  TableFilter,
+  matchesFilter,
+  useTableSort,
+} from "../components/SortableTable.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { loadHomes, setPageTitle } from "../homes/store.ts";
@@ -150,6 +157,21 @@ export function FuseBox({
 
   const modules = board ? modulesOn(house, board.id) : [];
   const chosen = modules.find((m) => m.id === selected);
+  // What hangs on the chosen part, and what it hangs on: outlined in the box.
+  const related = new Set(
+    chosen
+      ? modules.filter((m) => m.fedBy === chosen.id || m.id === chosen.fedBy).map((m) => m.id)
+      : [],
+  );
+  const choose = (id: string | undefined) => {
+    setSelected(id);
+    setArmed(undefined);
+    // The answer to a tap shows next to the box; under it on a narrow screen, so bring it into view.
+    if (id)
+      requestAnimationFrame(() => {
+        document.querySelector(".fuse-box__side")?.scrollIntoView({ block: "nearest" });
+      });
+  };
 
   return (
     <>
@@ -165,7 +187,7 @@ export function FuseBox({
             </p>
           )}
 
-          {boards.length > 1 && !editing && (
+          {atHome && boards.length > 1 && !editing && (
             <div class="fuse-box__boards" role="group" aria-label={t("fuse.boards")}>
               {boards.map((b) => (
                 <button
@@ -251,119 +273,146 @@ export function FuseBox({
 
                 <div class={atHome ? "fuse-box__work fuse-box__work--view" : "fuse-box__work"}>
                   {!atHome && (
-                    <div class="fuse-box__palette" role="group" aria-label={t("fuse.palette")}>
-                      <p class="note">{t("fuse.paletteHint")}</p>
-                      {PALETTE.map((kind: ModuleKind) => (
-                        <button
-                          key={kind}
-                          type="button"
-                          class="fuse-box__pick"
-                          data-kind={kind}
-                          aria-pressed={armed?.type === "kind" && armed.kind === kind}
-                          onClick={() => {
-                            setArmed(
-                              armed?.type === "kind" && armed.kind === kind
-                                ? undefined
-                                : { type: "kind", kind },
+                    <div class="fuse-box__tools">
+                      {boards.length > 1 && (
+                        <nav class="fuse-box__list" aria-labelledby="fuse-boards">
+                          <h2 id="fuse-boards">{t("fuse.boards")}</h2>
+                          {boards.map((b) => {
+                            const room = house.apartment.rooms.find((r) => r.id === b.roomId);
+                            return (
+                              <button
+                                key={b.id}
+                                type="button"
+                                aria-current={b.id === board.id ? "true" : undefined}
+                                onClick={() => {
+                                  setBoardId(b.id);
+                                  setSelected(undefined);
+                                  setArmed(undefined);
+                                }}
+                              >
+                                {localize(b.name, language)}
+                                {room && <small>{localize(room.name, language)}</small>}
+                              </button>
                             );
-                            setMessage(t("fuse.pickPlace", { what: kindName(kind, t) }));
-                          }}
-                          onPointerDown={(event) => {
-                            drag.start(event, { type: "kind", kind }, usualWidth(kind));
-                          }}
-                        >
-                          <span class="fuse-box__pick-symbol" aria-hidden="true">
-                            {t(`fuse.short.${kind}`)}
-                          </span>
-                          {kindName(kind, t)}
-                        </button>
-                      ))}
+                          })}
+                        </nav>
+                      )}
+                      <div class="fuse-box__palette" role="group" aria-label={t("fuse.palette")}>
+                        <p class="note">{t("fuse.paletteHint")}</p>
+                        {PALETTE.map((kind: ModuleKind) => (
+                          <button
+                            key={kind}
+                            type="button"
+                            class="fuse-box__pick"
+                            data-kind={kind}
+                            aria-pressed={armed?.type === "kind" && armed.kind === kind}
+                            onClick={() => {
+                              setArmed(
+                                armed?.type === "kind" && armed.kind === kind
+                                  ? undefined
+                                  : { type: "kind", kind },
+                              );
+                              setMessage(t("fuse.pickPlace", { what: kindName(kind, t) }));
+                            }}
+                            onPointerDown={(event) => {
+                              drag.start(event, { type: "kind", kind }, usualWidth(kind));
+                            }}
+                          >
+                            <span class="fuse-box__pick-symbol" aria-hidden="true">
+                              {t(`fuse.short.${kind}`)}
+                            </span>
+                            {kindName(kind, t)}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
 
-                  <BoardView
-                    house={house}
-                    board={board}
-                    language={language}
-                    t={t}
-                    selected={selected}
-                    armed={armed}
-                    onSelect={(id) => {
-                      setSelected(id);
-                      setArmed(undefined);
-                    }}
-                    preview={drag.preview}
-                    readOnly={atHome}
-                    onDragStart={atHome ? () => undefined : drag.start}
-                    onPlace={(target, what) => {
-                      if (place(target, what)) setArmed(undefined);
-                    }}
-                  />
-                </div>
+                  <div class="fuse-box__main">
+                    <BoardView
+                      house={house}
+                      board={board}
+                      language={language}
+                      t={t}
+                      selected={selected}
+                      related={related}
+                      armed={armed}
+                      onSelect={choose}
+                      preview={drag.preview}
+                      readOnly={atHome}
+                      onDragStart={atHome ? () => undefined : drag.start}
+                      onPlace={(target, what) => {
+                        if (place(target, what)) setArmed(undefined);
+                      }}
+                    />
+                    <p class="fuse-box__message" role="status" aria-live="polite">
+                      {message}
+                      {undo && (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              save(undo);
+                              setUndo(undefined);
+                              setMessage(t("fuse.undone"));
+                            }}
+                          >
+                            {t("fuse.undo")}
+                          </button>
+                        </>
+                      )}
+                    </p>
+                  </div>
 
-                <p class="fuse-box__message" role="status" aria-live="polite">
-                  {message}
-                  {undo && (
-                    <>
-                      {" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          save(undo);
-                          setUndo(undefined);
-                          setMessage(t("fuse.undone"));
+                  <aside class="fuse-box__side" aria-label={t("fuse.chosenPart")}>
+                    {!chosen && !atHome && <p class="fuse-box__side-hint">{t("fuse.sideHint")}</p>}
+                    {chosen && atHome && (
+                      <ModuleInfo house={house} module={chosen} language={language} t={t} />
+                    )}
+                    {chosen && !atHome && (
+                      <ModuleDetails
+                        house={house}
+                        module={chosen}
+                        language={language}
+                        t={t}
+                        onChange={(next) => {
+                          save(putModule(house, next));
                         }}
-                      >
-                        {t("fuse.undo")}
-                      </button>
-                    </>
-                  )}
-                </p>
+                        onMove={() => {
+                          setArmed({ type: "move", moduleId: chosen.id });
+                          setMessage(
+                            t("fuse.pickPlace", { what: moduleText(house, chosen, t, language) }),
+                          );
+                        }}
+                        onRemove={() => {
+                          setUndo(house);
+                          save(removeModule(house, chosen.id));
+                          setSelected(undefined);
+                          setMessage(
+                            t("fuse.removed", { what: moduleText(house, chosen, t, language) }),
+                          );
+                        }}
+                        onClose={() => {
+                          setSelected(undefined);
+                        }}
+                      />
+                    )}
+
+                    {chosen && !atHome && PROTECTIVE_KINDS.has(chosen.kind) && (
+                      <CircuitsPanel
+                        house={house}
+                        module={chosen}
+                        language={language}
+                        t={t}
+                        onHouse={save}
+                      />
+                    )}
+                  </aside>
+                </div>
 
                 {atHome && <Tripped t={t} />}
                 <Recognize t={t} />
-
-                {chosen && atHome && (
-                  <ModuleInfo house={house} module={chosen} language={language} t={t} />
-                )}
-                {chosen && !atHome && (
-                  <ModuleDetails
-                    house={house}
-                    module={chosen}
-                    language={language}
-                    t={t}
-                    onChange={(next) => {
-                      save(putModule(house, next));
-                    }}
-                    onMove={() => {
-                      setArmed({ type: "move", moduleId: chosen.id });
-                      setMessage(
-                        t("fuse.pickPlace", { what: moduleText(house, chosen, t, language) }),
-                      );
-                    }}
-                    onRemove={() => {
-                      setUndo(house);
-                      save(removeModule(house, chosen.id));
-                      setSelected(undefined);
-                      setMessage(
-                        t("fuse.removed", { what: moduleText(house, chosen, t, language) }),
-                      );
-                    }}
-                    onClose={() => {
-                      setSelected(undefined);
-                    }}
-                  />
-                )}
-
-                {chosen && !atHome && PROTECTIVE_KINDS.has(chosen.kind) && (
-                  <CircuitsPanel
-                    house={house}
-                    module={chosen}
-                    language={language}
-                    t={t}
-                    onHouse={save}
-                  />
-                )}
 
                 <Legend house={house} board={board} language={language} t={t} />
                 <Documents house={house} board={board} language={language} t={t} />
@@ -393,29 +442,66 @@ function Legend({
   readonly language: Language;
   readonly t: Translate;
 }) {
-  const modules = modulesOn(house, board.id).filter((m) => m.kind !== "blank");
-  if (modules.length === 0) return null;
+  const label = (m: BoardModule) => moduleText(house, m, t, language, { labelOnly: true });
+  const name = (m: BoardModule) => (m.name ? localize(m.name, language) : "");
+  const sort = useTableSort<BoardModule>({
+    label,
+    kind: (m) => kindName(m.kind, t),
+    rating: (m) => m.ratedCurrent,
+    name,
+    feeds: (m) => feedsText(house, m.id, language, t),
+  });
+  const [filter, setFilter] = useState("");
+  const all = modulesOn(house, board.id).filter((m) => m.kind !== "blank");
+  if (all.length === 0) return null;
+  const modules = sort.apply(
+    all.filter((m) =>
+      matchesFilter(
+        `${label(m)} ${kindName(m.kind, t)} ${name(m)} ${feedsText(house, m.id, language, t)}`,
+        filter,
+      ),
+    ),
+  );
   return (
     <section class="fuse-box__legend" aria-labelledby="fuse-legend">
       <h2 id="fuse-legend">{t("fuse.legend")}</h2>
+      {all.length >= FILTER_FROM_ROWS && (
+        <TableFilter
+          value={filter}
+          onInput={setFilter}
+          shown={modules.length}
+          total={all.length}
+          t={t}
+        />
+      )}
       <table>
         <thead>
           <tr>
-            <th scope="col">{t("fuse.label")}</th>
-            <th scope="col">{t("fuse.kind")}</th>
-            <th scope="col">{t("fuse.rating")}</th>
-            <th scope="col">{t("fuse.name")}</th>
-            <th scope="col">{t("fuse.feeds")}</th>
+            <SortHeader sort={sort} column="label" t={t}>
+              {t("fuse.label")}
+            </SortHeader>
+            <SortHeader sort={sort} column="kind" t={t}>
+              {t("fuse.kind")}
+            </SortHeader>
+            <SortHeader sort={sort} column="rating" t={t}>
+              {t("fuse.rating")}
+            </SortHeader>
+            <SortHeader sort={sort} column="name" t={t}>
+              {t("fuse.name")}
+            </SortHeader>
+            <SortHeader sort={sort} column="feeds" t={t}>
+              {t("fuse.feeds")}
+            </SortHeader>
             <th scope="col">{t("fuse.cable")}</th>
           </tr>
         </thead>
         <tbody>
           {modules.map((m) => (
             <tr key={m.id}>
-              <td>{moduleText(house, m, t, language, { labelOnly: true })}</td>
+              <td>{label(m) || "–"}</td>
               <td>{kindName(m.kind, t)}</td>
               <td>{moduleText(house, m, t, language, { ratingOnly: true })}</td>
-              <td>{m.name ? localize(m.name, language) : ""}</td>
+              <td>{name(m)}</td>
               <td>{feedsText(house, m.id, language, t)}</td>
               <td>
                 {circuitsOf(house, m.id)
