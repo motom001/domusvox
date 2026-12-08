@@ -511,6 +511,9 @@ const USE_WORDS: Readonly<Record<string, RoomUse>> = {
   diele: "hallway",
   treppenhaus: "hallway",
   eingang: "hallway",
+  windfang: "hallway",
+  entrance: "hallway",
+  entry: "hallway",
   hallway: "hallway",
   hall: "hallway",
   landing: "hallway",
@@ -600,8 +603,27 @@ export function suggestedRoom(house: House, device: BridgedDevice): string | und
     const words = namesOf(floor.name).flatMap((n) => [...floorWords(n)]);
     return words.some((w) => w.length > 1 && !/^\d+$/u.test(w) && hints.has(w));
   });
-  return onFloor.length === 1 ? onFloor[0]?.id : undefined;
+  if (onFloor.length === 1) return onFloor[0]?.id;
+  // "Eingang": of several hallways, the one with the front door, else the lowest one above ground.
+  if (use === "hallway" && [...hints].some((w) => ENTRANCE_WORDS.has(w))) {
+    const withFrontDoor = candidates.filter((room) =>
+      (house.apartment.openings ?? []).some(
+        (o) => o.kind === "door" && o.roomIds.length === 1 && o.roomIds[0] === room.id,
+      ),
+    );
+    if (withFrontDoor.length === 1) return withFrontDoor[0]?.id;
+    const levelOf = (room: Room) =>
+      house.building.floors.find((f) => f.id === room.floorId)?.level ?? Number.NaN;
+    const above = candidates.filter((room) => levelOf(room) >= 0);
+    const lowest = Math.min(...above.map(levelOf));
+    const ground = above.filter((room) => levelOf(room) === lowest);
+    if (ground.length === 1) return ground[0]?.id;
+  }
+  return undefined;
 }
+
+/** Zone words for the entrance: the hallway behind the front door. */
+const ENTRANCE_WORDS: ReadonlySet<string> = new Set(["eingang", "entrance", "entry", "windfang"]);
 
 /** Where a Homey device is shown: a room, and the part it sits on (window, door, lamp …). */
 export interface Placement {
