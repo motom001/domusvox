@@ -18,6 +18,7 @@
     "./discover": "./src/discover.ts",
     "./layer-store": "./src/sqlite-layer-store.ts",
     "./ablago": "./src/ablago.ts",
+    "./photos": "./src/photos.ts",
     "./ai-keys": "./src/ai-keys.ts",
     "./mcp": "./src/mcp.ts"
   },

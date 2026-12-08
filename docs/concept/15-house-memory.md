@@ -23,6 +23,7 @@ When someone adds a maintenance, DomusVox offers what is common for that part (s
 - **A link, not a copy:** the entry keeps the folder id, optionally one document id, and the title seen when linking. Tapping it opens the folder in Ablago in a new tab, where Ablago's own sign-in and rights apply.
 - **Proof:** a maintenance's "done" can carry a document as proof, for example the heating engineer's invoice. Viktor can show every maintenance with its proof.
 - **Without Ablago** everything works with web addresses; nothing in the house memory needs Ablago.
+- **Photos at home (#410):** the one exception to "no copies" is a photo taken right at the room (the type plate, the pipe behind the wall). Where DomusVox runs on its own server, a document of the kind "photo" can be taken or chosen on the tablet. The page draws it anew at most 1600 pixels wide, as a JPEG, so what the camera wrote into the file (place, device) stays on the tablet, and sends it to the DomusVox server, which keeps it in the data folder next to the house versions (`photos/<home>/`), named by the SHA-256 of its bytes. The house keeps only that name; the photo never goes to another server. Only JPEG, PNG and WebP up to 8 MB are taken, recognised by their first bytes. The online demo has no server and offers only links.
 
 Ablago also knows deadlines (end of warranty, notice periods). They show at the device that links the folder (#412), under "Deadlines in Ablago": planned reminders that are not paused and open tasks with a date, only those ahead, soonest first. One rule: **the same thing never reminds twice.** Ablago reminds of its deadlines, so they never enter the status line or the calm screen; and a deadline on the day a maintenance of the same part is due belongs to that maintenance and is not shown again. Any tablet that sees the house memory may see them (`GET /api/ablago/folders/<id>/deadlines`); searching Ablago still needs the setup right.
 
@@ -49,6 +50,4 @@ This is close to what architects and facility managers already use: COBie hands 
 
 **First stage** (#405): the memory in the core with its layer (#406), in the room panel (#407), due maintenance in the status line (#408), links from Ablago (#409).
 
-**Second stage:** the maintenance proof per flat (#411) and Ablago's own deadlines at the device (#412).
-
-**Later:** photos uploaded to the DomusVox server (#410).
+**Second stage:** the maintenance proof per flat (#411), Ablago's own deadlines at the device (#412) and photos kept at home (#410).

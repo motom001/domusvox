@@ -56,7 +56,9 @@ export function heatTargets(house: House, language: Language, t: Translate): Hea
 /** The name of any part a heating link may point to. */
 export function heatPartName(house: House, id: string, language: Language, t: Translate): string {
   const h = heatingOf(house);
-  const named = [...h.heatSources, ...h.circuits, ...h.manifolds].find((x) => x.id === id);
+  const named = [...h.heatSources, ...h.circuits, ...h.manifolds, ...(h.chimneys ?? [])].find(
+    (x) => x.id === id,
+  );
   if (named) return localize(named.name, language);
   const room = house.apartment.rooms.find((r) => r.id === id);
   if (room) return localize(room.name, language);

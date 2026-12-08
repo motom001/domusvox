@@ -3178,3 +3178,21 @@ caption {
   text-align: start;
   font-weight: 600;
 }
+
+/* Photos in the house memory (#410): a small picture next to the title. */
+.memory__photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.memory__photo img,
+.memory__preview {
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.memory__preview {
+  justify-self: start;
+}

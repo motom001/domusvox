@@ -63,12 +63,22 @@ export function partName(house: House, about: string, language: Language, t: Tra
   return about;
 }
 
-/** Where a link leads; Ablago folders need the Ablago address, else they cannot be opened here. */
+/** Where a kept photo is on the DomusVox server (#410). */
+export function photoHref(homeId: string, photo: string): string {
+  return `./api/homes/${encodeURIComponent(homeId)}/photos/${encodeURIComponent(photo)}`;
+}
+
+/**
+ * Where a link leads; Ablago folders need the Ablago address, photos the
+ * home they are kept for, else they cannot be opened here.
+ */
 export function documentHref(
   target: DocumentTarget,
   ablago: string | undefined,
+  homeId?: string,
 ): string | undefined {
   if ("url" in target) return target.url;
+  if ("photo" in target) return homeId ? photoHref(homeId, target.photo) : undefined;
   if (!ablago) return undefined;
   const base = ablago.replace(/\/+$/, "");
   return `${base}/mappen/${encodeURIComponent(target.ablago.folderId)}`;

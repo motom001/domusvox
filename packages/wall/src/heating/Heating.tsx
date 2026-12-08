@@ -34,6 +34,7 @@ import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type Translate } from "../i18n/index.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { Balance } from "./Balance.tsx";
+import { Chimneys } from "./Chimneys.tsx";
 import { HeatPump } from "./HeatPump.tsx";
 import { heatPartName, heatTargets, roomsHeat, sourceKindName, surfaceKindName } from "./texts.ts";
 
@@ -424,6 +425,18 @@ export function Heating({
             </section>
           )}
 
+          <Chimneys
+            house={house}
+            language={language}
+            t={t}
+            atHome={atHome}
+            onSave={(next, text) => {
+              setUndo(house);
+              save(next);
+              setMessage(text);
+            }}
+          />
+
           <Balance
             house={house}
             language={language}
@@ -736,6 +749,7 @@ function PartForm({
       const next: HeatSource = {
         ...(editing.item?.attachedTo && { attachedTo: editing.item.attachedTo }),
         ...(editing.item?.feeds && jacket && { feeds: editing.item.feeds }),
+        ...(editing.item?.chimneyId && burns && { chimneyId: editing.item.chimneyId }),
         id,
         name: named,
         kind,
