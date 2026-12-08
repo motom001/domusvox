@@ -59,7 +59,7 @@ let started = false;
 /**
  * The list of homes. On the first call of a page it also takes over the setup
  * progress from before there were several homes, as a home called "Home"
- * ("Zuhause"), and makes deletions from an earlier visit final.
+ * ("Mein Zuhause"), and makes deletions from an earlier visit final.
  */
 export function loadHomes(): HomeIndex {
   let index = readIndex();
