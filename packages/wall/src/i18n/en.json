@@ -81,6 +81,11 @@
   "status.heading": "State of the home",
   "favourites.title": "My favourites",
   "favourites.toggle": "Favourite",
+  "laundry.title": "Laundry drying",
+  "laundry.toggle": "Laundry is drying here",
+  "laundry.drying": "{room}: laundry is drying. DomusVox watches the air until {time}.",
+  "laundry.airNow": "{room}: laundry is drying and the humidity is {humidity} %. Air for ten minutes now.",
+  "laundry.closeWindow": "{room}: the window is open and it is only {temperature}. Close the window, the laundry dries better in a warm room.",
   "status.allGood": "All windows and doors are closed and all lights are off.",
   "status.beforeLeaving": "Before you leave:",
   "status.windowsOpen": {

@@ -81,6 +81,11 @@
   "status.heading": "Zustand des Zuhauses",
   "favourites.title": "Meine Favoriten",
   "favourites.toggle": "Favorit",
+  "laundry.title": "Wäsche trocknet",
+  "laundry.toggle": "Hier trocknet Wäsche",
+  "laundry.drying": "{room}: Wäsche trocknet. DomusVox achtet bis {time} auf die Luft.",
+  "laundry.airNow": "{room}: Wäsche trocknet und die Luftfeuchte ist {humidity} %. Jetzt zehn Minuten lüften.",
+  "laundry.closeWindow": "{room}: Das Fenster ist offen und es hat nur noch {temperature}. Schließ das Fenster, im warmen Raum trocknet die Wäsche besser.",
   "status.allGood": "Alle Fenster und Türen sind zu und alle Lichter sind aus.",
   "status.beforeLeaving": "Bevor du gehst:",
   "status.windowsOpen": {

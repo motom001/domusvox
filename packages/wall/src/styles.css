@@ -3048,6 +3048,18 @@ button.calm--night:hover:not(:disabled) {
   grid-area: star;
 }
 
+/* "Laundry is drying here" in a room (#229): a quiet switch, pressed while the mode is on. */
+.laundry-toggle {
+  justify-self: start;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.laundry-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
 /*
  * Sortable column heads (07-guidelines, "Tables"): the whole head is the button,
  * the arrow says the direction; aria-sort tells screen readers.
