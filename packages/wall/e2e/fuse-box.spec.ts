@@ -123,7 +123,7 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.getByLabel("Rated current (A)").press("Tab");
     await page.getByLabel("Curve").selectOption("B");
     await page
-      .getByRole("combobox", { name: /^Behind/ })
+      .getByRole("combobox", { name: /^Hangs on/ })
       .selectOption({ label: "F1, Residual current device" });
     const legend = page.getByRole("region", { name: "Labels" });
     await expect(
@@ -267,7 +267,7 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await right.getByRole("button", { name: "Row 1, place 8, free" }).click();
     // Not behind anything yet, the breaker comes first; once behind the RCD it counts from it.
     await page
-      .getByRole("combobox", { name: /^Behind/ })
+      .getByRole("combobox", { name: /^Hangs on/ })
       .selectOption({ label: "F2, Residual current device" });
     await expect(right.getByRole("button", { name: /^F1 Residual current device/ })).toBeVisible();
     await expect(right.getByRole("button", { name: /^F1\.1 Circuit breaker/ })).toBeVisible();

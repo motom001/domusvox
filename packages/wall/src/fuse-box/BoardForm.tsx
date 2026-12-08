@@ -166,7 +166,7 @@ export function BoardForm({
       {!board && <p>{t("fuse.formIntro")}</p>}
 
       {boxes.length > 0 ? (
-        <label class="fuse-box__field">
+        <label class="form-field">
           {t("fuse.planBox")}
           <select
             value={attachedTo}
@@ -190,100 +190,114 @@ export function BoardForm({
         <p class="fuse-box__hint">{t("fuse.planBoxHint")}</p>
       )}
 
-      <label class="fuse-box__field">
-        {t("fuse.boardName")}
-        <input
-          value={name}
-          onInput={(e) => {
-            setName(e.currentTarget.value);
-          }}
-        />
-      </label>
-
-      <label class="fuse-box__field">
-        {t("fuse.room")}
-        <select
-          value={roomId}
-          onChange={(e) => {
-            setRoomId(e.currentTarget.value);
-          }}
-        >
-          <option value="">{t("fuse.roomUnknown")}</option>
-          {house.apartment.rooms.map((room) => (
-            <option key={room.id} value={room.id}>
-              {localize(room.name, language)}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label class="fuse-box__field">
-        {t("fuse.fields")}
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={MAX_FIELDS}
-          value={fields}
-          onInput={(e) => {
-            setFields(Number(e.currentTarget.value));
-          }}
-        />
-        <span class="note">{t("fuse.fieldsHint")}</span>
-      </label>
-
-      <label class="fuse-box__field">
-        {fields > 1 ? t("fuse.rowsPerField") : t("fuse.rows")}
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={Math.floor(MAX_ROWS / fields)}
-          value={perField}
-          onInput={(e) => {
-            setCount(Number(e.currentTarget.value));
-          }}
-        />
-      </label>
-
-      <fieldset class="fuse-box__field">
-        <legend>{t("fuse.widths")}</legend>
-        <p class="note">{t("fuse.widthsHint")}</p>
-        <label class="fuse-box__check">
+      <div class="form-grid">
+        <label class="form-field">
+          {t("fuse.boardName")}
           <input
-            type="checkbox"
-            checked={sameWidth}
-            onChange={(e) => {
-              setSameWidth(e.currentTarget.checked);
-              if (e.currentTarget.checked)
-                setRows((before) =>
-                  before.map((r) => ({ ...r, modules: before[0]?.modules ?? DEFAULT_ROW_MODULES })),
-                );
+            value={name}
+            onInput={(e) => {
+              setName(e.currentTarget.value);
             }}
           />
-          {t("fuse.sameWidth")}
         </label>
+
+        <label class="form-field">
+          {t("fuse.room")}
+          <select
+            value={roomId}
+            onChange={(e) => {
+              setRoomId(e.currentTarget.value);
+            }}
+          >
+            <option value="">{t("fuse.roomUnknown")}</option>
+            {house.apartment.rooms.map((room) => (
+              <option key={room.id} value={room.id}>
+                {localize(room.name, language)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {/* The size of the box: short numbers side by side, each hint right under its field. */}
+      <div class="form-grid form-grid--short">
+        <label class="form-field">
+          {t("fuse.fields")}
+          <input
+            class="form-short"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_FIELDS}
+            value={fields}
+            aria-describedby="fuse-fields-hint"
+            onInput={(e) => {
+              setFields(Number(e.currentTarget.value));
+            }}
+          />
+          <span id="fuse-fields-hint" class="form-hint">
+            {t("fuse.fieldsHint")}
+          </span>
+        </label>
+
+        <label class="form-field">
+          {fields > 1 ? t("fuse.rowsPerField") : t("fuse.rows")}
+          <input
+            class="form-short"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={Math.floor(MAX_ROWS / fields)}
+            value={perField}
+            onInput={(e) => {
+              setCount(Number(e.currentTarget.value));
+            }}
+          />
+        </label>
+
         {(sameWidth ? rows.slice(0, 1) : rows).map(({ modules }, i) => (
-          <label key={i} class="fuse-box__inline">
-            {sameWidth ? t("fuse.widthAll") : rowName(i)}
+          <label key={i} class="form-field">
+            {sameWidth ? t("fuse.widths") : rowName(i)}
             <input
+              class="form-short"
               type="number"
               inputMode="numeric"
               min={1}
               max={MAX_ROW_MODULES}
               value={modules}
+              aria-describedby={sameWidth ? "fuse-widths-hint" : undefined}
               onInput={(e) => {
                 setWidth(i, Number(e.currentTarget.value));
               }}
             />
+            {sameWidth && (
+              <span id="fuse-widths-hint" class="form-hint">
+                {t("fuse.widthsHint")}
+              </span>
+            )}
           </label>
         ))}
-      </fieldset>
+      </div>
 
-      <fieldset class="fuse-box__field">
+      <label class="form-choice">
+        <input
+          type="checkbox"
+          checked={sameWidth}
+          onChange={(e) => {
+            setSameWidth(e.currentTarget.checked);
+            if (e.currentTarget.checked)
+              setRows((before) =>
+                before.map((r) => ({ ...r, modules: before[0]?.modules ?? DEFAULT_ROW_MODULES })),
+              );
+          }}
+        />
+        {t("fuse.sameWidth")}
+      </label>
+
+      <fieldset class="form-field">
         <legend>{t("fuse.labels")}</legend>
         {LABEL_SCHEMES.map((s) => (
-          <label key={s} class="fuse-box__check">
+          <label key={s} class="form-choice">
             <input
               type="radio"
               name="scheme"
@@ -299,6 +313,7 @@ export function BoardForm({
           <label class="fuse-box__inline">
             {t("fuse.prefix")}
             <input
+              class="form-short"
               value={prefix}
               size={4}
               maxLength={4}
