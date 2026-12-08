@@ -9,6 +9,7 @@
  *   DELETE /api/ablago                  forget it
  *   GET    /api/ablago/folders?q=<text> folders whose title or values contain the text
  *   GET    /api/ablago/folders/<id>     one folder with its documents
+ *   GET    /api/ablago/folders/<id>/deadlines  what Ablago will remind of (#412)
  *
  * Ablago's stable interface is /api/v1 with API keys ("Authorization: Bearer
  * dms_…"); a key with the level "read" is enough. Ablago allows no calls from
@@ -47,6 +48,18 @@ export interface AblagoDocument {
   readonly id: string;
   readonly name: string;
   readonly mime?: string;
+}
+
+/**
+ * A deadline Ablago already knows for a folder (#412): a planned reminder
+ * (end of warranty, notice period) or an open task with a date. Ablago
+ * reminds of it; DomusVox only shows it at the device.
+ */
+export interface AblagoDeadline {
+  readonly kind: "reminder" | "task";
+  /** YYYY-MM-DD */
+  readonly date: string;
+  readonly text: string;
 }
 
 export class AblagoError extends Error {
@@ -221,6 +234,40 @@ export class AblagoLink {
     };
   }
 
+  /**
+   * The deadlines of one folder, soonest first: planned reminders that are
+   * not paused, and open tasks of the kinds "deadline" and "reminder".
+   */
+  async deadlines(id: string): Promise<AblagoDeadline[]> {
+    const config = this.needConfig();
+    if (!isId(id)) throw new AblagoError("missing", "Ablago does not know this folder.");
+    const details = await this.call(config, `/mappen/${encodeURIComponent(id)}`);
+    if (!isRec(details))
+      throw new AblagoError("answer", "Ablago gave an answer DomusVox cannot read.");
+    const day = (value: unknown): string | undefined =>
+      typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)
+        ? value.slice(0, 10)
+        : undefined;
+    const text = (value: unknown) => (typeof value === "string" ? value.slice(0, 300) : "");
+    const reminders = (Array.isArray(details.erinnerungen) ? details.erinnerungen : []).flatMap(
+      (r: unknown): AblagoDeadline[] => {
+        if (!isRec(r) || r.angehalten) return [];
+        const date = day(r.datum);
+        const said = text(r.text) || text(r.vorlageName);
+        return date ? [{ kind: "reminder", date, text: said }] : [];
+      },
+    );
+    const tasks = (Array.isArray(details.aufgaben) ? details.aufgaben : []).flatMap(
+      (a: unknown): AblagoDeadline[] => {
+        if (!isRec(a) || a.erledigt) return [];
+        if (a.art !== "frist" && a.art !== "erinnerung") return [];
+        const date = day(a.datum);
+        return date ? [{ kind: "task", date, text: text(a.text) }] : [];
+      },
+    );
+    return [...reminders, ...tasks].sort((a, b) => a.date.localeCompare(b.date));
+  }
+
   private needConfig(): AblagoConfig {
     if (!this.config) throw new AblagoError("missing", "Ablago is not set up.");
     return this.config;
@@ -352,7 +399,12 @@ export async function handleAblagoRequest(
       sendJson(res, 200, await link.search(url.searchParams.get("q") ?? ""), headers);
       return true;
     }
-    const id = decodeURIComponent(path.slice("/api/ablago/folders/".length));
+    const rest = decodeURIComponent(path.slice("/api/ablago/folders/".length));
+    if (path.startsWith("/api/ablago/folders/") && rest.endsWith("/deadlines")) {
+      sendJson(res, 200, await link.deadlines(rest.slice(0, -"/deadlines".length)), headers);
+      return true;
+    }
+    const id = rest;
     if (path.startsWith("/api/ablago/folders/") && id) {
       sendJson(res, 200, await link.folder(id), headers);
       return true;

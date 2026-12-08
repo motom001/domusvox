@@ -57,6 +57,11 @@ test("connects Ablago once and links a manual from a folder", async ({ page }) =
       },
     }),
   );
+  await page.route(`**/api/ablago/folders/${FOLDER}/deadlines`, (route) =>
+    route.fulfill({
+      json: [{ kind: "reminder", date: "2099-03-12", text: "Warranty of the boiler ends" }],
+    }),
+  );
 
   await page.goto("./#plan");
   await page.getByRole("button", { name: "Utility room: show everything" }).click({
@@ -85,6 +90,11 @@ test("connects Ablago once and links a manual from a folder", async ({ page }) =
   const link = memory.getByRole("link", { name: "Heating manual" });
   await expect(link).toHaveAttribute("href", `http://nas:8080/mappen/${FOLDER}`);
   await expect(memory).toContainText("Manual · in Ablago");
+  // Ablago's own deadline for the folder shows at the part, calmly (#412).
+  const deadlines = memory.getByRole("region", { name: "Deadlines in Ablago" });
+  await expect(deadlines.getByRole("link", { name: "Warranty of the boiler ends" })).toBeVisible();
+  await expect(deadlines).toContainText("March 12, 2099 · in Ablago");
+  await expect(page.locator(".memory-line")).not.toContainText("Warranty");
 });
 
 test("offers no Ablago where DomusVox runs without a server", async ({ page }) => {

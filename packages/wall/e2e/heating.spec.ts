@@ -76,3 +76,17 @@ test("estimates the balancing and writes the loop flows to the manifold", async 
   ).toBeDisabled();
   await expectNoA11yViolations(page);
 });
+
+test("says whether the radiators are ready for a heat pump", async ({ page }) => {
+  await page.goto("./heating.html");
+  const ready = page.getByRole("region", { name: "Ready for a heat pump? (rough estimate)" });
+  await expect(ready).toContainText("Study: warm enough down to 45 °C flow.");
+  await expect(ready).toContainText("Swap Radiator");
+  await ready
+    .getByRole("combobox", { name: /^Type of/u })
+    .first()
+    .selectOption("33");
+  await expect(page.getByRole("status")).toContainText("saved.");
+  await expect(ready.getByRole("combobox", { name: /^Type of/u }).first()).toHaveValue("33");
+  await expectNoA11yViolations(page);
+});

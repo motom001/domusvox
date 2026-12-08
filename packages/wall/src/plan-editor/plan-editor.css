@@ -636,6 +636,13 @@
   color: var(--muted);
 }
 
+/* While the coverage of a radio band lies over the plan (#609): it is only an estimate. */
+.openplan__estimate {
+  margin: 0;
+  flex: 1 1 16rem;
+  color: var(--muted);
+}
+
 html.openplan-open {
   overflow: hidden;
 }
