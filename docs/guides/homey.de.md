@@ -63,7 +63,7 @@ DomusVox hört Homeys Echtzeit-Kanal, den auch die Homey-App nutzt: Eine Lampe, 
 
 Öffne **Werkbank → Smart Home**:
 
-1. Öffne das Haus, zu dem das Smart Home gehört. Jedes Haus hat sein eigenes Smart Home: Ein Homey, das in einem Haus verbunden ist, erscheint in keinem anderen. Ist Homey mit einem anderen Haus verbunden, holst du es mit **Zu diesem Haus holen** hierher.
+1. Öffne das Zuhause, zu dem das Smart Home gehört. Jedes Zuhause hat sein eigenes Smart Home: Ein Homey, das in einem Zuhause verbunden ist, erscheint in keinem anderen. Ist Homey mit einem anderen Zuhause verbunden, holst du es mit **Zu diesem Zuhause holen** hierher.
 2. **… Geräte in die vorgeschlagenen Räume legen** übernimmt die Vorschläge:
     - Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
     - Heißt kein Raum so, entscheidet die Raumart: Die Zone „Büro“ kommt in den Raum „Office“, „Badezimmer“ in „Bathroom“. Gibt es zwei Räume dieser Art, wählt ein Geschoss im Zonen- oder Gerätenamen („Obergeschoss“, „OG“) einen aus; sonst rät DomusVox nicht.

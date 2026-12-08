@@ -3172,6 +3172,34 @@ label > input:is([type="number"], [inputmode="decimal"], [inputmode="numeric"]) 
   font-size: 1rem;
 }
 
+/* Photos in the house memory (#410): a small picture next to the title. */
+.memory__photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.memory__photo img,
+.memory__preview {
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.memory__preview {
+  justify-self: start;
+}
+
+/* Device life story: folded under the device's details. */
+.memory__story summary {
+  cursor: pointer;
+}
+
+.memory__story ol {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
+}
+
 /* A speaker that plays (#240): its volume beside the state, and calm rings around the icon. */
 .device__extra {
   font-size: 0.85rem;

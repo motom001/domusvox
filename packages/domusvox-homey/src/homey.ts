@@ -594,15 +594,17 @@ export interface Placement {
 /**
  * The house with one Homey device placed (or taken out with `undefined`).
  * The device keeps what the person set before (a camera's stream, say);
- * a part it sat on goes when the device moves to another room.
+ * a part it sat on goes when the device moves to another room. A part holds
+ * one device of each kind: a lamp put into a fitting another lamp sat in
+ * takes its place, and the other one stays in the room without a part.
  */
 export function placeDevice(
   house: House,
   device: BridgedDevice,
   placement: Placement | undefined,
 ): House {
-  const others = house.household.devices.filter((d) => d.id !== device.id);
-  if (!placement) return { ...house, household: { ...house.household, devices: others } };
+  const rest = house.household.devices.filter((d) => d.id !== device.id);
+  if (!placement) return { ...house, household: { ...house.household, devices: rest } };
   const before = house.household.devices.find((d) => d.id === device.id);
   // Everything but a loose thermometer can sit on something: a contact on a window,
   // a lamp in its fitting, a shutter on its window, a camera on a wall or shelf.
@@ -613,6 +615,14 @@ export function placeDevice(
       : before?.roomId === placement.roomId && attachable
         ? before.attachedTo
         : undefined;
+  const others = attachedTo
+    ? rest.map((d) => {
+        if (d.kind !== device.kind || d.attachedTo !== attachedTo) return d;
+        const free: Device = { ...d };
+        delete (free as { attachedTo?: string }).attachedTo;
+        return free;
+      })
+    : rest;
   const next: Device = {
     id: device.id,
     kind: device.kind,
