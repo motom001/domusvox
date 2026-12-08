@@ -137,6 +137,10 @@ export interface HeatingCircuit {
   readonly feeds?: readonly string[];
 }
 
+/** Usual underfloor heating pipes, outside diameter × wall thickness in millimetres. */
+export const LOOP_PIPES = ["14x2", "16x2", "17x2", "20x2"] as const;
+export type LoopPipe = (typeof LOOP_PIPES)[number];
+
 /** One outlet of a manifold: one loop, numbered as on its label. */
 export interface ManifoldOutlet {
   /** 1, 2, 3 … from the left, as on the label in the cabinet. */
@@ -160,6 +164,8 @@ export interface Manifold {
   /** The manifold placed in the plan, e.g. building_services:underfloor_manifold. */
   readonly attachedTo?: string;
   readonly outlets: readonly ManifoldOutlet[];
+  /** Pipe of the loops, outside diameter × wall in mm (#567); 16×2 while missing. */
+  readonly pipe?: LoopPipe;
 }
 
 /** Underfloor, wall or ceiling heating in a room. */
@@ -631,6 +637,8 @@ export function heatingProblems(input: unknown, parts: ReadonlySet<unknown>): st
       problem(`${path}.circuitId is unknown`);
     optionalText(m, "roomId", path);
     optionalText(m, "attachedTo", path);
+    if (m.pipe !== undefined && !(LOOP_PIPES as readonly unknown[]).includes(m.pipe))
+      problem(`${path}.pipe must be one of ${LOOP_PIPES.join(", ")}`);
     if (!Array.isArray(m.outlets)) {
       problem(`${path}.outlets must be a list`);
       return;

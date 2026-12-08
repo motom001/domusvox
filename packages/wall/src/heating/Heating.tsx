@@ -765,6 +765,7 @@ function PartForm({
       const count = Math.max(1, Math.min(32, outlets));
       const next: Manifold = {
         ...(editing.item?.attachedTo && { attachedTo: editing.item.attachedTo }),
+        ...(editing.item?.pipe && { pipe: editing.item.pipe }),
         id: editing.item?.id ?? newHeatingId(house, "manifold"),
         name: named,
         ...(circuitId && { circuitId }),
