@@ -2111,6 +2111,8 @@ input[type="file"]:disabled::file-selector-button {
 
 .room-panel {
   display: grid;
+  /* A long word or button never pushes the panel's content past its border. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding: 1.286rem 1.429rem;
   background: var(--surface);
@@ -2120,6 +2122,7 @@ input[type="file"]:disabled::file-selector-button {
 
 .room-panel__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
