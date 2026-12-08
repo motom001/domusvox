@@ -65,6 +65,9 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "plug":
         states.set(device.id, { kind: "plug", on: false });
         break;
+      case "motion":
+        states.set(device.id, { kind: "motion", detected: false });
+        break;
       case "speaker":
         // The radio plays in the living room (#240).
         states.set(device.id, { kind: "speaker", playing: true, title: "Radio", volume: 30 });

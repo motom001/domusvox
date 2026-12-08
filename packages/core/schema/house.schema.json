@@ -671,7 +671,8 @@
                   "lock",
                   "alarm",
                   "plug",
-                  "speaker"
+                  "speaker",
+                  "motion"
                 ]
               },
               "attachedTo": {

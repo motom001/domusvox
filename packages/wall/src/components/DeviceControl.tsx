@@ -34,6 +34,7 @@ const icons: Record<Device["kind"], IconName> = {
   lock: "lock",
   alarm: "alarm",
   plug: "plug",
+  motion: "motion",
   speaker: "speaker",
 };
 
@@ -102,6 +103,8 @@ export function stateLabel(
         return state.what ? t(`alarm.sounding.${state.what}`) : t("alarm.sounding.any");
       return state.lowBattery ? t("device.batteryLow") : t("device.quiet");
     }
+    case "motion":
+      return state.detected ? t("device.motion") : t("device.noMotion");
     case "lock":
       if (state.jammed) return t("device.jammed");
       return state.locked ? t("device.locked") : t("device.unlocked");
@@ -134,6 +137,7 @@ export function DeviceControl(props: DeviceControlProps) {
     (state?.kind === "light" && state.on) ||
     (state?.kind === "fan" && state.on) ||
     (state?.kind === "plug" && state.on) ||
+    (state?.kind === "motion" && state.detected) ||
     (state?.kind === "valve" && state.open) ||
     (state?.kind === "speaker" && state.playing) ||
     (state?.kind === "lock" && !state.locked) ||

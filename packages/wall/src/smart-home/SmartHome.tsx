@@ -56,6 +56,7 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   lock: "smart.kind.lock",
   alarm: "smart.kind.alarm",
   plug: "smart.kind.plug",
+  motion: "smart.kind.motion",
   speaker: "smart.kind.speaker",
 };
 

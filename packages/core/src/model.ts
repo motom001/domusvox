@@ -271,6 +271,7 @@ export interface Opening {
  * Locks (#236) are electric door locks on their door: locked, unlocked or jammed.
  * Plugs (#230) are smart plugs, on or off; attached to the appliance plugged in
  * (a fan heater, say), which then counts before leaving.
+ * Motion sensors (#194) say whether someone moves in the room; they only show.
  * Alarms (#244) are smoke, carbon monoxide, gas, heat and water leak alarms on
  * their alarm object: quiet or sounding, and whether the battery is low.
  * Speakers (#240) play music or speak, on the speaker placed as furniture.
@@ -293,6 +294,7 @@ export const DEVICE_KINDS = [
   "alarm",
   "plug",
   "speaker",
+  "motion",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 

@@ -123,6 +123,8 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       if (deviceClass === "window" || deviceClass === "opening") return "window";
       if (deviceClass === "door") return "door";
       if (deviceClass === "garage_door") return "gate";
+      // Motion and presence sensors (#194).
+      if (["motion", "occupancy", "presence"].includes(deviceClass)) return "motion";
       return undefined;
     case "sensor":
       if (deviceClass === "temperature") return "temperature";
@@ -182,6 +184,8 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
       return s === "on" || s === "off" ? { kind: "light", on: s === "on" } : unavailable;
     case "plug":
       return s === "on" || s === "off" ? { kind: "plug", on: s === "on" } : unavailable;
+    case "motion":
+      return s === "on" || s === "off" ? { kind: "motion", detected: s === "on" } : unavailable;
     case "window":
     case "door":
     case "gate": {

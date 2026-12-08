@@ -290,6 +290,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   alarm: "IfcAlarm",
   // A smart plug (#230): an outlet that switches.
   plug: "IfcOutlet",
+  // A motion or presence sensor (#194).
+  motion: "IfcSensor",
   // Speakers that play music or speak (#240).
   speaker: "IfcAudioVisualAppliance",
 };
