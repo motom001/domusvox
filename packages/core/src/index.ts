@@ -42,6 +42,7 @@ export * from "./pipes.ts";
 export * from "./routes.ts";
 export * from "./heating.ts";
 export * from "./heating-balance.ts";
+export * from "./loop-pressure.ts";
 export * from "./heat-pump-ready.ts";
 export * from "./network-sync.ts";
 export * from "./air-paths.ts";

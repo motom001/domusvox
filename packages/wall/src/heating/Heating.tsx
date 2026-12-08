@@ -34,6 +34,7 @@ import { createTranslator, type Language, type Translate } from "../i18n/index.t
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { Balance } from "./Balance.tsx";
 import { WallBuildup } from "./WallBuildup.tsx";
+import { Chimneys } from "./Chimneys.tsx";
 import { HeatPump } from "./HeatPump.tsx";
 import { heatPartName, heatTargets, roomsHeat, sourceKindName, surfaceKindName } from "./texts.ts";
 
@@ -424,6 +425,18 @@ export function Heating({
             </section>
           )}
 
+          <Chimneys
+            house={house}
+            language={language}
+            t={t}
+            atHome={atHome}
+            onSave={(next, text) => {
+              setUndo(house);
+              save(next);
+              setMessage(text);
+            }}
+          />
+
           <WallBuildup
             house={house}
             language={language}
@@ -739,6 +752,7 @@ function PartForm({
       const next: HeatSource = {
         ...(editing.item?.attachedTo && { attachedTo: editing.item.attachedTo }),
         ...(editing.item?.feeds && jacket && { feeds: editing.item.feeds }),
+        ...(editing.item?.chimneyId && burns && { chimneyId: editing.item.chimneyId }),
         id,
         name: named,
         kind,
@@ -764,6 +778,7 @@ function PartForm({
       const count = Math.max(1, Math.min(32, outlets));
       const next: Manifold = {
         ...(editing.item?.attachedTo && { attachedTo: editing.item.attachedTo }),
+        ...(editing.item?.pipe && { pipe: editing.item.pipe }),
         id: editing.item?.id ?? newHeatingId(house, "manifold"),
         name: named,
         ...(circuitId && { circuitId }),

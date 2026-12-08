@@ -1,6 +1,12 @@
 import {
   BUILDING_STANDARDS,
+  LOOP_MAX_LENGTH,
+  LOOP_PIPES,
+  LOOP_PRESSURE_LIMIT,
   applyBalance,
+  loopPressureLoss,
+  putManifold,
+  type LoopPipe,
   heatingBalance,
   heatingOf,
   localize,
@@ -33,6 +39,7 @@ export function Balance({
   readonly onSave: (next: House, message: string) => void;
 }) {
   const balance = useMemo(() => heatingBalance(house), [house]);
+  const losses = useMemo(() => loopPressureLoss(house, balance), [house, balance]);
   if (balance.rooms.length === 0) return null;
   const a = balance.assumptions;
   const design = heatingOf(house).design ?? {};
@@ -166,6 +173,7 @@ export function Balance({
                 <th scope="col">{t("heating.balance.load")}</th>
                 <th scope="col">{t("heating.balance.flow")}</th>
                 <th scope="col">{t("heating.balance.set")}</th>
+                <th scope="col">{t("heating.loss.pressure")}</th>
               </tr>
             </thead>
             <tbody>
@@ -173,6 +181,9 @@ export function Balance({
                 const set = heatingOf(house)
                   .manifolds.find((x) => x.id === m.id)
                   ?.outlets.find((x) => x.number === o.outlet)?.flow;
+                const loss = losses
+                  .find((x) => x.id === m.id)
+                  ?.loops.find((x) => x.outlet === o.outlet)?.pressure;
                 return (
                   <tr key={o.id}>
                     <td>{o.outlet}</td>
@@ -184,11 +195,71 @@ export function Balance({
                         ? "–"
                         : t("heating.balance.perMinute", { l: number(set, 1) })}
                     </td>
+                    <td>
+                      {loss === undefined ? "–" : t("heating.loss.kpa", { kpa: number(loss, 1) })}
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        ))}
+
+      {losses
+        .filter((l) => l.loops.length > 0)
+        .map((l) => (
+          <div key={`loss-${l.id}`}>
+            <p>
+              {l.limiting === undefined
+                ? t("heating.loss.unknown", { manifold: name(l.id) })
+                : t(l.tooHigh ? "heating.loss.limitingHigh" : "heating.loss.limiting", {
+                    manifold: name(l.id),
+                    loop: l.limiting,
+                    kpa: number(l.pressure ?? 0, 1),
+                    mbar: number((l.pressure ?? 0) * 10),
+                    limit: LOOP_PRESSURE_LIMIT,
+                  })}{" "}
+              {l.pipeAssumed && t("heating.loss.pipeAssumed")}
+            </p>
+            {l.loops
+              .filter((x) => x.tooLong)
+              .map((x) => (
+                <p key={x.outlet}>
+                  {t("heating.loss.tooLong", {
+                    loop: x.outlet,
+                    length: number(x.length ?? 0),
+                    max: LOOP_MAX_LENGTH[l.pipe],
+                  })}
+                </p>
+              ))}
+            {!atHome && (
+              <label class="fuse-box__field">
+                {t("heating.loss.pipeOf", { manifold: name(l.id) })}
+                <select
+                  value={l.pipeAssumed ? "" : l.pipe}
+                  onChange={(e) => {
+                    const m = heatingOf(house).manifolds.find((x) => x.id === l.id);
+                    if (!m) return;
+                    const value = e.currentTarget.value as LoopPipe | "";
+                    const rest = Object.fromEntries(
+                      Object.entries(m).filter(([k]) => k !== "pipe"),
+                    ) as typeof m;
+                    onSave(
+                      putManifold(house, value === "" ? rest : { ...rest, pipe: value }),
+                      t("heating.loss.pipeSaved"),
+                    );
+                  }}
+                >
+                  <option value="">{t("heating.loss.pipeUnknown")}</option>
+                  {LOOP_PIPES.map((p) => (
+                    <option key={p} value={p}>
+                      {t("heating.loss.pipeValue", { pipe: p.replace("x", " × ") })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
         ))}
 
       {radiators.length > 0 && (

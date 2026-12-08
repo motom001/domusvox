@@ -68,6 +68,10 @@ test("estimates the balancing and writes the loop flows to the manifold", async 
   await expect(page.getByRole("status")).toContainText("Assumptions for the balancing saved.");
   const loops = balance.getByRole("table", { name: /Manifold ground floor: flow per loop/u });
   await expect(loops.getByRole("row")).toHaveCount(6);
+  await expect(loops.getByRole("columnheader", { name: "Pressure loss" })).toBeVisible();
+  await expect(balance).toContainText("needs the most pressure");
+  await balance.getByRole("combobox", { name: /^Pipe of the loops/u }).selectOption("17x2");
+  await expect(page.getByRole("status")).toContainText("Pipe saved.");
   await balance.getByRole("button", { name: "Write the flows to the manifold" }).click();
   await expect(page.getByRole("status")).toContainText("Flows written to the manifold.");
   await expect(loops.getByRole("row").nth(1)).toContainText(/l\/min.*l\/min/u);
@@ -90,6 +94,25 @@ test("checks a wall build-up for condensation", async ({ page }) => {
   await expect(walls).toContainText("water would condense inside the wall");
   await walls.getByRole("button", { name: "Save build-up" }).click();
   await expect(page.getByRole("status")).toContainText("Wall build-up saved.");
+  await expectNoA11yViolations(page);
+});
+
+test("adds a chimney and connects the wood stove to it", async ({ page }) => {
+  await page.goto("./heating.html");
+  const chimneys = page.getByRole("region", { name: "Chimneys" });
+  await chimneys.getByRole("button", { name: "Add chimney" }).click();
+  const form = chimneys.getByRole("form", { name: "Add chimney" });
+  await form.getByRole("textbox", { name: "Name" }).fill("Chimney living room");
+  await form.getByRole("combobox", { name: "Stands in" }).selectOption("living-room");
+  await form.getByRole("spinbutton", { name: "Effective height in metres" }).fill("9");
+  await form.getByRole("checkbox", { name: "Wood stove" }).check();
+  await form.getByRole("checkbox", { name: "Gas boiler" }).check();
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toContainText("Chimney living room");
+  await expect(chimneys).toContainText("connected: Gas boiler, Wood stove");
+  await expect(page.getByRole("region", { name: "Worth a look" })).toContainText(
+    "only the chimney sweep can confirm",
+  );
   await expectNoA11yViolations(page);
 });
 
