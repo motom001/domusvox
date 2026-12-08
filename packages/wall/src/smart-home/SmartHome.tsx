@@ -30,6 +30,13 @@ import { smartHomeOf } from "./connection.ts";
 import { partsInRoom, type Part } from "./parts.ts";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { pieceName, useElementNames, type Names } from "../components/element-names.ts";
+import {
+  FILTER_FROM_ROWS,
+  matchesFilter,
+  SortHeader,
+  TableFilter,
+  useTableSort,
+} from "../components/SortableTable.tsx";
 import { TakeOverPlaces } from "./TakeOverPlaces.tsx";
 
 const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
@@ -203,10 +210,41 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
         .filter((s): s is { device: HubDevice; roomId: string } => s.roomId !== undefined)
     : [];
   const placedCount = devices.filter((d) => placedById.has(d.id)).length;
-  const shown = devices.filter(
+  const names = useElementNames();
+  const [search, setSearch] = useState("");
+  const roomOf = (device: HubDevice) => {
+    const roomId = placedById.get(device.id)?.roomId;
+    const room = house?.apartment.rooms.find((r) => r.id === roomId);
+    return room ? localize(room.name, language) : undefined;
+  };
+  const partOf = (device: HubDevice) => {
+    const placed = placedById.get(device.id);
+    if (!house || !placed?.attachedTo) return undefined;
+    const parts = partsInRoom(house, placed.roomId, device.kind);
+    return partLabels(parts, t, names, language).get(placed.attachedTo);
+  };
+  const stateOf = (device: HubDevice) =>
+    device.kind === "camera"
+      ? t("device.camera")
+      : stateLabel(states.get(device.id) ?? device.state, language, t);
+  // Sortable by every column (07-guidelines, "Tables").
+  const sort = useTableSort<HubDevice>({
+    device: (d) => d.name,
+    state: stateOf,
+    room: roomOf,
+    sitsOn: partOf,
+  });
+  const listed = devices.filter(
     (d) => placedNow.has(d.id) || showDevice(d, placedById.get(d.id), filter),
   );
-  const names = useElementNames();
+  const shown = sort.apply(
+    listed.filter((d) =>
+      matchesFilter(
+        [d.name, t(KIND_KEY[d.kind]), ...d.zones, roomOf(d) ?? "", partOf(d) ?? ""].join(" "),
+        search,
+      ),
+    ),
+  );
   const homeName = (id: string) => index.homes.find((h) => h.id === id)?.name ?? id;
 
   return (
@@ -320,7 +358,16 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                       </label>
                     ))}
                   </fieldset>
-                  {shown.length === 0 ? (
+                  {listed.length >= FILTER_FROM_ROWS && (
+                    <TableFilter
+                      value={search}
+                      onInput={setSearch}
+                      shown={shown.length}
+                      total={listed.length}
+                      t={t}
+                    />
+                  )}
+                  {listed.length === 0 ? (
                     <p>{t(filter === "noPart" ? "smart.allOnParts" : "smart.allPlaced")}</p>
                   ) : (
                     <div class="homes__table-wrap">
@@ -328,10 +375,18 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                         <caption class="visually-hidden">{t("smart.devices")}</caption>
                         <thead>
                           <tr>
-                            <th scope="col">{t("smart.device")}</th>
-                            <th scope="col">{t("smart.state")}</th>
-                            <th scope="col">{t("smart.room")}</th>
-                            <th scope="col">{t("smart.sitsOn")}</th>
+                            <SortHeader sort={sort} column="device" t={t}>
+                              {t("smart.device")}
+                            </SortHeader>
+                            <SortHeader sort={sort} column="state" t={t}>
+                              {t("smart.state")}
+                            </SortHeader>
+                            <SortHeader sort={sort} column="room" t={t}>
+                              {t("smart.room")}
+                            </SortHeader>
+                            <SortHeader sort={sort} column="sitsOn" t={t}>
+                              {t("smart.sitsOn")}
+                            </SortHeader>
                           </tr>
                         </thead>
                         <tbody>

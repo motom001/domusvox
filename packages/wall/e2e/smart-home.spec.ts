@@ -99,6 +99,16 @@ test.describe("Smart home in the Workbench (#47)", () => {
     // Opened again: every device has a room, but the lamp sits on nothing yet.
     await page.reload();
     await expect(page.getByText("Every device has a room.")).toBeVisible();
+    await page.getByRole("radio", { name: "All" }).check();
+    await page.getByRole("button", { name: "Room" }).click();
+    await expect(page.getByRole("columnheader", { name: "Room" })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+    // Sorted by room: the lamp in the study comes after the window in the kitchen.
+    await expect(page.getByRole("rowheader").first()).toContainText("Kitchen window");
+    await page.getByRole("button", { name: "Room" }).click();
+    await expect(page.getByRole("rowheader").first()).toContainText("Desk lamp");
     await page.getByRole("radio", { name: /Not on anything yet/ }).check();
     await expect(page.getByRole("rowheader", { name: /Desk lamp/ })).toBeVisible();
     await expect(page.getByRole("rowheader", { name: /Kitchen window/ })).toHaveCount(0);
