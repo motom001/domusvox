@@ -515,6 +515,18 @@ export function parseHouse(input: unknown): House {
       } else if (entry.kind === "note") {
         if (!isName(entry.text)) problem(`${path}.text is missing`);
         if (!isDay(entry.date)) problem(`${path}.date must be a day as YYYY-MM-DD`);
+      } else if (entry.kind === "facts") {
+        for (const key of ["maker", "model"] as const) {
+          const value = entry[key];
+          if (value !== undefined && (typeof value !== "string" || value.length > 120)) {
+            problem(`${path}.${key} must be text of at most 120 characters`);
+          }
+        }
+        for (const key of ["installed", "warrantyUntil"] as const) {
+          if (entry[key] !== undefined && !isDay(entry[key])) {
+            problem(`${path}.${key} must be a day as YYYY-MM-DD`);
+          }
+        }
       } else {
         problem(`${path}.kind must be one of ${MEMORY_ENTRY_KINDS.join(", ")}`);
       }

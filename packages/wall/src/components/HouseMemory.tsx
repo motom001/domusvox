@@ -3,6 +3,7 @@ import {
   WHOLE_HOUSE,
   isDay,
   isDocumentUrl,
+  lifeStory,
   lastDone,
   localize,
   maintenanceStatus,
@@ -11,6 +12,7 @@ import {
   newMemoryId,
   putMemoryEntry,
   removeMemoryEntry,
+  warrantyStatus,
   type DocumentKind,
   type DocumentTarget,
   type House,
@@ -25,6 +27,7 @@ import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { PhotoProblem, keepPhoto, shrinkPhoto } from "./photo-client.ts";
 import {
   documentHref,
+  factsText,
   formatDay,
   intervalText,
   maintenanceText,
@@ -80,7 +83,7 @@ const PHOTO_PROBLEM: Record<PhotoProblem["problem"], MessageKey> = {
   type: "memory.photoRead",
 };
 
-type Adding = "maintenance" | "document" | "note";
+type Adding = "maintenance" | "document" | "note" | "facts";
 
 /**
  * The house memory of a room or of the whole house (#407): what is due first,
@@ -122,7 +125,12 @@ export function HouseMemory({
       {ordered.length > 0 && (
         <ul class="memory__list">
           {ordered.map((entry) => {
-            const status = entry.kind === "maintenance" ? maintenanceStatus(entry, today) : "ok";
+            const status =
+              entry.kind === "maintenance"
+                ? maintenanceStatus(entry, today)
+                : entry.kind === "facts" && warrantyStatus(entry, today) === "ends"
+                  ? "soon"
+                  : "ok";
             const href =
               entry.kind === "document" ? documentHref(entry.target, ablagoAddress, homeId) : "";
             const photo = entry.kind === "document" && "photo" in entry.target;
@@ -165,11 +173,17 @@ export function HouseMemory({
                       {photo && ` · ${t("memory.photoAtHome")}`}
                     </span>
                   )}
+                  {entry.kind === "facts" && (
+                    <span class="memory__when">{factsText(entry, today, language, t)}</span>
+                  )}
                   {entry.kind === "note" && (
                     <span class="memory__text">
                       {localize(entry.text, language)}{" "}
                       <span class="memory__when">({formatDay(language, entry.date)})</span>
                     </span>
+                  )}
+                  {entry.kind === "facts" && (
+                    <LifeStory house={house} about={entry.about} language={language} t={t} />
                   )}
                 </div>
                 {onChange && (
@@ -415,6 +429,10 @@ function AddForm({
   const [docKind, setDocKind] = useState<DocumentKind>("manual");
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
+  const [maker, setMaker] = useState("");
+  const [model, setModel] = useState("");
+  const [installed, setInstalled] = useState("");
+  const [warranty, setWarranty] = useState("");
   const [source, setSource] = useState<"url" | "ablago" | "photo">("url");
   const fromAblago = source === "ablago";
   const [choice, setChoice] = useState<AblagoChoice | undefined>(undefined);
@@ -436,7 +454,9 @@ function AddForm({
           : takePhoto
             ? photo !== undefined
             : isDocumentUrl(url.trim())
-        : text.trim() !== "");
+        : kind === "facts"
+          ? (installed === "" || isDay(installed)) && (warranty === "" || isDay(warranty))
+          : text.trim() !== "");
 
   return (
     <form
@@ -461,12 +481,21 @@ function AddForm({
                         ? { photo }
                         : { url: url.trim() },
                 }
-              : { ...base, kind, text: text.trim(), date: today },
+              : kind === "facts"
+                ? {
+                    ...base,
+                    kind,
+                    ...(maker.trim() && { maker: maker.trim() }),
+                    ...(model.trim() && { model: model.trim() }),
+                    ...(installed && { installed }),
+                    ...(warranty && { warrantyUntil: warranty }),
+                  }
+                : { ...base, kind, text: text.trim(), date: today },
         );
       }}
     >
       <div class="segmented" role="group" aria-label={t("memory.addWhat")}>
-        {(["maintenance", "document", "note"] as const).map((k) => (
+        {(["maintenance", "document", "note", "facts"] as const).map((k) => (
           <button
             key={k}
             type="button"
@@ -700,6 +729,55 @@ function AddForm({
           </p>
         </>
       )}
+      {kind === "facts" && (
+        <>
+          <label for={id("maker")}>{t("memory.maker")}</label>
+          <input
+            id={id("maker")}
+            type="text"
+            maxLength={120}
+            autoComplete="off"
+            value={maker}
+            onInput={(event) => {
+              setMaker(event.currentTarget.value);
+            }}
+          />
+          <label for={id("model")}>{t("memory.model")}</label>
+          <input
+            id={id("model")}
+            type="text"
+            maxLength={120}
+            autoComplete="off"
+            value={model}
+            onInput={(event) => {
+              setModel(event.currentTarget.value);
+            }}
+          />
+          <label for={id("installed")}>{t("memory.installed")}</label>
+          <input
+            id={id("installed")}
+            type="date"
+            value={installed}
+            max={today}
+            onInput={(event) => {
+              setInstalled(event.currentTarget.value);
+            }}
+          />
+          <label for={id("warranty")}>{t("memory.warrantyUntil")}</label>
+          <input
+            id={id("warranty")}
+            type="date"
+            value={warranty}
+            aria-describedby={id("warranty-hint")}
+            onInput={(event) => {
+              setWarranty(event.currentTarget.value);
+            }}
+          />
+          <p id={id("warranty-hint")} class="memory__hint">
+            {t("memory.warrantyHint")}
+          </p>
+        </>
+      )}
       {kind === "note" && (
         <>
           <label for={id("text")}>{t("memory.text")}</label>
@@ -724,5 +802,46 @@ function AddForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * The life story of a part (device life story): when it was put in, every
+ * maintenance done, every note and the end of the warranty, newest first.
+ * Folded, so the room panel stays calm.
+ */
+function LifeStory({
+  house,
+  about,
+  language,
+  t,
+}: {
+  readonly house: House;
+  readonly about: string;
+  readonly language: Language;
+  readonly t: Translate;
+}) {
+  const story = lifeStory(house, about);
+  if (story.length === 0) return null;
+  return (
+    <details class="memory__story">
+      <summary>{t("memory.lifeStory")}</summary>
+      <ol>
+        {story.map((event, i) => (
+          <li key={`${event.date}-${String(i)}`}>
+            <span class="memory__when">{formatDay(language, event.date)}</span>{" "}
+            {event.kind === "installed"
+              ? t("memory.storyInstalled")
+              : event.kind === "warrantyEnds"
+                ? t("memory.storyWarranty")
+                : event.kind === "done"
+                  ? `${localize(event.entry.title, language)}${
+                      event.done.note ? `: ${event.done.note}` : ""
+                    }`
+                  : `${localize(event.entry.title, language)}: ${localize(event.entry.text, language)}`}
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }

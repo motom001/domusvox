@@ -8,6 +8,8 @@ import {
   type House,
   type Maintenance,
   type MemoryEntry,
+  type PartFacts,
+  warrantyStatus,
 } from "@domusvox/core";
 import { formatList, type Language, type Translate } from "../i18n/index.ts";
 
@@ -85,11 +87,15 @@ export function documentHref(
 }
 
 const RANK = { due: 0, soon: 1, ok: 2 } as const;
+const GROUP = { facts: 3, document: 4, note: 5 } as const;
 
-/** Maintenance first, the most urgent on top; then documents by title; then notes, newest first. */
+/**
+ * Maintenance first, the most urgent on top; then what is known about a
+ * device; then documents by title; then notes, newest first.
+ */
 export function memoryOrder(entries: readonly MemoryEntry[], today: string): MemoryEntry[] {
   const group = (e: MemoryEntry) =>
-    e.kind === "maintenance" ? RANK[maintenanceStatus(e, today)] : e.kind === "document" ? 3 : 4;
+    e.kind === "maintenance" ? RANK[maintenanceStatus(e, today)] : GROUP[e.kind];
   return [...entries].sort((a, b) => {
     const g = group(a) - group(b);
     if (g !== 0) return g;
@@ -120,4 +126,36 @@ export function dueLine(
     }),
   );
   return t("memory.dueLine", { count: due.length, items: formatList(language, items) });
+}
+
+/**
+ * What is known about a device in one line, e.g. "Acme W 100 · put in on
+ * 3 March 2024 · warranty until 2 January 2027"; the end of the warranty
+ * leads when it is near.
+ */
+export function factsText(
+  facts: PartFacts,
+  today: string,
+  language: Language,
+  t: Translate,
+): string {
+  const parts: string[] = [];
+  const name = [facts.maker, facts.model].filter(Boolean).join(" ");
+  if (name) parts.push(name);
+  if (facts.installed) {
+    parts.push(t("memory.installedOn", { date: formatDay(language, facts.installed) }));
+  }
+  if (facts.warrantyUntil) {
+    const date = formatDay(language, facts.warrantyUntil);
+    const status = warrantyStatus(facts, today);
+    const said =
+      status === "ended"
+        ? t("memory.warrantyEnded", { date })
+        : status === "ends"
+          ? t("memory.warrantyEnds", { date })
+          : t("memory.warrantyRuns", { date });
+    if (status === "ends") parts.unshift(said);
+    else parts.push(said);
+  }
+  return parts.join(" · ");
 }

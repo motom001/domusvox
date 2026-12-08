@@ -3189,3 +3189,13 @@ label > input:is([type="number"], [inputmode="decimal"], [inputmode="numeric"]) 
 .memory__preview {
   justify-self: start;
 }
+
+/* Device life story: folded under the device's details. */
+.memory__story summary {
+  cursor: pointer;
+}
+
+.memory__story ol {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
+}
