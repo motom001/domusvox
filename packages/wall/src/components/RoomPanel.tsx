@@ -14,6 +14,7 @@ import { useMaySwitch } from "../access.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { AirSection, type AirTrial } from "./AirSection.tsx";
 import { DeviceControl } from "./DeviceControl.tsx";
+import { FavouriteToggle } from "./Favourites.tsx";
 import { HouseMemory } from "./HouseMemory.tsx";
 import { LandlordShare } from "./LandlordShare.tsx";
 import { MouldSection } from "./MouldSection.tsx";
@@ -122,7 +123,7 @@ export function RoomPanel({
       {devices.length > 0 ? (
         <ul class="room-panel__devices">
           {devices.map((device) => (
-            <li key={device.id}>
+            <li key={device.id} class="with-favourite">
               <DeviceControl
                 device={device}
                 state={states.get(device.id)}
@@ -132,6 +133,7 @@ export function RoomPanel({
                 variant="list"
                 onCommand={onCommand}
               />
+              <FavouriteToggle device={device} name={localize(device.name, language)} t={t} />
             </li>
           ))}
         </ul>

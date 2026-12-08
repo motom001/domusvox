@@ -24,7 +24,7 @@ Legt jemand eine Wartung an, bietet DomusVox an, was für dieses Teil üblich is
 - **Nachweis:** Ein „Erledigt“ kann ein Dokument als Nachweis tragen, etwa die Rechnung des Heizungsbauers. So kann Viktor jede Wartung belegen.
 - **Ohne Ablago** geht alles mit Webadressen; nichts im Hausgedächtnis braucht Ablago.
 
-Ablago kennt selbst Fristen (Garantieende, Kündigungsfristen). Sie am Gerät zu zeigen kommt später (#412), mit einer Regel: Dasselbe erinnert nie doppelt.
+Ablago kennt selbst Fristen (Garantieende, Kündigungsfristen). Sie stehen am Gerät, das die Mappe verlinkt (#412), unter „Fristen in Ablago“: geplante Erinnerungen, die nicht angehalten sind, und offene Aufgaben mit Datum, nur die kommenden, die nächste zuerst. Eine Regel: **Dasselbe erinnert nie doppelt.** An seine Fristen erinnert Ablago, deshalb kommen sie nie in die Statuszeile oder auf den Ruhebildschirm; und eine Frist an dem Tag, an dem eine Wartung desselben Teils fällig ist, gehört zu dieser Wartung und wird nicht noch einmal gezeigt. Jedes Tablet, das das Hausgedächtnis sieht, darf sie sehen (`GET /api/ablago/folders/<id>/deadlines`); in Ablago suchen braucht weiter das Recht zum Einrichten.
 
 ## Gespeichert als eigene Folie
 
@@ -49,6 +49,6 @@ Das ist nah an dem, was Architekten und Gebäudeverwalter schon nutzen: COBie ü
 
 **Erste Stufe** (#405): das Gedächtnis im Kern mit seiner Folie (#406), im Raum-Panel (#407), fällige Wartung in der Statuszeile (#408), Verweise aus Ablago (#409).
 
-**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411).
+**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411) und Ablagos eigene Fristen am Gerät (#412).
 
-**Später:** Fotos auf den DomusVox-Server hochladen (#410), Ablagos eigene Fristen am Gerät (#412).
+**Später:** Fotos auf den DomusVox-Server hochladen (#410).

@@ -276,7 +276,7 @@ const exportSettings = new ExportSettings(
 );
 await exportSettings.load();
 const exportSources = {
-  groups: () => exportSettings.groups(),
+  groups: (homeId) => exportSettings.groups(homeId),
   homes: async () => (await homeDirectory.list()).map((h) => h.id),
   house: (homeId) => newestHouses.house(homeId),
   states: () => new Map(hub.status().devices.map((d) => [d.id, d.state])),

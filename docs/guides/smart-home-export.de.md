@@ -12,6 +12,8 @@ Es gehen nur DomusVox' eigene Ergebnisse hinaus. Ein Fenstersensor aus Homey ble
 | Wartung | Status je Eintrag (ok, bald, fällig), nächster Termin, Anzahl fällig | an |
 | Elektrik | Spannungsfall, Kabelverlust, Kabel zu dünn je Stromkreis (Planwerte) | aus |
 
+Welche Gruppen hinausgehen, wählst du je Zuhause, in der Werkbank mit diesem Zuhause geöffnet. Ein Zuhause ohne eigene Wahl nimmt die bisherige.
+
 Jeder Wert hat eine feste Kennung (zum Beispiel `room.kitchen.open`), einen Datentyp (binär, Zahl, Auswahl, Text, Datum, Ereignis), eine Einheit, wo es eine gibt, und seine Grundlage (gemessen, angenommen, geplant).
 
 ## Home Assistant und Homey
