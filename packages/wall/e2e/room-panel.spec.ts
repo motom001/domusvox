@@ -80,6 +80,47 @@ test.describe("Room panel in English", () => {
   });
 });
 
+test.describe("Favourites (#332)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("a star in the room keeps a device at the top of Home, also after a reload", async ({
+    page,
+  }) => {
+    await page.goto(STILL);
+    await page.getByRole("button", { name: "Living room: show everything" }).click(corner);
+    const panel = page.getByRole("region", { name: "Living room" });
+    const star = panel
+      .getByRole("listitem")
+      .filter({ hasText: "Ceiling light" })
+      .getByRole("button", { name: "Favourite" });
+    await expect(star).toHaveAttribute("aria-pressed", "false");
+    await star.click();
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+    await panel.getByRole("button", { name: "Close" }).click();
+
+    const favourites = page.getByRole("region", { name: "My favourites" });
+    await expect(favourites).toContainText("Living room");
+    const light = favourites.getByRole("button", { name: /^Ceiling light\b.*(On|Off)/ });
+    const before = await light.getAttribute("aria-pressed");
+    await light.click();
+    await expect(light).not.toHaveAttribute("aria-pressed", before ?? "");
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    await page.reload();
+    await expect(page.getByRole("region", { name: "My favourites" })).toContainText(
+      "Ceiling light",
+    );
+    await page
+      .getByRole("region", { name: "My favourites" })
+      .getByRole("button", { name: "Favourite" })
+      .click();
+    await expect(page.getByRole("region", { name: "My favourites" })).toHaveCount(0);
+  });
+});
+
 test.describe("Laundry mode (#229)", () => {
   test.use({ locale: "en-GB" });
 
