@@ -144,6 +144,8 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   }
   // A doorbell without a door contact rings (#264).
   if (cls === "doorbell") return "doorbell";
+  // Speakers that say whether they play (#240).
+  if (cls === "speaker" && has("speaker_playing")) return "speaker";
   // Bathroom fans and ventilation units (#483).
   if (cls === "fan") return has("onoff") ? "fan" : undefined;
   // Thermostat heads and room thermostats hold a set temperature (#479).
@@ -172,10 +174,16 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
   const unavailable: DeviceState = { kind: "unavailable" };
   if (device.available === false) return unavailable;
   switch (kind) {
-    case "light":
+    case "light": {
+      const on = value(device, "onoff");
+      return typeof on === "boolean" ? { kind: "light", on } : unavailable;
+    }
     case "plug": {
       const on = value(device, "onoff");
-      return typeof on === "boolean" ? { kind, on } : unavailable;
+      if (typeof on !== "boolean") return unavailable;
+      // A plug that measures power says what the appliance draws (#226).
+      const watts = value(device, "measure_power");
+      return { kind: "plug", on, ...(typeof watts === "number" && watts >= 0 && { watts }) };
     }
     case "window":
     case "door":
@@ -253,6 +261,20 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       const locked = value(device, "locked");
       return typeof locked === "boolean" ? { kind: "lock", locked } : unavailable;
     }
+    case "speaker": {
+      const playing = value(device, "speaker_playing");
+      if (typeof playing !== "boolean") return unavailable;
+      const track = value(device, "speaker_track");
+      const artist = value(device, "speaker_artist");
+      const volume = value(device, "volume_set");
+      const title = [track, artist].filter((v) => typeof v === "string" && v !== "").join(" · ");
+      return {
+        kind: "speaker",
+        playing,
+        ...(title && { title }),
+        ...(typeof volume === "number" && { volume: clampPercent(volume * 100) }),
+      };
+    }
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -284,6 +306,11 @@ export function writeFor(command: Command, device: HomeyDevice): HomeyWrite | un
       if (kind === "lock")
         return device.capabilities.includes("locked")
           ? { homeyId: id, capability: "locked", value: command.action === "turn_on" }
+          : undefined;
+      // A speaker plays and pauses (#240).
+      if (kind === "speaker")
+        return device.capabilities.includes("speaker_playing")
+          ? { homeyId: id, capability: "speaker_playing", value: command.action === "turn_on" }
           : undefined;
       return device.capabilities.includes("onoff")
         ? { homeyId: id, capability: "onoff", value: command.action === "turn_on" }
@@ -567,15 +594,17 @@ export interface Placement {
 /**
  * The house with one Homey device placed (or taken out with `undefined`).
  * The device keeps what the person set before (a camera's stream, say);
- * a part it sat on goes when the device moves to another room.
+ * a part it sat on goes when the device moves to another room. A part holds
+ * one device of each kind: a lamp put into a fitting another lamp sat in
+ * takes its place, and the other one stays in the room without a part.
  */
 export function placeDevice(
   house: House,
   device: BridgedDevice,
   placement: Placement | undefined,
 ): House {
-  const others = house.household.devices.filter((d) => d.id !== device.id);
-  if (!placement) return { ...house, household: { ...house.household, devices: others } };
+  const rest = house.household.devices.filter((d) => d.id !== device.id);
+  if (!placement) return { ...house, household: { ...house.household, devices: rest } };
   const before = house.household.devices.find((d) => d.id === device.id);
   // Everything but a loose thermometer can sit on something: a contact on a window,
   // a lamp in its fitting, a shutter on its window, a camera on a wall or shelf.
@@ -586,6 +615,14 @@ export function placeDevice(
       : before?.roomId === placement.roomId && attachable
         ? before.attachedTo
         : undefined;
+  const others = attachedTo
+    ? rest.map((d) => {
+        if (d.kind !== device.kind || d.attachedTo !== attachedTo) return d;
+        const free: Device = { ...d };
+        delete (free as { attachedTo?: string }).attachedTo;
+        return free;
+      })
+    : rest;
   const next: Device = {
     id: device.id,
     kind: device.kind,

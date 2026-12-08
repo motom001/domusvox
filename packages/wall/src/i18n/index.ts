@@ -70,6 +70,12 @@ export function formatList(language: Language, items: readonly string[]): string
   return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(items);
 }
 
+/** "1,200 W": what a smart plug draws (#226). */
+export function formatWatts(language: Language, watts: number): string {
+  // "watt" is no unit Intl knows; W is the same in every language.
+  return `${new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(watts)}\u00a0W`;
+}
+
 export function formatTemperature(language: Language, celsius: number): string {
   return new Intl.NumberFormat(language, {
     style: "unit",

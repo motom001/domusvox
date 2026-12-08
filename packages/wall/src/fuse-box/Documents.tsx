@@ -11,6 +11,7 @@ import {
   type LineNode,
 } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
+import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import { partText } from "./CircuitsPanel.tsx";
 import { feedParts } from "./parts.ts";
 import { kindName, moduleText, ratingText } from "./texts.ts";
@@ -67,6 +68,20 @@ export function Documents({
   readonly language: Language;
   readonly t: Translate;
 }) {
+  const holder = (c: Circuit) => electricalOf(house).modules.find((m) => m.id === c.protectedBy);
+  const cableSort = useTableSort<Circuit>({
+    label: (c) => {
+      const b = holder(c);
+      return b ? moduleText(house, b, t, language, { labelOnly: true }) : undefined;
+    },
+    circuit: (c) => localize(c.name, language),
+    cable: (c) => (c.cable ? cableText(c.cable, language) : undefined),
+  });
+  const partSort = useTableSort<{ kind: BoardModule["kind"]; rating: string; count: number }>({
+    count: (p) => p.count,
+    kind: (p) => kindName(p.kind, t),
+    rating: (p) => p.rating,
+  });
   const tree = singleLine(house, board.id);
   if (tree.length === 0) return null;
   const rows = rowsOf(tree);
@@ -109,7 +124,6 @@ export function Documents({
     const had = parts.get(key);
     parts.set(key, { kind: m.kind, rating, count: (had?.count ?? 0) + 1 });
   }
-  const breaker = (c: Circuit) => electricalOf(house).modules.find((m) => m.id === c.protectedBy);
 
   return (
     <section class="fuse-box__documents" aria-labelledby="fuse-documents">
@@ -173,15 +187,21 @@ export function Documents({
           <table aria-labelledby="fuse-cables">
             <thead>
               <tr>
-                <th scope="col">{t("fuse.label")}</th>
-                <th scope="col">{t("fuse.docs.circuit")}</th>
-                <th scope="col">{t("fuse.cable")}</th>
+                <SortHeader sort={cableSort} column="label" t={t}>
+                  {t("fuse.label")}
+                </SortHeader>
+                <SortHeader sort={cableSort} column="circuit" t={t}>
+                  {t("fuse.docs.circuit")}
+                </SortHeader>
+                <SortHeader sort={cableSort} column="cable" t={t}>
+                  {t("fuse.cable")}
+                </SortHeader>
                 <th scope="col">{t("fuse.feeds")}</th>
               </tr>
             </thead>
             <tbody>
-              {circuits.map((c) => {
-                const b = breaker(c);
+              {cableSort.apply(circuits).map((c) => {
+                const b = holder(c);
                 return (
                   <tr key={c.id}>
                     <td>{b ? moduleText(house, b, t, language, { labelOnly: true }) : ""}</td>
@@ -200,13 +220,19 @@ export function Documents({
       <table aria-labelledby="fuse-parts">
         <thead>
           <tr>
-            <th scope="col">{t("fuse.docs.count")}</th>
-            <th scope="col">{t("fuse.kind")}</th>
-            <th scope="col">{t("fuse.rating")}</th>
+            <SortHeader sort={partSort} column="count" t={t}>
+              {t("fuse.docs.count")}
+            </SortHeader>
+            <SortHeader sort={partSort} column="kind" t={t}>
+              {t("fuse.kind")}
+            </SortHeader>
+            <SortHeader sort={partSort} column="rating" t={t}>
+              {t("fuse.rating")}
+            </SortHeader>
           </tr>
         </thead>
         <tbody>
-          {[...parts.values()].map((p) => (
+          {partSort.apply([...parts.values()]).map((p) => (
             <tr key={`${p.kind}|${p.rating}`}>
               <td>{p.count}</td>
               <td>{kindName(p.kind, t)}</td>

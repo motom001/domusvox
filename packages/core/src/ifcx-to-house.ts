@@ -30,6 +30,7 @@ import { ZONE_KINDS, type Zone } from "./zones.ts";
 import type { Fitting, Pipe, PipeSystem, PipeTrade } from "./pipes.ts";
 import type { Route } from "./routes.ts";
 import type {
+  Chimney,
   Heating,
   HeatingDesign,
   HeatSource,
@@ -177,6 +178,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "lock",
   "alarm",
   "plug",
+  "speaker",
 ];
 const DOOR_HEIGHT = 2.0;
 const WINDOW_SILL = 0.9;
@@ -384,6 +386,12 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
           "uValue",
           num(node.attributes["bsi::ifc::prop::ThermalTransmittance"]) ?? was?.uValue,
         ),
+        ...optional(
+          "layers",
+          Array.isArray(node.attributes["domusvox::layers"])
+            ? (node.attributes["domusvox::layers"] as Wall["layers"])
+            : was?.layers,
+        ),
         ...optional("provenance", provenanceOf(node.attributes, was?.provenance)),
       });
       for (const hosted of kids(node, "IfcDoor", "IfcWindow")) opening(hosted, floorId, z, id);
@@ -421,6 +429,12 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
         yearOf(building?.attributes["bsi::ifc::prop::YearOfConstruction"]) ?? base?.building.built,
       ),
       ...optional("site", building ? site : base?.building.site),
+      ...optional(
+        "outsideWallLayers",
+        Array.isArray(building?.attributes["domusvox::outsideWallLayers"])
+          ? (building.attributes["domusvox::outsideWallLayers"] as Wall["layers"])
+          : base?.building.outsideWallLayers,
+      ),
     },
     apartment: {
       ...optional("floorIds", apartment?.floorIds),
@@ -618,6 +632,7 @@ function heatingPart(
   const circuits: HeatingCircuit[] = [];
   const manifolds: Manifold[] = [];
   const surfaces: HeatingSurface[] = [];
+  const chimneys: Chimney[] = [];
   let design: HeatingDesign | undefined;
   const seen = new Set<string>();
   const walk = (node: ComposedNode) => {
@@ -630,11 +645,16 @@ function heatingPart(
       else if (part.part === "manifold") manifolds.push(value as Manifold);
       else if (part.part === "surface") surfaces.push(value as HeatingSurface);
       else if (part.part === "design") design = value as HeatingDesign;
+      else if (part.part === "chimney") chimneys.push(value as Chimney);
     }
     for (const child of node.children.values()) walk(child);
   };
   if (project) walk(project);
-  if (heatSources.length + circuits.length + manifolds.length + surfaces.length === 0 && !design)
+  if (
+    heatSources.length + circuits.length + manifolds.length + surfaces.length + chimneys.length ===
+      0 &&
+    !design
+  )
     return base?.heating ? { heating: base.heating } : {};
   return {
     heating: {
@@ -643,6 +663,7 @@ function heatingPart(
       manifolds: byOrder(manifolds, base?.heating?.manifolds),
       surfaces: byOrder(surfaces, base?.heating?.surfaces),
       ...(design && { design }),
+      ...(chimneys.length > 0 && { chimneys: byOrder(chimneys, base?.heating?.chimneys) }),
     },
   };
 }

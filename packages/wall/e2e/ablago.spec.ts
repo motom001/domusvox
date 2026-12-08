@@ -57,6 +57,11 @@ test("connects Ablago once and links a manual from a folder", async ({ page }) =
       },
     }),
   );
+  await page.route(`**/api/ablago/folders/${FOLDER}/deadlines`, (route) =>
+    route.fulfill({
+      json: [{ kind: "reminder", date: "2099-03-12", text: "Warranty of the boiler ends" }],
+    }),
+  );
 
   await page.goto("./#plan");
   await page.getByRole("button", { name: "Utility room: show everything" }).click({
@@ -85,6 +90,11 @@ test("connects Ablago once and links a manual from a folder", async ({ page }) =
   const link = memory.getByRole("link", { name: "Heating manual" });
   await expect(link).toHaveAttribute("href", `http://nas:8080/mappen/${FOLDER}`);
   await expect(memory).toContainText("Manual · in Ablago");
+  // Ablago's own deadline for the folder shows at the part, calmly (#412).
+  const deadlines = memory.getByRole("region", { name: "Deadlines in Ablago" });
+  await expect(deadlines.getByRole("link", { name: "Warranty of the boiler ends" })).toBeVisible();
+  await expect(deadlines).toContainText("March 12, 2099 · in Ablago");
+  await expect(page.locator(".memory-line")).not.toContainText("Warranty");
 });
 
 test("offers no Ablago where DomusVox runs without a server", async ({ page }) => {
@@ -98,4 +108,52 @@ test("offers no Ablago where DomusVox runs without a server", async ({ page }) =
   await memory.getByRole("button", { name: "Document" }).click();
   await expect(memory.getByRole("button", { name: "From Ablago" })).toHaveCount(0);
   await expect(memory.getByLabel("Web address")).toBeVisible();
+});
+
+test("keeps a photo of the type plate on the DomusVox server (#410)", async ({ page }) => {
+  await ownHouse(page);
+  const PHOTO = `${"b".repeat(64)}.jpg`;
+  // A 1×1 PNG, as a camera would hand over a picture.
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  let sentType = "";
+  await page.route("**/api/ablago", (route) =>
+    route.fulfill({ json: { set: false, locked: false, kept: "disk" } }),
+  );
+  await page.route("**/api/homes/*/photos", async (route) => {
+    sentType = route.request().headers()["content-type"] ?? "";
+    await route.fulfill({ status: 201, json: { id: PHOTO } });
+  });
+  await page.route(`**/api/homes/*/photos/${PHOTO}`, (route) =>
+    route.fulfill({ body: png, contentType: "image/png" }),
+  );
+
+  await page.goto("./#plan");
+  await page.getByRole("button", { name: "Utility room: show everything" }).click({
+    position: { x: 12, y: 40 },
+  });
+  const memory = page.getByRole("region", { name: "House memory" });
+  await memory.getByRole("button", { name: "Add to the house memory" }).click();
+  await memory.getByRole("button", { name: "Document" }).click();
+  await memory.getByLabel("Kind of document").selectOption({ label: "Photo" });
+  await expect(memory.getByRole("button", { name: "Take a photo" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await memory
+    .getByLabel("Photo", { exact: true })
+    .setInputFiles({ name: "plate.png", mimeType: "image/png", buffer: png });
+  await expect(memory.getByRole("status").filter({ hasText: "Photo kept" })).toBeVisible();
+  expect(sentType).toBe("image/jpeg");
+  await memory.getByLabel("Title", { exact: true }).fill("Type plate of the boiler");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  await memory.getByRole("button", { name: "Save" }).click();
+  const link = memory.getByRole("link", { name: "Type plate of the boiler" });
+  expect(await link.getAttribute("href")).toContain(`/photos/${PHOTO}`);
+  await expect(memory).toContainText("Photo · kept at home");
 });

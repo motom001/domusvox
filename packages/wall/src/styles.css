@@ -387,6 +387,85 @@ input[type="radio"] {
   accent-color: var(--accent);
 }
 
+/*
+ * A box or a dot always sits right before its text (07-guidelines, "Forms"):
+ * a field rule like `.x__field input { width: 100% }` must never stretch it
+ * and push its text far to the right. Stronger than such rules on purpose.
+ */
+:is(label, fieldset, div, li) > input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  min-width: 0;
+  max-width: 1.5rem;
+}
+
+/*
+ * The shared form pattern of the Workbench (07-guidelines, "Forms"):
+ * .form-grid lays short fields side by side and wraps on narrow screens;
+ * .form-field is a label above its control with an optional .form-hint right below;
+ * .form-choice is a box or dot with its text right next to it;
+ * .form-short keeps a number or code field as narrow as its content.
+ */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.9rem 1rem;
+  align-items: start;
+}
+
+.form-grid--short {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+}
+
+.form-field {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-field > :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.form-field > legend {
+  padding: 0;
+  margin: 0 0 0.25rem;
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.form-choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: var(--target);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.form-choices--row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+input.form-short,
+.form-short > input {
+  width: 7rem;
+  max-width: 100%;
+}
+
 /* Table heads small, upper case and grey on the sunken colour, as in Ablago (#272). */
 thead th {
   font-size: 0.8214rem;
@@ -1138,6 +1217,12 @@ button.menu__row:hover:not(:disabled) {
   fill: var(--furniture-other);
 }
 
+/* An appliance on a smart plug that is on (#226); its plug says "On" in words. */
+.furniture--running {
+  stroke: var(--running, #c2410c);
+  stroke-width: 3px;
+}
+
 /* High contrast: plain floors, the full light colour, furniture only as outlines. */
 :root.high-contrast .room {
   background: var(--room);
@@ -1154,6 +1239,11 @@ button.menu__row:hover:not(:disabled) {
 :root.high-contrast .furniture {
   fill: none;
   stroke: var(--muted);
+}
+
+:root.high-contrast .furniture--running {
+  stroke: var(--text);
+  stroke-width: 3px;
 }
 
 /*
@@ -2035,6 +2125,8 @@ input[type="file"]:disabled::file-selector-button {
 
 .room-panel {
   display: grid;
+  /* A long word or button never pushes the panel's content past its border. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding: 1.286rem 1.429rem;
   background: var(--surface);
@@ -2044,6 +2136,7 @@ input[type="file"]:disabled::file-selector-button {
 
 .room-panel__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -2897,6 +2990,150 @@ button.calm--night:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+/* A device with its favourite star beside it (#332). */
+.with-favourite {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.with-favourite > .device {
+  flex: 1;
+}
+
+.favourite-toggle {
+  flex: none;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.favourite-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* My favourites (#332): a few large buttons right under the status line. */
+.favourites__title {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.favourites__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.5rem;
+}
+
+.favourites__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "room room"
+    "device star";
+  align-items: center;
+  gap: 0.2rem 0.4rem;
+}
+
+.favourites__room {
+  grid-area: room;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.favourites__item > .device {
+  grid-area: device;
+  min-height: 3.5rem;
+  font-size: 1.15rem;
+}
+
+.favourites__item > .favourite-toggle {
+  grid-area: star;
+}
+
+/* "Laundry is drying here" in a room (#229): a quiet switch, pressed while the mode is on. */
+.laundry-toggle {
+  justify-self: start;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.laundry-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+/*
+ * Sortable column heads (07-guidelines, "Tables"): the whole head is the button,
+ * the arrow says the direction; aria-sort tells screen readers.
+ */
+th:has(> .sort-header) {
+  padding: 0;
+}
+
+.sort-header {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+
+.sort-header:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.sort-header__arrow {
+  font-size: 0.7rem;
+  opacity: 0.45;
+}
+
+.sort-header__arrow--on {
+  opacity: 1;
+  color: var(--text);
+}
+
+.table-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.5rem 0;
+}
+
+.table-filter input {
+  flex: 0 1 20rem;
+  min-width: 0;
+}
+
+/*
+ * A number is short: its field stays as wide as a number needs instead of the
+ * whole form (07-guidelines, "Forms"). Text, choices and searches keep the width.
+ */
+label > input:is([type="number"], [inputmode="decimal"], [inputmode="numeric"]) {
+  max-width: 10rem;
+}
+
 /*
  * The maintenance proof of a flat (#411): a plain list that prints on its
  * own. When printing, everything else on the page is hidden.
@@ -2950,5 +3187,78 @@ button.calm--night:hover:not(:disabled) {
   .proof__row {
     break-inside: avoid;
     background: none;
+  }
+}
+
+/* Deadlines Ablago knows for linked folders (#412): shown, never in the status line. */
+.memory__deadlines {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.memory__deadlines h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* A table's title stands at its start like a small heading, not centred above it. */
+caption {
+  padding: 0.75rem 0 0.35rem;
+  text-align: start;
+  font-weight: 600;
+}
+
+/* Photos in the house memory (#410): a small picture next to the title. */
+.memory__photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.memory__photo img,
+.memory__preview {
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.memory__preview {
+  justify-self: start;
+}
+
+/* Device life story: folded under the device's details. */
+.memory__story summary {
+  cursor: pointer;
+}
+
+.memory__story ol {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
+}
+
+/* A speaker that plays (#240): its volume beside the state, and calm rings around the icon. */
+.device__extra {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.device--speaker.is-active .icon {
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.2rem var(--active-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .device--speaker.is-active .icon {
+    animation: speaker-rings 1.6s ease-out infinite;
+  }
+}
+
+@keyframes speaker-rings {
+  from {
+    box-shadow: 0 0 0 0 var(--active-line);
+  }
+
+  to {
+    box-shadow: 0 0 0 0.6rem transparent;
   }
 }

@@ -50,6 +50,7 @@ import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.
 import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
 import { handlePinRequest, PinLock, withPin } from "../lib/hub/pin.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
+import { PhotoStore, handlePhotoRequest } from "../lib/hub/photos.js";
 import { handleScopedRequest, roomsOfScope, scopeOf, ZoneGuard } from "../lib/hub/zones-access.js";
 import { AiKeyRegistry, handleAiKeyRequest } from "../lib/hub/ai-keys.js";
 import { handleMcpRequest } from "../lib/hub/mcp.js";
@@ -220,6 +221,8 @@ if (values.data) {
     console.error(`✗ House versions: cannot use the data folder (${error.code ?? error.message}).`);
   }
 }
+/** Photos of the house memory (#410), next to the house versions (photos/<home>/ in the data folder). */
+const photos = new PhotoStore(houseKept === "disk" ? join(values.data, "photos") : undefined);
 /** Which homes there are and what they are called, so every device finds them (homes/index.json). */
 const homeDirectory = new JsonHomeDirectory(
   houseKept === "disk" ? join(values.data, "homes", "index.json") : undefined,
@@ -276,7 +279,7 @@ const exportSettings = new ExportSettings(
 );
 await exportSettings.load();
 const exportSources = {
-  groups: () => exportSettings.groups(),
+  groups: (homeId) => exportSettings.groups(homeId),
   homes: async () => (await homeDirectory.list()).map((h) => h.id),
   house: (homeId) => newestHouses.house(homeId),
   states: () => new Map(hub.status().devices.map((d) => [d.id, d.state])),
@@ -396,6 +399,7 @@ const server = createServer(async (req, res) => {
   if (await handleNetworkRequest(req, res, networkReaders, headers)) return;
   if (await handleDiscoverRequest(req, res, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
+  if (await handlePhotoRequest(req, res, photos, headers)) return;
   if (await handleHouseRequest(req, res, houseStore, headers, homeDirectory)) return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();

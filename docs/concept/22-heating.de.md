@@ -10,6 +10,7 @@ Das Haus weiß, was jeden Raum warm macht und wie es zusammenhängt: Wärmeerzeu
 | **Heizkreis** | Wärmeerzeuger, direkt oder gemischt, Auslegungs-Vor- und -Rücklauftemperatur, Heizkörper, die er ohne Verteiler speist | `IfcDistributionCircuit` HEATING |
 | **Verteiler** | Heizkreis, Raum, Element im Plan, nummerierte Abgänge: was jede Schleife heizt, ihre Länge, der Stellantrieb darauf, später der Soll-Durchfluss | `IfcPipeFitting` JUNCTION |
 | **Heizfläche** | Raum, Boden, Wand oder Decke, der beheizte Teil des Raums (ganzer Raum, wenn nicht gezeichnet), Verlegeabstand | `IfcSpaceHeater` |
+| **Schornstein** | Name, Raum, wirksame Höhe (m), Innendurchmesser des Zugs (cm), Anzahl der Züge; brennende Wärmeerzeuger nennen ihren Schornstein (`chimneyId`) | `IfcChimney` |
 
 | Wärmeerzeuger | Englisch |
 | --- | --- |
@@ -42,9 +43,14 @@ Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Sc
 - Schleifen einer Fläche teilen nach Länge; Durchfluss in l/min = W ÷ (69,8 × Spreizung), Spreizung = Vorlauf − Rücklauf des Heizkreises (ohne Angabe 7 K bei Flächen, 10 K bei Heizkörpern).
 - Heizkörper bekommen l/h und den kv-Wert bei 10 kPa am Ventil; die Voreinstellung steht in der Tabelle des Ventilherstellers.
 - Der Wärmeerzeuger wird gegen die Summe seiner Heizkreise geprüft; ein Ofen im Raum zählt nicht mit.
+- Druckverlust jeder Schleife (#567): Darcy–Weisbach mit Wasser bei etwa 35 °C, laminar 64/Re oder Blasius, 10 % für Bögen, Ventile und Durchflussmesser nicht mitgerechnet; der Durchfluss ist der am Messer eingestellte, sonst der berechnete. Die Schleife mit dem höchsten Verlust bestimmt die Pumpeneinstellung; über 25 kPa oder bei einer Schleife, die länger ist als für ihr Rohr üblich (14×2 80 m, 16×2 100 m, 17×2 120 m, 20×2 150 m), kommt ein ruhiger Hinweis. Das Rohr steht am Verteiler (`pipe`, ohne Angabe 16×2). Die Prüfung gezeichneter Schleifenwege und Verlegevorschläge folgen später.
 - „Durchflüsse an den Verteiler übernehmen“ speichert die Werte in `outlets[].flow`, wie an den Durchflussmessern eingestellt.
 
 Eine vollständige Heizlastberechnung (DIN EN 12831, Verfahren B) bleibt Sache des Heizungsbauers.
+
+## Schornsteine
+
+Ein Schornstein wird mit dem gespeichert, was an ihm hängt (#569), damit Ben es vor dem Besuch des Schornsteinfegers weiß und Viktor sieht, welche Wohnungen sich einen teilen. DomusVox rechnet den Schornstein nicht nach (EN 13384: Zug, Abgastemperatur, Kondensation); das bleibt Sache des Schornsteinfegers. Es weist ruhig darauf hin, wenn mehr Öfen und Kessel angeschlossen sind, als der Schornstein Züge hat (Mehrfachbelegung, die nur der Schornsteinfeger freigeben kann), und, sobald das Haus einen Schornstein kennt, wenn ein Ofen oder Kamin noch keinen Schornstein nennt. Kehrtermine und Freigaben gehören ins Haus-Gedächtnis.
 
 ## Bereit für eine Wärmepumpe?
 
@@ -68,4 +74,4 @@ Vor- und Rücklauftemperatur je Heizkreis aus Temperaturfühlern an den Rohren.
 
 ## IFCX-Folie
 
-Die Folie `heating` enthält Wärmeerzeuger und Verteiler als Kinder ihres Raums, Heizkreise als Kinder ihres Wärmeerzeugers und Heizflächen in ihrem Raum, jeweils mit dem DomusVox-eigenen Wert in `domusvox::heating` und den Verknüpfungen in `domusvox::feeds`, damit sie unverändert zurückkommen.
+Die Folie `heating` enthält Wärmeerzeuger und Verteiler als Kinder ihres Raums, Heizkreise als Kinder ihres Wärmeerzeugers und Heizflächen in ihrem Raum, jeweils mit dem DomusVox-eigenen Wert in `domusvox::heating` und den Verknüpfungen in `domusvox::feeds`, damit sie unverändert zurückkommen. Schornsteine sind Kinder ihres Raums als `IfcChimney`.

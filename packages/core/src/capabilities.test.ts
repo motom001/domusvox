@@ -74,6 +74,9 @@ describe("the capability vocabulary (#435)", () => {
     expect(toMatterValue({ kind: "valve", open: true })).toBe(1);
     expect(fromMatterValue("valve", 0)).toEqual({ kind: "valve", open: false });
     expect(fromMatterValue("valve", 7)).toEqual({ kind: "unavailable" });
+    expect(fromMatterValue("speaker", true)).toEqual({ kind: "speaker", playing: true });
+    expect(toMatterValue({ kind: "speaker", playing: false })).toBe(false);
+    expect(fromMatterValue("speaker", 1)).toEqual({ kind: "unavailable" });
   });
 
   it("says which kinds take which commands", () => {

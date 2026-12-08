@@ -119,6 +119,19 @@ test.describe("Hallway View in English", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("shows what a speaker plays and pauses it with one tap (#240)", async ({ page }) => {
+    await page.goto(STILL);
+    await page.getByRole("link", { name: "List" }).click();
+    const speaker = page.getByRole("button", { name: /^Speaker/u });
+    await expect(speaker).toHaveAttribute("aria-pressed", "true");
+    await expect(speaker).toContainText("Playing: Radio");
+    await expect(speaker).toContainText("Volume 30%");
+    await speaker.click();
+    await expect(speaker).toHaveAttribute("aria-pressed", "false");
+    await expect(speaker).toContainText("Quiet");
+    await expectNoA11yViolations(page);
+  });
+
   test("large text and high contrast are one tap away on the wall (R3)", async ({ page }) => {
     await page.goto(STILL);
     // Right in the header bar of the Hallway View; the Display menu holds all choices (#272).

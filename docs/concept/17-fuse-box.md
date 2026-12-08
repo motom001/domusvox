@@ -55,6 +55,10 @@ The box is part of the house model (`House.electrical`) and versioned as an IFCX
 
 The editor shows the rows as DIN rail with module widths. A module is dragged from the palette into a row, or moved within the box; with a finger (wall tablet, phone), a mouse or without dragging at all: tap a module, tap a free place, or use the keyboard. Where it does not fit, the place stays calm and says why.
 
+On a wide screen the editor has three columns: the boxes of the home and the parts on the left, the box in the middle, the chosen part with its values on the right, right beside it; narrower, the chosen part comes straight under the box. A part **hangs on** another one nearer the feed (main switch, then RCD, then breaker); this is set at the part, or the other way round at the RCD or breaker under "What hangs on it?", and the box outlines what belongs together. N/PE terminals hang only on an RCD, because the neutral runs through it; a blank cover hangs on nothing.
+
+A right click, a long press or the context-menu key opens a menu right at the part: edit, move, duplicate, choose what hangs on it, what goes dark, take out. "What goes dark?" names the circuits that lose power when the part is off and outlines every part that goes off with it. "Choose what hangs on it" turns the box into a picker: every tap hangs a part on the RCD or breaker or takes it off again, and the answer appears next to the box. A part that looks wrong carries a small "!" in the box, and its panel says why: a breaker without RCD in front, an RCD behind another RCD, a cable that looks too thin for the breaker, or a high voltage drop. These are hints to check, not a verdict.
+
 Every hint about the installation says plainly: this does not replace an electrician; work on mains power only by qualified people.
 
 ## Later

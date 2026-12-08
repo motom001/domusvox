@@ -38,6 +38,12 @@ Nach DIN 4108-2 und DIN EN ISO 13788, stationär: θsi = θi − Rsi / RT · (θ
 - **Draußen**: 0 °C als typischer kalter Tag, bis ein Sensor oder Wetterpaket es besser weiß.
 - **Stufen**: nichts, „Feuchte im Blick behalten“ (ab 70 %), „Schimmelgefahr“ (ab 80 %), mit Rat: Möbel von der Wand abrücken, morgens weit lüften.
 
+## Tauwasser in der Wand
+
+Bevor er eine Außenwand dämmt, trägt Ben in der Ansicht Heizung ihre Schichten von innen nach außen ein (#570): Putz, Ziegel, Dämmung, Dampfbremse und so weiter, jeweils mit Dicke. Die Schichten stehen an einer gezeichneten Wand (`wall.layers`) oder, für alle Außenwände ohne eigene, am Gebäude (`building.outsideWallLayers`), damit auch ein Haus ohne gezeichnete Wände es sagen kann; die Schimmel-Abschätzung oben nimmt dann den U-Wert aus den Schichten, wenn kein U-Wert eingetragen ist. Die Materialwerte (λ, μ) sind gerundete Bemessungswerte aus DIN 4108-4 und EN ISO 10456; Folien sind über ihren üblichen sd-Wert angegeben.
+
+Die Prüfung ist das Glaser-Verfahren nach DIN 4108-3 / EN ISO 13788 im Normwinter (20 °C und 50 % innen, −5 °C und 80 % außen, Rsi 0,25, Rse 0,04 m²K/W): Temperatur und Dampfdruck durch jede Schicht, und jede Schicht, in der der Dampfdruck über die Sättigung steigen würde, wird genannt. Sie sagt, ob und wo Wasser kondensieren kann, nicht wie viel und ob es im Sommer wieder austrocknet; eine hygrothermische Simulation (WUFI) bleibt Sache der Fachleute (D28).
+
 ## Vermieter und Mieter
 
 Wissen fließt vom Vermieter zum Mieter, Daten fließen nicht zurück (#486, D66).

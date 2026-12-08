@@ -8,6 +8,7 @@ import {
   fits,
   localize,
   moduleLabel,
+  modulesOn,
   type BoardModule,
   type Characteristic,
   type House,
@@ -15,7 +16,47 @@ import {
   type RcdType,
 } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
+import { partProblems } from "./checks.ts";
 import { kindName, moduleText } from "./texts.ts";
+
+/** Parts that other parts hang on (are fed from): the main switch, an RCD, a breaker or fuse. */
+const HOLDS: ReadonlySet<ModuleKind> = new Set([...RESIDUAL_KINDS, "main_switch", "mcb", "fuse"]);
+
+/** Where a kind sits in the chain from the feed: main switch, then RCD, then breakers, then the rest. */
+function rank(kind: ModuleKind): number {
+  if (kind === "main_switch") return 0;
+  if (kind === "rcd" || kind === "surge") return 1;
+  if (kind === "mcb" || kind === "rcbo" || kind === "fuse" || kind === "afdd") return 2;
+  return 3;
+}
+
+/**
+ * Whether a part of kind `kind` can hang on one of kind `on`: only on a part
+ * nearer the feed (an RCD never hangs on a breaker). A blank holds nothing and
+ * hangs on nothing; N/PE terminals hang only on an RCD, because only the
+ * neutral runs through it (the protective earth never runs through a switch).
+ */
+export function canHangOn(kind: ModuleKind, on: ModuleKind): boolean {
+  if (kind === "blank" || !HOLDS.has(on)) return false;
+  if (kind === "busbar") return on === "rcd";
+  return rank(kind) > rank(on);
+}
+
+/** Every part that hangs on `id`, directly or further down. */
+function hangingOn(modules: readonly BoardModule[], id: string): Set<string> {
+  const found = new Set<string>();
+  let next = [id];
+  while (next.length > 0) {
+    next = modules
+      .filter((m) => m.fedBy !== undefined && next.includes(m.fedBy) && !found.has(m.id))
+      .map((m) => m.id);
+    for (const n of next) found.add(n);
+  }
+  return found;
+}
+
+/** Rated current and poles mean nothing on a blank cover or on N/PE terminals. */
+const NO_RATING: ReadonlySet<ModuleKind> = new Set(["blank", "busbar"]);
 
 export interface ModuleDetailsProps {
   readonly house: House;
@@ -26,10 +67,14 @@ export interface ModuleDetailsProps {
   readonly onMove: () => void;
   readonly onRemove: () => void;
   readonly onClose: () => void;
+  /** Starts choosing in the box what hangs on this part. */
+  readonly onAssign?: () => void;
+  /** Whether that choosing is on right now. */
+  readonly assigning?: boolean;
 }
 
 /** Leaves out a key whose value was cleared, so nothing empty is kept. */
-function withValue<K extends keyof BoardModule>(
+export function withValue<K extends keyof BoardModule>(
   module: BoardModule,
   key: K,
   value: BoardModule[K] | undefined,
@@ -58,13 +103,28 @@ export function ModuleDetails({
   onMove,
   onRemove,
   onClose,
+  onAssign,
+  assigning = false,
 }: ModuleDetailsProps) {
+  const problems = partProblems(house, module);
   const counted = moduleLabel(house, withValue(module, "label", undefined));
-  const upstream = electricalOf(house).modules.filter(
-    (m) =>
-      m.id !== module.id &&
-      (RESIDUAL_KINDS.has(m.kind) || m.kind === "main_switch" || m.kind === "mcb"),
+  const all = electricalOf(house).modules;
+  const below = hangingOn(all, module.id);
+  // What this part may hang on: N/PE terminals only on an RCD (its neutral runs through it),
+  // nothing on itself or on a part that already hangs on it.
+  const upstream = all.filter(
+    (m) => m.id !== module.id && !below.has(m.id) && canHangOn(module.kind, m.kind),
   );
+  // What may hang on this part, to choose from here as well (#593 review): the other way round.
+  const candidates = HOLDS.has(module.kind)
+    ? modulesOn(house, module.boardId).filter(
+        (m) =>
+          m.id !== module.id &&
+          m.id !== module.fedBy &&
+          !hangingOn(all, m.id).has(module.id) &&
+          canHangOn(m.kind, module.kind),
+      )
+    : [];
   const set = <K extends keyof BoardModule>(key: K, value: BoardModule[K] | undefined) => {
     onChange(withValue(module, key, value));
   };
@@ -77,6 +137,13 @@ export function ModuleDetails({
           {t("fuse.close")}
         </button>
       </div>
+      {problems.length > 0 && (
+        <ul class="fuse-box__problems" aria-label={t("fuse.checkThis")}>
+          {problems.map((p) => (
+            <li key={p}>{t(`fuse.problem.${p}`)}</li>
+          ))}
+        </ul>
+      )}
       <div class="fuse-box__grid">
         <label class="fuse-box__field">
           {t("fuse.label")}
@@ -132,7 +199,7 @@ export function ModuleDetails({
             }}
           />
         </label>
-        {module.kind !== "blank" && (
+        {!NO_RATING.has(module.kind) && (
           <label class="fuse-box__field">
             {t("fuse.ratedCurrent")}
             <input
@@ -165,7 +232,7 @@ export function ModuleDetails({
             </select>
           </label>
         )}
-        {module.kind !== "blank" && (
+        {!NO_RATING.has(module.kind) && (
           <label class="fuse-box__field">
             {t("fuse.poles")}
             <select
@@ -214,25 +281,58 @@ export function ModuleDetails({
             </label>
           </>
         )}
-        {module.kind !== "blank" && (
-          <label class="fuse-box__field">
+        {module.kind !== "blank" && (upstream.length > 0 || module.fedBy) && (
+          <label class="fuse-box__field fuse-box__field--wide">
             {t("fuse.fedBy")}
             <select
               value={module.fedBy ?? ""}
+              aria-describedby={module.kind === "busbar" ? "fuse-busbar-hint" : undefined}
               onChange={(e) => {
                 set("fedBy", e.currentTarget.value || undefined);
               }}
             >
-              <option value="">{t("fuse.unknown")}</option>
+              <option value="">{t("fuse.fedByNone")}</option>
               {upstream.map((m) => (
                 <option key={m.id} value={m.id}>
                   {moduleText(house, m, t, language)}
                 </option>
               ))}
             </select>
+            {module.kind === "busbar" && (
+              <span id="fuse-busbar-hint" class="form-hint">
+                {t("fuse.busbarHint")}
+              </span>
+            )}
           </label>
         )}
       </div>
+      {candidates.length > 0 && (
+        <fieldset class="form-field fuse-box__holds">
+          <legend>{t("fuse.holds")}</legend>
+          {onAssign && (
+            <button
+              type="button"
+              class="fuse-box__assign"
+              aria-pressed={assigning}
+              onClick={onAssign}
+            >
+              {assigning ? t("fuse.assignActive") : t("fuse.assignInBox")}
+            </button>
+          )}
+          {candidates.map((m) => (
+            <label key={m.id} class="form-choice">
+              <input
+                type="checkbox"
+                checked={m.fedBy === module.id}
+                onChange={(e) => {
+                  onChange(withValue(m, "fedBy", e.currentTarget.checked ? module.id : undefined));
+                }}
+              />
+              {moduleText(house, m, t, language)}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <div class="fuse-box__actions">
         <button type="button" onClick={onMove}>
           {t("fuse.move")}

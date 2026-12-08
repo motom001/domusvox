@@ -1,6 +1,7 @@
 import {
   PROTECTIVE_KINDS,
   activeHome,
+  firstFreeSlot,
   cableText,
   circuitsOf,
   electricalOf,
@@ -18,8 +19,15 @@ import {
   type House,
   type ModuleKind,
 } from "@domusvox/core";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
+import {
+  FILTER_FROM_ROWS,
+  SortHeader,
+  TableFilter,
+  matchesFilter,
+  useTableSort,
+} from "../components/SortableTable.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { loadHomes, setPageTitle } from "../homes/store.ts";
@@ -27,7 +35,9 @@ import { createTranslator, type Language, type Translate } from "../i18n/index.t
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { BoardForm } from "./BoardForm.tsx";
 import { BoardView, type Armed } from "./BoardView.tsx";
-import { ModuleDetails } from "./ModuleDetails.tsx";
+import { ModuleDetails, canHangOn, withValue } from "./ModuleDetails.tsx";
+import { PartMenu, type PartAction } from "./PartMenu.tsx";
+import { outageOf } from "./checks.ts";
 import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
 import { ModuleInfo, feedsText } from "./ModuleInfo.tsx";
 import { Recognize } from "./Recognize.tsx";
@@ -74,6 +84,25 @@ export function FuseBox({
   const [armed, setArmed] = useState<Armed | undefined>();
   const [message, setMessage] = useState<string>("");
   const [undo, setUndo] = useState<House | undefined>();
+  // Choosing in the box what hangs on a part (#617 review): taps toggle instead of choosing.
+  const [assigning, setAssigning] = useState<string | undefined>();
+  /** The part whose outage is shown: what goes dark when it is off. */
+  const [outage, setOutage] = useState<string | undefined>();
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | undefined>();
+  const closeMenu = useCallback(() => {
+    setMenu(undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!assigning) return;
+    const done = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAssigning(undefined);
+    };
+    window.addEventListener("keydown", done);
+    return () => {
+      window.removeEventListener("keydown", done);
+    };
+  }, [assigning]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -150,6 +179,101 @@ export function FuseBox({
 
   const modules = board ? modulesOn(house, board.id) : [];
   const chosen = modules.find((m) => m.id === selected);
+  // What hangs on the chosen part, and what it hangs on: outlined in the box.
+  // While an outage is shown: everything that goes dark with the chosen part.
+  const dark = outage === chosen?.id && chosen ? outageOf(house, chosen.id) : undefined;
+  const related = new Set(
+    dark
+      ? dark.modules.map((m) => m.id)
+      : chosen
+        ? modules.filter((m) => m.fedBy === chosen.id || m.id === chosen.fedBy).map((m) => m.id)
+        : [],
+  );
+  const remove = (module: BoardModule) => {
+    setUndo(house);
+    save(removeModule(house, module.id));
+    setSelected(undefined);
+    setAssigning(undefined);
+    setMessage(t("fuse.removed", { what: moduleText(house, module, t, language) }));
+  };
+  /** In the box, a tap on a part hangs it on the part being assigned, or takes it off again. */
+  const toggleHanging = (id: string) => {
+    const holder = modules.find((m) => m.id === assigning);
+    const part = modules.find((m) => m.id === id);
+    if (!holder || !part || part.id === holder.id) {
+      setAssigning(undefined);
+      return;
+    }
+    const holderText = moduleText(house, holder, t, language);
+    const partText = moduleText(house, part, t, language);
+    if (part.fedBy === holder.id) {
+      save(putModule(house, withValue(part, "fedBy", undefined)));
+      setMessage(t("fuse.assignOff", { part: partText, holder: holderText }));
+    } else if (canHangOn(part.kind, holder.kind) && holder.fedBy !== part.id) {
+      save(putModule(house, { ...part, fedBy: holder.id }));
+      setMessage(t("fuse.assignOn", { part: partText, holder: holderText }));
+    } else {
+      setMessage(t("fuse.assignNo", { part: partText, holder: holderText }));
+    }
+  };
+  const act = (id: string, action: PartAction) => {
+    const module = modules.find((m) => m.id === id);
+    setMenu(undefined);
+    if (!module || !board) return;
+    if (action === "edit") choose(id);
+    else if (action === "move") {
+      setSelected(id);
+      setArmed({ type: "move", moduleId: id });
+      setMessage(t("fuse.pickPlace", { what: moduleText(house, module, t, language) }));
+    } else if (action === "duplicate") {
+      const at = firstFreeSlot(house, board.id, module.width);
+      if (!at) {
+        setMessage(t("fuse.noRoom", { count: module.width }));
+        return;
+      }
+      const copy = {
+        ...withValue(module, "label", undefined),
+        ...at,
+        id: newElectricalId(house, "module"),
+      };
+      save(putModule(house, copy));
+      choose(copy.id);
+      setMessage(t("fuse.placed", { what: kindName(module.kind, t), row: at.row + 1 }));
+    } else if (action === "assign") {
+      setSelected(id);
+      setArmed(undefined);
+      setAssigning(id);
+      setMessage(t("fuse.assignStart", { holder: moduleText(house, module, t, language) }));
+    } else if (action === "outage") {
+      setSelected(id);
+      setArmed(undefined);
+      setOutage(id);
+      const { circuits } = outageOf(house, id);
+      const what = moduleText(house, module, t, language);
+      setMessage(
+        circuits.length === 0
+          ? t("fuse.outageNone", { part: what })
+          : t("fuse.outage", {
+              part: what,
+              circuits: circuits.map((c) => localize(c.name, language)).join(", "),
+            }),
+      );
+    } else remove(module);
+  };
+  const choose = (id: string | undefined) => {
+    if (assigning && id) {
+      toggleHanging(id);
+      return;
+    }
+    setSelected(id);
+    setArmed(undefined);
+    setOutage(undefined);
+    // The answer to a tap shows next to the box; under it on a narrow screen, so bring it into view.
+    if (id)
+      requestAnimationFrame(() => {
+        document.querySelector(".fuse-box__side")?.scrollIntoView({ block: "nearest" });
+      });
+  };
 
   return (
     <>
@@ -165,7 +289,7 @@ export function FuseBox({
             </p>
           )}
 
-          {boards.length > 1 && !editing && (
+          {atHome && boards.length > 1 && !editing && (
             <div class="fuse-box__boards" role="group" aria-label={t("fuse.boards")}>
               {boards.map((b) => (
                 <button
@@ -251,119 +375,165 @@ export function FuseBox({
 
                 <div class={atHome ? "fuse-box__work fuse-box__work--view" : "fuse-box__work"}>
                   {!atHome && (
-                    <div class="fuse-box__palette" role="group" aria-label={t("fuse.palette")}>
-                      <p class="note">{t("fuse.paletteHint")}</p>
-                      {PALETTE.map((kind: ModuleKind) => (
-                        <button
-                          key={kind}
-                          type="button"
-                          class="fuse-box__pick"
-                          data-kind={kind}
-                          aria-pressed={armed?.type === "kind" && armed.kind === kind}
-                          onClick={() => {
-                            setArmed(
-                              armed?.type === "kind" && armed.kind === kind
-                                ? undefined
-                                : { type: "kind", kind },
+                    <div class="fuse-box__tools">
+                      {boards.length > 1 && (
+                        <nav class="fuse-box__list" aria-labelledby="fuse-boards">
+                          <h2 id="fuse-boards">{t("fuse.boards")}</h2>
+                          {boards.map((b) => {
+                            const room = house.apartment.rooms.find((r) => r.id === b.roomId);
+                            return (
+                              <button
+                                key={b.id}
+                                type="button"
+                                aria-current={b.id === board.id ? "true" : undefined}
+                                onClick={() => {
+                                  setBoardId(b.id);
+                                  setSelected(undefined);
+                                  setArmed(undefined);
+                                }}
+                              >
+                                {localize(b.name, language)}
+                                {room && <small>{localize(room.name, language)}</small>}
+                              </button>
                             );
-                            setMessage(t("fuse.pickPlace", { what: kindName(kind, t) }));
-                          }}
-                          onPointerDown={(event) => {
-                            drag.start(event, { type: "kind", kind }, usualWidth(kind));
-                          }}
-                        >
-                          <span class="fuse-box__pick-symbol" aria-hidden="true">
-                            {t(`fuse.short.${kind}`)}
-                          </span>
-                          {kindName(kind, t)}
-                        </button>
-                      ))}
+                          })}
+                        </nav>
+                      )}
+                      <div class="fuse-box__palette" role="group" aria-label={t("fuse.palette")}>
+                        <p class="note">{t("fuse.paletteHint")}</p>
+                        {PALETTE.map((kind: ModuleKind) => (
+                          <button
+                            key={kind}
+                            type="button"
+                            class="fuse-box__pick"
+                            data-kind={kind}
+                            aria-pressed={armed?.type === "kind" && armed.kind === kind}
+                            onClick={() => {
+                              setArmed(
+                                armed?.type === "kind" && armed.kind === kind
+                                  ? undefined
+                                  : { type: "kind", kind },
+                              );
+                              setMessage(t("fuse.pickPlace", { what: kindName(kind, t) }));
+                            }}
+                            onPointerDown={(event) => {
+                              drag.start(event, { type: "kind", kind }, usualWidth(kind));
+                            }}
+                          >
+                            <span class="fuse-box__pick-symbol" aria-hidden="true">
+                              {t(`fuse.short.${kind}`)}
+                            </span>
+                            {kindName(kind, t)}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
 
-                  <BoardView
-                    house={house}
-                    board={board}
-                    language={language}
-                    t={t}
-                    selected={selected}
-                    armed={armed}
-                    onSelect={(id) => {
-                      setSelected(id);
-                      setArmed(undefined);
-                    }}
-                    preview={drag.preview}
-                    readOnly={atHome}
-                    onDragStart={atHome ? () => undefined : drag.start}
-                    onPlace={(target, what) => {
-                      if (place(target, what)) setArmed(undefined);
-                    }}
-                  />
-                </div>
+                  <div class="fuse-box__main">
+                    <BoardView
+                      house={house}
+                      board={board}
+                      language={language}
+                      t={t}
+                      selected={selected}
+                      related={related}
+                      armed={armed}
+                      onSelect={choose}
+                      {...(!atHome && {
+                        onMenu: (id: string, at: { x: number; y: number }) => {
+                          setMenu({ id, ...at });
+                        },
+                      })}
+                      preview={drag.preview}
+                      readOnly={atHome}
+                      onDragStart={atHome ? () => undefined : drag.start}
+                      onPlace={(target, what) => {
+                        if (place(target, what)) setArmed(undefined);
+                      }}
+                    />
+                    <p class="fuse-box__message" role="status" aria-live="polite">
+                      {message}
+                      {assigning && (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            class="primary"
+                            onClick={() => {
+                              setAssigning(undefined);
+                              setMessage("");
+                            }}
+                          >
+                            {t("fuse.assignDone")}
+                          </button>
+                        </>
+                      )}
+                      {undo && (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              save(undo);
+                              setUndo(undefined);
+                              setMessage(t("fuse.undone"));
+                            }}
+                          >
+                            {t("fuse.undo")}
+                          </button>
+                        </>
+                      )}
+                    </p>
+                  </div>
 
-                <p class="fuse-box__message" role="status" aria-live="polite">
-                  {message}
-                  {undo && (
-                    <>
-                      {" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          save(undo);
-                          setUndo(undefined);
-                          setMessage(t("fuse.undone"));
+                  <aside class="fuse-box__side" aria-label={t("fuse.chosenPart")}>
+                    {!chosen && !atHome && <p class="fuse-box__side-hint">{t("fuse.sideHint")}</p>}
+                    {chosen && atHome && (
+                      <ModuleInfo house={house} module={chosen} language={language} t={t} />
+                    )}
+                    {chosen && !atHome && (
+                      <ModuleDetails
+                        house={house}
+                        module={chosen}
+                        language={language}
+                        t={t}
+                        onChange={(next) => {
+                          save(putModule(house, next));
                         }}
-                      >
-                        {t("fuse.undo")}
-                      </button>
-                    </>
-                  )}
-                </p>
+                        onMove={() => {
+                          setArmed({ type: "move", moduleId: chosen.id });
+                          setMessage(
+                            t("fuse.pickPlace", { what: moduleText(house, chosen, t, language) }),
+                          );
+                        }}
+                        onRemove={() => {
+                          remove(chosen);
+                        }}
+                        assigning={assigning === chosen.id}
+                        onAssign={() => {
+                          act(chosen.id, "assign");
+                        }}
+                        onClose={() => {
+                          setSelected(undefined);
+                        }}
+                      />
+                    )}
+
+                    {chosen && !atHome && PROTECTIVE_KINDS.has(chosen.kind) && (
+                      <CircuitsPanel
+                        house={house}
+                        module={chosen}
+                        language={language}
+                        t={t}
+                        onHouse={save}
+                      />
+                    )}
+                  </aside>
+                </div>
 
                 {atHome && <Tripped t={t} />}
                 <Recognize t={t} />
-
-                {chosen && atHome && (
-                  <ModuleInfo house={house} module={chosen} language={language} t={t} />
-                )}
-                {chosen && !atHome && (
-                  <ModuleDetails
-                    house={house}
-                    module={chosen}
-                    language={language}
-                    t={t}
-                    onChange={(next) => {
-                      save(putModule(house, next));
-                    }}
-                    onMove={() => {
-                      setArmed({ type: "move", moduleId: chosen.id });
-                      setMessage(
-                        t("fuse.pickPlace", { what: moduleText(house, chosen, t, language) }),
-                      );
-                    }}
-                    onRemove={() => {
-                      setUndo(house);
-                      save(removeModule(house, chosen.id));
-                      setSelected(undefined);
-                      setMessage(
-                        t("fuse.removed", { what: moduleText(house, chosen, t, language) }),
-                      );
-                    }}
-                    onClose={() => {
-                      setSelected(undefined);
-                    }}
-                  />
-                )}
-
-                {chosen && !atHome && PROTECTIVE_KINDS.has(chosen.kind) && (
-                  <CircuitsPanel
-                    house={house}
-                    module={chosen}
-                    language={language}
-                    t={t}
-                    onHouse={save}
-                  />
-                )}
 
                 <Legend house={house} board={board} language={language} t={t} />
                 <Documents house={house} board={board} language={language} t={t} />
@@ -374,6 +544,32 @@ export function FuseBox({
               </>
             )
           )}
+          {menu &&
+            (() => {
+              const part = modules.find((m) => m.id === menu.id);
+              if (!part) return null;
+              const actions: PartAction[] = ["edit", "move", "duplicate"];
+              if (modules.some((m) => m.id !== part.id && canHangOn(m.kind, part.kind)))
+                actions.push("assign");
+              if (
+                outageOf(house, part.id).modules.length > 1 ||
+                circuitsOf(house, part.id).length > 0
+              )
+                actions.push("outage");
+              actions.push("remove");
+              return (
+                <PartMenu
+                  at={menu}
+                  title={moduleText(house, part, t, language)}
+                  actions={actions}
+                  t={t}
+                  onAction={(action) => {
+                    act(part.id, action);
+                  }}
+                  onClose={closeMenu}
+                />
+              );
+            })()}
           <p class="note">{t("fuse.safety")}</p>
         </div>
       </Workspace>
@@ -393,29 +589,66 @@ function Legend({
   readonly language: Language;
   readonly t: Translate;
 }) {
-  const modules = modulesOn(house, board.id).filter((m) => m.kind !== "blank");
-  if (modules.length === 0) return null;
+  const label = (m: BoardModule) => moduleText(house, m, t, language, { labelOnly: true });
+  const name = (m: BoardModule) => (m.name ? localize(m.name, language) : "");
+  const sort = useTableSort<BoardModule>({
+    label,
+    kind: (m) => kindName(m.kind, t),
+    rating: (m) => m.ratedCurrent,
+    name,
+    feeds: (m) => feedsText(house, m.id, language, t),
+  });
+  const [filter, setFilter] = useState("");
+  const all = modulesOn(house, board.id).filter((m) => m.kind !== "blank");
+  if (all.length === 0) return null;
+  const modules = sort.apply(
+    all.filter((m) =>
+      matchesFilter(
+        `${label(m)} ${kindName(m.kind, t)} ${name(m)} ${feedsText(house, m.id, language, t)}`,
+        filter,
+      ),
+    ),
+  );
   return (
     <section class="fuse-box__legend" aria-labelledby="fuse-legend">
       <h2 id="fuse-legend">{t("fuse.legend")}</h2>
+      {all.length >= FILTER_FROM_ROWS && (
+        <TableFilter
+          value={filter}
+          onInput={setFilter}
+          shown={modules.length}
+          total={all.length}
+          t={t}
+        />
+      )}
       <table>
         <thead>
           <tr>
-            <th scope="col">{t("fuse.label")}</th>
-            <th scope="col">{t("fuse.kind")}</th>
-            <th scope="col">{t("fuse.rating")}</th>
-            <th scope="col">{t("fuse.name")}</th>
-            <th scope="col">{t("fuse.feeds")}</th>
+            <SortHeader sort={sort} column="label" t={t}>
+              {t("fuse.label")}
+            </SortHeader>
+            <SortHeader sort={sort} column="kind" t={t}>
+              {t("fuse.kind")}
+            </SortHeader>
+            <SortHeader sort={sort} column="rating" t={t}>
+              {t("fuse.rating")}
+            </SortHeader>
+            <SortHeader sort={sort} column="name" t={t}>
+              {t("fuse.name")}
+            </SortHeader>
+            <SortHeader sort={sort} column="feeds" t={t}>
+              {t("fuse.feeds")}
+            </SortHeader>
             <th scope="col">{t("fuse.cable")}</th>
           </tr>
         </thead>
         <tbody>
           {modules.map((m) => (
             <tr key={m.id}>
-              <td>{moduleText(house, m, t, language, { labelOnly: true })}</td>
+              <td>{label(m) || "–"}</td>
               <td>{kindName(m.kind, t)}</td>
               <td>{moduleText(house, m, t, language, { ratingOnly: true })}</td>
-              <td>{m.name ? localize(m.name, language) : ""}</td>
+              <td>{name(m)}</td>
               <td>{feedsText(house, m.id, language, t)}</td>
               <td>
                 {circuitsOf(house, m.id)

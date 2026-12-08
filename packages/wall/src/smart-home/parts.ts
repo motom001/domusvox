@@ -8,6 +8,12 @@ export interface Part {
   readonly number: number;
   /** For furniture: what it is (RoomPlan category or package element). */
   readonly what?: string;
+  /** For furniture: the package element ("electrical:recessed_spot"), to name it in the person's language. */
+  readonly element?: string | undefined;
+  /** For furniture: its RoomPlan category. */
+  readonly category?: string;
+  /** For furniture: the name the person gave it, if any. */
+  readonly name?: string | undefined;
 }
 
 /** A light fitting drawn in openPlan3D or from a package: ceiling lamp, pendant, spot, sconce … */
@@ -67,7 +73,15 @@ export function partsInRoom(house: House, roomId: string, kind: Device["kind"]):
       const k = isLightFitting(furniture.element ?? furniture.category) ? "light" : "furniture";
       if (kind === "light" && k !== "light") continue;
       counts[k] += 1;
-      parts.push({ id: furniture.id, kind: k, number: counts[k], what });
+      parts.push({
+        id: furniture.id,
+        kind: k,
+        number: counts[k],
+        what,
+        category: furniture.category,
+        ...(furniture.element ? { element: furniture.element } : {}),
+        ...(furniture.name ? { name: furniture.name } : {}),
+      });
     }
   }
   // Windows first for window sensors, doors first for door sensors.

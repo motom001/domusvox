@@ -1,5 +1,20 @@
 /* The fuse box in the Workbench (#440): rows of DIN rail, modules at their places. */
 .fuse-box {
+  /* Fills the room beside the navigation; the side column appears when there is space (below). */
+  --fuse-slot: 2.6rem;
+  container-type: inline-size;
+  max-width: 120rem;
+}
+
+/* With a mouse a place may be narrower, so wide and two-field boxes fit without scrolling. */
+@media (pointer: fine) {
+  .fuse-box {
+    --fuse-slot: 2rem;
+  }
+}
+
+.fuse-box > p,
+.fuse-box > .note {
   max-width: 72rem;
 }
 
@@ -20,11 +35,121 @@
   margin: 0;
 }
 
+/* The chosen part's name may wrap, its "Done" stays beside it, top right. */
+.fuse-box__details-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  margin-top: 0;
+}
+
+.fuse-box__details-head h2 {
+  flex-basis: 0;
+  min-width: 0;
+}
+
 .fuse-box__work {
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
+}
+
+/*
+ * Three columns when there is room (07-guidelines, "Use the space"): boxes and
+ * parts on the left, the box in the middle, the chosen part on the right, right
+ * next to where it was tapped. Narrower, the part comes straight under the box.
+ */
+.fuse-box__side {
+  grid-column: -2 / -1;
+  min-width: 0;
+}
+
+/* Narrower: the parts stay on the left over two rows, the chosen part comes right under the box. */
+.fuse-box__tools {
+  grid-row: span 2;
+}
+
+.fuse-box__side:empty {
+  display: none;
+}
+
+.fuse-box__side > :first-child {
+  margin-top: 0;
+}
+
+.fuse-box__side-hint {
+  display: none;
+}
+
+@container (width >= 68rem) {
+  .fuse-box__work:not(.fuse-box__work--view) {
+    grid-template-columns: 13rem minmax(0, 1fr) minmax(20rem, 24rem);
+  }
+
+  .fuse-box__work--view {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+  }
+
+  .fuse-box__tools {
+    grid-row: auto;
+  }
+
+  .fuse-box__side {
+    grid-column: auto;
+    position: sticky;
+    top: 0.75rem;
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+  }
+
+  .fuse-box__side-hint {
+    display: block;
+    margin: 0;
+    color: var(--muted);
+  }
+}
+
+/* The boxes of this home as a list, the open one marked like the current page. */
+.fuse-box__list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.fuse-box__list h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.8214rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.fuse-box__list button {
+  display: grid;
+  justify-items: start;
+  gap: 0.1rem;
+  width: 100%;
+  text-align: left;
+}
+
+.fuse-box__list button[aria-current="true"] {
+  border-color: var(--select-line);
+  box-shadow: inset 3px 0 0 var(--select-line);
+  background: var(--select-bg);
+}
+
+.fuse-box__list small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* What hangs on the chosen part, or what it hangs on: a dashed outline, not colour only. */
+.fuse-box__module--related {
+  outline: 2px dashed var(--select-line);
+  outline-offset: -3px;
 }
 
 /* Phone: the parts above the box, in a few short lines. */
@@ -300,14 +425,14 @@
 
 .fuse-box__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
   gap: 0.75rem;
 }
 
 .fuse-box__form {
   display: grid;
   gap: 0.9rem;
-  max-width: 34rem;
+  max-width: 48rem;
 }
 
 .fuse-box__field {
@@ -318,8 +443,7 @@
   padding: 0;
 }
 
-.fuse-box__field input,
-.fuse-box__field select {
+.fuse-box__field :where(input:not([type="checkbox"], [type="radio"]), select) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -727,4 +851,139 @@
   margin: 0;
   color: var(--muted);
   font-size: 0.9em;
+}
+
+.fuse-box__field--wide {
+  grid-column: 1 / -1;
+}
+
+.fuse-box__holds {
+  margin-top: 0.9rem;
+}
+
+/* Only shown, with nothing chosen: the box takes the whole width. */
+.fuse-box__work--view:has(> .fuse-box__side:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (width < 48rem) {
+  .fuse-box__tools {
+    grid-row: auto;
+  }
+}
+
+/* A part that looks wrong: a round "!" in the corner and the reasons in words beside the box. */
+.fuse-box__problem {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--attention-bg);
+  color: var(--attention-text);
+  border: 1px solid var(--attention-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fuse-box__problems {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.75rem;
+  border-radius: var(--radius-card);
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.fuse-box__assign {
+  justify-self: start;
+  margin: 0 0 0.25rem;
+}
+
+/* The menu of a part, at the place it was opened. */
+.part-menu {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  min-width: 13rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 20%);
+}
+
+.part-menu__title {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.part-menu__item {
+  justify-content: flex-start;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.part-menu__item--remove {
+  color: var(--bad-text);
+}
+
+/*
+ * Tablet and narrower (#617 review): the parts wrap in a few short lines above
+ * the box, so the box gets the whole width and the chosen part comes right under it.
+ */
+@container (width < 68rem) {
+  .fuse-box__work:not(.fuse-box__work--view) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fuse-box__tools {
+    grid-row: auto;
+  }
+
+  .fuse-box__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .fuse-box__list button {
+    width: auto;
+  }
+
+  .fuse-box__pick {
+    flex: 0 1 auto;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.6rem;
+  }
+
+  .fuse-box__palette .note {
+    padding: 0;
+    background: none;
+    color: var(--muted);
+  }
+}
+
+/* A card's button stays its own size instead of spanning the card (#617 review). */
+.fuse-box__circuit > button,
+.fuse-box__circuit > .fuse-box__actions > button {
+  justify-self: start;
+}
+
+/* Facts next to a heading are text, not something to press. */
+.fuse-box__bar .note {
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+/* A chip without a button keeps its padding on both sides. */
+.fuse-box__chips li:not(:has(button)) {
+  padding-right: 0.6rem;
 }
