@@ -10,6 +10,7 @@ Das Haus weiß, was jeden Raum warm macht und wie es zusammenhängt: Wärmeerzeu
 | **Heizkreis** | Wärmeerzeuger, direkt oder gemischt, Auslegungs-Vor- und -Rücklauftemperatur, Heizkörper, die er ohne Verteiler speist | `IfcDistributionCircuit` HEATING |
 | **Verteiler** | Heizkreis, Raum, Element im Plan, nummerierte Abgänge: was jede Schleife heizt, ihre Länge, der Stellantrieb darauf, später der Soll-Durchfluss | `IfcPipeFitting` JUNCTION |
 | **Heizfläche** | Raum, Boden, Wand oder Decke, der beheizte Teil des Raums (ganzer Raum, wenn nicht gezeichnet), Verlegeabstand | `IfcSpaceHeater` |
+| **Schornstein** | Name, Raum, wirksame Höhe (m), Innendurchmesser des Zugs (cm), Anzahl der Züge; brennende Wärmeerzeuger nennen ihren Schornstein (`chimneyId`) | `IfcChimney` |
 
 | Wärmeerzeuger | Englisch |
 | --- | --- |
@@ -46,6 +47,10 @@ Die Ansicht Heizung schätzt, was jeder Raum braucht und wie viel Wasser jede Sc
 
 Eine vollständige Heizlastberechnung (DIN EN 12831, Verfahren B) bleibt Sache des Heizungsbauers.
 
+## Schornsteine
+
+Ein Schornstein wird mit dem gespeichert, was an ihm hängt (#569), damit Ben es vor dem Besuch des Schornsteinfegers weiß und Viktor sieht, welche Wohnungen sich einen teilen. DomusVox rechnet den Schornstein nicht nach (EN 13384: Zug, Abgastemperatur, Kondensation); das bleibt Sache des Schornsteinfegers. Es weist ruhig darauf hin, wenn mehr Öfen und Kessel angeschlossen sind, als der Schornstein Züge hat (Mehrfachbelegung, die nur der Schornsteinfeger freigeben kann), und, sobald das Haus einen Schornstein kennt, wenn ein Ofen oder Kamin noch keinen Schornstein nennt. Kehrtermine und Freigaben gehören ins Haus-Gedächtnis.
+
 ## Bereit für eine Wärmepumpe?
 
 Unter dem Abgleich prüft die Ansicht Heizung für jeden Raum, ob Heizkörper und Flächenheizung bei niedrigerer Vorlauftemperatur noch genug Wärme geben (#566), wieder überschrieben mit „grobe Schätzung“. Mara liest einen Satz je Raum („Arbeitszimmer: warm genug bis hinunter zu 45 °C Vorlauf“) und einen für das Haus; Ben liest die Tabelle mit der Wärme bei 55, 45 und 35 °C. Der Raum mit der höchsten nötigen Vorlauftemperatur bestimmt sie für das ganze Haus, und in einem Raum, der mehr als 45 °C braucht, wird der Heizkörper mit der kleinsten Leistung als der zuerst zu tauschende genannt.
@@ -68,4 +73,4 @@ Vor- und Rücklauftemperatur je Heizkreis aus Temperaturfühlern an den Rohren.
 
 ## IFCX-Folie
 
-Die Folie `heating` enthält Wärmeerzeuger und Verteiler als Kinder ihres Raums, Heizkreise als Kinder ihres Wärmeerzeugers und Heizflächen in ihrem Raum, jeweils mit dem DomusVox-eigenen Wert in `domusvox::heating` und den Verknüpfungen in `domusvox::feeds`, damit sie unverändert zurückkommen.
+Die Folie `heating` enthält Wärmeerzeuger und Verteiler als Kinder ihres Raums, Heizkreise als Kinder ihres Wärmeerzeugers und Heizflächen in ihrem Raum, jeweils mit dem DomusVox-eigenen Wert in `domusvox::heating` und den Verknüpfungen in `domusvox::feeds`, damit sie unverändert zurückkommen. Schornsteine sind Kinder ihres Raums als `IfcChimney`.
