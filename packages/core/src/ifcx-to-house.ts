@@ -178,6 +178,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "lock",
   "alarm",
   "plug",
+  "speaker",
 ];
 const DOOR_HEIGHT = 2.0;
 const WINDOW_SILL = 0.9;
@@ -385,6 +386,12 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
           "uValue",
           num(node.attributes["bsi::ifc::prop::ThermalTransmittance"]) ?? was?.uValue,
         ),
+        ...optional(
+          "layers",
+          Array.isArray(node.attributes["domusvox::layers"])
+            ? (node.attributes["domusvox::layers"] as Wall["layers"])
+            : was?.layers,
+        ),
         ...optional("provenance", provenanceOf(node.attributes, was?.provenance)),
       });
       for (const hosted of kids(node, "IfcDoor", "IfcWindow")) opening(hosted, floorId, z, id);
@@ -422,6 +429,12 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
         yearOf(building?.attributes["bsi::ifc::prop::YearOfConstruction"]) ?? base?.building.built,
       ),
       ...optional("site", building ? site : base?.building.site),
+      ...optional(
+        "outsideWallLayers",
+        Array.isArray(building?.attributes["domusvox::outsideWallLayers"])
+          ? (building.attributes["domusvox::outsideWallLayers"] as Wall["layers"])
+          : base?.building.outsideWallLayers,
+      ),
     },
     apartment: {
       ...optional("floorIds", apartment?.floorIds),

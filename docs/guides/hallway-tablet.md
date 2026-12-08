@@ -13,6 +13,7 @@ The Hallway View is a web app. Any current tablet with a browser can show it; we
 2. Open DomusVox from the home screen. It starts in full screen and in landscape, without the address bar, in wall mode: the home fills the screen and the views are folded to the edge (a tap on the grip brings them back).
 3. While the app is open, the screen stays on. After a minute without a touch it calms down: time, date, the weather outside (if switched on in the 3D view) and the state of the home on a dark ground, dimmer at night. Something that needs attention stays on it. A tap brings the home back and does nothing else. Turn the tablet off with its button as usual.
 4. **My favourites:** the star (☆) beside a device, in a room or in the list, keeps it as a large button right under the status line. Another tap on the star takes it away. The favourites stay on this tablet, separately for each home.
+5. **Laundry drying indoors:** tap the room on the plan and **Laundry is drying here**. For a day DomusVox watches that room: it asks you to air when the humidity reaches 65 % and to close the window when the room gets colder than 16 °C with the window open. Another tap ends it earlier.
 
 ## 3. Make it a wall display
 

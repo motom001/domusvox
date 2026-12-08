@@ -36,7 +36,9 @@ function basisText(basis: RoomMould["basis"], language: Language, t: Translate):
   const wall =
     basis.uSource === "wall"
       ? t("mould.basis.uWall", { u: number(basis.uValue, language, 2) })
-      : t("mould.basis.uYear", { u: number(basis.uValue, language, 2), year: basis.year ?? "" });
+      : basis.uSource === "layers"
+        ? t("mould.basis.uLayers", { u: number(basis.uValue, language, 2) })
+        : t("mould.basis.uYear", { u: number(basis.uValue, language, 2), year: basis.year ?? "" });
   const humidity = t(`mould.basis.humidity.${basis.humiditySource}`, {
     humidity: basis.humidity,
   });

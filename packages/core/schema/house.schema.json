@@ -343,6 +343,10 @@
               }
             }
           }
+        },
+        "outsideWallLayers": {
+          "description": "Layers of the outside walls without their own (#570).",
+          "$ref": "#/$defs/wallLayers"
         }
       }
     },
@@ -511,6 +515,9 @@
                   "concrete",
                   "metal"
                 ]
+              },
+              "layers": {
+                "$ref": "#/$defs/wallLayers"
               }
             }
           }
@@ -663,7 +670,8 @@
                   "valve",
                   "lock",
                   "alarm",
-                  "plug"
+                  "plug",
+                  "speaker"
                 ]
               },
               "attachedTo": {
@@ -1797,6 +1805,42 @@
                 "type": "string"
               }
             }
+          }
+        }
+      }
+    },
+    "wallLayers": {
+      "description": "Layers of a wall from inside to outside (#570).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["material", "thickness"],
+        "additionalProperties": false,
+        "properties": {
+          "material": {
+            "enum": [
+              "gypsum_plaster",
+              "lime_plaster",
+              "gypsum_board",
+              "solid_brick",
+              "perforated_brick",
+              "sand_lime_brick",
+              "concrete",
+              "aerated_concrete",
+              "timber",
+              "mineral_wool",
+              "wood_fibre",
+              "eps",
+              "calcium_silicate",
+              "vapour_retarder",
+              "vapour_barrier"
+            ]
+          },
+          "thickness": {
+            "description": "Thickness in millimetres.",
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 2000
           }
         }
       }

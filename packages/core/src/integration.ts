@@ -66,6 +66,15 @@ export type DeviceState =
       readonly watts?: number;
     }
   | {
+      readonly kind: "speaker";
+      /** Music or speech is playing now (#240). */
+      readonly playing: boolean;
+      /** What plays, as the system names it (title, and artist if known). */
+      readonly title?: string;
+      /** How loud, 0 to 100 percent, if the system says. */
+      readonly volume?: number;
+    }
+  | {
       readonly kind: "lock";
       /** The bolt is thrown (#236). */
       readonly locked: boolean;

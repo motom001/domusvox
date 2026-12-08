@@ -41,6 +41,8 @@ import { PictureContext } from "./components/CameraView.tsx";
 import { DoorbellAlert } from "./components/DoorbellAlert.tsx";
 import { Favourites } from "./components/Favourites.tsx";
 import { FavouritesContext, loadFavourites, toggleFavourite } from "./favourites.ts";
+import { LaundryLine } from "./components/LaundryLine.tsx";
+import { LaundryContext, loadLaundry, toggleLaundry } from "./laundry.ts";
 import { AlarmAlert } from "./components/AlarmAlert.tsx";
 import { MaySwitchContext, mayDo, useMe } from "./access.ts";
 import { startHash, startPlace } from "./start.ts";
@@ -326,6 +328,22 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
     }),
     [favouriteIds, shareHome],
   );
+  // Rooms where laundry dries (#229), per home, kept on this tablet for a day.
+  const [laundryRooms, setLaundryRooms] = useState<ReadonlyMap<string, number>>(() =>
+    loadLaundry(shareHome, localStorage, Date.now()),
+  );
+  useEffect(() => {
+    setLaundryRooms(loadLaundry(shareHome, localStorage, Date.now()));
+  }, [shareHome, states]);
+  const laundry = useMemo(
+    () => ({
+      rooms: laundryRooms,
+      toggle: (roomId: string) => {
+        setLaundryRooms(toggleLaundry(shareHome, roomId, localStorage, Date.now()));
+      },
+    }),
+    [laundryRooms, shareHome],
+  );
   const [memoryOpen, setMemoryOpen] = useState(false);
   // Ablago for documents (#409), only for the own house and only where there is a DomusVox server.
   const [ablago, setAblago] = useState<AblagoInfo | undefined>(undefined);
@@ -383,194 +401,197 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   return (
     <MaySwitchContext.Provider value={maySwitch}>
       <FavouritesContext.Provider value={favourites}>
-        {header(
-          <DeviceSearch
-            house={house}
-            floors={readingOrder}
-            states={states}
-            language={language}
+        <LaundryContext.Provider value={laundry}>
+          {header(
+            <DeviceSearch
+              house={house}
+              floors={readingOrder}
+              states={states}
+              language={language}
+              t={t}
+              onCommand={onCommand}
+              onFound={setFound}
+            />,
+          )}
+          <Workspace
+            area="home"
+            current={view}
             t={t}
-            onCommand={onCommand}
-            onFound={setFound}
-          />,
-        )}
-        <Workspace
-          area="home"
-          current={view}
-          t={t}
-          startFolded={wall}
-          sub={homeSubViews(house, language, t, {
-            page: "hallway",
-            floorId: floor?.id,
-            planShown: view === "plan",
-          })}
-        >
-          <PendingContext.Provider value={pending}>
-            <PictureContext.Provider value={pictureOf}>
-              <AlarmAlert house={house} states={states} language={language} t={t} />
-              <DoorbellAlert
-                house={house}
-                states={states}
-                language={language}
-                t={t}
-                pictureOf={pictureOf}
-                cameraOf={integration.cameraOf?.bind(integration)}
-              />
-              <div class="hallway">
-                <div class="main__title">
-                  <h1>{t("app.title")}</h1>
-                  <p class="main__house">{localize(house.building.name, language)}</p>
-                </div>
-                <StatusLine summary={summary} text={text} heading={t("status.heading")} />
-                <Favourites
+            startFolded={wall}
+            sub={homeSubViews(house, language, t, {
+              page: "hallway",
+              floorId: floor?.id,
+              planShown: view === "plan",
+            })}
+          >
+            <PendingContext.Provider value={pending}>
+              <PictureContext.Provider value={pictureOf}>
+                <AlarmAlert house={house} states={states} language={language} t={t} />
+                <DoorbellAlert
                   house={house}
                   states={states}
                   language={language}
                   t={t}
-                  onCommand={onCommand}
+                  pictureOf={pictureOf}
+                  cameraOf={integration.cameraOf?.bind(integration)}
                 />
-                <AirLine
-                  house={house}
-                  states={states}
-                  history={climateHistory}
-                  language={language}
-                  t={t}
-                />
-                <LeavingCheck
-                  house={house}
-                  summary={summary}
-                  states={states}
-                  language={language}
-                  t={t}
-                  onCommand={onCommand}
-                />
-                {home.id === "mine" && mayDo(access, "setup") && (
-                  <NewDevices
-                    house={house}
-                    status={hubStatus}
-                    language={language}
-                    t={t}
-                    onHouse={placeHouse}
-                  />
-                )}
-                <MemoryLine
-                  line={memoryDue}
-                  open={memoryOpen}
-                  t={t}
-                  onOpen={() => {
-                    setOpenRoom(undefined);
-                    setMemoryOpen(true);
-                  }}
-                />
-
-                <div role="alert" class={error ? "alert" : "visually-hidden"}>
-                  {error}
-                </div>
-
-                {memoryOpen && (
-                  <MemoryPanel
-                    house={house}
-                    today={today}
-                    language={language}
-                    t={t}
-                    onHouseChange={changeHouse}
-                    ablago={ablago}
-                    onAblago={setAblago}
-                    onClose={closeMemory}
-                  />
-                )}
-
-                {view === "plan" && openRoom && (
-                  <RoomPanel
-                    house={house}
-                    roomId={openRoom}
-                    states={states}
-                    language={language}
-                    t={t}
-                    onCommand={onCommand}
-                    onClose={closeRoom}
-                    today={today}
-                    onHouseChange={changeHouse}
-                    ablago={ablago}
-                    onAblago={setAblago}
-                    climateHistory={climateHistory}
-                    airTrial={airTrial}
-                    shareHome={shareHome}
-                  />
-                )}
-
-                {view === "plan" && readingOrder.length > 1 && (
-                  <div class="controls only-narrow">
-                    <div class="segmented" role="group" aria-label={t("floor.label")}>
-                      {[...readingOrder].reverse().map((f) => (
-                        <button
-                          key={f.id}
-                          type="button"
-                          aria-pressed={f.id === floor?.id}
-                          onClick={() => {
-                            setOpenRoom(undefined);
-                            setFloorId(f.id);
-                            window.history.replaceState(
-                              null,
-                              "",
-                              `#plan/${encodeURIComponent(f.id)}`,
-                            );
-                          }}
-                        >
-                          {localize(f.name, language)}
-                        </button>
-                      ))}
-                    </div>
+                <div class="hallway">
+                  <div class="main__title">
+                    <h1>{t("app.title")}</h1>
+                    <p class="main__house">{localize(house.building.name, language)}</p>
                   </div>
-                )}
+                  <StatusLine summary={summary} text={text} heading={t("status.heading")} />
+                  <Favourites
+                    house={house}
+                    states={states}
+                    language={language}
+                    t={t}
+                    onCommand={onCommand}
+                  />
+                  <AirLine
+                    house={house}
+                    states={states}
+                    history={climateHistory}
+                    language={language}
+                    t={t}
+                  />
+                  <LaundryLine house={house} states={states} language={language} t={t} />
+                  <LeavingCheck
+                    house={house}
+                    summary={summary}
+                    states={states}
+                    language={language}
+                    t={t}
+                    onCommand={onCommand}
+                  />
+                  {home.id === "mine" && mayDo(access, "setup") && (
+                    <NewDevices
+                      house={house}
+                      status={hubStatus}
+                      language={language}
+                      t={t}
+                      onHouse={placeHouse}
+                    />
+                  )}
+                  <MemoryLine
+                    line={memoryDue}
+                    open={memoryOpen}
+                    t={t}
+                    onOpen={() => {
+                      setOpenRoom(undefined);
+                      setMemoryOpen(true);
+                    }}
+                  />
 
-                {view === "plan" && floor ? (
-                  <FloorPlan
-                    house={house}
-                    floor={floor}
-                    states={states}
-                    language={language}
-                    t={t}
-                    onCommand={onCommand}
-                    onOpenRoom={setOpenRoom}
-                    openRoomId={openRoom}
-                    look={look}
-                    found={found}
-                    hereRoomId={place?.room}
-                    aired={airedRooms}
-                    alarms={new Set(summary.alarms.map((d) => d.roomId))}
-                  />
-                ) : (
-                  <RoomList
-                    house={house}
-                    floors={readingOrder}
-                    states={states}
-                    language={language}
-                    t={t}
-                    onCommand={onCommand}
-                  />
-                )}
-              </div>
-            </PictureContext.Provider>
-          </PendingContext.Provider>
-        </Workspace>
-        {!wall && <Footer t={t} demo={home.id === "demo"} />}
-        {wall && (
-          <CalmScreen
-            summary={summary}
-            text={text}
-            t={t}
-            language={language}
-            // The demo house stands at a made-up place in the middle of Germany.
-            place={house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)}
-            memoryLine={memoryDue}
-            onCalm={() => {
-              closeRoom();
-              setMemoryOpen(false);
-              goToStart();
-            }}
-          />
-        )}
+                  <div role="alert" class={error ? "alert" : "visually-hidden"}>
+                    {error}
+                  </div>
+
+                  {memoryOpen && (
+                    <MemoryPanel
+                      house={house}
+                      today={today}
+                      language={language}
+                      t={t}
+                      onHouseChange={changeHouse}
+                      ablago={ablago}
+                      onAblago={setAblago}
+                      onClose={closeMemory}
+                    />
+                  )}
+
+                  {view === "plan" && openRoom && (
+                    <RoomPanel
+                      house={house}
+                      roomId={openRoom}
+                      states={states}
+                      language={language}
+                      t={t}
+                      onCommand={onCommand}
+                      onClose={closeRoom}
+                      today={today}
+                      onHouseChange={changeHouse}
+                      ablago={ablago}
+                      onAblago={setAblago}
+                      climateHistory={climateHistory}
+                      airTrial={airTrial}
+                      shareHome={shareHome}
+                    />
+                  )}
+
+                  {view === "plan" && readingOrder.length > 1 && (
+                    <div class="controls only-narrow">
+                      <div class="segmented" role="group" aria-label={t("floor.label")}>
+                        {[...readingOrder].reverse().map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            aria-pressed={f.id === floor?.id}
+                            onClick={() => {
+                              setOpenRoom(undefined);
+                              setFloorId(f.id);
+                              window.history.replaceState(
+                                null,
+                                "",
+                                `#plan/${encodeURIComponent(f.id)}`,
+                              );
+                            }}
+                          >
+                            {localize(f.name, language)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {view === "plan" && floor ? (
+                    <FloorPlan
+                      house={house}
+                      floor={floor}
+                      states={states}
+                      language={language}
+                      t={t}
+                      onCommand={onCommand}
+                      onOpenRoom={setOpenRoom}
+                      openRoomId={openRoom}
+                      look={look}
+                      found={found}
+                      hereRoomId={place?.room}
+                      aired={airedRooms}
+                      alarms={new Set(summary.alarms.map((d) => d.roomId))}
+                    />
+                  ) : (
+                    <RoomList
+                      house={house}
+                      floors={readingOrder}
+                      states={states}
+                      language={language}
+                      t={t}
+                      onCommand={onCommand}
+                    />
+                  )}
+                </div>
+              </PictureContext.Provider>
+            </PendingContext.Provider>
+          </Workspace>
+          {!wall && <Footer t={t} demo={home.id === "demo"} />}
+          {wall && (
+            <CalmScreen
+              summary={summary}
+              text={text}
+              t={t}
+              language={language}
+              // The demo house stands at a made-up place in the middle of Germany.
+              place={house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)}
+              memoryLine={memoryDue}
+              onCalm={() => {
+                closeRoom();
+                setMemoryOpen(false);
+                goToStart();
+              }}
+            />
+          )}
+        </LaundryContext.Provider>
       </FavouritesContext.Provider>
     </MaySwitchContext.Provider>
   );

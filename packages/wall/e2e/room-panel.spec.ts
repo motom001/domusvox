@@ -121,6 +121,35 @@ test.describe("Favourites (#332)", () => {
   });
 });
 
+test.describe("Laundry mode (#229)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("one tap in the bathroom watches the air there and says what to do", async ({ page }) => {
+    await page.goto(STILL);
+    await page
+      .getByRole("navigation", { name: "Views" })
+      .getByRole("link", { name: "Upper floor" })
+      .first()
+      .click();
+    await page.getByRole("button", { name: "Bathroom: show everything" }).click(corner);
+    const panel = page.getByRole("region", { name: "Bathroom" });
+    const toggle = panel.getByRole("button", { name: "Laundry is drying here" });
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    const lines = page.getByRole("list", { name: "Laundry drying" });
+    await expect(lines).toContainText(
+      "Bathroom: laundry is drying and the humidity is 74 %. Air for ten minutes now.",
+    );
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await page.reload();
+    await expect(page.getByRole("list", { name: "Laundry drying" })).toBeVisible();
+  });
+});
+
 test("speaks German", async ({ browser }) => {
   const page = await browser.newPage({ locale: "de-DE" });
   await page.goto(STILL);

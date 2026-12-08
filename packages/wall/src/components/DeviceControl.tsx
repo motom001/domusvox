@@ -34,6 +34,7 @@ const icons: Record<Device["kind"], IconName> = {
   lock: "lock",
   alarm: "alarm",
   plug: "plug",
+  speaker: "speaker",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -93,6 +94,9 @@ export function stateLabel(
       return t("device.soil", { percent: Math.round(state.percent) });
     case "valve":
       return state.open ? t("device.open") : t("device.closed");
+    case "speaker":
+      if (!state.playing) return t("device.paused");
+      return state.title ? t("device.playingTitle", { title: state.title }) : t("device.playing");
     case "alarm": {
       if (state.alarm)
         return state.what ? t(`alarm.sounding.${state.what}`) : t("alarm.sounding.any");
@@ -131,6 +135,7 @@ export function DeviceControl(props: DeviceControlProps) {
     (state?.kind === "fan" && state.on) ||
     (state?.kind === "plug" && state.on) ||
     (state?.kind === "valve" && state.open) ||
+    (state?.kind === "speaker" && state.playing) ||
     (state?.kind === "lock" && !state.locked) ||
     (state?.kind === "alarm" && state.alarm) ||
     (state?.kind === "thermostat" && (state.demand ?? 0) > 0) ||
@@ -173,6 +178,31 @@ export function DeviceControl(props: DeviceControlProps) {
         <Icon name={unavailable ? "warning" : icons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
+      </button>
+    );
+  }
+
+  // A speaker plays and pauses with one tap (#240); while it plays, calm rings show it.
+  if (state?.kind === "speaker" && maySwitch) {
+    return (
+      <button
+        type="button"
+        class={classes}
+        aria-pressed={state.playing}
+        aria-busy={pending}
+        onClick={() => {
+          onCommand(device, {
+            deviceId: device.id,
+            action: state.playing ? "turn_off" : "turn_on",
+          });
+        }}
+      >
+        <Icon name={icons[device.kind]} />
+        {context}
+        <span class="device__state">{label}</span>
+        {state.volume !== undefined && variant === "list" && (
+          <span class="device__extra">{t("device.volume", { percent: state.volume })}</span>
+        )}
       </button>
     );
   }
