@@ -262,6 +262,11 @@ describe("Homey devices in DomusVox terms", () => {
     } as unknown as Parameters<typeof kindOf>[0];
     expect(kindOf(plug)).toBe("plug");
     expect(stateOf(plug, "plug")).toEqual({ kind: "plug", on: true });
+    const measuring = {
+      ...plug,
+      capabilitiesObj: { onoff: { value: true }, measure_power: { value: 1830 } },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(stateOf(measuring, "plug")).toEqual({ kind: "plug", on: true, watts: 1830 });
     expect(writeFor({ deviceId: "homey-plug-1", action: "turn_off" }, plug)).toEqual({
       homeyId: "plug-1",
       capability: "onoff",

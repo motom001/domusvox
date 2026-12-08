@@ -174,10 +174,16 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
   const unavailable: DeviceState = { kind: "unavailable" };
   if (device.available === false) return unavailable;
   switch (kind) {
-    case "light":
+    case "light": {
+      const on = value(device, "onoff");
+      return typeof on === "boolean" ? { kind: "light", on } : unavailable;
+    }
     case "plug": {
       const on = value(device, "onoff");
-      return typeof on === "boolean" ? { kind, on } : unavailable;
+      if (typeof on !== "boolean") return unavailable;
+      // A plug that measures power says what the appliance draws (#226).
+      const watts = value(device, "measure_power");
+      return { kind: "plug", on, ...(typeof watts === "number" && watts >= 0 && { watts }) };
     }
     case "window":
     case "door":

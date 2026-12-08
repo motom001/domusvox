@@ -1124,6 +1124,12 @@ button.menu__row:hover:not(:disabled) {
   fill: var(--furniture-other);
 }
 
+/* An appliance on a smart plug that is on (#226); its plug says "On" in words. */
+.furniture--running {
+  stroke: var(--running, #c2410c);
+  stroke-width: 3px;
+}
+
 /* High contrast: plain floors, the full light colour, furniture only as outlines. */
 :root.high-contrast .room {
   background: var(--room);
@@ -1140,6 +1146,11 @@ button.menu__row:hover:not(:disabled) {
 :root.high-contrast .furniture {
   fill: none;
   stroke: var(--muted);
+}
+
+:root.high-contrast .furniture--running {
+  stroke: var(--text);
+  stroke-width: 3px;
 }
 
 /*
@@ -2883,6 +2894,78 @@ button.calm--night:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+/* A device with its favourite star beside it (#332). */
+.with-favourite {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.with-favourite > .device {
+  flex: 1;
+}
+
+.favourite-toggle {
+  flex: none;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.favourite-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* My favourites (#332): a few large buttons right under the status line. */
+.favourites__title {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.favourites__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.5rem;
+}
+
+.favourites__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "room room"
+    "device star";
+  align-items: center;
+  gap: 0.2rem 0.4rem;
+}
+
+.favourites__room {
+  grid-area: room;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.favourites__item > .device {
+  grid-area: device;
+  min-height: 3.5rem;
+  font-size: 1.15rem;
+}
+
+.favourites__item > .favourite-toggle {
+  grid-area: star;
+}
+
 /*
  * The maintenance proof of a flat (#411): a plain list that prints on its
  * own. When printing, everything else on the page is hidden.
@@ -2937,6 +3020,17 @@ button.calm--night:hover:not(:disabled) {
     break-inside: avoid;
     background: none;
   }
+}
+
+/* Deadlines Ablago knows for linked folders (#412): shown, never in the status line. */
+.memory__deadlines {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.memory__deadlines h4 {
+  margin: 0;
+  font-size: 1rem;
 }
 
 /* A speaker that plays (#240): its volume beside the state, and calm rings around the icon. */

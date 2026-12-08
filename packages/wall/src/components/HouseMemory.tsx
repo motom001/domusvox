@@ -18,6 +18,7 @@ import {
 } from "@domusvox/core";
 import { useState } from "preact/hooks";
 import type { AblagoInfo } from "./ablago-client.ts";
+import { AblagoDeadlines } from "./AblagoDeadlines.tsx";
 import { AblagoPicker, type AblagoChoice } from "./AblagoPicker.tsx";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import {
@@ -232,6 +233,16 @@ export function HouseMemory({
           })}
         </ul>
       )}
+      <AblagoDeadlines
+        house={house}
+        entries={entries}
+        today={today}
+        language={language}
+        t={t}
+        ablago={ablago}
+        showPart={(about) => parts.length > 1 && about !== parts[0]}
+        idPrefix={idPrefix}
+      />
       {onChange &&
         (adding ? (
           <AddForm

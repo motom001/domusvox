@@ -62,6 +62,8 @@ export type DeviceState =
       readonly kind: "plug";
       /** Power goes to what is plugged in (#230). */
       readonly on: boolean;
+      /** What it draws now, in watts, if the plug measures it (#226). */
+      readonly watts?: number;
     }
   | {
       readonly kind: "speaker";
