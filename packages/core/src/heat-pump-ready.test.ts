@@ -77,13 +77,16 @@ describe("ready for a heat pump (#566)", () => {
 
   it("needs a lower flow temperature with a bigger radiator", () => {
     const before = heatPumpReadiness(house()).rooms.find((x) => x.roomId === "bedroom");
+    // Keep the demo's own design (its building standard), only add the radiator.
     const h = putHeatingDesign(house(), {
+      ...heatingOf(house()).design,
       radiators: { "bedroom-radiator": { type: "33" } },
     });
     const after = heatPumpReadiness(h).rooms.find((x) => x.roomId === "bedroom");
     expect(after?.radiators[0]).toMatchObject({ type: "33", typeAssumed: false });
     expect(after?.lowestFlow ?? 99).toBeLessThanOrEqual(before?.lowestFlow ?? 99);
     const known = putHeatingDesign(house(), {
+      ...heatingOf(house()).design,
       radiators: { "bedroom-radiator": { power: 5000 } },
     });
     const big = heatPumpReadiness(known).rooms.find((x) => x.roomId === "bedroom");
