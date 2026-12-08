@@ -194,6 +194,32 @@ test.describe("House memory in the room panel (#407)", () => {
     await memory.getByRole("button", { name: "Save" }).click();
     await expect(memory).toContainText("Due: not done yet");
   });
+
+  test("notes a device's details and tells its life story", async ({ page }) => {
+    await page.goto(STILL);
+    await page.getByRole("button", { name: "Hallway: show everything" }).click(corner);
+    const memory = page.getByRole("region", { name: "House memory" });
+    await memory.getByRole("button", { name: "Add to the house memory" }).click();
+    await memory.getByRole("button", { name: "Device details" }).click();
+    await memory.getByLabel("Title", { exact: true }).fill("Smoke alarm");
+    await memory.getByLabel("Maker").fill("Acme");
+    await memory.getByLabel("Bought or put in on").fill("2024-03-03");
+    await memory.getByLabel("Warranty until").fill("2026-12-20");
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await memory.getByRole("button", { name: "Save" }).click();
+    await expect(memory).toContainText(
+      "Warranty ends on December 20, 2026 · Acme · put in on March 3, 2024",
+    );
+    await memory.getByText("Life story").click();
+    const story = memory.locator(".memory__story li");
+    await expect(story.first()).toContainText("December 20, 2026 End of the warranty");
+    await expect(story.last()).toContainText("March 3, 2024 Bought or put in");
+    // The warranty stays in the room: the status line names only due maintenance.
+    await expect(page.locator(".memory-line")).not.toContainText("Warranty");
+  });
 });
 
 test("the house memory speaks German", async ({ browser }) => {

@@ -1255,6 +1255,10 @@
                 "exclusiveMinimum": 0,
                 "maximum": 1000,
                 "description": "Nominal heat output in kW."
+              },
+              "chimneyId": {
+                "description": "The chimney its flue gas goes up (#569).",
+                "$ref": "#/$defs/id"
               }
             }
           }
@@ -1352,6 +1356,10 @@
                     }
                   }
                 }
+              },
+              "pipe": {
+                "description": "Pipe of the loops, outside diameter × wall in mm (#567).",
+                "enum": ["14x2", "16x2", "17x2", "20x2"]
               }
             }
           }
@@ -1420,6 +1428,46 @@
                     "maximum": 20000
                   }
                 }
+              }
+            }
+          }
+        },
+        "chimneys": {
+          "description": "Chimneys (IfcChimney) and what is connected to them (#569).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "roomId": {
+                "$ref": "#/$defs/id"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "height": {
+                "description": "Effective height in metres.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "flueDiameter": {
+                "description": "Inside diameter of the flue in centimetres.",
+                "type": "number",
+                "minimum": 5,
+                "maximum": 100
+              },
+              "flues": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
               }
             }
           }

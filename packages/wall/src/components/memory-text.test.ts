@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createTranslator } from "../i18n/index.ts";
 import {
   documentHref,
+  factsText,
   dueLine,
   formatDay,
   intervalText,
@@ -80,5 +81,31 @@ describe("house memory in words (#407)", () => {
       "2 fällig: Rauchmelder prüfen (Flur) und Heizung warten lassen (Ganzes Haus)",
     );
     expect(dueLine(house, "2026-06-01", "de", de)).toBeUndefined();
+  });
+});
+
+describe("device details in one line", () => {
+  const facts = {
+    id: "f",
+    about: "hallway",
+    kind: "facts",
+    title: "Washer",
+    maker: "Acme",
+    model: "W 100",
+    installed: "2024-03-03",
+    warrantyUntil: "2027-01-02",
+  } as const;
+
+  it("names maker, model, the day it was put in and the warranty", () => {
+    expect(factsText(facts, "2026-06-01", "en", en)).toBe(
+      "Acme W 100 · put in on March 3, 2024 · warranty until January 2, 2027",
+    );
+  });
+
+  it("leads with the end of the warranty when it is near", () => {
+    expect(factsText(facts, "2026-12-20", "de", de)).toBe(
+      "Garantie endet am 2. Januar 2027 · Acme W 100 · eingebaut am 3. März 2024",
+    );
+    expect(factsText(facts, "2027-02-01", "en", en)).toContain("warranty ended on January 2, 2027");
   });
 });
