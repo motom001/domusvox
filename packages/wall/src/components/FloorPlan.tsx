@@ -15,6 +15,7 @@ import {
 } from "@domusvox/core";
 import type { LookId } from "../house-3d/looks.ts";
 import { coveringOf, furnitureGroup } from "../house-3d/scene.ts";
+import { runningParts } from "../running.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
 import { planLeaves } from "./leaves.ts";
@@ -57,6 +58,8 @@ export function FloorPlan(props: {
   const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId, look, found } =
     props;
   const { hereRoomId, aired } = props;
+  // Appliances on a smart plug that is on get a warm outline (#226).
+  const running = runningParts(house, states);
   // The rooms may sit anywhere on the plan (e.g. fitted into the house outline): show their box.
   const rooms = roomsOnFloor(house, floor.id);
   const extent =
@@ -168,7 +171,7 @@ export function FloorPlan(props: {
                     <polygon
                       key={f.id}
                       points={points(f.footprint)}
-                      class={`furniture furniture--${furnitureGroup(f.category)}`}
+                      class={`furniture furniture--${furnitureGroup(f.category)}${running.has(f.id) ? " furniture--running" : ""}`}
                     />
                   ))}
                 </svg>

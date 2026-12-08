@@ -56,6 +56,8 @@ describe("access to the DomusVox server", () => {
     expect(neededRole("GET", "/api/ablago")).toBe("view");
     expect(neededRole("PUT", "/api/ablago")).toBe("setup");
     expect(neededRole("GET", "/api/ablago/folders?q=Heizung")).toBe("setup");
+    expect(neededRole("GET", "/api/ablago/folders/abc/deadlines")).toBe("view");
+    expect(neededRole("GET", "/api/ablago/folders/abc")).toBe("setup");
     expect(neededRole("GET", "/api/tablets")).toBe("setup");
     expect(neededRole("GET", "/api/something-new")).toBe("setup");
     expect(neededRole("GET", "/plan/")).toBe("view");

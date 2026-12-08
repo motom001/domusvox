@@ -82,7 +82,7 @@ export interface MqttSources {
   house(homeId: string): Promise<House | undefined>;
   states(): DeviceStates;
   subscribe(listener: () => void): () => void;
-  groups?(): readonly ExportGroup[];
+  groups?(homeId: string): readonly ExportGroup[];
   today?(): string;
 }
 
@@ -186,7 +186,7 @@ export class MqttPublisher {
             house,
             states: this.sources.states(),
             today: this.sources.today?.() ?? dayOf(new Date()),
-            ...(this.sources.groups && { groups: this.sources.groups() }),
+            ...(this.sources.groups && { groups: this.sources.groups(home.id) }),
           })
         : [];
       const before = this.#last.get(home.id);

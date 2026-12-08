@@ -24,6 +24,8 @@ export interface BoardViewProps {
   readonly language: Language;
   readonly t: Translate;
   readonly selected: string | undefined;
+  /** Parts that belong to the chosen one: what hangs on it, and what it hangs on; outlined. */
+  readonly related?: ReadonlySet<string>;
   readonly armed: Armed | undefined;
   readonly preview: DragPreview | undefined;
   /** Only shown (Home): parts can be chosen to read about them, not moved. */
@@ -90,7 +92,9 @@ export function BoardView(props: BoardViewProps) {
               class="fuse-box__rail"
               data-rail={r}
               data-modules={row.modules}
-              style={{ gridTemplateColumns: `repeat(${String(row.modules)}, minmax(2.6rem, 1fr))` }}
+              style={{
+                gridTemplateColumns: `repeat(${String(row.modules)}, minmax(var(--fuse-slot), 1fr))`,
+              }}
               role="group"
               aria-label={t("fuse.row", { row: inField + 1, modules: row.modules })}
             >
@@ -127,7 +131,7 @@ export function BoardView(props: BoardViewProps) {
                   <button
                     key={m.id}
                     type="button"
-                    class={`fuse-box__module fuse-box__module--${m.kind}${isDragged ? " fuse-box__module--dragged" : ""}${m.width === 1 ? " fuse-box__module--narrow" : ""}`}
+                    class={`fuse-box__module fuse-box__module--${m.kind}${isDragged ? " fuse-box__module--dragged" : ""}${m.width === 1 ? " fuse-box__module--narrow" : ""}${props.related?.has(m.id) ? " fuse-box__module--related" : ""}`}
                     style={{
                       gridColumn: `${String(m.slot + 1)} / span ${String(m.width)}`,
                       gridRow: "1",
