@@ -148,6 +148,34 @@ describe("Homey devices in DomusVox terms", () => {
     expect(humidity).toMatchObject({ kind: "humidity", state: { kind: "humidity", percent: 48 } });
   });
 
+  it("reads speakers with what they play, and plays and pauses them (#240)", () => {
+    const speaker = {
+      id: "spk-1",
+      name: "Kitchen speaker",
+      zone: null,
+      class: "speaker",
+      capabilities: ["speaker_playing", "speaker_track", "speaker_artist", "volume_set"],
+      capabilitiesObj: {
+        speaker_playing: { value: true },
+        speaker_track: { value: "Evening news" },
+        speaker_artist: { value: "" },
+        volume_set: { value: 0.35 },
+      },
+    } as unknown as Parameters<typeof kindOf>[0];
+    expect(kindOf(speaker)).toBe("speaker");
+    expect(stateOf(speaker, "speaker")).toEqual({
+      kind: "speaker",
+      playing: true,
+      title: "Evening news",
+      volume: 35,
+    });
+    expect(writeFor({ deviceId: domusvoxId("spk-1"), action: "turn_off" }, speaker)).toEqual({
+      homeyId: "spk-1",
+      capability: "speaker_playing",
+      value: false,
+    });
+  });
+
   it("reads fans with their speed (#483)", () => {
     const fan = {
       id: "fan-1",
@@ -414,6 +442,24 @@ describe("placing one device by hand", () => {
     ).toBeUndefined();
     expect(() => parseHouse(h)).not.toThrow();
     expect(placeDevice(h, window(), undefined).household.devices).toEqual([]);
+  });
+
+  it("puts one lamp into a fitting: a second one takes its place (#47)", () => {
+    const [light] = bridge([byName("Kitchen light")], zones);
+    if (!light) throw new Error("no device");
+    const other = { ...light, id: "homey-other", name: "Other lamp" };
+    let h = placeDevice(house(), light, { roomId: "kitchen", attachedTo: "pendant" });
+    h = placeDevice(h, other, { roomId: "kitchen", attachedTo: "pendant" });
+    const byId = new Map(h.household.devices.map((d) => [d.id, d]));
+    expect(byId.get("homey-other")?.attachedTo).toBe("pendant");
+    expect(byId.get(light.id)?.attachedTo).toBeUndefined();
+    expect(byId.get(light.id)?.roomId).toBe("kitchen");
+    // A shutter and a contact may share their window: different kinds.
+    const contact = { ...light, id: "homey-c", kind: "window" as const };
+    const shutter = { ...light, id: "homey-s", kind: "shutter" as const };
+    let w = placeDevice(house(), contact, { roomId: "kitchen", attachedTo: "win" });
+    w = placeDevice(w, shutter, { roomId: "kitchen", attachedTo: "win" });
+    expect(w.household.devices.map((d) => d.attachedTo)).toEqual(["win", "win"]);
   });
 
   it("puts a lamp into its light fitting, but never a thermometer onto anything", () => {

@@ -63,7 +63,7 @@ DomusVox hört Homeys Echtzeit-Kanal, den auch die Homey-App nutzt: Eine Lampe, 
 
 Öffne **Werkbank → Smart Home**:
 
-1. Öffne das Haus, zu dem das Smart Home gehört. Jedes Haus hat sein eigenes Smart Home: Ein Homey, das in einem Haus verbunden ist, erscheint in keinem anderen. Ist Homey mit einem anderen Haus verbunden, holst du es mit **Zu diesem Haus holen** hierher.
+1. Öffne das Zuhause, zu dem das Smart Home gehört. Jedes Zuhause hat sein eigenes Smart Home: Ein Homey, das in einem Zuhause verbunden ist, erscheint in keinem anderen. Ist Homey mit einem anderen Zuhause verbunden, holst du es mit **Zu diesem Zuhause holen** hierher.
 2. **… Geräte in die vorgeschlagenen Räume legen** übernimmt die Vorschläge:
     - Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
     - Heißt kein Raum so, entscheidet die Raumart: Die Zone „Büro“ kommt in den Raum „Office“, „Badezimmer“ in „Bathroom“. Gibt es zwei Räume dieser Art, wählt ein Geschoss im Zonen- oder Gerätenamen („Obergeschoss“, „OG“) einen aus; sonst rät DomusVox nicht.
@@ -94,6 +94,7 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 | Klasse `valve` mit `onoff` | Stellantrieb (z. B. am Fußbodenheizungsverteiler): offen oder zu, schaltbar |
 | `locked` (ohne `alarm_contact`) | Elektrisches Türschloss: abgeschlossen oder aufgeschlossen; abschließen mit einem Tipp, aufschließen erst nach Rückfrage |
 | Klasse Steckdose (nicht als Licht angezeigt) oder Heizung ohne `target_temperature`, mit `onoff` | Zwischenstecker: an oder aus, schaltbar; mit `measure_power` auch, was er zieht („An, 1.830 W“), und das Gerät daran ist im Plan umrandet, solange es mehr als 5 W zieht. Im Plan an einen Heizlüfter oder Ölradiator gehängt, zeigt er sich vor dem Gehen, mit dem Fenster, wenn eins im Raum offen ist |
+| `speaker_playing` (Klasse speaker, mit `speaker_track`, `speaker_artist`, `volume_set`) | Lautsprecher: was er spielt und wie laut; spielt und hält an mit einem Tipp |
 | `alarm_smoke`, `alarm_co`, `alarm_gas`, `alarm_heat` oder `alarm_water` (Batterie aus `alarm_battery`) | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten, eine schwache Batterie zeigt sich vor dem Gehen |
 | Sensor oder Thermostat mit `measure_humidity` | Luftfeuchte (ein Klimasensor erscheint zweimal: Temperatur und Luftfeuchte) |
 | `alarm_motion` | Bewegungsmelder: Bewegung oder keine, nur angezeigt. Ein Sensor, der auch Temperatur misst, erscheint zweimal: Temperatur und Bewegung |

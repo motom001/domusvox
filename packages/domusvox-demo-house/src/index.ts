@@ -68,6 +68,10 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "motion":
         states.set(device.id, { kind: "motion", detected: false });
         break;
+      case "speaker":
+        // The radio plays in the living room (#240).
+        states.set(device.id, { kind: "speaker", playing: true, title: "Radio", volume: 30 });
+        break;
     }
   }
   return states;
@@ -156,6 +160,10 @@ export class DemoIntegration implements Integration {
     }
     if (current?.kind === "lock") {
       this.set(command.deviceId, { kind: "lock", locked: command.action === "turn_on" });
+      return Promise.resolve();
+    }
+    if (current?.kind === "speaker") {
+      this.set(command.deviceId, { ...current, playing: command.action === "turn_on" });
       return Promise.resolve();
     }
     if (current?.kind === "valve") {

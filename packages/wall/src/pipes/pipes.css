@@ -46,3 +46,31 @@
 .pipes__message {
   min-height: 1.5rem;
 }
+
+/* "Remove" in every row stays quiet and small, so the rows keep their height (#617 review). */
+.pipes__part td:last-child {
+  width: 1%;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.pipes__part td:last-child button {
+  min-height: 1.9rem;
+  padding: 0.15rem 0.6rem;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.pipes__part td:last-child button:hover,
+.pipes__part td:last-child button:focus-visible {
+  border-color: var(--line-strong);
+  color: var(--bad-text);
+}
+
+@media (pointer: coarse) {
+  .pipes__part td:last-child button {
+    min-height: var(--target);
+  }
+}

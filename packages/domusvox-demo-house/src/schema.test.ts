@@ -71,4 +71,15 @@ describe("house JSON Schema", () => {
       expect.arrayContaining(["/household/devices/0/kind", "/household/devices/1/id"]),
     );
   });
+
+  it("accepts wall layers on a wall and on the building (#570)", () => {
+    const layers = [{ material: "solid_brick", thickness: 365 }];
+    const house = structuredClone(demoHouse) as unknown as {
+      building: Record<string, unknown>;
+    };
+    house.building.outsideWallLayers = layers;
+    expect(validate(house), JSON.stringify(validate.errors)).toBe(true);
+    house.building.outsideWallLayers = [{ material: "cheese", thickness: 1 }];
+    expect(validate(house)).toBe(false);
+  });
 });

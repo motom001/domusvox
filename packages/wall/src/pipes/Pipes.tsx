@@ -20,6 +20,7 @@ import {
 } from "@domusvox/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
+import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { loadHomes, setPageTitle } from "../homes/store.ts";
@@ -303,6 +304,11 @@ function FittingsPart({
   const [role, setRole] = useState<FittingRole>(fittings.length === 0 ? "entry" : "shutoff");
   const [name, setName] = useState("");
   const [roomId, setRoomId] = useState("");
+  const sort = useTableSort<Fitting>({
+    name: (f) => localize(f.name, language),
+    role: (f) => roleText(f.role, trade, t),
+    room: (f) => (f.roomId ? rooms.get(f.roomId) : undefined),
+  });
   return (
     <section class="pipes__part" aria-labelledby={`${trade}-fittings`}>
       <h2 id={`${trade}-fittings`}>{t("pipes.fittings")}</h2>
@@ -310,16 +316,22 @@ function FittingsPart({
         <table>
           <thead>
             <tr>
-              <th scope="col">{t("pipes.name")}</th>
-              <th scope="col">{t("pipes.role")}</th>
-              <th scope="col">{t("pipes.room")}</th>
+              <SortHeader sort={sort} column="name" t={t}>
+                {t("pipes.name")}
+              </SortHeader>
+              <SortHeader sort={sort} column="role" t={t}>
+                {t("pipes.role")}
+              </SortHeader>
+              <SortHeader sort={sort} column="room" t={t}>
+                {t("pipes.room")}
+              </SortHeader>
               <th scope="col">
                 <span class="visually-hidden">{t("pipes.remove")}</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            {fittings.map((f) => (
+            {sort.apply(fittings).map((f) => (
               <tr key={f.id}>
                 <td>{localize(f.name, language)}</td>
                 <td>{roleText(f.role, trade, t)}</td>
@@ -429,6 +441,11 @@ function PipesPart({
   const [medium, setMedium] = useState<WaterMedium>("cold");
   const [material, setMaterial] = useState("");
   const [dn, setDn] = useState("");
+  const sort = useTableSort<(typeof pipes)[number]>({
+    from: (p) => endLabel(ends, p.from, t),
+    to: (p) => endLabel(ends, p.to, t),
+    medium: (p) => (p.medium ? t(`pipes.medium.${p.medium}`) : undefined),
+  });
   if (fittings.length === 0) return <p>{t("pipes.fittingFirst")}</p>;
   const size = Number(dn.replace(",", "."));
   const ok = from !== "" && to !== "" && from !== to;
@@ -461,9 +478,17 @@ function PipesPart({
         <table>
           <thead>
             <tr>
-              <th scope="col">{t("pipes.from")}</th>
-              <th scope="col">{t("pipes.to")}</th>
-              {trade === "water" && <th scope="col">{t("pipes.medium")}</th>}
+              <SortHeader sort={sort} column="from" t={t}>
+                {t("pipes.from")}
+              </SortHeader>
+              <SortHeader sort={sort} column="to" t={t}>
+                {t("pipes.to")}
+              </SortHeader>
+              {trade === "water" && (
+                <SortHeader sort={sort} column="medium" t={t}>
+                  {t("pipes.medium")}
+                </SortHeader>
+              )}
               <th scope="col">{t("pipes.what")}</th>
               <th scope="col">
                 <span class="visually-hidden">{t("pipes.remove")}</span>
@@ -471,7 +496,7 @@ function PipesPart({
             </tr>
           </thead>
           <tbody>
-            {pipes.map((p) => (
+            {sort.apply(pipes).map((p) => (
               <tr key={p.id}>
                 <td>{endLabel(ends, p.from, t)}</td>
                 <td>{endLabel(ends, p.to, t)}</td>

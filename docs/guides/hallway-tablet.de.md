@@ -12,6 +12,8 @@ Der Flurblick ist eine Web-App. Jedes aktuelle Tablet mit Browser kann ihn zeige
 1. Tippe in Chrome auf das Menü (drei Punkte) und wähle **Zum Startbildschirm hinzufügen**, dann **Installieren**.
 2. Öffne DomusVox über den Startbildschirm. Es startet im Vollbild und im Querformat, ohne Adressleiste, im Wandmodus: Das Haus füllt den Bildschirm, die Ansichten sind an den Rand geklappt (ein Tipp auf den Anfasser holt sie zurück).
 3. Solange die App offen ist, bleibt der Bildschirm an. Nach einer Minute ohne Berührung wird er ruhig: Uhrzeit, Datum, das Wetter draußen (wenn in der 3D-Ansicht eingeschaltet) und der Zustand des Zuhauses auf dunklem Grund, nachts gedimmt. Was Aufmerksamkeit braucht, bleibt sichtbar. Ein Tipp holt das Zuhause zurück und löst sonst nichts aus. Ausschalten wie gewohnt mit der Taste am Tablet.
+4. **Meine Favoriten:** Der Stern (☆) neben einem Gerät, im Raum oder in der Liste, legt es als großen Knopf direkt unter die Statuszeile. Ein weiterer Tipp auf den Stern nimmt es wieder weg. Die Favoriten bleiben auf diesem Tablet, für jedes Zuhause eigene.
+5. **Wäsche drinnen trocknen:** Tippe im Plan auf den Raum und auf **Hier trocknet Wäsche**. Einen Tag lang achtet DomusVox dann auf diesen Raum: Es bittet ums Lüften, wenn die Luftfeuchte 65 % erreicht, und ums Schließen des Fensters, wenn es bei offenem Fenster kälter als 16 °C wird. Ein weiterer Tipp beendet es früher.
 
 ## 3. Zur Wandanzeige machen
 

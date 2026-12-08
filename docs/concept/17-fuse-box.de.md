@@ -55,6 +55,10 @@ Der Kasten gehört zum Hausmodell (`House.electrical`) und hat als eigene IFCX-F
 
 Der Editor zeigt die Reihen als Hutschiene mit Teilungseinheiten. Ein Bauteil wird aus der Auswahl in eine Reihe gezogen oder im Kasten verschoben; mit dem Finger (Flur-Tablet, Handy), mit der Maus oder ganz ohne Ziehen: Bauteil antippen, freien Platz antippen, oder per Tastatur. Wo es nicht passt, bleibt der Platz ruhig und sagt, warum.
 
+Auf einem breiten Bildschirm hat der Editor drei Spalten: links die Kästen des Zuhauses und die Teile, in der Mitte der Kasten, rechts direkt daneben das gewählte Teil mit seinen Werten; schmaler kommt das gewählte Teil direkt unter den Kasten. Ein Teil **hängt an** einem anderen, das näher an der Einspeisung sitzt (Hauptschalter, dann FI, dann LS); das lässt sich am Teil eintragen oder umgekehrt am FI oder LS unter „Was hängt daran?“, und der Kasten umrandet, was zusammengehört. N/PE-Klemmen hängen nur an einem FI, weil der Neutralleiter durch ihn läuft; eine Blindabdeckung hängt an nichts.
+
+Rechtsklick, langes Drücken oder die Kontextmenü-Taste öffnen ein Menü direkt am Teil: Bearbeiten, Verschieben, Duplizieren, Wählen, was daran hängt, Was wird stromlos?, Herausnehmen. „Was wird stromlos?“ nennt die Stromkreise, die ohne Strom sind, wenn das Teil aus ist, und umrandet jedes Teil, das mit ausgeht. „Wählen, was daran hängt“ macht den Kasten zur Auswahl: Jedes Antippen hängt ein Teil an den FI oder LS oder nimmt es wieder ab, und die Antwort steht direkt neben dem Kasten. Ein Teil, das verdächtig aussieht, trägt im Kasten ein kleines „!“, und seine Seite sagt warum: LS ohne FI davor, FI hinter FI, ein Kabel, das für den LS zu dünn wirkt, oder ein hoher Spannungsfall. Das sind Hinweise zum Prüfen, kein Urteil.
+
 Jeder Hinweis zur Installation sagt klar: Das ersetzt keine Elektrofachkraft; Arbeiten am Stromnetz nur durch Fachleute.
 
 ## Später

@@ -292,6 +292,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   plug: "IfcOutlet",
   // A motion or presence sensor (#194).
   motion: "IfcSensor",
+  // Speakers that play music or speak (#240).
+  speaker: "IfcAudioVisualAppliance",
 };
 
 const node = (
@@ -335,6 +337,7 @@ function wallNodes(wall: Wall, z: number, openings: readonly Opening[]): IfcxNod
         ...(wall.uValue === undefined
           ? {}
           : { "bsi::ifc::prop::ThermalTransmittance": wall.uValue }),
+        ...(wall.layers && wall.layers.length > 0 && { "domusvox::layers": wall.layers }),
         ...origin(wall.provenance),
         "domusvox::fingerprint": {
           values: fingerprint([axis.points, width, height]),
@@ -617,6 +620,7 @@ function heatingNodes(house: House, building: string): IfcxNode[] {
   for (const c of h.circuits) own.set(c.id, ifcxPath("heating-circuit", c.id));
   for (const m of h.manifolds) own.set(m.id, ifcxPath("manifold", m.id));
   for (const s of h.surfaces) own.set(s.id, ifcxPath("heating-surface", s.id));
+  for (const c of h.chimneys ?? []) own.set(c.id, ifcxPath("chimney", c.id));
   // Targets outside the heating (rooms, radiators) by their own paths.
   const target = (id: string) => own.get(id) ?? partPath(house, id);
   const feeds = (ids: readonly string[]) => {
@@ -702,6 +706,18 @@ function heatingNodes(house: House, building: string): IfcxNode[] {
       { part: "surface", predefinedType: "USERDEFINED", value: s },
     );
   }
+  for (const c of h.chimneys ?? []) {
+    const room = c.roomId ? partPath(house, c.roomId) : undefined;
+    put(
+      pathOf(c.id),
+      room ?? building,
+      childName("Chimney", c.id),
+      "IfcChimney",
+      c.id,
+      localize(c.name, "en"),
+      { part: "chimney", predefinedType: "NOTDEFINED", value: c },
+    );
+  }
   if (h.design)
     put(
       ifcxPath("heating-design", "design"),
@@ -767,7 +783,9 @@ function pipeNodes(house: House, trade: PipeTrade, building: string): IfcxNode[]
 const documentLocation = (target: DocumentTarget) =>
   "url" in target
     ? target.url
-    : `ablago:${target.ablago.folderId}${target.ablago.documentId ? `/${target.ablago.documentId}` : ""}`;
+    : "photo" in target
+      ? `domusvox-photo:${target.photo}`
+      : `ablago:${target.ablago.folderId}${target.ablago.documentId ? `/${target.ablago.documentId}` : ""}`;
 
 function memoryNodes(house: House, building: string): IfcxNode[] {
   const nodes: IfcxNode[] = [];
@@ -939,6 +957,9 @@ export function houseToIfcx(
           ? {}
           : // Pset_BuildingCommon.YearOfConstruction is an IfcLabel.
             { "bsi::ifc::prop::YearOfConstruction": String(house.building.built) }),
+        ...(house.building.outsideWallLayers && {
+          "domusvox::outsideWallLayers": house.building.outsideWallLayers,
+        }),
       },
       storeys,
     ),

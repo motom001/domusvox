@@ -28,10 +28,15 @@ export const DOCUMENT_KINDS = [
 ] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
-/** Where a document is: a web address, or a folder (and maybe one document) in Ablago. */
+/**
+ * Where a document is: a web address, a folder (and maybe one document) in
+ * Ablago, or a photo kept on the DomusVox server at home (#410), named by
+ * the server's id for it.
+ */
 export type DocumentTarget =
   | { readonly url: string }
-  | { readonly ablago: { readonly folderId: string; readonly documentId?: string } };
+  | { readonly ablago: { readonly folderId: string; readonly documentId?: string } }
+  | { readonly photo: string };
 
 /** One time a maintenance was done. */
 export interface MaintenanceDone {
@@ -70,8 +75,23 @@ export interface Note extends EntryBase {
   readonly date: string;
 }
 
-export type MemoryEntry = Maintenance | DocumentLink | Note;
-export const MEMORY_ENTRY_KINDS = ["maintenance", "document", "note"] as const;
+/**
+ * What is known about a device or appliance (device life story): maker and
+ * model, when it was bought or put in, until when the warranty runs. Every
+ * field is optional; one per part is enough.
+ */
+export interface PartFacts extends EntryBase {
+  readonly kind: "facts";
+  readonly maker?: string;
+  readonly model?: string;
+  /** When it was bought or put in, YYYY-MM-DD. */
+  readonly installed?: string;
+  /** The last day of the warranty, YYYY-MM-DD. */
+  readonly warrantyUntil?: string;
+}
+
+export type MemoryEntry = Maintenance | DocumentLink | Note | PartFacts;
+export const MEMORY_ENTRY_KINDS = ["maintenance", "document", "note", "facts"] as const;
 
 /** Due: the date has come or was never known. Soon: within SOON_DAYS. */
 export type MaintenanceStatus = "due" | "soon" | "ok";
@@ -380,4 +400,120 @@ export function maintenanceSuggestions(house: House, about: string): Maintenance
 /** A web address that may be opened from the house memory: http or https only. */
 export function isDocumentUrl(value: unknown): value is string {
   return typeof value === "string" && /^https?:\/\/[^\s/?#]/i.test(value) && !/\s/.test(value);
+}
+
+/** A deadline Ablago knows for a linked folder (#412): Ablago reminds of it, DomusVox only shows it. */
+export interface FolderDeadline {
+  readonly kind: "reminder" | "task";
+  /** YYYY-MM-DD */
+  readonly date: string;
+  readonly text: string;
+}
+
+export interface PartDeadline extends FolderDeadline {
+  /** The part whose document links to the folder. */
+  readonly about: string;
+  readonly folderId: string;
+}
+
+/** The Ablago folders the document links of these entries point to, each once. */
+export function linkedFolders(entries: readonly MemoryEntry[]): string[] {
+  const ids = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === "document" && "ablago" in entry.target)
+      ids.add(entry.target.ablago.folderId);
+  }
+  return [...ids];
+}
+
+/**
+ * The Ablago deadlines to show at the parts (#412), soonest first. Only what
+ * lies ahead; each deadline once, even if two links point to the folder. The
+ * same thing never reminds twice: a deadline on the day a maintenance of the
+ * same part is due, or on the last day of its warranty, belongs to that entry,
+ * and DomusVox already shows it.
+ */
+export function deadlinesAtParts(
+  entries: readonly MemoryEntry[],
+  byFolder: ReadonlyMap<string, readonly FolderDeadline[]>,
+  today: string,
+): PartDeadline[] {
+  const maintenanceDays = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === "facts" && entry.warrantyUntil) {
+      // The end of the warranty DomusVox already shows at the part.
+      maintenanceDays.add(`${entry.about} ${entry.warrantyUntil}`);
+    }
+    if (entry.kind !== "maintenance") continue;
+    const next = nextDue(entry);
+    if (next) maintenanceDays.add(`${entry.about} ${next}`);
+  }
+  const seen = new Set<string>();
+  const result: PartDeadline[] = [];
+  for (const entry of entries) {
+    if (entry.kind !== "document" || !("ablago" in entry.target)) continue;
+    const folderId = entry.target.ablago.folderId;
+    for (const deadline of byFolder.get(folderId) ?? []) {
+      if (deadline.date < today) continue;
+      if (maintenanceDays.has(`${entry.about} ${deadline.date}`)) continue;
+      const key = `${folderId} ${deadline.date} ${deadline.text}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push({ ...deadline, about: entry.about, folderId });
+    }
+  }
+  return result.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** The id the DomusVox server gives a kept photo (#410): the SHA-256 of its bytes and its type. */
+export function isPhotoId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{64}\.(jpg|png|webp)$/u.test(value);
+}
+
+/**
+ * Whether the warranty still runs: "ends" within SOON_DAYS (shown calmly in
+ * the room, never in the status line), "ended" after its last day.
+ */
+export function warrantyStatus(
+  facts: PartFacts,
+  today: string,
+): "ok" | "ends" | "ended" | undefined {
+  if (!facts.warrantyUntil) return undefined;
+  const days = daysBetween(today, facts.warrantyUntil);
+  if (days < 0) return "ended";
+  return days <= SOON_DAYS ? "ends" : "ok";
+}
+
+/** One step in the life of a part, for its life story. */
+export type LifeEvent =
+  | { readonly date: string; readonly kind: "installed"; readonly entry: PartFacts }
+  | { readonly date: string; readonly kind: "warrantyEnds"; readonly entry: PartFacts }
+  | {
+      readonly date: string;
+      readonly kind: "done";
+      readonly entry: Maintenance;
+      readonly done: MaintenanceDone;
+    }
+  | { readonly date: string; readonly kind: "note"; readonly entry: Note };
+
+/**
+ * The life story of a part (device life story): when it was put in, every
+ * maintenance done, every note and the end of the warranty, newest first.
+ * Documents have no day and are listed beside it, not in it.
+ */
+export function lifeStory(house: House, about: string): LifeEvent[] {
+  const events: LifeEvent[] = [];
+  for (const entry of memoryAbout(house, about)) {
+    if (entry.kind === "facts") {
+      if (entry.installed) events.push({ date: entry.installed, kind: "installed", entry });
+      if (entry.warrantyUntil) {
+        events.push({ date: entry.warrantyUntil, kind: "warrantyEnds", entry });
+      }
+    } else if (entry.kind === "maintenance") {
+      for (const done of entry.done) events.push({ date: done.date, kind: "done", entry, done });
+    } else if (entry.kind === "note") {
+      events.push({ date: entry.date, kind: "note", entry });
+    }
+  }
+  return events.sort((a, b) => b.date.localeCompare(a.date));
 }

@@ -24,6 +24,7 @@ import { Fragment } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { askAgain, useMe } from "../access.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
+import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { currentHome, setPageTitle } from "../homes/store.ts";
 import { loadOwnHouse } from "../setup/state.ts";
@@ -224,6 +225,11 @@ function TabletList({
   readonly onMessage: (message: string | null) => void;
 }) {
   const [removing, setRemoving] = useState<string | undefined>();
+  const sort = useTableSort<(typeof tablets)[number]>({
+    name: (x) => x.name,
+    role: (x) => (x.scope ? undefined : t(ROLE_KEY[x.role])),
+    lastSeen: (x) => x.lastSeen,
+  });
   const [starting, setStarting] = useState<string | undefined>();
   // The tablet whose Fully Kiosk panel is open (#417).
   const [kiosk, setKiosk] = useState<string | undefined>();
@@ -248,17 +254,23 @@ function TabletList({
         <caption class="visually-hidden">{t("tablets.title")}</caption>
         <thead>
           <tr>
-            <th scope="col">{t("tablets.name")}</th>
-            <th scope="col">{t("tablets.role")}</th>
+            <SortHeader sort={sort} column="name" t={t}>
+              {t("tablets.name")}
+            </SortHeader>
+            <SortHeader sort={sort} column="role" t={t}>
+              {t("tablets.role")}
+            </SortHeader>
             <th scope="col">{t("tablets.start")}</th>
-            <th scope="col">{t("tablets.lastSeen")}</th>
+            <SortHeader sort={sort} column="lastSeen" t={t}>
+              {t("tablets.lastSeen")}
+            </SortHeader>
             <th scope="col">
               <span class="visually-hidden">{t("tablets.actions")}</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          {tablets.map((tablet) => {
+          {sort.apply(tablets).map((tablet) => {
             const self = tablet.id === me.tablet?.id;
             return (
               <Fragment key={tablet.id}>

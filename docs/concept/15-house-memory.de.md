@@ -9,6 +9,9 @@ Ein 3D-Grundriss zeigt, wie das Haus aussieht und was gerade an ist. Das Hausged
 | Wartung | Rauchmelder prüfen, alle 12 Monate | Titel, Abstand in Monaten, jedes Mal, wenn sie erledigt wurde (Tag, Notiz und Nachweis nach Wunsch) |
 | Dokument | Handbuch der Heizung, Garantie der Spülmaschine, Foto vom Typenschild | Titel, Art (Handbuch, Datenblatt, Garantie, Rechnung, Vertrag, Foto, Sonstiges) und wo es liegt: eine Webadresse oder eine Mappe in Ablago |
 | Notiz | „Sicherungskasten hinter der Garderobe, oben links“ | Titel, Text, Tag |
+| Gerätedaten | Waschmaschine: Acme W 100, eingebaut am 3. März 2024, Garantie bis 2. März 2027 | Titel, Hersteller, Modell, Tag des Kaufs oder Einbaus, letzter Tag der Garantie (alles freiwillig) |
+
+**Lebenslauf eines Geräts:** Ein Gerät mit Gerätedaten zeigt darunter zugeklappt seinen Lebenslauf: wann es eingebaut wurde, jede erledigte Wartung (mit ihrer Notiz), jede Notiz und das Ende der Garantie, das Neueste zuerst. Kurz bevor die Garantie endet (30 Tage), sagt es der Raum in Ruhe; die Statuszeile bleibt still, denn eine Garantie ist keine Aufgabe. Eine Ablago-Frist am letzten Tag der Garantie wird nicht noch einmal gezeigt (#412).
 
 Der nächste Termin einer Wartung folgt aus dem letzten Mal. Nie erledigt zählt als fällig: Eine neu angelegte Wartung bittet um ein erstes „Erledigt“, statt ein Datum zu raten. **Fällig** heißt, der Tag ist da; **bald** heißt, innerhalb von 30 Tagen. Fällige Wartungen stehen in der Statuszeile und auf dem Ruhebild, bald fällige nur im Raum. Nichts blinkt oder piept; ist es erledigt, ist es weg.
 
@@ -23,8 +26,9 @@ Legt jemand eine Wartung an, bietet DomusVox an, was für dieses Teil üblich is
 - **Verweis statt Kopie:** Der Eintrag merkt sich die Mappe, nach Wunsch ein Dokument und den Titel beim Verknüpfen. Ein Tipp öffnet die Mappe in Ablago in einem neuen Tab; dort gelten Ablagos eigene Anmeldung und Rechte.
 - **Nachweis:** Ein „Erledigt“ kann ein Dokument als Nachweis tragen, etwa die Rechnung des Heizungsbauers. So kann Viktor jede Wartung belegen.
 - **Ohne Ablago** geht alles mit Webadressen; nichts im Hausgedächtnis braucht Ablago.
+- **Fotos zu Hause (#410):** Die eine Ausnahme von „keine Kopien“ ist ein Foto, direkt am Raum aufgenommen (das Typenschild, das Rohr hinter der Wand). Wo DomusVox auf einem eigenen Server läuft, lässt sich ein Dokument der Art „Foto“ am Tablet aufnehmen oder auswählen. Die Seite zeichnet es neu, höchstens 1600 Pixel breit, als JPEG, sodass das, was die Kamera in die Datei geschrieben hat (Ort, Gerät), auf dem Tablet bleibt, und schickt es an den DomusVox-Server. Der legt es im Datenordner neben den Hausständen ab (`photos/<home>/`), benannt nach dem SHA-256 seiner Bytes. Das Haus merkt sich nur diesen Namen; das Foto geht nie an einen anderen Server. Angenommen werden nur JPEG, PNG und WebP bis 8 MB, erkannt an ihren ersten Bytes. Die Online-Demo hat keinen Server und bietet nur Verweise.
 
-Ablago kennt selbst Fristen (Garantieende, Kündigungsfristen). Sie am Gerät zu zeigen kommt später (#412), mit einer Regel: Dasselbe erinnert nie doppelt.
+Ablago kennt selbst Fristen (Garantieende, Kündigungsfristen). Sie stehen am Gerät, das die Mappe verlinkt (#412), unter „Fristen in Ablago“: geplante Erinnerungen, die nicht angehalten sind, und offene Aufgaben mit Datum, nur die kommenden, die nächste zuerst. Eine Regel: **Dasselbe erinnert nie doppelt.** An seine Fristen erinnert Ablago, deshalb kommen sie nie in die Statuszeile oder auf den Ruhebildschirm; und eine Frist an dem Tag, an dem eine Wartung desselben Teils fällig ist, gehört zu dieser Wartung und wird nicht noch einmal gezeigt. Jedes Tablet, das das Hausgedächtnis sieht, darf sie sehen (`GET /api/ablago/folders/<id>/deadlines`); in Ablago suchen braucht weiter das Recht zum Einrichten.
 
 ## Gespeichert als eigene Folie
 
@@ -49,6 +53,4 @@ Das ist nah an dem, was Architekten und Gebäudeverwalter schon nutzen: COBie ü
 
 **Erste Stufe** (#405): das Gedächtnis im Kern mit seiner Folie (#406), im Raum-Panel (#407), fällige Wartung in der Statuszeile (#408), Verweise aus Ablago (#409).
 
-**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411).
-
-**Später:** Fotos auf den DomusVox-Server hochladen (#410), Ablagos eigene Fristen am Gerät (#412).
+**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411), Ablagos eigene Fristen am Gerät (#412) Fotos, die zu Hause bleiben (#410), und der Lebenslauf eines Geräts.

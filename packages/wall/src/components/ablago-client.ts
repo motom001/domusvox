@@ -2,6 +2,7 @@
  * Talks to Ablago through the DomusVox server (#409): the server keeps
  * Ablago's address and key and asks Ablago; this page never sees the key.
  */
+import type { FolderDeadline } from "@domusvox/core";
 
 export interface AblagoInfo {
   readonly set: boolean;
@@ -81,4 +82,9 @@ export function searchAblago(text: string): Promise<AblagoFolder[]> {
 
 export function ablagoFolder(id: string): Promise<AblagoFolderDetails> {
   return ask<AblagoFolderDetails>(`/folders/${encodeURIComponent(id)}`);
+}
+
+/** What Ablago will remind of for a folder (#412): planned reminders and open deadlines. */
+export function ablagoDeadlines(id: string): Promise<FolderDeadline[]> {
+  return ask<FolderDeadline[]>(`/folders/${encodeURIComponent(id)}/deadlines`);
 }

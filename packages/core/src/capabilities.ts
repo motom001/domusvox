@@ -132,6 +132,16 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
       turn_off: { cluster: "DoorLock", element: "UnlockDoor" },
     },
   },
+  // A speaker (#240): Matter's Speaker plays while OnOff is on (not muted); DomusVox
+  // starts and pauses it with On and Off.
+  speaker: {
+    deviceTypes: ["Speaker"],
+    state: { cluster: "OnOff", element: "OnOff" },
+    commands: {
+      turn_on: { cluster: "OnOff", element: "On" },
+      turn_off: { cluster: "OnOff", element: "Off" },
+    },
+  },
   valve: {
     deviceTypes: ["WaterValve"],
     state: { cluster: "ValveConfigurationAndControl", element: "CurrentState" },
@@ -175,6 +185,8 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return state.open ? 1 : 0;
     case "lock":
       return state.jammed ? 0 : state.locked ? 1 : 2;
+    case "speaker":
+      return state.playing;
     case "alarm":
       if (state.alarm) return state.what === "co" ? 2 : 1;
       return state.lowBattery ? 3 : 0;
@@ -239,6 +251,8 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
           : value === 0
             ? { kind: "lock", locked: false, jammed: true }
             : unavailable;
+    case "speaker":
+      return typeof value === "boolean" ? { kind: "speaker", playing: value } : unavailable;
     case "valve":
       // 2 is "transitioning": not closed any more, so water may run.
       return value === 0 || value === 1 || value === 2

@@ -10,6 +10,7 @@ The house knows what makes each room warm and how it hangs together: heat source
 | **Circuit** | heat source, direct or mixed, design flow and return temperature, radiators it feeds without a manifold | `IfcDistributionCircuit` HEATING |
 | **Manifold** | circuit, room, the element in the plan, numbered outlets: what each loop heats, its length, the valve actuator on it, later the set flow | `IfcPipeFitting` JUNCTION |
 | **Heating surface** | room, floor, wall or ceiling, the heated part of the room (whole room when not drawn), pipe spacing | `IfcSpaceHeater` |
+| **Chimney** | name, room, effective height (m), flue inside diameter (cm), number of flues; burning heat sources name the chimney they use (`chimneyId`) | `IfcChimney` |
 
 | Heat source | In German |
 | --- | --- |
@@ -42,9 +43,14 @@ The heating view estimates what each room needs and what water each loop and rad
 - Loops of one surface share by length; flow in l/min = W ÷ (69.8 × spread), spread = flow − return of the circuit (7 K for surfaces, 10 K for radiators when not given).
 - Radiators get l/h and the kv value at 10 kPa over the valve; the presetting number comes from the valve maker's table.
 - The heat source is checked against the sum of its circuits; a stove in the room is not counted.
+- Each loop's pressure loss (#567): Darcy–Weisbach with water at about 35 °C, laminar 64/Re or Blasius, 10 % for bends, valves and flow meters not counted; the flow is the one set on the meter, else the computed one. The loop with the highest loss decides the pump setting; above 25 kPa, or for a loop longer than usual for its pipe (14×2 80 m, 16×2 100 m, 17×2 120 m, 20×2 150 m), a calm hint. The pipe is kept on the manifold (`pipe`, 16×2 while missing). Checking drawn loop routes and layout suggestions are a later step.
 - "Write the flows to the manifold" stores the loop flows in `outlets[].flow`, as set on the flow meters.
 
 A full heat load calculation (DIN EN 12831, "Verfahren B") stays the heating engineer's job.
+
+## Chimneys
+
+A chimney is kept with what is connected to it (#569), so Ben knows before the chimney sweep comes, and Viktor sees which flats share one. DomusVox does no chimney calculation (EN 13384: draft, flue gas temperature, condensation); that stays with the chimney sweep. It hints calmly when more stoves and boilers are connected than the chimney has flues (multiple connection, which only the sweep can approve) and, once the house knows any chimney, when a stove or fireplace does not say which chimney it uses. Sweep dates and approvals belong in the house memory.
 
 ## Ready for a heat pump?
 
@@ -68,4 +74,4 @@ Flow and return temperatures per circuit from temperature sensors on the pipes.
 
 ## IFCX layer
 
-The layer `heating` holds heat sources and manifolds as children of their space, circuits as children of their heat source and heating surfaces in their room, each with DomusVox's own value in `domusvox::heating` and its links in `domusvox::feeds`, so it comes back unchanged.
+The layer `heating` holds heat sources and manifolds as children of their space, circuits as children of their heat source and heating surfaces in their room, each with DomusVox's own value in `domusvox::heating` and its links in `domusvox::feeds`, so it comes back unchanged. Chimneys are children of their space as `IfcChimney`.

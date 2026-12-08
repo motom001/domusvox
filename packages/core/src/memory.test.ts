@@ -6,8 +6,12 @@ import { ifcxToHouse } from "./ifcx-to-house.ts";
 import {
   addMonths,
   daysBetween,
+  deadlinesAtParts,
   dueMaintenance,
   isDay,
+  isPhotoId,
+  lifeStory,
+  linkedFolders,
   maintenanceStatus,
   maintenanceSuggestions,
   markMaintenanceDone,
@@ -18,7 +22,10 @@ import {
   orphanedMemory,
   putMemoryEntry,
   removeMemoryEntry,
+  warrantyStatus,
   type Maintenance,
+  type MemoryEntry,
+  type PartFacts,
 } from "./memory.ts";
 import type { House } from "./model.ts";
 import { HouseValidationError, parseHouse } from "./validate.ts";
@@ -196,11 +203,39 @@ describe("checking the house memory (#406)", () => {
       "memory[0].done[0].date must be a day as YYYY-MM-DD",
       "memory[1].documentKind must be one of manual, datasheet, warranty, invoice, contract, photo, other",
       "memory[1].target.url must be an http or https address",
-      "memory[2].target needs a url or an ablago folder",
+      "memory[2].target needs a url, an ablago folder or a photo",
       "memory[3].text is missing",
       "memory[3].date must be a day as YYYY-MM-DD",
-      "memory[4].kind must be one of maintenance, document, note",
+      "memory[4].kind must be one of maintenance, document, note, facts",
     ]);
+  });
+});
+
+describe("photos kept at home (#410)", () => {
+  const PHOTO = `${"a".repeat(64)}.jpg`;
+  const withPhoto = (photo: string) =>
+    putMemoryEntry(house(), {
+      id: "plate",
+      about: "house",
+      kind: "document",
+      title: "Type plate of the boiler",
+      documentKind: "photo",
+      target: { photo },
+    });
+
+  it("takes a photo the server named, and nothing that leaves its folder", () => {
+    expect(isPhotoId(PHOTO)).toBe(true);
+    expect(parseHouse(withPhoto(PHOTO)).memory?.at(-1)).toMatchObject({ target: { photo: PHOTO } });
+    expect(() => parseHouse(withPhoto("../homes/mine.sqlite"))).toThrow(
+      /target.photo must be the id of a kept photo/,
+    );
+  });
+
+  it("keeps the photo through the IFCX layer", () => {
+    const layers = houseToIfcx(withPhoto(PHOTO));
+    expect(JSON.stringify(layers.memory)).toContain(`domusvox-photo:${PHOTO}`);
+    const back = ifcxToHouse([layers.built, layers.furnishing, layers.smartHome, layers.memory]);
+    expect(back.memory?.find((e) => e.id === "plate")).toMatchObject({ target: { photo: PHOTO } });
   });
 });
 
@@ -245,5 +280,122 @@ describe("the house memory as an IFCX layer (#406)", () => {
     const layers = houseToIfcx(removeMemoryEntry(h, "memory-fuse-box"), { id: "demo" });
     const back = ifcxToHouse([layers.built, layers.memory], h);
     expect(back.memory?.map((e) => e.id)).not.toContain("memory-fuse-box");
+  });
+});
+
+describe("Ablago deadlines at the device (#412)", () => {
+  const link = (id: string, about: string, folderId: string): MemoryEntry => ({
+    id,
+    about,
+    kind: "document",
+    documentKind: "warranty",
+    title: id,
+    target: { ablago: { folderId } },
+  });
+
+  it("shows each deadline ahead once, at the part that links the folder", () => {
+    const entries = [
+      link("a", "dishwasher", "f1"),
+      link("b", "kitchen", "f1"),
+      link("c", "x", "f2"),
+    ];
+    expect(linkedFolders(entries)).toEqual(["f1", "f2"]);
+    const byFolder = new Map([
+      [
+        "f1",
+        [
+          { kind: "reminder" as const, date: "2027-03-12", text: "Warranty ends" },
+          { kind: "task" as const, date: "2026-01-01", text: "Past" },
+        ],
+      ],
+    ]);
+    expect(deadlinesAtParts(entries, byFolder, "2026-12-07")).toEqual([
+      {
+        kind: "reminder",
+        date: "2027-03-12",
+        text: "Warranty ends",
+        about: "dishwasher",
+        folderId: "f1",
+      },
+    ]);
+  });
+
+  it("never reminds twice: a maintenance due that day on the part wins", () => {
+    const entries: MemoryEntry[] = [link("a", "hallway", "f1"), { ...smoke, about: "hallway" }];
+    const byFolder = new Map([
+      ["f1", [{ kind: "reminder" as const, date: "2026-11-15", text: "Smoke alarms" }]],
+    ]);
+    expect(deadlinesAtParts(entries, byFolder, "2026-11-01")).toEqual([]);
+  });
+});
+
+describe("device life story", () => {
+  const facts: PartFacts = {
+    id: "washer-facts",
+    about: "hallway",
+    kind: "facts",
+    title: "Washing machine",
+    maker: "Acme",
+    model: "W 100",
+    installed: "2024-03-03",
+    warrantyUntil: "2027-01-02",
+  };
+
+  it("knows whether the warranty still runs, calmly", () => {
+    const f = facts;
+    expect(warrantyStatus(f, "2026-06-01")).toBe("ok");
+    expect(warrantyStatus(f, "2026-12-07")).toBe("ends");
+    expect(warrantyStatus(f, "2027-01-02")).toBe("ends");
+    expect(warrantyStatus(f, "2027-01-03")).toBe("ended");
+    expect(warrantyStatus({ ...f, warrantyUntil: "" }, "2026-01-01")).toBeUndefined();
+  });
+
+  it("tells the life of a part, newest first", () => {
+    let h = putMemoryEntry(house(), facts);
+    h = putMemoryEntry(h, { ...smoke, id: "lint", done: [{ date: "2025-05-05", note: "Clean" }] });
+    h = putMemoryEntry(h, {
+      id: "n",
+      about: "hallway",
+      kind: "note",
+      title: "Hose",
+      text: "New hose",
+      date: "2025-09-09",
+    });
+    const story = lifeStory(h, "hallway").map((e) => [e.date, e.kind]);
+    expect(story).toEqual([
+      ["2027-01-02", "warrantyEnds"],
+      ["2026-02-08", "note"],
+      ["2025-11-15", "done"],
+      ["2025-09-09", "note"],
+      ["2025-05-05", "done"],
+      ["2024-03-03", "installed"],
+    ]);
+  });
+
+  it("checks the facts and keeps them through the IFCX layer", () => {
+    expect(() =>
+      parseHouse(putMemoryEntry(house(), { ...facts, installed: "2024-13-01" })),
+    ).toThrow(/installed must be a day/);
+    const layers = houseToIfcx(putMemoryEntry(house(), facts));
+    const back = ifcxToHouse([layers.built, layers.furnishing, layers.smartHome, layers.memory]);
+    expect(back.memory?.find((e) => e.id === "washer-facts")).toEqual(facts);
+  });
+
+  it("does not show an Ablago deadline on the last day of the warranty again", () => {
+    const entries: MemoryEntry[] = [
+      facts,
+      {
+        id: "w",
+        about: "hallway",
+        kind: "document",
+        documentKind: "warranty",
+        title: "Warranty",
+        target: { ablago: { folderId: "f1" } },
+      },
+    ];
+    const byFolder = new Map([
+      ["f1", [{ kind: "reminder" as const, date: "2027-01-02", text: "Warranty ends" }]],
+    ]);
+    expect(deadlinesAtParts(entries, byFolder, "2026-12-07")).toEqual([]);
   });
 });

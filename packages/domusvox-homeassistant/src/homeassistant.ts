@@ -144,6 +144,9 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     case "switch":
       // Smart plugs (#230); other switches are often settings of a device and stay out.
       return deviceClass === "outlet" ? "plug" : undefined;
+    case "media_player":
+      // Speakers (#240); televisions and receivers stay out.
+      return deviceClass === "speaker" || deviceClass === "" ? "speaker" : undefined;
     case "climate":
       // Thermostat heads and room thermostats (#479).
       return "thermostat";
@@ -278,6 +281,21 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
       if (!["locked", "unlocked", "locking", "unlocking", "open", "opening"].includes(s))
         return unavailable;
       return { kind: "lock", locked: s === "locked" };
+    case "speaker": {
+      // "on" and "idle" are switched on but quiet; "buffering" is about to play.
+      if (!["playing", "buffering", "paused", "idle", "on", "off", "standby"].includes(s))
+        return unavailable;
+      const track = attribute(state, "media_title");
+      const artist = attribute(state, "media_artist");
+      const level = attribute(state, "volume_level");
+      const title = [track, artist].filter((v) => typeof v === "string" && v !== "").join(" · ");
+      return {
+        kind: "speaker",
+        playing: s === "playing" || s === "buffering",
+        ...(title && { title }),
+        ...(typeof level === "number" && { volume: clampPercent(level * 100) }),
+      };
+    }
     case "camera":
       return unavailable;
     case "doorbell": {
@@ -327,6 +345,14 @@ export function serviceFor(command: Command, state: HaState): HaServiceCall | un
       // A lock: turn_on locks, turn_off unlocks (#236).
       if (domain === "lock") {
         return { domain, service: command.action === "turn_on" ? "lock" : "unlock", entityId };
+      }
+      // A speaker plays and pauses (#240).
+      if (domain === "media_player") {
+        return {
+          domain,
+          service: command.action === "turn_on" ? "media_play" : "media_pause",
+          entityId,
+        };
       }
       if (domain === "valve") {
         return {

@@ -10,6 +10,7 @@ import {
 } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
+import { FavouriteToggle } from "./Favourites.tsx";
 
 /**
  * The house as a list: floor, room, devices (use case Z1). Equivalent to the
@@ -36,7 +37,7 @@ export function RoomList(props: {
                 <h3 id={`room-${room.id}`}>{roomName}</h3>
                 <ul>
                   {devicesInRoom(house, room.id).map((device) => (
-                    <li key={device.id}>
+                    <li key={device.id} class="with-favourite">
                       <DeviceControl
                         device={device}
                         state={states.get(device.id)}
@@ -45,6 +46,11 @@ export function RoomList(props: {
                         t={t}
                         variant="list"
                         onCommand={onCommand}
+                      />
+                      <FavouriteToggle
+                        device={device}
+                        name={localize(device.name, language)}
+                        t={t}
                       />
                     </li>
                   ))}

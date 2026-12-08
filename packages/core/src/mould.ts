@@ -16,6 +16,7 @@
 import type { DeviceStates } from "./integration.ts";
 import type { Furniture, House, Point, Wall } from "./model.ts";
 import { type ClimateHistory, roomClimate } from "./room-climate.ts";
+import { layersOf, uValueOfLayers } from "./wall-buildup.ts";
 
 /** Inner surface resistance in m²K/W (DIN 4108-2, DIN EN ISO 13788). */
 export const RSI = { free: 0.25, gap: 0.5, direct: 1.0 } as const;
@@ -88,7 +89,7 @@ export function assumedUValue(year: number): number {
 }
 
 /** Where a value comes from, so the view can name it. */
-export type UValueSource = "wall" | "year";
+export type UValueSource = "wall" | "layers" | "year";
 export type HumiditySource = "lasting" | "short" | "assumed";
 
 /** A stretch of outside wall of a room, from a drawn wall or the room's own outline. */
@@ -280,9 +281,14 @@ export function roomMould(
   const spots: MouldSpot[] = [];
   let basisU: { u: number; source: UValueSource } | undefined;
   for (const side of sides) {
-    const u = side.wall?.uValue ?? fromYear;
+    const fromLayers = uValueOfLayers(layersOf(house, side.wall));
+    const u = side.wall?.uValue ?? fromLayers ?? fromYear;
     if (u === undefined || u <= 0) continue;
-    basisU ??= { u, source: side.wall?.uValue === undefined ? "year" : "wall" };
+    basisU ??= {
+      u,
+      source:
+        side.wall?.uValue !== undefined ? "wall" : fromLayers !== undefined ? "layers" : "year",
+    };
     const spotAt = (cover: WallCover, extra: Partial<MouldSpot>) => {
       const surfaceCelsius = surfaceTemperature(u, RSI[cover], inside, outside);
       const surface = surfaceHumidity(inside, humidity, surfaceCelsius);
