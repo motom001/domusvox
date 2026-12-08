@@ -37,6 +37,7 @@ import { BoardForm } from "./BoardForm.tsx";
 import { BoardView, type Armed } from "./BoardView.tsx";
 import { ModuleDetails, canHangOn, withValue } from "./ModuleDetails.tsx";
 import { PartMenu, type PartAction } from "./PartMenu.tsx";
+import { outageOf } from "./checks.ts";
 import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
 import { ModuleInfo, feedsText } from "./ModuleInfo.tsx";
 import { Recognize } from "./Recognize.tsx";
@@ -85,6 +86,8 @@ export function FuseBox({
   const [undo, setUndo] = useState<House | undefined>();
   // Choosing in the box what hangs on a part (#617 review): taps toggle instead of choosing.
   const [assigning, setAssigning] = useState<string | undefined>();
+  /** The part whose outage is shown: what goes dark when it is off. */
+  const [outage, setOutage] = useState<string | undefined>();
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | undefined>();
   const closeMenu = useCallback(() => {
     setMenu(undefined);
@@ -177,10 +180,14 @@ export function FuseBox({
   const modules = board ? modulesOn(house, board.id) : [];
   const chosen = modules.find((m) => m.id === selected);
   // What hangs on the chosen part, and what it hangs on: outlined in the box.
+  // While an outage is shown: everything that goes dark with the chosen part.
+  const dark = outage === chosen?.id && chosen ? outageOf(house, chosen.id) : undefined;
   const related = new Set(
-    chosen
-      ? modules.filter((m) => m.fedBy === chosen.id || m.id === chosen.fedBy).map((m) => m.id)
-      : [],
+    dark
+      ? dark.modules.map((m) => m.id)
+      : chosen
+        ? modules.filter((m) => m.fedBy === chosen.id || m.id === chosen.fedBy).map((m) => m.id)
+        : [],
   );
   const remove = (module: BoardModule) => {
     setUndo(house);
@@ -237,6 +244,20 @@ export function FuseBox({
       setArmed(undefined);
       setAssigning(id);
       setMessage(t("fuse.assignStart", { holder: moduleText(house, module, t, language) }));
+    } else if (action === "outage") {
+      setSelected(id);
+      setArmed(undefined);
+      setOutage(id);
+      const { circuits } = outageOf(house, id);
+      const what = moduleText(house, module, t, language);
+      setMessage(
+        circuits.length === 0
+          ? t("fuse.outageNone", { part: what })
+          : t("fuse.outage", {
+              part: what,
+              circuits: circuits.map((c) => localize(c.name, language)).join(", "),
+            }),
+      );
     } else remove(module);
   };
   const choose = (id: string | undefined) => {
@@ -246,6 +267,7 @@ export function FuseBox({
     }
     setSelected(id);
     setArmed(undefined);
+    setOutage(undefined);
     // The answer to a tap shows next to the box; under it on a narrow screen, so bring it into view.
     if (id)
       requestAnimationFrame(() => {
@@ -529,6 +551,11 @@ export function FuseBox({
               const actions: PartAction[] = ["edit", "move", "duplicate"];
               if (modules.some((m) => m.id !== part.id && canHangOn(m.kind, part.kind)))
                 actions.push("assign");
+              if (
+                outageOf(house, part.id).modules.length > 1 ||
+                circuitsOf(house, part.id).length > 0
+              )
+                actions.push("outage");
               actions.push("remove");
               return (
                 <PartMenu

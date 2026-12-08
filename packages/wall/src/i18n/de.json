@@ -2498,5 +2498,8 @@
   "memory.warrantyEnded": "Garantie endete am {date}",
   "memory.lifeStory": "Lebenslauf",
   "memory.storyInstalled": "Gekauft oder eingebaut",
-  "memory.storyWarranty": "Ende der Garantie"
+  "memory.storyWarranty": "Ende der Garantie",
+  "fuse.menu.outage": "Was wird stromlos?",
+  "fuse.outage": "Ist {part} aus, wird stromlos: {circuits}. Die umrandeten Teile gehen mit aus.",
+  "fuse.outageNone": "Hinter {part} ist noch kein Stromkreis eingetragen."
 }

@@ -3,7 +3,9 @@ import {
   cableAdvice,
   circuitsOf,
   upstreamOf,
+  electricalOf,
   type BoardModule,
+  type Circuit,
   type House,
 } from "@domusvox/core";
 
@@ -68,4 +70,18 @@ export function partProblems(house: House, module: BoardModule): PartProblem[] {
   )
     problems.push("dropHigh");
   return problems;
+}
+
+/**
+ * What goes dark when a part is switched off or trips: the part itself, every
+ * part that hangs on it (directly or further down), and their circuits.
+ */
+export function outageOf(
+  house: House,
+  moduleId: string,
+): { readonly modules: readonly BoardModule[]; readonly circuits: readonly Circuit[] } {
+  const modules = electricalOf(house).modules.filter(
+    (m) => m.id === moduleId || upstreamOf(house, m.id).some((up) => up.id === moduleId),
+  );
+  return { modules, circuits: modules.flatMap((m) => circuitsOf(house, m.id)) };
 }

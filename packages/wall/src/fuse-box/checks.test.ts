@@ -1,7 +1,7 @@
 import { createDemoHouse } from "@domusvox/demo-house";
 import { electricalOf, putCircuit, putModule, type BoardModule, type House } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
-import { maxCurrentFor, partProblems } from "./checks.ts";
+import { maxCurrentFor, outageOf, partProblems } from "./checks.ts";
 import { withValue } from "./ModuleDetails.tsx";
 
 const demo = createDemoHouse();
@@ -42,5 +42,18 @@ describe("warnings at the parts of the fuse box", () => {
       load: 3500,
     });
     expect(partProblems(house, part(house, "breaker-kitchen"))).toContain("dropHigh");
+  });
+});
+
+describe("outageOf", () => {
+  it("takes the parts that hang on an RCD and their circuits along", () => {
+    const house = demo;
+    const rcd = electricalOf(house).modules.find((m) => m.kind === "rcd");
+    expect(rcd).toBeDefined();
+    if (!rcd) return;
+    const { modules, circuits } = outageOf(house, rcd.id);
+    expect(modules.map((m) => m.id)).toContain(rcd.id);
+    expect(modules.length).toBeGreaterThan(1);
+    expect(circuits.length).toBeGreaterThan(0);
   });
 });
