@@ -68,6 +68,8 @@ export function Balance({
             standard: t(`heating.standard.${a.standard}`),
             outside: number(a.outsideTemperature),
           })}
+          {a.standardFromYear !== undefined &&
+            ` ${t("heating.balance.fromYear", { year: a.standardFromYear })}`}
           {(a.standardAssumed || a.outsideAssumed) && ` ${t("heating.balance.assumed")}`}
         </p>
       ) : (
@@ -88,9 +90,14 @@ export function Balance({
               }}
             >
               <option value="">
-                {t("heating.standard.unknown", {
-                  standard: t(`heating.standard.${a.standard}`),
-                })}
+                {a.standardFromYear === undefined
+                  ? t("heating.standard.unknown", {
+                      standard: t(`heating.standard.${a.standard}`),
+                    })
+                  : t("heating.standard.fromYear", {
+                      standard: t(`heating.standard.${a.standard}`),
+                      year: a.standardFromYear,
+                    })}
               </option>
               {BUILDING_STANDARDS.map((s) => (
                 <option key={s} value={s}>

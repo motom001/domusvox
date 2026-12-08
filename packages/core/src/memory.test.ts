@@ -6,8 +6,10 @@ import { ifcxToHouse } from "./ifcx-to-house.ts";
 import {
   addMonths,
   daysBetween,
+  deadlinesAtParts,
   dueMaintenance,
   isDay,
+  linkedFolders,
   maintenanceStatus,
   maintenanceSuggestions,
   markMaintenanceDone,
@@ -19,6 +21,7 @@ import {
   putMemoryEntry,
   removeMemoryEntry,
   type Maintenance,
+  type MemoryEntry,
 } from "./memory.ts";
 import type { House } from "./model.ts";
 import { HouseValidationError, parseHouse } from "./validate.ts";
@@ -245,5 +248,51 @@ describe("the house memory as an IFCX layer (#406)", () => {
     const layers = houseToIfcx(removeMemoryEntry(h, "memory-fuse-box"), { id: "demo" });
     const back = ifcxToHouse([layers.built, layers.memory], h);
     expect(back.memory?.map((e) => e.id)).not.toContain("memory-fuse-box");
+  });
+});
+
+describe("Ablago deadlines at the device (#412)", () => {
+  const link = (id: string, about: string, folderId: string): MemoryEntry => ({
+    id,
+    about,
+    kind: "document",
+    documentKind: "warranty",
+    title: id,
+    target: { ablago: { folderId } },
+  });
+
+  it("shows each deadline ahead once, at the part that links the folder", () => {
+    const entries = [
+      link("a", "dishwasher", "f1"),
+      link("b", "kitchen", "f1"),
+      link("c", "x", "f2"),
+    ];
+    expect(linkedFolders(entries)).toEqual(["f1", "f2"]);
+    const byFolder = new Map([
+      [
+        "f1",
+        [
+          { kind: "reminder" as const, date: "2027-03-12", text: "Warranty ends" },
+          { kind: "task" as const, date: "2026-01-01", text: "Past" },
+        ],
+      ],
+    ]);
+    expect(deadlinesAtParts(entries, byFolder, "2026-12-07")).toEqual([
+      {
+        kind: "reminder",
+        date: "2027-03-12",
+        text: "Warranty ends",
+        about: "dishwasher",
+        folderId: "f1",
+      },
+    ]);
+  });
+
+  it("never reminds twice: a maintenance due that day on the part wins", () => {
+    const entries: MemoryEntry[] = [link("a", "hallway", "f1"), { ...smoke, about: "hallway" }];
+    const byFolder = new Map([
+      ["f1", [{ kind: "reminder" as const, date: "2026-11-15", text: "Smoke alarms" }]],
+    ]);
+    expect(deadlinesAtParts(entries, byFolder, "2026-11-01")).toEqual([]);
   });
 });

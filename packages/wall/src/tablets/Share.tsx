@@ -39,14 +39,14 @@ export function Share({ t }: { readonly t: Translate }) {
   const homeId = currentHome()?.id;
 
   useEffect(() => {
-    shareSettings({ base: "." })
+    shareSettings(homeId, { base: "." })
       .then((s) => {
         setGroups(s.groups);
       })
       .catch(() => {
         setGroups(undefined);
       });
-  }, []);
+  }, [homeId]);
   useEffect(() => {
     if (!groups) return;
     sharedNow(homeId, { base: "." })
@@ -60,7 +60,7 @@ export function Share({ t }: { readonly t: Translate }) {
   const toggle = (group: ExportGroup, on: boolean) => {
     const next = EXPORT_GROUPS.filter((g) => (g === group ? on : groups.includes(g)));
     setMessage(null);
-    setShareSettings(next, { base: "." })
+    setShareSettings(next, homeId, { base: "." })
       .then((s) => {
         setGroups(s.groups);
         setMessage(t("share.saved"));

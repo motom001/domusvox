@@ -7,6 +7,7 @@ import {
   heatingBalance,
   insideTemperature,
   roomArea,
+  standardOfYear,
 } from "./heating-balance.ts";
 import { houseToIfcx } from "./ifcx-house.ts";
 import { ifcxToHouse } from "./ifcx-to-house.ts";
@@ -30,7 +31,12 @@ const invalid = (h: unknown) => {
 
 describe("the rough hydraulic balancing (#480)", () => {
   it("says what it assumed while the house does not tell", () => {
-    const a = heatingBalance(house()).assumptions;
+    const demo = house();
+    const building = Object.fromEntries(
+      Object.entries(demo.building).filter(([k]) => k !== "built"),
+    ) as House["building"];
+    const bare: House = { ...demo, building, heating: { ...heatingOf(demo), design: {} } };
+    const a = heatingBalance(bare).assumptions;
     expect(a).toMatchObject({
       standard: DEFAULT_STANDARD,
       standardAssumed: true,
@@ -39,6 +45,30 @@ describe("the rough hydraulic balancing (#480)", () => {
       heatLoadPerArea: 65,
       valvePressure: 10,
     });
+  });
+
+  it("takes the standard from the year of construction while it is not set", () => {
+    expect(standardOfYear(1965)).toBe("before_1977");
+    expect(standardOfYear(1977)).toBe("1977_1994");
+    expect(standardOfYear(1999)).toBe("1995_2001");
+    expect(standardOfYear(2010)).toBe("2002_2015");
+    expect(standardOfYear(2020)).toBe("from_2016");
+    const old = house();
+    const h: House = {
+      ...old,
+      building: { ...old.building, built: 1965 },
+      heating: { ...heatingOf(old), design: {} },
+    };
+    expect(heatingBalance(h).assumptions).toMatchObject({
+      standard: "before_1977",
+      standardAssumed: true,
+      standardFromYear: 1965,
+      heatLoadPerArea: 120,
+    });
+    // A standard set by hand wins: the house was insulated later.
+    const set = heatingBalance(putHeatingDesign(h, { standard: "2002_2015" })).assumptions;
+    expect(set).toMatchObject({ standard: "2002_2015", standardAssumed: false });
+    expect(set.standardFromYear).toBeUndefined();
   });
 
   it("gives each heated room a heat load from its area, standard and temperature", () => {

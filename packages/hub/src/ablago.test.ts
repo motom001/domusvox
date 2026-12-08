@@ -33,6 +33,28 @@ function fakeAblago(seen: string[] = []): typeof fetch {
       return Response.json({
         mappe: { id: FOLDER, typId: TYPE, titel: "Heizung" },
         dokumente: [{ id: "d1", name: "Bedienungsanleitung.pdf", mime: "application/pdf" }],
+        erinnerungen: [
+          { id: "r1", datum: "2027-03-12", text: "Garantie endet", angehalten: null },
+          { id: "r2", datum: "2027-01-01", text: "Paused", angehalten: { grund: "person" } },
+          { id: "r3", datum: "kein Tag", text: "Broken" },
+        ],
+        aufgaben: [
+          {
+            id: "a1",
+            art: "frist",
+            datum: "2026-12-31",
+            text: "Wartungsvertrag kündigen",
+            erledigt: null,
+          },
+          {
+            id: "a2",
+            art: "frist",
+            datum: "2026-06-01",
+            text: "Done",
+            erledigt: "2026-05-30T10:00:00Z",
+          },
+          { id: "a3", art: "manuell", datum: "2026-12-01", text: "Not a deadline", erledigt: null },
+        ],
       });
     }
     return new Response("{}", { status: 404 });
@@ -125,6 +147,16 @@ describe("Ablago link (#409)", () => {
     await expect(link.folder("../werkbank")).rejects.toMatchObject({ reason: "missing" });
   });
 
+  it("lists the deadlines Ablago knows for a folder, soonest first (#412)", async () => {
+    const link = new AblagoLink({ fetch: fakeAblago() });
+    await link.save({ address: "http://nas:8080", apiKey: "dms_good" });
+    expect(await link.deadlines(FOLDER)).toEqual([
+      { kind: "task", date: "2026-12-31", text: "Wartungsvertrag kündigen" },
+      { kind: "reminder", date: "2027-03-12", text: "Garantie endet" },
+    ]);
+    await expect(link.deadlines("../werkbank")).rejects.toMatchObject({ reason: "missing" });
+  });
+
   it("is locked when set up through the environment", () => {
     const link = new AblagoLink({
       fromEnv: { address: "http://nas:8080", apiKey: "dms_good" },
@@ -162,6 +194,8 @@ describe("/api/ablago (#409)", () => {
     expect(await found.json()).toEqual([{ id: FOLDER, title: "Heizung", type: "Gerät" }]);
     const folder = await fetch(`${base}/api/ablago/folders/${FOLDER}`);
     expect(await folder.json()).toMatchObject({ title: "Heizung" });
+    const deadlines = await fetch(`${base}/api/ablago/folders/${FOLDER}/deadlines`);
+    expect(await deadlines.json()).toHaveLength(2);
   });
 
   it("refuses other web pages and says why a key does not work", async () => {

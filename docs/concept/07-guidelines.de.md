@@ -17,6 +17,23 @@ Ziel: Niemand braucht ein Handbuch. Das Handbuch gibt es trotzdem, als Nebenprod
 | Jedes neue Feature nennt Persona und Anwendungsfall | alle | Pflichtfeld in der Issue- und PR-Vorlage |
 | Handbuch-Screenshots entstehen automatisch aus dem Demo-Haus, auf Englisch und Deutsch | Pia, Projektvorgabe | Playwright-Lauf bei jedem Release |
 
+### Seiten, Formulare und Tabellen
+
+Regeln für jede Seite der Werkbank und von Zuhause, aus einem Usability-Durchgang durch die Werkbank-Formulare (Thomas, Dezember 2026). Die gemeinsamen Bausteine tragen sie: die Formular-Klassen in `packages/wall/src/styles.css` (`form-grid`, `form-field`, `form-hint`, `form-choice`, `form-short`) und `packages/wall/src/components/SortableTable.tsx`.
+
+| Regel | Abgeleitet aus | Prüfung |
+| --- | --- | --- |
+| **Platz nutzen.** Eine Seite füllt die Breite neben der Navigation. Wo eine Liste und das daraus Gewählte zusammengehören, gibt es drei Spalten: Navigation, die Liste (z. B. die Sicherungskästen und ihre Teile), rechts das Gewählte mit seiner Bearbeitung. Schmaler kommt das Gewählte direkt unter die Liste. Solange Platz ist, scrollt nichts seitwärts | Ben, Mara | Browser-Test `e2e/layout.spec.ts` (seitliches Scrollen), Screenshots im PR |
+| **Die Reaktion steht bei der Aktion.** Was ein Tipp ändert oder öffnet, erscheint dort, wo der Finger ist: neben dem angetippten Teil, unter dem Knopf, nie weit unten auf der Seite. Auf einem schmalen Bildschirm scrollt die Seite die Antwort ins Bild | Mara, Renate | Review; E2E-Test für die Seitenspalte des Sicherungskastens |
+| **Kästchen und Punkt stehen direkt vor ihrem Text.** Checkboxen und Radio-Buttons werden nie gestreckt oder von ihrer Beschriftung weggerückt; jede Option ist eine Zeile `[ ] Text` | Renate | Browser-Test `e2e/layout.spec.ts` (schlägt fehl, wenn der Text mehr als 20 px entfernt oder ein Kästchen breiter als 32 px ist) |
+| **Umschalter sagen, was an ist.** Ein Umschalter oder eine Auswahl zeigt den Zustand in Worten oder mit Markierung, nicht nur über Farbe; der gewählte Eintrag einer Liste sieht aus wie die aktuelle Seite (Rahmen und Seitenstrich) | Renate | Review, Accessibility-Check |
+| **Das passende Element, platzsparend angeordnet.** Kurze Werte (Zahlen, Kürzel) bekommen kurze Felder nebeneinander in einem `form-grid`; lange Texte die volle Breite; bis zu fünf Möglichkeiten als Radio-Buttons, mehr als Auswahlliste; jede Beschriftung einmal, nie doppelt für dasselbe Feld | Ben | Review, Layout-Test |
+| **Hinweise gehören zu ihrem Feld.** Ein Hinweis steht direkt unter seinem Feld in kleiner grauer Schrift (`form-hint`) und ist mit `aria-describedby` verbunden, nicht als Kasten irgendwo daneben | Mara | Review |
+| **Nur Sinnvolles anbieten.** Felder, die für die gewählte Art nichts bedeuten, sind ausgeblendet; Listen bieten nur gültige Möglichkeiten an, und ein kurzer Hinweis sagt warum (z. B. N-Klemmen nur hinter einem FI) | Ben, Mara | Review, Unit-Tests der Regeln |
+| **Beziehungen gehen in beide Richtungen.** Wo A an B hängt, lässt sich das bei A („hängt an“) und bei B („was hängt daran?“) eintragen | Ben | Review |
+| **Jede Tabelle ist sortierbar.** Ein Klick auf einen Spaltenkopf sortiert, ein zweiter dreht die Richtung; der Pfeil zeigt die Richtung, `aria-sort` sagt sie dem Screenreader. Tabellen ab 10 Zeilen bekommen ein Filterfeld darüber | Ben, Renate | gemeinsame Komponente `SortableTable.tsx`, Review |
+| **Ruhige Optik wie in Ablago.** Wenige Farben, feine Linien, ein Akzent für die Hauptaktion und den aktuellen Ort | alle | Review gegen motom001/dms |
+
 ## Barrierefreiheit
 
 Wenn das Haus Menschensprache spricht, muss es jeden Menschen erreichen, auch wer nicht sehen, nicht hören oder nicht fein greifen kann. Barrierefreiheit ist deshalb ein eigener Blickwinkel neben Qualität, Sicherheit, Entwicklung und Architekt. Die Fokus-Personas dafür sind Jonas (blind) und Selin (gehörlos).

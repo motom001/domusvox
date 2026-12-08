@@ -12,6 +12,8 @@ Only DomusVox's own results go out. A window sensor that comes from Homey stays 
 | Maintenance | status per entry (ok, soon, due), next date, number due | on |
 | Electrical | voltage drop, cable loss, cable too thin per circuit (planning values) | off |
 
+Which groups go out is chosen for each home, in the Workbench with that home open. A home without a choice of its own uses the one made before.
+
 Each value has a stable key (for example `room.kitchen.open`), a data type (binary, number, enum, text, date, event), a unit where it has one, and its basis (measured, assumed, planned).
 
 ## Home Assistant and Homey
