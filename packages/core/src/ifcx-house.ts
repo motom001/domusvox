@@ -765,7 +765,9 @@ function pipeNodes(house: House, trade: PipeTrade, building: string): IfcxNode[]
 const documentLocation = (target: DocumentTarget) =>
   "url" in target
     ? target.url
-    : `ablago:${target.ablago.folderId}${target.ablago.documentId ? `/${target.ablago.documentId}` : ""}`;
+    : "photo" in target
+      ? `domusvox-photo:${target.photo}`
+      : `ablago:${target.ablago.folderId}${target.ablago.documentId ? `/${target.ablago.documentId}` : ""}`;
 
 function memoryNodes(house: House, building: string): IfcxNode[] {
   const nodes: IfcxNode[] = [];

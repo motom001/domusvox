@@ -23,6 +23,7 @@ Legt jemand eine Wartung an, bietet DomusVox an, was für dieses Teil üblich is
 - **Verweis statt Kopie:** Der Eintrag merkt sich die Mappe, nach Wunsch ein Dokument und den Titel beim Verknüpfen. Ein Tipp öffnet die Mappe in Ablago in einem neuen Tab; dort gelten Ablagos eigene Anmeldung und Rechte.
 - **Nachweis:** Ein „Erledigt“ kann ein Dokument als Nachweis tragen, etwa die Rechnung des Heizungsbauers. So kann Viktor jede Wartung belegen.
 - **Ohne Ablago** geht alles mit Webadressen; nichts im Hausgedächtnis braucht Ablago.
+- **Fotos zu Hause (#410):** Die eine Ausnahme von „keine Kopien“ ist ein Foto, direkt am Raum aufgenommen (das Typenschild, das Rohr hinter der Wand). Wo DomusVox auf einem eigenen Server läuft, lässt sich ein Dokument der Art „Foto“ am Tablet aufnehmen oder auswählen. Die Seite zeichnet es neu, höchstens 1600 Pixel breit, als JPEG, sodass das, was die Kamera in die Datei geschrieben hat (Ort, Gerät), auf dem Tablet bleibt, und schickt es an den DomusVox-Server. Der legt es im Datenordner neben den Hausständen ab (`photos/<home>/`), benannt nach dem SHA-256 seiner Bytes. Das Haus merkt sich nur diesen Namen; das Foto geht nie an einen anderen Server. Angenommen werden nur JPEG, PNG und WebP bis 8 MB, erkannt an ihren ersten Bytes. Die Online-Demo hat keinen Server und bietet nur Verweise.
 
 Ablago kennt selbst Fristen (Garantieende, Kündigungsfristen). Sie stehen am Gerät, das die Mappe verlinkt (#412), unter „Fristen in Ablago“: geplante Erinnerungen, die nicht angehalten sind, und offene Aufgaben mit Datum, nur die kommenden, die nächste zuerst. Eine Regel: **Dasselbe erinnert nie doppelt.** An seine Fristen erinnert Ablago, deshalb kommen sie nie in die Statuszeile oder auf den Ruhebildschirm; und eine Frist an dem Tag, an dem eine Wartung desselben Teils fällig ist, gehört zu dieser Wartung und wird nicht noch einmal gezeigt. Jedes Tablet, das das Hausgedächtnis sieht, darf sie sehen (`GET /api/ablago/folders/<id>/deadlines`); in Ablago suchen braucht weiter das Recht zum Einrichten.
 
@@ -49,6 +50,4 @@ Das ist nah an dem, was Architekten und Gebäudeverwalter schon nutzen: COBie ü
 
 **Erste Stufe** (#405): das Gedächtnis im Kern mit seiner Folie (#406), im Raum-Panel (#407), fällige Wartung in der Statuszeile (#408), Verweise aus Ablago (#409).
 
-**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411) und Ablagos eigene Fristen am Gerät (#412).
-
-**Später:** Fotos auf den DomusVox-Server hochladen (#410).
+**Zweite Stufe:** der Wartungsnachweis je Wohnung (#411), Ablagos eigene Fristen am Gerät (#412) und Fotos, die zu Hause bleiben (#410).

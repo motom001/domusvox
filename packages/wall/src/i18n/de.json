@@ -412,7 +412,7 @@
   "setup.error.busy": "Der Kartendienst ist gerade ausgelastet. Bitte versuche es in einer Minute noch einmal.",
   "setup.error.mapBusy": "Die Adresse wurde gefunden, aber der Kartendienst für die Gebäude antwortet gerade nicht. Er ist vermutlich ausgelastet. Versuche es in ein paar Minuten noch einmal oder beschreibe dein Haus unten selbst.",
   "setup.error.other": "Der Kartendienst hat nicht wie erwartet geantwortet. Bitte versuche es später noch einmal.",
-  "setup.error.timeout": "Die Kartendienste haben innerhalb von 45 Sekunden nicht geantwortet. Versuche es später noch einmal, trage unter „Erweitert: Datenquellen“ einen eigenen Overpass-Server ein oder beschreibe dein Haus unten selbst.",
+  "setup.error.timeout": "Die Kartendienste haben innerhalb von 45 Sekunden nicht geantwortet. Versuch es später noch einmal. trage unter „Erweitert: Datenquellen“ einen eigenen Overpass-Server ein oder beschreibe dein Haus unten selbst.",
   "setup.step.house": "Dein Haus finden",
   "setup.loadingBuildings": "Suche die Gebäude rund um die Adresse …",
   "setup.noBuildings": "An dieser Adresse wurde kein Gebäude gefunden. Du kannst weitermachen und dein Zuhause später selbst zeichnen.",
@@ -2367,5 +2367,15 @@
   "proof.back": "Zurück zum Hausgedächtnis",
   "memory.deadlines": "Fristen in Ablago",
   "memory.deadlinesHint": "Daran erinnert Ablago; DomusVox zeigt sie hier nur an.",
-  "memory.deadlineNoText": "Frist"
+  "memory.deadlineNoText": "Frist",
+  "memory.photoAtHome": "zu Hause gespeichert",
+  "memory.photoTake": "Foto aufnehmen",
+  "memory.photoChoose": "Foto",
+  "memory.photoHint": "Direkt hier aufnehmen oder eines auswählen. Es wird verkleinert und auf dem DomusVox-Server zu Hause gespeichert, ohne Ort und Kameradaten.",
+  "memory.photoBusy": "Foto wird gespeichert …",
+  "memory.photoKept": "Foto gespeichert. Titel eingeben und speichern.",
+  "memory.photoPreview": "Das Foto, wie es gespeichert ist",
+  "memory.photoRead": "Dieses Bild lässt sich nicht lesen. Versuch es mit einem JPEG-, PNG- oder WebP-Foto.",
+  "memory.photoServer": "Der DomusVox-Server konnte das Foto nicht speichern. Versuch es später noch einmal.",
+  "memory.photoBig": "Das Foto ist zu groß für den Server."
 }

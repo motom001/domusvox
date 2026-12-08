@@ -20,7 +20,9 @@ import { useState } from "preact/hooks";
 import type { AblagoInfo } from "./ablago-client.ts";
 import { AblagoDeadlines } from "./AblagoDeadlines.tsx";
 import { AblagoPicker, type AblagoChoice } from "./AblagoPicker.tsx";
+import { currentHome } from "../homes/store.ts";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
+import { PhotoProblem, keepPhoto, shrinkPhoto } from "./photo-client.ts";
 import {
   documentHref,
   formatDay,
@@ -71,6 +73,13 @@ const ablagoTarget = (choice: AblagoChoice): DocumentTarget => ({
 
 const INTERVALS = [1, 3, 6, 12, 24, 36, 60] as const;
 
+const PHOTO_PROBLEM: Record<PhotoProblem["problem"], MessageKey> = {
+  read: "memory.photoRead",
+  server: "memory.photoServer",
+  big: "memory.photoBig",
+  type: "memory.photoRead",
+};
+
 type Adding = "maintenance" | "document" | "note";
 
 /**
@@ -93,6 +102,7 @@ export function HouseMemory({
   ownPanel = false,
 }: HouseMemoryProps) {
   const ablagoAddress = ablago?.address;
+  const homeId = currentHome()?.id;
   const [doing, setDoing] = useState<string | undefined>(undefined);
   const [removing, setRemoving] = useState<string | undefined>(undefined);
   const [adding, setAdding] = useState<Adding | undefined>(undefined);
@@ -113,13 +123,20 @@ export function HouseMemory({
         <ul class="memory__list">
           {ordered.map((entry) => {
             const status = entry.kind === "maintenance" ? maintenanceStatus(entry, today) : "ok";
-            const href = entry.kind === "document" ? documentHref(entry.target, ablagoAddress) : "";
+            const href =
+              entry.kind === "document" ? documentHref(entry.target, ablagoAddress, homeId) : "";
+            const photo = entry.kind === "document" && "photo" in entry.target;
             const proof = entry.kind === "maintenance" ? lastDone(entry)?.proof : undefined;
             const proofHref = proof ? documentHref(proof, ablagoAddress) : undefined;
             return (
               <li key={entry.id} class={`memory__item memory__item--${status}`}>
                 <div class="memory__main">
-                  {entry.kind === "document" && href ? (
+                  {entry.kind === "document" && href && photo ? (
+                    <a class="memory__photo" href={href} target="_blank" rel="noopener noreferrer">
+                      <img src={href} alt="" loading="lazy" width={96} height={72} />
+                      <span>{localize(entry.title, language)}</span>
+                    </a>
+                  ) : entry.kind === "document" && href ? (
                     <a href={href} target="_blank" rel="noopener noreferrer">
                       {localize(entry.title, language)}
                     </a>
@@ -145,6 +162,7 @@ export function HouseMemory({
                     <span class="memory__when">
                       {t(DOC_KEY[entry.documentKind])}
                       {"ablago" in entry.target && ` · ${t("memory.inAblago")}`}
+                      {photo && ` · ${t("memory.photoAtHome")}`}
                     </span>
                   )}
                   {entry.kind === "note" && (
@@ -397,8 +415,15 @@ function AddForm({
   const [docKind, setDocKind] = useState<DocumentKind>("manual");
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
-  const [fromAblago, setFromAblago] = useState(false);
+  const [source, setSource] = useState<"url" | "ablago" | "photo">("url");
+  const fromAblago = source === "ablago";
   const [choice, setChoice] = useState<AblagoChoice | undefined>(undefined);
+  const [photo, setPhoto] = useState<string | undefined>(undefined);
+  const [photoState, setPhotoState] = useState<"idle" | "busy" | PhotoProblem["problem"]>("idle");
+  // Photos are kept on the DomusVox server; where there is none (the demo), only links.
+  const homeId = currentHome()?.id;
+  const canKeepPhotos = ablago !== undefined && homeId !== undefined;
+  const takePhoto = source === "photo" && canKeepPhotos;
   const id = (field: string) => `${idPrefix}-add-${field}`;
   const suggestions = kind === "maintenance" ? maintenanceSuggestions(house, about) : [];
   const ready =
@@ -408,7 +433,9 @@ function AddForm({
       : kind === "document"
         ? fromAblago
           ? choice !== undefined
-          : isDocumentUrl(url.trim())
+          : takePhoto
+            ? photo !== undefined
+            : isDocumentUrl(url.trim())
         : text.trim() !== "");
 
   return (
@@ -427,7 +454,12 @@ function AddForm({
                   ...base,
                   kind,
                   documentKind: docKind,
-                  target: fromAblago && choice ? ablagoTarget(choice) : { url: url.trim() },
+                  target:
+                    fromAblago && choice
+                      ? ablagoTarget(choice)
+                      : takePhoto && photo
+                        ? { photo }
+                        : { url: url.trim() },
                 }
               : { ...base, kind, text: text.trim(), date: today },
         );
@@ -536,7 +568,10 @@ function AddForm({
             id={id("doc")}
             value={docKind}
             onChange={(event) => {
-              setDocKind(event.currentTarget.value as DocumentKind);
+              const next = event.currentTarget.value as DocumentKind;
+              setDocKind(next);
+              if (next === "photo" && canKeepPhotos) setSource("photo");
+              else if (source === "photo") setSource("url");
             }}
           >
             {DOCUMENT_KINDS.map((k) => (
@@ -549,9 +584,9 @@ function AddForm({
             <div class="segmented" role="group" aria-label={t("memory.where")}>
               <button
                 type="button"
-                aria-pressed={!fromAblago}
+                aria-pressed={source === "url"}
                 onClick={() => {
-                  setFromAblago(false);
+                  setSource("url");
                 }}
               >
                 {t("memory.url")}
@@ -560,11 +595,22 @@ function AddForm({
                 type="button"
                 aria-pressed={fromAblago}
                 onClick={() => {
-                  setFromAblago(true);
+                  setSource("ablago");
                 }}
               >
                 {t("memory.fromAblago")}
               </button>
+              {docKind === "photo" && canKeepPhotos && (
+                <button
+                  type="button"
+                  aria-pressed={takePhoto}
+                  onClick={() => {
+                    setSource("photo");
+                  }}
+                >
+                  {t("memory.photoTake")}
+                </button>
+              )}
             </div>
           )}
         </>
@@ -581,7 +627,60 @@ function AddForm({
           }}
         />
       )}
-      {kind === "document" && !fromAblago && (
+      {kind === "document" && takePhoto && homeId && (
+        <>
+          <label for={id("photo")}>{t("memory.photoChoose")}</label>
+          <input
+            id={id("photo")}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            aria-describedby={id("photo-hint")}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (!file) return;
+              setPhoto(undefined);
+              setPhotoState("busy");
+              shrinkPhoto(file)
+                .then((small) => keepPhoto(homeId, small))
+                .then(
+                  (kept) => {
+                    setPhoto(kept);
+                    setPhotoState("idle");
+                  },
+                  (error: unknown) => {
+                    setPhotoState(error instanceof PhotoProblem ? error.problem : "server");
+                  },
+                );
+            }}
+          />
+          <p id={id("photo-hint")} class="memory__hint">
+            {t("memory.photoHint")}
+          </p>
+          <p
+            role="status"
+            class={photoState === "idle" && !photo ? "visually-hidden" : "memory__hint"}
+          >
+            {photoState === "busy"
+              ? t("memory.photoBusy")
+              : photoState !== "idle"
+                ? t(PHOTO_PROBLEM[photoState])
+                : photo
+                  ? t("memory.photoKept")
+                  : ""}
+          </p>
+          {photo && (
+            <img
+              class="memory__preview"
+              src={documentHref({ photo }, undefined, homeId)}
+              alt={t("memory.photoPreview")}
+              width={160}
+              height={120}
+            />
+          )}
+        </>
+      )}
+      {kind === "document" && !fromAblago && !takePhoto && (
         <>
           <label for={id("url")}>{t("memory.url")}</label>
           <input
