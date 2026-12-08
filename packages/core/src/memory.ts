@@ -381,3 +381,61 @@ export function maintenanceSuggestions(house: House, about: string): Maintenance
 export function isDocumentUrl(value: unknown): value is string {
   return typeof value === "string" && /^https?:\/\/[^\s/?#]/i.test(value) && !/\s/.test(value);
 }
+
+/** A deadline Ablago knows for a linked folder (#412): Ablago reminds of it, DomusVox only shows it. */
+export interface FolderDeadline {
+  readonly kind: "reminder" | "task";
+  /** YYYY-MM-DD */
+  readonly date: string;
+  readonly text: string;
+}
+
+export interface PartDeadline extends FolderDeadline {
+  /** The part whose document links to the folder. */
+  readonly about: string;
+  readonly folderId: string;
+}
+
+/** The Ablago folders the document links of these entries point to, each once. */
+export function linkedFolders(entries: readonly MemoryEntry[]): string[] {
+  const ids = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === "document" && "ablago" in entry.target)
+      ids.add(entry.target.ablago.folderId);
+  }
+  return [...ids];
+}
+
+/**
+ * The Ablago deadlines to show at the parts (#412), soonest first. Only what
+ * lies ahead; each deadline once, even if two links point to the folder. The
+ * same thing never reminds twice: a deadline on the day a maintenance of the
+ * same part is due belongs to that maintenance, and DomusVox already shows it.
+ */
+export function deadlinesAtParts(
+  entries: readonly MemoryEntry[],
+  byFolder: ReadonlyMap<string, readonly FolderDeadline[]>,
+  today: string,
+): PartDeadline[] {
+  const maintenanceDays = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind !== "maintenance") continue;
+    const next = nextDue(entry);
+    if (next) maintenanceDays.add(`${entry.about} ${next}`);
+  }
+  const seen = new Set<string>();
+  const result: PartDeadline[] = [];
+  for (const entry of entries) {
+    if (entry.kind !== "document" || !("ablago" in entry.target)) continue;
+    const folderId = entry.target.ablago.folderId;
+    for (const deadline of byFolder.get(folderId) ?? []) {
+      if (deadline.date < today) continue;
+      if (maintenanceDays.has(`${entry.about} ${deadline.date}`)) continue;
+      const key = `${folderId} ${deadline.date} ${deadline.text}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push({ ...deadline, about: entry.about, folderId });
+    }
+  }
+  return result.sort((a, b) => a.date.localeCompare(b.date));
+}

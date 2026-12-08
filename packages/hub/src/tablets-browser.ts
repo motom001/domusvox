@@ -305,18 +305,30 @@ export interface ShareSettings {
   readonly kept: "disk" | "memory";
 }
 
-export async function shareSettings(options: FetchOptions = {}): Promise<ShareSettings> {
-  const answer = await send<ShareSettings>("/api/export/settings", { method: "GET" }, options);
+/** "?home=<id>" for a home's own choice (#600), nothing without one. */
+const shareQuery = (homeId: string | undefined) =>
+  homeId ? `?home=${encodeURIComponent(homeId)}` : "";
+
+export async function shareSettings(
+  homeId: string | undefined,
+  options: FetchOptions = {},
+): Promise<ShareSettings> {
+  const answer = await send<ShareSettings>(
+    `/api/export/settings${shareQuery(homeId)}`,
+    { method: "GET" },
+    options,
+  );
   if (!answer) throw new TabletError(500, undefined);
   return answer;
 }
 
 export async function setShareSettings(
   groups: readonly ExportGroup[],
+  homeId: string | undefined,
   options: FetchOptions = {},
 ): Promise<ShareSettings> {
   const answer = await send<ShareSettings>(
-    "/api/export/settings",
+    `/api/export/settings${shareQuery(homeId)}`,
     { method: "PUT", body: JSON.stringify({ groups }) },
     options,
   );
