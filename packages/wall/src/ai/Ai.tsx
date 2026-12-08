@@ -21,6 +21,7 @@ import {
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { useMe } from "../access.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
+import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { pieceName, useElementNames } from "../components/element-names.ts";
 import { currentHome, setPageTitle } from "../homes/store.ts";
@@ -424,6 +425,12 @@ function Keys({
 }) {
   const [removing, setRemoving] = useState<string | undefined>();
   const [message, setMessage] = useState<string | null>(null);
+  const sort = useTableSort<AiKeyInfo>({
+    name: (k) => k.name,
+    right: (k) => t(RIGHT_KEY[k.right]),
+    lastUsed: (k) => k.lastUsed,
+    expires: (k) => k.expires,
+  });
   const [created, setCreated] = useState<{ key: string; name: string } | undefined>();
   return (
     <section class="ai__section" aria-labelledby="ai-keys">
@@ -434,17 +441,25 @@ function Keys({
           <table class="homes__table">
             <thead>
               <tr>
-                <th scope="col">{t("ai.name")}</th>
-                <th scope="col">{t("ai.right")}</th>
-                <th scope="col">{t("ai.lastUsed")}</th>
-                <th scope="col">{t("ai.expires")}</th>
+                <SortHeader sort={sort} column="name" t={t}>
+                  {t("ai.name")}
+                </SortHeader>
+                <SortHeader sort={sort} column="right" t={t}>
+                  {t("ai.right")}
+                </SortHeader>
+                <SortHeader sort={sort} column="lastUsed" t={t}>
+                  {t("ai.lastUsed")}
+                </SortHeader>
+                <SortHeader sort={sort} column="expires" t={t}>
+                  {t("ai.expires")}
+                </SortHeader>
                 <th scope="col">
                   <span class="visually-hidden">{t("ai.actions")}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {keys.map((key) => (
+              {sort.apply(keys).map((key) => (
                 <tr key={key.id}>
                   <th scope="row">{key.name}</th>
                   <td>

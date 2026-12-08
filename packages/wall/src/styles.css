@@ -3175,6 +3175,13 @@ label > input:is([type="number"], [inputmode="decimal"], [inputmode="numeric"]) 
   font-size: 1rem;
 }
 
+/* A table's title stands at its start like a small heading, not centred above it. */
+caption {
+  padding: 0.75rem 0 0.35rem;
+  text-align: start;
+  font-weight: 600;
+}
+
 /* Photos in the house memory (#410): a small picture next to the title. */
 .memory__photo {
   display: inline-flex;

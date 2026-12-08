@@ -188,3 +188,25 @@
   display: block;
   margin-block: 0.25rem;
 }
+
+/*
+ * One line per radio band (#617 review): the box and band name in a column of
+ * their own, the channel right beside it, so every band starts at the same place.
+ */
+.network__radios li {
+  display: grid;
+  grid-template-columns: 7.5rem auto;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: var(--target);
+}
+
+.network__radios label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.network__radios input[type="number"] {
+  width: 4.5rem;
+}

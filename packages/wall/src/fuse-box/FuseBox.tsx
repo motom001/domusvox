@@ -1,6 +1,7 @@
 import {
   PROTECTIVE_KINDS,
   activeHome,
+  firstFreeSlot,
   cableText,
   circuitsOf,
   electricalOf,
@@ -18,7 +19,7 @@ import {
   type House,
   type ModuleKind,
 } from "@domusvox/core";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import {
   FILTER_FROM_ROWS,
@@ -34,7 +35,8 @@ import { createTranslator, type Language, type Translate } from "../i18n/index.t
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { BoardForm } from "./BoardForm.tsx";
 import { BoardView, type Armed } from "./BoardView.tsx";
-import { ModuleDetails } from "./ModuleDetails.tsx";
+import { ModuleDetails, canHangOn, withValue } from "./ModuleDetails.tsx";
+import { PartMenu, type PartAction } from "./PartMenu.tsx";
 import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
 import { ModuleInfo, feedsText } from "./ModuleInfo.tsx";
 import { Recognize } from "./Recognize.tsx";
@@ -81,6 +83,23 @@ export function FuseBox({
   const [armed, setArmed] = useState<Armed | undefined>();
   const [message, setMessage] = useState<string>("");
   const [undo, setUndo] = useState<House | undefined>();
+  // Choosing in the box what hangs on a part (#617 review): taps toggle instead of choosing.
+  const [assigning, setAssigning] = useState<string | undefined>();
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | undefined>();
+  const closeMenu = useCallback(() => {
+    setMenu(undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!assigning) return;
+    const done = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAssigning(undefined);
+    };
+    window.addEventListener("keydown", done);
+    return () => {
+      window.removeEventListener("keydown", done);
+    };
+  }, [assigning]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -163,7 +182,68 @@ export function FuseBox({
       ? modules.filter((m) => m.fedBy === chosen.id || m.id === chosen.fedBy).map((m) => m.id)
       : [],
   );
+  const remove = (module: BoardModule) => {
+    setUndo(house);
+    save(removeModule(house, module.id));
+    setSelected(undefined);
+    setAssigning(undefined);
+    setMessage(t("fuse.removed", { what: moduleText(house, module, t, language) }));
+  };
+  /** In the box, a tap on a part hangs it on the part being assigned, or takes it off again. */
+  const toggleHanging = (id: string) => {
+    const holder = modules.find((m) => m.id === assigning);
+    const part = modules.find((m) => m.id === id);
+    if (!holder || !part || part.id === holder.id) {
+      setAssigning(undefined);
+      return;
+    }
+    const holderText = moduleText(house, holder, t, language);
+    const partText = moduleText(house, part, t, language);
+    if (part.fedBy === holder.id) {
+      save(putModule(house, withValue(part, "fedBy", undefined)));
+      setMessage(t("fuse.assignOff", { part: partText, holder: holderText }));
+    } else if (canHangOn(part.kind, holder.kind) && holder.fedBy !== part.id) {
+      save(putModule(house, { ...part, fedBy: holder.id }));
+      setMessage(t("fuse.assignOn", { part: partText, holder: holderText }));
+    } else {
+      setMessage(t("fuse.assignNo", { part: partText, holder: holderText }));
+    }
+  };
+  const act = (id: string, action: PartAction) => {
+    const module = modules.find((m) => m.id === id);
+    setMenu(undefined);
+    if (!module || !board) return;
+    if (action === "edit") choose(id);
+    else if (action === "move") {
+      setSelected(id);
+      setArmed({ type: "move", moduleId: id });
+      setMessage(t("fuse.pickPlace", { what: moduleText(house, module, t, language) }));
+    } else if (action === "duplicate") {
+      const at = firstFreeSlot(house, board.id, module.width);
+      if (!at) {
+        setMessage(t("fuse.noRoom", { count: module.width }));
+        return;
+      }
+      const copy = {
+        ...withValue(module, "label", undefined),
+        ...at,
+        id: newElectricalId(house, "module"),
+      };
+      save(putModule(house, copy));
+      choose(copy.id);
+      setMessage(t("fuse.placed", { what: kindName(module.kind, t), row: at.row + 1 }));
+    } else if (action === "assign") {
+      setSelected(id);
+      setArmed(undefined);
+      setAssigning(id);
+      setMessage(t("fuse.assignStart", { holder: moduleText(house, module, t, language) }));
+    } else remove(module);
+  };
   const choose = (id: string | undefined) => {
+    if (assigning && id) {
+      toggleHanging(id);
+      return;
+    }
     setSelected(id);
     setArmed(undefined);
     // The answer to a tap shows next to the box; under it on a narrow screen, so bring it into view.
@@ -338,6 +418,11 @@ export function FuseBox({
                       related={related}
                       armed={armed}
                       onSelect={choose}
+                      {...(!atHome && {
+                        onMenu: (id: string, at: { x: number; y: number }) => {
+                          setMenu({ id, ...at });
+                        },
+                      })}
                       preview={drag.preview}
                       readOnly={atHome}
                       onDragStart={atHome ? () => undefined : drag.start}
@@ -347,6 +432,21 @@ export function FuseBox({
                     />
                     <p class="fuse-box__message" role="status" aria-live="polite">
                       {message}
+                      {assigning && (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            class="primary"
+                            onClick={() => {
+                              setAssigning(undefined);
+                              setMessage("");
+                            }}
+                          >
+                            {t("fuse.assignDone")}
+                          </button>
+                        </>
+                      )}
                       {undo && (
                         <>
                           {" "}
@@ -386,12 +486,11 @@ export function FuseBox({
                           );
                         }}
                         onRemove={() => {
-                          setUndo(house);
-                          save(removeModule(house, chosen.id));
-                          setSelected(undefined);
-                          setMessage(
-                            t("fuse.removed", { what: moduleText(house, chosen, t, language) }),
-                          );
+                          remove(chosen);
+                        }}
+                        assigning={assigning === chosen.id}
+                        onAssign={() => {
+                          act(chosen.id, "assign");
                         }}
                         onClose={() => {
                           setSelected(undefined);
@@ -423,6 +522,27 @@ export function FuseBox({
               </>
             )
           )}
+          {menu &&
+            (() => {
+              const part = modules.find((m) => m.id === menu.id);
+              if (!part) return null;
+              const actions: PartAction[] = ["edit", "move", "duplicate"];
+              if (modules.some((m) => m.id !== part.id && canHangOn(m.kind, part.kind)))
+                actions.push("assign");
+              actions.push("remove");
+              return (
+                <PartMenu
+                  at={menu}
+                  title={moduleText(house, part, t, language)}
+                  actions={actions}
+                  t={t}
+                  onAction={(action) => {
+                    act(part.id, action);
+                  }}
+                  onClose={closeMenu}
+                />
+              );
+            })()}
           <p class="note">{t("fuse.safety")}</p>
         </div>
       </Workspace>
