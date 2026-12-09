@@ -411,6 +411,23 @@ describe("rooms from walls", () => {
     expect(areas).toEqual([12, 8]);
   });
 
+  it("finds a room behind a wall that stops a few centimetres short of the next", () => {
+    const withInner = (gap: number): House => ({
+      ...box(),
+      apartment: {
+        ...box().apartment,
+        walls: [
+          ...(box().apartment.walls ?? []),
+          { ...wall("inner", 3, 0, 3, 4 - gap), thickness: 0.15 },
+        ],
+      },
+    });
+    // Ends at the face of the outer wall, 6 cm off its centre line (openPlan3D does that).
+    expect(roomsFromWalls(withInner(0.06), "eg", name).house.apartment.rooms).toHaveLength(2);
+    // A wide gap is a way through, not a slip: one room.
+    expect(roomsFromWalls(withInner(0.8), "eg", name).house.apartment.rooms).toHaveLength(1);
+  });
+
   it("moves furniture and placed devices into the room they stand in now", () => {
     const whole: Room = {
       id: "whole",
