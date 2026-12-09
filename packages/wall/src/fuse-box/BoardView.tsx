@@ -215,6 +215,29 @@ export function BoardView(props: BoardViewProps) {
                       </span>
                     )}
                     <span class="fuse-box__lever" aria-hidden="true" />
+                    {m.kind === "distribution_block" && (
+                      // One block per pole, the main line in at the top, the outlets below.
+                      <span class="fuse-box__poles" aria-hidden="true">
+                        {Array.from({ length: m.poles ?? 3 }, (_, p) => (
+                          <span key={p} class="fuse-box__pole">
+                            {Array.from({ length: 8 }, (_, s) => (
+                              <span key={s} class="fuse-box__pole-screw" />
+                            ))}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                    {m.kind === "terminals" && m.clamps && m.clamps.length > 0 && (
+                      // The terminals in their colours, as they sit on the rail.
+                      <span class="fuse-box__clamps" aria-hidden="true">
+                        {m.clamps.map((c, i) => (
+                          <span
+                            key={i}
+                            class={`fuse-box__clamp-dot fuse-box__clamp--${c.startsWith("L") ? "l" : c.toLowerCase()}`}
+                          />
+                        ))}
+                      </span>
+                    )}
                     {/* The kind is read out; on the module the rating says enough. */}
                     {rating ? (
                       <>

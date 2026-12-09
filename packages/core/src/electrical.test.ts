@@ -19,7 +19,9 @@ import {
   pruneElectrical,
   putBoard,
   putCircuit,
+  parseTerminalRange,
   putModule,
+  terminalRangeText,
   removeBoard,
   removeModule,
   setSwitchLights,
@@ -128,6 +130,54 @@ describe("the fuse box (#440)", () => {
     expect(label(h, "x-b")).toBe("X2");
     expect(label(h, "pe")).toBe("");
     expect(label(h, "rcd-2")).toBe("F7");
+  });
+
+  it("reads terminal ranges such as 1-3 and drops a landing with its strip", () => {
+    expect(parseTerminalRange("1-3")).toEqual({ from: 1, to: 3 });
+    expect(parseTerminalRange(" 4 ")).toEqual({ from: 4 });
+    expect(parseTerminalRange("2–2")).toEqual({ from: 2 });
+    expect(parseTerminalRange("3-1")).toBeUndefined();
+    expect(parseTerminalRange("0")).toBeUndefined();
+    expect(parseTerminalRange("a")).toBeUndefined();
+    expect(terminalRangeText({ from: 1, to: 3 })).toBe("1-3");
+    let h = putModule(house(), {
+      id: "x5",
+      boardId: board,
+      row: 0,
+      slot: 8,
+      width: 3,
+      kind: "terminals",
+    });
+    const e = electricalOf(h);
+    h = {
+      ...h,
+      electrical: {
+        ...e,
+        circuits: e.circuits.map((c, i) =>
+          i === 0 ? { ...c, terminals: { strip: "x5", from: 1, to: 3 } } : c,
+        ),
+      },
+    };
+    expect(() => parseHouse(h)).not.toThrow();
+    expect(electricalOf(removeModule(h, "x5")).circuits.some((c) => c.terminals)).toBe(false);
+  });
+
+  it("gives the distribution block no F number and counts on without it", () => {
+    const h = putModule(house(), {
+      id: "hlak",
+      boardId: board,
+      row: 0,
+      slot: 8,
+      width: 4,
+      kind: "distribution_block",
+      poles: 3,
+      crossSection: 25,
+      outlets: 4,
+    });
+    expect(label(h, "hlak")).toBe("");
+    expect(label(h, "rcd-2")).toBe("F7");
+    expect(usualWidth("distribution_block")).toBe(3);
+    expect(usualWidth("distribution_block", 4)).toBe(4);
   });
 
   it("reads fields side by side one after the other and keeps modules when rows move (#455)", () => {
@@ -297,6 +347,25 @@ describe("the fuse box (#440)", () => {
             kind: "fuse",
             characteristic: "Q",
           } as unknown as BoardModule,
+          {
+            id: "x4",
+            boardId: board,
+            row: 0,
+            slot: 8,
+            width: 2,
+            kind: "terminals",
+            clamps: ["L1", "X"],
+          } as unknown as BoardModule,
+          {
+            id: "x5",
+            boardId: board,
+            row: 0,
+            slot: 10,
+            width: 2,
+            kind: "distribution_block",
+            crossSection: 0,
+            outlets: 1.5,
+          } as unknown as BoardModule,
         ],
         circuits: [
           ...e.circuits,
@@ -317,6 +386,9 @@ describe("the fuse box (#440)", () => {
       expect(problems).toContain("protectedBy is unknown");
       expect(problems).toContain("cable.cores");
       expect(problems).toContain("cable.crossSection");
+      expect(problems).toContain(".clamps must be a list of L1, L2, L3, L, N, PE");
+      expect(problems).toContain(".crossSection must be a positive number of mm²");
+      expect(problems).toContain(".outlets must be a whole number");
     }
   });
 

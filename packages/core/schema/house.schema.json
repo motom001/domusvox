@@ -960,7 +960,8 @@
                   "ups",
                   "bus_power_supply",
                   "bus_gateway",
-                  "input_module"
+                  "input_module",
+                  "distribution_block"
                 ]
               },
               "label": {
@@ -993,6 +994,25 @@
               "selective": {
                 "description": "Residual current device of type S.",
                 "type": "boolean"
+              },
+              "crossSection": {
+                "description": "Distribution block: the largest cross-section in mm² its incoming clamp takes.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "clamps": {
+                "description": "Terminal strip: its terminals from left to right by conductor.",
+                "type": "array",
+                "maxItems": 48,
+                "items": {
+                  "enum": ["L1", "L2", "L3", "L", "N", "PE"]
+                }
+              },
+              "outlets": {
+                "description": "Distribution block: outgoing clamps per pole.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24
               },
               "fedBy": {
                 "description": "The module upstream, e.g. the RCD in front of a breaker.",
@@ -1104,6 +1124,25 @@
               },
               "protectedBy": {
                 "type": "string"
+              },
+              "terminals": {
+                "description": "Where its wire from the breaker lands in the box: a terminal strip and its terminals from 1, e.g. X5:1-3.",
+                "type": "object",
+                "required": ["strip", "from"],
+                "additionalProperties": false,
+                "properties": {
+                  "strip": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "to": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
               },
               "cable": {
                 "type": "object",

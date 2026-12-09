@@ -15,6 +15,7 @@ export const PALETTE: readonly ModuleKind[] = [
   "mcb",
   "rcbo",
   "main_switch",
+  "distribution_block",
   "afdd",
   "surge",
   "fuse",
@@ -58,6 +59,9 @@ export function ratingText(module: BoardModule): string {
   }
   if (RESIDUAL_KINDS.has(module.kind) && module.residualCurrent !== undefined) {
     parts.push(`${String(module.residualCurrent)} mA`);
+  }
+  if (module.kind === "distribution_block" && module.crossSection !== undefined) {
+    parts.push(`${String(module.crossSection)} mm²`);
   }
   return parts.join(" · ");
 }

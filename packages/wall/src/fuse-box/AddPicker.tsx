@@ -14,6 +14,7 @@ export const PICK_GROUPS: readonly {
     id: "control",
     kinds: [
       "main_switch",
+      "distribution_block",
       "meter",
       "contactor",
       "impulse_relay",

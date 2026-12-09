@@ -245,8 +245,12 @@ export function stepAt(steps: readonly SimulatedStep[], minute: number): Simulat
   return best ?? steps[0];
 }
 
-/** Parts that bring the feed into a board, one after the other: meter, main switch. */
-const CHAIN_KINDS: ReadonlySet<BoardModule["kind"]> = new Set(["meter", "main_switch"]);
+/** Parts that bring the feed into a board, one after the other: meter, main switch, distribution block. */
+const CHAIN_KINDS: ReadonlySet<BoardModule["kind"]> = new Set([
+  "meter",
+  "main_switch",
+  "distribution_block",
+]);
 /** Parts beside the feed that protect it rather than feed circuits. */
 const SIDE_KINDS: ReadonlySet<BoardModule["kind"]> = new Set(["surge"]);
 
@@ -284,13 +288,19 @@ export function linePlan(house: House, boardId: string): LinePlan | undefined {
   // Meter and main switch at the top of the tree form the chain; what hangs
   // behind them goes onto the busbar like the other parts at the top.
   const roots = [...tree].sort((a, b) => railOrder(a.module, b.module));
+  // A chain part may hang on another (main switch, then the distribution block
+  // that spreads the main line), so the chain is followed downwards.
+  const intoChain = (node: LineNode) => {
+    chain.push(node.module);
+    for (const child of node.children) {
+      if (SIDE_KINDS.has(child.module.kind)) side.push(child.module);
+      else if (CHAIN_KINDS.has(child.module.kind) && child.circuits.length === 0) intoChain(child);
+      else groups.push(child);
+    }
+  };
   for (const node of roots) {
     if (CHAIN_KINDS.has(node.module.kind) && node.circuits.length === 0) {
-      chain.push(node.module);
-      for (const child of node.children) {
-        if (SIDE_KINDS.has(child.module.kind)) side.push(child.module);
-        else groups.push(child);
-      }
+      intoChain(node);
     } else if (SIDE_KINDS.has(node.module.kind) && node.children.length === 0) {
       side.push(node.module);
     } else {

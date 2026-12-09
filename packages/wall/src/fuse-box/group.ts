@@ -62,6 +62,7 @@ const GROUP_OF: Record<ModuleKind, KindGroup | undefined> = {
   bus_power_supply: "bus",
   bus_gateway: "bus",
   input_module: "bus",
+  distribution_block: "terminals",
 };
 
 /** The family of a kind; a blank cover belongs to none. */

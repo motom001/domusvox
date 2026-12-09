@@ -207,6 +207,39 @@ function Details({ kind, width }: { readonly kind: ModuleKind; readonly width: n
           ))}
         </g>
       );
+    case "distribution_block": {
+      // One block per pole (L1, L2, L3), each with two columns of four
+      // screws: the main line comes in at the top, the outlets leave below.
+      const block = w / 3;
+      return (
+        <g>
+          {[0, 1, 2].map((p) => (
+            <g key={p}>
+              <rect
+                x={p * block + 1}
+                y={4}
+                width={block - 2}
+                height={HEIGHT - 8}
+                rx={2}
+                class="face__terminal"
+              />
+              {[0, 1, 2, 3].map((r) =>
+                [0, 1].map((c) => (
+                  <circle
+                    key={`${String(r)}-${String(c)}`}
+                    cx={p * block + block * (c === 0 ? 0.32 : 0.68)}
+                    cy={22 + r * 15}
+                    r={r === 0 ? 4 : 3.2}
+                    class="face__screw"
+                  />
+                )),
+              )}
+              <Print x={p * block + block / 2} y={HEIGHT - 8} text={`L${String(p + 1)}`} />
+            </g>
+          ))}
+        </g>
+      );
+    }
     case "voltage_monitor":
       return (
         <g>
@@ -333,8 +366,10 @@ export function DeviceFace({ kind }: { readonly kind: ModuleKind }) {
       focusable="false"
     >
       <rect x={0} y={0} width={w} height={HEIGHT} rx={2} class="face__body" />
-      {kind !== "blank" && <Terminals places={width} />}
-      <rect x={0} y={16} width={w} height={3} class="face__band" />
+      {kind !== "blank" && kind !== "distribution_block" && <Terminals places={width} />}
+      {kind !== "distribution_block" && (
+        <rect x={0} y={16} width={w} height={3} class="face__band" />
+      )}
       <Details kind={kind} width={width} />
     </svg>
   );

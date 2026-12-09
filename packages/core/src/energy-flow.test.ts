@@ -4,6 +4,7 @@ import {
   electricalOf,
   electricalProblems,
   pruneElectrical,
+  putModule,
   putSource,
   removeModule,
   removeSource,
@@ -213,6 +214,32 @@ describe("the single-line diagram of a board (#658)", () => {
     expect(plan?.groups.map((g) => g.module.id)).toEqual(["rcd-1", "rcd-2"]);
     expect(plan?.sources.map((s) => s.id)).toEqual(["roof", "battery"]);
     expect(linePlan(solarHouse(), "nope")).toBeUndefined();
+  });
+
+  it("draws the distribution block behind the main switch in the chain", () => {
+    let h = putModule(solarHouse(), {
+      id: "hlak",
+      boardId: "hallway-board",
+      row: 0,
+      slot: 8,
+      width: 4,
+      kind: "distribution_block",
+      poles: 3,
+      crossSection: 25,
+      outlets: 4,
+      fedBy: "main-switch",
+    });
+    const e = electricalOf(h);
+    h = {
+      ...h,
+      electrical: {
+        ...e,
+        modules: e.modules.map((m) => (m.kind === "rcd" ? { ...m, fedBy: "hlak" } : m)),
+      },
+    };
+    const plan = linePlan(h, "hallway-board");
+    expect(plan?.chain.map((m) => m.id)).toEqual(["main-switch", "hlak"]);
+    expect(plan?.groups.map((g) => g.module.id)).toEqual(["rcd-1", "rcd-2"]);
   });
 
   it("puts what the main switch feeds on the busbar", () => {

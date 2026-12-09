@@ -640,8 +640,98 @@
 .fuse-box__module--meter .fuse-box__lever,
 .fuse-box__module--terminals .fuse-box__lever,
 .fuse-box__module--busbar .fuse-box__lever,
+.fuse-box__module--distribution_block .fuse-box__lever,
 .fuse-box__module--surge .fuse-box__lever {
   display: none;
+}
+
+/*
+ * A distribution block (HLAK): one grey block per pole with two columns of
+ * large screws, the main line in at the top, the outlets below.
+ */
+.fuse-box__module--distribution_block::before,
+.fuse-box__module--distribution_block::after {
+  visibility: hidden;
+  height: 0.4rem;
+}
+
+.fuse-box__poles {
+  order: -1;
+  display: flex;
+  gap: 2px;
+  align-self: stretch;
+  margin: 0.2rem 0.15rem 0.3rem;
+}
+
+.fuse-box__pole {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem 0.1rem;
+  justify-items: center;
+  padding: 0.3rem 0.1rem;
+  border: 1px solid #9a9d99;
+  border-radius: 0.2rem;
+  background: #d9dbd7;
+}
+
+.fuse-box__pole-screw {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f3f4f6 0 30%, #8c939c 32% 55%, #5f666f 57%);
+}
+
+/* The terminals of a strip in their colours: grey L, blue N, green-yellow PE. */
+.fuse-box__clamps {
+  display: flex;
+  gap: 1px;
+  align-self: stretch;
+  margin: 0.4rem 0.2rem 0;
+  height: 1.6rem;
+}
+
+.fuse-box__clamp-dot {
+  flex: 1;
+  min-width: 0.2rem;
+  border: 1px solid #6f726e;
+  border-radius: 1px;
+}
+
+.fuse-box__clamp--l {
+  background: #b9bec6;
+}
+
+.fuse-box__clamp--n {
+  background: #3d7fc4;
+  color: #fff;
+}
+
+.fuse-box__clamp--pe {
+  background: repeating-linear-gradient(135deg, #e1c62f 0 0.3rem, #2e9e4f 0.3rem 0.6rem);
+  color: #111;
+}
+
+.fuse-box__clamp-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.fuse-box__clamp-list .fuse-box__clamp {
+  min-width: 2.4rem;
+  min-height: 2.2rem;
+  border: 1px solid #6f726e;
+  font-weight: 700;
+}
+
+.fuse-box__clamp-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
 /* A meter: a small display instead of a lever. */
