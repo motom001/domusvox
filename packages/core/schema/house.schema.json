@@ -674,7 +674,8 @@
                   "plug",
                   "speaker",
                   "motion",
-                  "power"
+                  "power",
+                  "other"
                 ]
               },
               "attachedTo": {

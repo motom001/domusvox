@@ -101,8 +101,9 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 | `alarm_motion` | Bewegungsmelder: Bewegung oder keine, nur angezeigt. Ein Sensor, der auch Temperatur misst, erscheint zweimal: Temperatur und Bewegung |
 | Klasse `fan` mit `onoff` (Stufe aus `fan_speed` oder `dim`) | Lüfter, schaltbar |
 | Sensor mit `measure_moisture` | Bodenfeuchte in % |
-| Klasse `sprinkler` oder `watervalve` mit `onoff` | Bewässerungsventil: offen oder zu (nur angezeigt, nicht geschaltet) |
+| Klasse `sprinkler` oder `watervalve` mit `onoff` | Bewässerungsventil: offen oder zu (nur angezeigt, nicht geschaltet); mit `meter_water` auch die durchgeflossenen Liter |
 | Klasse Kamera | Kamera (das Live-Bild kommt später) |
+| Jedes andere Gerät | Anderes Gerät mit neutralem Symbol: an oder aus, wenn es `onoff` hat, nur angezeigt |
 
 Antwortet Homey nicht, zeigt jedes Gerät „antwortet nicht“, nie einen geratenen Zustand, und DomusVox versucht es von selbst weiter.
 
