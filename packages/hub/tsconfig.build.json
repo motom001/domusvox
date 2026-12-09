@@ -25,6 +25,7 @@
     "src/ablago.ts",
     "src/photos.ts",
     "src/zones-access.ts",
+    "src/home-fence.ts",
     "src/ai-keys.ts",
     "src/mcp.ts",
     "src/elements-file.ts",
