@@ -910,6 +910,28 @@ export const MIN_ROOM_AREA = 0.5;
 export const MIN_ROOM_CLEAR_WIDTH = 0.3;
 
 /**
+ * Smallest clear floor area, between wall surfaces, of an area walls close in
+ * for it to be a room, in square metres. Smaller is a shaft: a chimney, a
+ * supply shaft, a void without a floor. Even a small toilet has more.
+ */
+export const MIN_ROOM_CLEAR_AREA = 1;
+
+/**
+ * The clear floor area of an area: its area at the wall centre lines less a
+ * strip of half the walls' mean thickness along its sides.
+ */
+export function clearArea(outline: readonly Point[], walls: readonly Wall[]): number {
+  const half =
+    walls.reduce((sum, w) => sum + (w.thickness ?? NEW_WALL_THICKNESS), 0) /
+    (2 * (walls.length || 1));
+  const perimeter = outline.reduce(
+    (sum, a, i) => sum + distance(a, outline[(i + 1) % outline.length] ?? a),
+    0,
+  );
+  return Math.max(0, Math.abs(signedArea(outline)) - perimeter * half + 4 * half * half);
+}
+
+/**
  * The clear width of an area: its narrowest extent across, between the wall
  * centre lines, less half the thickness of the walls on either side.
  */
@@ -1028,9 +1050,11 @@ export function closedAreas(
       }
       if (outline.length < 3 || signedArea(outline) < MIN_ROOM_AREA) continue;
       const ids = [...new Set(wallIds)];
-      // A narrow cavity between two walls (behind a dry lining) is no room.
+      // A narrow cavity between two walls (behind a dry lining) is no room,
+      // nor is a small shaft walled in all round (a chimney, a supply shaft).
       const around = ids.map((id) => byId.get(id)).filter((w): w is Wall => w !== undefined);
       if (clearWidth(outline, around) < MIN_ROOM_CLEAR_WIDTH) continue;
+      if (clearArea(outline, around) < MIN_ROOM_CLEAR_AREA) continue;
       areas.push({ outline, wallIds: ids });
     }
   }

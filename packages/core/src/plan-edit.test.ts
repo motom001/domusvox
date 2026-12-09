@@ -559,6 +559,37 @@ describe("cavities and crossing walls", () => {
     });
   });
 
+  it("does not make a room of a chimney walled in next to a stove", () => {
+    // A 70 cm square of 20 cm walls in the corner: 50 cm × 50 cm inside.
+    let house = addWall(box(), {
+      floorId: "eg",
+      start: { x: 4.3, y: 0 },
+      end: { x: 4.3, y: 0.7 },
+    }).house;
+    house = addWall(house, {
+      floorId: "eg",
+      start: { x: 4.3, y: 0.7 },
+      end: { x: 5, y: 0.7 },
+    }).house;
+    const { added } = roomsFromWalls(house, "eg", name);
+    expect(added).toHaveLength(1);
+  });
+
+  it("still finds a small toilet", () => {
+    // 1.2 m × 1.2 m at the wall centre lines: 1 m × 1 m inside.
+    let house = addWall(box(), {
+      floorId: "eg",
+      start: { x: 3.8, y: 0 },
+      end: { x: 3.8, y: 1.2 },
+    }).house;
+    house = addWall(house, {
+      floorId: "eg",
+      start: { x: 3.8, y: 1.2 },
+      end: { x: 5, y: 1.2 },
+    }).house;
+    expect(roomsFromWalls(house, "eg", name).added).toHaveLength(2);
+  });
+
   it("separates rooms when two walls cross", () => {
     const base = box();
     const house: House = {
