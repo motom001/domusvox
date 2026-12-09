@@ -168,9 +168,7 @@ describe("every device starts from the server (#685)", () => {
     online = true;
 
     const next = await device(laptop.storage);
-    vi.useFakeTimers();
     await next.start.takeServerHomes(ME);
-    vi.useRealTimers();
     await next.versions.flushToServer();
     const newest = (await stores.get(id)?.history("main"))?.[0];
     expect(newest?.origin).toBe("device");
@@ -182,9 +180,7 @@ describe("every device starts from the server (#685)", () => {
     online = true;
     const id = old.store.currentHome()?.id ?? "";
     const next = await device(old.storage);
-    vi.useFakeTimers();
     await next.start.takeServerHomes(ME);
-    vi.useRealTimers();
     await next.versions.flushToServer();
     expect((await stores.get(id)?.history("main"))?.length).toBe(1);
   });
