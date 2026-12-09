@@ -127,6 +127,7 @@ test.describe("Same frame on every page (D49)", () => {
       "Flats",
       /^3Smart home/,
       "AI assistants",
+      "People",
       "Tablets",
       "Versions and packages",
       "Customise the Workbench",
