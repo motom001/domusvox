@@ -34,6 +34,12 @@ The **server** checks the role on every request; the pages only hide what is not
 | `POST /api/devices/command` | Switch |
 | `/api/sources`, changes under `/api/homes`, `/api/tablets`, every other `/api/` | Set up |
 
+## Every tablet belongs to one home
+
+A tablet hangs in one home, so it belongs to that home. When paired it belongs to the home open in the Workbench; in the list it can be given to another home. The server keeps it in its home: other homes, their devices, smart home systems, exports and network readers answer "not found", and a request without `?home=` is for its home. This holds for every role and also while the Workbench is unlocked with the PIN. A tablet of one home that sets up sees and pairs only the tablets of that home. A tablet with rights per flat belongs to the home of its flats; moving it to another home takes its flats away and leaves it able to view only.
+
+Only a device that sets up may belong to **every home**, to manage them (chosen on purpose when pairing; always the first device). Tablets paired before belong to every home until one is chosen. AI keys and packages stay with the whole server; so only a device for every home manages AI keys.
+
 ## The Workbench on the wall (#129)
 
 The hallway tablet usually has the role "Switch". To set something up right there, **Workbench** asks for a PIN; the right PIN unlocks "Set up" on this tablet for 15 minutes. Five wrong tries lock the PIN for five minutes. The PIN is set, changed or switched off by any setup device, so a forgotten PIN is reset from there. The server keeps only a hash of it (scrypt).
@@ -102,6 +108,7 @@ The tablet only ever has its own flat, so what it saves is the house cut down to
 | A guest in the home network, another app on the network | deny by default once a tablet is paired; roles checked on the server |
 | A web page in the same browser (CSRF) | `SameSite=Strict` cookie, changes only from DomusVox's own pages (same origin) |
 | A visitor at the wall tablet | role "Switch" without Workbench; PIN with lockout |
+| The tablet of another home | belongs to one home; the server refuses every other home, also with the PIN |
 | A stolen tablet | **Remove** in the list; the key stops working at once |
 | A leaked database or backup | only hashes of keys and PIN |
 | Guessing a pairing code | 8 characters, once, 10 minutes; after 10 wrong codes every open code is dropped |

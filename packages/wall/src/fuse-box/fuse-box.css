@@ -453,8 +453,7 @@
   margin: 0;
 }
 
-.fuse-box__check,
-.fuse-box__inline {
+.fuse-box__check {
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -463,11 +462,6 @@
 /* Finger-sized rows for radio buttons and boxes, as everywhere on the wall. */
 .fuse-box__check {
   min-height: 2.75rem;
-}
-
-.fuse-box__inline input {
-  width: 5rem;
-  min-width: 0;
 }
 
 .fuse-box__warn {

@@ -29,6 +29,7 @@ import {
   ReadProblemError,
   networkSources,
   readNetwork,
+  setNetworkHome,
   type NetworkSource,
 } from "./network-client.ts";
 
@@ -104,9 +105,10 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
   // Connected clients per box from the last reading: shown, never stored.
   const [clients, setClients] = useState<Readonly<Record<string, number>>>({});
 
+  const [sourcesRound, setSourcesRound] = useState(0);
   useEffect(() => {
-    void networkSources().then(setSources);
-  }, []);
+    void networkSources(open?.id).then(setSources);
+  }, [open?.id, sourcesRound]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -163,8 +165,13 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
     setReading(source.id);
     setMessage(t("network.reading", { source: source.name }));
     try {
-      const result = applyNetworkReading(house, await readNetwork(source.id));
+      const result = applyNetworkReading(house, await readNetwork(source.id, open?.id));
       if (result.house !== house) save(result.house);
+      // A home network lies in one home: the first home that reads a system keeps it.
+      if (source.home === undefined && open) {
+        await setNetworkHome(source.id, open.id, true).catch(() => undefined);
+        setSourcesRound((n) => n + 1);
+      }
       setClients(result.clients);
       setMessage(
         t("network.read", {
@@ -252,6 +259,36 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                   </button>
                 ))}
               </div>
+            )}
+            {open && sources.length > 0 && (
+              <ul class="network__homes">
+                {sources.map((source) => (
+                  <li key={source.id}>
+                    {source.home === undefined ? (
+                      t("network.noHomeYet", { source: source.name, home: open.name })
+                    ) : (
+                      <>
+                        {t("network.ofThisHome", { source: source.name, home: open.name })}{" "}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void setNetworkHome(source.id, open.id, false)
+                              .then(() => {
+                                setMessage(t("network.letGo", { source: source.name }));
+                                setSourcesRound((n) => n + 1);
+                              })
+                              .catch(() => {
+                                setMessage(t("network.letGoFailed", { source: source.name }));
+                              });
+                          }}
+                        >
+                          {t("network.letGoButton")}
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         </div>

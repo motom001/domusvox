@@ -86,6 +86,19 @@ export interface AppHeaderProps {
   readonly onLook?: ((look: LookId) => void) | undefined;
   /** The search of the page (#127), shown in the bar after the areas. */
   readonly search?: ComponentChildren;
+  /**
+   * What can be shown over the picture, each switched on and off on its own
+   * (the roof, the sun, the air in 3D), offered in the Layers menu when given.
+   */
+  readonly layers?: readonly Layer[] | undefined;
+  readonly onLayer?: ((id: string) => void) | undefined;
+}
+
+/** One layer of the Layers menu: shown or not. */
+export interface Layer {
+  readonly id: string;
+  readonly label: string;
+  readonly shown: boolean;
 }
 
 /**
@@ -105,6 +118,8 @@ export function AppHeader({
   look,
   onLook,
   search,
+  layers,
+  onLayer,
 }: AppHeaderProps) {
   const name = homeName === undefined ? currentHome()?.name : (homeName ?? undefined);
   // A tablet that may not set up (#414) does not offer the Workbench.
@@ -176,6 +191,9 @@ export function AppHeader({
             {t("settings.highContrast")}
           </button>
         </div>
+      )}
+      {layers && layers.length > 0 && onLayer && (
+        <LayersMenu t={t} layers={layers} onLayer={onLayer} />
       )}
       <DisplayMenu
         t={t}
@@ -321,6 +339,43 @@ function HomesMenu({ t, name }: { readonly t: Translate; readonly name: string }
             <span class="menu__tick" aria-hidden="true" />
             <span>{t("nav.manageHomes")}</span>
           </a>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+/** The layers of the picture, each one a switch with a tick when shown, behind one line. */
+function LayersMenu(props: {
+  readonly t: Translate;
+  readonly layers: readonly Layer[];
+  readonly onLayer: (id: string) => void;
+}) {
+  const { t } = props;
+  const box = useMenuBox();
+  return (
+    <details class="menu appbar__layers" ref={box}>
+      <summary>{t("nav.layers")}</summary>
+      <div class="menu__scrim" aria-hidden="true" />
+      <div class="menu__panel">
+        <div class="menu__group" role="group" aria-label={t("nav.layersHeading")}>
+          <p class="menu__heading" aria-hidden="true">
+            {t("nav.layersHeading")}
+          </p>
+          {props.layers.map((layer) => (
+            <button
+              key={layer.id}
+              type="button"
+              class="menu__row"
+              aria-pressed={layer.shown}
+              onClick={() => {
+                props.onLayer(layer.id);
+              }}
+            >
+              <span class="menu__tick" aria-hidden="true" />
+              <span>{layer.label}</span>
+            </button>
+          ))}
         </div>
       </div>
     </details>

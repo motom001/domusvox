@@ -4,7 +4,7 @@ import { DeviceControl } from "../components/DeviceControl.tsx";
 import { useEmbedAvailable } from "../plan-editor/OpenPlan3D.tsx";
 import { OpenPlanView } from "./OpenPlanView.tsx";
 import { clueWords, roomNames } from "../room-words.ts";
-import { AppHeader } from "../components/AppHeader.tsx";
+import { AppHeader, type Layer } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { floor3dFromHash, homeSubViews } from "../components/subviews.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
@@ -26,7 +26,7 @@ import { PendingContext, useCommands } from "../use-commands.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { createTranslator, formatList, type Language } from "../i18n/index.ts";
 import { buildHouseScene, sunnyRooms, type HouseScene } from "./scene.ts";
-import { LOOKS, lookOf, saveLook, type LookId } from "./looks.ts";
+import { lookOf, saveLook, type LookId } from "./looks.ts";
 import type { Weather, WeatherHour } from "@domusvox/open-meteo";
 import {
   clampView,
@@ -299,6 +299,8 @@ export function House3D({
   // openPlan3D's view mode when the container serves it; else our own simpler 3D.
   const openPlan = useEmbedAvailable();
   const [tappedRoom, setTappedRoom] = useState<string | undefined>(undefined);
+  // DomusVox draws the house itself only where openPlan3D is not shipped.
+  const ownPicture = supported && !openPlan;
   const sun = useMemo(() => sunPosition(place, todayAt(minutes)), [place, minutes]);
 
   // Weather only after the person switched it on; the package loads on demand.
@@ -482,10 +484,42 @@ export function House3D({
       : t("house3d.room", { room: shown, area: size });
   };
   const roomCount = house.apartment.rooms.length;
+  // What can be laid over the picture, as layers in the header (like power and water).
+  const layers: Layer[] = [
+    ...(ownPicture && scene.roof
+      ? [{ id: "roof", label: t("house3d.roofLayer"), shown: roofShown }]
+      : []),
+    { id: "sun", label: t("house3d.sun"), shown: sunShown },
+    ...(supported && openPlan ? [{ id: "air", label: t("house3d.air"), shown: airShown }] : []),
+  ];
 
   return (
     <PendingContext.Provider value={pending}>
-      <AppHeader area="home" t={t} language={language} onLanguage={setLanguage} />
+      <AppHeader
+        area="home"
+        t={t}
+        language={language}
+        onLanguage={setLanguage}
+        // The look changes only DomusVox's own 3D picture; openPlan3D draws in its own colours.
+        look={ownPicture ? lookId : undefined}
+        onLook={
+          ownPicture
+            ? (id) => {
+                setLookId(id);
+                saveLook(id);
+              }
+            : undefined
+        }
+        layers={layers}
+        onLayer={(id) => {
+          if (id === "roof") setRoofShown(!roofShown);
+          if (id === "sun") setSunShown(!sunShown);
+          if (id === "air") {
+            setAirShown(!airShown);
+            saveAirShown(!airShown);
+          }
+        }}
+      />
       <Workspace
         area="home"
         current="3d"
@@ -503,7 +537,6 @@ export function House3D({
             </h1>
           </header>
           <UpdateNotice t={t} />
-          <p>{t("house3d.intro")}</p>
 
           <div class="house3d__controls">
             {choices.length > 1 && (
@@ -556,60 +589,6 @@ export function House3D({
                   </button>
                 ))}
               </div>
-            )}
-            <div class="segmented" role="group" aria-label={t("house3d.lookLabel")}>
-              {/* The title is shown as well, so the rows can be told apart at a glance. */}
-              <span class="segmented__title" aria-hidden="true">
-                {t("house3d.lookLabel")}
-              </span>
-              {LOOKS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={id === lookId}
-                  onClick={() => {
-                    setLookId(id);
-                    saveLook(id);
-                  }}
-                >
-                  {t(`house3d.look.${id}`)}
-                </button>
-              ))}
-            </div>
-            {scene.roof && (
-              <button
-                type="button"
-                class="toggle"
-                aria-pressed={roofShown}
-                onClick={() => {
-                  setRoofShown(!roofShown);
-                }}
-              >
-                {t("house3d.roof")}
-              </button>
-            )}
-            <button
-              type="button"
-              class="toggle"
-              aria-pressed={sunShown}
-              onClick={() => {
-                setSunShown(!sunShown);
-              }}
-            >
-              {t("house3d.sun")}
-            </button>
-            {supported && openPlan && (
-              <button
-                type="button"
-                class="toggle"
-                aria-pressed={airShown}
-                onClick={() => {
-                  setAirShown(!airShown);
-                  saveAirShown(!airShown);
-                }}
-              >
-                {t("house3d.air")}
-              </button>
             )}
           </div>
 
@@ -674,7 +653,10 @@ export function House3D({
               {/* The house as the editor draws it (#298); a tap on a room shows its devices. */}
               <div class="house3d__stage">
                 <OpenPlanView
+                  // Another floor is a new load: openPlan3D opens on the floor it is handed.
+                  key={level ?? "start"}
                   house={house}
+                  level={level}
                   states={states}
                   place={place}
                   air={airShown}
@@ -858,8 +840,11 @@ export function House3D({
             </p>
           )}
 
-          <section class="house3d__text" aria-labelledby="house3d-text">
-            <h2 id="house3d-text">{t("house3d.textHeading")}</h2>
+          {/* The picture is the page; the same in words stays one tap away (and open without WebGL). */}
+          <details class="house3d__text" open={!supported}>
+            <summary>{t("house3d.describe")}</summary>
+            <h2>{t("house3d.textHeading")}</h2>
+            <p>{t("house3d.intro")}</p>
             <p>
               {t("house3d.summary", {
                 house: localize(house.building.name, language),
@@ -910,7 +895,7 @@ export function House3D({
             {sunShown && <p>{sunText}</p>}
             {sunShown && weatherText && <p>{weatherText}</p>}
             <p>{t("house3d.limits")}</p>
-          </section>
+          </details>
         </div>
       </Workspace>
     </PendingContext.Provider>

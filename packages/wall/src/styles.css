@@ -437,6 +437,12 @@ input[type="radio"] {
   margin: 0 0 0.25rem;
 }
 
+/* A field whose choices are long sentences takes a row of its own, never wider than it reads well. */
+.form-field--wide {
+  grid-column: 1 / -1;
+  max-width: 32rem;
+}
+
 .form-hint {
   margin: 0;
   font-size: 0.875rem;
@@ -562,6 +568,16 @@ thead th {
   border-bottom: 1px solid var(--line);
 }
 
+/*
+ * An open menu of the header bar lies over everything below it, also over the
+ * embedded floor plan editor, which floats fixed over the work area (z-index 50).
+ * Only while a menu is open, so a dragged part still passes over the bar.
+ */
+.appbar:has(.menu[open]) {
+  position: relative;
+  z-index: 60;
+}
+
 /* The note of the online demo (app.domusvox.de): a calm line of its own below the bar. */
 .appbar__online-demo {
   flex-basis: 100%;
@@ -639,6 +655,16 @@ thead th {
 .appbar__display {
   margin-inline-start: auto;
   position: relative;
+}
+
+/* The layers of the picture (3D: roof, sun, air) stand right before the Display menu. */
+.appbar__layers {
+  margin-inline-start: auto;
+  position: relative;
+}
+
+.appbar__layers + .appbar__display {
+  margin-inline-start: 0;
 }
 
 /* The open home's name, as a menu to switch homes (#356); its panel opens to the right. */
