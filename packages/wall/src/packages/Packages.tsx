@@ -13,6 +13,7 @@ import {
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
+import { ColumnDivider, useColumnWidth, type ColumnBounds } from "../components/ColumnDivider.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { currentHome, setPageTitle } from "../homes/store.ts";
@@ -61,6 +62,9 @@ function problemText(problem: InstallProblem, t: Translate): string {
  * asked on request. Installing several packages is all or nothing; removing one
  * leaves its pieces in the house as plain blocks.
  */
+/** Width of the package list in rem; the chosen package takes the rest. */
+const LIST: ColumnBounds = { initial: 20, min: 14, max: 40 };
+
 export function Packages({ initialLanguage }: { readonly initialLanguage: Language }) {
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
@@ -69,6 +73,7 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
   const [busy, setBusy] = useState<Busy | undefined>();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [listWidth, setListWidth] = useColumnWidth("domusvox.packagesListWidth", LIST);
   const [focus, setFocus] = useState<string | undefined>();
   const name = (pkg: { name: Record<string, string> }) => pkg.name[language] ?? pkg.name.en ?? "";
 
@@ -211,7 +216,7 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
       />
       <Workspace area="workbench" current="packages" t={t}>
         {/* As in Ablago (#356): the list in a middle column, the chosen package on the right. */}
-        <div class="packages">
+        <div class="packages" style={{ "--list-width": `${String(listWidth)}rem` }}>
           <section class="packages__list" aria-labelledby="packages-title">
             <h1 id="packages-title">{t("view.packages")}</h1>
             <UpdateNotice t={t} />
@@ -273,6 +278,15 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
               </ul>
             )}
           </section>
+
+          <ColumnDivider
+            label={t("workspace.listDivider")}
+            valueText={t("workspace.listWidth", { width: listWidth, max: LIST.max })}
+            hint={t("workspace.listDividerHint")}
+            width={listWidth}
+            bounds={LIST}
+            onWidth={setListWidth}
+          />
 
           <section class="packages__detail" aria-label={t("packages.detail")}>
             {focused ? (
