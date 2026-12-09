@@ -18,7 +18,7 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
-import type { SourceInfo } from "./messages.ts";
+import type { SourceInfo, SourceLocation } from "./messages.ts";
 import {
   askedHome,
   readJson,
@@ -54,6 +54,8 @@ export interface SourceSetup {
   /** Where the values are kept: on "disk" (data folder) or in "memory" until restart. */
   readonly kept: "disk" | "memory";
   readonly status?: SourceInfo;
+  /** Where the connected system says the house is (#366): to suggest the address. */
+  readonly location?: SourceLocation;
   /** Other homes this kind of system is set up for (#47), by id. */
   readonly elsewhere?: readonly string[];
 }
@@ -232,6 +234,7 @@ export class SourceSettings {
         Object.entries(values).filter(([field]) => !kind.secret.includes(field)),
       );
       const info = entry ? status.find((s) => s.id === kind.id) : undefined;
+      const location = info?.connected ? this.hub.location(kind.id, home) : undefined;
       const elsewhere = [...this.entries.values()]
         .flatMap((e) =>
           e.kind === kind.id && e.home !== undefined && e.home !== home ? [e.home] : [],
@@ -246,6 +249,7 @@ export class SourceSettings {
         values: shown,
         kept: this.kept,
         ...(info ? { status: info } : {}),
+        ...(location ? { location } : {}),
         ...(elsewhere.length > 0 ? { elsewhere } : {}),
       };
     });

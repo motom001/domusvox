@@ -119,3 +119,4 @@ a camera on the same door, else the only camera in the room.
 - DomusVox only talks to Home Assistant and to the browsers in your home network. Do not forward its port on your internet router.
 - Anyone in your home network who can open DomusVox can switch the lights it shows. User accounts come later.
 - Names of floors, areas and devices go to the hallway tablet so it can show them. They never leave your home network.
+- The home location of Home Assistant (Settings → System → General) stays on the DomusVox server and is shown only in the Workbench. Only when you tap **Suggest the address** does the position go to OpenStreetMap (Nominatim) to look up the address; nothing is taken over until you confirm it.
