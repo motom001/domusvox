@@ -17,6 +17,7 @@ import {
   type NetworkRole,
   type RadioBand,
 } from "@domusvox/core";
+import { Fragment } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
@@ -294,6 +295,8 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
               </ul>
             )}
           </section>
+
+          <CableHelp t={t} />
         </div>
       </Workspace>
     </>
@@ -562,5 +565,43 @@ function Hints({ house, language, t }: { house: House; language: Language; t: Tr
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * What the print on a network cable says (category, shielding, wire gauge,
+ * fire class). Made-up but typical examples; the sheath colour is not
+ * standardised and tells nothing about the category.
+ */
+const CABLE_PRINTS = [
+  "CAT.7 S/FTP 4x2xAWG23/1 1000 MHz LSOH Dca-s2,d2,a1 0123 m",
+  "CAT.6A U/FTP 4x2xAWG23/1 500 MHz LSZH Eca",
+  "CAT.5e U/UTP 4x2xAWG24/1 PVC",
+  "Cat.6A S/FTP 4x2xAWG26/7 PATCH",
+] as const;
+const CABLE_PARTS = ["category", "shield", "awg", "fire"] as const;
+
+function CableHelp({ t }: { readonly t: Translate }) {
+  return (
+    <details class="network__cable-help">
+      <summary>{t("network.cable.title")}</summary>
+      <p>{t("network.cable.intro")}</p>
+      <ul class="network__cable-prints">
+        {CABLE_PRINTS.map((print, n) => (
+          <li key={print}>
+            <code>{print}</code>
+            <span>{t(`network.cable.example${String(n + 1)}` as MessageKey)}</span>
+          </li>
+        ))}
+      </ul>
+      <dl class="network__cable-parts">
+        {CABLE_PARTS.map((part) => (
+          <Fragment key={part}>
+            <dt>{t(`network.cable.${part}` as MessageKey)}</dt>
+            <dd>{t(`network.cable.${part}Text` as MessageKey)}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </details>
   );
 }

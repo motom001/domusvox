@@ -2,7 +2,6 @@ import { Result } from "../components/Result.tsx";
 import {
   neededBy,
   OFFICIAL_CATALOG,
-  PACKAGE_KINDS,
   planInstall,
   updatesFor,
   type Catalog,
@@ -11,6 +10,7 @@ import {
   type InstallProblem,
   type PackageKind,
 } from "@domusvox/core";
+import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
@@ -54,10 +54,9 @@ function problemText(problem: InstallProblem, t: Translate): string {
 }
 
 /**
- * Workbench → Packages (#170, D50), in three columns (#356): areas on the left
- * (installed, available, updates, each kind), the packages of the chosen area
- * in the middle, the chosen package on the right with a preview of what a
- * choice brings and sends out. The catalogue of the domusvox-registry is only
+ * Workbench → Packages (#170, D50), laid out as in Ablago (#356): the list of
+ * installed and available packages in a middle column next to the views, the
+ * chosen package on the right with what it brings and sends out. The catalogue of the domusvox-registry is only
  * asked on request. Installing several packages is all or nothing; removing one
  * leaves its pieces in the house as plain blocks.
  */
@@ -66,11 +65,9 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
   const t = useMemo(() => createTranslator(language), [language]);
   const [installed, setInstalled] = useState<PackageRecord[] | undefined>();
   const [catalog, setCatalog] = useState<Catalog | undefined>();
-  const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState<Busy | undefined>();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [area, setArea] = useState<Area>("installed");
   const [focus, setFocus] = useState<string | undefined>();
   const name = (pkg: { name: Record<string, string> }) => pkg.name[language] ?? pkg.name.en ?? "";
 
@@ -96,10 +93,6 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
   }, []);
 
   const current = asInstalled(installed ?? []);
-  const plan: InstallPlan | undefined =
-    catalog && chosen.length > 0
-      ? planInstall(catalog, chosen, current, DOMUSVOX_VERSION)
-      : undefined;
   const updates = catalog ? updatesFor(catalog, current, DOMUSVOX_VERSION) : [];
 
   const lookUp = async () => {
@@ -137,7 +130,6 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
           ),
         }),
       );
-      setChosen([]);
     } catch (failure) {
       setMessage("");
       const id = failure instanceof InstallError ? failure.packageId : "";
@@ -174,32 +166,38 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
     })),
     ...available.map((pkg) => ({ id: pkg.id, kind: pkg.kind, pkg })),
   ];
-  const kinds = PACKAGE_KINDS.filter((kind) => entries.some((e) => e.kind === kind));
-  const inArea = (e: Entry) =>
-    area === "installed"
-      ? e.record !== undefined
-      : area === "available"
-        ? e.record === undefined
-        : area === "updates"
-          ? updates.some((u) => u.id === e.id)
-          : e.kind === area;
-  const shown = entries.filter(inArea);
-  const focused = entries.find((e) => e.id === focus) ?? shown[0];
-  const areas: { id: Area; label: string; count: number }[] = [
-    { id: "installed", label: t("packages.area.installed"), count: installed?.length ?? 0 },
-    ...(catalog
-      ? [{ id: "available" as const, label: t("packages.area.available"), count: available.length }]
-      : []),
-    ...(updates.length > 0
-      ? [{ id: "updates" as const, label: t("packages.area.updates"), count: updates.length }]
-      : []),
-    ...kinds.map((kind) => ({
-      id: kind,
-      label: t(`packages.kind.${kind}`),
-      count: entries.filter((e) => e.kind === kind).length,
-    })),
-  ];
-  const areaLabel = areas.find((a) => a.id === area)?.label ?? t("packages.area.installed");
+  const focused = entries.find((e) => e.id === focus);
+  const plan: InstallPlan | undefined =
+    catalog && focused && !focused.record
+      ? planInstall(catalog, [focused.id], current, DOMUSVOX_VERSION)
+      : undefined;
+  const line = (entry: Entry) => {
+    const label = name(entry.record?.manifest ?? entry.pkg ?? { name: {} });
+    const update = updates.find((u) => u.id === entry.id);
+    return (
+      <li key={entry.id}>
+        <button
+          type="button"
+          class={entry.id === focus ? "entry is-on" : "entry"}
+          aria-current={entry.id === focus ? "true" : undefined}
+          onClick={() => {
+            setFocus(entry.id);
+          }}
+        >
+          <span class="entry__title">{label}</span>
+          <span class="entry__sub">
+            {entry.record
+              ? t("packages.versionLine", {
+                  version: entry.record.version,
+                  count: entry.record.elements.length,
+                })
+              : t(`packages.kind.${entry.kind}`)}
+            {update && <> · {t("packages.updateAvailable", { version: update.to })}</>}
+          </span>
+        </button>
+      </li>
+    );
+  };
 
   return (
     <>
@@ -211,163 +209,98 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
         homeName={currentHome()?.name ?? null}
       />
       <Workspace area="workbench" current="packages" t={t}>
-        <div class="homes packages">
-          <h1>{t("view.packages")}</h1>
-          <UpdateNotice t={t} />
-          <p>{t("packages.intro")}</p>
-          <Result tone="info">{message}</Result>
-          {error && (
-            <p role="alert" class="alert">
-              {error}
-            </p>
-          )}
-
-          {/* Three columns (#356): areas, the packages in the chosen one, and the chosen package. */}
-          <div class="packages__columns">
-            <nav class="packages__areas" aria-label={t("packages.areas")}>
-              <ul>
-                {areas.map((a) => (
-                  <li key={a.id}>
-                    <button
-                      type="button"
-                      aria-current={a.id === area ? "true" : undefined}
-                      onClick={() => {
-                        setArea(a.id);
-                        setFocus(undefined);
-                      }}
-                    >
-                      <span>{a.label}</span>
-                      <span class="packages__count">{a.count}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <p class="setup__hint">{t("packages.catalogHint")}</p>
+        {/* As in Ablago (#356): the list in a middle column, the chosen package on the right. */}
+        <div class="packages">
+          <section class="packages__list" aria-labelledby="packages-title">
+            <h1 id="packages-title">{t("view.packages")}</h1>
+            <UpdateNotice t={t} />
+            <p class="packages__lead">{t("packages.intro")}</p>
+            <p class="packages__buttons">
               <button
                 type="button"
-                class={catalog ? "secondary" : "primary"}
+                class="secondary"
                 disabled={busy !== undefined}
-                onClick={() => {
-                  void lookUp().then(() => {
-                    setArea("available");
-                  });
-                }}
+                onClick={() => void lookUp()}
               >
                 {t(catalog ? "packages.catalogAgain" : "packages.catalogButton")}
               </button>
-            </nav>
+            </p>
+            <Result tone="info">{message}</Result>
+            {error && (
+              <p role="alert" class="alert">
+                {error}
+              </p>
+            )}
+            <h2 class="packages__over" id="packages-installed">
+              {t("packages.area.installed")}
+            </h2>
+            {installed === undefined ? (
+              <p class="packages__empty">{t("packages.reading")}</p>
+            ) : installed.length === 0 ? (
+              <p class="packages__empty">{t("packages.none")}</p>
+            ) : (
+              <ul class="packages__entries" aria-labelledby="packages-installed">
+                {entries.filter((e) => e.record).map(line)}
+              </ul>
+            )}
+            <h2 class="packages__over" id="packages-available">
+              {t("packages.area.available")}
+            </h2>
+            {!catalog ? (
+              <p class="packages__empty">{t("packages.catalogHint")}</p>
+            ) : available.length === 0 ? (
+              <p class="packages__empty">{t("packages.allInstalled")}</p>
+            ) : (
+              <ul class="packages__entries" aria-labelledby="packages-available">
+                {entries.filter((e) => !e.record).map(line)}
+              </ul>
+            )}
+          </section>
 
-            <section class="packages__middle" aria-labelledby="packages-area">
-              <h2 id="packages-area">{areaLabel}</h2>
-              {installed === undefined ? (
-                <p>{t("packages.reading")}</p>
-              ) : shown.length === 0 ? (
-                <p>
-                  {area === "installed"
-                    ? t("packages.none")
-                    : area === "available" && catalog
-                      ? t("packages.allInstalled")
-                      : t("packages.nothingHere")}
-                </p>
-              ) : (
-                <ul class="packages__list">
-                  {shown.map((entry) => {
-                    const label = name(entry.record?.manifest ?? entry.pkg ?? { name: {} });
-                    return (
-                      <li
-                        key={entry.id}
-                        class={entry.id === focused?.id ? "is-focused" : undefined}
-                      >
-                        {entry.pkg && !entry.record && (
-                          <input
-                            type="checkbox"
-                            aria-label={t("packages.chooseOne", { name: label })}
-                            checked={chosen.includes(entry.id)}
-                            onChange={(event) => {
-                              const on = event.currentTarget.checked;
-                              setChosen(
-                                on ? [...chosen, entry.id] : chosen.filter((c) => c !== entry.id),
-                              );
-                            }}
-                          />
-                        )}
-                        <button
-                          type="button"
-                          class="packages__pick"
-                          aria-pressed={entry.id === focused?.id}
-                          onClick={() => {
-                            setFocus(entry.id);
-                          }}
-                        >
-                          <strong>{label}</strong>
-                          <span>
-                            {entry.record
-                              ? t("packages.versionLine", {
-                                  version: entry.record.version,
-                                  count: entry.record.elements.length,
-                                })
-                              : t(`packages.kind.${entry.kind}`)}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {area === "installed" && <p class="setup__hint">{t("packages.removeHint")}</p>}
-            </section>
-
-            <section class="packages__detail" aria-labelledby="packages-detail">
-              {focused ? (
-                <Detail
-                  entry={focused}
-                  t={t}
-                  language={language}
-                  name={name}
-                  users={neededBy(focused.id, current)}
-                  update={updates.find((u) => u.id === focused.id)?.to}
-                  busy={busy !== undefined}
-                  chosen={chosen.includes(focused.id)}
-                  onChoose={(on) => {
-                    setChosen(
-                      on ? [...chosen, focused.id] : chosen.filter((c) => c !== focused.id),
-                    );
-                  }}
-                  onUpdate={() => void install([focused.id])}
-                  onRemove={(record) => void remove(record)}
-                />
-              ) : (
-                <p id="packages-detail">{t("packages.pickOne")}</p>
-              )}
-              {plan && <Preview plan={plan} t={t} language={language} name={name} />}
-              {plan && (
-                <button
-                  type="button"
-                  class="primary"
-                  disabled={busy !== undefined || plan.problems.length > 0}
-                  onClick={() => void install(chosen)}
-                >
-                  {t("packages.install", { count: plan.steps.length })}
-                </button>
-              )}
-            </section>
-          </div>
+          <section class="packages__detail" aria-label={t("packages.detail")}>
+            {focused ? (
+              <Detail
+                entry={focused}
+                t={t}
+                language={language}
+                name={name}
+                users={neededBy(focused.id, current)}
+                update={updates.find((u) => u.id === focused.id)?.to}
+                busy={busy !== undefined}
+                onUpdate={() => void install([focused.id])}
+                onRemove={(record) => void remove(record)}
+              >
+                {plan && <Preview plan={plan} t={t} language={language} name={name} />}
+                {plan && (
+                  <p class="packages__actions">
+                    <button
+                      type="button"
+                      class="primary"
+                      disabled={busy !== undefined || plan.problems.length > 0}
+                      onClick={() => void install([focused.id])}
+                    >
+                      {t("packages.install", { count: plan.steps.length })}
+                    </button>
+                  </p>
+                )}
+              </Detail>
+            ) : (
+              <p class="packages__placeholder">{t("packages.pickOne")}</p>
+            )}
+          </section>
         </div>
       </Workspace>
     </>
   );
 }
 
-/** One line of the middle column: an installed package, or one from the catalogue. */
+/** One line of the list: an installed package, or one from the catalogue. */
 interface Entry {
   readonly id: string;
   readonly kind: PackageKind;
   readonly record?: PackageRecord;
   readonly pkg?: CatalogPackage | undefined;
 }
-
-/** The areas of the left column: what is here, what could come, and each kind of package. */
-type Area = "installed" | "available" | "updates" | PackageKind;
 
 /** The chosen package in the right column: what it is, where it comes from, what it sends. */
 function Detail({
@@ -378,10 +311,9 @@ function Detail({
   users,
   update,
   busy,
-  chosen,
-  onChoose,
   onUpdate,
   onRemove,
+  children,
 }: {
   entry: Entry;
   t: Translate;
@@ -390,10 +322,9 @@ function Detail({
   users: readonly string[];
   update: string | undefined;
   busy: boolean;
-  chosen: boolean;
-  onChoose: (on: boolean) => void;
   onUpdate: () => void;
   onRemove: (record: PackageRecord) => void;
+  children?: ComponentChildren;
 }) {
   const about = entry.record?.manifest ?? entry.pkg;
   if (!about) return null;
@@ -402,86 +333,79 @@ function Detail({
   const network = entry.record?.manifest.network ?? latest?.network ?? [];
   return (
     <>
-      <h2 id="packages-detail">{label}</h2>
-      <p>{about.description[language] ?? about.description.en}</p>
-      <dl class="packages__facts">
-        <dt>{t("packages.fact.kind")}</dt>
-        <dd>{t(`packages.kind.${entry.kind}`)}</dd>
-        <dt>{t("packages.fact.version")}</dt>
-        <dd>
-          {entry.record
-            ? t("packages.versionLine", {
-                version: entry.record.version,
-                count: entry.record.elements.length,
-              })
-            : latest
-              ? `${t("packages.versionLine", { version: latest.version, count: latest.elements })} · ${size(latest.size.download, language)}`
-              : ""}
-        </dd>
-        <dt>{t("packages.fact.licence")}</dt>
-        <dd>{about.licence}</dd>
-        {about.authors.length > 0 && (
-          <>
-            <dt>{t("packages.fact.authors")}</dt>
-            <dd>
-              {formatList(
-                language,
-                about.authors.map((a) => a.name),
-              )}
-            </dd>
-          </>
-        )}
-        {about.attribution && (
-          <>
-            <dt>{t("packages.fact.credit")}</dt>
-            <dd>{about.attribution}</dd>
-          </>
-        )}
-        <dt>{t("packages.fact.network")}</dt>
-        <dd>
-          {network.length === 0
-            ? t("packages.sendsNothing")
-            : t("packages.sendsTo", { hosts: formatList(language, network) })}
-        </dd>
-      </dl>
-      {update && <p>{t("packages.updateAvailable", { version: update })}</p>}
-      <p class="packages__actions">
-        {entry.record && update && (
-          <button type="button" class="secondary" disabled={busy} onClick={onUpdate}>
-            {t("packages.update", { name: label })}
-          </button>
-        )}
-        {entry.record && (
-          <button
-            type="button"
-            class="secondary"
-            disabled={busy || users.length > 0}
-            aria-describedby={users.length > 0 ? `needed-${entry.id}` : undefined}
-            onClick={() => {
-              if (entry.record) onRemove(entry.record);
-            }}
-          >
-            {t("packages.remove", { name: label })}
-          </button>
-        )}
-        {!entry.record && (
-          <button
-            type="button"
-            class={chosen ? "secondary" : "primary"}
-            disabled={busy}
-            onClick={() => {
-              onChoose(!chosen);
-            }}
-          >
-            {t(chosen ? "packages.unchoose" : "packages.choose1", { name: label })}
-          </button>
-        )}
-      </p>
-      {users.length > 0 && (
-        <p id={`needed-${entry.id}`} class="setup__hint">
-          {t("packages.stillNeeded", { names: formatList(language, users) })}
+      <p class="packages__over">{t("packages.package")}</p>
+      <h2 class="packages__name">{label}</h2>
+      <p class="packages__lead">{about.description[language] ?? about.description.en}</p>
+      <div class="packages__card">
+        <dl class="packages__facts">
+          <dt>{t("packages.fact.kind")}</dt>
+          <dd>{t(`packages.kind.${entry.kind}`)}</dd>
+          <dt>{t("packages.fact.version")}</dt>
+          <dd>
+            {entry.record
+              ? t("packages.versionLine", {
+                  version: entry.record.version,
+                  count: entry.record.elements.length,
+                })
+              : latest
+                ? `${t("packages.versionLine", { version: latest.version, count: latest.elements })} · ${size(latest.size.download, language)}`
+                : ""}
+          </dd>
+          <dt>{t("packages.fact.licence")}</dt>
+          <dd>{about.licence}</dd>
+          {about.authors.length > 0 && (
+            <>
+              <dt>{t("packages.fact.authors")}</dt>
+              <dd>
+                {formatList(
+                  language,
+                  about.authors.map((a) => a.name),
+                )}
+              </dd>
+            </>
+          )}
+          {about.attribution && (
+            <>
+              <dt>{t("packages.fact.credit")}</dt>
+              <dd>{about.attribution}</dd>
+            </>
+          )}
+          <dt>{t("packages.fact.network")}</dt>
+          <dd>
+            {network.length === 0
+              ? t("packages.sendsNothing")
+              : t("packages.sendsTo", { hosts: formatList(language, network) })}
+          </dd>
+        </dl>
+        {update && <p>{t("packages.updateAvailable", { version: update })}</p>}
+        <p class="packages__actions">
+          {entry.record && update && (
+            <button type="button" class="secondary" disabled={busy} onClick={onUpdate}>
+              {t("packages.update", { name: label })}
+            </button>
+          )}
+          {entry.record && (
+            <button
+              type="button"
+              class="secondary"
+              disabled={busy || users.length > 0}
+              aria-describedby={users.length > 0 ? `needed-${entry.id}` : undefined}
+              onClick={() => {
+                if (entry.record) onRemove(entry.record);
+              }}
+            >
+              {t("packages.remove", { name: label })}
+            </button>
+          )}
         </p>
-      )}
+        {users.length > 0 && (
+          <p id={`needed-${entry.id}`} class="setup__hint">
+            {t("packages.stillNeeded", { names: formatList(language, users) })}
+          </p>
+        )}
+        {entry.record && <p class="setup__hint">{t("packages.removeHint")}</p>}
+      </div>
+      {children}
     </>
   );
 }
