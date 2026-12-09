@@ -563,11 +563,12 @@ async function handlePasskeySignIn(
   }
 
   if (path === "/api/auth/passkey") {
-    if (!data?.credential) return bad(res, headers, "No passkey was sent.");
+    // No early return on what the request sends: only the checked signature lets anyone in.
+    const credential: CredentialJson = data?.credential ?? {};
     try {
-      const id = typeof data.credential.id === "string" ? data.credential.id : "";
+      const id = typeof credential.id === "string" ? credential.id : "";
       const owner = persons.byPasskey(id);
-      const used = challenges.verifyGet(data.credential, (wanted) =>
+      const used = challenges.verifyGet(credential, (wanted) =>
         owner ? persons.passkeysOf(owner.id).find((k) => k.id === wanted) : undefined,
       );
       if (!owner) throw new PasskeyError("unknown");
@@ -601,13 +602,12 @@ async function handlePasskeySignIn(
     return true;
   }
   if (path === "/api/auth/setup/passkey") {
-    if (!data?.credential) return bad(res, headers, "No passkey was sent.");
     try {
-      const created = challenges.verifyCreate(data.credential, person.id);
+      const created = challenges.verifyCreate(data?.credential ?? {}, person.id);
       if (persons.byPasskey(created.id)) throw new PasskeyError("taken");
       if (!(await persons.takeLink(link))) throw new PasskeyError("link");
       await persons.setPasskeys(person.id, [
-        { ...created, name: passkeyName(data.name, req), created: new Date().toISOString() },
+        { ...created, name: passkeyName(data?.name, req), created: new Date().toISOString() },
       ]);
       const started = await persons.startSession(person.id, 2, deviceOf(req, requester));
       return answerSignIn(req, res, { ok: true, ...started }, headers);
@@ -653,13 +653,12 @@ async function handleOwnPasskeys(
   if (path !== "/api/auth/account/passkeys") return notAllowed(res, headers);
   const data = (await readJson(req, PASSKEY_BODY_LIMIT)) as
     { credential?: CredentialJson; name?: unknown } | undefined;
-  if (!data?.credential) return bad(res, headers, "No passkey was sent.");
   try {
-    const created = challenges.verifyCreate(data.credential, person.id);
+    const created = challenges.verifyCreate(data?.credential ?? {}, person.id);
     if (persons.byPasskey(created.id)) throw new PasskeyError("taken");
     const passkey = {
       ...created,
-      name: passkeyName(data.name, req),
+      name: passkeyName(data?.name, req),
       created: new Date().toISOString(),
     };
     await persons.setPasskeys(person.id, [...own, passkey]);

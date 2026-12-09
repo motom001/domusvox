@@ -220,6 +220,13 @@ describe("passkeys (#683)", () => {
     expect((await fetch(`${base}/api/auth/passkey`, post({ credential: once }))).status).toBe(200);
     expect((await fetch(`${base}/api/auth/passkey`, post({ credential: once }))).status).toBe(400);
 
+    // Nothing sent, or a credential without a signature, signs nobody in.
+    expect((await fetch(`${base}/api/auth/passkey`, post({}))).status).toBe(400);
+    expect(
+      (await fetch(`${base}/api/auth/passkey`, post({ credential: { id: device.get("x").id } })))
+        .status,
+    ).toBe(400);
+
     // Without user verification (just a tap) a passkey does not sign in.
     device.flags = 0x01;
     expect((await signIn((c) => device.get(c))).status).toBe(400);
