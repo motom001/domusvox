@@ -316,7 +316,7 @@ export function openingStory(house: House): number {
  * position or device goes into it.
  */
 export function houseToOpenPlan(
-  house: House,
+  given: House,
   options: {
     readonly language?: string;
     /** Also the further buildings on the plot (garage, shed), as walls with a room each. */
@@ -324,6 +324,8 @@ export function houseToOpenPlan(
   } = {},
 ): OpenPlan {
   const language = options.language ?? "en";
+  // Rooms without walls (the demo house) still show as rooms with walls.
+  const house = withRoomWalls(given);
   const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
   const story = (floorId: string) => level.get(floorId) ?? 0;
   const walls = house.apartment.walls ?? [];
@@ -1900,4 +1902,99 @@ export function isPlainRectangle(points: readonly unknown[]): boolean {
     const [nx, ny] = xy[(i + 1) % 4] ?? [NaN, NaN];
     return (x === nx) !== (y === ny);
   });
+}
+
+/**
+ * A floor drawn only as rooms (the demo house, a plan from rectangles) gets
+ * walls along its rooms' sides, so openPlan3D shows walls and not furniture
+ * on an empty floor. A side two rooms share becomes one wall; a side that
+ * meets several rooms is split at their corners. Openings without a wall
+ * get the wall they lie on. Floors with walls of their own stay as they are.
+ */
+export function withRoomWalls(house: House): House {
+  const walls = house.apartment.walls ?? [];
+  const walled = new Set(walls.map((w) => w.floorId));
+  const bare = house.building.floors.filter(
+    (f) => !walled.has(f.id) && house.apartment.rooms.some((r) => r.floorId === f.id),
+  );
+  if (bare.length === 0) return house;
+  const near = 0.01;
+  const key = (p: Point) => `${String(Math.round(p.x * 100))},${String(Math.round(p.y * 100))}`;
+  const added: Wall[] = [];
+  for (const floor of bare) {
+    const rooms = house.apartment.rooms.filter((r) => r.floorId === floor.id);
+    const corners = rooms.flatMap((r) => [...roomOutline(r)]);
+    const sides = new Map<string, { start: Point; end: Point; roomIds: string[] }>();
+    for (const room of rooms) {
+      const outline = roomOutline(room);
+      outline.forEach((a, i) => {
+        const b = outline[(i + 1) % outline.length] ?? a;
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        if (length < near) return;
+        // Every corner of another room on this side splits it.
+        const cuts = corners
+          .map((c) => {
+            const t = ((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y)) / (length * length);
+            const off = Math.abs((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / length;
+            return off < near && t > near / length && t < 1 - near / length ? t : undefined;
+          })
+          .filter((t): t is number => t !== undefined)
+          .sort((s, t) => s - t);
+        const points = [0, ...cuts, 1].map((t) => ({
+          x: roundCm(a.x + (b.x - a.x) * t),
+          y: roundCm(a.y + (b.y - a.y) * t),
+        }));
+        for (let k = 0; k + 1 < points.length; k++) {
+          const start = points[k] ?? a;
+          const end = points[k + 1] ?? b;
+          if (key(start) === key(end)) continue;
+          const id = [key(start), key(end)].sort().join("|");
+          const side = sides.get(id);
+          if (side) {
+            if (!side.roomIds.includes(room.id)) side.roomIds.push(room.id);
+          } else sides.set(id, { start, end, roomIds: [room.id] });
+        }
+      });
+    }
+    let n = 0;
+    for (const side of sides.values()) {
+      n += 1;
+      added.push({
+        id: `${floor.id}-room-wall-${String(n)}`,
+        floorId: floor.id,
+        roomIds: side.roomIds,
+        start: side.start,
+        end: side.end,
+        // An outer wall is thicker than one between two rooms.
+        thickness: side.roomIds.length > 1 ? 0.12 : 0.3,
+      });
+    }
+  }
+  const onWall = (o: Opening) =>
+    added.find((w) => {
+      if (w.floorId !== o.floorId) return false;
+      const length = Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y);
+      return [o.start, o.end].every((p) => {
+        const t =
+          ((p.x - w.start.x) * (w.end.x - w.start.x) + (p.y - w.start.y) * (w.end.y - w.start.y)) /
+          (length * length);
+        const off =
+          Math.abs(
+            (p.x - w.start.x) * (w.end.y - w.start.y) - (p.y - w.start.y) * (w.end.x - w.start.x),
+          ) / length;
+        return off < 0.05 && t > -0.01 && t < 1.01;
+      });
+    });
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      walls: [...walls, ...added],
+      openings: (house.apartment.openings ?? []).map((o) => {
+        if (o.wallId) return o;
+        const wall = onWall(o);
+        return wall ? { ...o, wallId: wall.id } : o;
+      }),
+    },
+  };
 }
