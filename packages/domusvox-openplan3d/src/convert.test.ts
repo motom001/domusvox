@@ -844,3 +844,69 @@ describe("the floor openPlan3D opens on (#298)", () => {
     expect(openingStory(flat)).toBe(upper.level);
   });
 });
+
+describe("a chimney drawn in openPlan3D", () => {
+  /** A 4 m × 3 m room (cm) with a 50 cm chimney walled in at its north-east corner. */
+  function project(opening: boolean) {
+    const wall = (id: string, x1: number, y1: number, x2: number, y2: number) => ({
+      id,
+      start: { x: x1, y: y1 },
+      end: { x: x2, y: y2 },
+      thickness: 12,
+      height: 250,
+    });
+    const walls = [
+      wall("n1", 0, 0, 350, 0),
+      wall("n2", 350, 0, 400, 0),
+      wall("e1", 400, 0, 400, 50),
+      wall("e2", 400, 50, 400, 300),
+      wall("s", 400, 300, 0, 300),
+      wall("w", 0, 300, 0, 0),
+      wall("c1", 350, 0, 350, 50),
+      wall("c2", 350, 50, 400, 50),
+    ];
+    return {
+      id: "p",
+      name: "Chimney",
+      activeFloorId: "f0",
+      floors: [
+        {
+          id: "f0",
+          name: "Ground floor",
+          level: 0,
+          walls,
+          rooms: [
+            { id: "r1", name: "Living", walls: ["n1", "c1", "c2", "e2", "s", "w"], area: 11.75 },
+            {
+              id: "r2",
+              name: "Chimney",
+              walls: ["n2", "e1", "c2", "c1"],
+              area: 0.25,
+              ...(opening ? { floorOpening: true } : {}),
+            },
+          ],
+          doors: [],
+          windows: [],
+          furniture: [],
+          stairs: [],
+          columns: [],
+          guides: [],
+          measurements: [],
+          annotations: [],
+          textAnnotations: [],
+          groups: [],
+        },
+      ],
+    };
+  }
+
+  it("is no room and does not hand its name to the room beside it", () => {
+    for (const opening of [true, false]) {
+      const { house } = applyOpenPlan(small(), project(opening), { newName, language: "en" });
+      const names = house.apartment.rooms.map((r) =>
+        typeof r.name === "string" ? r.name : r.name.en,
+      );
+      expect(names).toEqual(["Living"]);
+    }
+  });
+});

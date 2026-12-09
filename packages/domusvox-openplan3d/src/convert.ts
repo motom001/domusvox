@@ -1,4 +1,5 @@
 import {
+  MIN_ROOM_CLEAR_AREA,
   localize,
   openRing,
   pointInPolygon,
@@ -164,6 +165,10 @@ export interface OpenPlanSection {
   readonly wallIdentifiers?: readonly string[];
   /** True when `center` is a point the plan states lies inside the room, not a guess. */
   readonly inside?: boolean;
+  /** The room's floor area as the plan measured it, in square metres. */
+  readonly area?: number;
+  /** An area without a floor: a chimney, a shaft, a void (openPlan3D's floor opening). */
+  readonly opening?: boolean;
 }
 
 /** openPlan3D's handoff format, version 1 (RoomPlan JSON with additions). */
@@ -621,7 +626,15 @@ interface NativeFloor {
     hingeLeft?: boolean;
     opensInward?: boolean;
   }[];
-  readonly rooms: readonly { name: string; wallIds: readonly string[]; center?: Point }[];
+  readonly rooms: readonly {
+    name: string;
+    wallIds: readonly string[];
+    center?: Point;
+    /** Floor area in square metres, as the plan measured it. */
+    area?: number;
+    /** No floor: a chimney, a shaft, a void. */
+    opening?: boolean;
+  }[];
   readonly furniture: readonly {
     id: string;
     category: string;
@@ -750,6 +763,8 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         ...(name ? { displayName: name } : {}),
         wallIdentifiers: r.wallIds,
         ...(r.center ? { inside: true } : {}),
+        ...(r.area === undefined ? {} : { area: r.area }),
+        ...(r.opening ? { opening: true } : {}),
       });
     }
     for (const f of floor.furniture) {
@@ -922,6 +937,10 @@ function fromWebProject(project: Rec): OpenPlan {
           wallIds: Array.isArray(r.walls) ? r.walls.map(str) : [],
           // A point inside, as openPlan3D tells it beside the project (withEditorExtras).
           ...(isRec(r.inside) ? { center: pt(r.inside, cm) } : {}),
+          ...(typeof r.area === "number" && Number.isFinite(r.area) && r.area > 0
+            ? { area: r.area }
+            : {}),
+          ...(r.floorOpening === true ? { opening: true } : {}),
         })),
         furniture: list(floor.furniture).map((f) => {
           // The size openPlan3D tells beside the project, or the item's own, scaled.
@@ -1618,6 +1637,10 @@ export function applyOpenPlan(
     return around && (voted.length === 0 || voted.includes(around)) ? around : voted[0];
   };
   for (const section of plan.sections ?? []) {
+    // A chimney or shaft the plan names is no room, and its walls must not hand
+    // its name to the room next to it.
+    if (section.opening || (section.area !== undefined && section.area < MIN_ROOM_CLEAR_AREA))
+      continue;
     const room = roomFor(section);
     if (!room) continue;
     const name = realName(section.displayName);

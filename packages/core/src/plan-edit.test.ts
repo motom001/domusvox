@@ -39,6 +39,7 @@ import {
   wallCorners,
   wallLength,
   wallsFromOutline,
+  fitOuterWalls,
   wallsFromRooms,
 } from "./plan-edit.ts";
 import { parseHouse } from "./validate.ts";
@@ -313,11 +314,73 @@ describe("starting points", () => {
     const walls = wallsFromOutline(empty, "eg", outline).apartment.walls ?? [];
     expect(walls).toHaveLength(4);
     expect(walls.every((w) => w.locked === true)).toBe(true);
+    // The outline is the outer face: the 30 cm walls stand 15 cm inside it.
+    expect(walls.map((w) => w.start)).toEqual([
+      { x: 0.15, y: 0.15 },
+      { x: 7.85, y: 0.15 },
+      { x: 7.85, y: 5.85 },
+      { x: 0.15, y: 5.85 },
+    ]);
     expect(
       wallCorners(wallsFromOutline(empty, "eg", outline), "eg").every(
         (c) => c.wallIds.length === 2,
       ),
     ).toBe(true);
+  });
+});
+
+describe("outer walls on the house outline", () => {
+  const outline = [
+    { x: 0, y: 0 },
+    { x: 8, y: 0 },
+    { x: 8, y: 6 },
+    { x: 0, y: 6 },
+  ];
+  /** Outer walls with their centre line on the outline (as drawn before), and one inner wall. */
+  function centred(): House {
+    let house: House = { ...box(), apartment: { rooms: [] } };
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % 4] ?? a;
+      house = addWall(house, {
+        floorId: "eg",
+        start: a,
+        end: b,
+        thickness: 0.3,
+        locked: true,
+      }).house;
+    });
+    return addWall(house, { floorId: "eg", start: { x: 5, y: 0 }, end: { x: 5, y: 6 } }).house;
+  }
+
+  it("puts their outer face on the outline and carries the inner wall along", () => {
+    const { house, walls } = fitOuterWalls(centred(), "eg", outline, 0.48);
+    expect(walls).toBeGreaterThanOrEqual(4);
+    const all = house.apartment.walls ?? [];
+    const outer = all.filter((w) => w.locked);
+    expect(outer.every((w) => w.thickness === 0.48)).toBe(true);
+    const xs = outer.flatMap((w) => [w.start.x, w.end.x]);
+    expect(Math.min(...xs)).toBeCloseTo(0.24);
+    expect(Math.max(...xs)).toBeCloseTo(7.76);
+    const inner = all.filter((w) => !w.locked);
+    expect(inner.flatMap((w) => [w.start.y, w.end.y]).sort()).toEqual([0.24, 5.76]);
+    const { added } = roomsFromWalls(house, "eg", (k) => ({ en: `Room ${k}` }));
+    expect(added).toHaveLength(2);
+  });
+
+  it("changes nothing more when done twice", () => {
+    const once = fitOuterWalls(centred(), "eg", outline, 0.48).house;
+    expect(fitOuterWalls(once, "eg", outline, 0.48).house.apartment.walls).toEqual(
+      once.apartment.walls,
+    );
+  });
+
+  it("takes a new thickness after the first time", () => {
+    const once = fitOuterWalls(centred(), "eg", outline, 0.3).house;
+    const twice = fitOuterWalls(once, "eg", outline, 0.48).house;
+    const xs = (twice.apartment.walls ?? [])
+      .filter((w) => w.locked)
+      .flatMap((w) => [w.start.x, w.end.x]);
+    expect(Math.min(...xs)).toBeCloseTo(0.24);
   });
 });
 
