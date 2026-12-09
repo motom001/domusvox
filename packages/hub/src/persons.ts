@@ -116,7 +116,7 @@ export interface SessionInfo {
   readonly factors: 1 | 2;
   /** Started on a shared tablet: ends after 15 minutes without a request. */
   readonly shared: boolean;
-  /** A short line about the device ("Firefox on Linux"), never the full user agent. */
+  /** A short line about the device ("Firefox · Linux"), never the full user agent. */
   readonly device: string;
 }
 
@@ -246,7 +246,7 @@ function recoveryHash(code: string): string {
   return sha256(`recovery:${code.toLowerCase().replace(/[^a-z0-9]/gu, "")}`);
 }
 
-/** "Firefox on Linux" from a user agent; never more than that. */
+/** "Firefox · Linux" from a user agent; never more than that. */
 export function deviceLine(userAgent: string | undefined): string {
   const ua = userAgent ?? "";
   const first = (names: readonly (readonly [string, string])[]): string | undefined =>
@@ -266,7 +266,8 @@ export function deviceLine(userAgent: string | undefined): string {
     ["Windows", "Windows"],
     ["Linux", "Linux"],
   ]);
-  return system ? `${browser} on ${system}` : browser;
+  // Names only, no words: the line reads the same in every language.
+  return system ? `${browser} · ${system}` : browser;
 }
 
 function info(p: StoredPerson, now: number): PersonInfo {
