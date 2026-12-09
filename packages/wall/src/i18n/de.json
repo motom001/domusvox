@@ -2530,6 +2530,7 @@
   "network.letGoButton": "Lösen",
   "network.letGo": "{source} gehört jetzt zu keinem Haus mehr.",
   "network.letGoFailed": "{source} ließ sich nicht lösen. Bitte noch einmal versuchen.",
+  "equipment.showInPlan": "Im Grundriss zeigen",
   "smart.kind.power": "Leistungsmesser (Netz, Solar, Speicher)",
   "device.powerCharge": "{watts}, {percent} % geladen",
   "fuse.flow.title": "Schaltbild mit Stromfluss",

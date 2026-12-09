@@ -2530,6 +2530,7 @@
   "network.letGoButton": "Let go",
   "network.letGo": "{source} now belongs to no home.",
   "network.letGoFailed": "{source} could not be let go. Please try again.",
+  "equipment.showInPlan": "Show in the floor plan",
   "smart.kind.power": "Power meter (grid, solar, battery)",
   "device.powerCharge": "{watts}, {percent} % charged",
   "fuse.flow.title": "Single-line diagram with power flow",
