@@ -122,7 +122,14 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   "domusvox::room": object({ use: S("String") }),
   "domusvox::derived": object({ from: list(S("String")) }),
   "domusvox::fingerprint": object({ values: S("String"), mesh: S("String") }),
-  "domusvox::package": object({ element: S("String"), variant: S("String", { optional: true }) }),
+  "domusvox::package": object({
+    element: S("String"),
+    variant: S("String", { optional: true }),
+    /** Chosen colour per slot, slot → option key (#203). */
+    colours: S("Object", { optional: true }),
+    /** Optional parts switched on or off, node → on (#237). */
+    parts: S("Object", { optional: true }),
+  }),
   "domusvox::device": object({ kind: S("String") }),
   "domusvox::house": { value: S("Object") },
   /** The roof's shape (OpenStreetMap names) and measures; IfcRoof and PredefinedType carry the standard part. */
@@ -388,6 +395,8 @@ function furnitureNode(item: Furniture, z: number): IfcxNode {
       "domusvox::package": {
         element: item.element,
         ...(item.variant && { variant: item.variant }),
+        ...(item.colours && Object.keys(item.colours).length > 0 && { colours: item.colours }),
+        ...(item.parts && Object.keys(item.parts).length > 0 && { parts: item.parts }),
       },
     }),
     "usd::xformop": {

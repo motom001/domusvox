@@ -125,6 +125,19 @@ const transformOf = (attributes: Attributes): number[][] | undefined => {
 const optional = <K extends string, V>(key: K, value: V | undefined) =>
   (value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
 
+/** A piece's chosen colours (slot → key) or parts (node → on): only well-formed entries, none → undefined. */
+function choices(value: unknown, type: "string"): Record<string, string> | undefined;
+function choices(value: unknown, type: "boolean"): Record<string, boolean> | undefined;
+function choices(value: unknown, type: "string" | "boolean") {
+  if (!isRec(value)) return undefined;
+  const out = Object.fromEntries(
+    Object.entries(value).filter(
+      ([key, v]) => /^[a-z][a-z0-9_]{0,39}$/.test(key) && typeof v === type,
+    ),
+  );
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** The name IFCX gives, kept as the base wrote it when it says the same. */
 function nameOf(attributes: Attributes, base: LocalizedName | undefined): LocalizedName {
   const own = attributes["domusvox::name"];
@@ -327,6 +340,8 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
             "variant",
             isRec(pack) && typeof pack.variant === "string" ? pack.variant : undefined,
           ),
+          ...optional("colours", isRec(pack) ? choices(pack.colours, "string") : undefined),
+          ...optional("parts", isRec(pack) ? choices(pack.parts, "boolean") : undefined),
         });
       }
 
