@@ -24,7 +24,7 @@ On a Synology NAS, the same file works in **Container Manager → Project → Cr
 | Setting | Why |
 | --- | --- |
 | Port 8080 | Address for the tablet. If 8080 is taken on the NAS, change the left number, e.g. `"8090:8080"` |
-| Folder `domusvox-data` | Answers from OpenStreetMap kept for 30 days (`cache/overpass`, only the rough area, no address), and the versions of your homes (`homes/`, one file per home, and `homes/index.json` with their names, so every device in the house finds them). Include it in the NAS backup. Keys and passwords in it (smart home, Ablago, tablets) are encrypted |
+| Folder `domusvox-data` | Answers from OpenStreetMap kept for 30 days (`cache/overpass`, only the rough area, no address), and the versions of your homes (`homes/`, one file per home, and `homes/index.json` with their names, so every device in the house finds them), and what the pages share across devices, such as the contact directory (`docs/`, and `homes/<home>/docs/` per home). Include it in the NAS backup. Keys and passwords in it (smart home, Ablago, tablets) are encrypted |
 | Folder `domusvox-keys` | The key for those keys and passwords, created on the first start. Keep a copy apart from the backup of `domusvox-data` (on a USB stick, say): a copy of the data folder alone hands out no keys, and a restore on a new NAS needs both folders. Instead of the folder, a passphrase of at least 16 characters in `DOMUSVOX_SECRET_KEY` works too |
 | `restart: unless-stopped` | Starts again after an update or power cut |
 | Health check | The NAS shows whether DomusVox is healthy. `http://<nas>:8080/healthz` also names each smart home connection, e.g. `Homey: up` or `Home Assistant: down`; DomusVox stays healthy when one is down |

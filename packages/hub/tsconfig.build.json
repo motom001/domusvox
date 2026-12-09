@@ -31,6 +31,8 @@
     "src/elements-file.ts",
     "src/export-server.ts",
     "src/network-read.ts",
-    "src/sealed.ts"
+    "src/sealed.ts",
+    "src/docs.ts",
+    "src/docs-names.ts"
   ]
 }

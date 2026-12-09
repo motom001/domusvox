@@ -234,7 +234,8 @@ export async function handleScopedRequest(
       sendJson(res, 404, { error: "No such home." }, headers);
       return true;
     }
-    if (path.endsWith("/export.ifcx")) {
+    // Documents of the whole home (#685): such a tablet keeps its own on the device.
+    if (path.endsWith("/export.ifcx") || /^[^/]+\/docs\//u.test(rest)) {
       sendJson(res, 403, { error: "This tablet may not do that." }, headers);
       return true;
     }

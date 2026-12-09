@@ -69,8 +69,13 @@ export async function homeFence(
     }
     return asked === home ? false : noSuchHome();
   }
-  // AI keys reach every home (#497): they are set up for DomusVox as a whole.
-  if (path === "/api/ai-keys" || path.startsWith("/api/ai-keys/")) {
+  // AI keys reach every home (#497), and so do the documents for all homes, such as
+  // the contacts (#685): they are set up for DomusVox as a whole.
+  if (
+    path === "/api/ai-keys" ||
+    path.startsWith("/api/ai-keys/") ||
+    path.startsWith("/api/docs/")
+  ) {
     sendJson(res, 403, { error: "This tablet belongs to one home.", reason: "otherHome" }, headers);
     return true;
   }
