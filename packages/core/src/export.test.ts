@@ -126,7 +126,7 @@ describe("export for the smart home (#532)", () => {
     expect(byKey(entries, "house.unavailable")?.value).toBe(0);
   });
 
-  it("shares only the ticked groups, status and maintenance by default", () => {
+  it("shares only the ticked groups, no planning values by default", () => {
     const withCable = putCircuit(house(), {
       id: "wallbox",
       name: "Wallbox",
@@ -142,6 +142,65 @@ describe("export for the smart home (#532)", () => {
     expect(byKey(entries, "circuit.wallbox.voltage_drop")).toMatchObject({ unit: "%" });
     expect(byKey(entries, "circuit.wallbox.cable_loss")).toMatchObject({ unit: "W" });
     expect(typeof byKey(entries, "circuit.wallbox.cable_too_thin")?.value).toBe("boolean");
+  });
+
+  it("advises airing a humid room, but never sends the humidity itself (#537)", () => {
+    const humid = states({ "bathroom-humidity": { kind: "humidity", percent: 78 } });
+    const entries = exportEntries(input({ states: humid }));
+    expect(byKey(entries, "room.bathroom.airing")).toMatchObject({
+      type: "enum",
+      group: "climate",
+      value: "air_now",
+      options: ["none", "air_now", "fan_running", "fan_helping"],
+    });
+    expect(byKey(entries, "house.rooms_to_air")).toMatchObject({
+      value: 1,
+      attributes: { rooms: ["bathroom"] },
+    });
+    expect(JSON.stringify(entries)).not.toContain("78");
+    const fanOn = states({
+      "bathroom-humidity": { kind: "humidity", percent: 78 },
+      "bathroom-fan": { kind: "fan", on: true },
+    });
+    expect(byKey(exportEntries(input({ states: fanOn })), "room.bathroom.airing")?.value).toBe(
+      "fan_running",
+    );
+    // A dry bathroom: nothing to do; a room without a humidity sensor says nothing.
+    expect(byKey(exportEntries(input()), "room.bathroom.airing")?.value).toBe("none");
+    expect(byKey(entries, "room.kitchen.airing")).toBeUndefined();
+  });
+
+  it("estimates mould per room with an outside wall (#537)", () => {
+    const humid = states({ "bathroom-humidity": { kind: "humidity", percent: 90 } });
+    const entries = exportEntries(input({ states: humid, outsideCelsius: -10 }));
+    const mould = entries.filter((e) => e.quantity === "mould");
+    expect(mould.length).toBeGreaterThan(0);
+    expect(mould.every((e) => e.type === "enum" && e.basis === "assumed")).toBe(true);
+    expect(["watch", "risk"]).toContain(byKey(entries, "room.bathroom.mould")?.value);
+    expect(byKey(entries, "house.mould_risk_rooms")?.type).toBe("number");
+  });
+
+  it("lists the tablets, but not for a flat (#537, #538)", () => {
+    const tablets = [
+      { id: "t1", name: "Hall", online: true, battery: { level: 0.42, charging: false } },
+      { id: "t2", name: "Kitchen", online: false, startView: "3d" as const },
+    ];
+    const entries = exportEntries(input({ tablets }));
+    expect(byKey(entries, "tablet.t1.online")).toMatchObject({
+      type: "binary",
+      value: true,
+      subject: { kind: "tablet", id: "t1", name: "Hall" },
+    });
+    expect(byKey(entries, "tablet.t1.battery")).toMatchObject({
+      value: 42,
+      unit: "%",
+      attributes: { charging: false },
+    });
+    expect(byKey(entries, "tablet.t2.battery")?.value).toBeNull();
+    expect(byKey(entries, "tablet.t1.start_view")?.value).toBe("plan");
+    expect(byKey(entries, "tablet.t2.start_view")?.value).toBe("3d");
+    const flat = exportEntries(input({ tablets, rooms: new Set(["kitchen"]) }));
+    expect(flat.some((e) => e.subject.kind === "tablet")).toBe(false);
   });
 
   it("finds what changed and what is gone, for the stream", () => {

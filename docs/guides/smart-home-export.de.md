@@ -10,7 +10,9 @@ Es gehen nur DomusVox' eigene Ergebnisse hinaus. Ein Fenstersensor aus Homey ble
 | --- | --- | --- |
 | Status | Hausstatus (ok, Achtung), etwas offen, offene und gekippte Fenster, offene Türen und Tore, Lichter an, nicht erreichbare Geräte; offen und Lichter an je Raum | an |
 | Wartung | Status je Eintrag (ok, bald, fällig), nächster Termin, Anzahl fällig | an |
+| Raumklima | Lüftungshinweis je Raum (keiner, jetzt lüften, Lüfter läuft, Lüfter hilft), Schimmelrisiko je Raum (keins, beobachten, Risiko), Räume zum Lüften, Räume mit Schimmelrisiko; nie die Luftfeuchte selbst | an |
 | Elektrik | Spannungsfall, Kabelverlust, Kabel zu dünn je Stromkreis (Planwerte) | aus |
+| Tablets | je Tablet: online, Akku, wo es startet; nie für eine Zentrale, die auf eine Wohnung beschränkt ist | an |
 
 Welche Gruppen hinausgehen, wählst du je Zuhause, in der Werkbank mit diesem Zuhause geöffnet. Ein Zuhause ohne eigene Wahl nimmt die bisherige.
 
@@ -36,6 +38,18 @@ Eine Zentrale koppelt sich wie ein Flur-Tablet und bekommt dieselben Rechte: ihr
 3. Die Zentrale liest `GET /api/export` (alle Werte jetzt) und hält `GET /api/export/events` offen: zuerst ein Ereignis `entries` mit allem, danach `changed` mit `{ entries, removed }`.
 
 Mit mehreren Häusern auf dem Server `?home=<id>` anhängen.
+
+## Was eine Zentrale tun darf
+
+Eine Zentrale handelt nur mit ihrem eigenen Schlüssel (`Authorization: Bearer dvx_…`), nie mit dem Cookie eines Browsers, und nur mit dem, was sie selbst liest: `POST /api/export/actions`.
+
+| Aktion | Inhalt | Rolle der Zentrale |
+| --- | --- | --- |
+| Wartung erledigt | `{ "action": "maintenance_done", "entry": "<id>", "date": "JJJJ-MM-TT" }` (Datum optional, sonst heute) | Schalten |
+| Tablet neu laden, zum Start, aufwecken | `{ "action": "tablet_command", "tablet": "<id>", "command": "reload" }` (`start`, `wake`) | Schalten |
+| Wo ein Tablet startet | `{ "action": "tablet_start_view", "tablet": "<id>", "view": "3d" }` (`plan`, `list`) | Einrichten |
+
+Eine Zentrale mit der Rolle *Ansehen* liest nur. „Wartung erledigt“ wird als neuer Stand unter dem Namen der Zentrale gespeichert, wie eine Änderung von einem Tablet.
 
 ## MQTT
 

@@ -56,12 +56,21 @@ const QUANTITIES: Readonly<Record<string, Readonly<Record<MqttLanguage, string>>
   voltage_drop: { en: "Voltage drop", de: "Spannungsfall" },
   cable_loss: { en: "Cable loss", de: "Kabelverlust" },
   cable_too_thin: { en: "Cable too thin", de: "Kabel zu dünn" },
+  airing: { en: "Airing", de: "Lüften" },
+  mould: { en: "Mould risk", de: "Schimmelrisiko" },
+  rooms_to_air: { en: "Rooms to air", de: "Räume zum Lüften" },
+  mould_risk_rooms: { en: "Rooms with mould risk", de: "Räume mit Schimmelrisiko" },
+  online: { en: "Online", de: "Online" },
+  battery: { en: "Battery", de: "Akku" },
+  start_view: { en: "Start view", de: "Startansicht" },
 };
 
 const DEVICE_CLASSES: Readonly<Record<string, string>> = {
   something_open: "opening",
   cable_too_thin: "problem",
   cable_loss: "power",
+  online: "connectivity",
+  battery: "battery",
 };
 
 /** A name in the wanted language, else English, else any. */
@@ -107,6 +116,15 @@ function deviceOf(subject: ExportSubject, naming: MqttNaming, rooms: ReadonlyMap
     manufacturer: "DomusVox",
     ...(naming.version && { sw_version: naming.version }),
   };
+  if (subject.kind === "tablet") {
+    return {
+      ...common,
+      identifiers: [`${house}_tablet_${subject.id}`],
+      name: subject.name,
+      model: "Tablet",
+      via_device: house,
+    };
+  }
   if (roomId) {
     const room = rooms.get(roomId) ?? roomId;
     return {

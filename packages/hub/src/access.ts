@@ -92,6 +92,8 @@ export function neededRole(method: string, url: string): Role | undefined {
   if (path === "/api/me" || path === "/api/pair" || path === "/api/pair/hub") return undefined;
   // What DomusVox works out, for Home Assistant, Homey and MQTT (#533).
   if (path === "/api/export" || path === "/api/export/events") return "view";
+  // A hub marks maintenance done and wakes tablets like a tablet that may switch (#537, #538).
+  if (path === "/api/export/actions") return "switch";
   // What goes out at all is chosen in the Workbench: set up only (#534).
   // A tablet's own event stream and its reports (#416).
   if (path === "/api/me/events" || path === "/api/me/report") return "view";
