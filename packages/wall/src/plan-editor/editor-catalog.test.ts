@@ -1,7 +1,12 @@
 import type { ElementType, PackageManifest } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import type { PackageRecord } from "../packages/archive.ts";
-import { EDITOR_CATALOG_LIMIT, editorCatalog, packageColourKey } from "./editor-catalog.ts";
+import {
+  EDITOR_CATALOG_LIMIT,
+  editorCatalog,
+  elementDoors,
+  packageColourKey,
+} from "./editor-catalog.ts";
 
 const texts = (en: string, de: string) => ({ en, de });
 const glb = (n: number) => new Uint8Array([n, 1, 2, 3]);
@@ -161,5 +166,51 @@ describe("the packages' furniture inside openPlan3D (#200)", () => {
     expect(key("furniture_home:wardrobe", "front", "#c8a57a")).toBe("oak");
     expect(key("furniture_home:wardrobe", "body", "#c8a57a")).toBeUndefined();
     expect(key("furniture_home:wardrobe", "front", "#123456")).toBeUndefined();
+  });
+});
+
+describe("the doors of a cupboard go to the plan with their swing", () => {
+  const swing = (node: string, open: number) =>
+    ({ node, names: texts(node, node), motion: "swing", axis: "y", open }) as const;
+  const slide = (node: string, open: number) =>
+    ({ node, names: texts(node, node), motion: "slide", axis: "x", open }) as const;
+
+  it("names the hinge side of each door, left to right", () => {
+    expect(elementDoors({ moving: [swing("door_2", 100), swing("door_1", -100)] })).toEqual({
+      swing: ["left", "right"],
+    });
+  });
+
+  it("counts sliding doors", () => {
+    expect(
+      elementDoors({ moving: [slide("panel_right", -0.56), slide("panel_left", 0.56)] }),
+    ).toEqual({
+      slide: 2,
+    });
+  });
+
+  it("leaves out a stove's small door, drawers and pieces without doors", () => {
+    expect(elementDoors({ moving: [swing("door", -100)] })).toBeUndefined();
+    expect(
+      elementDoors({
+        moving: [
+          { node: "drawer_1", names: texts("d", "d"), motion: "slide", axis: "z", open: 0.35 },
+        ],
+      }),
+    ).toBeUndefined();
+    expect(elementDoors({})).toBeUndefined();
+  });
+
+  it("hands them to openPlan3D with the piece", async () => {
+    const cabinet = element("office_cabinet", {
+      moving: [swing("door_1", -100), swing("door_2", 100)],
+    });
+    const [entry] = await editorCatalog(
+      [record("furniture_home", [cabinet], { "models/office_cabinet.glb": glb(1) })],
+      "de",
+      url,
+      hash,
+    );
+    expect(entry?.doors).toEqual({ swing: ["left", "right"] });
   });
 });
