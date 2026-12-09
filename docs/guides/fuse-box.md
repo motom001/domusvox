@@ -30,7 +30,7 @@ Under **More about the part** every part can also take its phase (in a house wit
 
 Above the box stand a few figures (circuits, RCDs, places taken, parts to check) and the colours of the parts: red main switch, blue RCD, violet RCBO, grey breakers, and so on. Point at a part with the mouse, or choose it, and everything that belongs to it lights up: an RCD with its breakers, a breaker with its RCD; the line under the box names the rooms it supplies. Tap a colour to light all parts of that family. The chosen part shows beside the box with its values, the load entered behind it, a small plan of the rooms it supplies, what it hangs on and what hangs on it.
 
-Not sure which part is which? Open **How do I tell the parts apart?** under the box. It shows each part as it looks from the front, with what to look for: the RCD has a test button marked T and says 30 mA, a circuit breaker is one place wide and says B16 or C16.
+Not sure which part is which? Open **How do I tell the parts apart?** under the box. It shows each part as it looks from the front, with what to look for: the RCD has a test button marked T and says 30 mA, a circuit breaker is one place wide and says B16 or C16. For many parts there is also a photo of a real one, with a frame around where the rating is printed. The photos come from Wikimedia Commons under CC0 or CC BY; the source of each is linked under it.
 
 ## 3. Say what each circuit feeds
 

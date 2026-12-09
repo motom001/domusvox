@@ -30,7 +30,7 @@ Unter **Mehr zum Teil** nimmt jedes Teil außerdem seine Phase (in einem Haus mi
 
 Über dem Kasten stehen ein paar Zahlen (Stromkreise, FI-Schutz, belegte Plätze, zu prüfende Teile) und die Farben der Teile: rot der Hauptschalter, blau der FI, violett der FI/LS, grau die LS-Schalter und so weiter. Zeig mit der Maus auf ein Teil oder wähl es aus, dann leuchtet alles auf, was dazugehört: ein FI mit seinen LS-Schaltern, ein LS-Schalter mit seinem FI; die Zeile unter dem Kasten nennt die Räume, die es versorgt. Tipp eine Farbe an, um alle Teile dieser Familie aufleuchten zu lassen. Das gewählte Teil steht neben dem Kasten mit seinen Kennwerten, der dahinter eingetragenen Last, einem kleinen Plan der versorgten Räume, woran es hängt und was daran hängt.
 
-Unsicher, welches Teil was ist? Öffne unter dem Kasten **Woran erkenne ich die Teile?**. Dort siehst du jedes Teil von vorn, mit dem, worauf du achten kannst: Der FI hat eine Prüftaste „T“ und die Aufschrift 30 mA, ein LS-Schalter ist einen Platz breit und trägt B16 oder C16.
+Unsicher, welches Teil was ist? Öffne unter dem Kasten **Woran erkenne ich die Teile?**. Dort siehst du jedes Teil von vorn, mit dem, worauf du achten kannst: Der FI hat eine Prüftaste „T“ und die Aufschrift 30 mA, ein LS-Schalter ist einen Platz breit und trägt B16 oder C16. Zu vielen Teilen gibt es dazu ein Foto eines echten Geräts; ein Rahmen zeigt, wo die Werte aufgedruckt sind. Die Fotos stammen von Wikimedia Commons unter CC0 oder CC BY, die Quelle steht jeweils darunter.
 
 ## 3. Sagen, was jeder Stromkreis versorgt
 

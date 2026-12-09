@@ -1123,6 +1123,44 @@
   margin: 0.2rem 0 0;
 }
 
+/* A photo of a real part with its print framed. */
+.fuse-box__photo {
+  margin: 0.5rem 0 0;
+}
+
+.fuse-box__photo-frame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.fuse-box__photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 14rem;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+}
+
+.fuse-box__photo-mark {
+  position: absolute;
+  border: 3px solid #e8590c;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 70%);
+  pointer-events: none;
+}
+
+.fuse-box__photo figcaption {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.fuse-box__photo-credit {
+  display: block;
+  color: var(--muted);
+}
+
 .fuse-box__recognize-face {
   flex: none;
   width: 6.5rem;
