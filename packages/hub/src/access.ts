@@ -46,12 +46,23 @@ export const KEY_COOKIE = "domusvox_tablet";
 /** Ten years: a tablet stays paired until it is removed. */
 const COOKIE_SECONDS = 10 * 365 * 24 * 3600;
 
+/**
+ * Who makes a request (#683, D73): a paired tablet, or a signed-in person.
+ * Other parts of the server key what belongs to someone by `id` within `kind`.
+ */
+export interface Principal {
+  readonly kind: "tablet" | "person";
+  readonly id: string;
+}
+
 /** What this request is allowed: the role, and the tablet if it is a paired one. */
 export interface Requester {
   /** No tablet paired yet: everyone may do everything. */
   readonly open: boolean;
   readonly role: Role | undefined;
   readonly tablet?: TabletInfo | undefined;
+  /** Who makes the request; missing for an unknown browser while the server is open. */
+  readonly principal?: Principal | undefined;
   /** A PIN unlocks the Workbench on the wall (#129). */
   readonly pinSet?: boolean;
   /** This tablet was unlocked with the PIN and may set up until then. */
@@ -79,7 +90,14 @@ export function fenceOf(requester: Requester): string | undefined {
 
 export function whoIs(req: IncomingMessage, registry: TabletRegistry): Requester {
   const tablet = registry.authenticate(tabletKey(req));
-  if (tablet) return { open: registry.isOpen(), role: tablet.role, tablet };
+  if (tablet) {
+    return {
+      open: registry.isOpen(),
+      role: tablet.role,
+      tablet,
+      principal: { kind: "tablet", id: tablet.id },
+    };
+  }
   return { open: registry.isOpen(), role: registry.isOpen() ? "setup" : undefined };
 }
 

@@ -42,6 +42,17 @@ async function pairOver(base: string, code: string): Promise<string> {
 }
 
 describe("access to the DomusVox server", () => {
+  it("names a paired tablet as the principal of its requests (#683)", async () => {
+    const registry = new TabletRegistry();
+    const { code } = registry.createPairing("Hallway", "switch");
+    const paired = await registry.pair(code);
+    if (!paired.ok) throw new Error(paired.reason);
+    const { key, tablet } = paired;
+    const req = { headers: { authorization: `Bearer ${key}` } } as never;
+    expect(whoIs(req, registry).principal).toEqual({ kind: "tablet", id: tablet.id });
+    expect(whoIs({ headers: {} } as never, registry).principal).toBeUndefined();
+  });
+
   it("names the role each request needs", () => {
     expect(neededRole("GET", "/index.html")).toBeUndefined();
     expect(neededRole("GET", "/api/me")).toBeUndefined();
