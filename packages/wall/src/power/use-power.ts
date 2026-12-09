@@ -2,25 +2,6 @@ import { deadModules, togglePart, toggleModule, type House } from "@domusvox/cor
 import { useMemo, useState } from "preact/hooks";
 import { deadPoints, powerLines, powerPoints, type PowerPoint } from "./points.ts";
 
-const LAYER_KEY = "domusvox.plan.electrical";
-
-/** Whether the electrical layer is on, on this device. */
-export function loadPowerShown(storage: Pick<Storage, "getItem">): boolean {
-  try {
-    return storage.getItem(LAYER_KEY) === "on";
-  } catch {
-    return false;
-  }
-}
-
-export function savePowerShown(storage: Pick<Storage, "setItem">, on: boolean): void {
-  try {
-    storage.setItem(LAYER_KEY, on ? "on" : "off");
-  } catch {
-    // Storage blocked: the choice lasts for this visit only.
-  }
-}
-
 /** Whether a house has anything for the electrical layer: a fuse box with parts. */
 export function hasPower(house: House): boolean {
   return (house.electrical?.modules.length ?? 0) > 0;
@@ -33,7 +14,8 @@ export function hasPower(house: House): boolean {
  */
 export function usePower(house: House, floorId: string | undefined, language: string) {
   const offered = hasPower(house);
-  const [shown, setShown] = useState(() => loadPowerShown(localStorage));
+  // Off on every visit: the default view stays calm, the layer is only for those who ask for it.
+  const [shown, setShown] = useState(false);
   const [simulate, setSimulate] = useState(false);
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const allPoints = useMemo(
@@ -54,7 +36,6 @@ export function usePower(house: House, floorId: string | undefined, language: st
     shown: offered && shown,
     toggleShown: () => {
       setShown(!shown);
-      savePowerShown(localStorage, !shown);
       if (shown) setSimulate(false);
     },
     simulate,

@@ -9,6 +9,9 @@ test.describe("electrical layer on the floor plan", () => {
 
   test("shows the points with their breaker and simulates switching off", async ({ page }) => {
     await page.goto(STILL);
+    // Off by default: the plan shows the devices, not the electrical layer.
+    await expect(page.locator(".power-panel")).toHaveCount(0);
+    await expect(page.locator(".power")).toHaveCount(0);
     await page.locator("summary", { hasText: "Layers" }).click();
     await page.getByRole("button", { name: "Electrical" }).click();
     await page.keyboard.press("Escape");

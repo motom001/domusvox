@@ -2,7 +2,7 @@ import { deadModules, parseHouse, type House } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import demo from "../../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
 import { countByKind, deadPoints, powerLines, powerPoints } from "./points.ts";
-import { hasPower, loadPowerShown, savePowerShown } from "./use-power.ts";
+import { hasPower } from "./use-power.ts";
 
 const house = (): House => parseHouse(JSON.parse(JSON.stringify(demo)));
 
@@ -76,19 +76,9 @@ describe("the electrical layer on the floor plan", () => {
     expect(powerLines({ ...h, routes }, "ground-floor").map((r) => r.id)).toEqual(["a"]);
   });
 
-  it("is offered only with a fuse box, and remembered on this device", () => {
+  it("is offered only with a fuse box", () => {
     const h = house();
     expect(hasPower(h)).toBe(true);
     expect(hasPower({ ...h, electrical: { boards: [], modules: [], circuits: [] } })).toBe(false);
-    const kept = new Map<string, string>();
-    const storage = {
-      getItem: (k: string) => kept.get(k) ?? null,
-      setItem: (k: string, v: string) => {
-        kept.set(k, v);
-      },
-    };
-    expect(loadPowerShown(storage)).toBe(false);
-    savePowerShown(storage, true);
-    expect(loadPowerShown(storage)).toBe(true);
   });
 });
