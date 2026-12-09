@@ -7,7 +7,7 @@ import type { Role } from "./tablets.ts";
 
 /** Where a document belongs, and the role saving it needs. */
 export interface DocKind {
-  readonly scope: "all" | "home";
+  readonly scope: "all" | "home" | "own";
   /** "switch" for what people change in daily use, e.g. laundry mode. */
   readonly save: Role;
 }
@@ -20,6 +20,8 @@ export const DOCS = {
   sources: { scope: "all", save: "setup" },
   /** The packages installed on every device: catalogue entries, no archives (#685). */
   packages: { scope: "all", save: "setup" },
+  /** One person's or tablet's own settings: language, look, favourites (#685), at /api/me/prefs. */
+  prefs: { scope: "own", save: "view" },
   /** Built-in packages someone said no to. */
   "packages-declined": { scope: "all", save: "setup" },
   /** The openPlan3D project of a home (#676). */
@@ -40,6 +42,8 @@ export function isDocName(name: unknown): name is DocName {
 export interface DocPlace {
   readonly name: DocName;
   readonly home?: string | undefined;
+  /** For one person's or tablet's own documents: a hash of who it is. */
+  readonly owner?: string | undefined;
 }
 
 /** The document a path names, or undefined if the path is not one. */
@@ -55,8 +59,13 @@ export function docPlaceOf(path: string): DocPlace | "unknown" | undefined {
   return kind.scope === "home" && isHomeId(homeId) ? { name, home: homeId } : "unknown";
 }
 
+/** Where a person or tablet keeps its own settings. */
+export const PREFS_PATH = "/api/me/prefs";
+
 /** The role reading (view) or saving a document needs; undefined for other paths. */
 export function docRole(method: string, path: string): Role | undefined {
+  // Everyone's own settings: anyone this server knows may read and keep their own.
+  if (path === PREFS_PATH) return "view";
   const place = docPlaceOf(path);
   if (place === undefined) return undefined;
   if (method === "GET" || method === "HEAD" || place === "unknown") return "view";

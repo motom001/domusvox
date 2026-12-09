@@ -49,6 +49,7 @@ import { MaySwitchContext, mayDo, useMe } from "./access.ts";
 import { startHash, startPlace } from "./start.ts";
 import { PowerPanel } from "./power/PowerLayer.tsx";
 import { usePower } from "./power/use-power.ts";
+import { notePrefs } from "./prefs.ts";
 
 /** Entry level first, then upwards, then basements: the order people walk a house. */
 function floorsInReadingOrder(house: House): Floor[] {
@@ -334,6 +335,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
       ids: favouriteIds,
       toggle: (deviceId: string) => {
         setFavouriteIds(toggleFavourite(shareHome, deviceId, localStorage));
+        notePrefs();
       },
     }),
     [favouriteIds, shareHome],

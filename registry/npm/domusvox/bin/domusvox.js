@@ -500,7 +500,7 @@ const server = createServer(async (req, res) => {
   if (await handleDiscoverRequest(req, res, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (await handlePhotoRequest(req, res, photos, headers)) return;
-  if (await handleDocRequest(req, res, docs, headers)) return;
+  if (await handleDocRequest(req, res, docs, headers, undefined, requester)) return;
   if (
     await handleHouseRequest(
       req,

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { neededRole } from "./access.ts";
-import { docPlaceOf, FileDocStore, handleDocRequest, type DocStore } from "./docs.ts";
+import { docPlaceOf, FileDocStore, handleDocRequest, ownerOf, type DocStore } from "./docs.ts";
 
 describe("documents on the DomusVox server (#685)", () => {
   let server: Server | undefined;
@@ -111,5 +111,45 @@ describe("documents on the DomusVox server (#685)", () => {
     expect(neededRole("PUT", "/api/homes/home-a/docs/laundry")).toBe("switch");
     expect(neededRole("PUT", "/api/homes/home-a/docs/openplan3d")).toBe("setup");
     expect(neededRole("PUT", "/api/docs/nothing")).toBe("view");
+  });
+});
+
+describe("own settings of a person or tablet (#685)", () => {
+  let server: Server | undefined;
+  afterEach(() => {
+    server?.closeAllConnections();
+    server?.close();
+  });
+
+  it("keeps each one's own, and none for a browser nobody knows", async () => {
+    const store = new FileDocStore(await mkdtemp(join(tmpdir(), "domusvox-prefs-")));
+    const created = createServer((req, res) => {
+      const who = req.headers["x-who"];
+      const requester =
+        who === "anna"
+          ? { open: false, principal: { kind: "person" as const, id: "anna" } }
+          : who === "hall"
+            ? { open: false, principal: { kind: "tablet" as const, id: "hall" } }
+            : { open: false };
+      void handleDocRequest(req, res, store, {}, undefined, requester);
+    });
+    server = created;
+    await new Promise<void>((resolve) => created.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${String((created.address() as AddressInfo).port)}/api/me/prefs`;
+    const save = (who: string, value: unknown) =>
+      fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "x-who": who },
+        body: JSON.stringify({ value, base: 0 }),
+      });
+    expect((await save("anna", { language: "de" })).status).toBe(200);
+    expect((await save("hall", { language: "en" })).status).toBe(200);
+    const anna = (await (await fetch(url, { headers: { "x-who": "anna" } })).json()) as {
+      value: unknown;
+    };
+    expect(anna.value).toEqual({ language: "de" });
+    expect((await fetch(url)).status).toBe(403);
+    expect(ownerOf({ open: true })).toMatch(/^[0-9a-f]{32}$/u);
+    expect(neededRole("PUT", "/api/me/prefs")).toBe("view");
   });
 });

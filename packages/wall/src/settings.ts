@@ -1,4 +1,5 @@
 import { detectLanguage, isLanguage, type Language } from "./i18n/index.ts";
+import { notePrefs } from "./prefs.ts";
 
 export type View = "plan" | "list";
 
@@ -43,12 +44,13 @@ export function chosenLanguage(): Language {
 export function pickLanguage(language: Language): void {
   try {
     localStorage.setItem(LANGUAGE_KEY, language);
+    notePrefs();
   } catch {
     // Private mode or storage blocked: the pick lasts for this visit only.
   }
 }
 
-/** Settings live only on this device; nothing is sent anywhere. */
+/** Settings live on this device and, with a DomusVox server, follow the person there (prefs.ts). */
 // Older wall tablets may lack navigator.languages or matchMedia, although the
 // DOM types say they always exist; the fallbacks stay on purpose.
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
@@ -88,6 +90,7 @@ export function saveSettings(settings: Settings): void {
     // The language is kept apart, and only when picked by hand (see pickLanguage).
     const { appearance, textSize } = settings;
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ appearance, textSize }));
+    notePrefs();
   } catch {
     // Private mode or storage blocked: settings then last for this visit only.
   }

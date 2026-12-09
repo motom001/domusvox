@@ -2,8 +2,8 @@ import { createContext } from "preact";
 
 /**
  * The favourites of this tablet (#332): a few devices shown as large buttons
- * at the top of Home, per home. They stay on this tablet only, until there are
- * user accounts; nothing is sent anywhere.
+ * at the top of Home, per home. With a DomusVox server they follow the
+ * signed-in person, or stay with this tablet (prefs.ts).
  */
 const STORAGE_KEY = "domusvox.favourites";
 
