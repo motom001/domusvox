@@ -42,6 +42,7 @@ function tapOf(data: unknown): TapMessage | undefined {
  */
 export function OpenPlanView({
   house,
+  level,
   states,
   place,
   air,
@@ -51,6 +52,8 @@ export function OpenPlanView({
   onRoom,
 }: {
   house: House;
+  /** The floor shown, by its level; null for the floor the plan opens on. */
+  level: number | null;
   states: DeviceStates;
   place: GeoPoint;
   /** The air layer: rooms with fresh air, arrows where it comes in, temperature and humidity. */
@@ -87,7 +90,7 @@ export function OpenPlanView({
       const data = event.data as { type?: unknown; version?: unknown; kind?: unknown } | null;
       if (data?.type !== "openplan3d" || data.version !== 1) return;
       if (data.kind === "ready") {
-        const { load, turn: laid } = viewLoad(latest.current.house, language);
+        const { load, turn: laid } = viewLoad(latest.current.house, language, level);
         turn.current = laid;
         target.postMessage(load, window.location.origin);
         view.current = target;
@@ -105,7 +108,7 @@ export function OpenPlanView({
       window.removeEventListener("message", onMessage);
       window.clearInterval(sun);
     };
-  }, [language]);
+  }, [language, level]);
 
   // Every change of a light or window goes over at once.
   useEffect(send, [states, house, air, sunny.join(",")]);

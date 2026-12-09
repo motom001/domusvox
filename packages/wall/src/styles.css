@@ -657,6 +657,16 @@ thead th {
   position: relative;
 }
 
+/* The layers of the picture (3D: roof, sun, air) stand right before the Display menu. */
+.appbar__layers {
+  margin-inline-start: auto;
+  position: relative;
+}
+
+.appbar__layers + .appbar__display {
+  margin-inline-start: 0;
+}
+
 /* The open home's name, as a menu to switch homes (#356); its panel opens to the right. */
 .appbar__homes {
   position: relative;

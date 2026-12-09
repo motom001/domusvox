@@ -14,6 +14,7 @@ import {
 import {
   applyOpenPlan,
   houseToOpenPlan,
+  parcelOutline,
   parcelRings,
   OPENPLAN3D_APP,
   openPlanFileName,
@@ -273,8 +274,11 @@ function withOverhangs(house: House, roomIds: ReadonlySet<string>): House {
 export function viewLoad(
   house: House,
   language: Language,
+  /** The floor to show (its level), as chosen in the views tree; else the one the plan opens on. */
+  level?: number | null,
 ): { readonly load: Record<string, unknown>; readonly turn: PlanTurn | undefined } {
   const unturned = houseToOpenPlan(house, { language, plot: true });
+  const story = level ?? unturned.story ?? 0;
   const handedOver = fingerprint(
     sortedJson({ plan: { ...unturned, story: 0 }, parcels: parcelRings(house) }),
   );
@@ -288,9 +292,9 @@ export function viewLoad(
       version: 1,
       kind: "load",
       ...(resume
-        ? { project: onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0) }
+        ? { project: onFloor(withoutOldOutlines(resume.project), story) }
         : {
-            roomPlan: turnPlan(unturned, turn),
+            roomPlan: { ...turnPlan(unturned, turn), story },
             north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
           }),
       // Its own id: looking must not fill the editor's version history.
@@ -584,7 +588,9 @@ function EmbeddedOpenPlan({
     // beside it and the parcel as its boundary.
     const handed = turnPlan(unturned, turn);
     const parcels = parcelRings(start.current);
-    const boundary = parcels.length === 1 && parcels[0] ? turnPoints(parcels[0], turn) : undefined;
+    // One boundary for the plot: the parcels' outline together (a house and its garden are often two).
+    const outline = parcelOutline(parcels);
+    const boundary = outline ? turnPoints(outline, turn) : undefined;
     // The roof as the house knows it, on the top floor (fork #230).
     const roof = editorRoof(start.current);
     // The aerial photo of the plot under its own level (#552), embedded as a picture

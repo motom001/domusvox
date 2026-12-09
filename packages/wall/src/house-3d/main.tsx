@@ -10,9 +10,15 @@ import { loadLook } from "./looks.ts";
 import "../styles.css";
 import { connectCare } from "../care.ts";
 import "./house-3d.css";
+import { isInstalledApp, isWallMode, keepScreenOn } from "../wall-tablet.ts";
 
 const settings = loadSettings();
 applyDisplay(settings);
+
+// A hallway tablet that starts in 3D (#415) shows the picture over the whole screen, as the plan does.
+const wall = isWallMode();
+if (wall) document.documentElement.classList.add("wall");
+if (isInstalledApp() || wall) keepScreenOn();
 
 // The demo house, living as in the Hallway View; "?demo=still" keeps it still.
 const demoHouse = createDemoHouse();
