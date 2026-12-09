@@ -2531,7 +2531,6 @@
   "network.letGoButton": "Let go",
   "network.letGo": "{source} now belongs to no home.",
   "network.letGoFailed": "{source} could not be let go. Please try again.",
-  "power.layer": "Electrical",
   "power.heading": "Electrical: what is fed by which breaker",
   "power.intro": "Each socket, light, switch and appliance shows the breaker that feeds it. Switch the simulation on to try what goes dark.",
   "power.simulateOff": "Simulation: off",
@@ -2556,5 +2555,7 @@
   "power.kind.box": "Fuse boxes",
   "power.switchOn": ", switch on",
   "power.switchOff": ", switch off",
-  "equipment.showInPlan": "Show in the floor plan"
+  "equipment.showInPlan": "Show in the floor plan",
+  "view.power": "Electrical plan",
+  "power.title": "Electrical plan"
 }

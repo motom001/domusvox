@@ -8,14 +8,12 @@ export function hasPower(house: House): boolean {
 }
 
 /**
- * The state of the electrical layer on the floor plan: shown or not, the
+ * The state of the electrical plan: the
  * simulation and what is switched off in it. The simulation lives in this
  * browser only and never switches anything for real.
  */
 export function usePower(house: House, floorId: string | undefined, language: string) {
   const offered = hasPower(house);
-  // Off on every visit: the default view stays calm, the layer is only for those who ask for it.
-  const [shown, setShown] = useState(false);
   const [simulate, setSimulate] = useState(false);
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const allPoints = useMemo(
@@ -33,11 +31,6 @@ export function usePower(house: House, floorId: string | undefined, language: st
   );
   return {
     offered,
-    shown: offered && shown,
-    toggleShown: () => {
-      setShown(!shown);
-      if (shown) setSimulate(false);
-    },
     simulate,
     setSimulate: (on: boolean) => {
       setSimulate(on);

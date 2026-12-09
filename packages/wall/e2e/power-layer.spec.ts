@@ -2,19 +2,17 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /** The demo house without its simulated day. */
-const STILL = "./?demo=still#plan";
+const STILL = "./?demo=still#power";
 
-test.describe("electrical layer on the floor plan", () => {
+test.describe("electrical plan", () => {
   test.use({ locale: "en-GB" });
 
   test("shows the points with their breaker and simulates switching off", async ({ page }) => {
-    await page.goto(STILL);
-    // Off by default: the plan shows the devices, not the electrical layer.
-    await expect(page.locator(".power-panel")).toHaveCount(0);
+    // The everyday floor plan stays as it was.
+    await page.goto("./?demo=still#plan");
     await expect(page.locator(".power")).toHaveCount(0);
-    await page.locator("summary", { hasText: "Layers" }).click();
-    await page.getByRole("button", { name: "Electrical" }).click();
-    await page.keyboard.press("Escape");
+    await page.goto(STILL);
+    await expect(page.getByRole("heading", { level: 1, name: "Electrical plan" })).toBeVisible();
     const panel = page.getByRole("region", { name: "Electrical: what is fed by which breaker" });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("list", { name: "Legend" })).toContainText("Lights");

@@ -2531,7 +2531,6 @@
   "network.letGoButton": "Lösen",
   "network.letGo": "{source} gehört jetzt zu keinem Haus mehr.",
   "network.letGoFailed": "{source} ließ sich nicht lösen. Bitte noch einmal versuchen.",
-  "power.layer": "Elektrik",
   "power.heading": "Elektrik: was hängt an welcher Sicherung",
   "power.intro": "Jede Steckdose, Leuchte, jeder Schalter und jedes Gerät zeigt die Sicherung, an der es hängt. Schalte die Simulation ein, um auszuprobieren, was stromlos wird.",
   "power.simulateOff": "Simulation: aus",
@@ -2556,5 +2555,7 @@
   "power.kind.box": "Sicherungskästen",
   "power.switchOn": ", einschalten",
   "power.switchOff": ", abschalten",
-  "equipment.showInPlan": "Im Grundriss zeigen"
+  "equipment.showInPlan": "Im Grundriss zeigen",
+  "view.power": "Elektro-Grundriss",
+  "power.title": "Elektro-Grundriss"
 }
