@@ -295,7 +295,7 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.getByText("How do I tell the parts apart?").click();
     const help = page.locator(".fuse-box__recognize");
     await expect(help.getByText(/test button marked T/)).toBeVisible();
-    await expect(help.locator("svg.face")).toHaveCount(27);
+    await expect(help.locator("svg.face")).toHaveCount(28);
     // Photos of real parts frame where the rating is printed, each with its source.
     await expect(help.locator(".fuse-box__photo img")).toHaveCount(13);
     await expect(
