@@ -2,7 +2,17 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import demo from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
-import type { DeviceState, ExportEntry, House } from "@domusvox/core";
+import {
+  houseToIfcx,
+  ifcxToHouse,
+  MAIN_BRANCH,
+  memoryOf,
+  MemoryLayerStore,
+  type DeviceState,
+  type ExportEntry,
+  type House,
+  type IfcxFile,
+} from "@domusvox/core";
 import { accessGate, handleTabletRequest, whoIs } from "./access.ts";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,8 +21,10 @@ import {
   ExportSettings,
   handleExportRequest,
   parseGroups,
+  maintenanceDoneOnMain,
   type ExportSources,
 } from "./export-server.ts";
+import { ZoneGuard } from "./zones-access.ts";
 import { TabletRegistry } from "./tablets.ts";
 
 const house = JSON.parse(
@@ -26,7 +38,15 @@ afterEach(() => {
   server = undefined;
 });
 
-async function start(homes: readonly string[] = ["demo"], settings?: ExportSettings) {
+interface Done {
+  readonly calls: string[];
+}
+
+async function start(
+  homes: readonly string[] = ["demo"],
+  settings?: ExportSettings,
+  done: Done = { calls: [] },
+) {
   const registry = new TabletRegistry();
   const states = new Map<string, DeviceState>([
     ["kitchen-window", { kind: "contact", open: false }],
@@ -42,6 +62,25 @@ async function start(homes: readonly string[] = ["demo"], settings?: ExportSetti
     },
     today: () => "2026-12-07",
     ...(settings && { groups: (homeId: string) => settings.groups(homeId) }),
+    tablets: () =>
+      registry
+        .list()
+        .filter((t) => t.kind !== "hub")
+        .map((t) => ({ id: t.id, name: t.name, online: t.name === "Hallway" })),
+    actions: {
+      maintenanceDone: (homeId, entry, date, by) => {
+        done.calls.push(`done ${homeId} ${entry} ${date} ${by}`);
+        return Promise.resolve(true);
+      },
+      tabletCommand: (tablet, command) => {
+        done.calls.push(`command ${tablet} ${command}`);
+        return registry.get(tablet)?.name === "Hallway";
+      },
+      tabletStartView: (tablet, view) => {
+        done.calls.push(`view ${tablet} ${view}`);
+        return Promise.resolve();
+      },
+    },
   };
   server = createServer((req, res) => {
     void (async () => {
@@ -179,7 +218,10 @@ describe("what goes to the smart home (#534)", () => {
     });
 
     const read = await fetch(`${base}/api/export/settings`, { headers: as(admin.key) });
-    expect(await read.json()).toEqual({ groups: ["status", "maintenance"], kept: "disk" });
+    expect(await read.json()).toEqual({
+      groups: ["status", "maintenance", "climate", "tablets"],
+      kept: "disk",
+    });
     // A hub may read the results, not choose them.
     const byHub = await fetch(`${base}/api/export/settings`, {
       method: "PUT",
@@ -218,5 +260,132 @@ describe("what goes to the smart home (#534)", () => {
     await third.load();
     expect(third.groups("demo")).toEqual(["electrical"]);
     expect(third.groups("other")).toEqual(["maintenance"]);
+  });
+});
+
+describe("what a hub may do (#537, #538)", () => {
+  async function hubWith(role: "view" | "switch" | "setup") {
+    const done: Done = { calls: [] };
+    const started = await start(["demo"], undefined, done);
+    const { registry } = started;
+    await registry.pair(registry.createPairing("Laptop", "setup").code);
+    const hallway = await registry.pair(registry.createPairing("Hallway", "view").code);
+    const hub = await registry.pair(
+      registry.createPairing("Home Assistant", role, "hub").code,
+      {},
+      "hub",
+    );
+    if (!hub.ok || !hallway.ok) throw new Error("not paired");
+    const act = (body: unknown, auth = true) =>
+      fetch(`${started.base}/api/export/actions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(auth && { Authorization: `Bearer ${hub.key}` }),
+        },
+        body: JSON.stringify(body),
+      });
+    return { ...started, done, act, hallway: hallway.tablet.id, hubKey: hub.key };
+  }
+
+  const maintenanceId = () =>
+    (house.memory ?? []).find((e) => e.kind === "maintenance")?.id ?? "none";
+
+  it("lists the tablets, not the hubs", async () => {
+    const { base, hubKey } = await hubWith("view");
+    const read = await fetch(`${base}/api/export`, {
+      headers: { Authorization: `Bearer ${hubKey}` },
+    });
+    const { entries } = (await read.json()) as { entries: ExportEntry[] };
+    const names = entries.filter((e) => e.subject.kind === "tablet").map((e) => e.subject);
+    expect(names.map((s) => ("name" in s ? s.name : ""))).not.toContain("Home Assistant");
+    expect(names.map((s) => ("name" in s ? s.name : ""))).toContain("Hallway");
+  });
+
+  it("marks maintenance done for a hub that may switch, never for one that only views", async () => {
+    const viewer = await hubWith("view");
+    const entry = maintenanceId();
+    expect((await viewer.act({ action: "maintenance_done", entry })).status).toBe(403);
+    expect(viewer.done.calls).toEqual([]);
+    server?.closeAllConnections();
+    server?.close();
+
+    const { act, done } = await hubWith("switch");
+    const ok = await act({ action: "maintenance_done", entry });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ done: entry, date: "2026-12-07" });
+    expect(done.calls).toEqual([`done demo ${entry} 2026-12-07 Home Assistant`]);
+    expect((await act({ action: "maintenance_done", entry, date: "2026-12-01" })).status).toBe(200);
+    expect((await act({ action: "maintenance_done", entry: "nope" })).status).toBe(404);
+    expect((await act({ action: "maintenance_done", entry, date: "yesterday" })).status).toBe(400);
+    expect((await act({ action: "whatever" })).status).toBe(400);
+  });
+
+  it("takes actions only with the hub's key, not with a cookie", async () => {
+    const { base, hubKey } = await hubWith("switch");
+    const byCookie = await fetch(`${base}/api/export/actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: `domusvox_tablet=${hubKey}` },
+      body: JSON.stringify({ action: "maintenance_done", entry: maintenanceId() }),
+    });
+    expect(byCookie.status).toBe(403);
+  });
+
+  it("wakes a tablet that is online and says when one is not", async () => {
+    const { act, done, hallway, registry } = await hubWith("switch");
+    const sent = await act({ action: "tablet_command", tablet: hallway, command: "wake" });
+    expect(sent.status).toBe(202);
+    expect(done.calls).toEqual([`command ${hallway} wake`]);
+    const kitchen = await registry.pair(registry.createPairing("Kitchen", "view").code);
+    if (!kitchen.ok) throw new Error("not paired");
+    const offline = await act({
+      action: "tablet_command",
+      tablet: kitchen.tablet.id,
+      command: "reload",
+    });
+    expect(offline.status).toBe(409);
+    expect(
+      (await act({ action: "tablet_command", tablet: hallway, command: "explode" })).status,
+    ).toBe(400);
+    expect(
+      (await act({ action: "tablet_command", tablet: "unknown", command: "wake" })).status,
+    ).toBe(404);
+  });
+
+  it("sets where a tablet opens only for a hub that may set up", async () => {
+    const switcher = await hubWith("switch");
+    const body = { action: "tablet_start_view", tablet: switcher.hallway, view: "3d" };
+    expect((await switcher.act(body)).status).toBe(403);
+    server?.closeAllConnections();
+    server?.close();
+
+    const { act, done, hallway } = await hubWith("setup");
+    const ok = await act({ action: "tablet_start_view", tablet: hallway, view: "3d" });
+    expect(ok.status).toBe(200);
+    expect(done.calls).toEqual([`view ${hallway} 3d`]);
+    expect((await act({ action: "tablet_start_view", tablet: hallway, view: "vr" })).status).toBe(
+      400,
+    );
+  });
+});
+
+describe("maintenance done from a hub (#537, #538)", () => {
+  it("is saved as a new version on main, by the hub's name", async () => {
+    const store = new MemoryLayerStore();
+    const layers = houseToIfcx(house, { id: "demo" });
+    await store.commit(MAIN_BRANCH, {
+      origin: "setup",
+      layers: Object.entries(layers).map(([name, file]: [string, IfcxFile]) => ({ name, file })),
+    });
+    const guard = new ZoneGuard(() => store);
+    expect(await maintenanceDoneOnMain(guard, "demo", "nope", "2026-12-07", "Homey")).toBe(false);
+    expect(
+      await maintenanceDoneOnMain(guard, "demo", "memory-smoke-alarms", "2026-12-07", "Homey"),
+    ).toBe(true);
+    const [newest] = await store.history(MAIN_BRANCH);
+    expect(newest?.origin).toBe("Homey");
+    const saved = ifcxToHouse((await store.layers(newest!.id)).map((l) => l.file));
+    const entry = memoryOf(saved).find((e) => e.id === "memory-smoke-alarms");
+    expect(entry?.kind === "maintenance" && entry.done.at(-1)?.date).toBe("2026-12-07");
   });
 });

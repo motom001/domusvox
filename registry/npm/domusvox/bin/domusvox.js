@@ -56,10 +56,15 @@ import { fencedDirectory, homeFence } from "../lib/hub/home-fence.js";
 import { AiKeyRegistry, handleAiKeyRequest } from "../lib/hub/ai-keys.js";
 import { handleMcpRequest } from "../lib/hub/mcp.js";
 import { elementsFromFile } from "../lib/hub/elements-file.js";
-import { ExportSettings, handleExportRequest, NewestHouses } from "../lib/hub/export-server.js";
+import {
+  ExportSettings,
+  handleExportRequest,
+  maintenanceDoneOnMain,
+  NewestHouses,
+} from "../lib/hub/export-server.js";
 import { mqttConfigFromEnv, MqttPublisher } from "../lib/mqtt/server.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
-import { MemoryLayerStore } from "../lib/core/index.js";
+import { ClimateHistory, MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
 
 const { values } = parseArgs({
@@ -284,11 +289,40 @@ const exportSettings = new ExportSettings(
   values.data ? join(values.data, "integrations", "export.json") : undefined,
 );
 await exportSettings.load();
+/** The humidity of the last 24 hours, in memory only: airing trends and the mould estimate (#537). */
+const climateHistory = new ClimateHistory();
+const deviceStates = () => new Map(hub.status().devices.map((d) => [d.id, d.state]));
+hub.subscribe((event) => {
+  if (event.type === "status") climateHistory.add(deviceStates(), Date.now());
+});
 const exportSources = {
   groups: (homeId) => exportSettings.groups(homeId),
   homes: async () => (await homeDirectory.list()).map((h) => h.id),
   house: (homeId) => newestHouses.house(homeId),
-  states: () => new Map(hub.status().devices.map((d) => [d.id, d.state])),
+  states: deviceStates,
+  history: climateHistory,
+  // The tablets on the wall, not the hubs; presence and registry come below and are read only later.
+  tablets: () => {
+    const wall = tablets.list().filter((t) => t.kind !== "hub");
+    const status = presence.status(wall.map((t) => t.id));
+    return wall.map((t) => ({
+      id: t.id,
+      name: t.name,
+      online: status[t.id]?.online ?? false,
+      ...(status[t.id]?.report?.battery && { battery: status[t.id].report.battery }),
+      ...(t.start.view && { startView: t.start.view }),
+    }));
+  },
+  // What hubs may do (#537, #538): mark maintenance done, wake tablets, set where they open.
+  actions: {
+    maintenanceDone: (homeId, entryId, date, by) =>
+      maintenanceDoneOnMain(zoneGuard, homeId, entryId, date, by),
+    tabletCommand: (tabletId, command) => presence.command(tabletId, command),
+    tabletStartView: async (tabletId, view) => {
+      const tablet = tablets.get(tabletId);
+      if (tablet) await tablets.update(tabletId, { start: { ...tablet.start, view } });
+    },
+  },
   subscribe: (listener) =>
     hub.subscribe((event) => {
       if (event.type === "status") listener();

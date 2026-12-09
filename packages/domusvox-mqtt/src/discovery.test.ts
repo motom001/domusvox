@@ -73,6 +73,27 @@ describe("results over MQTT (#536)", () => {
     expect(binary).toMatchObject({ device_class: "opening", payload_on: "ON" });
   });
 
+  it("gives each tablet its own device, and airing advice to the room (#537)", () => {
+    const withTablet = exportEntries({
+      house,
+      states,
+      today: "2026-12-07",
+      tablets: [{ id: "t1", name: "Flur", online: true }],
+    });
+    const online = withTablet.find((e) => e.key === "tablet.t1.online");
+    expect(online && discoveryConfig(online, naming)).toMatchObject({
+      name: "Online",
+      device_class: "connectivity",
+      device: { name: "Flur", model: "Tablet", via_device: "domusvox_demo" },
+    });
+    const airing = withTablet.find((e) => e.key === "room.bathroom.airing");
+    expect(airing && discoveryConfig(airing, naming)).toMatchObject({
+      name: "Lüften",
+      device_class: "enum",
+      options: ["none", "air_now", "fan_running", "fan_helping"],
+    });
+  });
+
   it("names maintenance after its entry and gives dates a date class", () => {
     const config = discoveryConfig(entry("maintenance.memory-smoke-alarms.next"), naming);
     expect(config.device_class).toBe("date");

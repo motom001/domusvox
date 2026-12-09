@@ -8,6 +8,13 @@
  *                                      then "changed" { entries, removed }    (view)
  *   GET /api/export/settings?home=<id> { groups, kept }                       (set up)
  *   PUT /api/export/settings?home=<id> { groups }: what goes out (#534, #600) (set up)
+ *   POST /api/export/actions?home=<id> what a hub may do (#537, #538)        (switch)
+ *     { action: "maintenance_done", entry, date? }         → 200 { done, date }
+ *     { action: "tablet_command", tablet, command }        → 202 { sent }
+ *     { action: "tablet_start_view", tablet, view }        → 200 { view }    (set up)
+ *
+ * A hub acts only on what it reads: a maintenance entry or a tablet that is
+ * not in its export (another flat, a group not ticked) is unknown to it.
  *
  * Without ?home the server's only home is meant; with several it must be
  * named, or the hub's start home is used. Only DomusVox's own results go
@@ -20,7 +27,14 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname } from "node:path";
 import {
   changedEntries,
-  dayOf,
+  dayOf as dayOf,
+  houseToIfcx,
+  isDay,
+  markMaintenanceDone,
+  TABLET_VIEWS,
+  type ClimateHistory,
+  type ExportTablet,
+  type TabletView,
   DEFAULT_EXPORT_GROUPS,
   EXPORT_GROUPS,
   exportEntries,
@@ -33,8 +47,11 @@ import {
   type House,
   type LayerStore,
 } from "@domusvox/core";
-import type { Requester } from "./access.ts";
+import { tabletKey, type Requester } from "./access.ts";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
+import { TABLET_ACTIONS, type TabletAction } from "./tablet-care.ts";
+import { allows } from "./tablets.ts";
+import { SAVE_ORDER, type ZoneGuard } from "./zones-access.ts";
 
 /** How often a stream looks again without a change from the devices: a new house version, a new day. */
 export const RECHECK_MS = 30_000;
@@ -57,6 +74,45 @@ export interface ExportSources {
   roomsFor?(requester: Requester, house: House): ReadonlySet<string> | undefined;
   /** Today; default the server's local date. */
   today?(): string;
+  /** The paired tablets, not the hubs (#537, #538). */
+  tablets?(): readonly ExportTablet[];
+  /** The humidity of the last hours, for airing trends and the mould estimate. */
+  readonly history?: ClimateHistory;
+  /** What a hub may do; without it /api/export/actions answers 404. */
+  readonly actions?: ExportActions;
+}
+
+/** What hubs may do in DomusVox (#537, #538): never more than a tablet with the same role. */
+export interface ExportActions {
+  /** Notes a maintenance as done on main; false if the home has no such entry. */
+  maintenanceDone(homeId: string, entryId: string, date: string, by: string): Promise<boolean>;
+  /** Sends a command to a tablet; false if it is not online. */
+  tabletCommand(tabletId: string, command: TabletAction): boolean;
+  /** Sets where a tablet opens. */
+  tabletStartView(tabletId: string, view: TabletView): Promise<void>;
+}
+
+/** Notes a maintenance as done in the newest house on main, as a new version from this hub. */
+export async function maintenanceDoneOnMain(
+  guard: ZoneGuard,
+  homeId: string,
+  entryId: string,
+  date: string,
+  by: string,
+): Promise<boolean> {
+  let found = false;
+  await guard.commit(homeId, (house) => {
+    const entry = house?.memory?.find((e) => e.id === entryId && e.kind === "maintenance");
+    if (!house || !entry) return Promise.resolve(undefined);
+    found = true;
+    const layers = houseToIfcx(markMaintenanceDone(house, entryId, { date }), { id: homeId });
+    return Promise.resolve({
+      origin: by,
+      message: `Maintenance done: ${entryId}`,
+      layers: SAVE_ORDER.map((name) => ({ name, file: layers[name] })),
+    });
+  });
+  return found;
 }
 
 /** The home a request means, or a reason why there is none. */
@@ -90,7 +146,77 @@ async function entriesFor(
     today: sources.today?.() ?? dayOf(new Date()),
     ...(rooms && { rooms }),
     ...(sources.groups && { groups: sources.groups(homeId) }),
+    ...(sources.tablets && { tablets: sources.tablets() }),
+    ...(sources.history && { history: sources.history }),
   });
+}
+
+/** Answers POST /api/export/actions; the requester may switch (accessGate). */
+async function handleAction(
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL,
+  sources: ExportSources,
+  requester: Requester,
+  headers: Readonly<Record<string, string>>,
+): Promise<true> {
+  const answer = (status: number, body: unknown): true => {
+    sendJson(res, status, body, headers);
+    return true;
+  };
+  const actions = sources.actions;
+  if (!actions) return answer(404, { error: "Not here." });
+  if (req.method !== "POST") return answer(405, { error: "Not allowed." });
+  // Only a hub's own key counts, never a browser's cookie: no page can make a tablet act.
+  if (!requester.open && !req.headers.authorization?.startsWith("Bearer ")) {
+    return answer(403, { error: "Only with the hub's key." });
+  }
+  if (requester.open && !tabletKey(req) && !sameOrigin(req)) {
+    return answer(403, { error: "Only from DomusVox itself." });
+  }
+  const home = await homeOf(url, requester, sources);
+  if ("error" in home) return answer(home.status, { error: home.error });
+  const data = (await readJson(req)) as Record<string, unknown> | undefined;
+  const seen = new Set((await entriesFor(home.id, requester, sources)).map((e) => e.key));
+  const id = (value: unknown) =>
+    typeof value === "string" && /^[\w-]{1,64}$/u.test(value) ? value : undefined;
+
+  if (data?.action === "maintenance_done") {
+    const entry = id(data.entry);
+    const date = data.date === undefined ? (sources.today?.() ?? dayOf(new Date())) : data.date;
+    if (!entry || !isDay(date))
+      return answer(400, { error: "Not an action DomusVox understands." });
+    if (!seen.has(`maintenance.${entry}.status`)) return answer(404, { error: "No such entry." });
+    const by = requester.tablet?.name ?? "hub";
+    if (!(await actions.maintenanceDone(home.id, entry, date, by))) {
+      return answer(404, { error: "No such entry." });
+    }
+    return answer(200, { done: entry, date });
+  }
+  if (data?.action === "tablet_command" || data?.action === "tablet_start_view") {
+    const tablet = id(data.tablet);
+    if (!tablet) return answer(400, { error: "Not an action DomusVox understands." });
+    if (!seen.has(`tablet.${tablet}.online`)) return answer(404, { error: "No such tablet." });
+    if (data.action === "tablet_command") {
+      if (!TABLET_ACTIONS.includes(data.command as TabletAction)) {
+        return answer(400, { error: "Not a command DomusVox understands." });
+      }
+      if (!actions.tabletCommand(tablet, data.command as TabletAction)) {
+        return answer(409, { error: "This tablet is not online.", reason: "offline" });
+      }
+      return answer(202, { sent: data.command });
+    }
+    // Where a tablet opens is set up, as in the Workbench.
+    if (!allows(requester.role, "setup")) {
+      return answer(403, { error: "Only a hub that may set up changes this." });
+    }
+    if (!TABLET_VIEWS.includes(data.view as TabletView)) {
+      return answer(400, { error: "Not a view DomusVox knows." });
+    }
+    await actions.tabletStartView(tablet, data.view as TabletView);
+    return answer(200, { view: data.view });
+  }
+  return answer(400, { error: "Not an action DomusVox understands." });
 }
 
 /**
@@ -205,6 +331,9 @@ export async function handleExportRequest(
     await settings.set(groups, home);
     sendJson(res, 200, { groups, kept: settings.keptOn() }, headers);
     return true;
+  }
+  if (path === "/api/export/actions") {
+    return handleAction(req, res, url, sources, requester, headers);
   }
   if (path !== "/api/export" && path !== "/api/export/events") return false;
   if (req.method !== "GET" && req.method !== "HEAD") {

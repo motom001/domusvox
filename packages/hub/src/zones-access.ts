@@ -423,7 +423,7 @@ async function saveFlat(
 }
 
 /** Every layer of the whole house, in stack order: built first, the DomusVox layer last. */
-const SAVE_ORDER: readonly (keyof HouseLayers)[] = [
+export const SAVE_ORDER: readonly (keyof HouseLayers)[] = [
   "built",
   "furnishing",
   "smartHome",
