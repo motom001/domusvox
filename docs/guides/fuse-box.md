@@ -22,6 +22,8 @@ Drag a part from the list into a row, with a finger or the mouse. Or tap the par
 
 Tap a part to give its values: what it is for ("Kitchen sockets"), rated current, curve (B16), poles, residual current (30 mA) and the RCD it sits behind. Its own label always wins over the counted one.
 
+Above the box stand a few figures (circuits, RCDs, places taken, parts to check) and the colours of the parts: red main switch, blue RCD, violet RCBO, grey breakers, and so on. Point at a part with the mouse, or choose it, and everything that belongs to it lights up: an RCD with its breakers, a breaker with its RCD; the line under the box names the rooms it supplies. Tap a colour to light all parts of that family. The chosen part shows beside the box with its values, the load entered behind it, a small plan of the rooms it supplies, what it hangs on and what hangs on it.
+
 Not sure which part is which? Open **How do I tell the parts apart?** under the box. It shows each part as it looks from the front, with what to look for: the RCD has a test button marked T and says 30 mA, a circuit breaker is one place wide and says B16 or C16.
 
 ## 3. Say what each circuit feeds

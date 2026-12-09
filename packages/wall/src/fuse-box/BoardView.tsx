@@ -12,6 +12,7 @@ import {
 import type { Language, Translate } from "../i18n/index.ts";
 import { partProblems } from "./checks.ts";
 import { kindName, ratingText } from "./texts.ts";
+import { kindGroup } from "./group.ts";
 import type { DragPreview } from "./useRailDrag.ts";
 
 /** What waits to be placed with the next tap on a free place: a new module or one being moved. */
@@ -27,6 +28,13 @@ export interface BoardViewProps {
   readonly selected: string | undefined;
   /** Parts that belong to the chosen one: what hangs on it, and what it hangs on; outlined. */
   readonly related?: ReadonlySet<string>;
+  /**
+   * Parts lit together: the one under the pointer (or chosen) and all it
+   * belongs to, or a family from the key. The others step back.
+   */
+  readonly lit?: ReadonlySet<string> | undefined;
+  /** The mouse is on a part, or left it. (With the keyboard, the chosen part is lit.) */
+  readonly onHover?: (id: string | undefined) => void;
   readonly armed: Armed | undefined;
   readonly preview: DragPreview | undefined;
   /** Only shown (Home): parts can be chosen to read about them, not moved. */
@@ -80,7 +88,7 @@ export function BoardView(props: BoardViewProps) {
 
   return (
     <div
-      class={`fuse-box__board${props.readOnly ? " fuse-box__board--view" : ""}${fieldCount > 1 ? " fuse-box__board--fields" : ""}`}
+      class={`fuse-box__board${props.readOnly ? " fuse-box__board--view" : ""}${fieldCount > 1 ? " fuse-box__board--fields" : ""}${armed ? " fuse-box__board--armed" : ""}${props.lit && props.lit.size > 0 ? " fuse-box__board--lit" : ""}`}
       aria-label={localize(board.name, language)}
       role="group"
     >
@@ -137,10 +145,18 @@ export function BoardView(props: BoardViewProps) {
                   <button
                     key={m.id}
                     type="button"
-                    class={`fuse-box__module fuse-box__module--${m.kind}${isDragged ? " fuse-box__module--dragged" : ""}${m.width === 1 ? " fuse-box__module--narrow" : ""}${props.related?.has(m.id) ? " fuse-box__module--related" : ""}`}
+                    class={`fuse-box__module fuse-box__module--${m.kind}${isDragged ? " fuse-box__module--dragged" : ""}${m.width === 1 ? " fuse-box__module--narrow" : ""}${props.related?.has(m.id) ? " fuse-box__module--related" : ""}${props.lit?.has(m.id) ? " fuse-box__module--lit" : ""}`}
                     style={{
                       gridColumn: `${String(m.slot + 1)} / span ${String(m.width)}`,
                       gridRow: "1",
+                      "--w": String(m.width),
+                    }}
+                    data-group={kindGroup(m.kind)}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") props.onHover?.(m.id);
+                    }}
+                    onPointerLeave={() => {
+                      props.onHover?.(undefined);
                     }}
                     data-module={m.id}
                     aria-pressed={selected === m.id}

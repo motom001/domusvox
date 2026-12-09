@@ -182,3 +182,29 @@ test("a part's menu shows what goes dark when it is off, outlined in the box", a
   await expect(status).toContainText("go dark:");
   await expect(page.locator(".fuse-box__module--related").first()).toBeVisible();
 });
+
+test("pointing at an RCD lights its breakers, and the chosen part shows what it supplies (#653)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./fuse-box.html");
+  await expect(page.locator(".fuse-box__figures")).toContainText("circuits");
+  await page.getByRole("button", { name: /^F3 Residual current device/u }).hover();
+  await expect(page.locator(".fuse-box__module--lit")).toHaveCount(4);
+  await expect(page.locator(".fuse-box__lit-text")).toContainText("supplies Living room");
+  // A colour of the key lights its family; a second tap lets go.
+  const key = page.getByRole("group", { name: "Colours of the parts" });
+  await page.mouse.move(0, 0);
+  await key.getByRole("button", { name: "RCD", exact: true }).click();
+  await expect(page.locator(".fuse-box__module--lit")).toHaveCount(2);
+  await key.getByRole("button", { name: "RCD", exact: true }).click();
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".fuse-box__module--lit")).toHaveCount(0);
+
+  await page.getByRole("button", { name: /^F6 Circuit breaker/u }).click();
+  const part = page.getByRole("complementary", { name: "Chosen part" });
+  await expect(part.getByText("Row 2, place 9 from the left")).toBeVisible();
+  await expect(part.getByRole("img", { name: /^Ground floor: supplies .*Kitchen/u })).toBeVisible();
+  await part.getByRole("button", { name: /^F3, Residual current device/u }).click();
+  await expect(part.getByRole("heading", { name: /^F3, Residual current device/u })).toBeVisible();
+});

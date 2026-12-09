@@ -1,3 +1,62 @@
+/* One colour per family of parts (#653), shared with the key, the chosen part and the documents. */
+:root {
+  --fuse-kind-main: #d0453b;
+  --fuse-kind-rcd: #2f74d8;
+  --fuse-kind-rcbo: #7c4fd6;
+  --fuse-kind-breaker: #4a5260;
+  --fuse-kind-afdd: #e2622f;
+  --fuse-kind-surge: #d89a00;
+  --fuse-kind-meter: #10928a;
+  --fuse-kind-control: #2f9b55;
+  --fuse-kind-terminals: #c9a227;
+  --fuse-kind-other: #8a8f98;
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="main"] {
+  --kind: var(--fuse-kind-main);
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="rcd"] {
+  --kind: var(--fuse-kind-rcd);
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="rcbo"] {
+  --kind: var(--fuse-kind-rcbo);
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="breaker"] {
+  --kind: var(--fuse-kind-breaker);
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="afdd"] {
+  --kind: var(--fuse-kind-afdd);
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="surge"] {
+  --kind: var(--fuse-kind-surge);
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="meter"] {
+  --kind: var(--fuse-kind-meter);
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="control"] {
+  --kind: var(--fuse-kind-control);
+}
+
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip
+)[data-group="terminals"] {
+  --kind: var(--fuse-kind-terminals);
+}
+
+:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="other"] {
+  --kind: var(--fuse-kind-other);
+}
+
 /* The fuse box in the Workbench (#440): rows of DIN rail, modules at their places. */
 .fuse-box {
   /* Fills the room beside the navigation; the side column appears when there is space (below). */
@@ -148,8 +207,8 @@
 
 /* What hangs on the chosen part, or what it hangs on: a dashed outline, not colour only. */
 .fuse-box__module--related {
-  outline: 2px dashed var(--select-line);
-  outline-offset: -3px;
+  outline: 2px dashed #1f5fa8;
+  outline-offset: -4px;
 }
 
 /* Phone: the parts above the box, in a few short lines. */
@@ -210,15 +269,39 @@
   overflow-wrap: normal;
 }
 
-/* The box: a calm grey frame, one rail per row. Wide boxes scroll sideways on a phone. */
+/*
+ * The box as it hangs on the wall (#653): a light enclosure, a steel back
+ * plate, a DIN rail per row, and the parts as plastic fronts with screws,
+ * lever and a label strip. The enclosure looks the same in light and dark
+ * mode, as a real box does. Wide boxes scroll sideways on a phone.
+ */
 .fuse-box__board {
+  --box-frame: #ebe9e3;
+  --box-frame-edge: #c9c6bd;
+  --box-plate: #9aa1aa;
+  --box-plate-dark: #858c96;
+  --part-face: #fbfbf9;
+  --part-face-shade: #e6e6e2;
+  --part-edge: #b9b9b2;
+  --part-text: #1d2127;
+  --part-muted: #4d5560;
+  --kind: #5b6470;
+  position: relative;
   display: grid;
-  gap: 0.6rem;
-  padding: 0.8rem;
+  gap: 0.9rem;
+  padding: 1.1rem 1.1rem 1.1rem 1.9rem;
   overflow-x: auto;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-card);
-  background: var(--frame);
+  border: 0.55rem solid var(--box-frame);
+  border-radius: 0.9rem;
+  outline: 1px solid var(--box-frame-edge);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 12%), transparent 60%),
+    linear-gradient(180deg, var(--box-plate), var(--box-plate-dark));
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 18%),
+    inset 0 0.4rem 1rem rgb(0 0 0 / 22%),
+    0 0.6rem 1.6rem var(--shadow-soft, rgb(0 0 0 / 25%));
+  counter-reset: rail;
 }
 
 /* Fields side by side (#455): one column of rails each, stacked on a phone. */
@@ -230,13 +313,13 @@
 
 .fuse-box__field-column {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.9rem;
   align-content: start;
 }
 
 .fuse-box__field-column + .fuse-box__field-column {
-  padding-left: 0.6rem;
-  border-left: 2px solid var(--line-strong);
+  padding-left: 1.6rem;
+  border-left: 2px solid rgb(0 0 0 / 18%);
 }
 
 @media (max-width: 40rem) {
@@ -245,43 +328,83 @@
   }
 
   .fuse-box__field-column + .fuse-box__field-column {
-    padding: 0.6rem 0 0;
+    padding: 0.9rem 0 0;
     border-left: 0;
-    border-top: 2px solid var(--line-strong);
+    border-top: 2px solid rgb(0 0 0 / 18%);
   }
 }
 
 .fuse-box__rail {
   position: relative;
   display: grid;
-  min-height: 9rem;
+  min-height: 10.2rem;
   padding: 0.25rem 0;
-  border-radius: var(--radius);
-  /* The DIN rail behind the modules. */
-  background: linear-gradient(
-    to bottom,
-    transparent 46%,
-    var(--line) 46%,
-    var(--line) 54%,
-    transparent 54%
-  );
+  counter-increment: rail;
 }
 
+/* The DIN rail behind the parts: a steel hat profile with its long holes. */
+.fuse-box__rail::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -0.5rem;
+  left: -0.5rem;
+  height: 1.25rem;
+  transform: translateY(-50%);
+  border-radius: 0.15rem;
+  background:
+    repeating-linear-gradient(
+        90deg,
+        transparent 0 0.5rem,
+        rgb(40 44 52 / 70%) 0.5rem 1.6rem,
+        transparent 1.6rem 2.3rem
+      )
+      center / 100% 0.3rem no-repeat,
+    linear-gradient(180deg, #f4f5f7 0%, #c3c8cf 30%, #e9ecef 55%, #a6acb4 100%);
+  box-shadow: 0 0.15rem 0.3rem rgb(0 0 0 / 30%);
+}
+
+/* The row number, painted on the back plate left of the rail. */
+.fuse-box__rail::after {
+  content: counter(rail);
+  position: absolute;
+  top: 50%;
+  left: -1.45rem;
+  transform: translateY(-50%);
+  color: rgb(255 255 255 / 75%);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.fuse-box__field-column .fuse-box__rail::after {
+  left: -1.3rem;
+}
+
+/* A free place: the rail shows; a faint frame says that a part fits there. */
 .fuse-box__free {
-  min-height: 8.5rem;
+  position: relative;
+  z-index: 1;
+  min-height: 9.7rem;
   margin: 0 1px;
   padding: 0;
-  border: 1px dashed var(--line);
+  border: 1px dashed rgb(255 255 255 / 28%);
   border-radius: 0.2rem;
   background: transparent;
 }
 
+/* Something waits to be placed: the free places invite a tap. */
+.fuse-box__board--armed .fuse-box__free {
+  border: 1px dashed rgb(255 255 255 / 80%);
+  background: rgb(255 255 255 / 12%);
+}
+
 @media (hover: hover) {
   .fuse-box__free:hover:not(:disabled) {
-    background: var(--select-bg);
+    background: rgb(255 255 255 / 22%);
   }
 }
 
+/* A part: a plastic front with screws at top and bottom and the label strip under it. */
 .fuse-box__module {
   position: relative;
   z-index: 1;
@@ -290,97 +413,328 @@
   gap: 0.2rem;
   align-items: center;
   justify-content: flex-start;
-  min-height: 8.5rem;
+  min-height: 9.7rem;
   margin: 0 1px;
-  padding: 0.35rem 0.15rem;
+  padding: 0 0 0;
   overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: 0.2rem;
-  background: var(--surface);
-  color: var(--text);
+  --face: linear-gradient(
+    90deg,
+    var(--part-face-shade),
+    var(--part-face) 18%,
+    var(--part-face) 82%,
+    var(--part-face-shade)
+  );
+  border: 1px solid var(--part-edge);
+  border-radius: 0.25rem;
+  color: var(--part-text);
   font-size: 0.75rem;
   line-height: 1.2;
   text-align: center;
+  box-shadow:
+    0 0.2rem 0.35rem rgb(0 0 0 / 28%),
+    inset 0 1px 0 rgb(255 255 255 / 80%);
   touch-action: none;
   user-select: none;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    box-shadow 120ms ease;
 }
 
-.fuse-box__module[aria-pressed="true"] {
+/* The face stays as it is under the pointer; the part lights up instead (below). */
+.fuse-box__board .fuse-box__module,
+.fuse-box__board .fuse-box__module:hover {
+  border-color: var(--part-edge);
+  background: var(--face);
+}
+
+/* Screw terminals along the top and the bottom, one per place. */
+.fuse-box__module::before,
+.fuse-box__module::after {
+  content: "";
+  flex: none;
+  align-self: stretch;
+  height: 1.35rem;
+  background:
+    radial-gradient(
+        circle at 50% 50%,
+        #f3f4f6 0 0.12rem,
+        #8c939c 0.13rem 0.18rem,
+        #c9cdd2 0.19rem 0.32rem,
+        #7b828b 0.33rem 0.38rem,
+        transparent 0.39rem
+      )
+      0 50% / calc(100% / var(--w, 1)) 100% repeat-x,
+    linear-gradient(180deg, #dfe0dc, #d2d3cf);
+}
+
+.fuse-box__module::before {
+  order: -2;
+  border-bottom: 2px solid var(--kind);
+}
+
+.fuse-box__module::after {
+  order: 8;
+  margin-top: auto;
+  border-top: 1px solid var(--part-edge);
+}
+
+.fuse-box__board .fuse-box__module[aria-pressed="true"] {
   border-color: var(--select-line);
-  outline: 2px solid var(--select-line);
-  background: var(--select-bg);
+  outline: 3px solid var(--select-line);
+  outline-offset: 1px;
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 0.9rem rgb(0 0 0 / 35%);
 }
 
 /* On the selected part the name reads in full contrast (#478). */
 .fuse-box__module[aria-pressed="true"] .fuse-box__name {
-  color: var(--text);
+  color: var(--part-text);
+}
+
+/* Lit together (#653): what belongs to the part under the pointer; the rest steps back. */
+.fuse-box__board--lit .fuse-box__module:not(.fuse-box__module--lit, [aria-pressed="true"]) {
+  filter: grayscale(0.7) brightness(0.62);
+}
+
+.fuse-box__module--lit {
+  box-shadow:
+    0 0 0 2px var(--kind),
+    0 0 0.9rem 0.15rem var(--kind);
 }
 
 .fuse-box__module--dragged {
   opacity: 0.4;
 }
 
+/* A blank cover: a plain plate with fine ribs. */
 .fuse-box__module--blank {
-  background: var(--bg);
-  border-style: dashed;
+  --face: repeating-linear-gradient(90deg, #e9e8e3 0 0.45rem, #dcdbd5 0.45rem 0.5rem);
 }
 
+.fuse-box__module--blank::before,
+.fuse-box__module--blank::after {
+  visibility: hidden;
+}
+
+/* The label on the strip under the part, as written on the sticker: F1, X1 … */
 .fuse-box__label {
+  order: 9;
+  align-self: stretch;
+  min-height: 1.3rem;
+  padding: 0.1rem 0;
+  background: #fff;
+  border-top: 1px solid var(--part-edge);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
 }
 
-/* The toggle: a small dark lever, as on a real breaker. */
+/* The toggle: a dark grip in a recess, pushed up (on), as on a real breaker. */
 .fuse-box__lever {
-  width: 0.7rem;
-  height: 1.4rem;
-  border-radius: 0.15rem;
-  background: var(--line-strong);
+  order: -1;
+  position: relative;
+  width: min(calc(100% - 0.6rem), calc(var(--w, 1) * 0.9rem));
+  min-width: 0.8rem;
+  height: 1.9rem;
+  margin-top: 0.4rem;
+  border-radius: 0.2rem;
+  background: linear-gradient(180deg, #2a2e35, #4a505a);
+  box-shadow: inset 0 0.1rem 0.2rem rgb(0 0 0 / 60%);
 }
 
-.fuse-box__module--rcd .fuse-box__lever,
-.fuse-box__module--rcbo .fuse-box__lever {
-  width: 1.4rem;
+.fuse-box__lever::before {
+  content: "";
+  position: absolute;
+  inset: 0.15rem 0.12rem 45%;
+  border-radius: 0.15rem;
+  background: linear-gradient(180deg, #5b626d, #2d3138);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+/* The coloured grip tells the family: red main switch, blue RCD, violet RCBO. */
+.fuse-box__module[data-group="main"] .fuse-box__lever::before,
+.fuse-box__module[data-group="rcd"] .fuse-box__lever::before,
+.fuse-box__module[data-group="rcbo"] .fuse-box__lever::before,
+.fuse-box__module[data-group="afdd"] .fuse-box__lever::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--kind) 75%, #fff), var(--kind));
 }
 
 .fuse-box__module--blank .fuse-box__lever,
 .fuse-box__module--meter .fuse-box__lever,
 .fuse-box__module--terminals .fuse-box__lever,
-.fuse-box__module--busbar .fuse-box__lever {
+.fuse-box__module--busbar .fuse-box__lever,
+.fuse-box__module--surge .fuse-box__lever {
   display: none;
+}
+
+/* A meter: a small display instead of a lever. */
+.fuse-box__module--meter .fuse-box__rating {
+  margin-top: 0.4rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.15rem;
+  background: #1f2a2a;
+  color: #7ff0c8;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+/* Surge protection: plug-in cartridges with a green window. */
+.fuse-box__module--surge {
+  --face:
+    linear-gradient(180deg, transparent 1.6rem, #2f8f4e 1.6rem 2.1rem, transparent 2.1rem) 0 0 /
+      calc(100% / var(--w, 1)) 100% repeat-x,
+    repeating-linear-gradient(
+      90deg,
+      #fafaf8 0 calc(100% / var(--w, 1) - 2px),
+      #c9c9c2 0 calc(100% / var(--w, 1))
+    );
 }
 
 /* Terminal blocks and N/PE terminals (#455): narrow stripes, as they look. */
 .fuse-box__module--terminals {
-  background: repeating-linear-gradient(
-    90deg,
-    var(--sink) 0 0.3rem,
-    var(--line-strong) 0.3rem 0.4rem
-  );
+  --face: repeating-linear-gradient(90deg, #c9ccd2 0 0.35rem, #8d929b 0.35rem 0.42rem);
 }
 
 .fuse-box__module--busbar {
-  background: linear-gradient(90deg, #dbe7f5 0 50%, #eef3d6 50% 100%);
+  --face: linear-gradient(90deg, #3d6fd0 0 50%, #e2c63d 50% 100%);
+}
+
+.fuse-box__module--terminals .fuse-box__rating,
+.fuse-box__module--busbar .fuse-box__rating {
+  margin-top: 0.6rem;
+  padding: 0 0.3rem;
+  border-radius: 0.15rem;
+  background: rgb(255 255 255 / 85%);
 }
 
 .fuse-box__rating {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-weight: 700;
+  font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
 
 .fuse-box__name {
   max-width: 100%;
   overflow: hidden;
-  color: var(--muted);
+  padding: 0 0.15rem;
+  color: var(--part-muted);
   text-overflow: ellipsis;
   hyphens: auto;
 }
 
 /* One module width: the name runs upwards, as written on a narrow breaker. */
 .fuse-box__module--narrow .fuse-box__name {
-  max-height: 4.8rem;
+  max-height: 3.6rem;
   white-space: nowrap;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+}
+
+.fuse-box__module--narrow .fuse-box__rating {
+  font-size: 0.72rem;
+  letter-spacing: -0.02em;
+}
+
+/* Over the box: a few figures and the colours of the parts (#653). */
+.fuse-box__overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.75rem;
+}
+
+.fuse-box__figures {
+  display: flex;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.fuse-box__figures > div {
+  display: grid;
+  justify-items: center;
+  min-width: 4.5rem;
+  padding: 0.35rem 0.7rem;
+}
+
+.fuse-box__figures > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.fuse-box__figures dt {
+  order: 2;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.fuse-box__figures dd {
+  order: 1;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fuse-box__figures dd small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.fuse-box__figure--warn dd,
+.fuse-box__figure--warn dd button {
+  color: var(--attention-text);
+}
+
+.fuse-box__figures dd button {
+  min-height: 0;
+  padding: 0 0.4rem;
+  font: inherit;
+}
+
+.fuse-box__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.fuse-box__key-item {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.fuse-box__key-item[data-absent] {
+  opacity: 0.6;
+}
+
+.fuse-box__key-item[aria-pressed="true"] {
+  border-color: var(--kind);
+  box-shadow: inset 0 0 0 1px var(--kind);
+}
+
+.fuse-box__key-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+/* What the lit part belongs to, in one line under the box. */
+.fuse-box__lit-text {
+  min-height: 1.4rem;
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 /* Where a dragged part would land; dashed and plain when it does not fit. */
@@ -980,4 +1334,194 @@
 /* A chip without a button keeps its padding on both sides. */
 .fuse-box__chips li:not(:has(button)) {
   padding-right: 0.6rem;
+}
+
+/* The chosen part beside the box (#653): head, values, load, a small plan, what it hangs on. */
+.part-card {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.part-card__top {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.part-card__badge,
+.part-card__chip {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-weight: 700;
+}
+
+.part-card__kind {
+  color: var(--muted);
+}
+
+.part-card__close {
+  margin-left: auto;
+}
+
+.part-card__dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+.part-card__title {
+  margin: 0.2rem 0 0;
+  font-size: 1.15rem;
+}
+
+.part-card__place {
+  margin: 0;
+  color: var(--muted);
+}
+
+.part-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.3rem 0;
+}
+
+.part-card__heading,
+.fuse-box__details .part-card__heading {
+  margin: 0.8rem 0 0.2rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.part-card__values {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.part-card__values > div {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.4rem 0.7rem;
+}
+
+.part-card__values > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.part-card__values dt {
+  color: var(--muted);
+}
+
+.part-card__values dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.part-card__load {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.part-card__load p {
+  display: flex;
+  gap: 0.3rem;
+  align-items: baseline;
+  margin: 0;
+}
+
+.part-card__load p span {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.part-card__load strong {
+  font-size: 1.25rem;
+}
+
+.part-card__load meter {
+  width: 100%;
+  height: 0.6rem;
+  margin: 0.4rem 0;
+}
+
+.part-card__load .part-card__note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.part-card__plans {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.part-card__plan {
+  margin: 0;
+  padding: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--sink);
+}
+
+.part-card__plan svg {
+  display: block;
+  width: 100%;
+  max-height: 14rem;
+}
+
+.part-card__plan figcaption {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.part-card__room {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+
+.part-card__room--fed {
+  fill: color-mix(in srgb, var(--select-line) 35%, var(--surface));
+  stroke: var(--select-line);
+  stroke-width: 2;
+}
+
+.part-card__room-name {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.part-card__point {
+  fill: var(--select-line);
+  stroke: var(--surface);
+  stroke-width: 0.03;
+}
+
+.part-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-card__chip {
+  min-height: 2rem;
+  font-size: 0.85rem;
 }

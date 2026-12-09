@@ -17,6 +17,7 @@ import {
 } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
 import { partProblems } from "./checks.ts";
+import { PartCard } from "./PartCard.tsx";
 import { kindName, moduleText } from "./texts.ts";
 
 /** Parts that other parts hang on (are fed from): the main switch, an RCD, a breaker or fuse. */
@@ -71,6 +72,10 @@ export interface ModuleDetailsProps {
   readonly onAssign?: () => void;
   /** Whether that choosing is on right now. */
   readonly assigning?: boolean;
+  /** Shows in the box what goes dark with this part. */
+  readonly onOutage?: () => void;
+  /** Chooses another part, e.g. from "Fed by". */
+  readonly onSelect?: (id: string) => void;
 }
 
 /** Leaves out a key whose value was cleared, so nothing empty is kept. */
@@ -105,6 +110,8 @@ export function ModuleDetails({
   onClose,
   onAssign,
   assigning = false,
+  onOutage,
+  onSelect,
 }: ModuleDetailsProps) {
   const problems = partProblems(house, module);
   const counted = moduleLabel(house, withValue(module, "label", undefined));
@@ -131,12 +138,17 @@ export function ModuleDetails({
 
   return (
     <section class="fuse-box__details" aria-labelledby="fuse-details">
-      <div class="fuse-box__details-head">
-        <h2 id="fuse-details">{moduleText(house, module, t, language)}</h2>
-        <button type="button" onClick={onClose}>
-          {t("fuse.close")}
-        </button>
-      </div>
+      <PartCard
+        house={house}
+        module={module}
+        language={language}
+        t={t}
+        headingId="fuse-details"
+        onClose={onClose}
+        {...(onOutage && { onOutage })}
+        {...(onSelect && { onSelect })}
+      />
+      <h3 class="part-card__heading">{t("fuse.card.edit")}</h3>
       {problems.length > 0 && (
         <ul class="fuse-box__problems" aria-label={t("fuse.checkThis")}>
           {problems.map((p) => (

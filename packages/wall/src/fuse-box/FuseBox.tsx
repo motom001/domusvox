@@ -34,6 +34,7 @@ import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type Translate } from "../i18n/index.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { BoardForm } from "./BoardForm.tsx";
+import { LitBox } from "./BoardOverview.tsx";
 import { BoardView, type Armed } from "./BoardView.tsx";
 import { ModuleDetails, canHangOn, withValue } from "./ModuleDetails.tsx";
 import { PartMenu, type PartAction } from "./PartMenu.tsx";
@@ -431,27 +432,41 @@ export function FuseBox({
                   )}
 
                   <div class="fuse-box__main">
-                    <BoardView
+                    <LitBox
                       house={house}
                       board={board}
                       language={language}
                       t={t}
-                      selected={selected}
-                      related={related}
-                      armed={armed}
-                      onSelect={choose}
-                      {...(!atHome && {
-                        onMenu: (id: string, at: { x: number; y: number }) => {
-                          setMenu({ id, ...at });
-                        },
-                      })}
-                      preview={drag.preview}
+                      chosen={chosen?.id}
+                      quiet={Boolean(armed ?? assigning ?? dark)}
                       readOnly={atHome}
-                      onDragStart={atHome ? () => undefined : drag.start}
-                      onPlace={(target, what) => {
-                        if (place(target, what)) setArmed(undefined);
-                      }}
-                    />
+                    >
+                      {(lit, onHover) => (
+                        <BoardView
+                          house={house}
+                          board={board}
+                          language={language}
+                          t={t}
+                          selected={selected}
+                          related={related}
+                          lit={lit}
+                          onHover={onHover}
+                          armed={armed}
+                          onSelect={choose}
+                          {...(!atHome && {
+                            onMenu: (id: string, at: { x: number; y: number }) => {
+                              setMenu({ id, ...at });
+                            },
+                          })}
+                          preview={drag.preview}
+                          readOnly={atHome}
+                          onDragStart={atHome ? () => undefined : drag.start}
+                          onPlace={(target, what) => {
+                            if (place(target, what)) setArmed(undefined);
+                          }}
+                        />
+                      )}
+                    </LitBox>
                     <p class="fuse-box__message" role="status" aria-live="polite">
                       {message}
                       {assigning && (
@@ -490,7 +505,13 @@ export function FuseBox({
                   <aside class="fuse-box__side" aria-label={t("fuse.chosenPart")}>
                     {!chosen && !atHome && <p class="fuse-box__side-hint">{t("fuse.sideHint")}</p>}
                     {chosen && atHome && (
-                      <ModuleInfo house={house} module={chosen} language={language} t={t} />
+                      <ModuleInfo
+                        house={house}
+                        module={chosen}
+                        language={language}
+                        t={t}
+                        onSelect={choose}
+                      />
                     )}
                     {chosen && !atHome && (
                       <ModuleDetails
@@ -514,6 +535,10 @@ export function FuseBox({
                         onAssign={() => {
                           act(chosen.id, "assign");
                         }}
+                        onOutage={() => {
+                          act(chosen.id, "outage");
+                        }}
+                        onSelect={choose}
                         onClose={() => {
                           setSelected(undefined);
                         }}

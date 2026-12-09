@@ -9,6 +9,7 @@ import {
 import type { Language, Translate } from "../i18n/index.ts";
 import { partText } from "./CircuitsPanel.tsx";
 import { feedParts } from "./parts.ts";
+import { PartCard } from "./PartCard.tsx";
 import { moduleText } from "./texts.ts";
 
 /** What the circuits behind a breaker feed, in words: "Kitchen (whole room), Socket 2 · Hallway". */
@@ -37,18 +38,27 @@ export function ModuleInfo({
   module,
   language,
   t,
+  onSelect,
 }: {
   readonly house: House;
   readonly module: BoardModule;
   readonly language: Language;
   readonly t: Translate;
+  readonly onSelect?: (id: string) => void;
 }) {
   const circuits = circuitsOf(house, module.id);
   const parts = feedParts(house, language);
   const upstream = upstreamOf(house, module.id)[0];
   return (
     <section class="fuse-box__details" aria-labelledby="fuse-info">
-      <h2 id="fuse-info">{moduleText(house, module, t, language)}</h2>
+      <PartCard
+        house={house}
+        module={module}
+        language={language}
+        t={t}
+        headingId="fuse-info"
+        {...(onSelect && { onSelect })}
+      />
       {upstream && (
         <p>{t("fuse.behindText", { what: moduleText(house, upstream, t, language) })}</p>
       )}
