@@ -27,6 +27,7 @@ import {
   type DeviceHub,
   type Source,
 } from "./server.ts";
+import { readSealed, seal } from "./sealed.ts";
 
 /** One kind of smart home system that can be added, e.g. Homey. */
 export interface SourceKind {
@@ -147,7 +148,7 @@ export class SourceSettings {
     const readValues = async (file: string | undefined) => {
       if (!file) return undefined;
       try {
-        return JSON.parse(await readFile(file, "utf8")) as Record<string, string>;
+        return JSON.parse(await readSealed(file)) as Record<string, string>;
       } catch {
         return undefined; // Nothing set up yet, or a file that cannot be used.
       }
@@ -338,7 +339,7 @@ export class SourceSettings {
       try {
         await mkdir(dirname(file), { recursive: true, mode: 0o700 });
         // Written next to it first, so a power cut never leaves half a file; only this server reads it.
-        await writeFile(`${file}.tmp`, JSON.stringify(values), { mode: 0o600 });
+        await writeFile(`${file}.tmp`, seal(JSON.stringify(values)), { mode: 0o600 });
         await rename(`${file}.tmp`, file);
       } catch {
         this.kept = "memory";

@@ -30,6 +30,7 @@
     "src/mcp.ts",
     "src/elements-file.ts",
     "src/export-server.ts",
-    "src/network-read.ts"
+    "src/network-read.ts",
+    "src/sealed.ts"
   ]
 }
