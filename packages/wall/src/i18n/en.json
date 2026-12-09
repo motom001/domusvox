@@ -2968,5 +2968,19 @@
   "fuse.sources.remove": "Remove",
   "fuse.sources.addGrid": "Grid connection with meter",
   "fuse.sources.addSolar": "Add solar system",
-  "fuse.sources.addBattery": "Add battery"
+  "fuse.sources.addBattery": "Add battery",
+  "network.cable.title": "Which network cable is it? Reading the print",
+  "network.cable.intro": "The sheath colour says nothing about the category: grey, yellow, blue or green is chosen freely by makers and installers, often only to tell networks apart. The print, repeated every metre or two, is what tells. Typical examples:",
+  "network.cable.example1": "Category 7 installation cable for the wall, every pair shielded, solid wire, halogen-free, fire class Dca, with a metre count.",
+  "network.cable.example2": "Category 6A installation cable, pairs foil-shielded, no overall shield, halogen-free, fire class Eca.",
+  "network.cable.example3": "Older unshielded category 5e cable with PVC sheath; enough for 1 Gbit/s.",
+  "network.cable.example4": "Flexible category 6A patch cable with stranded wire (/7), from the socket to the device.",
+  "network.cable.category": "Category (CAT)",
+  "network.cable.categoryText": "Cat 5e carries 1 Gbit/s, so does Cat 6 (10 Gbit/s only over short runs), Cat 6A 10 Gbit/s over 100 m. Cat 7 and 7A exist only as installation cable; with RJ45 sockets the link counts as Cat 6A. Cat 8 carries 25 to 40 Gbit/s up to 30 m, e.g. in a server rack.",
+  "network.cable.shield": "Shielding (x/xTP)",
+  "network.cable.shieldText": "Before the slash the overall shield, after it the shield of each pair: U none, F foil, S braid, SF both. U/UTP has no shield at all, S/FTP a braid around everything and foil around each pair.",
+  "network.cable.awg": "Wires (4x2xAWG23/1)",
+  "network.cable.awgText": "4 pairs of 2 wires. AWG is the wire gauge, a smaller number means thicker: AWG 23 about 0.57 mm, AWG 24 about 0.51 mm, AWG 26 about 0.40 mm. /1 means solid wire (installation cable for the wall), /7 stranded from seven wires (patch cable).",
+  "network.cable.fire": "Sheath and fire class",
+  "network.cable.fireText": "LSOH or LSZH means halogen-free, giving off no corrosive gases in a fire; PVC does not. Dca or Eca is the fire class under the EU Construction Products Regulation: Eca is the minimum, Dca burns less and is usual on escape routes."
 }

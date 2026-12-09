@@ -2968,5 +2968,19 @@
   "fuse.sources.remove": "Entfernen",
   "fuse.sources.addGrid": "Netzanschluss mit Zähler",
   "fuse.sources.addSolar": "PV-Anlage hinzufügen",
-  "fuse.sources.addBattery": "Speicher hinzufügen"
+  "fuse.sources.addBattery": "Speicher hinzufügen",
+  "network.cable.title": "Welches Netzwerkkabel liegt da? Den Aufdruck lesen",
+  "network.cable.intro": "Die Mantelfarbe sagt nichts über die Kategorie: Grau, Gelb, Blau oder Grün wählen Hersteller und Installateure frei, oft nur, um Netze auseinanderzuhalten. Verlässlich ist der Aufdruck, der sich alle ein bis zwei Meter wiederholt. Typische Beispiele:",
+  "network.cable.example1": "Verlegekabel Kategorie 7 für die Wand, jedes Paar geschirmt, eindrähtig, halogenfrei, Brandklasse Dca, mit Meterangabe.",
+  "network.cable.example2": "Verlegekabel Kategorie 6A, Paare mit Folie geschirmt, ohne Gesamtschirm, halogenfrei, Brandklasse Eca.",
+  "network.cable.example3": "Älteres ungeschirmtes Kabel Kategorie 5e mit PVC-Mantel; reicht für 1 Gbit/s.",
+  "network.cable.example4": "Flexibles Patchkabel Kategorie 6A mit Litzen (/7), für die Verbindung von Dose zu Gerät.",
+  "network.cable.category": "Kategorie (CAT)",
+  "network.cable.categoryText": "Cat 5e schafft 1 Gbit/s, Cat 6 ebenfalls (10 Gbit/s nur auf kurzen Strecken), Cat 6A 10 Gbit/s über 100 m. Cat 7 und 7A gibt es nur als Verlegekabel; mit RJ45-Dosen gilt die Strecke als Cat 6A. Cat 8 schafft 25 bis 40 Gbit/s bis 30 m, etwa im Serverschrank.",
+  "network.cable.shield": "Schirmung (x/xTP)",
+  "network.cable.shieldText": "Vor dem Schrägstrich der Gesamtschirm, dahinter der Schirm je Paar: U ungeschirmt, F Folie, S Geflecht, SF beides. U/UTP ist ganz ungeschirmt, S/FTP hat ein Geflecht um alles und Folie um jedes Paar.",
+  "network.cable.awg": "Adern (4x2xAWG23/1)",
+  "network.cable.awgText": "4 Paare zu je 2 Adern. AWG ist die Drahtstärke, kleinere Zahl heißt dicker: AWG 23 etwa 0,57 mm, AWG 24 etwa 0,51 mm, AWG 26 etwa 0,40 mm. /1 heißt eindrähtig (Verlegekabel für die Wand), /7 Litze aus sieben Drähten (Patchkabel).",
+  "network.cable.fire": "Mantel und Brandklasse",
+  "network.cable.fireText": "LSOH oder LSZH heißt halogenfrei, im Brandfall ohne ätzende Gase; PVC ist es nicht. Dca oder Eca ist die Brandklasse nach der EU-Bauproduktenverordnung: Eca ist das Mindeste, Dca brennt schlechter und ist in Fluchtwegen üblich."
 }
