@@ -36,6 +36,7 @@ export function BoardOverview({
   t,
   pinned,
   readOnly = false,
+  language,
   onHover,
   onPin,
 }: {
@@ -45,6 +46,7 @@ export function BoardOverview({
   /** The family or the warnings lit by a tap, until tapped again. */
   readonly pinned: Spot | undefined;
   readonly readOnly?: boolean;
+  readonly language: Language;
   readonly onHover: (spot: Spot | undefined) => void;
   readonly onPin: (spot: Spot | undefined) => void;
 }) {
@@ -103,6 +105,23 @@ export function BoardOverview({
           </div>
         )}
       </dl>
+      <label class="fuse-box__room-filter">
+        <span>{t("fuse.roomFilter")}</span>
+        <select
+          value={pinned?.type === "room" ? pinned.roomId : ""}
+          onChange={(event) => {
+            const roomId = event.currentTarget.value;
+            onPin(roomId ? { type: "room", roomId } : undefined);
+          }}
+        >
+          <option value="">{t("fuse.allRooms")}</option>
+          {house.apartment.rooms.map((room) => (
+            <option key={room.id} value={room.id}>
+              {localize(room.name, language)}
+            </option>
+          ))}
+        </select>
+      </label>
       <div class="fuse-box__key" role="group" aria-label={t("fuse.key")}>
         {KIND_GROUPS.map((group) => {
           const spot: Spot = { type: "group", group };
@@ -186,6 +205,8 @@ export function LitBox({
   readonly children: (
     lit: ReadonlySet<string>,
     onHover: (id: string | undefined) => void,
+    /** What a tapped colour, "to check" or a room picks out; undefined: everything. */
+    picked: ReadonlySet<string> | undefined,
   ) => ComponentChildren;
 }) {
   const [hover, setHover] = useState<Spot | undefined>();
@@ -202,12 +223,17 @@ export function LitBox({
         t={t}
         pinned={pinned}
         readOnly={readOnly}
+        language={language}
         onHover={setHover}
         onPin={setPinned}
       />
-      {children(lit, (id) => {
-        setHover(id ? { type: "part", id } : undefined);
-      })}
+      {children(
+        lit,
+        (id) => {
+          setHover(id ? { type: "part", id } : undefined);
+        },
+        pinned ? litBy(house, board.id, pinned) : undefined,
+      )}
       <p class="fuse-box__lit-text" aria-hidden="true">
         {spot?.type === "part" ? litText(house, spot.id, language, t) : "\u00a0"}
       </p>

@@ -22,6 +22,8 @@ A second box (meter cabinet, sub-board in the cellar) is added with **Add anothe
 
 Drag a part from the list into a row, with a finger or the mouse. Or tap the part and then a free place. A part that is already in the box can be dragged elsewhere; with a keyboard, choose it and use the arrow keys.
 
+Even quicker: the yellow **+** after the last part of a row asks **What goes here?** and lists the parts in three groups (protection; switching, metering, control; supply and wiring) with what each does and how many places (TE) it takes. **Add a row** under the last rail adds a row as long as the one above. Beside a chosen part, the arrows move it one place or row, **Blank to the right** closes the next place and **Add to the right** asks what goes there. **View** and **Edit** above the box switch between only looking (as on a hallway tablet) and changing; the choice stays on this device.
+
 Tap a part to give its values: what it is for ("Kitchen sockets"), rated current, curve (B16), poles, residual current (30 mA) and the RCD it sits behind. Its own label always wins over the counted one.
 
 Above the box stand a few figures (circuits, RCDs, places taken, parts to check) and the colours of the parts: red main switch, blue RCD, violet RCBO, grey breakers, and so on. Point at a part with the mouse, or choose it, and everything that belongs to it lights up: an RCD with its breakers, a breaker with its RCD; the line under the box names the rooms it supplies. Tap a colour to light all parts of that family. The chosen part shows beside the box with its values, the load entered behind it, a small plan of the rooms it supplies, what it hangs on and what hangs on it.

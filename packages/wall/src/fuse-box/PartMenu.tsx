@@ -8,19 +8,22 @@ export type PartAction = "edit" | "move" | "duplicate" | "assign" | "outage" | "
  * a long press or the menu key on a part. Arrow keys move, Escape closes, a
  * tap outside closes. Only what fits the part is offered.
  */
-export function PartMenu({
+export function PartMenu<A extends string = PartAction>({
   at,
   title,
   actions,
+  label,
   t,
   onAction,
   onClose,
 }: {
   readonly at: { readonly x: number; readonly y: number };
   readonly title: string;
-  readonly actions: readonly PartAction[];
+  readonly actions: readonly A[];
+  /** The words for an item; for a part's actions they come from fuse.menu.… */
+  readonly label?: (action: A) => string;
   readonly t: Translate;
-  readonly onAction: (action: PartAction) => void;
+  readonly onAction: (action: A) => void;
   readonly onClose: () => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
@@ -38,7 +41,13 @@ export function PartMenu({
 
   // Keep the menu on the screen near the right and bottom edges.
   const left = Math.max(8, Math.min(at.x, window.innerWidth - 220));
-  const top = Math.max(8, Math.min(at.y, window.innerHeight - 48 * actions.length - 48));
+  const top = Math.max(
+    8,
+    Math.min(
+      at.y,
+      window.innerHeight - Math.min(48 * actions.length + 48, window.innerHeight * 0.7),
+    ),
+  );
 
   return (
     <div
@@ -78,7 +87,7 @@ export function PartMenu({
             onAction(action);
           }}
         >
-          {t(`fuse.menu.${action}`)}
+          {label ? label(action) : t(`fuse.menu.${action as PartAction}`)}
         </button>
       ))}
     </div>

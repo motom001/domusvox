@@ -12,35 +12,83 @@
   --fuse-kind-other: #8a8f98;
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="main"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="main"] {
   --kind: var(--fuse-kind-main);
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="rcd"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="rcd"] {
   --kind: var(--fuse-kind-rcd);
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="rcbo"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="rcbo"] {
   --kind: var(--fuse-kind-rcbo);
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="breaker"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="breaker"] {
   --kind: var(--fuse-kind-breaker);
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="afdd"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="afdd"] {
   --kind: var(--fuse-kind-afdd);
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="surge"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="surge"] {
   --kind: var(--fuse-kind-surge);
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="meter"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="meter"] {
   --kind: var(--fuse-kind-meter);
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="control"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="control"] {
   --kind: var(--fuse-kind-control);
 }
 
@@ -53,7 +101,13 @@
   --kind: var(--fuse-kind-terminals);
 }
 
-:where(.fuse-box__module, .fuse-box__key-item, .part-card, .part-card__chip)[data-group="other"] {
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="other"] {
   --kind: var(--fuse-kind-other);
 }
 
@@ -145,7 +199,7 @@
     grid-template-columns: 13rem minmax(0, 1fr) minmax(20rem, 24rem);
   }
 
-  .fuse-box__work--view {
+  .fuse-box__work.fuse-box__work--view {
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
   }
 
@@ -1524,4 +1578,299 @@
 .part-card__chip {
   min-height: 2rem;
   font-size: 0.85rem;
+}
+
+/* The "+" on the next free place of a row (#654): tap it and choose what goes there. */
+.fuse-box__free--next {
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgb(255 255 255 / 70%);
+  background: rgb(255 255 255 / 10%);
+}
+
+.fuse-box__free--next span {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: #f2c230;
+  color: #1d2127;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0.15rem 0.35rem rgb(0 0 0 / 35%);
+}
+
+/* "+ Add a row" under the last rail of a field. */
+.fuse-box__board .fuse-box__add-row,
+.fuse-box__board .fuse-box__add-row:hover {
+  justify-self: start;
+  border: 1px dashed rgb(255 255 255 / 70%);
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  font-weight: 600;
+}
+
+.fuse-box__add-row span {
+  color: #f2c230;
+}
+
+/* Look or change: two buttons, the pressed one is the mode in use. */
+.fuse-box__mode {
+  display: inline-flex;
+  margin-right: auto;
+  padding: 0.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sink);
+}
+
+.fuse-box__mode button {
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  border: 0;
+  background: transparent;
+}
+
+.fuse-box__mode button[aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 2px var(--shadow-soft, rgb(0 0 0 / 20%));
+  font-weight: 600;
+}
+
+@media print {
+  .fuse-box__mode,
+  .fuse-box__add-row,
+  .fuse-box__overview,
+  .fuse-box__lit-text {
+    display: none !important;
+  }
+}
+
+/* Arrows to move the chosen part, a blank and "+ Add to the right" (#654). */
+.part-card__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--sink);
+}
+
+.part-card__tool {
+  min-width: 2.25rem;
+  padding: 0.2rem 0.4rem;
+  font-size: 1.05rem;
+}
+
+.part-card__tool:nth-of-type(4) {
+  margin-right: 0.5rem;
+}
+
+/* "What goes here?": parts in three groups, each with what it does and its width. */
+.add-picker {
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 3rem);
+  padding: 1rem 1.2rem 1.2rem;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1rem 2.5rem var(--shadow-soft, rgb(0 0 0 / 35%));
+}
+
+.add-picker::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.add-picker__head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.add-picker__head h2 {
+  margin: 0;
+}
+
+.add-picker__head p {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+
+.add-picker h3 {
+  margin: 1rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.add-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.5rem;
+}
+
+.add-picker__item {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  justify-items: stretch;
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+}
+
+.add-picker__item:not(:disabled):hover {
+  border-color: var(--kind);
+}
+
+.add-picker__name {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+.add-picker__width {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.add-picker__does {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* A calm hint at the chosen part: something to add, not something wrong. */
+.part-card__hint {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--select-line);
+  border-radius: var(--radius-card);
+  background: var(--select-bg);
+}
+
+/* A room picks out the parts that supply it. */
+.fuse-box__room-filter {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* The box as a list, row by row (#654). */
+.fuse-box__list-view {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.fuse-box__list-row {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.fuse-box__list-row h3 {
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+
+.fuse-box__list-row h3 small {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.fuse-box__list-row ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fuse-box__list-row li + li {
+  border-top: 1px solid var(--line);
+}
+
+.fuse-box__list-row button {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.35rem 0.8rem;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+}
+
+.fuse-box__list-row button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 0 var(--select-line);
+  background: var(--select-bg);
+}
+
+.fuse-box__list-row .part-card__chip {
+  min-height: 0;
+  min-width: 3.4rem;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.8rem;
+}
+
+.fuse-box__list-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.fuse-box__list-warn {
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 1px solid var(--attention-text);
+  border-radius: 50%;
+  background: var(--attention-bg);
+  color: var(--attention-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.fuse-box__list-rating {
+  color: var(--muted);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+/* Box or list: two buttons, like look or change. */
+.fuse-box__show {
+  display: inline-flex;
+  padding: 0.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sink);
+}
+
+.fuse-box__show button {
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  border: 0;
+  background: transparent;
+}
+
+.fuse-box__show button[aria-pressed="true"] {
+  background: var(--surface);
+  font-weight: 600;
 }

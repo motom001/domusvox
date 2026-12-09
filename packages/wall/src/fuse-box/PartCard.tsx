@@ -12,6 +12,7 @@ import {
   type Point,
 } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
+import { partHints, partProblems } from "./checks.ts";
 import { below, kindGroup, placeIn, pointsSupplied, roomsSupplied } from "./group.ts";
 import { kindName, moduleText } from "./texts.ts";
 
@@ -145,6 +146,8 @@ export function PartCard({
   /** Chooses another part, e.g. the RCD it hangs on. */
   readonly onSelect?: (id: string) => void;
 }) {
+  const problems = partProblems(house, module);
+  const hints = partHints(house, module);
   const board = electricalOf(house).boards.find((b) => b.id === module.boardId);
   const place = board ? placeIn(board, module) : undefined;
   const label = moduleLabel(house, module);
@@ -228,6 +231,19 @@ export function PartCard({
           </button>
         </div>
       )}
+
+      {problems.length > 0 && (
+        <ul class="fuse-box__problems" aria-label={t("fuse.checkThis")}>
+          {problems.map((p) => (
+            <li key={p}>{t(`fuse.problem.${p}`)}</li>
+          ))}
+        </ul>
+      )}
+      {hints.map((h) => (
+        <p key={h} class="part-card__hint">
+          {t(`fuse.note.${h}`)}
+        </p>
+      ))}
 
       {values.length > 0 && (
         <>

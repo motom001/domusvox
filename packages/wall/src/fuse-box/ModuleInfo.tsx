@@ -1,16 +1,8 @@
-import {
-  cableText,
-  circuitsOf,
-  localize,
-  upstreamOf,
-  type BoardModule,
-  type House,
-} from "@domusvox/core";
+import { cableText, circuitsOf, localize, type BoardModule, type House } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
 import { partText } from "./CircuitsPanel.tsx";
 import { feedParts } from "./parts.ts";
 import { PartCard } from "./PartCard.tsx";
-import { moduleText } from "./texts.ts";
 
 /** What the circuits behind a breaker feed, in words: "Kitchen (whole room), Socket 2 · Hallway". */
 export function feedsText(
@@ -48,7 +40,6 @@ export function ModuleInfo({
 }) {
   const circuits = circuitsOf(house, module.id);
   const parts = feedParts(house, language);
-  const upstream = upstreamOf(house, module.id)[0];
   return (
     <section class="fuse-box__details" aria-labelledby="fuse-info">
       <PartCard
@@ -59,9 +50,6 @@ export function ModuleInfo({
         headingId="fuse-info"
         {...(onSelect && { onSelect })}
       />
-      {upstream && (
-        <p>{t("fuse.behindText", { what: moduleText(house, upstream, t, language) })}</p>
-      )}
       {circuits.length === 0 ? (
         <p class="note">{t("fuse.nothingKnown")}</p>
       ) : (

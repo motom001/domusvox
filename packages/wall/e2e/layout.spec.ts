@@ -208,3 +208,62 @@ test("pointing at an RCD lights its breakers, and the chosen part shows what it 
   await part.getByRole("button", { name: /^F3, Residual current device/u }).click();
   await expect(part.getByRole("heading", { name: /^F3, Residual current device/u })).toBeVisible();
 });
+
+test("the fuse box is looked at or changed, and grows with a + per row and a new row (#654)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./fuse-box.html");
+  const modes = page.getByRole("group", { name: "Look or change" });
+  await modes.getByRole("button", { name: "View" }).click();
+  await expect(page.getByRole("group", { name: "Parts to drag in" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /free: add a part/u })).toHaveCount(0);
+  await page.reload();
+  await expect(modes.getByRole("button", { name: "View" })).toHaveAttribute("aria-pressed", "true");
+  await modes.getByRole("button", { name: "Edit" }).click();
+
+  // The + after the last part of row 3 asks what goes there.
+  await page.getByRole("button", { name: "Row 3, place 7, free: add a part" }).click();
+  const picker = page.getByRole("dialog", { name: "What goes here?" });
+  await expect(picker).toContainText("Row 3, 6 free places");
+  await picker.getByRole("button", { name: /^Circuit breaker/u }).click();
+  await expect(picker).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^F10 Circuit breaker/u })).toBeVisible();
+
+  // Beside the chosen part: a step to the right, and "Add to the right".
+  const part = page.getByRole("complementary", { name: "Chosen part" });
+  await part.getByRole("button", { name: "One place to the right" }).click();
+  await expect(part.getByText("Row 3, place 8 from the left")).toBeVisible();
+  await part.getByRole("button", { name: "Add to the right" }).click();
+  await expect(page.getByRole("dialog", { name: "What goes here?" })).toContainText(
+    "Row 3, 4 free places",
+  );
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Add a row" }).click();
+  await expect(page.getByRole("group", { name: "Row 4, 12 places" })).toBeVisible();
+});
+
+test("the fuse box shows as a list too, and a room picks out its parts (#654)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./fuse-box.html");
+  await page
+    .getByRole("group", { name: "Box or list" })
+    .getByRole("button", { name: "List" })
+    .click();
+  const row2 = page.getByRole("region", { name: "Row 2" });
+  await expect(row2).toContainText("9 of 12 TE taken");
+  await page.getByRole("combobox", { name: "Room" }).selectOption({ label: "Bathroom" });
+  await expect(page.getByRole("region", { name: "Row 2" })).toHaveCount(0);
+  await page
+    .getByRole("region", { name: "Row 3" })
+    .getByRole("button", { name: /^F8, Circuit breaker/u })
+    .click();
+  await expect(
+    page
+      .getByRole("complementary", { name: "Chosen part" })
+      .getByRole("heading", { name: /^F8, Circuit breaker/u }),
+  ).toBeVisible();
+});

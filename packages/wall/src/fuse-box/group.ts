@@ -2,6 +2,7 @@ import {
   circuitsOf,
   electricalOf,
   fieldOf,
+  fits,
   modulesOn,
   upstreamOf,
   type BoardModule,
@@ -60,7 +61,8 @@ export function kindGroup(kind: ModuleKind): KindGroup | undefined {
 export type Spot =
   | { readonly type: "part"; readonly id: string }
   | { readonly type: "group"; readonly group: KindGroup }
-  | { readonly type: "problems" };
+  | { readonly type: "problems" }
+  | { readonly type: "room"; readonly roomId: string };
 
 export const sameSpot = (a: Spot | undefined, b: Spot | undefined): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -92,6 +94,12 @@ export function litBy(house: House, boardId: string, spot: Spot | undefined): Se
   if (spot.type === "part") return belongsTo(house, spot.id);
   if (spot.type === "group")
     return new Set(modules.filter((m) => kindGroup(m.kind) === spot.group).map((m) => m.id));
+  if (spot.type === "room")
+    return new Set(
+      modules
+        .filter((m) => roomsSupplied(house, m.id, "en").includes(spot.roomId))
+        .map((m) => m.id),
+    );
   return new Set(modules.filter((m) => partProblems(house, m).length > 0).map((m) => m.id));
 }
 
@@ -153,4 +161,40 @@ export function placeIn(
     .filter((_, r) => fieldOf(board, r) === field).length;
   const fields = Math.max(...board.rows.map((_, r) => fieldOf(board, r))) + 1;
   return { field: field + 1, row, slot: module.slot + 1, fields };
+}
+
+/**
+ * Where a part lands one step left, right, up or down (#455, #654): up and
+ * down stay in its field. Undefined when there is no row or no room there.
+ */
+export function stepTarget(
+  house: House,
+  board: DistributionBoard,
+  module: BoardModule,
+  dRow: number,
+  dSlot: number,
+): { readonly row: number; readonly slot: number } | undefined {
+  const field = fieldOf(board, module.row);
+  const own = board.rows.flatMap((_, r) => (fieldOf(board, r) === field ? [r] : []));
+  const row = dRow === 0 ? module.row : own[own.indexOf(module.row) + dRow];
+  if (row === undefined) return undefined;
+  const target = { row, slot: module.slot + dSlot };
+  return fits(house, board.id, { ...target, width: module.width }, module.id) ? target : undefined;
+}
+
+/** How many places are free from `slot` on, up to the next part or the end of the row. */
+export function freeFrom(
+  house: House,
+  board: DistributionBoard,
+  row: number,
+  slot: number,
+): number {
+  const length = board.rows[row]?.modules ?? 0;
+  const next = Math.min(
+    length,
+    ...modulesOn(house, board.id)
+      .filter((m) => m.row === row && m.slot >= slot)
+      .map((m) => m.slot),
+  );
+  return Math.max(0, next - slot);
 }
