@@ -178,3 +178,19 @@
 .packages__detail .ba-card pre {
   margin: 0;
 }
+
+/* Expert mode (#173): a framed fold as in Ablago. */
+.packages__expert {
+  display: flex;
+  flex-direction: column;
+}
+
+.packages__expert-title {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.packages__expert-text {
+  margin: 0;
+}

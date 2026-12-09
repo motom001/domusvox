@@ -1300,6 +1300,31 @@
     "one": "Alle aktualisieren ({count})",
     "other": "Alle aktualisieren ({count})"
   },
+  "packages.expert": "Expertenmodus",
+  "packages.expertHint": "Pakete für ein Zuhause ohne Internet",
+  "packages.expertWarning": "Nur für ein Zuhause, dessen DomusVox das Internet nicht erreicht. Jedes Paket wird auch hier vor dem Installieren an seiner Prüfsumme geprüft.",
+  "packages.bundle.heading": "Ohne Internet",
+  "packages.bundle.text": "Speichere auf einem Gerät mit Internet die hier installierten Pakete in einer Datei. Beim DomusVox ohne Internet lädst du diese Datei hier hoch.",
+  "packages.bundle.save": {
+    "one": "{count} Paket für ein Zuhause ohne Internet speichern",
+    "other": "{count} Pakete für ein Zuhause ohne Internet speichern"
+  },
+  "packages.bundle.saveNone": "Pakete für ein Zuhause ohne Internet speichern",
+  "packages.bundle.saveHint": "Mit allem, was sie brauchen, in den neuesten Versionen, die zu diesem DomusVox passen.",
+  "packages.bundle.needsCatalog": "Suche zuerst nach Paketen, damit DomusVox die neuesten Versionen kennt.",
+  "packages.bundle.progress": "Hole {done} von {total} …",
+  "packages.bundle.saved": {
+    "one": "{count} Paket in der Datei gespeichert.",
+    "other": "{count} Pakete in der Datei gespeichert."
+  },
+  "packages.bundle.downloadFailed": "Die Pakete konnten nicht geholt werden. Prüfe die Internetverbindung und versuche es noch einmal.",
+  "packages.bundle.upload": "Paketdatei hochladen",
+  "packages.bundle.uploadHint": "Eine Datei, die du wie oben gespeichert hast. Jedes Gerät ohne Internet braucht sie einmal.",
+  "packages.bundle.nothingNew": "Alles aus der Datei ist schon installiert.",
+  "packages.bundle.refused.size": "Die Datei ist zu groß.",
+  "packages.bundle.refused.format": "Das ist keine Paketdatei von DomusVox.",
+  "packages.bundle.refused.catalog": "Die Paketliste in der Datei lässt sich nicht lesen.",
+  "packages.bundle.refused.source": "Die Datei enthält Pakete aus einem anderen Katalog. Vorerst ist nur der DomusVox-Katalog erlaubt.",
   "packages.fact.installed": "Installiert",
   "packages.fact.inCatalog": "Im Katalog",
   "packages.remove": "{name} entfernen",

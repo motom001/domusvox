@@ -256,3 +256,64 @@ test("views, list and chosen package share the room by two grips, as in Ablago",
   await expect(page.getByRole("navigation", { name: "Views" })).toBeVisible();
   await expectNoA11yViolations(page);
 });
+
+test("carries the packages to a home without internet in one file (#173)", async ({
+  page,
+  browser,
+}) => {
+  await withoutBundle(page);
+  await serveRegistry(page);
+  await page.goto("./packages.html");
+  await page.getByRole("button", { name: "Look for packages" }).click();
+  await page
+    .getByRole("list", { name: "Available" })
+    .getByRole("button", { name: /^Furniture for the home/ })
+    .click();
+  await page.getByRole("button", { name: "Install 2 packages" }).click();
+  await expect(page.getByRole("list", { name: "Installed" }).getByRole("listitem")).toHaveCount(2);
+
+  const expert = page.getByRole("button", { name: /^Expert mode/ });
+  await expect(expert).toHaveAttribute("aria-expanded", "false");
+  await expert.click();
+  await expect(expert).toHaveAttribute("aria-expanded", "true");
+  await expectNoA11yViolations(page);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save 2 packages for a home without internet" }).click();
+  const file = await (await download).path();
+  await expect(page.getByText("2 packages saved in the file.")).toBeVisible();
+
+  // Another DomusVox, which reaches neither the registry nor any bundle.
+  const offline = await browser.newPage({
+    locale: "en-GB",
+    baseURL: test.info().project.use.baseURL ?? "http://localhost:4173",
+  });
+  await withoutBundle(offline);
+  const asked: string[] = [];
+  await offline.route(`${SITE}/**`, (route) => {
+    asked.push(route.request().url());
+    return route.abort();
+  });
+  await offline.goto("./packages.html");
+  await expect(offline.getByText("No packages installed yet.")).toBeVisible();
+  await offline.getByRole("button", { name: /^Expert mode/ }).click();
+  await offline.getByLabel("Upload a package file").setInputFiles(file);
+  await expect(offline.getByRole("list", { name: "Installed" }).getByRole("listitem")).toHaveCount(
+    2,
+  );
+  expect(asked).toEqual([]);
+
+  // Again: nothing new in it.
+  await offline.getByLabel("Upload a package file").setInputFiles(file);
+  await expect(offline.getByText("Everything in the file is already installed.")).toBeVisible();
+
+  // A file that is no package file is refused.
+  await offline.getByLabel("Upload a package file").setInputFiles({
+    name: "holiday.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from("no zip"),
+  });
+  await expect(offline.getByRole("alert")).toHaveText(
+    "This is not a package file saved by DomusVox.",
+  );
+  await offline.close();
+});
