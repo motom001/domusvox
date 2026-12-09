@@ -3,48 +3,48 @@
   "packages": [
     {
       "id": "appliances",
-      "version": "1.1.0",
-      "sha256": "841e698c2088d5bb32c7778de448bd01e5dae88f2c104d70fb922f6e7e4d5879"
+      "version": "1.1.1",
+      "sha256": "8bad632a4950cb74361d497523f5a2a79413c183cafa7f0efa8ff92fb87ff83a"
     },
     {
       "id": "basis",
-      "version": "1.0.1",
-      "sha256": "9027966e6f5582ab39ee08c47cc9b8308bbd720fa9107a08e5812d3db5e62b37"
+      "version": "1.0.2",
+      "sha256": "a0d63472ccad0b58162721c914b32a3279d66f8713a331ba109940efc3628743"
     },
     {
       "id": "building_services",
-      "version": "1.5.0",
-      "sha256": "b17cd71d32ea686c6ac3114e3b71680df9ec416133999b0ebde8a4a834a4a6f1"
+      "version": "1.5.1",
+      "sha256": "f29ee1a0bfd234e76541d5c21f5c53877776815c1d87ed7a97ff3735595533ee"
     },
     {
       "id": "electrical",
-      "version": "2.6.0",
-      "sha256": "bbc7d8bb4d78a14308087a1cc855991d2e5a58f52e0c897f79da080c4579f5ac"
+      "version": "2.6.1",
+      "sha256": "c93da0fdffa0f0dea8aa7cf0eed8b48a89793776fc618a1026752e08643821d5"
     },
     {
       "id": "furniture_home",
-      "version": "2.4.0",
-      "sha256": "b035e4e43b13d158b86b97bf8979cd19e0f5039cd0f4baba26594feb077c8d7f"
+      "version": "2.6.0",
+      "sha256": "70e7358a0cf345e9d8d2ec74568b248cc1f074bc7046e8a3bc3c9ab392564f43"
     },
     {
       "id": "garden",
-      "version": "1.6.0",
-      "sha256": "f37ec23ba96acdb5e9683f95594fc5b4637a7f9fc97aa9dfdd405833401208ac"
+      "version": "1.6.1",
+      "sha256": "a7a6fa3dcd7ce1bd85e6183045981473b180145d85e8573cc1874380a7b92aa0"
     },
     {
       "id": "seasonal",
-      "version": "1.0.2",
-      "sha256": "f944c7c91d3ca774641393de5950704b9867bf426f0d4136040127d96fc5e2d4"
+      "version": "1.0.3",
+      "sha256": "9ccb75752571f1136365cabe446b57168bacb063d782b60c2ca7d27f99872bcb"
     },
     {
       "id": "solar",
-      "version": "1.1.2",
-      "sha256": "22ff249374b94f553651148973a3f1506a389f9b264e76531a4f2857251702f5"
+      "version": "1.1.3",
+      "sha256": "2bf95b7fb1d002cfb0acb73b0e79f225f1a09f863016432b148ddf65efaa00c8"
     },
     {
       "id": "workshop",
-      "version": "1.0.1",
-      "sha256": "dcf8e911e28871f2fba7665fd178cbadcf6e7fd1112aee5b1cdf22bb08e30af9"
+      "version": "1.0.2",
+      "sha256": "2a71ddc248a3d3465350c7711f3639007737998e0681349f14c8c1ca4d4dbaef"
     }
   ]
 }
