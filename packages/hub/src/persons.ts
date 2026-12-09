@@ -12,7 +12,14 @@
  */
 /* The file names are the configured data folder plus a fixed name, never text from a request. */
 /* eslint-disable security/detect-non-literal-fs-filename */
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  randomInt,
+  randomUUID,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { readSealed, seal } from "./sealed.ts";
@@ -227,8 +234,10 @@ let dummyHash: Promise<string> | undefined;
 export function newRecoveryCodes(): string[] {
   const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
   return Array.from({ length: RECOVERY_CODES }, () => {
-    const bytes = randomBytes(12);
-    const chars = [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
+    // randomInt draws without the bias of a modulo.
+    const chars = Array.from({ length: 12 }, () =>
+      alphabet.charAt(randomInt(alphabet.length)),
+    ).join("");
     return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
   });
 }
