@@ -63,6 +63,7 @@ export function SourcesPanel({
   setups,
   home,
   homeName,
+  deviceCount,
   t,
   onChanged,
 }: {
@@ -71,30 +72,76 @@ export function SourcesPanel({
   readonly home: string | undefined;
   /** The name of a home, by id, for "set up for …". */
   readonly homeName: (id: string) => string;
+  /** How many devices a connected system brought, by its id. */
+  readonly deviceCount: (id: string) => number | undefined;
   readonly t: Translate;
   /** Called after a system was added, changed or removed. */
   readonly onChanged: () => void;
 }) {
   const request = typeof location === "undefined" ? undefined : connectRequest(location.search);
+  // A system opens by itself where there is something to do: a form with a found
+  // address, one to bring over from another home, or a key that is refused.
+  const needsHand = (setup: SourceSetupView) =>
+    (request?.id === setup.id && !setup.set) ||
+    (!setup.set && home !== undefined && (setup.elsewhere?.length ?? 0) > 0) ||
+    (setup.set && setup.status?.problem === "unauthorized");
+  const [openId, setOpenId] = useState(() => setups.find(needsHand)?.id);
+  const opened = setups.find((s) => s.id === openId);
+  const found = opened && request?.id === opened.id && !opened.set ? request : undefined;
   return (
     <section class="smart-home__systems" aria-labelledby="smart-systems">
-      <h2 id="smart-systems">{t("smart.systems")}</h2>
-      {setups.map((setup) => {
-        const found = request?.id === setup.id && !setup.set ? request : undefined;
-        return (
-          <SourceCard
-            key={setup.id}
-            setup={setup}
-            home={home}
-            homeName={homeName}
-            t={t}
-            onChanged={onChanged}
-            found={found?.address}
-          />
-        );
-      })}
+      <h2 id="smart-systems" class="visually-hidden">
+        {t("smart.systems")}
+      </h2>
+      <div class="smart-home__chips">
+        {setups.map((setup) => {
+          const count = setup.status?.connected ? deviceCount(setup.id) : undefined;
+          const state = !setup.set ? "off" : setup.status?.connected ? "ok" : "problem";
+          return (
+            <button
+              key={setup.id}
+              type="button"
+              class={`smart-home__chip smart-home__chip--${state}`}
+              aria-expanded={openId === setup.id}
+              aria-controls={`source-card-${setup.id}`}
+              onClick={() => {
+                setOpenId(openId === setup.id ? undefined : setup.id);
+              }}
+            >
+              <span class="smart-home__dot" aria-hidden="true" />
+              <span>
+                <strong>{setup.name}</strong>
+                {setup.values.address ? ` · ${setup.values.address}` : ""} ·{" "}
+                {state === "problem" ? t("smart.problem.short") : statusText(setup, t)}
+                {count !== undefined ? ` · ${t("smart.deviceCount", { count })}` : ""}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {opened && (
+        <SourceCard
+          key={opened.id}
+          setup={opened}
+          home={home}
+          homeName={homeName}
+          t={t}
+          onChanged={onChanged}
+          found={found?.address}
+        />
+      )}
     </section>
   );
+}
+
+/** How a system is: not added, connected, or what is wrong. */
+export function statusText(setup: SourceSetupView, t: Translate): string {
+  const source = setup.name;
+  const words = WORDS[setup.id] ?? HOMEY;
+  if (!setup.set) return t("smart.notAdded", { source });
+  if (setup.status?.connected) return t("smart.isConnected", { source });
+  if (setup.status?.problem === "unauthorized") return t(words.unauthorized, { source });
+  return t(PROBLEM_KEY[setup.status?.problem ?? "unreachable"], { source });
 }
 
 function SourceCard({
@@ -172,20 +219,9 @@ function SourceCard({
   // Set up for other homes only: it can be taken over into this one (#47).
   const elsewhere = !setup.set && home !== undefined ? (setup.elsewhere ?? []) : [];
 
-  const statusText = !setup.set
-    ? t("smart.notAdded", { source })
-    : setup.status?.connected
-      ? t("smart.isConnected", { source })
-      : setup.status?.problem === "unauthorized"
-        ? t(words.unauthorized, { source })
-        : t(PROBLEM_KEY[setup.status?.problem ?? "unreachable"], { source });
-
   return (
-    <div class="smart-home__system">
-      <p>
-        <strong>{source}</strong>
-        {setup.values.address ? ` · ${setup.values.address}` : ""} · {statusText}
-      </p>
+    <div class="smart-home__system" id={`source-card-${setup.id}`}>
+      {setup.set && !setup.status?.connected && <p class="note">{statusText(setup, t)}</p>}
       {setup.locked && <p class="note">{t("smart.locked")}</p>}
       {elsewhere.map((other) => (
         <div key={other} class="smart-home__actions">

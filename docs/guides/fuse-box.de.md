@@ -16,6 +16,8 @@ DomusVox zeigt deinen Sicherungskasten so, wie er an der Wand hängt, und sagt, 
 
 Einen zweiten Kasten (Zählerschrank, Unterverteilung im Keller) legst du mit **Weiteren Kasten anlegen** an.
 
+**Im Grundriss zeigen** öffnet den Grundriss auf dem Geschoss des Kastens, wählt ihn aus und rückt ihn in die Mitte. Umgekehrt steht bei einem ausgewählten Kasten im Grundriss unter **Ausstattung** ein Knopf, der diesen Sicherungskasten öffnet. Dasselbe gilt für Netzwerkgeräte, Wärmeerzeuger, Heizkreisverteiler und Absperrhähne, die im Grundriss eingezeichnet sind.
+
 ## 2. Die Teile einsetzen
 
 Zieh ein Teil aus der Liste in eine Reihe, mit dem Finger oder der Maus. Oder tipp das Teil an und dann einen freien Platz. Ein Teil im Kasten lässt sich woandershin ziehen; mit der Tastatur wählst du es aus und nimmst die Pfeiltasten.
@@ -45,3 +47,11 @@ Bevor du eine Lampe tauschst, tipp den Raum im Plan an: **Sicher abschalten** ne
 Antworten mehrere Geräte hinter einer Sicherung auf einmal nicht, obwohl Homey oder Home Assistant selbst erreichbar ist, sagt es die Statuszeile in einer Zeile: „LS-Schalter F6 im Verteiler Flur hat vielleicht ausgelöst: 4 Geräte antworten nicht in …“. Ist alles hinter einem FI still, nennt sie den FI. Ein einzelnes stilles Gerät wird nie einer Sicherung zugeschrieben.
 
 Fotos vom Kasten und Prüfprotokolle (E-Check) gehören ins Hausgedächtnis am Kasten.
+
+## 5. Den Kasten prüfen lassen
+
+**Werkbank → Prüfungen** sieht die Kästen nach den Grundregeln der DIN VDE 0100 durch: Leitung zur Absicherung je Verlegeart, Leitungslänge für die rechtzeitige Abschaltung, Spannungsfall, Last je Stromkreis, Selektivität, FI-Pflicht für Steckdosen, Licht, Außenbereich und Bad, FI-Typ (kein Typ AC; Wallbox mit Typ B oder Typ A mit 6-mA-Gleichfehlerstromerkennung und eigenem FI), Schieflast, die Last des Hauses gegen den Netzanschluss und Empfehlungen für Brandschutzschalter und Überspannungsschutz. Sie zählt Fehler, Warnungen und Hinweise; das Kennzeichen an jedem Befund öffnet das Teil im Kasten. **Was wird wie geprüft** erklärt jede Regel.
+
+Dafür braucht es ein paar Angaben mehr: beim ersten Verteiler den **Netzanschluss** (Hauptsicherung, z. B. 3 × 35 A), bei jedem Stromkreis den **Verbraucher** (Steckdosen, Licht, Herd, Wallbox …), ob er **nach draußen führt**, und beim Kabel die **Verlegeart** (in gedämmter Wand, im Rohr, in der Wand, frei in Luft). Fehlt die Verlegeart, wird „in der Wand“ angenommen und gesagt.
+
+Die Prüfungen sind vereinfacht und ersetzen nie Planung, Messung und Prüfung durch eine Elektrofachkraft.

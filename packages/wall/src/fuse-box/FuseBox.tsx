@@ -46,6 +46,7 @@ import { Tripped } from "./Tripped.tsx";
 import { Sticker } from "./Sticker.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
+import { planHref } from "../plan-editor/plan-links.ts";
 
 /**
  * The fuse box in the Workbench (#440): the board as it hangs on the wall,
@@ -80,7 +81,10 @@ export function FuseBox({
   const [editing, setEditing] = useState<"new" | "board" | undefined>(
     boards.length === 0 && !atHome ? "new" : undefined,
   );
-  const [selected, setSelected] = useState<string | undefined>();
+  // "?part=": a part chosen from elsewhere, e.g. a finding on the checks page.
+  const [selected, setSelected] = useState<string | undefined>(
+    () => new URLSearchParams(window.location.search).get("part") ?? undefined,
+  );
   const [armed, setArmed] = useState<Armed | undefined>();
   const [message, setMessage] = useState<string>("");
   const [undo, setUndo] = useState<House | undefined>();
@@ -351,6 +355,11 @@ export function FuseBox({
                   >
                     {t("fuse.print")}
                   </button>
+                  {!atHome && board.attachedTo && (
+                    <a class="secondary" href={planHref(board.attachedTo)}>
+                      {t("equipment.showInPlan")}
+                    </a>
+                  )}
                   {!atHome && (
                     <>
                       <button
@@ -533,7 +542,7 @@ export function FuseBox({
                 </div>
 
                 {atHome && <Tripped t={t} />}
-                <Recognize t={t} />
+                <Recognize t={t} language={language} />
 
                 <Legend house={house} board={board} language={language} t={t} />
                 <Documents house={house} board={board} language={language} t={t} />

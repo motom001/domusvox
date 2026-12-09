@@ -1,8 +1,7 @@
 /* 3D preview page. Uses the colours and rules of the Hallway View (styles.css). */
+/* The picture is the page: it takes the whole width beside the views and the height below the bar. */
 .house3d {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 1rem;
+  --house3d-height: max(20rem, calc(100dvh - 9.5rem));
 }
 
 .house3d__header {
@@ -14,7 +13,8 @@
 }
 
 .house3d__header h1 {
-  margin: 0.5rem 0;
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
 }
 
 .house3d__badge {
@@ -31,13 +31,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin: 1rem 0;
+  margin: 0 0 0.75rem;
+}
+
+.house3d__controls:empty {
+  display: none;
 }
 
 .house3d__view {
   position: relative;
-  height: min(60vh, 36rem);
-  min-height: 16rem;
+  height: var(--house3d-height);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
@@ -88,7 +91,20 @@
 }
 
 .house3d__text {
-  margin-top: 1.5rem;
+  margin-top: 1rem;
+  max-width: 64rem;
+}
+
+.house3d__text > summary {
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.house3d__text h2 {
+  font-size: 1.1rem;
 }
 
 .house3d__back {
@@ -158,8 +174,7 @@
 .house3d__openplan {
   display: block;
   width: 100%;
-  height: min(60vh, 36rem);
-  min-height: 16rem;
+  height: var(--house3d-height);
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
@@ -176,4 +191,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* On the wall tablet the picture fills the screen; the title is in the bar's place already. */
+.wall .house3d__header {
+  display: none;
+}
+
+.wall .house3d {
+  --house3d-height: max(20rem, calc(100dvh - 5.5rem));
 }

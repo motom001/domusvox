@@ -1037,8 +1037,12 @@ export function withPlot(
     Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
   const oldSite = project.site;
   const rest = without(project, ["buildings", "activeBuildingId", "site"]);
-  // The parcel from the official map is a start: a boundary drawn in the editor stays.
-  const drawnBoundary = isRec(oldSite) && list(oldSite.boundary).length >= 3;
+  // The parcel from the official map is a start: a boundary drawn in the editor stays,
+  // except the plain rectangle openPlan3D puts around everything by itself.
+  const drawnBoundary =
+    isRec(oldSite) &&
+    list(oldSite.boundary).length >= 3 &&
+    !(boundary && boundary.length >= 3 && isPlainRectangle(list(oldSite.boundary)));
   const placedSite =
     boundary && boundary.length >= 3 && !drawnBoundary
       ? {
@@ -1683,4 +1687,129 @@ export function parcelRings(house: House): [number, number][][] {
   return (house.building.site?.parcels ?? [])
     .map((parcel) => openRing(parcel).map((p): [number, number] => [round(p.x), round(p.y)]))
     .filter((ring) => ring.length >= 3);
+}
+
+type Ring = readonly (readonly [number, number])[];
+
+/** Twice the signed area of a ring: positive when it runs anticlockwise (y up). */
+const doubleArea = (ring: Ring) =>
+  ring.reduce((sum, [x1, y1], i) => {
+    const [x2, y2] = ring[(i + 1) % ring.length] ?? [x1, y1];
+    return sum + x1 * y2 - x2 * y1;
+  }, 0);
+
+/** The convex hull of points (monotone chain), anticlockwise. */
+function convexHull(points: readonly (readonly [number, number])[]): [number, number][] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: readonly number[], a: readonly number[], b: readonly number[]) =>
+    ((a[0] ?? 0) - (o[0] ?? 0)) * ((b[1] ?? 0) - (o[1] ?? 0)) -
+    ((a[1] ?? 0) - (o[1] ?? 0)) * ((b[0] ?? 0) - (o[0] ?? 0));
+  const half = (list: (readonly [number, number])[]) => {
+    const out: (readonly [number, number])[] = [];
+    for (const p of list) {
+      while (out.length >= 2 && cross(out[out.length - 2] ?? p, out[out.length - 1] ?? p, p) <= 0)
+        out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(sorted), ...half([...sorted].reverse())].map(([x, y]) => [x, y]);
+}
+
+/**
+ * The outline of the parcels together, in metres on the plan:
+ * openPlan3D keeps one plot boundary, and a house often stands on two parcels
+ * (house and garden). Edges the parcels share cancel out, also where one
+ * parcel's corner lies on the other's side; what is left is the outer ring.
+ * Parcels that do not touch get the convex hull around them all. Undefined
+ * without parcels.
+ */
+export function parcelOutline(rings: readonly Ring[]): [number, number][] | undefined {
+  const valid = rings.filter((r) => r.length >= 3);
+  if (valid.length === 0) return undefined;
+  if (valid.length === 1) return valid[0]?.map(([x, y]) => [x, y]);
+  // Corners closer than 5 cm are one corner (two surveys of the same stone).
+  const TOLERANCE = 0.05;
+  const corners: [number, number][] = [];
+  const snap = ([x, y]: readonly [number, number]): number => {
+    const found = corners.findIndex(([cx, cy]) => Math.hypot(cx - x, cy - y) < TOLERANCE);
+    if (found >= 0) return found;
+    corners.push([x, y]);
+    return corners.length - 1;
+  };
+  const indexed = valid.map((ring) => {
+    const ids = (doubleArea(ring) < 0 ? [...ring].reverse() : ring).map(snap);
+    return ids.filter((id, i) => id !== ids[(i + 1) % ids.length]);
+  });
+  // Every side split at corners of other parcels lying on it.
+  const onSide = (a: number, b: number, c: number) => {
+    const [ax, ay] = corners[a] ?? [0, 0];
+    const [bx, by] = corners[b] ?? [0, 0];
+    const [cx, cy] = corners[c] ?? [0, 0];
+    const length = Math.hypot(bx - ax, by - ay);
+    if (length === 0) return undefined;
+    const t = ((cx - ax) * (bx - ax) + (cy - ay) * (by - ay)) / (length * length);
+    if (t <= 0 || t >= 1) return undefined;
+    const off = Math.abs((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / length;
+    return off < TOLERANCE ? t : undefined;
+  };
+  const edges = new Map<string, [number, number]>();
+  for (const ids of indexed) {
+    ids.forEach((a, i) => {
+      const b = ids[(i + 1) % ids.length] ?? a;
+      const between = corners
+        .map((_, c) => ({ c, t: c === a || c === b ? undefined : onSide(a, b, c) }))
+        .filter((x): x is { c: number; t: number } => x.t !== undefined)
+        .sort((x, y) => x.t - y.t)
+        .map((x) => x.c);
+      const chain = [a, ...between, b];
+      for (let k = 0; k + 1 < chain.length; k++) {
+        const from = chain[k] ?? a;
+        const to = chain[k + 1] ?? b;
+        // A side the neighbour runs the other way is shared: neither is outline.
+        if (edges.has(`${String(to)}>${String(from)}`))
+          edges.delete(`${String(to)}>${String(from)}`);
+        else edges.set(`${String(from)}>${String(to)}`, [from, to]);
+      }
+    });
+  }
+  // The sides left, followed from corner to corner, make the outer ring.
+  const next = new Map<number, number[]>();
+  for (const [from, to] of edges.values()) next.set(from, [...(next.get(from) ?? []), to]);
+  const loops: number[][] = [];
+  const used = new Set<string>();
+  for (const [from, to] of edges.values()) {
+    if (used.has(`${String(from)}>${String(to)}`)) continue;
+    const loop = [from];
+    let at = to;
+    used.add(`${String(from)}>${String(to)}`);
+    while (at !== from && loop.length <= edges.size) {
+      loop.push(at);
+      const onward = (next.get(at) ?? []).find((n) => !used.has(`${String(at)}>${String(n)}`));
+      if (onward === undefined) break;
+      used.add(`${String(at)}>${String(onward)}`);
+      at = onward;
+    }
+    if (at === from) loops.push(loop);
+  }
+  const outer = loops
+    .map((loop) => loop.map((id): [number, number] => corners[id] ?? [0, 0]))
+    .filter((ring) => doubleArea(ring) > 0);
+  if (outer.length === 1 && outer[0]) return outer[0].map(([x, y]) => [round(x), round(y)]);
+  return convexHull(valid.flat()).map(([x, y]) => [round(x), round(y)]);
+}
+
+/**
+ * A boundary openPlan3D drew by itself: its "Plot boundary" button puts a
+ * rectangle around everything, upright on the plan. The parcel from the
+ * official map replaces such a rectangle; any other drawn boundary stays.
+ */
+export function isPlainRectangle(points: readonly unknown[]): boolean {
+  if (points.length !== 4) return false;
+  const xy = points.map((p) => (isRec(p) ? [num(p.x), num(p.y)] : [NaN, NaN]));
+  return xy.every(([x, y], i) => {
+    const [nx, ny] = xy[(i + 1) % 4] ?? [NaN, NaN];
+    return (x === nx) !== (y === ny);
+  });
 }

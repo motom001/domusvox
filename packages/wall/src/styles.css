@@ -657,6 +657,16 @@ thead th {
   position: relative;
 }
 
+/* The layers of the picture (3D: roof, sun, air) stand right before the Display menu. */
+.appbar__layers {
+  margin-inline-start: auto;
+  position: relative;
+}
+
+.appbar__layers + .appbar__display {
+  margin-inline-start: 0;
+}
+
 /* The open home's name, as a menu to switch homes (#356); its panel opens to the right. */
 .appbar__homes {
   position: relative;
@@ -3330,4 +3340,11 @@ caption {
   to {
     opacity: 0.6;
   }
+}
+
+/* A row opened from the floor plan (#equipment-…): marked until something else is chosen. */
+[id^="equipment-"]:target {
+  outline: var(--frame) solid var(--accent);
+  outline-offset: 0.25rem;
+  border-radius: var(--radius);
 }

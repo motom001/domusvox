@@ -1,41 +1,79 @@
-/* Smart home devices in the Workbench (#47). */
-.smart-home {
-  max-width: 64rem;
+/* Smart home devices in the Workbench (#47): systems in a row, next steps, devices by floor. */
+.homes.smart-home {
+  display: grid;
+  gap: 0.9rem;
+  /* The whole width beside the navigation (07-guidelines, "Use the space"). */
+  max-width: none;
 }
 
-.smart-home__connect {
+.smart-home__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.smart-home__progress {
   display: flex;
   gap: 0.6rem;
   align-items: center;
-  margin: 1rem 0;
-}
-
-.smart-home__table select {
-  max-width: 14rem;
-}
-
-.smart-home__zone {
-  display: block;
-  font-size: 0.85rem;
   color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.smart-home__progress progress {
+  width: 10rem;
+  accent-color: var(--ok-text);
 }
 
 .smart-home__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin: 0.8rem 0;
 }
 
-/* Smart home systems (D53): add Homey with address and key. */
-.smart-home__systems {
-  margin: 1rem 0 1.5rem;
+/* The systems (D53): one chip each; a tap opens its card with change and remove. */
+.smart-home__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+button.smart-home__chip {
+  justify-content: flex-start;
+  border-radius: 999px;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.smart-home__chip[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+
+.smart-home__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+
+.smart-home__chip--ok .smart-home__dot {
+  background: var(--ok-text);
+}
+
+.smart-home__chip--problem .smart-home__dot {
+  background: var(--attention-text);
 }
 
 .smart-home__system {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-card);
 }
 
 .smart-home__form {
@@ -51,4 +89,302 @@
 
 .smart-home__field .note {
   margin: 0;
+}
+
+/* The next steps: short cards, the text on the left, the one button on the right. */
+.smart-home__next {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.smart-home__next:empty {
+  display: none;
+}
+
+.smart-home__step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.smart-home__step > :first-child {
+  flex: 1 1 24rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.smart-home__step--open {
+  border-color: var(--attention-text);
+}
+
+.smart-home__places h2 {
+  font-size: 1rem;
+}
+
+/* Devices: the tabs and the search in one row. */
+.smart-home__devices {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.smart-home__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.smart-home__bar .table-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  align-items: center;
+}
+
+.smart-home__count {
+  margin-inline-start: 0.4rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--sink);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.smart-home__tab--open .smart-home__count {
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
+.smart-home__done {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+/* A floor: its rooms as cards; a chosen device opens in a column on the right. */
+.smart-home__board {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.smart-home__rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+}
+
+.smart-home__room {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.smart-home__room h3 {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+  font-size: 1rem;
+}
+
+.smart-home__room ul,
+.smart-home__zone-group ul {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button.smart-home__device {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr);
+  gap: 0.6rem;
+  width: 100%;
+  justify-content: stretch;
+  justify-items: start;
+  text-align: start;
+  font-weight: 400;
+  border-color: transparent;
+  background: none;
+}
+
+.smart-home__name {
+  display: grid;
+}
+
+.smart-home__meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.smart-home__panel {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.smart-home__panel-head {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.smart-home__panel h3 {
+  font-size: 1.1rem;
+}
+
+.smart-home__panel h4 {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.smart-home__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  margin: 0;
+}
+
+.smart-home__facts dt {
+  color: var(--muted);
+}
+
+.smart-home__facts dd {
+  margin: 0;
+}
+
+/* Without a room: the devices to tick on the left, the rooms to put them in on the right. */
+.smart-home__sorter {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.smart-home__list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.smart-home__zone-head {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.smart-home__zone-head h3 {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+button.smart-home__link {
+  min-height: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.smart-home__pick {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, auto) minmax(0, 1fr) auto;
+  gap: 0.3rem 0.6rem;
+  align-items: center;
+  padding: 0 0.5rem;
+  border-radius: var(--radius);
+  cursor: grab;
+}
+
+.smart-home__pick--on {
+  background: var(--accent-soft);
+}
+
+.smart-home__suggestion {
+  color: var(--attention-text);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.smart-home__target {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.smart-home__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+}
+
+button.smart-home__tile {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  justify-content: stretch;
+  min-height: 4rem;
+  text-align: start;
+  font-weight: 400;
+  border-style: dashed;
+}
+
+button.smart-home__tile[aria-disabled="true"] {
+  cursor: default;
+}
+
+.smart-home__tile--over,
+button.smart-home__tile:not([aria-disabled="true"]):hover {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (min-width: 900px) {
+  .smart-home__board--detail {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  }
+
+  .smart-home__sorter {
+    grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+  }
+
+  /* The rooms stay in view while the list scrolls. */
+  .smart-home__panel,
+  .smart-home__target {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+@media (max-width: 599px) {
+  .smart-home__pick {
+    grid-template-columns: 1.2rem minmax(0, 1fr);
+  }
+
+  .smart-home__pick > .smart-home__meta,
+  .smart-home__pick > .smart-home__suggestion {
+    grid-column: 2;
+  }
 }

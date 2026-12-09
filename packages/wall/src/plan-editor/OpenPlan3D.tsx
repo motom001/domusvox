@@ -14,6 +14,7 @@ import {
 import {
   applyOpenPlan,
   houseToOpenPlan,
+  parcelOutline,
   parcelRings,
   OPENPLAN3D_APP,
   openPlanFileName,
@@ -36,6 +37,7 @@ import {
   withProjectRoutes,
   type EditorExtras,
   type PlotPhoto,
+  editorFurnitureIds,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { wallsFromRooms } from "@domusvox/core";
@@ -46,6 +48,7 @@ import { findingTexts } from "../setup/Findings.tsx";
 import { floorsTopDown } from "../components/subviews.ts";
 import { useLaserlogLink } from "./Laserlog.tsx";
 import { roomNames } from "../room-words.ts";
+import { planEquipment, shownPart } from "./plan-links.ts";
 import { embeddedPicture } from "./embedded-picture.ts";
 import {
   bandOfChoice,
@@ -110,9 +113,9 @@ function keep(kept: KeptProject): void {
 interface EditorMessage {
   type: "openplan3d";
   version: number;
-  kind: "ready" | "changed" | "done" | "control";
+  kind: "ready" | "changed" | "done" | "control" | "open";
   project?: unknown;
-  /** With `control` (#609): which bar choice, and what was chosen. */
+  /** With `control` (#609): which bar choice, and what was chosen; with `open`, the link tapped. */
   id?: unknown;
   value?: unknown;
   /** Room outlines and furniture sizes openPlan3D tells beside its project. */
@@ -273,8 +276,11 @@ function withOverhangs(house: House, roomIds: ReadonlySet<string>): House {
 export function viewLoad(
   house: House,
   language: Language,
+  /** The floor to show (its level), as chosen in the views tree; else the one the plan opens on. */
+  level?: number | null,
 ): { readonly load: Record<string, unknown>; readonly turn: PlanTurn | undefined } {
   const unturned = houseToOpenPlan(house, { language, plot: true });
+  const story = level ?? unturned.story ?? 0;
   const handedOver = fingerprint(
     sortedJson({ plan: { ...unturned, story: 0 }, parcels: parcelRings(house) }),
   );
@@ -288,9 +294,9 @@ export function viewLoad(
       version: 1,
       kind: "load",
       ...(resume
-        ? { project: onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0) }
+        ? { project: onFloor(withoutOldOutlines(resume.project), story) }
         : {
-            roomPlan: turnPlan(unturned, turn),
+            roomPlan: { ...turnPlan(unturned, turn), story },
             north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
           }),
       // Its own id: looking must not fill the editor's version history.
@@ -312,10 +318,12 @@ export function viewLoad(
  * the 3D view only looks, so its hint points to the floor plan.
  */
 function editorVoice(language: string): { address: "informal"; words?: Record<string, string> } {
-  if (language !== "de") return { address: "informal" };
+  // Above the links from a drawn piece to its page (openPlan3D `links`).
+  if (language !== "de") return { address: "informal", words: { "hostLinks.title": "Equipment" } };
   return {
     address: "informal",
     words: {
+      "hostLinks.title": "Ausstattung",
       "buildTools.objects": "Einrichtung",
       "elements.groupObjects": "Einrichtung",
       "propertiesDock.select3d":
@@ -512,6 +520,40 @@ function EmbeddedOpenPlan({
     new Set(house.apartment.rooms.filter((r) => r.overhang).map((r) => r.id)),
   );
   const findings = checkPlausibility(house);
+  // The house as it is now and openPlan3D's project as last seen: they name the drawn pieces.
+  const latest = useRef(house);
+  latest.current = house;
+  const project = useRef<unknown>(undefined);
+  // The piece to show once the plan is in (`?show=`, from the page of the fuse box and others).
+  const toShow = useRef(shownPart());
+  /** What DomusVox keeps about drawn pieces, as buttons in openPlan3D's properties. */
+  const sendLinks = () => {
+    if (!editor.current) return;
+    const ids = editorFurnitureIds(latest.current, project.current);
+    const links = planEquipment(latest.current, language, t).flatMap((e) => {
+      const element = ids.get(e.partId);
+      return element ? [{ element, id: e.key, label: e.label }] : [];
+    });
+    editor.current.postMessage(
+      { type: "openplan3d", version: 1, kind: "links", links },
+      window.location.origin,
+    );
+  };
+  /** Switches openPlan3D to the piece asked for, selects it and centres on it; once. */
+  const sendShow = (target: Window) => {
+    const part = toShow.current;
+    if (!part) return;
+    toShow.current = undefined;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("show");
+    window.history.replaceState(null, "", url);
+    const id = editorFurnitureIds(latest.current, project.current).get(part) ?? part;
+    target.postMessage(
+      { type: "openplan3d", version: 1, kind: "show", id },
+      window.location.origin,
+    );
+  };
+  useEffect(sendLinks, [house]);
   const sendMarks = (focus?: string) => {
     editor.current?.postMessage(
       {
@@ -578,13 +620,16 @@ function EmbeddedOpenPlan({
     const kept = loadKept();
     // openPlan3D's own project while the house is as it was then: furniture and materials stay.
     const resume = kept?.plan === handedOver ? kept : undefined;
+    project.current = resume?.project;
     const turn = resume ? resume.turn : straighteningTurn(unturned);
     turnRef.current = turn;
     // The whole plot in openPlan3D's project (fork #203): the house, the further buildings
     // beside it and the parcel as its boundary.
     const handed = turnPlan(unturned, turn);
     const parcels = parcelRings(start.current);
-    const boundary = parcels.length === 1 && parcels[0] ? turnPoints(parcels[0], turn) : undefined;
+    // One boundary for the plot: the parcels' outline together (a house and its garden are often two).
+    const outline = parcelOutline(parcels);
+    const boundary = outline ? turnPoints(outline, turn) : undefined;
     // The roof as the house knows it, on the top floor (fork #230).
     const roof = editorRoof(start.current);
     // The aerial photo of the plot under its own level (#552), embedded as a picture
@@ -683,6 +728,12 @@ function EmbeddedOpenPlan({
         if (message.id === "wifi" && isRadioChoice(message.value)) setRadio(message.value);
         return;
       }
+      if (message.kind === "open") {
+        // A drawn piece's link: its page, opened on it. Every change is saved already.
+        const to = planEquipment(latest.current, language, t).find((e) => e.key === message.id);
+        if (to) window.location.assign(to.href);
+        return;
+      }
       if (message.kind === "ready") {
         target.postMessage(
           {
@@ -704,12 +755,15 @@ function EmbeddedOpenPlan({
         // The outline of the house, the parcels and what sticks out, drawn over the plan.
         editor.current = target;
         sendMarks();
+        sendLinks();
+        if (!plotPending) sendShow(target);
         return;
       }
       if (plotPending) {
         // openPlan3D read the plan; now the same project again, with the plot around the house.
         plotPending = false;
-        frame.current?.contentWindow?.postMessage(
+        project.current = message.project;
+        target.postMessage(
           {
             ...loadMessage(),
             project: onPlot(message.project),
@@ -717,8 +771,10 @@ function EmbeddedOpenPlan({
           },
           window.location.origin,
         );
+        sendShow(target);
         return;
       }
+      if (message.project !== undefined) project.current = message.project;
       // The first save only stores what was handed over; nothing to take yet.
       const text = JSON.stringify(message.project);
       if (baseline === undefined) {
