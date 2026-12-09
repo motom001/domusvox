@@ -47,14 +47,16 @@ RUN apk upgrade --no-cache \
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8080 \
-    DOMUSVOX_DATA=/data
+    DOMUSVOX_DATA=/data \
+    DOMUSVOX_SECRET_KEY_FILE=/keys/secret.key
 WORKDIR /app
 COPY --from=build --chown=root:root /src/registry/npm/domusvox/ ./
 COPY --from=openplan3d --chown=root:root /out/ ./openplan3d/
 # bin/domusvox.js starts it on 127.0.0.1 and forwards /plan/ to it.
 ENV OPENPLAN3D=/app/openplan3d
 # The data folder belongs to the app user, so a fresh Docker volume is writable.
-RUN mkdir -p /data && chown 1000:1000 /data
+# The key for the secrets in /data (#582) lies apart from it, in its own volume /keys.
+RUN mkdir -p /data /keys && chown 1000:1000 /data /keys
 # 1000 is the unprivileged user "node" of the official Node.js images.
 USER 1000:1000
 EXPOSE 8080

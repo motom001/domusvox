@@ -13,10 +13,11 @@
 /* The file name is the configured data folder plus a fixed name, never text from a request. */
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname } from "node:path";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
+import { readSealed, seal } from "./sealed.ts";
 
 /** What an AI may do; "suggest" includes "read". */
 export const AI_RIGHTS = ["read", "suggest"] as const;
@@ -112,7 +113,7 @@ export class AiKeyRegistry {
       return this.kept;
     }
     try {
-      const data = JSON.parse(await readFile(file, "utf8")) as { keys?: unknown; log?: unknown };
+      const data = JSON.parse(await readSealed(file)) as { keys?: unknown; log?: unknown };
       if (Array.isArray(data.keys)) {
         this.keys = (data.keys as StoredAiKey[]).filter(
           (k) =>
@@ -207,7 +208,7 @@ export class AiKeyRegistry {
       .then(async () => {
         const text = `${JSON.stringify({ keys: this.keys, log: this.log }, null, 2)}\n`;
         const temp = `${file}.tmp`;
-        await writeFile(temp, text, { mode: 0o600 });
+        await writeFile(temp, seal(text), { mode: 0o600 });
         await rename(temp, file);
       });
     return this.saving;

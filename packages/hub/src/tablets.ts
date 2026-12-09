@@ -11,8 +11,9 @@
 /* The file name is the configured data folder plus a fixed name, never text from a request. */
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { readSealed, seal } from "./sealed.ts";
 
 /** What a tablet may do; each role includes the ones before it. */
 export const ROLES = ["view", "switch", "setup"] as const;
@@ -248,7 +249,7 @@ export class TabletRegistry {
       return this.kept;
     }
     try {
-      const data = JSON.parse(await readFile(file, "utf8")) as { tablets?: unknown };
+      const data = JSON.parse(await readSealed(file)) as { tablets?: unknown };
       if (Array.isArray(data.tablets)) {
         this.tablets = (data.tablets as StoredTablet[])
           .filter(
@@ -455,7 +456,7 @@ export class TabletRegistry {
       .catch(() => undefined)
       .then(async () => {
         const temp = `${file}.tmp`;
-        await writeFile(temp, text, { mode: 0o600 });
+        await writeFile(temp, seal(text), { mode: 0o600 });
         await rename(temp, file);
       });
     return this.saving;
