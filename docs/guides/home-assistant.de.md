@@ -94,6 +94,7 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 | `binary_sensor.*` der Klasse smoke, carbon_monoxide, gas, heat oder moisture | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten |
 | `binary_sensor.*` der Klasse motion, occupancy oder presence | Bewegungsmelder: Bewegung oder keine, nur angezeigt |
 | `camera.*` | Kamera (das Livebild kommt später) |
+| `vacuum.*`, `lawn_mower.*`, `humidifier.*`, `water_heater.*`, `siren.*`, andere Abdeckungen, Fernseher und Receiver | Anderes Gerät mit neutralem Symbol: an oder aus, wo Home Assistant es sagt, nur angezeigt |
 
 Ausgeblendete und deaktivierte Entitäten sowie Einstellungen und Diagnosewerte eines Geräts (Batterie, Signal) bleiben weg. Einen Zustand, den Home Assistant nicht kennt (`unavailable`, `unknown`), zeigt DomusVox als „antwortet nicht“, nie geraten. Bricht die Verbindung ab, zeigen alle Geräte „antwortet nicht“, und DomusVox verbindet sich von selbst wieder.
 
