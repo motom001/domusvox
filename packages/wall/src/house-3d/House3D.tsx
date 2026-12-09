@@ -653,8 +653,6 @@ export function House3D({
               {/* The house as the editor draws it (#298); a tap on a room shows its devices. */}
               <div class="house3d__stage">
                 <OpenPlanView
-                  // Another floor is a new load: openPlan3D opens on the floor it is handed.
-                  key={level ?? "start"}
                   house={house}
                   level={level}
                   states={states}

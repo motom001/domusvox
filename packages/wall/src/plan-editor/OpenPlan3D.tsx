@@ -294,7 +294,16 @@ export function viewLoad(
       version: 1,
       kind: "load",
       ...(resume
-        ? { project: onFloor(withoutOldOutlines(resume.project), story) }
+        ? {
+            // The plot as the editor shows it, with the parcels' outline as its boundary.
+            project: onFloor(
+              withPlot(withoutOldOutlines(resume.project), house, turnPlan(unturned, turn), {
+                boundary: plotBoundary(house, turn),
+                language,
+              }),
+              story,
+            ),
+          }
         : {
             roomPlan: { ...turnPlan(unturned, turn), story },
             north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
@@ -310,6 +319,15 @@ export function viewLoad(
       done: false,
     },
   };
+}
+
+/**
+ * One boundary for the plot, laid straight: the parcels' outline together (a house and
+ * its garden are often two parcels). Undefined without parcels.
+ */
+function plotBoundary(house: House, turn: PlanTurn | undefined) {
+  const outline = parcelOutline(parcelRings(house));
+  return outline ? turnPoints(outline, turn) : undefined;
 }
 
 /**
@@ -626,10 +644,7 @@ function EmbeddedOpenPlan({
     // The whole plot in openPlan3D's project (fork #203): the house, the further buildings
     // beside it and the parcel as its boundary.
     const handed = turnPlan(unturned, turn);
-    const parcels = parcelRings(start.current);
-    // One boundary for the plot: the parcels' outline together (a house and its garden are often two).
-    const outline = parcelOutline(parcels);
-    const boundary = outline ? turnPoints(outline, turn) : undefined;
+    const boundary = plotBoundary(start.current, turn);
     // The roof as the house knows it, on the top floor (fork #230).
     const roof = editorRoof(start.current);
     // The aerial photo of the plot under its own level (#552), embedded as a picture
