@@ -85,6 +85,10 @@ export interface OpenPlanSurface {
    * "package:key:variant" (its `hostId`, #200).
    */
   readonly element?: string;
+  /** Objects: its optional parts switched on or off, node → shown (#237). */
+  readonly parts?: Readonly<Record<string, boolean>>;
+  /** Objects: its colour per slot as openPlan3D keeps it, slot → "#rrggbb" (#203). */
+  readonly slotColors?: Readonly<Record<string, string>>;
 }
 
 /** The key under an object's `attributes` that carries a solar module's data through openPlan3D. */
@@ -114,6 +118,21 @@ function tiltOf(value: unknown): number | undefined {
 }
 
 /** A piece's tilt and solar module data from an object of the plan. */
+/** A piece's colours as option keys of its element, from the colours openPlan3D shows (#203). */
+function colourKeys(
+  element: string | undefined,
+  colours: Readonly<Record<string, string>> | undefined,
+  key: ((element: string, slot: string, colour: string) => string | undefined) | undefined,
+): Pick<Furniture, "colours"> {
+  if (!element || !colours || !key) return {};
+  const out: Record<string, string> = {};
+  for (const [slot, colour] of Object.entries(colours)) {
+    const option = key(element, slot, colour);
+    if (option) out[slot] = option;
+  }
+  return Object.keys(out).length > 0 ? { colours: out } : {};
+}
+
 function objectData(s: OpenPlanSurface): Pick<Furniture, "tilt" | "solar" | "name"> {
   const tilt = tiltOf(s.tilt);
   const solar = solarModuleOf(s.attributes?.[SOLAR_ATTRIBUTE]);
@@ -614,7 +633,29 @@ interface NativeFloor {
     name?: string | undefined;
     /** The package element it was placed from, as openPlan3D's `hostId` (#200). */
     element?: string | undefined;
+    parts?: Record<string, boolean> | undefined;
+    slotColors?: Record<string, string> | undefined;
   }[];
+}
+
+/**
+ * The element a piece placed from our objects is, as "package:key" or "package:key:variant":
+ * its `hostId`, with the look its model shows when that was changed in openPlan3D (#203).
+ */
+function hostedElement(hostId: unknown, look: string | undefined): string | undefined {
+  const hosted = elementForHostId(hostId);
+  if (!hosted) return undefined;
+  const variant = look && /^[a-z][a-z0-9_]{0,39}$/.test(look) ? look : hosted.variant;
+  return variant ? `${hosted.element}:${variant}` : hosted.element;
+}
+
+/** A record of well-formed names (lower case) to values `ok` accepts; none → undefined. */
+function choices<T>(value: unknown, ok: (v: unknown) => v is T): Record<string, T> | undefined {
+  if (!isRec(value)) return undefined;
+  const out = Object.fromEntries(
+    Object.entries(value).filter(([k, v]) => /^[a-z][a-z0-9_]{0,39}$/.test(k) && ok(v)),
+  ) as Record<string, T>;
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /** The handoff format for floors read from one of openPlan3D's own formats. */
@@ -726,6 +767,8 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         parentIdentifier: null,
         ...objectExtras(f.tilt, f.solar, f.name),
         ...(f.element ? { element: f.element } : {}),
+        ...(f.parts ? { parts: f.parts } : {}),
+        ...(f.slotColors ? { slotColors: f.slotColors } : {}),
       });
     }
   }
@@ -826,6 +869,14 @@ function fromWebProject(project: Rec): OpenPlan {
     isRec(project.interchange) && isRec(project.interchange.attributes)
       ? project.interchange.attributes
       : {};
+  // The look each of its own models shows (#203): openPlan3D keeps it on the custom model.
+  const looks = new Map(
+    list(project.customModels).flatMap((m) =>
+      isRec(m.variant) && typeof m.variant.key === "string"
+        ? [[str(m.id), m.variant.key] as const]
+        : [],
+    ),
+  );
   return fromNative(
     list(project.floors)
       .filter(ofHouse)
@@ -894,7 +945,12 @@ function fromWebProject(project: Rec): OpenPlan {
             ),
             name: nameOf(f.name),
             // Placed from DomusVox's own objects (#200): which package element it is.
-            element: elementForHostId(f.hostId) ? str(f.hostId) : undefined,
+            element: hostedElement(f.hostId, looks.get(str(f.customModelId))),
+            parts: choices(f.parts, (v): v is boolean => typeof v === "boolean"),
+            slotColors: choices(
+              f.slotColors,
+              (v): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/.test(v),
+            ),
           };
         }),
       })),
@@ -1359,6 +1415,11 @@ export function applyOpenPlan(
      * plan has no `objects` at all. A plan from openPlan3D carries its furniture and replaces ours.
      */
     readonly keepFurniture?: boolean;
+    /**
+     * The colour key of an element's slot for a colour openPlan3D shows (#203), from the
+     * installed packages; without it, or for a colour the package does not have, none is kept.
+     */
+    readonly colourKey?: (element: string, slot: string, colour: string) => string | undefined;
   },
 ): ApplyResult {
   const plan = readOpenPlan(input);
@@ -1619,6 +1680,8 @@ export function applyOpenPlan(
       height: size(s, 1, 0.8),
       ...(element ? { element } : {}),
       ...(hosted?.variant ? { variant: hosted.variant } : {}),
+      ...(hosted && s.parts && Object.keys(s.parts).length > 0 ? { parts: { ...s.parts } } : {}),
+      ...colourKeys(hosted?.element, s.slotColors, options.colourKey),
       ...objectData(s),
     });
   });

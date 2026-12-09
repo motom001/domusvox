@@ -1,7 +1,7 @@
 import type { ElementType, PackageManifest } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
 import type { PackageRecord } from "../packages/archive.ts";
-import { EDITOR_CATALOG_LIMIT, editorCatalog } from "./editor-catalog.ts";
+import { EDITOR_CATALOG_LIMIT, editorCatalog, packageColourKey } from "./editor-catalog.ts";
 
 const texts = (en: string, de: string) => ({ en, de });
 const glb = (n: number) => new Uint8Array([n, 1, 2, 3]);
@@ -67,7 +67,6 @@ describe("the packages' furniture inside openPlan3D (#200)", () => {
     );
     expect(entries.map((e) => [e.id, e.name])).toEqual([
       ["furniture_home:wardrobe", "wardrobe de"],
-      ["furniture_home:wardrobe:mirror", "wardrobe de, Spiegel"],
     ]);
     expect(entries[0]).toMatchObject({
       category: "Möbel fürs Zuhause",
@@ -78,8 +77,27 @@ describe("the packages' furniture inside openPlan3D (#200)", () => {
       license: "CC0-1.0",
       sourceUrl: "https://github.com/motom001/domusvox-registry",
       colors: [{ slot: "front", name: "Front", options: [{ name: "Eiche", color: "#c8a165" }] }],
+      // Its looks go along with the element, the first being its own model (#203).
+      variants: [
+        { key: "closed", name: "Geschlossen", model: "blob:https://home.test/1" },
+        { key: "mirror", name: "Spiegel", model: "blob:https://home.test/2" },
+      ],
     });
-    expect(entries[1]?.sha256).toBe("2".padStart(64, "0"));
+    expect(entries[0]?.variants?.[1]?.sha256).toBe("2".padStart(64, "0"));
+  });
+
+  it("hands over the parts people switch on or off (#237)", async () => {
+    const stool = element("bar_stool", {
+      optional: [{ node: "backrest", names: texts("Backrest", "Rückenlehne"), on: false }],
+    });
+    const [entry] = await editorCatalog(
+      [record("furniture_home", [stool], { "models/bar_stool.glb": glb(5) })],
+      "de",
+      url,
+      hash,
+    );
+    expect(entry?.parts).toEqual([{ node: "backrest", name: "Rückenlehne", on: false }]);
+    expect(entry?.variants).toBeUndefined();
   });
 
   it("leaves out what openPlan3D draws itself, parts of the building and pieces without a model", async () => {
@@ -124,5 +142,24 @@ describe("the packages' furniture inside openPlan3D (#200)", () => {
     );
     expect(entries).toHaveLength(EDITOR_CATALOG_LIMIT);
     expect(made).toBe(1);
+  });
+
+  it("finds the colour key of a colour openPlan3D shows (#203)", () => {
+    const wardrobe = element("wardrobe", {
+      colours: [
+        {
+          slot: "front",
+          names: texts("Front", "Front"),
+          options: [
+            { key: "white", names: texts("White", "Weiß"), value: "#f2f1ed" },
+            { key: "oak", names: texts("Oak", "Eiche"), value: "#C8A57A" },
+          ],
+        },
+      ],
+    });
+    const key = packageColourKey([record("furniture_home", [wardrobe], {})]);
+    expect(key("furniture_home:wardrobe", "front", "#c8a57a")).toBe("oak");
+    expect(key("furniture_home:wardrobe", "body", "#c8a57a")).toBeUndefined();
+    expect(key("furniture_home:wardrobe", "front", "#123456")).toBeUndefined();
   });
 });
