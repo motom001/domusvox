@@ -1,6 +1,12 @@
 import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
 import type { ComponentChildren } from "preact";
-import { formatPower, formatTemperature, formatWatts, type Language, type Translate } from "../i18n/index.ts";
+import {
+  formatPower,
+  formatTemperature,
+  formatWatts,
+  type Language,
+  type Translate,
+} from "../i18n/index.ts";
 import { useContext, useState } from "preact/hooks";
 import { useMaySwitch } from "../access.ts";
 import { CameraView, PictureContext } from "./CameraView.tsx";
