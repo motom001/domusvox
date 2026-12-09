@@ -67,13 +67,13 @@ DomusVox hört Homeys Echtzeit-Kanal, den auch die Homey-App nutzt: Eine Lampe, 
 2. **… Geräte in die vorgeschlagenen Räume legen** übernimmt die Vorschläge:
     - Eine Lampe in der Homey-Zone „Küche“ kommt in den Raum „Küche“ oder „Kitchen“ (Groß- und Kleinschreibung, Umlaute und Sprache spielen keine Rolle, darüberliegende Zonen zählen auch).
     - Heißt kein Raum so, entscheidet die Raumart: Die Zone „Büro“ kommt in den Raum „Office“, „Badezimmer“ in „Bathroom“. Gibt es zwei Räume dieser Art, wählt ein Geschoss im Zonen- oder Gerätenamen („Obergeschoss“, „OG“) einen aus; sonst rät DomusVox nicht.
-3. Wähle für jedes weitere Gerät in seiner Liste den Raum, oder lass es auf **Nicht anzeigen**.
-4. Unter **Sitzt an** wählst du, wozu das Gerät im Grundriss gehört:
+3. Unter **Ohne Raum** kreuzt du die übrigen Geräte an (oder **Alle aus … wählen** für eine ganze Homey-Zone), wählst rechts das Geschoss und tippst auf ihren Raum. Du kannst Geräte auch auf einen Raum ziehen. **Rückgängig** nimmt den letzten Schritt zurück.
+4. Im Reiter eines Geschosses tippst du ein Gerät in seiner Raumkarte an. Rechts änderst du Geschoss und Raum, und unter **Sitzt an** wählst du, wozu das Gerät im Grundriss gehört:
     - Fenster-, Tür- und Torkontakte: das Fenster oder die Tür; der Grundriss zeigt sie dann offen, gekippt oder zu;
     - Lampen: die Leuchte, die du in openPlan3D eingezeichnet hast (Deckenleuchte, Pendelleuchte, Kronleuchter …); der Lichtschein beginnt dann dort;
     - Rollläden: ihr Fenster.
 
-Geräte mit Raum verschwinden aus der Liste, so zeigt sie, was noch zu tun ist. Nimm den Haken bei **Nur Geräte ohne Raum zeigen** weg, um alle zu sehen.
+Geräte mit Raum verschwinden aus **Ohne Raum**, so zeigt der Reiter, was noch zu tun ist; du findest sie in ihrem Geschoss. **Aus dem Raum nehmen (nicht anzeigen)** legt ein Gerät zurück, dann zeigt der Plan es nicht.
 
 Kommt in Homey später ein Gerät ohne Raum dazu, fragt die Seite Zuhause unter dem Status: **Neues Gerät: Wo ist es?** Ein Tipp auf **In … legen** übernimmt den vorgeschlagenen Raum; **Räume auswählen** führt hierher; **Später** fragt bei diesen Geräten nicht mehr, sie bleiben in dieser Liste.
 
