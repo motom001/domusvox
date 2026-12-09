@@ -7,6 +7,7 @@ import {
 } from "@domusvox/core";
 import type { PackageRecord } from "./archive.ts";
 import { asInstalled, installAll, listInstalled, type FetchBytes } from "./store.ts";
+import { declinedDoc } from "../shared-docs.ts";
 
 /**
  * The official packages that ship inside DomusVox (#280): the build puts them,
@@ -20,24 +21,19 @@ export const BUNDLED_FOLDER = "bundled/";
 /** The DomusVox version of this build, to pick package versions that fit. */
 export const DOMUSVOX_VERSION: string =
   (import.meta.env.DOMUSVOX_VERSION as string | undefined) ?? "0.0.0";
-const DECLINED_KEY = "domusvox.packages.declined";
 
 /** Bundled packages someone removed on purpose; they do not come back by themselves. */
 export function declinedBundled(): Set<string> {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(DECLINED_KEY) ?? "[]");
-    return new Set(Array.isArray(stored) ? stored.filter((v) => typeof v === "string") : []);
+    return new Set(declinedDoc.load());
   } catch {
     return new Set();
   }
 }
 
 function saveDeclined(ids: Set<string>): void {
-  try {
-    localStorage.setItem(DECLINED_KEY, JSON.stringify([...ids].sort()));
-  } catch {
-    // Without storage a removed package may come back on the next start; nothing breaks.
-  }
+  // On the DomusVox server, so a package removed on one device stays away on all (#685).
+  void declinedDoc.save([...ids].sort());
 }
 
 /** Remember that a package was removed, so the bundle does not bring it back. */

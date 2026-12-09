@@ -55,6 +55,7 @@ import { planEquipment, shownPart } from "./plan-links.ts";
 import { embeddedPicture } from "./embedded-picture.ts";
 import { editorCatalog, packageColourKey, type EditorCatalogEntry } from "./editor-catalog.ts";
 import { listInstalled } from "../packages/store.ts";
+import { openPlanDoc } from "../shared-docs.ts";
 import { sha256 } from "../packages/archive.ts";
 import {
   bandOfChoice,
@@ -76,11 +77,6 @@ const EMBED_PATH = "/plan/editor?embed=1";
  */
 export function embedProjectId(homeId = currentHome()?.id): string {
   return homeId ? `domusvox-${homeId}`.slice(0, 64) : "domusvox-house";
-}
-
-/** Where openPlan3D's project of the open home is kept. */
-function projectKey(homeId = currentHome()?.id): string {
-  return homeId ? `${PROJECT_KEY}.${homeId}` : PROJECT_KEY;
 }
 
 /** The plan without the names of rooms and pieces: what openPlan3D draws (#195). */
@@ -146,18 +142,24 @@ interface KeptProject {
 }
 
 function loadKept(): KeptProject | undefined {
+  const home = currentHome()?.id;
   try {
+    const kept = home ? openPlanDoc(home).load() : null;
+    if (kept !== null && typeof kept === "object") return kept as KeptProject;
     // Kept before there were several homes: then under one key for all.
-    const text = localStorage.getItem(projectKey()) ?? localStorage.getItem(PROJECT_KEY);
+    const text = localStorage.getItem(PROJECT_KEY);
     return text ? (JSON.parse(text) as KeptProject) : undefined;
   } catch {
     return undefined;
   }
 }
 
+/** Kept on the DomusVox server too (#685), so every device opens the same project. */
 function keep(kept: KeptProject): void {
+  const home = currentHome()?.id;
   try {
-    localStorage.setItem(projectKey(), JSON.stringify(kept));
+    if (home) openPlanDoc(home).saveQuietly(kept);
+    else localStorage.setItem(PROJECT_KEY, JSON.stringify(kept));
   } catch {
     // Storage full or blocked: next time openPlan3D starts from the plan alone.
   }

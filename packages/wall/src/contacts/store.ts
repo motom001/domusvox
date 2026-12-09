@@ -1,5 +1,5 @@
-import { parseContacts, type Contact } from "@domusvox/core";
-import { SyncedDoc } from "../server-docs.ts";
+import type { Contact } from "@domusvox/core";
+import { contactsDoc } from "../shared-docs.ts";
 
 /**
  * The person's contact directory, for all homes: the grid operator, the
@@ -9,24 +9,7 @@ import { SyncedDoc } from "../server-docs.ts";
  * With a DomusVox server it is kept there, so every device has the same
  * directory (#685); this browser keeps a copy under the key it always had.
  */
-const KEY = "domusvox.contacts";
-
-/** Both directories in one: every contact of either, this browser's where both have it. */
-export function mergeContacts(server: readonly Contact[], mine: readonly Contact[]): Contact[] {
-  const own = new Map(mine.map((c) => [c.id, c]));
-  return [
-    ...server.map((c) => own.get(c.id) ?? c),
-    ...mine.filter((c) => !server.some((s) => s.id === c.id)),
-  ];
-}
-
-export const contactsDoc = new SyncedDoc<Contact[]>({
-  name: "contacts",
-  key: KEY,
-  parse: parseContacts,
-  empty: [],
-  merge: mergeContacts,
-});
+export { contactsDoc, mergeContacts } from "../shared-docs.ts";
 
 export function loadContacts(): Contact[] {
   return contactsDoc.load();
