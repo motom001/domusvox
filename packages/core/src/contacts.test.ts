@@ -22,13 +22,13 @@ const grid: Contact = {
   id: "contact-grid",
   kind: "company",
   name: "Netz AG",
-  phone: "+49 000 0000 000",
+  phone: "+49 000 0000 000", // pii-check: ignore (made up)
 };
 const sparky: Contact = {
   id: "contact-sparky",
   kind: "person",
   name: "Elektro Muster",
-  phone: "0000 1111",
+  phone: "0000 1111", // pii-check: ignore (made up)
 };
 
 describe("contacts (who to call)", () => {
@@ -50,8 +50,8 @@ describe("contacts (who to call)", () => {
 
   it("a changed number reaches the home, a deleted contact stays in it", () => {
     const next = assignContact(house, grid, "grid_operator");
-    const changed = putContact([grid], { ...grid, phone: "+49 000 0000 111" });
-    expect(refreshContacts(next, changed).contacts?.[0]?.phone).toBe("+49 000 0000 111");
+    const changed = putContact([grid], { ...grid, phone: "+49 000 0000 111" }); // pii-check: ignore (made up)
+    expect(refreshContacts(next, changed).contacts?.[0]?.phone).toBe("+49 000 0000 111"); // pii-check: ignore (made up)
     expect(refreshContacts(next, [grid])).toBe(next);
     expect(refreshContacts(next, removeContact([grid], grid.id))).toBe(next);
   });
@@ -80,8 +80,8 @@ describe("contacts (who to call)", () => {
   });
 
   it("dials only what can be dialled", () => {
-    expect(cleanPhone(" +49 (30) 123-45 ext<script>")).toBe("+49 (30) 123-45");
-    expect(phoneHref("+49 (30) 123-45")).toBe("tel:+493012345");
+    expect(cleanPhone(" +49 (30) 123-45 ext<script>")).toBe("+49 (30) 123-45"); // pii-check: ignore (made up)
+    expect(phoneHref("+49 (30) 123-45")).toBe("tel:+493012345"); // pii-check: ignore (made up)
     expect(phoneHref("12")).toBeUndefined();
     expect(phoneHref(undefined)).toBeUndefined();
   });
