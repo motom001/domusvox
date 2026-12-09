@@ -367,6 +367,13 @@ export function parseHouse(input: unknown): House {
       isObject(f) ? f.id : undefined,
     ),
   ]);
+  const siteOutdoor = isObject(building.site) ? building.site.outdoor : undefined;
+  const outdoorIds = new Set<unknown>(
+    Array.isArray(siteOutdoor)
+      ? siteOutdoor.map((a: unknown) => (isObject(a) ? a.id : undefined))
+      : [],
+  );
+  outdoorIds.delete(undefined);
   list(household, "devices", "household.devices").forEach((device, i) => {
     const path = `household.devices[${i}]`;
     checkId(device, path);
@@ -374,8 +381,12 @@ export function parseHouse(input: unknown): House {
     if (!(DEVICE_KINDS as readonly unknown[]).includes(device.kind)) {
       problem(`${path}.kind must be one of ${DEVICE_KINDS.join(", ")}`);
     }
-    if (typeof device.roomId !== "string" || !roomIds.has(device.roomId)) {
-      problem(`${path}.roomId must name an existing room`);
+    // A device may also be outside, in a garden, on a terrace or balcony (#614).
+    if (
+      typeof device.roomId !== "string" ||
+      !(roomIds.has(device.roomId) || outdoorIds.has(device.roomId))
+    ) {
+      problem(`${path}.roomId must name an existing room or outdoor area`);
     }
     const position = device.position;
     if (

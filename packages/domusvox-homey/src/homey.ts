@@ -14,6 +14,7 @@ import type {
   DeviceState,
   House,
   LocalizedName,
+  OutdoorKind,
   Room,
   RoomUse,
 } from "@domusvox/core";
@@ -592,6 +593,14 @@ function roomUseOf(room: Room): RoomUse | undefined {
  *    ("Obergeschoss", "OG") decides.
  */
 export function suggestedRoom(house: House, device: BridgedDevice): string | undefined {
+  // Garden, terrace, balcony (#614): the outdoor area of that kind, never a room.
+  const outside = device.zones.map(outsideOfName).find((k) => k !== undefined);
+  if (outside) {
+    const areas = (house.building.site?.outdoor ?? []).filter(
+      (area) => outside === "any" || area.kind === outside,
+    );
+    return areas.length === 1 ? areas[0]?.id : undefined;
+  }
   const rooms = house.apartment.rooms;
   const roomByName = new Map<string, string>();
   for (const room of rooms) {
@@ -634,6 +643,39 @@ export function suggestedRoom(house: House, device: BridgedDevice): string | und
     if (ground.length === 1) return ground[0]?.id;
   }
   return undefined;
+}
+
+/** Words for places outside the house, and the outdoor area they name ("any": any one). */
+export const OUTSIDE_WORDS: Readonly<Record<string, OutdoorKind | "any">> = {
+  garten: "garden",
+  garden: "garden",
+  hof: "garden",
+  yard: "garden",
+  terrasse: "terrace",
+  terrace: "terrace",
+  patio: "terrace",
+  balkon: "balcony",
+  balcony: "balcony",
+  loggia: "balcony",
+  einfahrt: "parking",
+  driveway: "parking",
+  carport: "parking",
+  stellplatz: "parking",
+  parking: "parking",
+  aussen: "any",
+  draussen: "any",
+  outside: "any",
+  outdoor: "any",
+};
+
+/** The outdoor area a zone or place name says ("Garten", "Terrasse hinten"), if any. */
+export function outsideOfName(name: string): OutdoorKind | "any" | undefined {
+  const words = normalizeName(name).split(" ");
+  const kinds = words.flatMap((w) => {
+    const kind = OUTSIDE_WORDS[w];
+    return kind ? [kind] : [];
+  });
+  return kinds.find((k) => k !== "any") ?? kinds[0];
 }
 
 /** Zone words for the entrance: the hallway behind the front door. */

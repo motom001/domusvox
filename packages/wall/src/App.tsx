@@ -18,6 +18,7 @@ import type { ComponentChildren } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
 import { floorFromHash, homeSubViews } from "./components/subviews.ts";
+import { OutsideList } from "./components/OutsideList.tsx";
 import { RoomList } from "./components/RoomList.tsx";
 import { RoomPanel } from "./components/RoomPanel.tsx";
 import { DeviceSearch } from "./components/DeviceSearch.tsx";
@@ -578,32 +579,44 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                   )}
 
                   {view === "plan" && floor ? (
-                    <FloorPlan
-                      house={house}
-                      floor={floor}
-                      states={states}
-                      language={language}
-                      t={t}
-                      onCommand={onCommand}
-                      onOpenRoom={setOpenRoom}
-                      openRoomId={openRoom}
-                      look={look}
-                      found={found}
-                      hereRoomId={place?.room}
-                      aired={airedRooms}
-                      alarms={new Set(summary.alarms.map((d) => d.roomId))}
-                      power={
-                        powerOn
-                          ? {
-                              points: power.points,
-                              lines: power.lines,
-                              simulate: power.simulate,
-                              dead: power.dead,
-                              onTap: power.tapPoint,
-                            }
-                          : undefined
-                      }
-                    />
+                    <>
+                      <FloorPlan
+                        house={house}
+                        floor={floor}
+                        states={states}
+                        language={language}
+                        t={t}
+                        onCommand={onCommand}
+                        onOpenRoom={setOpenRoom}
+                        openRoomId={openRoom}
+                        look={look}
+                        found={found}
+                        hereRoomId={place?.room}
+                        aired={airedRooms}
+                        alarms={new Set(summary.alarms.map((d) => d.roomId))}
+                        power={
+                          powerOn
+                            ? {
+                                points: power.points,
+                                lines: power.lines,
+                                simulate: power.simulate,
+                                dead: power.dead,
+                                onTap: power.tapPoint,
+                              }
+                            : undefined
+                        }
+                      />
+                      {!powerOn && (
+                        <OutsideList
+                          house={house}
+                          states={states}
+                          language={language}
+                          t={t}
+                          onCommand={onCommand}
+                          standalone
+                        />
+                      )}
+                    </>
                   ) : (
                     <RoomList
                       house={house}

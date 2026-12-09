@@ -650,6 +650,7 @@
                 "$ref": "#/$defs/id"
               },
               "roomId": {
+                "description": "The room it is in, or an outdoor area of the site (building.site.outdoor) for a device in the garden, on the terrace or balcony.",
                 "$ref": "#/$defs/id"
               },
               "kind": {

@@ -875,6 +875,8 @@ export function houseToIfcx(
 
   const project = ifcxPath("project", id);
   const site = ifcxPath("site", id);
+  const outdoor = house.building.site?.outdoor ?? [];
+  const outdoorIds = new Set(outdoor.map((area) => area.id));
   const building = ifcxPath("building", id);
   const built: IfcxNode[] = [
     node(
@@ -882,7 +884,22 @@ export function houseToIfcx(
       { ...ifcClass("IfcProject"), "bsi::ifc::prop::Name": "DomusVox" },
       { Site: site },
     ),
-    node(site, ifcClass("IfcSite"), { Building: building }),
+    node(site, ifcClass("IfcSite"), {
+      Building: building,
+      // Garden, terrace, balcony and parking as external spatial elements of the site,
+      // so the devices outside (#614) have a place.
+      ...Object.fromEntries(
+        outdoor.map((area) => [childName("Outdoor", area.id), ifcxPath("outdoor", area.id)]),
+      ),
+    }),
+    ...outdoor.map((area) =>
+      node(ifcxPath("outdoor", area.id), {
+        ...ifcClass("IfcExternalSpatialElement"),
+        "domusvox::id": area.id,
+        "bsi::ifc::prop::Name": area.kind,
+        "bsi::ifc::prop::PredefinedType": "EXTERNAL",
+      }),
+    ),
   ];
   // The roof sits on the top floor that has walls (D57), with its standard type.
   const houseSite = house.building.site;
@@ -1001,7 +1018,7 @@ export function houseToIfcx(
       byRoom.set(item.roomId, children);
     }
     return [...byRoom].map(([roomId, children]) =>
-      node(ifcxPath("space", roomId), undefined, children),
+      node(ifcxPath(outdoorIds.has(roomId) ? "outdoor" : "space", roomId), undefined, children),
     );
   };
   const furnishing = [
