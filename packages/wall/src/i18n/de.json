@@ -2530,5 +2530,6 @@
   "network.ofThisHome": "{source} gehört zu {home}.",
   "network.letGoButton": "Lösen",
   "network.letGo": "{source} gehört jetzt zu keinem Haus mehr.",
-  "network.letGoFailed": "{source} ließ sich nicht lösen. Bitte noch einmal versuchen."
+  "network.letGoFailed": "{source} ließ sich nicht lösen. Bitte noch einmal versuchen.",
+  "equipment.showInPlan": "Im Grundriss zeigen"
 }

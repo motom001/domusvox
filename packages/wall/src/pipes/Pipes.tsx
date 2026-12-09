@@ -27,6 +27,7 @@ import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type Translate } from "../i18n/index.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { endLabel, pipeEnds, roleText, type PipeEnd } from "./parts.ts";
+import { equipmentAnchor, planHref, useEquipmentTarget } from "../plan-editor/plan-links.ts";
 
 /**
  * Water or gas (#557): what is connected to what. In Home it answers where
@@ -52,6 +53,8 @@ export function Pipes({
     const own = loadOwnHouse();
     return own.kind === "mine" ? own.house : undefined;
   });
+  // Opened from the floor plan on one row (#equipment-…): that row in view.
+  useEquipmentTarget(house !== undefined);
   const [message, setMessage] = useState("");
   const [undo, setUndo] = useState<House | undefined>();
   const title = t(trade === "gas" ? "view.gas" : "view.water");
@@ -332,8 +335,16 @@ function FittingsPart({
           </thead>
           <tbody>
             {sort.apply(fittings).map((f) => (
-              <tr key={f.id}>
-                <td>{localize(f.name, language)}</td>
+              <tr key={f.id} id={equipmentAnchor(f.id)}>
+                <td>
+                  {localize(f.name, language)}
+                  {f.attachedTo && (
+                    <>
+                      {" · "}
+                      <a href={planHref(f.attachedTo)}>{t("equipment.showInPlan")}</a>
+                    </>
+                  )}
+                </td>
                 <td>{roleText(f.role, trade, t)}</td>
                 <td>{f.roomId ? (rooms.get(f.roomId) ?? "") : ""}</td>
                 <td>
