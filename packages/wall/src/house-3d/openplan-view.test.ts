@@ -122,6 +122,55 @@ describe("openPlan3D view of the hallway tablet (#298)", () => {
     ).toEqual({});
   });
 
+  it("sends a talking intercom with its own signal, and names each bell in words (#585)", () => {
+    const room = house.apartment.rooms[0];
+    if (!room) throw new Error("no room");
+    const gate = {
+      id: "gate-bell",
+      roomId: room.id,
+      kind: "doorbell" as const,
+      name: "Garden gate",
+    };
+    const door = {
+      id: "door-bell",
+      roomId: room.id,
+      kind: "doorbell" as const,
+      name: "Front door",
+    };
+    const withBells: House = {
+      ...house,
+      household: { devices: [...house.household.devices, gate, door] },
+    };
+    const message = viewStates(
+      withBells,
+      new Map([
+        [gate.id, { kind: "doorbell", ringing: true, talking: true }],
+        [door.id, { kind: "doorbell", ringing: true }],
+      ]),
+      undefined,
+      undefined,
+      (device, signal) => `${device.id === "gate-bell" ? "Garden gate" : "Front door"}: ${signal}`,
+    );
+    expect(message.alerts[gate.id]).toMatchObject({
+      kind: "doorbell",
+      signal: "talking",
+      label: "Garden gate: talking",
+    });
+    expect(message.alerts[door.id]).toMatchObject({
+      kind: "doorbell",
+      label: "Front door: ringing",
+    });
+    expect(message.alerts[door.id]?.signal).toBeUndefined();
+    // A talk that goes on after the ring has ended is still shown.
+    expect(
+      viewStates(
+        withBells,
+        new Map([[gate.id, { kind: "doorbell", ringing: false, talking: true }]]),
+        undefined,
+      ).alerts[gate.id]?.signal,
+    ).toBe("talking");
+  });
+
   it("sends the sun as compass angles", () => {
     const message = viewStates(house, new Map(), undefined, { azimuth: 181.234, altitude: 30.06 });
     expect(message.sun).toEqual({ azimuth: 181.2, elevation: 30.1 });

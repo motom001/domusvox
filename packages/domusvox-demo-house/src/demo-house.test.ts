@@ -117,6 +117,19 @@ describe("demo day", () => {
     }
   });
 
+  it("has two bells, and someone talks on the garden gate's intercom (#585)", () => {
+    const house = createDemoHouse();
+    const bells = house.household.devices.filter((d) => d.kind === "doorbell");
+    expect(bells.map((b) => b.id)).toEqual(["front-door-bell", "garden-gate-bell"]);
+    expect(bells[0]?.attachedTo).toBe("front-door-opening");
+    expect(
+      DEMO_DAY.some(
+        (e) => e.deviceId === "garden-gate-bell" && e.state.kind === "doorbell" && e.state.talking,
+      ),
+    ).toBe(true);
+    expect(DEMO_DAY.some((e) => e.deviceId === "front-door-bell")).toBe(true);
+  });
+
   it("ends where it started, so the loop never drifts", () => {
     const house = createDemoHouse();
     const integration = new DemoIntegration(house, undefined, { shutterStepMs: 0 });

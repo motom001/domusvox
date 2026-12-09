@@ -20,6 +20,10 @@ export const DEMO_DAY: readonly DemoEvent[] = [
   { deviceId: "front-door", state: { kind: "contact", open: false } },
   { deviceId: "bedroom-shutter", state: { kind: "cover", position: 100 } },
   { deviceId: "kitchen-window", state: { kind: "contact", open: false } },
+  // A parcel at the garden gate (#585): it rings, someone answers on the intercom, then quiet.
+  { deviceId: "garden-gate-bell", state: { kind: "doorbell", ringing: true } },
+  { deviceId: "garden-gate-bell", state: { kind: "doorbell", ringing: true, talking: true } },
+  { deviceId: "garden-gate-bell", state: { kind: "doorbell", ringing: false } },
   { deviceId: "bathroom-window", state: { kind: "contact", open: false } },
   { deviceId: "hallway-light", state: { kind: "light", on: false } },
   { deviceId: "childrens-room-window", state: { kind: "contact", open: true } },
@@ -27,6 +31,9 @@ export const DEMO_DAY: readonly DemoEvent[] = [
   { deviceId: "childrens-room-window", state: { kind: "contact", open: false } },
   { deviceId: "kitchen-window", state: { kind: "contact", open: true } },
   { deviceId: "hallway-light", state: { kind: "light", on: true } },
+  // A neighbour rings at the front door, and the bell falls quiet again.
+  { deviceId: "front-door-bell", state: { kind: "doorbell", ringing: true } },
+  { deviceId: "front-door-bell", state: { kind: "doorbell", ringing: false } },
   { deviceId: "bedroom-shutter", state: { kind: "cover", position: 0 } },
 ];
 

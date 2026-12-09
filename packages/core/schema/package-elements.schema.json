@@ -307,6 +307,20 @@
             }
           }
         },
+        "signals": {
+          "type": "array",
+          "description": "Parts that light up while the device reports an event: ringing (someone pressed the doorbell) or talking (the intercom is in use), charging, fault, running. node is the name of a node in the element's models; it is hidden until the signal comes, so a viewer can show where someone rang when there are several doorbells.",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["node", "signal", "names"],
+            "properties": {
+              "node": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+              "signal": { "enum": ["ringing", "talking", "charging", "fault", "running"] },
+              "names": { "$ref": "#/$defs/texts" }
+            }
+          }
+        },
         "scanCategories": {
           "type": "array",
           "items": {
