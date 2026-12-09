@@ -213,3 +213,40 @@ test("shows which DomusVox runs here and how it gets newer", async ({ page }) =>
   await expect(page.getByText("docker compose pull && docker compose up -d")).toBeVisible();
   await expectNoA11yViolations(page);
 });
+
+test("the list and the chosen package share the room by a divider, as in Ablago", async ({
+  page,
+}) => {
+  await page.goto("./packages.html");
+  const divider = page.getByRole("separator", { name: "Width of the list" });
+  const list = page.locator(".packages__list");
+  const detail = page.locator(".packages__detail");
+  const before = (await list.boundingBox())?.width ?? 0;
+  const detailBefore = (await detail.boundingBox())?.width ?? 0;
+
+  // With the keys: wider by four steps, the chosen package narrower by as much.
+  await divider.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  await expect(divider).toHaveAttribute("aria-valuenow", "24");
+  const wider = (await list.boundingBox())?.width ?? 0;
+  expect(wider).toBeGreaterThan(before + 40);
+  expect((await detail.boundingBox())?.width ?? 0).toBeLessThan(detailBefore - 40);
+
+  // By dragging the grip to the left.
+  const box = await divider.boundingBox();
+  if (!box) throw new Error("no divider");
+  await page.mouse.move(box.x + box.width / 2, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 120, box.y + 200, { steps: 5 });
+  await page.mouse.up();
+  expect((await list.boundingBox())?.width ?? 0).toBeLessThan(wider - 80);
+
+  // Kept on this device.
+  const kept = await divider.getAttribute("aria-valuenow");
+  await page.reload();
+  await expect(page.getByRole("separator", { name: "Width of the list" })).toHaveAttribute(
+    "aria-valuenow",
+    kept ?? "",
+  );
+  await expectNoA11yViolations(page);
+});
