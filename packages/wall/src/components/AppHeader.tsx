@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import { SideNav, type SideNavItem } from "@basis-app/ui";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   languageName,
@@ -799,5 +800,76 @@ export function ViewsNav({ area, current: page, t, sub }: ViewsNavProps) {
         )}
       </ul>
     </nav>
+  );
+}
+
+/**
+ * The Workbench bar in the Workbench look shared with Ablago (basis-app's SideNav): a search on
+ * top, the views in their groups, the steps with their circles and hints, and a box below that
+ * says how many topics are hidden and leads to "Customise the Workbench".
+ */
+export function WorkbenchNav({ current: page, t, sub }: Omit<ViewsNavProps, "area">) {
+  const language = typeof document === "undefined" ? "en" : document.documentElement.lang || "en";
+  const current = PART_OF[page] ?? page;
+  const flat = setsUpFlat(useMe());
+  const groups: { title?: string; items: SideNavItem[] }[] = [];
+  for (const { view, topic, heading } of viewLines(
+    "workbench",
+    language,
+    current,
+    flat ? FLAT_VIEWS : undefined,
+  )) {
+    // "Customise the Workbench" stands in the box below the groups, as in Ablago.
+    if (view === "customise") continue;
+    const title = topic ?? (heading && t(heading));
+    if (title || groups.length === 0) groups.push(title ? { title, items: [] } : { items: [] });
+    const step = STEPS.indexOf(view);
+    const kids = sub?.[view as keyof SubViews] ?? [];
+    groups[groups.length - 1]?.items.push({
+      id: view,
+      label: t(VIEW_KEY[view]),
+      href: viewHref(view, false),
+      ...(step >= 0 && {
+        step: step + 1,
+        hint: t(STEP_HINT[view as keyof typeof STEP_HINT]),
+      }),
+      ...(kids.length > 0 && { children: kids }),
+    });
+  }
+  const hidden = flat ? 0 : knownTopics().length - shownHere().length;
+  return (
+    <SideNav
+      groups={groups}
+      current={current}
+      locale={language}
+      texts={{
+        label: t("nav.views"),
+        search: t("nav.search"),
+        nothing: t("nav.nothing"),
+        parts: t("nav.subviews", { view: "{view}" }),
+        later: t("nav.later"),
+      }}
+      closed={closedViews()}
+      onFold={(closed) => {
+        try {
+          localStorage.setItem(OPEN_KEY, JSON.stringify(closed));
+        } catch {
+          // Not kept; the choice holds for this visit.
+        }
+      }}
+      note={
+        flat ? undefined : (
+          <p class="workbench-nav__customise">
+            {hidden > 0 && <>{t("nav.hidden", { count: hidden })} · </>}
+            <a
+              href={viewHref("customise", false)}
+              aria-current={current === "customise" ? "page" : undefined}
+            >
+              {t("view.customise")}
+            </a>
+          </p>
+        )
+      }
+    />
   );
 }

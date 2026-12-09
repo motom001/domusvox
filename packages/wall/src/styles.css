@@ -3672,3 +3672,17 @@ button.power__point:focus-visible .power__dot {
     max-height: calc(100dvh - 5rem);
   }
 }
+
+/* The box below the Workbench bar: hidden topics and the way to customise (#356). */
+.workbench-nav__customise {
+  margin: 0;
+}
+
+.workbench-nav__customise a {
+  color: var(--ba-accent);
+  font-weight: 600;
+}
+
+.workbench-nav__customise a[aria-current="page"] {
+  text-decoration: none;
+}
