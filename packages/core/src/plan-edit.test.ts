@@ -313,6 +313,13 @@ describe("starting points", () => {
     const walls = wallsFromOutline(empty, "eg", outline).apartment.walls ?? [];
     expect(walls).toHaveLength(4);
     expect(walls.every((w) => w.locked === true)).toBe(true);
+    // The outline is the outer face: the 30 cm walls stand 15 cm inside it.
+    expect(walls.map((w) => w.start)).toEqual([
+      { x: 0.15, y: 0.15 },
+      { x: 7.85, y: 0.15 },
+      { x: 7.85, y: 5.85 },
+      { x: 0.15, y: 5.85 },
+    ]);
     expect(
       wallCorners(wallsFromOutline(empty, "eg", outline), "eg").every(
         (c) => c.wallIds.length === 2,

@@ -676,16 +676,49 @@ export function wallsFromRooms(house: House, floorId: string): House {
   return house.apartment.openings ? withWalls(next, walls, openings) : next;
 }
 
-/** Walls along the house outline, e.g. to start a plan from scratch. */
+/**
+ * A closed outline moved inwards by `by` metres on every side: each corner
+ * where the two sides next to it, each moved inwards, meet.
+ */
+export function insetRing(ring: readonly Point[], by: number): Point[] {
+  if (ring.length < 3 || by === 0) return ring.map((p) => ({ ...p }));
+  const shifted = (sign: number): Point[] =>
+    ring.map((p, i) => {
+      const prev = ring[(i - 1 + ring.length) % ring.length] ?? p;
+      const next = ring[(i + 1) % ring.length] ?? p;
+      const normal = (a: Point, b: Point) => {
+        const length = distance(a, b) || 1;
+        return { x: (-(b.y - a.y) / length) * sign, y: ((b.x - a.x) / length) * sign };
+      };
+      const n1 = normal(prev, p);
+      const n2 = normal(p, next);
+      // The corner moves along the bisector, far enough that both sides move by `by`.
+      const sum = { x: n1.x + n2.x, y: n1.y + n2.y };
+      const dot = 1 + n1.x * n2.x + n1.y * n2.y;
+      if (dot < 1e-6) return { x: p.x + n1.x * by, y: p.y + n1.y * by };
+      return roundPoint({ x: p.x + (sum.x * by) / dot, y: p.y + (sum.y * by) / dot });
+    });
+  // Inwards is the side where the outline gets smaller.
+  const a = shifted(1);
+  const b = shifted(-1);
+  return Math.abs(signedArea(a)) < Math.abs(signedArea(b)) ? a : b;
+}
+
+/**
+ * Walls along the house outline, e.g. to start a plan from scratch. The
+ * outline is the outer face of the house (as the land register and the map
+ * draw it), so the walls stand inside it with their outer face on it.
+ */
 export function wallsFromOutline(
   house: House,
   floorId: string,
   outline: readonly Point[],
   thickness = 0.3,
 ): House {
+  const centre = insetRing(outline, thickness / 2);
   let next = house;
-  outline.forEach((a, i) => {
-    const b = outline[(i + 1) % outline.length] ?? a;
+  centre.forEach((a, i) => {
+    const b = centre[(i + 1) % centre.length] ?? a;
     next = addWall(next, { floorId, start: a, end: b, thickness, locked: true }).house;
   });
   return next;
