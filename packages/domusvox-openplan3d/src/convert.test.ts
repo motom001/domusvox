@@ -7,6 +7,7 @@ import {
   applyOpenPlan,
   editorRoof,
   houseToOpenPlan,
+  withRoomWalls,
   OpenPlanError,
   isPlainRectangle,
   parcelOutline,
@@ -293,10 +294,28 @@ describe("back from openPlan3D", () => {
       newName,
     });
     expect(() => parseHouse(JSON.parse(JSON.stringify(result.house)))).not.toThrow();
-    // Openings without a wall do not go to openPlan3D; their sensors keep their place.
+    // The demo house has rooms but no walls: walls are drawn along the rooms, so its
+    // openings go along and their sensors stay on them.
     const kitchen = result.house.household.devices.find((d) => d.id === "kitchen-window");
     expect(kitchen).toMatchObject({ position: { x: 8, y: 0 } });
-    expect(kitchen?.attachedTo).toBeUndefined();
+    expect(result.house.apartment.openings?.map((o) => o.id)).toContain(kitchen?.attachedTo);
+  });
+
+  it("draws walls along the rooms of a house that has none", () => {
+    const house = createDemoHouse();
+    expect(house.apartment.walls ?? []).toHaveLength(0);
+    const walled = withRoomWalls(house);
+    const walls = walled.apartment.walls ?? [];
+    expect(walls.length).toBeGreaterThan(4);
+    // A side two rooms share becomes one wall that belongs to both.
+    expect(walls.some((w) => w.roomIds.length > 1)).toBe(true);
+    // Openings that lie on a drawn wall now sit in it.
+    const opening = walled.apartment.openings?.find((o) => o.id === "kitchen-window-opening");
+    expect(walls.map((w) => w.id)).toContain(opening?.wallId);
+    // A house that already has walls is left alone.
+    expect(withRoomWalls(walled)).toEqual(walled);
+    // And the openPlan3D project now has walls.
+    expect(houseToOpenPlan(house).walls?.length).toBeGreaterThan(4);
   });
 
   it("keeps window and door sensors on their openings, which come back with new ids (#210)", () => {
