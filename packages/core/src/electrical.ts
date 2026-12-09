@@ -52,6 +52,29 @@ export type Characteristic = (typeof CHARACTERISTICS)[number];
 export const RCD_TYPES = ["AC", "A", "F", "B"] as const;
 export type RcdType = (typeof RCD_TYPES)[number];
 
+/**
+ * How a cable is laid, after the reference installation methods of
+ * DIN VDE 0298-4 / IEC 60364-5-52: A1 in a thermally insulated wall, B2 in a
+ * conduit or duct on the wall, C straight on or in the wall (the usual case
+ * in a house), E free in air on a tray.
+ */
+export const INSTALLATIONS = ["A1", "B2", "C", "E"] as const;
+export type Installation = (typeof INSTALLATIONS)[number];
+
+/** What a circuit supplies, for the checks (fixed appliances need no RCD for laypeople, a wallbox one of its own). */
+export const CIRCUIT_USES = [
+  "sockets",
+  "lights",
+  "cooker",
+  "water_heater",
+  "heat_pump",
+  "wallbox",
+  "pv_inverter",
+  "battery",
+  "other",
+] as const;
+export type CircuitUse = (typeof CIRCUIT_USES)[number];
+
 /** Usual cross-sections in mm² for cables in a house. */
 export const CROSS_SECTIONS = [0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35] as const;
 
@@ -81,6 +104,11 @@ export interface DistributionBoard {
   };
   /** The module in another board that feeds this one, e.g. the breaker in the meter cabinet. */
   readonly fedBy?: string;
+  /**
+   * The house connection in front of this board (only for the first board,
+   * fed by no module): the main fuse in ampere and the phases, e.g. 3 × 35 A.
+   */
+  readonly supply?: { readonly mainFuse: number; readonly phases: 1 | 3 };
 }
 
 export interface BoardModule {
@@ -105,6 +133,8 @@ export interface BoardModule {
   /** Residual current devices: rated residual current in milliampere, e.g. 30. */
   readonly residualCurrent?: number;
   readonly rcdType?: RcdType;
+  /** Residual current devices: selective (type S), so one behind it trips first. */
+  readonly selective?: boolean;
   /** The module upstream in the same or another board, e.g. the RCD in front of a breaker. */
   readonly fedBy?: string;
 }
@@ -118,6 +148,8 @@ export interface Cable {
   readonly type?: string;
   /** Metres, if known. */
   readonly length?: number;
+  /** How it is laid; the checks assume C (in or on the wall) when missing. */
+  readonly installation?: Installation;
 }
 
 export interface Circuit {
@@ -128,6 +160,12 @@ export interface Circuit {
   readonly cable?: Cable;
   /** The load at its end in watts, e.g. 11000 for a wallbox; for the rough cable check (#496). */
   readonly load?: number;
+  /** What it supplies, if known. */
+  readonly use?: CircuitUse;
+  /** It leads outside (garden, terrace, carport): sockets there need an RCD of 30 mA. */
+  readonly outdoor?: boolean;
+  /** A wallbox: it detects DC fault currents of 6 mA itself, so an RCD type A is enough in front. */
+  readonly dcDetection6mA?: boolean;
   /** What it feeds: ids of rooms, furniture (sockets, lights, switches, appliances) or devices. */
   readonly feeds: readonly string[];
 }
@@ -792,6 +830,11 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       problem(`${path}.type must be text`);
     if (cable.length !== undefined && !isPositive(cable.length))
       problem(`${path}.length must be a positive number of metres`);
+    if (
+      cable.installation !== undefined &&
+      !(INSTALLATIONS as readonly unknown[]).includes(cable.installation)
+    )
+      problem(`${path}.installation must be one of ${INSTALLATIONS.join(", ")}`);
   };
   const boards = list("boards");
   const modules = list("modules");
@@ -844,6 +887,13 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
     if (b.attachedTo !== undefined && typeof b.attachedTo !== "string")
       problem(`${path}.attachedTo must be text`);
     if (b.fedBy !== undefined && !moduleById.has(b.fedBy)) problem(`${path}.fedBy is unknown`);
+    if (
+      b.supply !== undefined &&
+      (!isObj(b.supply) ||
+        !isPositive(b.supply.mainFuse) ||
+        ![1, 3].includes(b.supply.phases as number))
+    )
+      problem(`${path}.supply needs a main fuse in ampere and 1 or 3 phases`);
   });
 
   const taken = new Map<string, string>();
@@ -886,6 +936,8 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       problem(`${path}.residualCurrent must be a positive number of milliampere`);
     if (m.rcdType !== undefined && !(RCD_TYPES as readonly unknown[]).includes(m.rcdType))
       problem(`${path}.rcdType must be one of ${RCD_TYPES.join(", ")}`);
+    if (m.selective !== undefined && typeof m.selective !== "boolean")
+      problem(`${path}.selective must be true or false`);
     if (m.fedBy !== undefined && (!moduleById.has(m.fedBy) || m.fedBy === m.id))
       problem(`${path}.fedBy must name another module`);
   });
@@ -903,6 +955,11 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
     if (c.cable !== undefined) checkCable(c.cable, `${path}.cable`);
     if (c.load !== undefined && !isPositive(c.load))
       problem(`${path}.load must be a positive number of watts`);
+    if (c.use !== undefined && !(CIRCUIT_USES as readonly unknown[]).includes(c.use))
+      problem(`${path}.use must be one of ${CIRCUIT_USES.join(", ")}`);
+    for (const key of ["outdoor", "dcDetection6mA"] as const)
+      if (c[key] !== undefined && typeof c[key] !== "boolean")
+        problem(`${path}.${key} must be true or false`);
   });
 
   sources.forEach((p, i) => {

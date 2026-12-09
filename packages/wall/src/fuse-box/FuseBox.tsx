@@ -82,7 +82,10 @@ export function FuseBox({
   const [editing, setEditing] = useState<"new" | "board" | undefined>(
     boards.length === 0 && !atHome ? "new" : undefined,
   );
-  const [selected, setSelected] = useState<string | undefined>();
+  // "?part=": a part chosen from elsewhere, e.g. a finding on the checks page.
+  const [selected, setSelected] = useState<string | undefined>(
+    () => new URLSearchParams(window.location.search).get("part") ?? undefined,
+  );
   const [armed, setArmed] = useState<Armed | undefined>();
   const [message, setMessage] = useState<string>("");
   const [undo, setUndo] = useState<House | undefined>();
@@ -540,7 +543,7 @@ export function FuseBox({
                 </div>
 
                 {atHome && <Tripped t={t} />}
-                <Recognize t={t} />
+                <Recognize t={t} language={language} />
 
                 <Legend house={house} board={board} language={language} t={t} />
                 <SingleLineDiagram

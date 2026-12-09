@@ -33,6 +33,7 @@ export * from "./memory.ts";
 export * from "./maintenance-proof.ts";
 export * from "./electrical.ts";
 export * from "./energy-flow.ts";
+export * from "./electrical-checks.ts";
 export * from "./cable-loss.ts";
 export * from "./assistant.ts";
 export * from "./connections.ts";

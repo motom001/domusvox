@@ -873,6 +873,22 @@
               "fedBy": {
                 "description": "The module in another board that feeds this one.",
                 "type": "string"
+              },
+              "supply": {
+                "description": "The house connection in front of the first board: main fuse and phases.",
+                "type": "object",
+                "required": ["mainFuse", "phases"],
+                "additionalProperties": false,
+                "properties": {
+                  "mainFuse": {
+                    "description": "Ampere.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "phases": {
+                    "enum": [1, 3]
+                  }
+                }
               }
             }
           }
@@ -951,6 +967,10 @@
               "rcdType": {
                 "enum": ["AC", "A", "F", "B"]
               },
+              "selective": {
+                "description": "Residual current device of type S.",
+                "type": "boolean"
+              },
               "fedBy": {
                 "description": "The module upstream, e.g. the RCD in front of a breaker.",
                 "type": "string"
@@ -996,6 +1016,10 @@
                     "description": "Metres.",
                     "type": "number",
                     "exclusiveMinimum": 0
+                  },
+                  "installation": {
+                    "description": "How it is laid (DIN VDE 0298-4): A1 insulated wall, B2 conduit, C in or on the wall, E free in air.",
+                    "enum": ["A1", "B2", "C", "E"]
                   }
                 }
               },
@@ -1003,6 +1027,28 @@
                 "description": "The load at its end in watts, for the rough cable check (#496).",
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "use": {
+                "description": "What it supplies.",
+                "enum": [
+                  "sockets",
+                  "lights",
+                  "cooker",
+                  "water_heater",
+                  "heat_pump",
+                  "wallbox",
+                  "pv_inverter",
+                  "battery",
+                  "other"
+                ]
+              },
+              "outdoor": {
+                "description": "It leads outside.",
+                "type": "boolean"
+              },
+              "dcDetection6mA": {
+                "description": "A wallbox that detects 6 mA DC fault currents itself.",
+                "type": "boolean"
               },
               "feeds": {
                 "description": "Ids of rooms, furniture or devices it feeds.",
@@ -1053,6 +1099,10 @@
                     "description": "Metres.",
                     "type": "number",
                     "exclusiveMinimum": 0
+                  },
+                  "installation": {
+                    "description": "How it is laid (DIN VDE 0298-4): A1 insulated wall, B2 conduit, C in or on the wall, E free in air.",
+                    "enum": ["A1", "B2", "C", "E"]
                   }
                 }
               }

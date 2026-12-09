@@ -51,3 +51,11 @@ Unter **Netz, Solar und Speicher eintragen** kommen der Netzanschluss, eine PV-A
 Antworten mehrere Geräte hinter einer Sicherung auf einmal nicht, obwohl Homey oder Home Assistant selbst erreichbar ist, sagt es die Statuszeile in einer Zeile: „LS-Schalter F6 im Verteiler Flur hat vielleicht ausgelöst: 4 Geräte antworten nicht in …“. Ist alles hinter einem FI still, nennt sie den FI. Ein einzelnes stilles Gerät wird nie einer Sicherung zugeschrieben.
 
 Fotos vom Kasten und Prüfprotokolle (E-Check) gehören ins Hausgedächtnis am Kasten.
+
+## 5. Den Kasten prüfen lassen
+
+**Werkbank → Prüfungen** sieht die Kästen nach den Grundregeln der DIN VDE 0100 durch: Leitung zur Absicherung je Verlegeart, Leitungslänge für die rechtzeitige Abschaltung, Spannungsfall, Last je Stromkreis, Selektivität, FI-Pflicht für Steckdosen, Licht, Außenbereich und Bad, FI-Typ (kein Typ AC; Wallbox mit Typ B oder Typ A mit 6-mA-Gleichfehlerstromerkennung und eigenem FI), Schieflast, die Last des Hauses gegen den Netzanschluss und Empfehlungen für Brandschutzschalter und Überspannungsschutz. Sie zählt Fehler, Warnungen und Hinweise; das Kennzeichen an jedem Befund öffnet das Teil im Kasten. **Was wird wie geprüft** erklärt jede Regel.
+
+Dafür braucht es ein paar Angaben mehr: beim ersten Verteiler den **Netzanschluss** (Hauptsicherung, z. B. 3 × 35 A), bei jedem Stromkreis den **Verbraucher** (Steckdosen, Licht, Herd, Wallbox …), ob er **nach draußen führt**, und beim Kabel die **Verlegeart** (in gedämmter Wand, im Rohr, in der Wand, frei in Luft). Fehlt die Verlegeart, wird „in der Wand“ angenommen und gesagt.
+
+Die Prüfungen sind vereinfacht und ersetzen nie Planung, Messung und Prüfung durch eine Elektrofachkraft.
