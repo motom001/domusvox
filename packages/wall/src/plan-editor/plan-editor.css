@@ -643,6 +643,12 @@
   color: var(--muted);
 }
 
+/* A room a save from openPlan3D took out, with its devices and where they are now (#195). */
+.openplan__gone {
+  margin: 0;
+  flex: 1 1 20rem;
+}
+
 html.openplan-open {
   overflow: hidden;
 }

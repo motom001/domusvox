@@ -2,7 +2,14 @@ import { HOUSE_SCHEMA, parseHouse, placedNetworkDevices, type House } from "@dom
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { applyOpenPlan, categoryFor, houseToOpenPlan } from "./convert.ts";
-import { ELEMENTS_IN_OPENPLAN3D, catalogIdForElement, elementForCatalogId } from "./elements.ts";
+import {
+  ELEMENTS_IN_OPENPLAN3D,
+  catalogIdForElement,
+  categoryForElement,
+  elementForCatalogId,
+  elementForHostId,
+  hostIdForElement,
+} from "./elements.ts";
 import { readOpenPlanFile, readZip } from "./zip.ts";
 
 // Made-up plans in the shapes openPlan3D saves: a 4 × 3 room and a 2 × 3 room
@@ -359,6 +366,63 @@ describe("tilt and solar data through openPlan3D (#262)", () => {
       attributes: { domusvoxSolar: { peakPower: 430, mounting: "stand" } },
     });
     expect(objects.filter((o) => o.attributes)).toHaveLength(1);
+  });
+});
+
+describe("package furniture placed inside openPlan3D (#200)", () => {
+  /** The web project with a wardrobe placed from DomusVox's objects, with mirror fronts. */
+  function withWardrobe(hostId: unknown) {
+    const project = webProject();
+    const floor = project.floors[0]!;
+    const wardrobe = {
+      id: "w1",
+      catalogId: "custom-model",
+      customModelId: "m1",
+      hostId,
+      position: { x: 20, y: 30 },
+      rotation: 0,
+      scale: { x: 1, y: 1, z: 1 },
+      width: 100,
+      depth: 58,
+      height: 236,
+    };
+    return { ...project, floors: [{ ...floor, furniture: [...floor.furniture, wardrobe] }] };
+  }
+  const wardrobeOf = (hostId: unknown) =>
+    applyOpenPlan(empty, withWardrobe(hostId), { newName }).house.apartment.furniture?.find(
+      (f) => f.id === "op-w1",
+    );
+
+  it("knows which package element and variant a placed piece is", () => {
+    expect(wardrobeOf("furniture_home:wardrobe_sliding:mirror")).toMatchObject({
+      element: "furniture_home:wardrobe_sliding",
+      variant: "mirror",
+      category: "wardrobeSliding",
+    });
+    const plain = wardrobeOf("furniture_home:sideboard");
+    expect(plain).toMatchObject({ element: "furniture_home:sideboard", category: "sideboard" });
+    expect(plain?.variant).toBeUndefined();
+  });
+
+  it("leaves a piece without a usable host id an unknown piece", () => {
+    for (const id of [undefined, 42, "sideboard", "a:b:c:d", "a:b c"]) {
+      const piece = wardrobeOf(id);
+      expect(piece?.element).toBeUndefined();
+      expect(piece?.category).toBe("custom");
+    }
+  });
+
+  it("names elements as the objects DomusVox offers do, and reads them back", () => {
+    expect(hostIdForElement("furniture_home:wardrobe")).toBe("furniture_home:wardrobe");
+    expect(hostIdForElement("furniture_home:wardrobe", "mirror")).toBe(
+      "furniture_home:wardrobe:mirror",
+    );
+    expect(elementForHostId("furniture_kenney.colours:chair:red")).toEqual({
+      element: "furniture_kenney.colours:chair",
+      variant: "red",
+    });
+    expect(categoryForElement("basis:washer_dryer")).toBe("washerDryer");
+    expect(categoryForElement("basis:3d")).toBe("storage");
   });
 });
 

@@ -7,6 +7,7 @@ export * from "./convert.ts";
 export * from "./editor-ids.ts";
 export * from "./elements.ts";
 export * from "./link.ts";
+export * from "./names.ts";
 export * from "./laserlog.ts";
 export * from "./rotate.ts";
 export * from "./routes.ts";

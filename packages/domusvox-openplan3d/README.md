@@ -65,6 +65,15 @@ layer over the work area: the plan goes in as a message, laid straight first
 (`houseToOpenPlan(house, { plot: true })`, walls named `PLOT_PREFIX…` that never come back as
 house walls) and the parcels as outlines (`parcelRings`); openPlan3D's embed mode hands back
 every save. Nothing is downloaded, uploaded or sent outside this server.
-openPlan3D's own project is kept next to the house, so furniture and materials are there again
-next time, as long as the walls have not been changed in DomusVox since. The embed mode lives
+openPlan3D's own project is kept next to the house in this browser, so furniture and materials
+are there again next time, as long as the walls have not been changed in DomusVox since (#195).
+Names of rooms and pieces changed in DomusVox are put into it (`withHouseNames`): DomusVox only
+adds what it knows on top. A room a save from openPlan3D takes out is named in the bar, with its
+devices and the room they are in now.
+
+The furniture of the installed packages goes with the plan as openPlan3D's `catalog` (#200), its
+models as `blob:` addresses of the page (packages live in the browser). A piece placed from it keeps
+the element as `hostId` ("package:key", or "package:key:variant"; `hostIdForElement`), and coming
+back it is that element again (`elementForHostId`). Elements openPlan3D draws itself
+(`ELEMENTS_IN_OPENPLAN3D`), doors, windows and stairs are not offered. The embed mode lives
 on the `embed-mode` branch of the fork `motom001/openplan3d` and is pinned to one commit.
