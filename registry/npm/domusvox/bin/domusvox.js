@@ -65,6 +65,7 @@ import { handleScopedRequest, roomsOfScope, scopeOf, ZoneGuard } from "../lib/hu
 import { fencedDirectory, homeFence } from "../lib/hub/home-fence.js";
 import { AiKeyRegistry, handleAiKeyRequest } from "../lib/hub/ai-keys.js";
 import { handleMcpRequest } from "../lib/hub/mcp.js";
+import { handleOAuthRequest, OAuthServer } from "../lib/hub/oauth.js";
 import { elementsFromFile } from "../lib/hub/elements-file.js";
 import {
   ExportSettings,
@@ -410,9 +411,16 @@ const aiKeys = new AiKeyRegistry({
   file: values.data ? join(values.data, "tablets", "ai-keys.json") : undefined,
 });
 await aiKeys.load();
+/** Apps a person connects with their own account, e.g. Claude as a connector (OAuth, #497, #683). */
+const oauth = new OAuthServer({
+  file: values.data ? join(values.data, "tablets", "ai-oauth.json") : undefined,
+  personOf: (id) => persons.get(id),
+});
+await oauth.load();
 /** What the AI tools read and where suggestions go: the same homes as the apps (#497, D65). */
 const mcp = {
   keys: aiKeys,
+  oauth,
   storeFor: houseStore,
   directory: homeDirectory,
   elements: elementsFromFile(join(root, "bundled", "elements.json")),
@@ -460,6 +468,8 @@ const server = createServer(async (req, res) => {
   if (accessGate(req, res, requester, headers)) return;
   // Signing in comes before the home fence: it is how one gets a home (#683).
   if (await handleAuthRequest(req, res, persons, requester, headers)) return;
+  // An app signs in as a person (OAuth); the connections are looked after in the Workbench.
+  if (await handleOAuthRequest(req, res, oauth, requester, headers)) return;
   // A tablet of one home reaches that home only, never another one.
   if (await homeFence(req, res, requester, hub, headers)) return;
   if (await handlePinRequest(req, res, pin, requester, headers)) return;

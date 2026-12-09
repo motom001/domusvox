@@ -4,7 +4,10 @@
  */
 import type { AiHidden, AiKeyInfo, AiLogEntry, AiRight } from "./ai-keys.ts";
 
+import type { OAuthConnection, OAuthRequestInfo } from "./oauth.ts";
+
 export type { AiHidden, AiKeyInfo, AiLogEntry, AiRight } from "./ai-keys.ts";
+export type { OAuthConnection, OAuthRequestInfo } from "./oauth.ts";
 
 interface FetchOptions {
   readonly base?: string;
@@ -58,6 +61,57 @@ export async function removeAiKey(id: string, options: FetchOptions = {}): Promi
     { method: "DELETE" },
   );
   if (!response.ok && response.status !== 404) throw new AiKeyError(response.status);
+}
+
+/** The apps persons connected with their account (OAuth, e.g. a Claude connector). */
+export async function listAiConnections(
+  options: FetchOptions = {},
+): Promise<readonly OAuthConnection[]> {
+  const response = await doFetch(options)(`${options.base ?? ""}/api/ai-keys/connections`, {
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) throw new AiKeyError(response.status);
+  return ((await response.json()) as { connections: OAuthConnection[] }).connections;
+}
+
+/** Signs a connected app out; its tokens stop working at once. */
+export async function removeAiConnection(id: string, options: FetchOptions = {}): Promise<void> {
+  const response = await doFetch(options)(
+    `${options.base ?? ""}/api/ai-keys/connections/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok && response.status !== 404) throw new AiKeyError(response.status);
+}
+
+/** What an app asks for on the connect page; AiKeyError 401 if nobody is signed in, 404 if gone. */
+export async function connectRequest(
+  id: string,
+  options: FetchOptions = {},
+): Promise<{ readonly request: OAuthRequestInfo; readonly person: { readonly name: string } }> {
+  const response = await doFetch(options)(
+    `${options.base ?? ""}/api/auth/oauth/requests/${encodeURIComponent(id)}`,
+    { headers: { Accept: "application/json" } },
+  );
+  if (!response.ok) throw new AiKeyError(response.status);
+  return (await response.json()) as { request: OAuthRequestInfo; person: { name: string } };
+}
+
+/** The person's answer; returns the address that takes the browser back to the app. */
+export async function answerConnectRequest(
+  id: string,
+  answer: { readonly allow: boolean; readonly right?: AiRight },
+  options: FetchOptions = {},
+): Promise<string> {
+  const response = await doFetch(options)(
+    `${options.base ?? ""}/api/auth/oauth/requests/${encodeURIComponent(id)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(answer),
+    },
+  );
+  if (!response.ok) throw new AiKeyError(response.status);
+  return ((await response.json()) as { redirect: string }).redirect;
 }
 
 /**

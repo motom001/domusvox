@@ -57,9 +57,17 @@ claude mcp add --transport http domusvox http://nas.local:4173/mcp --header "Aut
 
 **Other apps** (VS Code, local models through an MCP client for Ollama and others) work the same way when they can send a header with the request.
 
-**Home Assistant Assist** can use MCP servers too, but only with OAuth sign-in, which DomusVox does not offer yet. That comes later (#497).
+## Or: connect with your DomusVox account
 
-Apps in the cloud such as claude.ai need an address that is reachable from the internet. We do not recommend opening DomusVox to the internet for this.
+Apps that add MCP servers as **connectors** (claude.ai, Claude Desktop, the Claude mobile apps, Home Assistant Assist) sign in with OAuth instead of a key. DomusVox offers this for every person with an account (Workbench → People):
+
+1. In the app, add a custom connector with the address of the MCP server, for example `https://domusvox.example.org/mcp`. In Claude: **Settings → Connectors → Add custom connector**; leave the advanced OAuth fields empty.
+2. Choose **Connect**. A DomusVox page opens in the browser: sign in with your passkey, or with your password and the code from your authenticator app.
+3. DomusVox shows which app asks and where it takes the answer (for Claude `claude.ai`). Choose **Read** or **Suggest** and **Allow**.
+
+The app then acts as you: it sees only your home and gets **Suggest** only if your role is *Set up*. A person limited to some rooms cannot connect apps. Every connected app is listed in the Workbench under **AI assistants → Apps connected with an account**; **Sign out** ends it at once. Removing the person or lowering their role ends it too.
+
+Claude connects from Anthropic's servers, so DomusVox must be reachable from the internet over **HTTPS** (for example behind a reverse proxy that sends `X-Forwarded-Proto: https`). Open only what is needed and keep DomusVox up to date; with accounts set up, nothing works without signing in.
 
 ## 3. Talk
 

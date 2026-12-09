@@ -35,6 +35,8 @@ import {
 } from "@domusvox/core";
 import type { HomeDirectory } from "./home-directory.ts";
 import { aiAllows, type AiKeyInfo, type AiKeyRegistry, type AiRight } from "./ai-keys.ts";
+import { fencedDirectory } from "./home-fence.ts";
+import { resourceMetadataUrl, SCOPES, type OAuthServer } from "./oauth.ts";
 import { sendJson } from "./server.ts";
 
 export const MCP_PATH = "/mcp";
@@ -58,6 +60,8 @@ const LAYER_ORDER: readonly (keyof HouseLayers)[] = [
 
 export interface McpDeps {
   readonly keys: AiKeyRegistry;
+  /** Apps signed in by a person with OAuth (Claude connectors); missing: keys only. */
+  readonly oauth?: OAuthServer | undefined;
   readonly storeFor: (homeId: string) => LayerStore;
   readonly directory: HomeDirectory;
   /** The element types of the installed official packages. */
@@ -527,20 +531,40 @@ export async function handleMcpRequest(
     sendJson(res, 403, { error: "Not from another site." }, headers);
     return true;
   }
-  const key = deps.keys.authenticate(bearer(req));
+  const given = bearer(req);
+  const aiKey = deps.keys.authenticate(given);
+  const signedIn = aiKey ? undefined : deps.oauth?.authenticate(given);
+  const key = aiKey ?? signedIn?.key;
   if (!key) {
+    // The pointer lets an app such as Claude find where a person signs in (RFC 9728).
+    const challenge = [
+      'Bearer realm="DomusVox"',
+      ...(given ? ['error="invalid_token"'] : []),
+      ...(deps.oauth
+        ? [
+            `resource_metadata="${resourceMetadataUrl(req)}"`,
+            `scope="${SCOPES.read} ${SCOPES.suggest}"`,
+          ]
+        : []),
+    ].join(", ");
     res.writeHead(401, {
       ...headers,
       "Content-Type": "application/json; charset=utf-8",
-      "WWW-Authenticate": 'Bearer realm="DomusVox", error="invalid_token"',
+      "WWW-Authenticate": challenge,
     });
     res.end(
       JSON.stringify({
-        error: "This AI has no valid key. Create one in DomusVox: Workbench → AI assistants.",
+        error:
+          "This AI has no valid key. Connect it with your DomusVox account, or create a key in DomusVox: Workbench → AI assistants.",
       }),
     );
     return true;
   }
+  // A person's app sees only that person's home.
+  const reach: McpDeps =
+    signedIn?.home === undefined
+      ? deps
+      : { ...deps, directory: fencedDirectory(deps.directory, signedIn.home) };
   if (req.method !== "POST") {
     // No stream from the server: every answer comes with its request.
     res.writeHead(405, { ...headers, Allow: "POST" }).end();
@@ -607,7 +631,7 @@ export async function handleMcpRequest(
         typeof params.arguments === "object" && params.arguments !== null ? params.arguments : {}
       ) as Record<string, unknown>;
       try {
-        const answer = await callTool(deps, key, name, args);
+        const answer = await callTool(reach, key, name, args);
         deps.keys.record({ key: key.name, tool: name, ok: true, summary: answer.summary });
         return reply(
           rpcResult(id, {

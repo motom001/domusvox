@@ -10,13 +10,16 @@ import {
 } from "@domusvox/core";
 import {
   createAiKey,
+  listAiConnections,
   listAiKeys,
   mcpClientConfig,
+  removeAiConnection,
   removeAiKey,
   type AiHidden,
   type AiKeyInfo,
   type AiLogEntry,
   type AiRight,
+  type OAuthConnection,
 } from "@domusvox/hub";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { useMe } from "../access.ts";
@@ -69,6 +72,7 @@ export function Ai({ initialLanguage }: { readonly initialLanguage: Language }) 
   const me = useMe();
   const [keys, setKeys] = useState<readonly AiKeyInfo[] | undefined>();
   const [log, setLog] = useState<readonly AiLogEntry[]>([]);
+  const [connections, setConnections] = useState<readonly OAuthConnection[]>([]);
   const [round, setRound] = useState(0);
   const reload = () => {
     setRound((n) => n + 1);
@@ -91,6 +95,13 @@ export function Ai({ initialLanguage }: { readonly initialLanguage: Language }) 
       .catch(() => {
         if (!gone) setKeys([]);
       });
+    listAiConnections({ base: "." })
+      .then((found) => {
+        if (!gone) setConnections(found);
+      })
+      .catch(() => {
+        if (!gone) setConnections([]);
+      });
     return () => {
       gone = true;
     };
@@ -105,6 +116,9 @@ export function Ai({ initialLanguage }: { readonly initialLanguage: Language }) 
           <p>{t("ai.intro")}</p>
           {me && !me.server && <p class="note">{t("ai.noServer")}</p>}
           {me?.server && <Suggestions t={t} language={language} round={round} />}
+          {me?.server && (
+            <Connections connections={connections} t={t} language={language} onChanged={reload} />
+          )}
           {me?.server && keys && <Keys keys={keys} t={t} language={language} onChanged={reload} />}
           {me?.server && log.length > 0 && (
             <section class="ai__section" aria-labelledby="ai-log">
@@ -408,6 +422,117 @@ function RoomSketch({
       </svg>
       <figcaption>{name}</figcaption>
     </figure>
+  );
+}
+
+/** Apps persons connected with their own account (OAuth), e.g. Claude as a connector. */
+function Connections({
+  connections,
+  t,
+  language,
+  onChanged,
+}: {
+  readonly connections: readonly OAuthConnection[];
+  readonly t: Translate;
+  readonly language: Language;
+  readonly onChanged: () => void;
+}) {
+  const [removing, setRemoving] = useState<string | undefined>();
+  const [message, setMessage] = useState<string | null>(null);
+  const sort = useTableSort<OAuthConnection>({
+    app: (c) => c.app,
+    person: (c) => c.personName,
+    right: (c) => t(RIGHT_KEY[c.right]),
+    lastUsed: (c) => c.lastUsed,
+  });
+  return (
+    <section class="ai__section" aria-labelledby="ai-connections">
+      <h2 id="ai-connections">{t("ai.connectionsTitle")}</h2>
+      <p>{t("ai.connectionsIntro", { url: `${window.location.origin}/mcp` })}</p>
+      {connections.length === 0 && <p class="note">{t("ai.connectionsNone")}</p>}
+      {connections.length > 0 && (
+        <div class="homes__table-wrap">
+          <table class="homes__table">
+            <thead>
+              <tr>
+                <SortHeader sort={sort} column="app" t={t}>
+                  {t("ai.app")}
+                </SortHeader>
+                <SortHeader sort={sort} column="person" t={t}>
+                  {t("ai.person")}
+                </SortHeader>
+                <SortHeader sort={sort} column="right" t={t}>
+                  {t("ai.right")}
+                </SortHeader>
+                <SortHeader sort={sort} column="lastUsed" t={t}>
+                  {t("ai.lastUsed")}
+                </SortHeader>
+                <th scope="col">
+                  <span class="visually-hidden">{t("ai.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {sort.apply(connections).map((c) => (
+                <tr key={c.id}>
+                  <th scope="row">
+                    {c.app} <span class="tag">{c.host}</span>
+                  </th>
+                  <td>{c.personName}</td>
+                  <td>{t(RIGHT_KEY[c.right])}</td>
+                  <td>{when(c.lastUsed, language, t)}</td>
+                  <td class="homes__actions-cell">
+                    {removing === c.id ? (
+                      <>
+                        <span>{t("ai.disconnectAsk", { name: c.app })}</span>
+                        <button
+                          type="button"
+                          class="primary"
+                          onClick={() => {
+                            setRemoving(undefined);
+                            removeAiConnection(c.id, { base: "." })
+                              .then(() => {
+                                setMessage(t("ai.disconnected", { name: c.app }));
+                                onChanged();
+                              })
+                              .catch(() => {
+                                setMessage(t("ai.failed"));
+                              });
+                          }}
+                        >
+                          {t("ai.disconnect")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRemoving(undefined);
+                          }}
+                        >
+                          {t("ai.keep")}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRemoving(c.id);
+                        }}
+                      >
+                        {t("ai.disconnect")}
+                        <span class="visually-hidden"> ({c.app})</span>
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p role="status" class={message ? "result result--info" : "visually-hidden"}>
+        {message}
+      </p>
+    </section>
   );
 }
 

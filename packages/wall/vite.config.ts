@@ -78,6 +78,7 @@ export default defineConfig({
         heating: new URL("heating.html", import.meta.url).pathname,
         pair: new URL("pair.html", import.meta.url).pathname,
         login: new URL("login.html", import.meta.url).pathname,
+        connect: new URL("connect.html", import.meta.url).pathname,
         account: new URL("account.html", import.meta.url).pathname,
         persons: new URL("persons.html", import.meta.url).pathname,
         packages: new URL("packages.html", import.meta.url).pathname,
