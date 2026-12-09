@@ -85,6 +85,13 @@ Konzept und Handbuch leben als Markdown-Dateien im Repo unter `docs/` und werden
 | `issue-labels` | neues oder geändertes Issue | Persona-, Schicht-, Blickwinkel- und Funktions-Labels aus den Formular-Antworten |
 | `labels` | Änderung an `.github/labels.yml` | Labels mit GitHub abgleichen (Probelauf bei Pull Requests) |
 
+**Runner schonen.** Alle Workflows teilen sich 20 Runner für das ganze Konto, openPlan3D eingeschlossen, und oft werden viele Pull Requests gleichzeitig gepusht. Deshalb:
+
+- Ein neuer Push bricht die noch laufenden Prüfungen des vorigen Pushs ab (`concurrency` mit `cancel-in-progress`).
+- `scripts/ci-changes.sh` sagt `ci` und `security`, welche Bereiche ein Pull Request berührt. Ein Pull Request, der nur Doku ändert, überspringt Lint, Tests, die Browser-Prüfung und CodeQL; CodeQL für Workflows oder Python, die Abhängigkeitsprüfung und der Container-Scan laufen nur, wenn sich Workflows, Python, Manifeste oder der Inhalt des Images ändern. Übersprungene Prüfungen zählen für die Pflichtprüfungen als bestanden. Pushes auf `main`, der wöchentliche Lauf und Läufe von Hand prüfen immer alles, eine fehlgeschlagene Erkennung ebenso.
+- Die Browser-Prüfung (`Build and accessibility check`) läuft, sobald ein Pull Request bereit zur Prüfung ist, nicht bei jedem Push auf einen Entwurf. Pull Requests als Entwurf öffnen, solange sie sich noch ändern, und als bereit markieren, wenn sie fertig sind: Das startet die Browser-Prüfung, und ein Entwurf lässt sich ohne sie nicht mergen.
+- Persona-Rundgänge und das Vorschau-Image laufen nur mit dem Label `preview`.
+
 Dependabot aktualisiert wöchentlich und gruppiert npm-Abhängigkeiten, Actions, das Container-Basis-Image und Python-Werkzeuge; Sicherheitsupdates kommen sofort. Laufzeit-Updates erscheinen in den Release-Notizen („deps“), der Rest als Wartung. Wie alle Pull Requests des Blickwinkels Entwicklung dürfen Updates mit grüner CI ohne Warten gemergt werden. Actions laufen mit minimalen Rechten und sind auf Commit-Hashes gepinnt.
 
 ## Sicherheitsprozess
