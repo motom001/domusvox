@@ -29,7 +29,7 @@ import {
   type FlowColour,
 } from "./flow-look.ts";
 import { arrowOf, BOX_H, BOX_W, lineLayout, type Box, type Wire } from "./line-layout.ts";
-import { kindGroup } from "./kind-colour.ts";
+import { kindGroup } from "./group.ts";
 import { SourcesForm } from "./SourcesForm.tsx";
 import { kindName, moduleText, ratingText } from "./texts.ts";
 
@@ -193,7 +193,7 @@ export function SingleLineDiagram({
     return {
       title: long.length <= 21 ? long : short,
       detail: [ratingText(m), name].filter(Boolean).join(" · "),
-      colour: kindGroup(m.kind),
+      colour: kindGroup(m.kind) ?? "other",
     };
   };
 

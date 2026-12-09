@@ -1028,36 +1028,6 @@
   break-inside: avoid;
 }
 
-.fuse-box__line {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  break-inside: avoid;
-}
-
-.fuse-box__line line,
-.fuse-box__line polyline,
-.fuse-box__line rect,
-.fuse-box__line circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-}
-
-.fuse-box__line text {
-  fill: currentColor;
-  font-size: 13px;
-}
-
-.fuse-box__line .fuse-box__line-short {
-  font-size: 9px;
-  text-anchor: middle;
-}
-
-.fuse-box__line .fuse-box__line-feed {
-  font-weight: 600;
-}
-
 /* Sticker for the box door (#462): about 6 cm wide when printed. */
 .fuse-box__sticker {
   margin: 1rem 0;

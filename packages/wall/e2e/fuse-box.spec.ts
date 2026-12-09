@@ -341,9 +341,10 @@ test.describe("Fuse box in the Workbench (#440)", () => {
   }) => {
     await page.goto("./fuse-box.html");
     await page.getByRole("button", { name: "Create fuse box" }).click();
-    await page.getByRole("button", { name: "Main switch" }).click();
+    const parts = page.getByRole("group", { name: "Parts to drag in" });
+    await parts.getByRole("button", { name: "Main switch" }).click();
     await page.getByRole("button", { name: "Row 1, place 1, free" }).click();
-    await page.getByRole("button", { name: "Residual current device" }).click();
+    await parts.getByRole("button", { name: "Residual current device" }).click();
     await page.getByRole("button", { name: "Row 1, place 5, free" }).click();
 
     const diagram = page.getByRole("region", { name: "Single-line diagram with power flow" });
