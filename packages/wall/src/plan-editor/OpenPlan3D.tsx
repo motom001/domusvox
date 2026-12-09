@@ -53,7 +53,7 @@ import { useLaserlogLink } from "./Laserlog.tsx";
 import { roomNames } from "../room-words.ts";
 import { planEquipment, shownPart } from "./plan-links.ts";
 import { embeddedPicture } from "./embedded-picture.ts";
-import { editorCatalog, type EditorCatalogEntry } from "./editor-catalog.ts";
+import { editorCatalog, packageColourKey, type EditorCatalogEntry } from "./editor-catalog.ts";
 import { listInstalled } from "../packages/store.ts";
 import { sha256 } from "../packages/archive.ts";
 import {
@@ -765,10 +765,14 @@ function EmbeddedOpenPlan({
     // go over as blob: addresses of this page, which end when the layer closes.
     const modelUrls: string[] = [];
     let catalog: readonly EditorCatalogEntry[] = [];
+    // The colour a piece shows in openPlan3D, as its package's colour key (#203).
+    let colourKey:
+      ((element: string, slot: string, colour: string) => string | undefined) | undefined;
     let closed = false;
     const catalogReady = listInstalled()
-      .then((records) =>
-        editorCatalog(
+      .then((records) => {
+        colourKey = packageColourKey(records);
+        return editorCatalog(
           records,
           language,
           (bytes) => {
@@ -780,8 +784,8 @@ function EmbeddedOpenPlan({
             return href;
           },
           sha256,
-        ),
-      )
+        );
+      })
       .then(
         (entries) => {
           catalog = entries;
@@ -822,6 +826,7 @@ function EmbeddedOpenPlan({
         newName,
         language,
         keepPlace: true,
+        ...(colourKey ? { colourKey } : {}),
       });
       const shaped = roofFromProject(
         withOverhangs(applied.house, overhangs.current),

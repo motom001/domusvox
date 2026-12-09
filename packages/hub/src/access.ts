@@ -22,6 +22,7 @@
  * request under /api/ and /plan/ needs a tablet whose role allows it.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { docRole } from "./docs-names.ts";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
 import {
   allows,
@@ -45,12 +46,23 @@ export const KEY_COOKIE = "domusvox_tablet";
 /** Ten years: a tablet stays paired until it is removed. */
 const COOKIE_SECONDS = 10 * 365 * 24 * 3600;
 
+/**
+ * Who makes a request (#683, D73): a paired tablet, or a signed-in person.
+ * Other parts of the server key what belongs to someone by `id` within `kind`.
+ */
+export interface Principal {
+  readonly kind: "tablet" | "person";
+  readonly id: string;
+}
+
 /** What this request is allowed: the role, and the tablet if it is a paired one. */
 export interface Requester {
   /** No tablet paired yet: everyone may do everything. */
   readonly open: boolean;
   readonly role: Role | undefined;
   readonly tablet?: TabletInfo | undefined;
+  /** Who makes the request; missing for an unknown browser while the server is open. */
+  readonly principal?: Principal | undefined;
   /** A PIN unlocks the Workbench on the wall (#129). */
   readonly pinSet?: boolean;
   /** This tablet was unlocked with the PIN and may set up until then. */
@@ -78,7 +90,14 @@ export function fenceOf(requester: Requester): string | undefined {
 
 export function whoIs(req: IncomingMessage, registry: TabletRegistry): Requester {
   const tablet = registry.authenticate(tabletKey(req));
-  if (tablet) return { open: registry.isOpen(), role: tablet.role, tablet };
+  if (tablet) {
+    return {
+      open: registry.isOpen(),
+      role: tablet.role,
+      tablet,
+      principal: { kind: "tablet", id: tablet.id },
+    };
+  }
   return { open: registry.isOpen(), role: registry.isOpen() ? "setup" : undefined };
 }
 
@@ -92,6 +111,8 @@ export function neededRole(method: string, url: string): Role | undefined {
   if (path === "/api/me" || path === "/api/pair" || path === "/api/pair/hub") return undefined;
   // What DomusVox works out, for Home Assistant, Homey and MQTT (#533).
   if (path === "/api/export" || path === "/api/export/events") return "view";
+  // A hub marks maintenance done and wakes tablets like a tablet that may switch (#537, #538).
+  if (path === "/api/export/actions") return "switch";
   // What goes out at all is chosen in the Workbench: set up only (#534).
   // A tablet's own event stream and its reports (#416).
   if (path === "/api/me/events" || path === "/api/me/report") return "view";
@@ -114,6 +135,9 @@ export function neededRole(method: string, url: string): Role | undefined {
   ) {
     return "view";
   }
+  // Documents the pages keep on the server (#685): most need "setup" to change.
+  const doc = docRole(method, path);
+  if (doc) return doc;
   if (path === "/api/homes" || path.startsWith("/api/homes/")) {
     return method === "GET" || method === "HEAD" ? "view" : "setup";
   }

@@ -10,7 +10,9 @@ Only DomusVox's own results go out. A window sensor that comes from Homey stays 
 | --- | --- | --- |
 | Status | house status (ok, attention), something open, open and tilted windows, open doors and gates, lights on, unreachable devices; open and lights on per room | on |
 | Maintenance | status per entry (ok, soon, due), next date, number due | on |
+| Climate | airing advice per room (none, air now, fan running, fan helping), mould risk per room (none, watch, risk), rooms to air, rooms with mould risk; never the humidity itself | on |
 | Electrical | voltage drop, cable loss, cable too thin per circuit (planning values) | off |
+| Tablets | per tablet: online, battery, where it opens; never for a hub limited to a flat | on |
 
 Which groups go out is chosen for each home, in the Workbench with that home open. A home without a choice of its own uses the one made before.
 
@@ -36,6 +38,18 @@ A hub pairs like a hallway tablet and gets the same rights: its role, and its fl
 3. The hub reads `GET /api/export` (all values now) and keeps `GET /api/export/events` open: first an `entries` event with everything, then `changed` with `{ entries, removed }`.
 
 With several homes on the server, add `?home=<id>`.
+
+## What a hub may do
+
+A hub acts only with its own key (`Authorization: Bearer dvx_…`), never with a browser's cookie, and only on what it reads itself: `POST /api/export/actions`.
+
+| Action | Body | Role of the hub |
+| --- | --- | --- |
+| Mark maintenance done | `{ "action": "maintenance_done", "entry": "<id>", "date": "YYYY-MM-DD" }` (date optional, default today) | switch |
+| Reload, back to start, wake a tablet | `{ "action": "tablet_command", "tablet": "<id>", "command": "reload" }` (`start`, `wake`) | switch |
+| Where a tablet opens | `{ "action": "tablet_start_view", "tablet": "<id>", "view": "3d" }` (`plan`, `list`) | set up |
+
+A hub paired with the role *view* only reads. Maintenance done is saved as a new version under the hub's name, like a change from a tablet.
 
 ## MQTT
 

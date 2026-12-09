@@ -21,6 +21,8 @@ import {
   type MaintenanceStatus,
 } from "./memory.ts";
 import type { Device, House, LocalizedName } from "./model.ts";
+import { roomMould } from "./mould.ts";
+import { airHints, ClimateHistory, type AirHintKind } from "./room-climate.ts";
 import { summarize } from "./status.ts";
 
 /** The origin every way out marks its entities with, so no import reads them back in (#535). */
@@ -62,9 +64,14 @@ export type ExportType = (typeof EXPORT_TYPES)[number];
  * Groups people tick in the Workbench (#534). Hints and status are on by
  * default; planning values and series are not.
  */
-export const EXPORT_GROUPS = ["status", "maintenance", "electrical"] as const;
+export const EXPORT_GROUPS = ["status", "maintenance", "climate", "electrical", "tablets"] as const;
 export type ExportGroup = (typeof EXPORT_GROUPS)[number];
-export const DEFAULT_EXPORT_GROUPS: readonly ExportGroup[] = ["status", "maintenance"];
+export const DEFAULT_EXPORT_GROUPS: readonly ExportGroup[] = [
+  "status",
+  "maintenance",
+  "climate",
+  "tablets",
+];
 
 /** What an entry is about: the house, a room, or a part (a maintenance entry, a circuit). */
 export type ExportSubject =
@@ -76,7 +83,9 @@ export type ExportSubject =
       readonly name: LocalizedName;
       /** The room it belongs to, if it belongs to one; hubs put it in the matching area or zone. */
       readonly roomId?: string;
-    };
+    }
+  /** A paired tablet on the wall (#537, #538); hubs make a device of it. */
+  | { readonly kind: "tablet"; readonly id: string; readonly name: string };
 
 /** Where a value comes from: measured by sensors, assumed, or worked out from the plan. */
 export type ExportBasis = "measured" | "assumed" | "planned";
@@ -116,7 +125,33 @@ export interface ExportInput {
   readonly rooms?: ReadonlySet<string>;
   /** The groups ticked in the Workbench; default DEFAULT_EXPORT_GROUPS. */
   readonly groups?: readonly ExportGroup[];
+  /** The humidity of the last hours, for trends and the mould estimate; without it both say less. */
+  readonly history?: ClimateHistory;
+  /** Outdoor temperature in °C, if a sensor or weather service knows it. */
+  readonly outsideCelsius?: number;
+  /** Now in milliseconds; default Date.now(). */
+  readonly now?: number;
+  /** The paired tablets (not the hubs); left out for a hub limited to a flat. */
+  readonly tablets?: readonly ExportTablet[];
 }
+
+/** A paired tablet as the smart home sees it. */
+export interface ExportTablet {
+  readonly id: string;
+  readonly name: string;
+  readonly online: boolean;
+  /** 0 to 1, if the tablet reported it. */
+  readonly battery?: { readonly level: number; readonly charging: boolean };
+  /** Where it opens; undefined: the plan. */
+  readonly startView?: TabletView;
+}
+
+export const TABLET_VIEWS = ["plan", "3d", "list"] as const;
+export type TabletView = (typeof TABLET_VIEWS)[number];
+export const AIRING = ["none", "air_now", "fan_running", "fan_helping"] as const;
+export type Airing = (typeof AIRING)[number];
+export const MOULD_LEVELS = ["none", "watch", "risk"] as const;
+export type MouldLevel = (typeof MOULD_LEVELS)[number];
 
 export const HOUSE_STATUS = ["ok", "attention"] as const;
 export const MAINTENANCE_STATUS: readonly MaintenanceStatus[] = ["ok", "soon", "due"];
@@ -319,6 +354,133 @@ function electricalEntries(house: House, rooms: ReadonlySet<string> | undefined)
   return entries;
 }
 
+const AIRING_OF: Record<AirHintKind, Airing> = {
+  airNow: "air_now",
+  fanRunning: "fan_running",
+  fanHelping: "fan_helping",
+};
+
+/**
+ * Airing advice and the mould estimate per room (#537, use case E2). Only the
+ * advice goes out, never the humidity itself: that is the sensor's, and the
+ * sensor belongs to its hub (one device, one source).
+ */
+function climateEntries(input: ExportInput): ExportEntry[] {
+  const { house, states, rooms } = input;
+  const now = input.now ?? Date.now();
+  // Without a history there is no trend: a running fan never counts as helping yet.
+  const history = input.history ?? new ClimateHistory();
+  const hints = new Map(airHints(house, states, history, now).map((h) => [h.roomId, h.kind]));
+  const entries: ExportEntry[] = [];
+  const toAir: string[] = [];
+  const mouldRisk: string[] = [];
+  for (const room of house.apartment.rooms) {
+    if (rooms && !rooms.has(room.id)) continue;
+    const subject = { kind: "room", id: room.id, name: room.name } as const;
+    const sensed = house.household.devices.some(
+      (d) => d.roomId === room.id && d.kind === "humidity",
+    );
+    if (sensed) {
+      const hint = hints.get(room.id);
+      const airing: Airing = hint ? AIRING_OF[hint] : "none";
+      if (airing === "air_now") toAir.push(room.id);
+      entries.push({
+        key: `room.${room.id}.airing`,
+        quantity: "airing",
+        subject,
+        group: "climate",
+        basis: "measured",
+        type: "enum",
+        options: AIRING,
+        value: airing,
+      });
+    }
+    const mould = roomMould(house, states, room.id, {
+      ...(input.history && { history: input.history }),
+      ...(input.outsideCelsius !== undefined && { outsideCelsius: input.outsideCelsius }),
+      now,
+    });
+    if (mould) {
+      const level: MouldLevel = mould.spots.some((s) => s.level === "risk")
+        ? "risk"
+        : mould.spots.length > 0
+          ? "watch"
+          : "none";
+      if (level === "risk") mouldRisk.push(room.id);
+      entries.push({
+        key: `room.${room.id}.mould`,
+        quantity: "mould",
+        subject,
+        group: "climate",
+        basis: "assumed",
+        type: "enum",
+        options: MOULD_LEVELS,
+        value: level,
+      });
+    }
+  }
+  const whole = { kind: "house" } as const;
+  entries.push(
+    {
+      key: "house.rooms_to_air",
+      quantity: "rooms_to_air",
+      subject: whole,
+      group: "climate",
+      basis: "measured",
+      type: "number",
+      value: toAir.length,
+      attributes: { rooms: toAir },
+    },
+    {
+      key: "house.mould_risk_rooms",
+      quantity: "mould_risk_rooms",
+      subject: whole,
+      group: "climate",
+      basis: "assumed",
+      type: "number",
+      value: mouldRisk.length,
+      attributes: { rooms: mouldRisk },
+    },
+  );
+  return entries;
+}
+
+/** The paired tablets: online, battery, where they open (#537, #538). */
+function tabletEntries(tablets: readonly ExportTablet[]): ExportEntry[] {
+  const entries: ExportEntry[] = [];
+  for (const tablet of tablets) {
+    const subject = { kind: "tablet", id: tablet.id, name: tablet.name } as const;
+    const base = { subject, group: "tablets", basis: "measured" } as const;
+    entries.push(
+      {
+        ...base,
+        key: `tablet.${tablet.id}.online`,
+        quantity: "online",
+        type: "binary",
+        value: tablet.online,
+      },
+      {
+        ...base,
+        key: `tablet.${tablet.id}.battery`,
+        quantity: "battery",
+        type: "number",
+        unit: "%",
+        value: tablet.battery ? Math.round(tablet.battery.level * 100) : null,
+        ...(tablet.battery && { attributes: { charging: tablet.battery.charging } }),
+      },
+      {
+        ...base,
+        key: `tablet.${tablet.id}.start_view`,
+        quantity: "start_view",
+        type: "enum",
+        options: TABLET_VIEWS,
+        value: tablet.startView ?? "plan",
+      },
+    );
+  }
+  return entries;
+}
+
 /**
  * Everything DomusVox works out for this house (or these rooms) in the
  * ticked groups. Raw device values are never part of it.
@@ -329,7 +491,11 @@ export function exportEntries(input: ExportInput): ExportEntry[] {
   if (groups.has("status")) entries.push(...statusEntries(input.house, input.states, input.rooms));
   if (groups.has("maintenance"))
     entries.push(...maintenanceEntries(input.house, input.today, input.rooms));
+  if (groups.has("climate")) entries.push(...climateEntries(input));
   if (groups.has("electrical")) entries.push(...electricalEntries(input.house, input.rooms));
+  // A flat's hub sees no tablets: they belong to the whole house.
+  if (groups.has("tablets") && input.tablets && !input.rooms)
+    entries.push(...tabletEntries(input.tablets));
   return entries;
 }
 

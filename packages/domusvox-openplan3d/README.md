@@ -74,6 +74,9 @@ devices and the room they are in now.
 The furniture of the installed packages goes with the plan as openPlan3D's `catalog` (#200), its
 models as `blob:` addresses of the page (packages live in the browser). A piece placed from it keeps
 the element as `hostId` ("package:key", or "package:key:variant"; `hostIdForElement`), and coming
-back it is that element again (`elementForHostId`). Elements openPlan3D draws itself
+back it is that element again (`elementForHostId`). An element's looks go along as `variants` and
+its optional parts as `parts`; the look a piece shows (its custom model's `variant.key`), its
+`parts` and its `slotColors` come back as `variant`, `parts` and `colours` (option keys through
+`colourKey`, #203, #237). Elements openPlan3D draws itself
 (`ELEMENTS_IN_OPENPLAN3D`), doors, windows and stairs are not offered. The embed mode lives
 on the `embed-mode` branch of the fork `motom001/openplan3d` and is pinned to one commit.

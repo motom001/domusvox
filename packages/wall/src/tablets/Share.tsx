@@ -14,12 +14,16 @@ import type { MessageKey, Translate } from "../i18n/index.ts";
 const GROUP_KEY: Record<ExportGroup, MessageKey> = {
   status: "share.group.status",
   maintenance: "share.group.maintenance",
+  climate: "share.group.climate",
   electrical: "share.group.electrical",
+  tablets: "share.group.tablets",
 };
 const GROUP_HINT: Record<ExportGroup, MessageKey> = {
   status: "share.group.statusHint",
   maintenance: "share.group.maintenanceHint",
+  climate: "share.group.climateHint",
   electrical: "share.group.electricalHint",
+  tablets: "share.group.tabletsHint",
 };
 
 /** "ABCD-EFGH": easier to read aloud and to type into Home Assistant or Homey. */
