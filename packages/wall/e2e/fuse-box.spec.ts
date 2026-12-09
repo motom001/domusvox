@@ -95,6 +95,10 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     ).toBeVisible();
     await page.getByLabel("Room").selectOption("hallway");
     await page.getByRole("spinbutton", { name: "Rows" }).fill("2");
+    // How the parts are labelled is one list, not a group of dots.
+    await expect(page.getByRole("combobox", { name: "How are the parts labelled?" })).toHaveValue(
+      "continuous",
+    );
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Create fuse box" }).click();
     await expect(page.getByRole("group", { name: "Row 2, 12 places" })).toBeVisible();
@@ -210,9 +214,13 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     const info = page.getByRole("region", { name: /^F1, Circuit breaker/ });
     await expect(info.getByText("Socket 1 · Kitchen")).toBeVisible();
     await expect(page.getByRole("button", { name: "Print labels" })).toBeVisible();
-    // The documents for the electrician follow from the box (#568).
+    // The single-line diagram (#658) and the documents for the electrician follow from the box (#568).
+    await expect(
+      page.getByRole("region", { name: "Single-line diagram with power flow" }),
+    ).toBeVisible();
+    // At Home the diagram is only shown; grid, solar and battery are entered in the Workbench.
+    await expect(page.getByText("Enter grid, solar and battery")).toHaveCount(0);
     const docs = page.getByRole("region", { name: "Documents for the electrician" });
-    await expect(docs.getByRole("heading", { name: "Single-line diagram" })).toBeVisible();
     await expect(
       docs
         .getByRole("table", { name: "Cable list" })
@@ -224,6 +232,48 @@ test.describe("Fuse box in the Workbench (#440)", () => {
       page.getByRole("img", { name: /^QR code that opens the fuse box .+ at Home$/ }),
     ).toBeVisible();
     await expect(page.getByText(/open on this computer itself/)).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
+  test("names who to call for the home, and the sticker shows them first", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    const who = page.getByRole("region", { name: "Who to call" });
+    await expect(who.getByText(/No one is set for this home yet/)).toBeVisible();
+
+    // A new contact goes into the directory for all homes and gets a role here.
+    // Made-up numbers that reach no one.
+    await who.getByRole("combobox", { name: "As" }).selectOption("grid_operator");
+    await who.getByRole("textbox", { name: "Name" }).fill("Netz Muster AG");
+    await who.getByRole("textbox", { name: "Phone" }).fill("0000 000");
+    await who.getByRole("button", { name: "Add" }).click();
+    await expect(who.getByRole("status")).toHaveText(
+      "Netz Muster AG is named as Grid operator, power fault.",
+    );
+    // The same contact again, now from the directory, in a second role.
+    await who.getByRole("combobox", { name: "As" }).selectOption("electrician");
+    await who
+      .getByRole("combobox", { name: "Who" })
+      .selectOption({ label: "Netz Muster AG · 0000 000" });
+    await who.getByRole("button", { name: "Add" }).click();
+    await expect(who.getByRole("link", { name: "Call Netz Muster AG on 0000 000" })).toHaveCount(2);
+    await expectNoA11yViolations(page);
+
+    // A changed number reaches every role that uses the contact.
+    await who.getByText(/Your contacts for all homes/).click();
+    await who.getByRole("button", { name: "Change" }).click();
+    await who.getByRole("textbox", { name: "Phone" }).fill("0000 111");
+    await who.getByRole("button", { name: "Save" }).click();
+    await expect(who.getByRole("link", { name: "Call Netz Muster AG on 0000 111" })).toHaveCount(2);
+
+    // Scanned at the box: who to call comes first, to look at and dial only.
+    await page.goto("./fuse-box.html?home");
+    const atHome = page.getByRole("region", { name: "Who to call" });
+    await expect(
+      atHome.getByRole("link", { name: "Call Netz Muster AG on 0000 111" }).first(),
+    ).toHaveAttribute("href", "tel:0000111");
+    await expect(atHome.getByText("Grid operator, power fault")).toBeVisible();
+    await expect(atHome.getByRole("button", { name: "Add" })).toHaveCount(0);
     await expectNoA11yViolations(page);
   });
 
@@ -255,7 +305,7 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.goto("./fuse-box.html");
     await page.getByRole("spinbutton", { name: "Fields side by side" }).fill("2");
     await page.getByRole("spinbutton", { name: "Rows per field" }).fill("1");
-    await page.getByLabel(/^Per RCD/).check();
+    await page.getByRole("combobox", { name: "How are the parts labelled?" }).selectOption("rcd");
     await page.getByRole("button", { name: "Create fuse box" }).click();
     const right = page.getByRole("group", { name: "Field 2" });
     await expect(right.getByRole("group", { name: "Row 1, 12 places" })).toBeVisible();
@@ -312,17 +362,56 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page
       .getByLabel("Fuse box in the floor plan")
       .selectOption({ label: "Verteiler Flur · Hallway" });
-    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Verteiler Flur");
-    await expect(page.getByLabel("Room")).toHaveValue("hallway");
+    // Name and room come from the plan, so the form does not ask for them again.
+    await expect(page.getByText("Name and room come from the floor plan.")).toBeVisible();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Room", exact: true })).toHaveCount(0);
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Create fuse box" }).click();
+    await expect(page.getByRole("heading", { name: "Verteiler Flur" })).toBeVisible();
     await page.getByRole("button", { name: "Change box" }).click();
     await expect(page.getByLabel("Fuse box in the floor plan")).toHaveValue("op-box");
-    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Verteiler Flur");
   });
 
   test("tells where to draw the box when the plan has none (#456)", async ({ page }) => {
     await page.goto("./fuse-box.html");
     await expect(page.getByText(/draw the fuse box in the floor plan/)).toBeVisible();
+  });
+
+  test("draws the single-line diagram and lets the power flow from solar and battery (#658)", async ({
+    page,
+  }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    const parts = page.getByRole("group", { name: "Parts to drag in" });
+    await parts.getByRole("button", { name: "Main switch" }).click();
+    await page.getByRole("button", { name: "Row 1, place 1, free" }).click();
+    await parts.getByRole("button", { name: "Residual current device" }).click();
+    await page.getByRole("button", { name: "Row 1, place 5, free" }).click();
+
+    const diagram = page.getByRole("region", { name: "Single-line diagram with power flow" });
+    await expect(diagram).toBeVisible();
+    // Without solar, battery or meter the house draws from the grid, simulated and said so.
+    await expect(diagram.getByText(/^From the grid/)).toBeVisible();
+    await expect(diagram.getByText(/^Simulated:/)).toBeVisible();
+
+    await diagram.getByText("Enter grid, solar and battery").click();
+    await diagram.getByRole("button", { name: "Add solar system" }).click();
+    await diagram.getByLabel("Peak power (kWp)").fill("8");
+    await diagram.getByLabel("Peak power (kWp)").press("Tab");
+    await diagram.getByRole("button", { name: "Add battery" }).click();
+    await diagram.getByLabel("Capacity (kWh)").fill("10");
+    await diagram.getByLabel("Capacity (kWh)").press("Tab");
+    // At night the battery or the grid feeds the house, at noon the sun does.
+    await diagram.getByRole("slider", { name: "Time" }).fill("120");
+    await expect(diagram.getByText("Solar 0 W")).toBeVisible();
+    await diagram.getByRole("slider", { name: "Time" }).fill("765");
+    await expect(diagram.getByText(/^Solar \d/)).toBeVisible();
+    await expect(diagram.getByText(/^Battery (charging|discharging|idle)/)).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    // It stays after a reload.
+    await page.reload();
+    await expect(diagram.getByText(/^Battery (charging|discharging|idle)/)).toBeVisible();
   });
 });

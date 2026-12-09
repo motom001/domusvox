@@ -26,7 +26,7 @@ import { askAgain, useMe } from "../access.ts";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import { Workspace } from "../components/Workspace.tsx";
-import { currentHome, setPageTitle } from "../homes/store.ts";
+import { currentHome, loadHomes, setPageTitle } from "../homes/store.ts";
 import { loadOwnHouse } from "../setup/state.ts";
 import { localize, zonesOf, type House } from "@domusvox/core";
 import type { TabletStart } from "@domusvox/hub";
@@ -52,6 +52,24 @@ const STATUS_MS = 10_000;
 
 /** How often the list is asked again while a code waits, to say when the tablet arrived. */
 const WAIT_MS = 3000;
+
+/** The home a tablet belongs to: the one of its flats, or the one it hangs in; undefined: every home. */
+export function homeOf(tablet: TabletInfo): string | undefined {
+  return tablet.scope?.home ?? tablet.home;
+}
+
+/** The tablets shown with the open home: its own and those of every home. */
+export function tabletsOfHome(
+  tablets: readonly TabletInfo[],
+  homeId: string | undefined,
+): { readonly shown: readonly TabletInfo[]; readonly elsewhere: number } {
+  if (homeId === undefined) return { shown: tablets, elsewhere: 0 };
+  const shown = tablets.filter((x) => {
+    const home = homeOf(x);
+    return home === undefined || home === homeId;
+  });
+  return { shown, elsewhere: tablets.length - shown.length };
+}
 
 /** "ABCD-EFGH": easier to read aloud and to type. */
 export function showCode(code: string): string {
@@ -136,7 +154,7 @@ export function Tablets({ initialLanguage }: { readonly initialLanguage: Languag
           {me?.server && me.open && <FirstDevice t={t} />}
           {me?.server && !me.open && tablets && (
             <TabletList
-              tablets={tablets}
+              tablets={tabletsOfHome(tablets, currentHome()?.id).shown}
               status={status}
               me={me}
               t={t}
@@ -145,10 +163,22 @@ export function Tablets({ initialLanguage }: { readonly initialLanguage: Languag
               onMessage={setMessage}
             />
           )}
+          {me?.server &&
+            !me.open &&
+            tablets &&
+            tabletsOfHome(tablets, currentHome()?.id).elsewhere > 0 && (
+              <p class="note">
+                {t("tablets.elsewhere", {
+                  count: tabletsOfHome(tablets, currentHome()?.id).elsewhere,
+                })}
+              </p>
+            )}
           <p role="status" class={message ? "result result--info" : "visually-hidden"}>
             {message}
           </p>
-          {me?.server && <AddTablet t={t} known={tablets ?? []} onPaired={reload} />}
+          {me?.server && (
+            <AddTablet t={t} known={tablets ?? []} home={currentHome()} onPaired={reload} />
+          )}
           {me?.server && <Share t={t} />}
           {me?.server && !me.open && <PinSettings t={t} />}
         </div>
@@ -228,6 +258,7 @@ function TabletList({
   const sort = useTableSort<(typeof tablets)[number]>({
     name: (x) => x.name,
     role: (x) => (x.scope ? undefined : t(ROLE_KEY[x.role])),
+    home: (x) => homeName(homeOf(x)),
     lastSeen: (x) => x.lastSeen,
   });
   const [starting, setStarting] = useState<string | undefined>();
@@ -241,11 +272,18 @@ function TabletList({
     return own.kind === "mine" ? own.house : undefined;
   }, []);
   const homeId = currentHome()?.id;
+  const homes = useMemo(() => loadHomes().homes, []);
+  const homeName = (id: string | undefined) =>
+    id === undefined
+      ? t("tablets.allHomes")
+      : (homes.find((h) => h.id === id)?.name ?? t("tablets.unknownHome"));
   const explain = (error: unknown) => {
     onMessage(
       error instanceof TabletError && error.reason === "lastSetup"
         ? t("tablets.lastSetup")
-        : t("tablets.failed"),
+        : error instanceof TabletError && error.reason === "homeNeeded"
+          ? t("tablets.homeNeeded")
+          : t("tablets.failed"),
     );
   };
   return (
@@ -259,6 +297,9 @@ function TabletList({
             </SortHeader>
             <SortHeader sort={sort} column="role" t={t}>
               {t("tablets.role")}
+            </SortHeader>
+            <SortHeader sort={sort} column="home" t={t}>
+              {t("tablets.home")}
             </SortHeader>
             <th scope="col">{t("tablets.start")}</th>
             <SortHeader sort={sort} column="lastSeen" t={t}>
@@ -291,7 +332,12 @@ function TabletList({
                         onChange={(e) => {
                           const role = e.currentTarget.value as Role;
                           onMessage(null);
-                          changeTablet(tablet.id, { role }, { base: "." })
+                          // Only a tablet that sets up belongs to every home; the others to the open one.
+                          const home =
+                            role !== "setup" && homeOf(tablet) === undefined && homeId
+                              ? { home: homeId }
+                              : {};
+                          changeTablet(tablet.id, { role, ...home }, { base: "." })
                             .then(() => {
                               onMessage(
                                 t("tablets.roleChanged", {
@@ -331,6 +377,47 @@ function TabletList({
                         {scopeText(tablet.scope, house, language, t)}
                       </button>
                     )}
+                  </td>
+                  <td>
+                    <select
+                      aria-label={t("tablets.homeOf", { name: tablet.name })}
+                      value={homeOf(tablet) ?? ""}
+                      onChange={(e) => {
+                        const value = e.currentTarget.value;
+                        onMessage(null);
+                        changeTablet(
+                          tablet.id,
+                          { home: value === "" ? null : value },
+                          { base: "." },
+                        )
+                          .then(() => {
+                            onMessage(
+                              t("tablets.homeChanged", {
+                                name: tablet.name,
+                                home: homeName(value === "" ? undefined : value),
+                              }),
+                            );
+                            onChanged();
+                          })
+                          .catch((error: unknown) => {
+                            explain(error);
+                            onChanged();
+                          });
+                      }}
+                    >
+                      {homes.map((h) => (
+                        <option key={h.id} value={h.id}>
+                          {h.name}
+                        </option>
+                      ))}
+                      {homeOf(tablet) !== undefined &&
+                        !homes.some((h) => h.id === homeOf(tablet)) && (
+                          <option value={homeOf(tablet)}>{t("tablets.unknownHome")}</option>
+                        )}
+                      {(tablet.role === "setup" || homeOf(tablet) === undefined) && (
+                        <option value="">{t("tablets.allHomes")}</option>
+                      )}
+                    </select>
                   </td>
                   <td>
                     <button
@@ -415,14 +502,14 @@ function TabletList({
                 </tr>
                 {kiosk === tablet.id && (
                   <tr class="homes__panel">
-                    <td colSpan={5}>
+                    <td colSpan={6}>
                       <KioskPanel tablet={tablet} t={t} />
                     </td>
                   </tr>
                 )}
                 {zoning === tablet.id && (
                   <tr class="homes__panel">
-                    <td colSpan={5}>
+                    <td colSpan={6}>
                       <ZoneRights
                         tablet={tablet}
                         house={house}
@@ -443,7 +530,7 @@ function TabletList({
                 )}
                 {starting === tablet.id && (
                   <tr class="homes__panel">
-                    <td colSpan={5}>
+                    <td colSpan={6}>
                       <StartForm
                         tablet={tablet}
                         house={house}
@@ -474,14 +561,20 @@ function TabletList({
 function AddTablet({
   t,
   known,
+  home,
   onPaired,
 }: {
   readonly t: Translate;
   readonly known: readonly TabletInfo[];
+  /** The open home, which the new tablet belongs to. */
+  readonly home: { readonly id: string; readonly name: string } | undefined;
   readonly onPaired: () => void;
 }) {
   const [name, setName] = useState("");
   const [role, setRole] = useState<Role>("switch");
+  // Only a tablet that sets up may belong to every home, and only when asked for.
+  const [everyHome, setEveryHome] = useState(false);
+  const forEveryHome = role === "setup" && (everyHome || !home);
   const [pairing, setPairing] = useState<Pairing | undefined>();
   const [arrived, setArrived] = useState<string | undefined>();
   const [failed, setFailed] = useState(false);
@@ -524,7 +617,7 @@ function AddTablet({
             event.preventDefault();
             setFailed(false);
             setArrived(undefined);
-            createPairing(name, role, { base: "." })
+            createPairing(name, role, { base: "." }, "tablet", forEveryHome ? undefined : home?.id)
               .then((p) => {
                 setBefore(new Set(known.map((k) => k.id)));
                 setNow(Date.now());
@@ -565,8 +658,29 @@ function AddTablet({
                 </span>
               </label>
             ))}
+            {home && (
+              <p class="form-hint" id="tablets-add-home">
+                {forEveryHome
+                  ? t("tablets.addEveryHome")
+                  : t("tablets.addToHome", { home: home.name })}
+              </p>
+            )}
+            {!home && role !== "setup" && <p class="form-hint">{t("tablets.homeNeeded")}</p>}
+            {home && role === "setup" && (
+              <label class="form-choice">
+                <input
+                  type="checkbox"
+                  checked={everyHome}
+                  aria-describedby="tablets-add-home"
+                  onChange={(e) => {
+                    setEveryHome(e.currentTarget.checked);
+                  }}
+                />
+                <span>{t("tablets.everyHome")}</span>
+              </label>
+            )}
           </fieldset>
-          <button type="submit" class="primary">
+          <button type="submit" class="primary" disabled={!home && role !== "setup"}>
             {t("tablets.showCode")}
           </button>
         </form>

@@ -60,6 +60,8 @@ describe("the capability vocabulary (#435)", () => {
     expect(toMatterValue({ kind: "motion", detected: true })).toBe(1);
     expect(fromMatterValue("motion", 0)).toEqual({ kind: "motion", detected: false });
     expect(fromMatterValue("plug", false)).toEqual({ kind: "plug", on: false });
+    expect(toMatterValue({ kind: "power", watts: -1250.5 })).toBe(-1250500);
+    expect(fromMatterValue("power", 3_400_000)).toEqual({ kind: "power", watts: 3400 });
     expect(toMatterValue({ kind: "lock", locked: true })).toBe(1);
     expect(toMatterValue({ kind: "lock", locked: false })).toBe(2);
     expect(fromMatterValue("lock", 3)).toEqual({ kind: "lock", locked: false });

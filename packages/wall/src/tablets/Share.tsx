@@ -104,7 +104,7 @@ export function Share({ t }: { readonly t: Translate }) {
           onSubmit={(event) => {
             event.preventDefault();
             setMessage(null);
-            createPairing(name, "view", { base: "." }, "hub")
+            createPairing(name, "view", { base: "." }, "hub", currentHome()?.id)
               .then(setPairing)
               .catch(() => {
                 setMessage(t("tablets.failed"));

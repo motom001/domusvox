@@ -67,13 +67,13 @@ Open **Workbench → Smart home**:
 2. **Put … devices into the suggested rooms** takes the suggestions:
     - A lamp in the Homey zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter; zones above it count too).
     - If no room has that name, the kind of room decides: the zone "Büro" goes to the room "Office", "Badezimmer" to "Bathroom". With two rooms of that kind, a floor in the zone or device name ("Obergeschoss", "OG") picks one; otherwise DomusVox does not guess.
-3. Choose the room of every other device in its list, or leave it on **Not shown**.
-4. Under **Sits on**, choose what the device belongs to in the plan:
+3. Under **Without a room**, tick the other devices (or **Choose all from …** for a whole Homey zone), choose the floor on the right and tap their room. You can also drag devices onto a room. **Undo** takes the last step back.
+4. On a floor tab, tap a device in its room card. On the right you change its floor and room, and under **Sits on** you choose what it belongs to in the plan:
     - window, door and gate sensors: the window or door; the floor plan then draws it open, tilted or closed;
     - lamps: the light fitting you drew in openPlan3D (ceiling lamp, pendant, chandelier …); the glow of the light then starts there;
     - shutters: their window.
 
-Devices that already have a room leave the list, so it shows what is still to do. Untick **Only show devices without a room** to see them all.
+Devices that have a room leave **Without a room**, so it shows what is still to do; you find them on their floor. **Take it out of the room** puts a device back, and it is not shown on the plan.
 
 When Homey has a device later that has no room yet, the Home page asks under the status: **New device: where is it?** One tap on **Put it in …** takes the suggested room; **Choose the rooms** leads here; **Later** keeps quiet about these devices, and they stay in this list.
 

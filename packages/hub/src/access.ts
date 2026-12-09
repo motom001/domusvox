@@ -5,10 +5,16 @@
  *   POST   /api/pair                { code, start? }: pairs this browser, sets its key as cookie
  *   POST   /api/pair/hub            { code, home? }: pairs a smart home hub, its key in the answer (#533)
  *   GET    /api/tablets             the paired tablets                       (set up)
- *   POST   /api/tablets/pairings    { name, role, kind? }: a code for a new tablet or hub (set up)
+ *   POST   /api/tablets/pairings    { name, role, kind?, home? }: a code for a new tablet or hub (set up)
+ *                                   home: the home it will belong to, needed unless it sets up
  *   DELETE /api/tablets/pairings/<code>  drops a code that was not used     (set up)
- *   PATCH  /api/tablets/<id>        { name?, role?, start?, scope? }         (set up)
+ *   PATCH  /api/tablets/<id>        { name?, role?, home?, start?, scope? } (set up)
+ *                                   home: a home id, or null for every home (set up only)
  *                                   scope: { home, zones: [{ zone, role }] } or null (#500)
+ *
+ * A tablet that belongs to a home (its home, or the home of its flats) sees
+ * and pairs only the tablets of that home here; homeFence() keeps it out of
+ * every other home.
  *   DELETE /api/tablets/<id>        removes a tablet, its key stops working  (set up)
  *
  * accessGate() runs before every other handler: while no tablet is paired
@@ -20,8 +26,10 @@ import { readJson, sameOrigin, sendJson } from "./server.ts";
 import {
   allows,
   cleanName,
+  homeOfTablet,
   isRole,
   KEY_PREFIX,
+  parseHome,
   parseScope,
   parseStart,
   setsUpZones,
@@ -58,6 +66,14 @@ export function tabletKey(req: IncomingMessage): string | undefined {
     if (name === KEY_COOKIE) return value.join("=");
   }
   return undefined;
+}
+
+/**
+ * The one home a request may reach, or undefined for every home: a tablet
+ * that belongs to a home stays in it, also while unlocked with the PIN.
+ */
+export function fenceOf(requester: Requester): string | undefined {
+  return homeOfTablet(requester.tablet);
 }
 
 export function whoIs(req: IncomingMessage, registry: TabletRegistry): Requester {
@@ -144,13 +160,18 @@ function keyCookie(req: IncomingMessage, key: string): string {
   return `${KEY_COOKIE}=${key}; Path=/; Max-Age=${COOKIE_SECONDS}; HttpOnly; SameSite=Strict${encrypted ? "; Secure" : ""}`;
 }
 
-function parseChange(
-  data: unknown,
-): { name?: string; role?: Role; start?: TabletStart; scope?: TabletScope | null } | undefined {
+interface Change {
+  name?: string;
+  role?: Role;
+  home?: string | null;
+  start?: TabletStart;
+  scope?: TabletScope | null;
+}
+
+function parseChange(data: unknown): Change | undefined {
   if (typeof data !== "object" || data === null) return undefined;
   const d = data as Record<string, unknown>;
-  const change: { name?: string; role?: Role; start?: TabletStart; scope?: TabletScope | null } =
-    {};
+  const change: Change = {};
   if (d.name !== undefined) {
     const name = cleanName(d.name);
     if (!name) return undefined;
@@ -159,6 +180,11 @@ function parseChange(
   if (d.role !== undefined) {
     if (!isRole(d.role)) return undefined;
     change.role = d.role;
+  }
+  if (d.home !== undefined) {
+    const home = d.home === null ? null : parseHome(d.home);
+    if (home === undefined) return undefined;
+    change.home = home;
   }
   if (d.start !== undefined) {
     const start = parseStart(d.start);
@@ -271,23 +297,46 @@ export async function handleTabletRequest(
 
   if (path !== "/api/tablets" && !path.startsWith("/api/tablets/")) return false;
 
+  // A tablet of one home looks after the tablets of that home only.
+  const fence = fenceOf(requester);
+  const inFence = (tablet: TabletInfo | undefined) =>
+    tablet !== undefined && (fence === undefined || homeOfTablet(tablet) === fence);
+
   if (path === "/api/tablets") {
     if (method !== "GET") return notAllowed(res, headers);
-    sendJson(res, 200, { tablets: registry.list(), kept: registry.keptOn() }, headers);
+    const tablets = registry.list().filter(inFence);
+    sendJson(res, 200, { tablets, kept: registry.keptOn() }, headers);
     return true;
   }
   if (!sameOrigin(req)) return foreign(res, headers);
 
   if (path === "/api/tablets/pairings" && method === "POST") {
     const data = (await readJson(req)) as
-      { name?: unknown; role?: unknown; kind?: unknown } | undefined;
+      { name?: unknown; role?: unknown; kind?: unknown; home?: unknown } | undefined;
     const name = cleanName(data?.name);
     const kind = data?.kind ?? "tablet";
-    if (!name || !isRole(data?.role) || (kind !== "tablet" && kind !== "hub")) {
+    const home = data?.home === undefined ? fence : parseHome(data.home);
+    if (
+      !name ||
+      !isRole(data?.role) ||
+      (kind !== "tablet" && kind !== "hub") ||
+      (data.home !== undefined && !home)
+    ) {
       sendJson(res, 400, { error: "A tablet needs a name and a role." }, headers);
       return true;
     }
-    sendJson(res, 201, registry.createPairing(name, data.role, kind), headers);
+    if (fence !== undefined && home !== fence) return otherHome(res, headers);
+    // Only a tablet that sets up DomusVox as a whole belongs to every home.
+    if (home === undefined && data.role !== "setup") {
+      sendJson(
+        res,
+        400,
+        { error: "Choose the home the tablet belongs to.", reason: "homeNeeded" },
+        headers,
+      );
+      return true;
+    }
+    sendJson(res, 201, registry.createPairing(name, data.role, kind, home), headers);
     return true;
   }
 
@@ -301,12 +350,20 @@ export async function handleTabletRequest(
   const one = /^\/api\/tablets\/([\w-]{1,64})$/u.exec(path);
   const id = one?.[1];
   if (!id) return notAllowed(res, headers);
+  if (!inFence(registry.get(id))) {
+    sendJson(res, 404, { error: "No such tablet." }, headers);
+    return true;
+  }
   try {
     if (method === "PATCH") {
       const change = parseChange(await readJson(req));
       if (!change) {
         sendJson(res, 400, { error: "Not a change DomusVox understands." }, headers);
         return true;
+      }
+      const moved = change.scope?.home ?? change.home;
+      if (fence !== undefined && moved !== undefined && moved !== fence) {
+        return otherHome(res, headers);
       }
       sendJson(res, 200, { tablet: await registry.update(id, change) }, headers);
       return true;
@@ -320,6 +377,15 @@ export async function handleTabletRequest(
     const reason = (error as Error).message;
     if (reason === "unknown") {
       sendJson(res, 404, { error: "No such tablet." }, headers);
+      return true;
+    }
+    if (reason === "homeNeeded") {
+      sendJson(
+        res,
+        400,
+        { error: "Only a tablet that sets up belongs to every home.", reason },
+        headers,
+      );
       return true;
     }
     if (reason === "lastSetup") {
@@ -341,6 +407,16 @@ export async function handleTabletRequest(
 
 function notAllowed(res: ServerResponse, headers: Readonly<Record<string, string>>): true {
   sendJson(res, 405, { error: "Not allowed." }, headers);
+  return true;
+}
+
+function otherHome(res: ServerResponse, headers: Readonly<Record<string, string>>): true {
+  sendJson(
+    res,
+    403,
+    { error: "This tablet belongs to another home.", reason: "otherHome" },
+    headers,
+  );
   return true;
 }
 

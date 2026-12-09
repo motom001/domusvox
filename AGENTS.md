@@ -17,3 +17,7 @@ Every page of the Workbench and of Home follows the rules in [Guidelines → Scr
 9. **Calm look as in Ablago** (motom001/dms).
 
 The browser test `packages/wall/e2e/layout.spec.ts` opens every Workbench page and its forms on a tablet and a wide screen and fails on detached checkboxes and sideways scrolling. Add a new page to its list. Pull requests that change a screen show before and after screenshots.
+
+## Pull requests and CI
+
+Open a pull request as a **draft** while you are still pushing to it and mark it ready for review when it is done. The browser check runs only on ready pull requests, and the runners are shared by all repositories of the account. Put small changes on the same topic into one pull request. See [Operations → GitHub Actions](docs/concept/08-operations-roadmap.md#github-actions).

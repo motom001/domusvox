@@ -20,6 +20,7 @@ import {
   isPhotoId,
 } from "./memory.ts";
 import { siteProblems } from "./site.ts";
+import { CONTACT_KINDS, isContactRole } from "./contacts.ts";
 import { electricalProblems } from "./electrical.ts";
 import { networkProblems } from "./network.ts";
 import { zoneProblems } from "./zones.ts";
@@ -474,6 +475,29 @@ export function parseHouse(input: unknown): House {
     ) {
       problem("topics must be a list of topic ids");
     }
+  }
+
+  if (input.contacts !== undefined) {
+    if (!Array.isArray(input.contacts)) problem("contacts must be a list");
+    else
+      input.contacts.forEach((c: unknown, i) => {
+        const path = `contacts[${i}]`;
+        if (!isObject(c)) {
+          problem(`${path} must be an object`);
+          return;
+        }
+        if (typeof c.contactId !== "string" || !/^[a-z0-9-]{1,40}$/.test(c.contactId))
+          problem(`${path}.contactId must be a contact id`);
+        if (!isContactRole(c.role)) problem(`${path}.role is not a known role`);
+        if (!(CONTACT_KINDS as readonly unknown[]).includes(c.kind))
+          problem(`${path}.kind must be company or person`);
+        if (typeof c.name !== "string" || c.name.trim() === "")
+          problem(`${path}.name must be a text`);
+        if (c.phone !== undefined && typeof c.phone !== "string")
+          problem(`${path}.phone must be a text`);
+        if (c.email !== undefined && typeof c.email !== "string")
+          problem(`${path}.email must be a text`);
+      });
   }
 
   if (input.memory !== undefined) {

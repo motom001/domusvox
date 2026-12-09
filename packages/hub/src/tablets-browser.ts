@@ -40,6 +40,7 @@ export interface Pairing {
   readonly name: string;
   readonly role: Role;
   readonly kind?: "hub";
+  readonly home?: string;
 }
 
 interface FetchOptions {
@@ -137,16 +138,22 @@ export async function listTablets(
   return answer ?? { tablets: [], kept: "memory" };
 }
 
-/** A code that pairs one tablet with this name and role within 10 minutes. */
+/**
+ * A code that pairs one tablet with this name and role within 10 minutes. It
+ * belongs to `home`; without one, to every home, which only a tablet that
+ * sets up may.
+ */
 export async function createPairing(
   name: string,
   role: Role,
   options: FetchOptions = {},
   kind: PairedKind = "tablet",
+  home?: string,
 ): Promise<Pairing> {
+  const body = { name, role, ...(kind === "hub" && { kind }), ...(home !== undefined && { home }) };
   const answer = await send<Pairing>(
     "/api/tablets/pairings",
-    { method: "POST", body: JSON.stringify({ name, role, ...(kind === "hub" && { kind }) }) },
+    { method: "POST", body: JSON.stringify(body) },
     options,
   );
   if (!answer) throw new TabletError(500, undefined);
@@ -162,6 +169,8 @@ export async function changeTablet(
   change: {
     readonly name?: string;
     readonly role?: Role;
+    /** The home it belongs to; null: every home (only for a tablet that sets up). */
+    readonly home?: string | null;
     readonly start?: TabletStart;
     /** Rights per zone (#500); null gives the whole house back. */
     readonly scope?: TabletScope | null;

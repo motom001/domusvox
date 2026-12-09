@@ -8,12 +8,27 @@ async function expectNoA11yViolations(page: Page) {
   expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
+/** Switches a layer of the picture (roof, sun, air) in the Layers menu of the bar, and closes it. */
+async function layer(page: Page, menu: string, name: string) {
+  await page.locator("summary", { hasText: menu }).click();
+  await page.getByRole("button", { name, exact: true }).click();
+  await page.keyboard.press("Escape");
+}
+
+/** Opens the description in words below the picture. */
+async function describe(page: Page, summary = "Description as text") {
+  await page.locator("summary", { hasText: summary }).click();
+}
+
 test.describe("3D preview (F23)", () => {
   test.use({ locale: "en-GB" });
 
   test("shows the demo house with its floors and describes it in text", async ({ page }) => {
     await page.goto("./house-3d.html?demo=still");
     await expect(page.getByRole("heading", { level: 1, name: /3D preview/ })).toBeVisible();
+    // The picture is the page; the same in words is one tap away.
+    await expect(page.getByText("Demo house: 2 floors, 10 rooms.")).toBeHidden();
+    await describe(page);
     await expect(page.getByText("Demo house: 2 floors, 10 rooms.")).toBeVisible();
     await expect(
       page.getByRole("listitem").filter({
@@ -80,28 +95,41 @@ test.describe("3D preview (F23)", () => {
     await page.keyboard.press("Escape");
     // Home always shows the own house: no switch to the demo house.
     await expect(page.getByRole("group", { name: "Haus" })).toHaveCount(0);
+    await describe(page, "Beschreibung als Text");
     await expect(
       page.getByText("Mein Zuhause: 1 Geschoss, 0 Räume.", { exact: false }),
     ).toBeVisible();
     await expect(page.getByText("Noch keine Räume.", { exact: false })).toBeVisible();
-    // The roof (#101) can be hidden, for instance to look at scanned rooms under it.
-    const roof = page.getByRole("button", { name: "Dach zeigen" });
-    await expect(roof).toHaveAttribute("aria-pressed", "true");
-    await roof.click();
-    await expect(roof).toHaveAttribute("aria-pressed", "false");
+    // The roof (#101) can be hidden, for instance to look at scanned rooms under it:
+    // a layer in the bar, like the sun. Without WebGL there is no picture to lay it on.
+    if ((await page.getByRole("application").count()) > 0) {
+      await page.locator("summary", { hasText: "Ebenen" }).click();
+      const roof = page.getByRole("button", { name: "Dach", exact: true });
+      await expect(roof).toHaveAttribute("aria-pressed", "true");
+      await roof.click();
+      await expect(roof).toHaveAttribute("aria-pressed", "false");
+      await page.keyboard.press("Escape");
+    }
     await expectNoA11yViolations(page);
   });
 
-  test("offers five looks and remembers the chosen one (#112)", async ({ page }) => {
+  test("offers the looks in the Display menu and remembers the chosen one (#112)", async ({
+    page,
+  }) => {
     await page.goto("./house-3d.html?demo=still");
+    // The look colours the picture; without WebGL there is none.
+    test.skip((await page.getByRole("application").count()) === 0, "no WebGL in this browser");
+    await page.locator("summary", { hasText: "Display" }).click();
     const looks = page.getByRole("group", { name: "Look" });
-    await expect(looks.getByRole("button")).toHaveCount(5);
+    // High contrast is the Display menu's own appearance, so the looks are four.
+    await expect(looks.getByRole("button")).toHaveCount(4);
     await expect(looks.getByRole("button", { name: "Natural" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await looks.getByRole("button", { name: "Blueprint" }).click();
     await page.reload();
+    await page.locator("summary", { hasText: "Display" }).click();
     await expect(
       page.getByRole("group", { name: "Look" }).getByRole("button", { name: "Blueprint" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -111,7 +139,7 @@ test.describe("3D preview (F23)", () => {
   test("shows where the sun stands and which rooms it shines into (#113)", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-06-21T13:00:00+02:00"));
     await page.goto("./house-3d.html?demo=still");
-    await page.getByRole("button", { name: "Sun", exact: true }).click();
+    await layer(page, "Layers", "Sun");
     const time = page.getByRole("slider", { name: /Time of day/ });
     await expect(time).toHaveAttribute("aria-valuetext", /\d\d:\d\d/);
     await time.fill("780");
@@ -146,7 +174,7 @@ test.describe("3D preview (F23)", () => {
       });
     });
     await page.goto("./house-3d.html?demo=still");
-    await page.getByRole("button", { name: "Sun", exact: true }).click();
+    await layer(page, "Layers", "Sun");
     await page.getByRole("slider", { name: /Time of day/ }).fill("780");
     await expect(page.getByText(/rounded to about 1 km/)).toBeVisible();
     expect(asked).toEqual([]);
@@ -170,7 +198,7 @@ test.describe("3D preview (F23)", () => {
       localStorage.setItem("domusvox.house3d.weather", "on");
     });
     await page.reload();
-    await page.getByRole("button", { name: "Sun", exact: true }).click();
+    await layer(page, "Layers", "Sun");
     await expect(page.locator(".house3d__weather")).toContainText("cannot be reached");
   });
 
@@ -187,6 +215,7 @@ test.describe("3D preview (F23)", () => {
     await expect(light).toHaveAttribute("aria-pressed", "false");
     await light.click();
     await expect(light).toHaveAttribute("aria-pressed", "true");
+    await describe(page);
     await expect(
       page.getByRole("listitem").filter({ hasText: /Kitchen, .*light on/ }),
     ).toBeVisible();
@@ -231,7 +260,7 @@ test.describe("3D view through openPlan3D (#298)", () => {
         .evaluate((f: HTMLIFrameElement) =>
           (f.contentWindow as unknown as { got: { kind: string }[] }).got.map((m) => m.kind),
         );
-    await expect.poll(got).toEqual(expect.arrayContaining(["load", "states", "overlay"]));
+    await expect.poll(got).toEqual(expect.arrayContaining(["load", "view", "states", "overlay"]));
     // The room of the light that is on opens with its controls.
     const room = page.locator(".house3d__room");
     await expect(room.getByRole("heading", { level: 2 })).not.toBeEmpty();
@@ -247,7 +276,7 @@ test.describe("3D view through openPlan3D (#298)", () => {
               .at(-1)?.labels?.length ?? 0,
         );
     await expect.poll(lastOverlay).toBe(0);
-    await page.getByRole("button", { name: "Air", exact: true }).click();
+    await layer(page, "Layers", "Air");
     await expect.poll(lastOverlay).toBeGreaterThan(0);
     await expectNoA11yViolations(page);
   });

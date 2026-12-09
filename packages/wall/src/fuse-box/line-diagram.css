@@ -1,0 +1,307 @@
+/*
+ * The single-line diagram with its power flow (#658). Colours per part family
+ * come from the fuse box (--fuse-kind-…), the power's origin from --flow-….
+ */
+.line-diagram {
+  --flow-grid: #2f74d8;
+  --flow-solar: #d89a00;
+  --flow-battery: #2f9b55;
+  --flow-idle: var(--line-strong);
+  margin: 1.5rem 0;
+  max-width: 120rem;
+}
+
+:root.theme-dark .line-diagram {
+  --flow-grid: #6ea8ff;
+  --flow-solar: #f2c14e;
+  --flow-battery: #5cc983;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light, .high-contrast) .line-diagram {
+    --flow-grid: #6ea8ff;
+    --flow-solar: #f2c14e;
+    --flow-battery: #5cc983;
+  }
+}
+
+.line-diagram__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.line-diagram__head h2 {
+  margin: 0 0 0.25rem;
+}
+
+.line-diagram__head .note {
+  margin: 0;
+  max-width: 60rem;
+}
+
+.line-diagram__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+  margin: 0.8rem 0 0.25rem;
+}
+
+.line-diagram__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A dot before the words says where the power comes from; the words say it too. */
+.line-diagram__chip {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.line-diagram__chip::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.line-diagram__chip--grid::before {
+  background: var(--flow-grid);
+}
+
+.line-diagram__chip--solar::before {
+  background: var(--flow-solar);
+}
+
+.line-diagram__chip--battery::before {
+  background: var(--flow-battery);
+}
+
+.line-diagram__time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.line-diagram__clock {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.line-diagram__clock input {
+  width: 12rem;
+}
+
+.line-diagram__clock output {
+  min-width: 3.2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.line-diagram__source {
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* The drawing fills the width; columns wrap onto another busbar instead of scrolling. */
+.line-diagram__canvas {
+  width: 100%;
+  overflow: hidden;
+}
+
+.line-diagram__svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.line-diagram__box rect {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.line-diagram__box .line-diagram__stripe {
+  stroke: none;
+  fill: var(--fuse-kind-other, #8a8f98);
+}
+
+.line-diagram__stripe--main {
+  fill: var(--fuse-kind-main, #d0453b) !important;
+}
+
+.line-diagram__stripe--rcd {
+  fill: var(--fuse-kind-rcd, #2f74d8) !important;
+}
+
+.line-diagram__stripe--rcbo {
+  fill: var(--fuse-kind-rcbo, #7c4fd6) !important;
+}
+
+.line-diagram__stripe--breaker {
+  fill: var(--fuse-kind-breaker, #4a5260) !important;
+}
+
+.line-diagram__stripe--afdd {
+  fill: var(--fuse-kind-afdd, #e2622f) !important;
+}
+
+.line-diagram__stripe--surge {
+  fill: var(--fuse-kind-surge, #d89a00) !important;
+}
+
+.line-diagram__stripe--meter {
+  fill: var(--fuse-kind-meter, #10928a) !important;
+}
+
+.line-diagram__stripe--control {
+  fill: var(--fuse-kind-control, #2f9b55) !important;
+}
+
+.line-diagram__stripe--terminals {
+  fill: var(--fuse-kind-terminals, #c9a227) !important;
+}
+
+.line-diagram__stripe--grid {
+  fill: var(--flow-grid) !important;
+}
+
+.line-diagram__stripe--solar {
+  fill: var(--flow-solar) !important;
+}
+
+.line-diagram__stripe--battery {
+  fill: var(--flow-battery) !important;
+}
+
+.line-diagram__name {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.line-diagram__detail {
+  fill: var(--muted);
+  font-size: 11.5px;
+}
+
+.line-diagram__bus {
+  stroke: var(--wall);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.line-diagram__wire path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-diagram__base {
+  stroke: var(--flow-idle);
+  stroke-width: 3;
+}
+
+/* Dashes run along the line the way the power flows; backwards when it flows back. */
+.line-diagram__flow {
+  stroke: var(--flow-colour);
+  stroke-dasharray: 7 9;
+  animation: line-diagram-run var(--flow-duration, 1.2s) linear infinite;
+}
+
+.line-diagram__wire--back .line-diagram__flow {
+  animation-direction: reverse;
+}
+
+.line-diagram__wire--grid {
+  --flow-colour: var(--flow-grid);
+}
+
+.line-diagram__wire--solar {
+  --flow-colour: var(--flow-solar);
+}
+
+.line-diagram__wire--battery {
+  --flow-colour: var(--flow-battery);
+}
+
+.line-diagram__wire--idle {
+  --flow-colour: var(--flow-idle);
+}
+
+.line-diagram__wire .line-diagram__arrow {
+  fill: var(--flow-colour);
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+
+.line-diagram__label {
+  fill: var(--flow-colour);
+  font-size: 12px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}
+
+@keyframes line-diagram-run {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+/* Without motion the dashes stand still; the arrows still say which way. */
+@media (prefers-reduced-motion: reduce) {
+  .line-diagram__flow {
+    animation: none;
+  }
+}
+
+@media print {
+  .line-diagram__mode,
+  .line-diagram__time {
+    display: none !important;
+  }
+
+  .line-diagram__flow {
+    animation: none;
+  }
+}
+
+.line-diagram__sources {
+  margin-top: 1rem;
+}
+
+.line-diagram__source-card {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.line-diagram__source-card legend {
+  padding: 0 0.3rem;
+  font-weight: 600;
+}
+
+@media print {
+  .line-diagram__sources {
+    display: none !important;
+  }
+}

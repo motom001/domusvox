@@ -1,6 +1,12 @@
 import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
 import type { ComponentChildren } from "preact";
-import { formatTemperature, formatWatts, type Language, type Translate } from "../i18n/index.ts";
+import {
+  formatPower,
+  formatTemperature,
+  formatWatts,
+  type Language,
+  type Translate,
+} from "../i18n/index.ts";
 import { useContext, useState } from "preact/hooks";
 import { useMaySwitch } from "../access.ts";
 import { CameraView, PictureContext } from "./CameraView.tsx";
@@ -17,7 +23,8 @@ export interface DeviceControlProps {
   readonly onCommand: (device: Device, command: Command) => void;
 }
 
-const icons: Record<Device["kind"], IconName> = {
+/** The icon of each kind of device, also for the device lists of the Workbench. */
+export const deviceIcons: Record<Device["kind"], IconName> = {
   light: "light",
   window: "window",
   door: "door",
@@ -36,6 +43,7 @@ const icons: Record<Device["kind"], IconName> = {
   plug: "plug",
   motion: "motion",
   speaker: "speaker",
+  power: "energy",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -108,6 +116,12 @@ export function stateLabel(
     case "lock":
       if (state.jammed) return t("device.jammed");
       return state.locked ? t("device.locked") : t("device.unlocked");
+    case "power": {
+      const watts = `${state.watts < 0 ? "−" : ""}${formatPower(language, state.watts)}`;
+      return state.percent === undefined
+        ? watts
+        : t("device.powerCharge", { watts, percent: Math.round(state.percent) });
+    }
   }
 }
 
@@ -179,7 +193,7 @@ export function DeviceControl(props: DeviceControlProps) {
           onCommand(device, { deviceId: device.id, action: state.on ? "turn_off" : "turn_on" });
         }}
       >
-        <Icon name={unavailable ? "warning" : icons[device.kind]} />
+        <Icon name={unavailable ? "warning" : deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
       </button>
@@ -201,7 +215,7 @@ export function DeviceControl(props: DeviceControlProps) {
           });
         }}
       >
-        <Icon name={icons[device.kind]} />
+        <Icon name={deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
         {state.volume !== undefined && variant === "list" && (
@@ -222,7 +236,7 @@ export function DeviceControl(props: DeviceControlProps) {
           onCommand(device, { deviceId: device.id, action: state.open ? "turn_off" : "turn_on" });
         }}
       >
-        <Icon name={icons[device.kind]} />
+        <Icon name={deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
       </button>
@@ -258,7 +272,7 @@ export function DeviceControl(props: DeviceControlProps) {
     };
     return (
       <span class={classes} aria-busy={pending}>
-        <Icon name={icons[device.kind]} />
+        <Icon name={deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
         <button
@@ -298,7 +312,7 @@ export function DeviceControl(props: DeviceControlProps) {
           onCommand(device, { deviceId: device.id, action: "set_position", position: target });
         }}
       >
-        <Icon name={icons[device.kind]} />
+        <Icon name={deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
         <span class="visually-hidden">
@@ -310,7 +324,7 @@ export function DeviceControl(props: DeviceControlProps) {
 
   return (
     <span class={classes}>
-      <Icon name={unavailable ? "warning" : icons[device.kind]} />
+      <Icon name={unavailable ? "warning" : deviceIcons[device.kind]} />
       {context}
       <span class="device__state">{label}</span>
     </span>

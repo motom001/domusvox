@@ -29,8 +29,10 @@ import {
   ReadProblemError,
   networkSources,
   readNetwork,
+  setNetworkHome,
   type NetworkSource,
 } from "./network-client.ts";
+import { equipmentAnchor, planHref, useEquipmentTarget } from "../plan-editor/plan-links.ts";
 
 const SENDING: readonly NetworkRole[] = ["router", "access_point", "repeater", "dect_base"];
 /** The bands a device of a role can send on: a router may be a DECT base too (FRITZ!Box). */
@@ -98,15 +100,18 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
     const own = loadOwnHouse();
     return own.kind === "mine" ? own.house : undefined;
   });
+  // Opened from the floor plan on one row (#equipment-…): that row in view.
+  useEquipmentTarget(house !== undefined);
   const [message, setMessage] = useState("");
   const [sources, setSources] = useState<readonly NetworkSource[]>([]);
   const [reading, setReading] = useState<string | undefined>();
   // Connected clients per box from the last reading: shown, never stored.
   const [clients, setClients] = useState<Readonly<Record<string, number>>>({});
 
+  const [sourcesRound, setSourcesRound] = useState(0);
   useEffect(() => {
-    void networkSources().then(setSources);
-  }, []);
+    void networkSources(open?.id).then(setSources);
+  }, [open?.id, sourcesRound]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -163,8 +168,13 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
     setReading(source.id);
     setMessage(t("network.reading", { source: source.name }));
     try {
-      const result = applyNetworkReading(house, await readNetwork(source.id));
+      const result = applyNetworkReading(house, await readNetwork(source.id, open?.id));
       if (result.house !== house) save(result.house);
+      // A home network lies in one home: the first home that reads a system keeps it.
+      if (source.home === undefined && open) {
+        await setNetworkHome(source.id, open.id, true).catch(() => undefined);
+        setSourcesRound((n) => n + 1);
+      }
       setClients(result.clients);
       setMessage(
         t("network.read", {
@@ -253,6 +263,36 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
                 ))}
               </div>
             )}
+            {open && sources.length > 0 && (
+              <ul class="network__homes">
+                {sources.map((source) => (
+                  <li key={source.id}>
+                    {source.home === undefined ? (
+                      t("network.noHomeYet", { source: source.name, home: open.name })
+                    ) : (
+                      <>
+                        {t("network.ofThisHome", { source: source.name, home: open.name })}{" "}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void setNetworkHome(source.id, open.id, false)
+                              .then(() => {
+                                setMessage(t("network.letGo", { source: source.name }));
+                                setSourcesRound((n) => n + 1);
+                              })
+                              .catch(() => {
+                                setMessage(t("network.letGoFailed", { source: source.name }));
+                              });
+                          }}
+                        >
+                          {t("network.letGoButton")}
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
       </Workspace>
@@ -276,7 +316,7 @@ function DeviceRow(props: {
   const locked = d.source !== undefined;
   const source = d.source ? (SOURCE_NAME[d.source.integration] ?? d.source.integration) : undefined;
   return (
-    <li class="network__device-row">
+    <li class="network__device-row" id={equipmentAnchor(d.id)}>
       <div class="network__device-head">
         <strong>{localize(d.name, language)}</strong>
         <span class="network__role">{t(ROLE_KEY[d.role])}</span>
@@ -285,6 +325,12 @@ function DeviceRow(props: {
       <p class="network__where">
         {placed && roomName ? t("network.inRoom", { room: roomName }) : t("network.notPlaced")}
         {props.clients !== undefined && <> · {t("network.clients", { count: props.clients })}</>}
+        {d.attachedTo && (
+          <>
+            {" · "}
+            <a href={planHref(d.attachedTo)}>{t("equipment.showInPlan")}</a>
+          </>
+        )}
       </p>
       {SENDING.includes(d.role) && (
         <ul class="network__radios">

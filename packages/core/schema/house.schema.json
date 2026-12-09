@@ -672,7 +672,8 @@
                   "alarm",
                   "plug",
                   "speaker",
-                  "motion"
+                  "motion",
+                  "power"
                 ]
               },
               "attachedTo": {
@@ -872,6 +873,22 @@
               "fedBy": {
                 "description": "The module in another board that feeds this one.",
                 "type": "string"
+              },
+              "supply": {
+                "description": "The house connection in front of the first board: main fuse and phases.",
+                "type": "object",
+                "required": ["mainFuse", "phases"],
+                "additionalProperties": false,
+                "properties": {
+                  "mainFuse": {
+                    "description": "Ampere.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "phases": {
+                    "enum": [1, 3]
+                  }
+                }
               }
             }
           }
@@ -950,6 +967,10 @@
               "rcdType": {
                 "enum": ["AC", "A", "F", "B"]
               },
+              "selective": {
+                "description": "Residual current device of type S.",
+                "type": "boolean"
+              },
               "fedBy": {
                 "description": "The module upstream, e.g. the RCD in front of a breaker.",
                 "type": "string"
@@ -995,6 +1016,10 @@
                     "description": "Metres.",
                     "type": "number",
                     "exclusiveMinimum": 0
+                  },
+                  "installation": {
+                    "description": "How it is laid (DIN VDE 0298-4): A1 insulated wall, B2 conduit, C in or on the wall, E free in air.",
+                    "enum": ["A1", "B2", "C", "E"]
                   }
                 }
               },
@@ -1002,6 +1027,28 @@
                 "description": "The load at its end in watts, for the rough cable check (#496).",
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "use": {
+                "description": "What it supplies.",
+                "enum": [
+                  "sockets",
+                  "lights",
+                  "cooker",
+                  "water_heater",
+                  "heat_pump",
+                  "wallbox",
+                  "pv_inverter",
+                  "battery",
+                  "other"
+                ]
+              },
+              "outdoor": {
+                "description": "It leads outside.",
+                "type": "boolean"
+              },
+              "dcDetection6mA": {
+                "description": "A wallbox that detects 6 mA DC fault currents itself.",
+                "type": "boolean"
               },
               "feeds": {
                 "description": "Ids of rooms, furniture or devices it feeds.",
@@ -1052,8 +1099,63 @@
                     "description": "Metres.",
                     "type": "number",
                     "exclusiveMinimum": 0
+                  },
+                  "installation": {
+                    "description": "How it is laid (DIN VDE 0298-4): A1 insulated wall, B2 conduit, C in or on the wall, E free in air.",
+                    "enum": ["A1", "B2", "C", "E"]
                   }
                 }
+              }
+            }
+          }
+        },
+        "sources": {
+          "description": "The grid connection, solar systems and home batteries (#658), with the smart home devices that measure them. Signs: grid positive when drawn, solar positive when producing, battery positive when discharging.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "enum": ["grid", "solar", "battery"]
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "connectedTo": {
+                "description": "The module it is connected through.",
+                "type": "string"
+              },
+              "peakPower": {
+                "description": "Solar: watts peak.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "capacity": {
+                "description": "Battery: usable watt-hours.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "maxPower": {
+                "description": "Battery: most watts it charges or discharges with.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "measuredBy": {
+                "description": "The device (kind power) that measures it.",
+                "type": "string"
+              },
+              "chargeBy": {
+                "description": "Battery: the device that says how full it is.",
+                "type": "string"
+              },
+              "reversed": {
+                "description": "The device counts the other way round.",
+                "type": "boolean"
               }
             }
           }
@@ -1617,6 +1719,50 @@
               "type": "string"
             },
             "uniqueItems": true
+          }
+        }
+      }
+    },
+    "contacts": {
+      "description": "Who to call: contacts from the person's directory in a role of this home, each with a copy of name and number, so the box sticker shows them on any device.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["contactId", "role", "kind", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "role": {
+            "enum": [
+              "grid_operator",
+              "electrician",
+              "management",
+              "caretaker",
+              "landlord",
+              "gas_emergency",
+              "water_emergency",
+              "heating",
+              "other"
+            ]
+          },
+          "kind": {
+            "enum": ["company", "person"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120
           }
         }
       }

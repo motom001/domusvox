@@ -39,12 +39,12 @@ import {
 import { DeviceHub, handleHubRequest, healthText } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
 import { AblagoLink, ablagoConfigFromEnv, handleAblagoRequest } from "../lib/hub/ablago.js";
-import { handleNetworkRequest } from "../lib/hub/network-read.js";
+import { handleNetworkRequest, NetworkHomes } from "../lib/hub/network-read.js";
 import { fritzboxReaderFromEnv } from "../lib/fritzbox/server.js";
 import { omadaReaderFromEnv } from "../lib/omada/server.js";
 import { unifiReaderFromEnv } from "../lib/unifi/server.js";
 import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
-import { accessGate, handleTabletRequest, whoIs } from "../lib/hub/access.js";
+import { accessGate, fenceOf, handleTabletRequest, whoIs } from "../lib/hub/access.js";
 import { TabletRegistry } from "../lib/hub/tablets.js";
 import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.js";
 import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
@@ -52,6 +52,7 @@ import { handlePinRequest, PinLock, withPin } from "../lib/hub/pin.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
 import { PhotoStore, handlePhotoRequest } from "../lib/hub/photos.js";
 import { handleScopedRequest, roomsOfScope, scopeOf, ZoneGuard } from "../lib/hub/zones-access.js";
+import { fencedDirectory, homeFence } from "../lib/hub/home-fence.js";
 import { AiKeyRegistry, handleAiKeyRequest } from "../lib/hub/ai-keys.js";
 import { handleMcpRequest } from "../lib/hub/mcp.js";
 import { elementsFromFile } from "../lib/hub/elements-file.js";
@@ -193,6 +194,11 @@ try {
   console.error(`✗ Network: cannot read a *_FILE secret (${error.code ?? "error"})`);
   process.exit(1);
 }
+/** Which home each of them belongs to: a home network lies in one home. */
+const networkHomes = new NetworkHomes(
+  values.data ? join(values.data, "integrations", "network.json") : undefined,
+);
+await networkHomes.load();
 const version = JSON.parse(
   // The package's own package.json, a fixed path.
   // eslint-disable-next-line security/detect-non-literal-fs-filename
@@ -373,6 +379,8 @@ function resolve(urlPath) {
 const server = createServer(async (req, res) => {
   const requester = withPin(whoIs(req, tablets), pin);
   if (accessGate(req, res, requester, headers)) return;
+  // A tablet of one home reaches that home only, never another one.
+  if (await homeFence(req, res, requester, hub, headers)) return;
   if (await handlePinRequest(req, res, pin, requester, headers)) return;
   if (await handleTabletCareRequest(req, res, presence, requester, tabletIds, headers)) return;
   if (await handleKioskRequest(req, res, kiosk, (id) => tablets.get(id) !== undefined, headers))
@@ -396,11 +404,20 @@ const server = createServer(async (req, res) => {
   if (await handleHubRequest(req, res, hub, headers)) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
   if (await handleAblagoRequest(req, res, ablago, headers)) return;
-  if (await handleNetworkRequest(req, res, networkReaders, headers)) return;
+  if (await handleNetworkRequest(req, res, networkReaders, headers, networkHomes)) return;
   if (await handleDiscoverRequest(req, res, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (await handlePhotoRequest(req, res, photos, headers)) return;
-  if (await handleHouseRequest(req, res, houseStore, headers, homeDirectory)) return;
+  if (
+    await handleHouseRequest(
+      req,
+      res,
+      houseStore,
+      headers,
+      fencedDirectory(homeDirectory, fenceOf(requester)),
+    )
+  )
+    return;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { ...headers, Allow: "GET, HEAD" }).end();
     return;
