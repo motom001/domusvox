@@ -83,6 +83,7 @@ export function stateLabel(
     case "temperature":
       return formatTemperature(language, state.celsius);
     case "doorbell":
+      if (state.talking) return t("device.talking");
       return state.ringing ? t("device.ringing") : t("device.quiet");
     case "fan":
       if (!state.on) return t("device.off");

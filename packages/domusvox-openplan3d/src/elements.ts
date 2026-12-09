@@ -47,6 +47,8 @@ export const OPENPLAN3D_ELEMENTS: Readonly<Record<string, string>> = {
   pendant_light: "electrical:pendant_light",
   chandelier: "electrical:chandelier",
   wall_sconce: "electrical:wall_light",
+  // Solar: a module on its stand, which openPlan3D builds for the tilt (#584)
+  solar_module: "solar:solar_module",
   // Furniture where openPlan3D's piece is the same thing
   stove: "basis:stove",
   oven: "basis:oven",

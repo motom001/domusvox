@@ -69,7 +69,11 @@ describe("status line text", () => {
       "en",
       states,
     ).lines;
-    expect(lines).toEqual([`Homey not reachable: ${String(states.size)} devices unknown`]);
+    // Doorbells and cameras never count in the status line (#264): a ring shows on its own.
+    const counted = house.household.devices.filter(
+      (d) => d.kind !== "doorbell" && d.kind !== "camera",
+    ).length;
+    expect(lines).toEqual([`Homey not reachable: ${String(counted)} devices unknown`]);
   });
 
   it("names the breaker when every device behind it is silent (#202)", () => {

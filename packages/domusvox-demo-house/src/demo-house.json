@@ -1329,6 +1329,29 @@
         "attachedTo": "terrace-door-opening"
       },
       {
+        "id": "front-door-bell",
+        "roomId": "hallway",
+        "kind": "doorbell",
+        "name": {
+          "en": "Front door bell",
+          "de": "Klingel Haustür"
+        },
+        "attachedTo": "front-door-opening"
+      },
+      {
+        "id": "garden-gate-bell",
+        "roomId": "hallway",
+        "kind": "doorbell",
+        "name": {
+          "en": "Garden gate intercom",
+          "de": "Sprechanlage Gartentor"
+        },
+        "position": {
+          "x": -6,
+          "y": 6.5
+        }
+      },
+      {
         "id": "living-room-shutter",
         "roomId": "living-room",
         "kind": "shutter",

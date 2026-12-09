@@ -99,6 +99,8 @@ export type DeviceState =
       readonly kind: "doorbell";
       /** Someone rang a moment ago; clears by itself after a minute (#264). */
       readonly ringing: boolean;
+      /** Someone is talking on the intercom right now (#585). */
+      readonly talking?: boolean;
       /** When it last rang, as an ISO time, if the system says. */
       readonly since?: string;
     }

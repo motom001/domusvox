@@ -5,6 +5,7 @@ import {
   partById,
   pointInPolygon,
   roomOutline,
+  type Device,
   type DeviceStates,
   type House,
   type Opening,
@@ -41,10 +42,19 @@ export interface OpenPlanStates {
   /** Roller shutters by window id: how far open, 0 down to 100 up. */
   readonly shutters: Record<string, number>;
   readonly sun?: { azimuth: number; elevation: number };
-  /** Doorbells ringing right now (#264): a calm marker above the door in 3D. */
+  /**
+   * Doorbells ringing right now (#264): a calm marker above the door in 3D; an intercom
+   * someone talks on (#585) has its own steady marker. `label` names the bell in words.
+   */
   readonly alerts: Record<
     string,
-    { kind: "doorbell"; at?: { x: number; y: number }; floor?: number }
+    {
+      kind: "doorbell";
+      signal?: "talking";
+      label?: string;
+      at?: { x: number; y: number };
+      floor?: number;
+    }
   >;
 }
 
@@ -64,6 +74,8 @@ export function viewStates(
   states: DeviceStates,
   turn: PlanTurn | undefined,
   sun?: SunPosition,
+  /** The words under a bell's marker, e.g. "Garden gate: someone is ringing" (#585). */
+  words?: (device: Device, signal: "ringing" | "talking") => string,
 ): OpenPlanStates {
   const openings: OpenPlanStates["openings"] = {};
   const lights: OpenPlanStates["lights"] = {};
@@ -85,15 +97,22 @@ export function viewStates(
       const position = Math.round(Math.max(0, Math.min(100, state.position)));
       for (const id of openPlanIds(house, device.attachedTo)) shutters[id] = position;
     }
-    if (state?.kind === "doorbell" && state.ringing) {
+    if (state?.kind === "doorbell" && (state.ringing || state.talking)) {
+      // A talk on the intercom says more than the ring before it (#585).
+      const signal: "ringing" | "talking" = state.talking ? "talking" : "ringing";
+      const alert = {
+        kind: "doorbell" as const,
+        ...(signal === "talking" ? { signal: "talking" as const } : {}),
+        ...(words ? { label: words(device, signal).slice(0, 60) } : {}),
+      };
       // Above the door it belongs to, else where the bell hangs.
       if (device.attachedTo && partById(house, device.attachedTo)) {
-        for (const id of openPlanIds(house, device.attachedTo)) alerts[id] = { kind: "doorbell" };
+        for (const id of openPlanIds(house, device.attachedTo)) alerts[id] = alert;
       } else {
         const floorId = floorOf.get(device.roomId);
         const floor = floorId === undefined ? undefined : level.get(floorId);
         alerts[device.id] = {
-          kind: "doorbell",
+          ...alert,
           at: toPlan(devicePosition(house, device), turn),
           ...(floor !== undefined ? { floor } : {}),
         };

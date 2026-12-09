@@ -20,6 +20,8 @@ import {
   MOVING_AXES,
   MOVING_MOTIONS,
   partPoses,
+  PART_SIGNALS,
+  shownSignals,
   elementsForScanCategory,
   findElement,
   fitsWith,
@@ -98,6 +100,7 @@ describe("the JSON Schemas and the core use the same lists", () => {
     expect(defs.licence.enum).toEqual([...CONTENT_LICENCES]);
     expect(defs.moving.items.properties.motion.enum).toEqual([...MOVING_MOTIONS]);
     expect(defs.moving.items.properties.axis.enum).toEqual([...MOVING_AXES]);
+    expect(defs.signals.items.properties.signal.enum).toEqual([...PART_SIGNALS]);
   });
 });
 
@@ -611,5 +614,60 @@ describe("optional parts (#237)", () => {
     expect(text).toMatch(/on must be true or false/);
     expect(text).toMatch(/node of the model once/);
     expect(text).toMatch(/optional needs a model/);
+  });
+});
+
+describe("signal parts (#585)", () => {
+  const base = () => homeElements.elements.find((e) => e.key === "wood_stove")!;
+  const part = (node: string, signal: unknown) => ({
+    node,
+    signal,
+    names: { en: "Bell lights up", de: "Klingel leuchtet" },
+  });
+
+  it("reads the parts that light up, and shows them for the bell's state", () => {
+    const [element] = parseElementTypes({
+      schema: 1,
+      elements: [
+        { ...base(), signals: [part("bell_ring", "ringing"), part("intercom_talk", "talking")] },
+      ],
+    });
+    expect(element?.signals?.map((s) => [s.node, s.signal])).toEqual([
+      ["bell_ring", "ringing"],
+      ["intercom_talk", "talking"],
+    ]);
+    const signals = element?.signals;
+    expect(shownSignals(signals, { kind: "doorbell", ringing: false })).toEqual([]);
+    expect(shownSignals(signals, { kind: "doorbell", ringing: true })).toEqual(["bell_ring"]);
+    expect(shownSignals(signals, { kind: "doorbell", ringing: false, talking: true })).toEqual([
+      "intercom_talk",
+    ]);
+    expect(shownSignals(signals, { kind: "light", on: true })).toEqual([]);
+    expect(shownSignals(undefined, { kind: "doorbell", ringing: true })).toEqual([]);
+  });
+
+  it("refuses unknown signals, a repeated node and signals without a model", () => {
+    const broken = {
+      schema: 1,
+      elements: [
+        {
+          ...base(),
+          signals: [part("bell", "singing"), part("lamp", "ringing"), part("lamp", "talking")],
+        },
+        {
+          ...base(),
+          key: "no_model",
+          model: undefined,
+          variants: undefined,
+          moving: undefined,
+          colours: undefined,
+          signals: [part("bell", "ringing")],
+        },
+      ],
+    };
+    const text = problemsOf(() => parseElementTypes(broken)).join("\n");
+    expect(text).toMatch(/signal must be one of ringing, talking/);
+    expect(text).toMatch(/node of the model once/);
+    expect(text).toMatch(/signals needs a model/);
   });
 });

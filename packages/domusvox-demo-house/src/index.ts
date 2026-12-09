@@ -68,6 +68,10 @@ export function initialDemoStates(house: House): Map<string, DeviceState> {
       case "motion":
         states.set(device.id, { kind: "motion", detected: false });
         break;
+      case "doorbell":
+        // Two bells (#585): at the garden gate and at the front door; both quiet at first.
+        states.set(device.id, { kind: "doorbell", ringing: false });
+        break;
       case "speaker":
         // The radio plays in the living room (#240).
         states.set(device.id, { kind: "speaker", playing: true, title: "Radio", volume: 30 });

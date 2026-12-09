@@ -81,7 +81,11 @@ export function OpenPlanView({
   const send = () => {
     const { house: h, states: s, place: p, air: a, sunny: lit } = latest.current;
     view.current?.postMessage(
-      viewStates(h, s, turn.current, sunPosition(p, new Date())),
+      viewStates(h, s, turn.current, sunPosition(p, new Date()), (device, signal) =>
+        t(signal === "talking" ? "doorbell.markerTalking" : "doorbell.markerRinging", {
+          name: localize(device.name, language),
+        }),
+      ),
       window.location.origin,
     );
     // What DomusVox computed about the rooms, drawn over the house (#298).

@@ -254,6 +254,8 @@ export interface ElementType {
   readonly moving?: readonly MovingPart[];
   /** Parts people switch on or off, e.g. the backrest of a stool (#237). */
   readonly optional?: readonly OptionalPart[];
+  /** Parts that light up while the device reports an event, e.g. a doorbell's ring (#585). */
+  readonly signals?: readonly SignalPart[];
   readonly scanCategories?: readonly ScanCategory[];
   readonly licence?: ContentLicence;
   readonly attribution?: string;
@@ -687,6 +689,8 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
   if (moving && item.model === undefined) problem(`${path}.moving needs a model`);
   const optional = parseOptional(item.optional, path, problem);
   if (optional && item.model === undefined) problem(`${path}.optional needs a model`);
+  const signals = parseSignals(item.signals, path, problem);
+  if (signals && item.model === undefined) problem(`${path}.signals needs a model`);
   if (
     item.scanCategories !== undefined &&
     !(
@@ -732,6 +736,7 @@ function parseElement(item: unknown, path: string, problems: string[]): ElementT
     ...(colours ? { colours } : {}),
     ...(moving && moving.length > 0 ? { moving } : {}),
     ...(optional && optional.length > 0 ? { optional } : {}),
+    ...(signals && signals.length > 0 ? { signals } : {}),
     ...(Array.isArray(item.scanCategories) && item.scanCategories.length > 0
       ? { scanCategories: item.scanCategories as ScanCategory[] }
       : {}),
@@ -907,6 +912,69 @@ function parseOptional(
     const names = texts(o.names, `${at}.names`, problem);
     return [{ node: o.node, names, on: o.on }];
   });
+}
+
+/** What a device reports that a signal part shows (#585): a ring, a talk on the intercom, … */
+export const PART_SIGNALS = ["ringing", "talking", "charging", "fault", "running"] as const;
+export type PartSignal = (typeof PART_SIGNALS)[number];
+
+/**
+ * A part that lights up while the device reports an event (#585), like moving parts name what
+ * opens: `node` names a node of the element's models, hidden until `signal` comes, so a view can
+ * show which of several doorbells rang.
+ */
+export interface SignalPart {
+  readonly node: string;
+  readonly signal: PartSignal;
+  readonly names: Texts;
+}
+
+function parseSignals(
+  value: unknown,
+  path: string,
+  problem: (m: string) => void,
+): SignalPart[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > 4) {
+    problem(`${path}.signals must list up to 4 signal parts`);
+    return undefined;
+  }
+  const seen = new Set<string>();
+  return value.flatMap((s, i): SignalPart[] => {
+    const at = `${path}.signals[${i}]`;
+    if (
+      !isObject(s) ||
+      typeof s.node !== "string" ||
+      !VARIANT_KEY.test(s.node) ||
+      seen.has(s.node)
+    ) {
+      problem(`${at}.node must name a node of the model once, lower-case letters, digits and _`);
+      return [];
+    }
+    seen.add(s.node);
+    if (!oneOf(PART_SIGNALS, s.signal)) {
+      problem(`${at}.signal must be one of ${PART_SIGNALS.join(", ")}`);
+      return [];
+    }
+    const names = texts(s.names, `${at}.names`, problem);
+    return [{ node: s.node, signal: s.signal, names }];
+  });
+}
+
+/**
+ * The signal parts to show for a device's state (#585): a ringing doorbell lights its
+ * ringing parts, a talk on its intercom the talking ones. Nodes of other signals stay hidden.
+ */
+export function shownSignals(
+  signals: readonly SignalPart[] | undefined,
+  state: DeviceState | undefined,
+): string[] {
+  if (!signals || state?.kind !== "doorbell") return [];
+  const on = new Set<PartSignal>([
+    ...(state.ringing ? (["ringing"] as const) : []),
+    ...(state.talking ? (["talking"] as const) : []),
+  ]);
+  return signals.filter((s) => on.has(s.signal)).map((s) => s.node);
 }
 
 /** Where one moving part stands: turned by `value` degrees or moved by `value` metres. */
