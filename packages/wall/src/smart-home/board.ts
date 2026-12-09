@@ -1,4 +1,10 @@
-import { localize, type House } from "@domusvox/core";
+import {
+  localize,
+  OUTDOOR_KINDS,
+  withOutdoorArea,
+  type House,
+  type OutdoorKind,
+} from "@domusvox/core";
 import { placeDevice, type BridgedDevice } from "@domusvox/homey";
 import { pieceName, type Names } from "../components/element-names.ts";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
@@ -29,8 +35,56 @@ export function floorsWithRooms(house: House, language: Language): BoardFloor[] 
     .filter((floor) => floor.rooms.length > 0);
 }
 
-/** The floor a room lies on, or undefined for a room that is gone. */
+/** The tab for the devices outside (#614), next to the floors. */
+export const OUTSIDE_TAB = "outside";
+
+/** Board places for outdoor areas the site does not have yet: added when a device goes there. */
+const NEW_AREA = "outside:";
+
+/**
+ * Outside as one more "floor" (#614): the garden, terrace, balcony and parking
+ * of the site, and the kinds it has none of yet, to put a device there all the
+ * same. Only for a house with a site, where outdoor areas are kept.
+ */
+export function outsideFloor(house: House, t: Translate): BoardFloor | undefined {
+  const site = house.building.site;
+  if (!site) return undefined;
+  const areas = site.outdoor ?? [];
+  const name = (kind: OutdoorKind) => t(`outside.kind.${kind}` as MessageKey);
+  return {
+    id: OUTSIDE_TAB,
+    name: t("outside.title"),
+    rooms: [
+      ...areas.map((area) => ({ id: area.id, name: name(area.kind) })),
+      ...OUTDOOR_KINDS.filter((kind) => !areas.some((a) => a.kind === kind)).map((kind) => ({
+        id: `${NEW_AREA}${kind}`,
+        name: name(kind),
+      })),
+    ],
+  };
+}
+
+/** The floors with rooms, and outside last where the house has a site. */
+export function boardFloors(house: House, language: Language, t: Translate): BoardFloor[] {
+  const outside = outsideFloor(house, t);
+  return [...floorsWithRooms(house, language), ...(outside ? [outside] : [])];
+}
+
+/**
+ * The house ready for a device in this place: an outdoor area offered but not
+ * there yet is added first (#614). Returns the id to place the device in.
+ */
+export function readyPlace(house: House, placeId: string): { house: House; id: string } {
+  if (!placeId.startsWith(NEW_AREA)) return { house, id: placeId };
+  const kind = placeId.slice(NEW_AREA.length) as OutdoorKind;
+  return withOutdoorArea(house, kind) ?? { house, id: placeId };
+}
+
+/** The floor a room lies on, the outside tab for an outdoor area, or undefined for a room that is gone. */
 export function floorOfRoom(house: House, roomId: string | undefined): string | undefined {
+  if (roomId?.startsWith(NEW_AREA)) return OUTSIDE_TAB;
+  if (roomId !== undefined && house.building.site?.outdoor?.some((a) => a.id === roomId))
+    return OUTSIDE_TAB;
   return house.apartment.rooms.find((room) => room.id === roomId)?.floorId;
 }
 
@@ -65,7 +119,9 @@ export function placeMany(
 ): House {
   return devices.reduce((next, device) => {
     const roomId = roomOf(device);
-    return roomId ? placeDevice(next, device, { roomId }) : next;
+    if (!roomId) return next;
+    const place = readyPlace(next, roomId);
+    return placeDevice(place.house, device, { roomId: place.id });
   }, house);
 }
 

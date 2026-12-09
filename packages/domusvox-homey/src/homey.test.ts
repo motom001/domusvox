@@ -448,6 +448,51 @@ describe("placing one device by hand", () => {
     );
   });
 
+  it("suggests the outdoor area for the zones Garten, Terrasse and Balkon (#614)", () => {
+    const base = createDemoHouse();
+    const withAreas: House = {
+      ...base,
+      building: {
+        ...base.building,
+        site: {
+          outline: [
+            { x: 0, y: 0 },
+            { x: 10, y: 0 },
+            { x: 10, y: 8 },
+          ],
+          sources: [],
+          outdoor: [
+            { id: "garden", kind: "garden", use: "private" },
+            { id: "terrace", kind: "terrace", use: "private" },
+          ],
+        },
+      },
+    };
+    const lamp = { ...window(), kind: "light" as const, name: "Lampe", zones: ["Garten", "Home"] };
+    expect(suggestedRoom(withAreas, lamp)).toBe("garden");
+    expect(suggestedRoom(withAreas, { ...lamp, zones: ["Terrasse hinten", "Home"] })).toBe(
+      "terrace",
+    );
+    // No balcony on the site, and never a room for a place outside.
+    expect(suggestedRoom(withAreas, { ...lamp, zones: ["Balkon", "Home"] })).toBeUndefined();
+    expect(suggestedRoom(base, lamp)).toBeUndefined();
+    // "Draußen" says no kind: only one area fits.
+    expect(suggestedRoom(withAreas, { ...lamp, zones: ["Draußen"] })).toBeUndefined();
+    const onlyGarden: House = {
+      ...withAreas,
+      building: {
+        ...withAreas.building,
+        site: {
+          outline: [],
+          sources: [],
+          outdoor: [{ id: "garden", kind: "garden", use: "shared" }],
+        },
+      },
+    };
+    expect(suggestedRoom(onlyGarden, { ...lamp, zones: ["Draußen"] })).toBe("garden");
+    expect(() => parseHouse(placeDevice(withAreas, lamp, { roomId: "garden" }))).not.toThrow();
+  });
+
   it("puts a device into a room, onto a part, and takes it out again", () => {
     const opening = createDemoHouse().apartment.openings?.find((o) =>
       o.roomIds.includes("kitchen"),

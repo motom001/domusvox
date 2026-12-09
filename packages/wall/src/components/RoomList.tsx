@@ -11,10 +11,12 @@ import {
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
 import { FavouriteToggle } from "./Favourites.tsx";
+import { OutsideList } from "./OutsideList.tsx";
 
 /**
  * The house as a list: floor, room, devices (use case Z1). Equivalent to the
  * floor plan and the best view for screen readers and small screens.
+ * Devices outside (#614) follow the floors under "Outside".
  */
 export function RoomList(props: {
   house: House;
@@ -60,6 +62,7 @@ export function RoomList(props: {
           })}
         </section>
       ))}
+      <OutsideList house={house} states={states} language={language} t={t} onCommand={onCommand} />
     </div>
   );
 }

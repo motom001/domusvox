@@ -21,7 +21,7 @@ import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
 
 import type { ApartmentExtent } from "./extent.ts";
-import type { Site } from "./site.ts";
+import type { OutdoorArea, OutdoorKind, Site } from "./site.ts";
 
 export const HOUSE_SCHEMA = "domusvox.house/0.1";
 
@@ -312,6 +312,11 @@ export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
 export interface Device {
   readonly id: string;
+  /**
+   * The room it is in, or an outdoor area of the site (garden, terrace,
+   * balcony, parking) for a device outside (#614). Ids are unique in the
+   * whole house, so one field names both.
+   */
   readonly roomId: string;
   readonly kind: DeviceKind;
   readonly name: LocalizedName;
@@ -426,6 +431,46 @@ export function roomsOnFloor(house: House, floorId: string): Room[] {
 
 export function devicesInRoom(house: House, roomId: string): Device[] {
   return house.household.devices.filter((device) => device.roomId === roomId);
+}
+
+/** The outdoor area (garden, terrace …) with this id, if the site has one (#614). */
+export function outdoorAreaOf(house: House, id: string): OutdoorArea | undefined {
+  return house.building.site?.outdoor?.find((area) => area.id === id);
+}
+
+/** A device placed in the garden, on the terrace or another outdoor area, not in a room (#614). */
+export function isOutside(house: House, device: Device): boolean {
+  return outdoorAreaOf(house, device.roomId) !== undefined;
+}
+
+/**
+ * The house with an outdoor area of this kind, so a device can be placed
+ * there (#614): an existing one of the kind is kept, else a private one is
+ * added with the kind as its id. Without a site there is nowhere to add it.
+ */
+export function withOutdoorArea(
+  house: House,
+  kind: OutdoorKind,
+): { house: House; id: string } | undefined {
+  const site = house.building.site;
+  if (!site) return undefined;
+  const had = site.outdoor?.find((area) => area.kind === kind);
+  if (had) return { house, id: had.id };
+  const taken = new Set([
+    ...house.building.floors.map((f) => f.id),
+    ...house.apartment.rooms.map((r) => r.id),
+    ...(site.outdoor ?? []).map((a) => a.id),
+  ]);
+  let id: string = kind;
+  for (let n = 2; taken.has(id); n++) id = `${kind}-${n}`;
+  const area: OutdoorArea = { id, kind, use: "private" };
+  return {
+    house: {
+      ...house,
+      building: { ...house.building, site: { ...site, outdoor: [...(site.outdoor ?? []), area] } },
+    },
+    id,
+  };
 }
 
 /** Floors sorted from the top down, as people read a house. */

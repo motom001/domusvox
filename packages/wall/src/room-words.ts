@@ -90,6 +90,10 @@ export function roomNames(
   const names = new Map(house.apartment.rooms.map((r) => [r.id, localize(r.name, language)]));
   const count = new Map<string, number>();
   for (const name of names.values()) count.set(name, (count.get(name) ?? 0) + 1);
+  // Devices outside (#614) are in the garden, on the terrace …: the area's kind is its name.
+  for (const area of house.building.site?.outdoor ?? []) {
+    if (!names.has(area.id)) names.set(area.id, t(`outside.kind.${area.kind}` as MessageKey));
+  }
   return (roomId) => {
     const name = roomId === undefined ? undefined : names.get(roomId);
     if (name === undefined || roomId === undefined) return "";
