@@ -1788,6 +1788,32 @@
           "study-light"
         ]
       }
+    ],
+    "sources": [
+      {
+        "id": "grid",
+        "kind": "grid",
+        "connectedTo": "main-switch"
+      },
+      {
+        "id": "solar-roof",
+        "kind": "solar",
+        "name": {
+          "en": "South roof",
+          "de": "Süddach"
+        },
+        "peakPower": 8000
+      },
+      {
+        "id": "home-battery",
+        "kind": "battery",
+        "name": {
+          "en": "Battery",
+          "de": "Speicher"
+        },
+        "capacity": 10000,
+        "maxPower": 4000
+      }
     ]
   },
   "network": {

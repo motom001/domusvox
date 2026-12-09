@@ -591,3 +591,32 @@ describe("the garden in Homey (#491)", () => {
     });
   });
 });
+
+describe("power meters in Homey (#658)", () => {
+  const device = (cls: string, caps: Record<string, unknown>) =>
+    ({
+      id: "x",
+      name: "Meter",
+      zone: null,
+      class: cls,
+      capabilities: Object.keys(caps),
+      capabilitiesObj: Object.fromEntries(Object.entries(caps).map(([k, value]) => [k, { value }])),
+    }) as unknown as Parameters<typeof kindOf>[0];
+
+  it("takes solar inverters, batteries and meter readers", () => {
+    expect(kindOf(device("solarpanel", { measure_power: 4200 }))).toBe("power");
+    expect(kindOf(device("battery", { measure_power: -900, measure_battery: 64 }))).toBe("power");
+    expect(kindOf(device("sensor", { measure_power: -1500 }))).toBe("power");
+    // A plug that measures stays a plug.
+    expect(kindOf(device("socket", { onoff: true, measure_power: 30 }))).toBe("plug");
+  });
+
+  it("reads watts and how full a battery is", () => {
+    expect(
+      stateOf(device("battery", { measure_power: -900, measure_battery: 64.4 }), "power"),
+    ).toEqual({ kind: "power", watts: -900, percent: 64 });
+    expect(stateOf(device("solarpanel", { measure_power: null }), "power")).toEqual({
+      kind: "unavailable",
+    });
+  });
+});

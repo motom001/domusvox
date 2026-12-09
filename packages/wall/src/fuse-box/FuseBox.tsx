@@ -42,6 +42,7 @@ import { CircuitsPanel, SwitchesPanel } from "./CircuitsPanel.tsx";
 import { ModuleInfo, feedsText } from "./ModuleInfo.tsx";
 import { Recognize } from "./Recognize.tsx";
 import { Documents } from "./Documents.tsx";
+import { SingleLineDiagram } from "./SingleLineDiagram.tsx";
 import { Tripped } from "./Tripped.tsx";
 import { Sticker } from "./Sticker.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
@@ -536,6 +537,13 @@ export function FuseBox({
                 <Recognize t={t} />
 
                 <Legend house={house} board={board} language={language} t={t} />
+                <SingleLineDiagram
+                  house={house}
+                  board={board}
+                  language={language}
+                  t={t}
+                  {...(!atHome && { onHouse: save })}
+                />
                 <Documents house={house} board={board} language={language} t={t} />
                 <Sticker board={board} language={language} t={t} />
                 {!atHome && (

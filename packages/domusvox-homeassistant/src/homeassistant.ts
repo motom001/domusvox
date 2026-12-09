@@ -128,6 +128,8 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       return undefined;
     case "sensor":
       if (deviceClass === "temperature") return "temperature";
+      // The grid meter, a solar inverter or a home battery (#658); a plug's power stays out.
+      if (deviceClass === "power") return isSourcePower(state) ? "power" : undefined;
       // Soil moisture sensors report the device class moisture (#491).
       if (deviceClass === "moisture") return "soil";
       return deviceClass === "humidity" ? "humidity" : undefined;
@@ -156,6 +158,29 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     default:
       return undefined;
   }
+}
+
+/**
+ * Words in a power sensor's entity id or name that say it measures the grid
+ * connection, a solar system or a battery (#658), in English and German.
+ * Every plug and appliance has its own power sensor; those stay out.
+ */
+const SOURCE_WORDS =
+  /grid|netz|solar|photovolt|\bpv\b|_pv_|pv_|inverter|wechselrichter|batter|speicher|akku|storage|p1|einspeis|bezug|feed_?in/iu;
+
+function isSourcePower(state: HaState): boolean {
+  const name = attribute(state, "friendly_name");
+  return SOURCE_WORDS.test(`${state.entity_id} ${typeof name === "string" ? name : ""}`);
+}
+
+/** Watts from a power sensor's value and unit (W, kW, MW); undefined if it is no number. */
+function wattsOf(state: HaState): number | undefined {
+  const value = Number.parseFloat(state.state);
+  if (!Number.isFinite(value)) return undefined;
+  const unit = attribute(state, "unit_of_measurement");
+  if (unit === "kW") return value * 1000;
+  if (unit === "MW") return value * 1_000_000;
+  return value;
 }
 
 const clampPercent = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
@@ -295,6 +320,11 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ...(title && { title }),
         ...(typeof level === "number" && { volume: clampPercent(level * 100) }),
       };
+    }
+    case "power": {
+      // As Home Assistant counts it (#658); the fuse box says when that is the other way round.
+      const watts = wattsOf(state);
+      return watts === undefined ? unavailable : { kind: "power", watts };
     }
     case "camera":
       return unavailable;

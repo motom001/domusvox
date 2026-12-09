@@ -26,6 +26,9 @@
  * - A valve's (watering #491, heating actuator #479) CurrentState is 0 closed, 1 open, 2 moving (#491).
  * - A doorbell is a Matter switch (#264): CurrentPosition 1 while pressed;
  *   DomusVox keeps it "ringing" for a minute after the press.
+ * - A power meter (#658) is ElectricalPowerMeasurement's ActivePower in
+ *   milliwatts; DomusVox keeps watts. Matter counts power imported by the
+ *   device as positive; DomusVox counts each source as its PowerSource says.
  */
 import type { Command, DeviceState } from "./integration.ts";
 import type { DeviceKind } from "./model.ts";
@@ -142,6 +145,12 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
       turn_off: { cluster: "OnOff", element: "Off" },
     },
   },
+  // A grid meter, solar inverter or home battery (#658); it only measures.
+  power: {
+    deviceTypes: ["ElectricalSensor", "SolarPower", "BatteryStorage"],
+    state: { cluster: "ElectricalPowerMeasurement", element: "ActivePower" },
+    commands: {},
+  },
   valve: {
     deviceTypes: ["WaterValve"],
     state: { cluster: "ValveConfigurationAndControl", element: "CurrentState" },
@@ -187,6 +196,8 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return state.jammed ? 0 : state.locked ? 1 : 2;
     case "speaker":
       return state.playing;
+    case "power":
+      return Math.round(state.watts * 1000);
     case "alarm":
       if (state.alarm) return state.what === "co" ? 2 : 1;
       return state.lowBattery ? 3 : 0;
@@ -253,6 +264,10 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
             : unavailable;
     case "speaker":
       return typeof value === "boolean" ? { kind: "speaker", playing: value } : unavailable;
+    case "power":
+      return typeof value === "number" && Number.isFinite(value)
+        ? { kind: "power", watts: value / 1000 }
+        : unavailable;
     case "valve":
       // 2 is "transitioning": not closed any more, so water may run.
       return value === 0 || value === 1 || value === 2

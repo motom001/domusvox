@@ -473,3 +473,36 @@ describe("doorbells (#264)", () => {
     );
   });
 });
+
+describe("power meters in Home Assistant (#658)", () => {
+  const power = (entity_id: string, value: string, unit = "W", name?: string): HaState => ({
+    entity_id,
+    state: value,
+    attributes: {
+      device_class: "power",
+      unit_of_measurement: unit,
+      ...(name && { friendly_name: name }),
+    },
+  });
+
+  it("takes the grid, solar and battery, not every plug's power", () => {
+    expect(kindOf(power("sensor.grid_power", "-2100"))).toBe("power");
+    expect(kindOf(power("sensor.sma_inverter_power", "3000"))).toBe("power");
+    expect(kindOf(power("sensor.x", "500", "W", "Batteriespeicher Leistung"))).toBe("power");
+    expect(kindOf(power("sensor.kettle_power", "1800"))).toBeUndefined();
+  });
+
+  it("reads watts and kilowatts, keeping the sign", () => {
+    expect(stateOf(power("sensor.grid_power", "-2100"), "power")).toEqual({
+      kind: "power",
+      watts: -2100,
+    });
+    expect(stateOf(power("sensor.pv_power", "3.25", "kW"), "power")).toEqual({
+      kind: "power",
+      watts: 3250,
+    });
+    expect(stateOf(power("sensor.pv_power", "unavailable"), "power")).toEqual({
+      kind: "unavailable",
+    });
+  });
+});

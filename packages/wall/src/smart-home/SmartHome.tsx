@@ -58,6 +58,7 @@ const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   plug: "smart.kind.plug",
   motion: "smart.kind.motion",
   speaker: "smart.kind.speaker",
+  power: "smart.kind.power",
 };
 
 const FILTER_KEY: Record<DeviceFilter, MessageKey> = {

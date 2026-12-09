@@ -252,6 +252,7 @@ const MARKER_HEIGHT: Readonly<Record<DeviceKind, number>> = {
   plug: 0.3,
   motion: 2.2,
   speaker: 1.0,
+  power: 1.5,
 };
 
 const OPENING_DEFAULTS: Readonly<Record<OpeningKind, { bottom: number; height: number }>> = {
