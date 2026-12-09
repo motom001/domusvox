@@ -131,9 +131,7 @@ test("installs a package with what it needs, and removes it again (#170)", async
   const available = page.getByRole("list", { name: "Available" });
   await available.getByRole("button", { name: /^Furniture for the home/ }).click();
   const detail = page.getByRole("region", { name: "The chosen package" });
-  await expect(
-    detail.getByRole("heading", { level: 2, name: "Furniture for the home" }),
-  ).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "Furniture for the home" })).toBeVisible();
   const preview = page.getByRole("region", { name: "What comes with your choice" });
   await expect(preview).toContainText("comes along, needed by furniture_home");
   await expect(preview).toContainText("Sends nothing anywhere.");
@@ -208,7 +206,7 @@ test("shows which DomusVox runs here and how it gets newer", async ({ page }) =>
   const domusvox = page.getByRole("list", { name: "DomusVox" }).getByRole("button");
   await expect(domusvox).toHaveAttribute("aria-current", "true");
   await expect(domusvox).toContainText(/\d+\.\d+\.\d+/);
-  await expect(page.getByRole("heading", { level: 2, name: "DomusVox" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "DomusVox" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Update DomusVox" })).toBeVisible();
   await expect(page.getByText("docker compose pull && docker compose up -d")).toBeVisible();
   await expectNoA11yViolations(page);

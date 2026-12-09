@@ -1290,6 +1290,12 @@
   },
   "packages.updateAvailable": "Version {version} ist verfügbar.",
   "packages.update": "{name} aktualisieren",
+  "packages.updateAll": {
+    "one": "Alle aktualisieren ({count})",
+    "other": "Alle aktualisieren ({count})"
+  },
+  "packages.fact.installed": "Installiert",
+  "packages.fact.inCatalog": "Im Katalog",
   "packages.remove": "{name} entfernen",
   "packages.stillNeeded": "Wird noch von {names} gebraucht und bleibt deshalb.",
   "packages.removeHint": "Wenn du ein Paket entfernst, bleibt dein Zuhause, wie es ist: Seine Teile erscheinen dann als einfache Blöcke.",

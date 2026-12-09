@@ -1290,6 +1290,12 @@
   },
   "packages.updateAvailable": "Version {version} is available.",
   "packages.update": "Update {name}",
+  "packages.updateAll": {
+    "one": "Update all ({count})",
+    "other": "Update all ({count})"
+  },
+  "packages.fact.installed": "Installed",
+  "packages.fact.inCatalog": "In the catalogue",
   "packages.remove": "Remove {name}",
   "packages.stillNeeded": "Still needed by {names}, so it stays.",
   "packages.removeHint": "If you remove a package, your home stays as it is: its pieces then show as plain blocks.",

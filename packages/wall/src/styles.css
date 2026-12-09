@@ -3638,6 +3638,15 @@ button.power__point:focus-visible .power__dot {
   --ba-line-strong: var(--line-strong);
   --ba-accent: var(--accent);
   --ba-accent-soft: var(--accent-soft);
+  --ba-accent-ink: var(--accent-text);
+  --ba-input-border: var(--border);
+  --ba-good: var(--ok-text);
+  --ba-good-soft: var(--ok-bg);
+  --ba-warn: var(--attention-text);
+  --ba-warn-soft: var(--attention-bg);
+  --ba-bad: var(--bad-text);
+  --ba-bad-soft: var(--bad-bg);
+  --ba-radius: var(--radius);
 }
 
 .workspace--three .ba-col--left {
