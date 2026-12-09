@@ -13,6 +13,7 @@ import {
   type Wall,
   wallsOnFloor,
 } from "./model.ts";
+import { withPlacedRooms } from "./placed-room.ts";
 import { pointInPolygon } from "./site.ts";
 
 /**
@@ -1150,10 +1151,11 @@ export function roomsFromWalls(
       : o,
   );
   return {
-    house: {
+    // Furniture and devices go with the room they stand in now.
+    house: withPlacedRooms({
       ...house,
       apartment: { ...house.apartment, rooms, walls, ...(openings ? { openings } : {}) },
-    },
+    }),
     added,
     notClosed: onFloor.filter((r) => !taken.has(r.id)).map((r) => r.id),
   };

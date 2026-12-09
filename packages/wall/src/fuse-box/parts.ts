@@ -1,4 +1,4 @@
-import { localize, type House } from "@domusvox/core";
+import { localize, placedRooms, staleRoomIds, type House } from "@domusvox/core";
 import { isLightFitting } from "../smart-home/parts.ts";
 
 /** What a circuit can feed or a switch can switch, in the words of the plan. */
@@ -38,14 +38,24 @@ export function feedKindOf(what: string): Exclude<FeedKind, "room"> | undefined 
  * room: what a circuit can feed (#440). Lights include smart lamps from a
  * smart home system; a lamp that sits in a drawn fitting is listed once, as
  * the fitting.
+ *
+ * Each piece is listed in the room it stands in on the plan, not the one it
+ * was drawn in: rooms change when walls change. A room the walls no longer
+ * close in (an old shaft, a room whose walls are gone) is left out unless
+ * something still stands in it.
  */
 export function feedParts(house: House, language: string): FeedPart[] {
   const parts: FeedPart[] = [];
   const fittingsWithLamp = new Set(
     house.household.devices.filter((d) => d.attachedTo).map((d) => d.attachedTo),
   );
+  const placed = placedRooms(house);
+  const roomOf = (p: { readonly id: string; readonly roomId: string }) =>
+    placed.get(p.id) ?? p.roomId;
+  const stale = staleRoomIds(house);
   for (const room of house.apartment.rooms) {
     const roomName = localize(room.name, language);
+    const start = parts.length;
     parts.push({ id: room.id, kind: "room", roomId: room.id, roomName, number: 0 });
     const counts: Record<string, number> = {};
     const add = (id: string, kind: Exclude<FeedKind, "room">, what?: string, name?: string) => {
@@ -61,13 +71,13 @@ export function feedParts(house: House, language: string): FeedPart[] {
       });
     };
     for (const f of house.apartment.furniture ?? []) {
-      if (f.roomId !== room.id) continue;
+      if (roomOf(f) !== room.id) continue;
       const kind = feedKindOf(f.element ?? f.category);
       if (kind)
         add(f.id, kind, (f.element?.split(":").pop() ?? f.category).replace(/_/gu, " "), f.name);
     }
     for (const d of house.household.devices) {
-      if (d.roomId !== room.id) continue;
+      if (roomOf(d) !== room.id) continue;
       if (d.kind === "light" && !(d.attachedTo && fittingsWithLamp.has(d.attachedTo))) {
         add(d.id, "light", localize(d.name, language));
       } else if (d.kind === "light" || d.kind === "shutter" || d.kind === "camera") {
@@ -75,6 +85,7 @@ export function feedParts(house: House, language: string): FeedPart[] {
         if (d.kind !== "light") add(d.id, "appliance", localize(d.name, language));
       }
     }
+    if (stale.has(room.id) && parts.length === start + 1) parts.pop();
   }
   return parts;
 }

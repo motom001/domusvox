@@ -411,6 +411,53 @@ describe("rooms from walls", () => {
     expect(areas).toEqual([12, 8]);
   });
 
+  it("moves furniture and placed devices into the room they stand in now", () => {
+    const whole: Room = {
+      id: "whole",
+      floorId: "eg",
+      name: "Whole",
+      area: { x: 0, y: 0, width: 5, depth: 4 },
+    };
+    const at = (x: number, y: number) => [
+      { x, y },
+      { x: x + 0.4, y },
+      { x: x + 0.4, y: y + 0.4 },
+      { x, y: y + 0.4 },
+    ];
+    const first = roomsFromWalls(
+      { ...box(), apartment: { ...box().apartment, rooms: [whole] } },
+      "eg",
+      name,
+    ).house;
+    const withThings: House = {
+      ...first,
+      apartment: {
+        ...first.apartment,
+        furniture: [
+          { id: "left", roomId: "whole", category: "x", footprint: at(0.5, 1), height: 1 },
+          { id: "right", roomId: "whole", category: "x", footprint: at(4, 1), height: 1 },
+        ],
+      },
+      household: {
+        devices: [
+          { id: "d", roomId: "whole", kind: "speaker", name: "S", position: { x: 4.5, y: 3 } },
+        ],
+      },
+    };
+    const split = addWall(withThings, {
+      floorId: "eg",
+      start: { x: 3, y: 0 },
+      end: { x: 3, y: 4 },
+    }).house;
+    const next = roomsFromWalls(split, "eg", name).house;
+    const roomOf = (id: string) => next.apartment.furniture?.find((f) => f.id === id)?.roomId;
+    const right = next.apartment.rooms.find((r) => r.area.x === 3)?.id;
+    expect(right).toBeDefined();
+    expect(roomOf("right")).toBe(right);
+    expect(next.household.devices[0]?.roomId).toBe(right);
+    expect(roomOf("left")).not.toBe(right);
+  });
+
   it("keeps an existing room, adds a new one and names the walls' rooms", () => {
     const base = addWall(box(), {
       floorId: "eg",

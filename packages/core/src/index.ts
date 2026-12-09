@@ -18,6 +18,7 @@ export * from "./roof.ts";
 export * from "./sun.ts";
 export * from "./room-words.ts";
 export * from "./plan-edit.ts";
+export * from "./placed-room.ts";
 export * from "./glb.ts";
 export * from "./package.ts";
 export * from "./catalog.ts";
