@@ -1,12 +1,14 @@
-import type { ElementType, Texts } from "@domusvox/core";
+import type { Texts } from "@domusvox/core";
 import { ELEMENTS_IN_OPENPLAN3D, hostIdForElement } from "@domusvox/openplan3d";
 import type { PackageRecord } from "../packages/archive.ts";
 
 /**
  * The furniture and elements of the installed packages, as objects openPlan3D's
  * embedded editor offers beside its own catalogue (#200; its `catalog` in `load`).
- * A placed piece keeps its id ("package:key", or "package:key:variant" for a
- * version with its own model), so the plan coming back says which element it is.
+ * One object per element: its versions with their own model go along as `variants`
+ * (its looks, #203) and its optional parts as `parts` (#237), so a placed piece can
+ * change its look and parts in its properties. It keeps its id ("package:key"), so the
+ * plan coming back says which element it is.
  */
 export interface EditorCatalogEntry {
   readonly id: string;
@@ -28,6 +30,19 @@ export interface EditorCatalogEntry {
     readonly name: string;
     readonly options: readonly { readonly name: string; readonly color: string }[];
   }[];
+  /** Its looks, one model each; the first is `model` itself (#203). */
+  readonly variants?: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly model: string;
+    readonly sha256: string;
+  }[];
+  /** Parts people switch on or off: a node of the model, its name, shown when placed (#237). */
+  readonly parts?: readonly {
+    readonly node: string;
+    readonly name: string;
+    readonly on: boolean;
+  }[];
 }
 
 /** openPlan3D takes at most this many objects from a host. */
@@ -38,16 +53,6 @@ const NOT_OBJECTS: ReadonlySet<string> = new Set(["door", "window", "opening", "
 
 const say = (texts: Texts, language: string): string => texts[language] ?? texts.en;
 const cm = (metres: number) => Math.round(metres * 1000) / 10;
-
-/** An element's own model and its versions with another model, each as one object. */
-function models(element: ElementType): { model: string; variant?: string; names?: Texts }[] {
-  if (!element.model) return [];
-  const [, ...others] = element.variants ?? [];
-  return [
-    { model: element.model },
-    ...others.map((v) => ({ model: v.model, variant: v.key, names: v.names })),
-  ];
-}
 
 /**
  * The objects for openPlan3D from the installed packages. `url` makes the address a
@@ -61,6 +66,14 @@ export async function editorCatalog(
   hash: (bytes: Uint8Array) => Promise<string>,
 ): Promise<EditorCatalogEntry[]> {
   const files = new Map<Uint8Array, { model: string; sha256: string }>();
+  const fileOf = async (bytes: Uint8Array) => {
+    let file = files.get(bytes);
+    if (!file) {
+      file = { model: url(bytes), sha256: await hash(bytes) };
+      files.set(bytes, file);
+    }
+    return file;
+  };
   const entries: EditorCatalogEntry[] = [];
   for (const record of records) {
     const { manifest } = record;
@@ -68,40 +81,69 @@ export async function editorCatalog(
       const id = `${record.id}:${element.key}`;
       if (ELEMENTS_IN_OPENPLAN3D.has(id) || NOT_OBJECTS.has(element.category)) continue;
       if (element.placement.rule === "in-wall") continue;
-      for (const version of models(element)) {
-        if (entries.length >= EDITOR_CATALOG_LIMIT) return entries;
-        const bytes = record.files[version.model];
-        if (!bytes || bytes.length === 0) continue;
-        let file = files.get(bytes);
-        if (!file) {
-          file = { model: url(bytes), sha256: await hash(bytes) };
-          files.set(bytes, file);
-        }
-        const name = say(element.names, language);
-        const attribution = element.attribution ?? manifest.attribution;
-        entries.push({
-          id: hostIdForElement(id, version.variant),
-          name: version.names ? `${name}, ${say(version.names, language)}` : name,
-          category: say(manifest.name, language),
-          width: cm(element.size.width),
-          depth: cm(element.size.depth),
-          height: cm(element.size.height),
-          ...file,
-          license: element.licence ?? manifest.licence,
-          ...(attribution ? { attribution } : {}),
-          ...(manifest.source?.startsWith("https://") ? { sourceUrl: manifest.source } : {}),
-          ...(element.colours?.length
-            ? {
-                colors: element.colours.map((c) => ({
-                  slot: c.slot,
-                  name: say(c.names, language),
-                  options: c.options.map((o) => ({ name: say(o.names, language), color: o.value })),
-                })),
-              }
-            : {}),
-        });
+      if (entries.length >= EDITOR_CATALOG_LIMIT) return entries;
+      const bytes = element.model ? record.files[element.model] : undefined;
+      if (!bytes || bytes.length === 0) continue;
+      const file = await fileOf(bytes);
+      // Looks whose model is in the package; the first is the element's own model.
+      const looks: { key: string; name: string; model: string; sha256: string }[] = [];
+      for (const v of element.variants ?? []) {
+        const own = record.files[v.model];
+        if (own && own.length > 0)
+          looks.push({ key: v.key, name: say(v.names, language), ...(await fileOf(own)) });
       }
+      const variants = looks.length > 1 && looks[0]?.model === file.model ? looks : undefined;
+      const attribution = element.attribution ?? manifest.attribution;
+      entries.push({
+        id: hostIdForElement(id),
+        name: say(element.names, language),
+        category: say(manifest.name, language),
+        width: cm(element.size.width),
+        depth: cm(element.size.depth),
+        height: cm(element.size.height),
+        ...file,
+        license: element.licence ?? manifest.licence,
+        ...(attribution ? { attribution } : {}),
+        ...(manifest.source?.startsWith("https://") ? { sourceUrl: manifest.source } : {}),
+        ...(element.colours?.length
+          ? {
+              colors: element.colours.map((c) => ({
+                slot: c.slot,
+                name: say(c.names, language),
+                options: c.options.map((o) => ({ name: say(o.names, language), color: o.value })),
+              })),
+            }
+          : {}),
+        ...(variants ? { variants } : {}),
+        ...(element.optional?.length
+          ? {
+              parts: element.optional.map((o) => ({
+                node: o.node,
+                name: say(o.names, language),
+                on: o.on,
+              })),
+            }
+          : {}),
+      });
     }
   }
   return entries;
+}
+
+/**
+ * The colour key of an element's slot for a colour openPlan3D shows ("#c8a57a" → "oak"),
+ * so the house keeps the person's choice as its package names it (#203).
+ */
+export function packageColourKey(
+  records: readonly PackageRecord[],
+): (element: string, slot: string, colour: string) => string | undefined {
+  const keys = new Map<string, string>();
+  for (const record of records)
+    for (const element of record.elements)
+      for (const c of element.colours ?? [])
+        for (const o of c.options) {
+          const at = `${record.id}:${element.key}|${c.slot}|${o.value.toLowerCase()}`;
+          if (!keys.has(at)) keys.set(at, o.key);
+        }
+  return (element, slot, colour) => keys.get(`${element}|${slot}|${colour.toLowerCase()}`);
 }

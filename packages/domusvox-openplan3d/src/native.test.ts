@@ -404,6 +404,50 @@ describe("package furniture placed inside openPlan3D (#200)", () => {
     expect(plain?.variant).toBeUndefined();
   });
 
+  it("keeps the look, parts and colours chosen in openPlan3D (#203, #237)", () => {
+    const project = withWardrobe("furniture_home:wardrobe");
+    const floor = project.floors[0]!;
+    const changed = {
+      ...project,
+      customModels: [
+        { id: "m1", variant: { group: "furniture_home:wardrobe", key: "mirror_top", name: "x" } },
+      ],
+      floors: [
+        {
+          ...floor,
+          furniture: floor.furniture.map((f) =>
+            f.id === "w1"
+              ? {
+                  ...f,
+                  parts: { backrest: false, "Bad Node": true },
+                  slotColors: { front: "#c8a57a", body: "url(x)" },
+                }
+              : f,
+          ),
+        },
+      ],
+    };
+    const piece = applyOpenPlan(empty, changed, {
+      newName,
+      colourKey: (element, slot, colour) =>
+        element === "furniture_home:wardrobe" && slot === "front" && colour === "#c8a57a"
+          ? "oak"
+          : undefined,
+    }).house.apartment.furniture?.find((f) => f.id === "op-w1");
+    expect(piece).toMatchObject({
+      element: "furniture_home:wardrobe",
+      variant: "mirror_top",
+      parts: { backrest: false },
+      colours: { front: "oak" },
+    });
+    // Without the packages' colours, no colour is kept, the rest is.
+    const plain = applyOpenPlan(empty, changed, { newName }).house.apartment.furniture?.find(
+      (f) => f.id === "op-w1",
+    );
+    expect(plain?.colours).toBeUndefined();
+    expect(plain?.variant).toBe("mirror_top");
+  });
+
   it("leaves a piece without a usable host id an unknown piece", () => {
     for (const id of [undefined, 42, "sideboard", "a:b:c:d", "a:b c"]) {
       const piece = wardrobeOf(id);
