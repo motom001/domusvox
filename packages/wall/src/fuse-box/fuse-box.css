@@ -2054,3 +2054,41 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* The phase of a part, in the colours of the wires: L1 brown, L2 black, L3 grey; always with its name. */
+.fuse-box__phases {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.fuse-box__module .fuse-box__phases {
+  order: -1;
+  margin-top: 0.25rem;
+}
+
+.fuse-box__phase {
+  padding: 0 0.2rem;
+  border-radius: 0.15rem;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.fuse-box__phase--l1 {
+  background: #7a4a21;
+}
+
+.fuse-box__phase--l2 {
+  background: #1c1c1c;
+}
+
+.fuse-box__phase--l3 {
+  background: #5d6168;
+}
+
+.fuse-box__phase-fixed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}

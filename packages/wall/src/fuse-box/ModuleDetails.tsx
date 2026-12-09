@@ -13,6 +13,7 @@ import {
   modulesOn,
   type BoardModule,
   type Characteristic,
+  type DistributionBoard,
   type House,
   type ModuleKind,
   type RcdType,
@@ -20,6 +21,7 @@ import {
 import type { Language, Translate } from "../i18n/index.ts";
 import { PartCard } from "./PartCard.tsx";
 import { PartExtras } from "./PartExtras.tsx";
+import { PhaseFields } from "./PhaseFields.tsx";
 import { kindName, moduleText } from "./texts.ts";
 
 /**
@@ -99,6 +101,8 @@ export interface ModuleDetailsProps {
   readonly onStep?: (dRow: number, dSlot: number) => void;
   readonly onBlankRight?: () => void;
   readonly onAddRight?: () => void;
+  /** Changes the board, e.g. the comb busbar of a row. */
+  readonly onBoard?: (board: DistributionBoard) => void;
 }
 
 /** Leaves out a key whose value was cleared, so nothing empty is kept. */
@@ -138,6 +142,7 @@ export function ModuleDetails({
   onStep,
   onBlankRight,
   onAddRight,
+  onBoard,
 }: ModuleDetailsProps) {
   const counted = moduleLabel(house, withValue(module, "label", undefined));
   const all = electricalOf(house).modules;
@@ -316,6 +321,17 @@ export function ModuleDetails({
               ))}
             </select>
           </label>
+        )}
+        {!NO_RATING.has(module.kind) && (
+          <PhaseFields
+            house={house}
+            module={module}
+            t={t}
+            onChange={(phase) => {
+              set("phase", phase);
+            }}
+            {...(onBoard && { onBoard })}
+          />
         )}
         {RESIDUAL_KINDS.has(module.kind) && (
           <>

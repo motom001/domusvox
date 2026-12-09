@@ -2,14 +2,11 @@ import {
   BUS_KINDS,
   BUS_SYSTEMS,
   CHANNEL_FUNCTIONS,
-  PHASES,
-  electricalOf,
   type BoardModule,
   type BusChannel,
   type BusSystem,
   type ChannelFunction,
   type House,
-  type Phase,
 } from "@domusvox/core";
 import { useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
@@ -76,9 +73,6 @@ export function PartExtras({
   const text = (key: "manufacturer" | "model" | "location" | "serial") => (e: Event) => {
     set(key, (e.currentTarget as HTMLInputElement).value.trim() || undefined);
   };
-  // The phase matters only in a house with three phases.
-  const threePhase =
-    electricalOf(house).boards.some((b) => b.supply?.phases === 3) || module.phase !== undefined;
   const bus = module.bus;
   const setBus = (next: BoardModule["bus"] | undefined) => {
     set("bus", next);
@@ -95,24 +89,6 @@ export function PartExtras({
     <>
       <h3 class="part-card__heading">{t("fuse.more.title")}</h3>
       <div class="fuse-box__grid">
-        {threePhase && (
-          <label class="fuse-box__field">
-            {t("fuse.more.phase")}
-            <select
-              value={module.phase ?? ""}
-              onChange={(e) => {
-                set("phase", (e.currentTarget.value || undefined) as Phase | undefined);
-              }}
-            >
-              <option value="">{t("fuse.unknown")}</option>
-              {PHASES.map((p) => (
-                <option key={p} value={p}>
-                  {t(`fuse.more.phase.${p}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label class="fuse-box__field">
           {t("fuse.more.manufacturer")}
           <input value={module.manufacturer ?? ""} onChange={text("manufacturer")} />
