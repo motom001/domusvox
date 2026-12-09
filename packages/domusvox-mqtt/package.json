@@ -2,13 +2,14 @@
   "name": "@domusvox/mqtt",
   "version": "0.1.0-dev",
   "private": true,
-  "description": "DomusVox results over MQTT, with Home Assistant discovery: house status, open windows, due maintenance and more for any broker. Homes speak human.",
+  "description": "DomusVox and MQTT: DomusVox results for any broker with Home Assistant discovery, and zigbee2mqtt's devices read and switched straight from the broker. Homes speak human.",
   "license": "Apache-2.0",
   "author": "DomusVox contributors",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./server": "./src/server.ts"
+    "./server": "./src/server.ts",
+    "./zigbee2mqtt": "./src/zigbee2mqtt-bridge.ts"
   },
   "repository": {
     "type": "git",
@@ -16,7 +17,8 @@
     "directory": "packages/domusvox-mqtt"
   },
   "dependencies": {
-    "@domusvox/core": "0.1.0-dev"
+    "@domusvox/core": "0.1.0-dev",
+    "@domusvox/hub": "0.1.0-dev"
   },
   "devDependencies": {
     "@domusvox/demo-house": "0.1.0-dev"

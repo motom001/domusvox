@@ -9,7 +9,9 @@
 // connect the house to Homey; the key stays on this server (docs/guides/homey.md).
 // Home Assistant (optional): HOMEASSISTANT_ADDRESS and HOMEASSISTANT_TOKEN (or
 // HOMEASSISTANT_TOKEN_FILE); as a Home Assistant add-on it connects by itself
-// (docs/guides/home-assistant.md). Both can also be added in the Workbench.
+// (docs/guides/home-assistant.md). zigbee2mqtt (optional, #48): ZIGBEE2MQTT_URL with
+// ZIGBEE2MQTT_USERNAME and ZIGBEE2MQTT_PASSWORD (or _FILE) reads the Zigbee devices straight
+// from the MQTT broker (docs/guides/zigbee2mqtt.md). All three can also be added in the Workbench.
 // Ablago (optional): ABLAGO_ADDRESS and ABLAGO_API_KEY (or ABLAGO_API_KEY_FILE) link
 // documents into the house memory; the key stays on this server (docs/guides/ablago.md).
 // Home network (optional, read only, #467): FRITZBOX_PASSWORD (or _FILE) with FRITZBOX_USER and
@@ -66,6 +68,11 @@ import {
   NewestHouses,
 } from "../lib/hub/export-server.js";
 import { mqttConfigFromEnv, MqttPublisher } from "../lib/mqtt/server.js";
+import {
+  Zigbee2MqttBridge,
+  zigbee2MqttConfigFromEnv,
+  zigbee2MqttSourceKind,
+} from "../lib/mqtt/zigbee2mqtt-bridge.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
 import { ClimateHistory, MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
@@ -175,6 +182,13 @@ try {
   console.error(`✗ MQTT: cannot read MQTT_PASSWORD_FILE (${error.code ?? "error"})`);
   process.exit(1);
 }
+let zigbee2MqttConfig;
+try {
+  zigbee2MqttConfig = zigbee2MqttConfigFromEnv();
+} catch (error) {
+  console.error(`✗ zigbee2mqtt: cannot read ZIGBEE2MQTT_PASSWORD_FILE (${error.code ?? "error"})`);
+  process.exit(1);
+}
 let homeAssistantConfig;
 try {
   homeAssistantConfig = homeAssistantConfigFromEnv();
@@ -277,11 +291,12 @@ const newestHouses = new NewestHouses(houseStore);
  * already holds the most of its devices.
  */
 const sourceSettings = new SourceSettings(hub, {
-  kinds: [homeySourceKind(homeyConfig?.pollMs), homeAssistantSourceKind()],
+  kinds: [homeySourceKind(homeyConfig?.pollMs), homeAssistantSourceKind(), zigbee2MqttSourceKind()],
   dir: values.data ? join(values.data, "integrations") : undefined,
   fromEnv: [
     ...(homeyConfig ? [new HomeyBridge(homeyConfig)] : []),
     ...(homeAssistantConfig ? [new HomeAssistantBridge(homeAssistantConfig)] : []),
+    ...(zigbee2MqttConfig ? [new Zigbee2MqttBridge(zigbee2MqttConfig)] : []),
   ],
   guessHome: async (sourceId) => {
     let best;
@@ -305,7 +320,11 @@ const exportSettings = new ExportSettings(
 await exportSettings.load();
 /** The humidity of the last 24 hours, in memory only: airing trends and the mould estimate (#537). */
 const climateHistory = new ClimateHistory();
-const deviceStates = () => new Map(hub.status().devices.map((d) => [d.id, d.state]));
+// A device that two systems report is shown once; a house may know it by either id (#48).
+const deviceStates = () =>
+  new Map(
+    hub.status().devices.flatMap((d) => [d.id, ...(d.aliases ?? [])].map((id) => [id, d.state])),
+  );
 hub.subscribe((event) => {
   if (event.type === "status") climateHistory.add(deviceStates(), Date.now());
 });
@@ -529,6 +548,11 @@ server.listen(port, values.host, () => {
   if (homeAssistantConfig) {
     console.log(
       `Home Assistant: connecting to ${homeAssistantConfig.address} (the token stays on this server).`,
+    );
+  }
+  if (zigbee2MqttConfig) {
+    console.log(
+      `zigbee2mqtt: reading ${zigbee2MqttConfig.base}/ on ${new URL(zigbee2MqttConfig.url).host} (the password stays on this server).`,
     );
   }
   void sourceSettings.load().then(() => {

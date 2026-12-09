@@ -4,7 +4,7 @@ DomusVox shows what your Home Assistant knows: lights, window and door sensors, 
 
 The access token stays on the device that runs DomusVox (your NAS, say). The hallway tablet never sees it; it only talks to DomusVox.
 
-Homey and Home Assistant can be connected at the same time. Each device belongs to the system it comes from. If a lamp shows up in both (because Home Assistant mirrors Homey, say), put only one of the two into a room.
+Homey and Home Assistant can be connected at the same time. Each device belongs to the system it comes from. If a lamp shows up in both (because Home Assistant mirrors Homey, say), put only one of the two into a room. A Zigbee device that comes from zigbee2mqtt as well is shown only once, from zigbee2mqtt ([Connect zigbee2mqtt](zigbee2mqtt.md)).
 
 ## 1. Make a long-lived access token
 

@@ -11,7 +11,13 @@ import type {
   Integration,
   StatesListener,
 } from "@domusvox/core";
-import type { CommandAccepted, CommandFailed, HubStatus, SourceLocation } from "./messages.ts";
+import type {
+  CommandAccepted,
+  CommandFailed,
+  HubDevice,
+  HubStatus,
+  SourceLocation,
+} from "./messages.ts";
 
 /** Minimal EventSource, so tests can pass a fake one. */
 export interface EventSourceLike {
@@ -29,8 +35,11 @@ export interface CoreLinkOptions {
   readonly eventSource?: (url: string) => EventSourceLike;
 }
 
-function statesOf(status: HubStatus): Map<string, DeviceState> {
-  return new Map(status.devices.map((d) => [d.id, d.state]));
+/** Every device's state by its id, and by the ids it has in other systems (#48). */
+export function statesOf(status: HubStatus): Map<string, DeviceState> {
+  return new Map(
+    status.devices.flatMap((d) => [d.id, ...(d.aliases ?? [])].map((id) => [id, d.state] as const)),
+  );
 }
 
 export class CoreLink implements Integration {
@@ -120,14 +129,19 @@ export class CoreLink implements Integration {
     return () => this.listeners.delete(listener);
   }
 
+  /** A device by its id, or by an id it has in another system (#48). */
+  private device(deviceId: string): HubDevice | undefined {
+    return this.current.devices.find((d) => d.id === deviceId || d.aliases?.includes(deviceId));
+  }
+
   sourceName(deviceId: string): string | undefined {
-    const source = this.current.devices.find((d) => d.id === deviceId)?.source;
+    const source = this.device(deviceId)?.source;
     return this.current.sources.find((s) => s.id === source)?.name;
   }
 
   /** A camera's picture through this server (#438), if its system has one. */
   picture(deviceId: string): CameraPicture | undefined {
-    const kind = this.current.devices.find((d) => d.id === deviceId)?.picture;
+    const kind = this.device(deviceId)?.picture;
     if (!kind) return undefined;
     const at = `${this.base}/api/devices/${encodeURIComponent(deviceId)}`;
     return { still: `${at}/picture`, ...(kind === "live" ? { live: `${at}/live` } : {}) };
@@ -135,7 +149,7 @@ export class CoreLink implements Integration {
 
   /** A doorbell's camera, as its system knows it (#264). */
   cameraOf(deviceId: string): string | undefined {
-    return this.current.devices.find((d) => d.id === deviceId)?.camera;
+    return this.device(deviceId)?.camera;
   }
 
   /** Sends a command; resolves with its id once the core accepted it. */
