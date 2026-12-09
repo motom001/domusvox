@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import demo from "../../domusvox-demo-house/src/demo-house.json" with { type: "json" };
+import { electricalOf, putModule } from "./electrical.ts";
 import type { House } from "./model.ts";
 import { deadModules, isDead, toggleModule, togglePart } from "./power-off.ts";
 
@@ -30,6 +31,23 @@ describe("switch-off simulation", () => {
     );
     expect(isDead(h, "kitchen", dead)).toBe(true);
     expect(isDead(h, "bathroom", dead)).toBe(false);
+  });
+
+  it("passes the main switch through a distribution block to the RCDs behind it", () => {
+    let h = putModule(house(), {
+      id: "hlak",
+      boardId: "hallway-board",
+      row: 0,
+      slot: 8,
+      width: 4,
+      kind: "distribution_block",
+      fedBy: "main-switch",
+    });
+    h = putModule(h, { ...electricalOf(h).modules.find((m) => m.id === "rcd-1")!, fedBy: "hlak" });
+    const dead = deadModules(h, new Set(["main-switch"]));
+    expect(dead.has("hlak")).toBe(true);
+    expect(dead.has("breaker-kitchen")).toBe(true);
+    expect(isDead(h, "kitchen-light", dead)).toBe(true);
   });
 
   it("the main switch feeds every part of its board without another feed", () => {

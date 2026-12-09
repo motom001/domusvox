@@ -170,6 +170,11 @@ export function PartCard({
       `${module.characteristic ?? ""}${String(module.ratedCurrent)} A`,
     ]);
   if (module.poles !== undefined) values.push([t("fuse.card.poles"), String(module.poles)]);
+  if (module.crossSection !== undefined)
+    values.push([t("fuse.crossSection"), t("fuse.mm2", { value: module.crossSection })]);
+  if (module.clamps && module.clamps.length > 0)
+    values.push([t("fuse.clamps"), module.clamps.join(" ")]);
+  if (module.outlets !== undefined) values.push([t("fuse.outlets"), String(module.outlets)]);
   if (module.residualCurrent !== undefined)
     values.push([
       t("fuse.card.residual"),

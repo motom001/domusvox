@@ -46,6 +46,9 @@ export const MODULE_KINDS = [
   "bus_power_supply",
   "bus_gateway",
   "input_module",
+  // The main line tap terminal (Hauptleitungsabzweigklemme, HLAK): spreads the
+  // main line over the RCDs and breakers, one block per pole.
+  "distribution_block",
 ] as const;
 export type ModuleKind = (typeof MODULE_KINDS)[number];
 
@@ -124,6 +127,14 @@ export interface PartNote {
   readonly text: string;
 }
 
+/**
+ * What one terminal of a terminal strip carries, by its colour: grey for a
+ * phase (L1, L2, L3, or L when unknown), blue for neutral, green-yellow for
+ * protective earth.
+ */
+export const TERMINAL_CONDUCTORS = ["L1", "L2", "L3", "L", "N", "PE"] as const;
+export type TerminalConductor = (typeof TERMINAL_CONDUCTORS)[number];
+
 /** Usual cross-sections in mm² for cables in a house. */
 export const CROSS_SECTIONS = [0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35] as const;
 
@@ -184,6 +195,12 @@ export interface BoardModule {
   readonly rcdType?: RcdType;
   /** Residual current devices: selective (type S), so one behind it trips first. */
   readonly selective?: boolean;
+  /** Distribution blocks: the largest cross-section in mm² its incoming clamp takes, e.g. 25. */
+  readonly crossSection?: number;
+  /** Distribution blocks: outgoing clamps per pole, e.g. 4. */
+  readonly outlets?: number;
+  /** Terminal strips: its terminals from left to right, e.g. L1 L2 L3 N PE for a three-phase outlet. */
+  readonly clamps?: readonly TerminalConductor[];
   /** The module upstream in the same or another board, e.g. the RCD in front of a breaker. */
   readonly fedBy?: string;
   /** The phase it hangs on, in a three-phase house. */
@@ -323,6 +340,7 @@ export const MODULE_IFC: Record<ModuleKind, { readonly code: string; readonly ty
   bus_power_supply: { code: "IfcTransformer", type: "USERDEFINED" },
   bus_gateway: { code: "IfcCommunicationsAppliance", type: "GATEWAY" },
   input_module: { code: "IfcController", type: "USERDEFINED" },
+  distribution_block: { code: "IfcDiscreteAccessory", type: "USERDEFINED" },
 };
 
 /** Kinds that protect a circuit, so a circuit may name them. */
@@ -340,9 +358,18 @@ export const CURVE_KINDS: ReadonlySet<ModuleKind> = new Set(["mcb", "rcbo", "afd
 /** Kinds that get no F number on the sticker (terminal blocks are counted X1, X2 …). */
 const UNCOUNTED: ReadonlySet<ModuleKind> = new Set(["blank", "terminals", "busbar"]);
 
+/** Kinds that get no number on the sticker at all, though they are drawn in the single-line diagram. */
+const UNLABELLED: ReadonlySet<ModuleKind> = new Set([...UNCOUNTED, "distribution_block"]);
+/** The usual number of poles of a kind, when nobody entered one. */
+function usualPoles(kind: ModuleKind): number {
+  if (kind === "rcd" || kind === "main_switch") return 4;
+  if (kind === "distribution_block") return 3;
+  return 1;
+}
+
 /** The usual width of a module in module widths, from its kind and poles. */
 export function usualWidth(kind: ModuleKind, poles?: number): number {
-  const p = poles ?? (kind === "rcd" || kind === "main_switch" ? 4 : 1);
+  const p = poles ?? usualPoles(kind);
   switch (kind) {
     case "rcd":
       return p <= 2 ? 2 : 4;
@@ -365,6 +392,9 @@ export function usualWidth(kind: ModuleKind, poles?: number): number {
       return 6;
     case "busbar":
       return 4;
+    case "distribution_block":
+      // About one place (18 mm) per pole, as the common 25 mm² blocks.
+      return Math.max(2, p);
     case "voltage_monitor":
       return p >= 3 ? 4 : 2;
     case "time_switch":
@@ -438,8 +468,8 @@ export function moduleLabel(house: House, module: BoardModule): string {
     const n = all.filter((m) => m.kind === "terminals").findIndex((m) => m.id === module.id) + 1;
     return board.labels.scheme === "free" ? "" : `X${String(n)}`;
   }
-  if (UNCOUNTED.has(module.kind)) return "";
-  const counted = all.filter((m) => !UNCOUNTED.has(m.kind));
+  if (UNLABELLED.has(module.kind)) return "";
+  const counted = all.filter((m) => !UNLABELLED.has(m.kind));
   const prefix = board.labels.prefix ?? "F";
   if (board.labels.scheme === "continuous") {
     const n = counted.findIndex((m) => m.id === module.id) + 1;
@@ -1024,6 +1054,17 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
     )
       problem(`${path}.characteristic must be one of ${CHARACTERISTICS.join(", ")}`);
     if (m.poles !== undefined && !isInt(m.poles, 1, 4)) problem(`${path}.poles must be 1 to 4`);
+    if (m.crossSection !== undefined && !isPositive(m.crossSection))
+      problem(`${path}.crossSection must be a positive number of mm²`);
+    if (m.outlets !== undefined && !isInt(m.outlets, 1, 24))
+      problem(`${path}.outlets must be a whole number from 1 to 24`);
+    if (
+      m.clamps !== undefined &&
+      (!Array.isArray(m.clamps) ||
+        m.clamps.length > 48 ||
+        !m.clamps.every((x) => (TERMINAL_CONDUCTORS as readonly unknown[]).includes(x)))
+    )
+      problem(`${path}.clamps must be a list of ${TERMINAL_CONDUCTORS.join(", ")}`);
     if (m.residualCurrent !== undefined && !isPositive(m.residualCurrent))
       problem(`${path}.residualCurrent must be a positive number of milliampere`);
     if (m.rcdType !== undefined && !(RCD_TYPES as readonly unknown[]).includes(m.rcdType))

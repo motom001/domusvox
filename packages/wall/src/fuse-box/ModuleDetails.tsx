@@ -1,5 +1,7 @@
 import {
   CHARACTERISTICS,
+  CROSS_SECTIONS,
+  TERMINAL_CONDUCTORS,
   CURVE_KINDS,
   MODULE_KINDS,
   RCD_TYPES,
@@ -20,12 +22,26 @@ import { PartCard } from "./PartCard.tsx";
 import { PartExtras } from "./PartExtras.tsx";
 import { kindName, moduleText } from "./texts.ts";
 
-/** Parts that other parts hang on (are fed from): the main switch, an RCD, a breaker or fuse. */
-const HOLDS: ReadonlySet<ModuleKind> = new Set([...RESIDUAL_KINDS, "main_switch", "mcb", "fuse"]);
+/**
+ * Parts that other parts hang on (are fed from): the main switch, the
+ * distribution block behind it, an RCD, a breaker or fuse.
+ */
+const HOLDS: ReadonlySet<ModuleKind> = new Set([
+  ...RESIDUAL_KINDS,
+  "main_switch",
+  "distribution_block",
+  "mcb",
+  "fuse",
+]);
 
-/** Where a kind sits in the chain from the feed: main switch, then RCD, then breakers, then the rest. */
+/**
+ * Where a kind sits in the chain from the feed: main switch, then the
+ * distribution block that spreads the main line, then RCD, then breakers,
+ * then the rest.
+ */
 function rank(kind: ModuleKind): number {
   if (kind === "main_switch") return 0;
+  if (kind === "distribution_block") return 0.5;
   if (kind === "rcd" || kind === "surge" || kind === "voltage_monitor") return 1;
   if (kind === "mcb" || kind === "rcbo" || kind === "fuse" || kind === "afdd") return 2;
   return 3;
@@ -55,6 +71,9 @@ function hangingOn(modules: readonly BoardModule[], id: string): Set<string> {
   }
   return found;
 }
+
+/** The cross-sections a distribution block is sold for, in mm²: from 10 mm² up. */
+const BLOCK_SECTIONS = [...CROSS_SECTIONS.filter((c) => c >= 10), 50];
 
 /** Rated current and poles mean nothing on a blank cover or on N/PE terminals. */
 const NO_RATING: ReadonlySet<ModuleKind> = new Set(["blank", "busbar"]);
@@ -335,6 +354,85 @@ export function ModuleDetails({
                 }}
               />
               {t("fuse.selective")}
+            </label>
+          </>
+        )}
+        {module.kind === "terminals" && (
+          <fieldset class="form-field fuse-box__field--wide fuse-box__clamp-edit">
+            <legend>{t("fuse.clamps")}</legend>
+            <ol class="fuse-box__clamp-list" aria-describedby="fuse-clamps-hint">
+              {(module.clamps ?? []).map((c, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    class={`fuse-box__clamp fuse-box__clamp--${c.startsWith("L") ? "l" : c.toLowerCase()}`}
+                    aria-label={t("fuse.clampRemove", { clamp: c, n: i + 1 })}
+                    title={t("fuse.clampRemove", { clamp: c, n: i + 1 })}
+                    onClick={() => {
+                      const next = (module.clamps ?? []).filter((_, j) => j !== i);
+                      set("clamps", next.length > 0 ? next : undefined);
+                    }}
+                  >
+                    {c}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <div class="fuse-box__clamp-add" role="group" aria-label={t("fuse.clampAdd")}>
+              {TERMINAL_CONDUCTORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    set("clamps", [...(module.clamps ?? []), c]);
+                  }}
+                >
+                  <span aria-hidden="true">+ </span>
+                  {c}
+                </button>
+              ))}
+            </div>
+            <span id="fuse-clamps-hint" class="form-hint">
+              {t("fuse.clampsHint")}
+            </span>
+          </fieldset>
+        )}
+        {module.kind === "distribution_block" && (
+          <>
+            <label class="fuse-box__field">
+              {t("fuse.crossSection")}
+              <select
+                value={module.crossSection === undefined ? "" : String(module.crossSection)}
+                onChange={(e) => {
+                  const v = e.currentTarget.value;
+                  set("crossSection", v ? Number(v) : undefined);
+                }}
+              >
+                <option value="">{t("fuse.unknown")}</option>
+                {BLOCK_SECTIONS.map((c) => (
+                  <option key={c} value={String(c)}>
+                    {t("fuse.mm2", { value: c })}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label class="fuse-box__field">
+              {t("fuse.outlets")}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={24}
+                value={module.outlets === undefined ? "" : String(module.outlets)}
+                aria-describedby="fuse-outlets-hint"
+                onChange={(e) => {
+                  const n = Math.round(Number(e.currentTarget.value));
+                  set("outlets", e.currentTarget.value && n >= 1 && n <= 24 ? n : undefined);
+                }}
+              />
+              <span id="fuse-outlets-hint" class="form-hint">
+                {t("fuse.outletsHint")}
+              </span>
             </label>
           </>
         )}

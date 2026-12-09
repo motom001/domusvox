@@ -16,6 +16,14 @@ describe("what a part may hang on (#593 review)", () => {
     expect(canHangOn("blank", "rcd")).toBe(false);
   });
 
+  it("puts the distribution block between the main switch and the RCDs", () => {
+    expect(canHangOn("distribution_block", "main_switch")).toBe(true);
+    expect(canHangOn("rcd", "distribution_block")).toBe(true);
+    expect(canHangOn("mcb", "distribution_block")).toBe(true);
+    expect(canHangOn("distribution_block", "rcd")).toBe(false);
+    expect(canHangOn("main_switch", "distribution_block")).toBe(false);
+  });
+
   it("never offers a part that holds nothing", () => {
     expect(canHangOn("mcb", "meter")).toBe(false);
     expect(canHangOn("actuator", "terminals")).toBe(false);
