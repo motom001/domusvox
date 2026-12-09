@@ -16,6 +16,8 @@ Open **Workbench → Fuse box**. DomusVox asks:
 
 A second box (meter cabinet, sub-board in the cellar) is added with **Add another box**.
 
+**Show in the floor plan** opens the plan on the box's floor, selects it and centres it. The other way round, a box selected in the plan has a button under **Equipment** that opens this fuse box. The same goes for network devices, heat sources, heating manifolds and stopcocks drawn in the plan.
+
 ## 2. Put the parts in
 
 Drag a part from the list into a row, with a finger or the mouse. Or tap the part and then a free place. A part that is already in the box can be dragged elsewhere; with a keyboard, choose it and use the arrow keys.

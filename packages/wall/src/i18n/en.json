@@ -2527,5 +2527,6 @@
   "network.ofThisHome": "{source} belongs to {home}.",
   "network.letGoButton": "Let go",
   "network.letGo": "{source} now belongs to no home.",
-  "network.letGoFailed": "{source} could not be let go. Please try again."
+  "network.letGoFailed": "{source} could not be let go. Please try again.",
+  "equipment.showInPlan": "Show in the floor plan"
 }
