@@ -54,6 +54,8 @@ Under **Enter grid, solar and battery** add the grid connection, a solar system 
 
 When several devices behind one breaker stop answering at once while Homey or Home Assistant itself is reachable, the status line says so in one line: "Circuit breaker F6 in the Hallway board may have tripped: 4 devices do not answer in …". If everything behind an RCD is silent, it names the RCD. One silent device is never blamed on a breaker.
 
+**Who to call** names the people for this home in a role: the grid operator's fault line, the electrician, the property management, the caretaker and others. A contact is kept once on this device and used by every home, so a changed number reaches every home that names it; each home keeps a copy of name and number, so the sticker shows them on any phone that has the house. Scanned at the box, **Who to call** comes first, each number one tap to dial.
+
 Photos of the box and test reports (E-Check) belong in the house memory at the box.
 
 ## 5. Let it check the box

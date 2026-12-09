@@ -38,6 +38,7 @@ export * from "./electrical-checks.ts";
 export * from "./cable-loss.ts";
 export * from "./assistant.ts";
 export * from "./connections.ts";
+export * from "./contacts.ts";
 export * from "./network.ts";
 export * from "./network-sync.ts";
 export * from "./network-hints.ts";

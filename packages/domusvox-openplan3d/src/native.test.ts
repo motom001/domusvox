@@ -1,8 +1,8 @@
-import { HOUSE_SCHEMA, parseHouse, type House } from "@domusvox/core";
+import { HOUSE_SCHEMA, parseHouse, placedNetworkDevices, type House } from "@domusvox/core";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { applyOpenPlan, categoryFor, houseToOpenPlan } from "./convert.ts";
-import { ELEMENTS_IN_OPENPLAN3D, elementForCatalogId } from "./elements.ts";
+import { ELEMENTS_IN_OPENPLAN3D, catalogIdForElement, elementForCatalogId } from "./elements.ts";
 import { readOpenPlanFile, readZip } from "./zip.ts";
 
 // Made-up plans in the shapes openPlan3D saves: a 4 × 3 room and a 2 × 3 room
@@ -449,5 +449,70 @@ describe("wall and slab materials through openPlan3D (fork #238, #258)", () => {
     const back = applyOpenPlan(empty, plan, { newName, keepPlace: true }).house;
     expect(back.apartment.walls?.[0]?.material).toBe("brick");
     expect(back.building.floors[0]?.slabMaterial).toBe("wood");
+  });
+});
+
+describe("heating, ventilation and network placed in openPlan3D", () => {
+  /** The web project with a radiator, a wall fan and a network socket beside the bed. */
+  function withServices() {
+    const project = webProject();
+    const floor = project.floors[0]!;
+    const piece = (
+      id: string,
+      catalogId: string,
+      width: number,
+      depth: number,
+      height: number,
+    ) => ({
+      id,
+      catalogId,
+      position: { x: 20, y: 30 },
+      rotation: 0,
+      scale: { x: 1, y: 1, z: 1 },
+      width,
+      depth,
+      height,
+    });
+    const added = [
+      piece("rad1", "radiator", 100, 12, 60),
+      piece("fan1", "wall_fan", 20, 8, 20),
+      piece("lan1", "network_socket", 8, 2, 8),
+      piece("ap1", "wifi_access_point", 20, 20, 4),
+    ];
+    return { ...project, floors: [{ ...floor, furniture: [...floor.furniture, ...added] }] };
+  }
+
+  it("are the building service elements, so the workbench topics find them", () => {
+    const house = applyOpenPlan(empty, withServices(), { newName }).house;
+    const furniture = house.apartment.furniture ?? [];
+    expect(furniture.find((f) => f.id === "op-rad1")?.element).toBe(
+      "building_services:panel_radiator",
+    );
+    expect(furniture.find((f) => f.id === "op-fan1")?.element).toBe("building_services:wall_fan");
+    expect(furniture.find((f) => f.id === "op-lan1")?.element).toBe("electrical:network_socket");
+    // The network topic counts the socket and the access point as devices (#609).
+    const roles = placedNetworkDevices(house)
+      .map((d) => d.role)
+      .sort();
+    expect(roles).toEqual(["access_point", "socket"]);
+  });
+
+  it("come back as themselves when handed over as a plan", () => {
+    const once = applyOpenPlan(empty, withServices(), { newName }).house;
+    const plan = houseToOpenPlan(once);
+    const categories = (plan.objects ?? []).map((o) => Object.keys(o.category)[0]);
+    expect(categories).toEqual(
+      expect.arrayContaining(["radiator", "wall_fan", "network_socket", "wifi_access_point"]),
+    );
+    const twice = applyOpenPlan(once, plan, { newName }).house;
+    expect(twice.apartment.furniture?.find((f) => f.id === "op-rad1")?.element).toBe(
+      "building_services:panel_radiator",
+    );
+  });
+
+  it("leaves general furniture its own category", () => {
+    expect(catalogIdForElement("basis:sofa")).toBeUndefined();
+    expect(catalogIdForElement("electrical:pendant_light")).toBe("pendant_light");
+    expect(catalogIdForElement("building_services:fuse_box")).toBe("sym_panel");
   });
 });

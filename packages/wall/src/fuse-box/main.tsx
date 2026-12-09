@@ -7,6 +7,7 @@ import "../styles.css";
 import "../homes/homes.css";
 import "./fuse-box.css";
 import "./line-diagram.css";
+import "../contacts/contacts.css";
 
 // A stored house that cannot be read is said plainly, not shown as "no house yet" (#289).
 const own = loadOwnHouse();

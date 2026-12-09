@@ -25,7 +25,7 @@ import {
   SOLAR_MOUNTINGS,
   WALL_MATERIALS,
 } from "@domusvox/core";
-import { elementForCatalogId } from "./elements.ts";
+import { catalogIdForElement, elementForCatalogId } from "./elements.ts";
 
 /**
  * Identifiers of the walls of further buildings on the plot (a garage, a shed):
@@ -400,7 +400,8 @@ export function houseToOpenPlan(
     objects.push({
       ...base,
       identifier: uuidFor(`object:${f.id}`),
-      category: { [f.category]: {} },
+      // A piece openPlan3D knows by its own id comes back as itself, e.g. a radiator.
+      category: { [catalogIdForElement(f.element) ?? f.category]: {} },
       dimensions: [round(width), f.height, round(depth)],
       transform: t,
       story: story(room.floorId),

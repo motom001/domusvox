@@ -1722,6 +1722,50 @@
           }
         }
       }
+    },
+    "contacts": {
+      "description": "Who to call: contacts from the person's directory in a role of this home, each with a copy of name and number, so the box sticker shows them on any device.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["contactId", "role", "kind", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "role": {
+            "enum": [
+              "grid_operator",
+              "electrician",
+              "management",
+              "caretaker",
+              "landlord",
+              "gas_emergency",
+              "water_emergency",
+              "heating",
+              "other"
+            ]
+          },
+          "kind": {
+            "enum": ["company", "person"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      }
     }
   },
   "$defs": {

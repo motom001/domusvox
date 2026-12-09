@@ -1,4 +1,5 @@
 import {
+  refreshContacts,
   PROTECTIVE_KINDS,
   activeHome,
   firstFreeSlot,
@@ -50,6 +51,8 @@ import { Documents } from "./Documents.tsx";
 import { SingleLineDiagram } from "./SingleLineDiagram.tsx";
 import { Tripped } from "./Tripped.tsx";
 import { Sticker } from "./Sticker.tsx";
+import { WhoToCall } from "../contacts/WhoToCall.tsx";
+import { loadContacts } from "../contacts/store.ts";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
 import { planHref } from "../plan-editor/plan-links.ts";
@@ -161,6 +164,14 @@ export function FuseBox({
     saveSetup({ ...loadSetup(), house: next }, "electrical");
     setHouse(next);
   };
+
+  // A number changed in the contacts of another home reaches this one, too.
+  useEffect(() => {
+    if (!house) return;
+    const next = refreshContacts(house, loadContacts());
+    if (next !== house) save(next);
+    // Once when the page opens.
+  }, []);
 
   const place = (target: { row: number; slot: number }, what: Armed): boolean => {
     if (!house || !board) return false;
@@ -331,6 +342,8 @@ export function FuseBox({
           <h1>{t("view.fuseBox")}</h1>
           <UpdateNotice t={t} />
           <p>{atHome ? t("fuse.introHome") : t("fuse.intro")}</p>
+          {/* Scanned at the box: who to call comes first. */}
+          {atHome && <WhoToCall house={house} editable={false} t={t} onHouse={save} />}
           {atHome && boards.length === 0 && (
             <p>
               {t("fuse.noBoardYet")} <a href="./fuse-box.html">{t("fuse.setUpInWorkbench")}</a>
@@ -698,6 +711,7 @@ export function FuseBox({
                 />
                 <Documents house={house} board={board} language={language} t={t} />
                 <Sticker board={board} language={language} t={t} />
+                {!atHome && <WhoToCall house={house} editable={!viewing} t={t} onHouse={save} />}
                 {!viewing && (
                   <SwitchesPanel house={house} language={language} t={t} onHouse={save} />
                 )}
