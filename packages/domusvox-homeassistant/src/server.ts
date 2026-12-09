@@ -19,8 +19,8 @@
  * DomusVox connects to the Home Assistant it runs in without any of these.
  */
 import { readFileSync } from "node:fs";
-import type { Command } from "@domusvox/core";
-import { locationFrom, type Source, type SourceStatus } from "@domusvox/hub/server";
+import { geoPointOf, type Command } from "@domusvox/core";
+import type { Source, SourceStatus } from "@domusvox/hub/server";
 import type { SourceKind } from "@domusvox/hub/settings";
 import {
   bridge,
@@ -335,7 +335,7 @@ export class HomeAssistantBridge implements Source {
         this.request({ type: "get_config" }).catch(() => undefined),
       ]);
       const core = (config ?? {}) as { latitude?: unknown; longitude?: unknown };
-      this.location = locationFrom(core.latitude, core.longitude);
+      this.location = geoPointOf(core.latitude, core.longitude);
       this.states = new Map(
         asArray<HaState>(states)
           .filter(isState)

@@ -21,6 +21,16 @@ export interface GeoPoint {
   readonly lon: number;
 }
 
+/** A position as another system gives it (numbers or text), if it is one: numbers in range, not 0/0 (unset). */
+export function geoPointOf(lat: unknown, lon: unknown): GeoPoint | undefined {
+  const a = typeof lat === "string" ? Number.parseFloat(lat) : lat;
+  const o = typeof lon === "string" ? Number.parseFloat(lon) : lon;
+  if (typeof a !== "number" || typeof o !== "number") return undefined;
+  if (!Number.isFinite(a) || !Number.isFinite(o)) return undefined;
+  if (Math.abs(a) > 90 || Math.abs(o) > 180 || (a === 0 && o === 0)) return undefined;
+  return { lat: a, lon: o };
+}
+
 /** Where a piece of public data comes from, shown wherever it is used. */
 export interface Attribution {
   /** Short name, e.g. "OpenStreetMap". */

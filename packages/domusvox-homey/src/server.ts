@@ -19,8 +19,8 @@
  * and new devices current.
  */
 import { readFileSync } from "node:fs";
-import type { Command } from "@domusvox/core";
-import { locationFrom, type Source, type SourceStatus } from "@domusvox/hub/server";
+import { geoPointOf, type Command } from "@domusvox/core";
+import type { Source, SourceStatus } from "@domusvox/hub/server";
 import type { SourceKind } from "@domusvox/hub/settings";
 import { HomeyRealtime, type CapabilityChange, type WebSocketLike } from "./realtime.ts";
 import {
@@ -167,7 +167,7 @@ export class HomeyClient {
       const option = asRecord(await this.request("geolocation/option/location"));
       // Homey wraps an option's value in { value }; take it bare too.
       const value = asRecord("value" in option ? option.value : option);
-      return locationFrom(value.latitude, value.longitude);
+      return geoPointOf(value.latitude, value.longitude);
     } catch {
       return undefined;
     }

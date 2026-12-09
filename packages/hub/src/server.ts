@@ -26,16 +26,6 @@ import type {
   SourceProblem,
 } from "./messages.ts";
 
-/** A location as a system gives it, if it is one: numbers in range, not 0/0 (unset). */
-export function locationFrom(lat: unknown, lon: unknown): SourceLocation | undefined {
-  const a = typeof lat === "string" ? Number.parseFloat(lat) : lat;
-  const o = typeof lon === "string" ? Number.parseFloat(lon) : lon;
-  if (typeof a !== "number" || typeof o !== "number") return undefined;
-  if (!Number.isFinite(a) || !Number.isFinite(o)) return undefined;
-  if (Math.abs(a) > 90 || Math.abs(o) > 180 || (a === 0 && o === 0)) return undefined;
-  return { lat: a, lon: o };
-}
-
 /** What an integration's server side offers the hub. */
 export interface SourceStatus {
   readonly connected: boolean;

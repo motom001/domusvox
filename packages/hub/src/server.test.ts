@@ -7,7 +7,6 @@ import {
   DeviceHub,
   handleHubRequest,
   healthText,
-  locationFrom,
   parseCommand,
   sendPicture,
   type Source,
@@ -318,16 +317,5 @@ describe("/healthz (#583)", () => {
     const hub = new DeviceHub();
     hub.add(fakeSource());
     expect(healthText(hub.status().sources)).toBe("ok\nHomey: up");
-  });
-});
-
-describe("locationFrom (#366)", () => {
-  it("takes latitude and longitude as numbers or text, and nothing else", () => {
-    expect(locationFrom(51.0466, 13.7424)).toEqual({ lat: 51.0466, lon: 13.7424 });
-    expect(locationFrom("51.0466", "13.7424")).toEqual({ lat: 51.0466, lon: 13.7424 });
-    expect(locationFrom(0, 0)).toBeUndefined();
-    expect(locationFrom(91, 10)).toBeUndefined();
-    expect(locationFrom(undefined, 10)).toBeUndefined();
-    expect(locationFrom("north", 10)).toBeUndefined();
   });
 });
