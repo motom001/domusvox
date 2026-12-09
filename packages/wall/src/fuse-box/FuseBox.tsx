@@ -46,6 +46,7 @@ import { Tripped } from "./Tripped.tsx";
 import { Sticker } from "./Sticker.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
+import { planHref } from "../plan-editor/plan-links.ts";
 
 /**
  * The fuse box in the Workbench (#440): the board as it hangs on the wall,
@@ -351,6 +352,11 @@ export function FuseBox({
                   >
                     {t("fuse.print")}
                   </button>
+                  {!atHome && board.attachedTo && (
+                    <a class="secondary" href={planHref(board.attachedTo)}>
+                      {t("equipment.showInPlan")}
+                    </a>
+                  )}
                   {!atHome && (
                     <>
                       <button

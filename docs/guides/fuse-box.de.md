@@ -16,6 +16,8 @@ DomusVox zeigt deinen Sicherungskasten so, wie er an der Wand hängt, und sagt, 
 
 Einen zweiten Kasten (Zählerschrank, Unterverteilung im Keller) legst du mit **Weiteren Kasten anlegen** an.
 
+**Im Grundriss zeigen** öffnet den Grundriss auf dem Geschoss des Kastens, wählt ihn aus und rückt ihn in die Mitte. Umgekehrt steht bei einem ausgewählten Kasten im Grundriss unter **Ausstattung** ein Knopf, der diesen Sicherungskasten öffnet. Dasselbe gilt für Netzwerkgeräte, Wärmeerzeuger, Heizkreisverteiler und Absperrhähne, die im Grundriss eingezeichnet sind.
+
 ## 2. Die Teile einsetzen
 
 Zieh ein Teil aus der Liste in eine Reihe, mit dem Finger oder der Maus. Oder tipp das Teil an und dann einen freien Platz. Ein Teil im Kasten lässt sich woandershin ziehen; mit der Tastatur wählst du es aus und nimmst die Pfeiltasten.

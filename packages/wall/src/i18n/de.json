@@ -2555,5 +2555,6 @@
   "power.kind.appliance": "Geräte",
   "power.kind.box": "Sicherungskästen",
   "power.switchOn": ", einschalten",
-  "power.switchOff": ", abschalten"
+  "power.switchOff": ", abschalten",
+  "equipment.showInPlan": "Im Grundriss zeigen"
 }

@@ -2555,5 +2555,6 @@
   "power.kind.appliance": "Appliances",
   "power.kind.box": "Fuse boxes",
   "power.switchOn": ", switch on",
-  "power.switchOff": ", switch off"
+  "power.switchOff": ", switch off",
+  "equipment.showInPlan": "Show in the floor plan"
 }

@@ -32,6 +32,7 @@ import {
   setNetworkHome,
   type NetworkSource,
 } from "./network-client.ts";
+import { equipmentAnchor, planHref, useEquipmentTarget } from "../plan-editor/plan-links.ts";
 
 const SENDING: readonly NetworkRole[] = ["router", "access_point", "repeater", "dect_base"];
 /** The bands a device of a role can send on: a router may be a DECT base too (FRITZ!Box). */
@@ -99,6 +100,8 @@ export function Network({ initialLanguage }: { readonly initialLanguage: Languag
     const own = loadOwnHouse();
     return own.kind === "mine" ? own.house : undefined;
   });
+  // Opened from the floor plan on one row (#equipment-…): that row in view.
+  useEquipmentTarget(house !== undefined);
   const [message, setMessage] = useState("");
   const [sources, setSources] = useState<readonly NetworkSource[]>([]);
   const [reading, setReading] = useState<string | undefined>();
@@ -313,7 +316,7 @@ function DeviceRow(props: {
   const locked = d.source !== undefined;
   const source = d.source ? (SOURCE_NAME[d.source.integration] ?? d.source.integration) : undefined;
   return (
-    <li class="network__device-row">
+    <li class="network__device-row" id={equipmentAnchor(d.id)}>
       <div class="network__device-head">
         <strong>{localize(d.name, language)}</strong>
         <span class="network__role">{t(ROLE_KEY[d.role])}</span>
@@ -322,6 +325,12 @@ function DeviceRow(props: {
       <p class="network__where">
         {placed && roomName ? t("network.inRoom", { room: roomName }) : t("network.notPlaced")}
         {props.clients !== undefined && <> · {t("network.clients", { count: props.clients })}</>}
+        {d.attachedTo && (
+          <>
+            {" · "}
+            <a href={planHref(d.attachedTo)}>{t("equipment.showInPlan")}</a>
+          </>
+        )}
       </p>
       {SENDING.includes(d.role) && (
         <ul class="network__radios">
