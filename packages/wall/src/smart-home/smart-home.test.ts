@@ -3,7 +3,7 @@ import { createDemoHouse } from "@domusvox/demo-house";
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "../i18n/index.ts";
 import { isLightFitting, partsInRoom, type Part } from "./parts.ts";
-import { partLabels, showDevice } from "./SmartHome.tsx";
+import { partLabels, showDevice } from "./board.ts";
 
 describe("parts a sensor can sit on", () => {
   const house: House = createDemoHouse();
