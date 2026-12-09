@@ -111,6 +111,12 @@ export interface TabletInfo {
   readonly role: Role;
   /** Left out for tablets. */
   readonly kind?: "hub";
+  /**
+   * The home the tablet hangs in: it sees and changes that home only, even
+   * when unlocked with the PIN. Missing: every home, for a tablet that sets
+   * up DomusVox as a whole (and tablets paired before homes were asked for).
+   */
+  readonly home?: string | undefined;
   readonly start: TabletStart;
   /** Rights per zone (#500); missing: the whole house. */
   readonly scope?: TabletScope | undefined;
@@ -129,6 +135,8 @@ export interface Pairing {
   readonly role: Role;
   /** Left out for tablets. */
   readonly kind?: "hub";
+  /** The home the new tablet will belong to; missing: every home. */
+  readonly home?: string;
 }
 
 export type PairResult =
@@ -169,6 +177,22 @@ export function cleanName(value: unknown): string | undefined {
 }
 
 const ID = /^[\w-]{1,64}$/u;
+
+/** A home id from a request; undefined if it is not one. */
+export function parseHome(value: unknown): string | undefined {
+  return typeof value === "string" && ID.test(value) ? value : undefined;
+}
+
+/** The home a tablet belongs to: the one of its flats, or the one it hangs in. */
+export function homeOfTablet(tablet: TabletInfo | undefined): string | undefined {
+  return tablet?.scope?.home ?? tablet?.home;
+}
+
+/** A start in another home loses its floor and room, which belong to that home. */
+function startIn(start: TabletStart, home: string | undefined): TabletStart {
+  if (home === undefined || start.home === home) return start;
+  return { home, ...(start.view && { view: start.view }) };
+}
 
 /** A start from a request; undefined if it is not one. */
 export function parseStart(value: unknown): TabletStart | undefined {
@@ -235,10 +259,12 @@ export class TabletRegistry {
               typeof t.name === "string",
           )
           .flatMap((t): StoredTablet[] => {
+            // A home that cannot be read gives no rights at all, never every home.
+            if (t.home !== undefined && parseHome(t.home) === undefined) return [];
             if (t.scope === undefined) return [t];
             // A scope that cannot be read gives no rights at all, never the whole house.
             const scope = parseScope(t.scope);
-            return scope ? [{ ...t, scope, role: scopeRole(scope) }] : [];
+            return scope ? [{ ...t, scope, home: scope.home, role: scopeRole(scope) }] : [];
           });
       }
     } catch {
@@ -266,16 +292,20 @@ export class TabletRegistry {
     return tablet && info(tablet);
   }
 
-  /** A code that pairs one tablet with this name and role within 10 minutes. */
-  createPairing(name: string, role: Role, kind: PairedKind = "tablet"): Pairing {
+  /**
+   * A code that pairs one tablet with this name and role within 10 minutes;
+   * with a home, the tablet belongs to that home.
+   */
+  createPairing(name: string, role: Role, kind: PairedKind = "tablet", home?: string): Pairing {
     this.dropExpired();
     let code = newCode();
     while (this.pairings.has(code)) code = newCode();
     const until = this.now() + PAIRING_MS;
     const hub = kind === "hub" ? ({ kind: "hub" } as const) : {};
-    const pairing = { code, name, role, ...hub, expires: new Date(until).toISOString(), until };
-    this.pairings.set(code, pairing);
-    return { code, name, role, ...hub, expires: pairing.expires };
+    const where = home === undefined ? {} : { home };
+    const expires = new Date(until).toISOString();
+    this.pairings.set(code, { code, name, role, ...hub, ...where, expires, until });
+    return { code, name, role, ...hub, ...where, expires };
   }
 
   /** Drops a code before it is used (e.g. the dialog was closed). */
@@ -314,7 +344,8 @@ export class TabletRegistry {
       name: pairing.name,
       role: pairing.role,
       ...(pairing.kind && { kind: pairing.kind }),
-      start,
+      ...(pairing.home !== undefined && { home: pairing.home }),
+      start: startIn(start, pairing.home),
       created: new Date(now).toISOString(),
       lastSeen: new Date(now).toISOString(),
       keyHash: hash(key),
@@ -344,10 +375,13 @@ export class TabletRegistry {
   }
 
   /**
-   * Changes a tablet's name, role, start or zones. With zones its role is
-   * the highest of theirs; a role given without zones means the whole house
-   * again. Throws "unknown" for an unknown id and "lastSetup" if no tablet
-   * could set up afterwards.
+   * Changes a tablet's name, role, home, start or zones. With zones its role
+   * is the highest of theirs and its home theirs; a role given without zones
+   * means the whole house again. Another home drops the zones (they belong to
+   * the old one; the tablet may then only view) and the start's floor and
+   * room. Throws "unknown" for an unknown id, "lastSetup" if no tablet could
+   * set up afterwards and "homeNeeded" when a tablet that does not set up
+   * would belong to every home.
    */
   async update(
     id: string,
@@ -356,25 +390,30 @@ export class TabletRegistry {
       readonly role?: Role;
       readonly start?: TabletStart;
       readonly scope?: TabletScope | null;
+      /** null: every home. */
+      readonly home?: string | null;
     },
   ): Promise<TabletInfo> {
     const tablet = this.tablets.find((t) => t.id === id);
     if (!tablet) throw new Error("unknown");
+    const home =
+      change.scope?.home ?? (change.home === undefined ? tablet.home : (change.home ?? undefined));
     const base: StoredTablet = {
-      ...tablet,
+      ...without(tablet, "home"),
+      ...(home !== undefined && { home }),
       ...(change.name !== undefined && { name: change.name }),
-      ...(change.start !== undefined && { start: change.start }),
+      start: startIn(change.start ?? tablet.start, home),
     };
     let next = base;
     if (change.scope) next = { ...base, scope: change.scope, role: scopeRole(change.scope) };
     else if (change.scope === null || change.role !== undefined) {
       // The whole house again, with the role given or the one it had.
-      next = {
-        ...(Object.fromEntries(
-          Object.entries(base).filter(([key]) => key !== "scope"),
-        ) as unknown as StoredTablet),
-        role: change.role ?? tablet.role,
-      };
+      next = { ...without(base, "scope"), role: change.role ?? tablet.role };
+    } else if (base.scope && base.scope.home !== home) {
+      next = { ...without(base, "scope"), role: "view" };
+    }
+    if (change.home === null && next.home === undefined && next.role !== "setup") {
+      throw new Error("homeNeeded");
     }
     const after = this.tablets.map((t) => (t.id === id ? next : t));
     if (tablet.role === "setup" && !after.some((t) => t.role === "setup")) {
@@ -429,11 +468,19 @@ function info(t: StoredTablet): TabletInfo {
     name: t.name,
     role: t.role,
     ...(t.kind === "hub" && { kind: t.kind }),
+    ...(t.home !== undefined && { home: t.home }),
     start: t.start,
     ...(t.scope !== undefined && { scope: t.scope }),
     created: t.created,
     ...(t.lastSeen !== undefined && { lastSeen: t.lastSeen }),
   };
+}
+
+/** The tablet without one of its optional parts. */
+function without(t: StoredTablet, key: "scope" | "home"): StoredTablet {
+  return Object.fromEntries(
+    Object.entries(t).filter(([k]) => k !== key),
+  ) as unknown as StoredTablet;
 }
 
 /** Compares two strings in constant time for equal lengths. */

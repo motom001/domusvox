@@ -66,6 +66,7 @@ export default defineConfig({
         tablets: new URL("tablets.html", import.meta.url).pathname,
         ai: new URL("ai.html", import.meta.url).pathname,
         fuseBox: new URL("fuse-box.html", import.meta.url).pathname,
+        electricalChecks: new URL("electrical-checks.html", import.meta.url).pathname,
         flats: new URL("flats.html", import.meta.url).pathname,
         pipes: new URL("pipes.html", import.meta.url).pathname,
         network: new URL("network.html", import.meta.url).pathname,

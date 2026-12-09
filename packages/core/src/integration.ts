@@ -103,6 +103,18 @@ export type DeviceState =
       readonly since?: string;
     }
   | {
+      readonly kind: "power";
+      /**
+       * Active power in watts as the device counts it (#658): a grid meter
+       * positive when drawing, a solar inverter positive when producing, a
+       * battery positive when discharging. The fuse box's power sources say
+       * when a device counts the other way round.
+       */
+      readonly watts: number;
+      /** A battery: how full it is, 0 to 100 percent, if it says. */
+      readonly percent?: number;
+    }
+  | {
       readonly kind: "unavailable";
       /**
        * Set when the whole smart home system cannot be reached (its name, e.g. "Homey"),

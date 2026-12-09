@@ -52,6 +52,29 @@ export type Characteristic = (typeof CHARACTERISTICS)[number];
 export const RCD_TYPES = ["AC", "A", "F", "B"] as const;
 export type RcdType = (typeof RCD_TYPES)[number];
 
+/**
+ * How a cable is laid, after the reference installation methods of
+ * DIN VDE 0298-4 / IEC 60364-5-52: A1 in a thermally insulated wall, B2 in a
+ * conduit or duct on the wall, C straight on or in the wall (the usual case
+ * in a house), E free in air on a tray.
+ */
+export const INSTALLATIONS = ["A1", "B2", "C", "E"] as const;
+export type Installation = (typeof INSTALLATIONS)[number];
+
+/** What a circuit supplies, for the checks (fixed appliances need no RCD for laypeople, a wallbox one of its own). */
+export const CIRCUIT_USES = [
+  "sockets",
+  "lights",
+  "cooker",
+  "water_heater",
+  "heat_pump",
+  "wallbox",
+  "pv_inverter",
+  "battery",
+  "other",
+] as const;
+export type CircuitUse = (typeof CIRCUIT_USES)[number];
+
 /** Usual cross-sections in mm² for cables in a house. */
 export const CROSS_SECTIONS = [0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35] as const;
 
@@ -81,6 +104,11 @@ export interface DistributionBoard {
   };
   /** The module in another board that feeds this one, e.g. the breaker in the meter cabinet. */
   readonly fedBy?: string;
+  /**
+   * The house connection in front of this board (only for the first board,
+   * fed by no module): the main fuse in ampere and the phases, e.g. 3 × 35 A.
+   */
+  readonly supply?: { readonly mainFuse: number; readonly phases: 1 | 3 };
 }
 
 export interface BoardModule {
@@ -105,6 +133,8 @@ export interface BoardModule {
   /** Residual current devices: rated residual current in milliampere, e.g. 30. */
   readonly residualCurrent?: number;
   readonly rcdType?: RcdType;
+  /** Residual current devices: selective (type S), so one behind it trips first. */
+  readonly selective?: boolean;
   /** The module upstream in the same or another board, e.g. the RCD in front of a breaker. */
   readonly fedBy?: string;
 }
@@ -118,6 +148,8 @@ export interface Cable {
   readonly type?: string;
   /** Metres, if known. */
   readonly length?: number;
+  /** How it is laid; the checks assume C (in or on the wall) when missing. */
+  readonly installation?: Installation;
 }
 
 export interface Circuit {
@@ -128,6 +160,12 @@ export interface Circuit {
   readonly cable?: Cable;
   /** The load at its end in watts, e.g. 11000 for a wallbox; for the rough cable check (#496). */
   readonly load?: number;
+  /** What it supplies, if known. */
+  readonly use?: CircuitUse;
+  /** It leads outside (garden, terrace, carport): sockets there need an RCD of 30 mA. */
+  readonly outdoor?: boolean;
+  /** A wallbox: it detects DC fault currents of 6 mA itself, so an RCD type A is enough in front. */
+  readonly dcDetection6mA?: boolean;
   /** What it feeds: ids of rooms, furniture (sockets, lights, switches, appliances) or devices. */
   readonly feeds: readonly string[];
 }
@@ -141,11 +179,51 @@ export interface SwitchLink {
   readonly cable?: Cable;
 }
 
+/** Where power comes from besides the grid, and the grid itself (#658). */
+export const SOURCE_KINDS = ["grid", "solar", "battery"] as const;
+export type SourceKind = (typeof SOURCE_KINDS)[number];
+
+/**
+ * The grid connection, a solar system or a home battery (#658). Each may name
+ * the smart home device that measures its power; the single-line diagram then
+ * shows which way the power flows right now. The signs DomusVox uses are those
+ * of a household meter: grid positive when drawn from the grid, negative when
+ * fed in; solar positive when it produces; battery positive when it
+ * discharges into the house, negative when it charges. A device that counts
+ * the other way round is marked `reversed`.
+ */
+export interface PowerSource {
+  readonly id: string;
+  readonly kind: SourceKind;
+  /** E.g. "South roof", "Battery in the cellar". */
+  readonly name?: LocalizedName;
+  /**
+   * The module it is connected through: for the grid the first part of the
+   * board (meter or main switch), for solar and battery the breaker they
+   * hang on.
+   */
+  readonly connectedTo?: string;
+  /** Solar: peak power in watts peak (Wp). Missing: the solar modules placed in the plan add up. */
+  readonly peakPower?: number;
+  /** Battery: usable capacity in watt-hours. */
+  readonly capacity?: number;
+  /** Battery and inverter: the most power in watts it charges or discharges with. */
+  readonly maxPower?: number;
+  /** The smart home device (kind "power") that measures it. */
+  readonly measuredBy?: string;
+  /** Battery: the device (kind "power", its `percent`) that says how full it is, if not measuredBy. */
+  readonly chargeBy?: string;
+  /** The device counts the other way round than said above. */
+  readonly reversed?: boolean;
+}
+
 export interface Electrical {
   readonly boards: readonly DistributionBoard[];
   readonly modules: readonly BoardModule[];
   readonly circuits: readonly Circuit[];
   readonly controls?: readonly SwitchLink[];
+  /** The grid connection, solar systems and batteries (#658). */
+  readonly sources?: readonly PowerSource[];
 }
 
 /** IFC class and predefined type per module kind (IFC 4.3). */
@@ -337,7 +415,7 @@ export function firstFreeSlot(
 /** A new id with a prefix, unused in the house's electrical part. */
 export function newElectricalId(
   house: House,
-  prefix: "board" | "module" | "circuit",
+  prefix: "board" | "module" | "circuit" | "source",
   random: () => number = Math.random,
 ): string {
   const e = electricalOf(house);
@@ -345,6 +423,7 @@ export function newElectricalId(
     ...e.boards.map((b) => b.id),
     ...e.modules.map((m) => m.id),
     ...e.circuits.map((c) => c.id),
+    ...(e.sources ?? []).map((p) => p.id),
   ]);
   for (;;) {
     const id = `${prefix}-${Math.floor(random() * 36 ** 6)
@@ -427,7 +506,25 @@ export function removeModule(house: House, moduleId: string): House {
     boards: e.boards.map((b) =>
       b.fedBy === moduleId ? (dropKey(b, "fedBy") as DistributionBoard) : b,
     ),
+    ...(e.sources && {
+      sources: e.sources.map((p) =>
+        p.connectedTo === moduleId ? (dropKey(p, "connectedTo") as PowerSource) : p,
+      ),
+    }),
   });
+}
+
+/** Adds a grid connection, solar system or battery, or replaces the one with the same id (#658). */
+export function putSource(house: House, source: PowerSource): House {
+  const e = electricalOf(house);
+  return withElectrical(house, { ...e, sources: replace(e.sources ?? [], source) });
+}
+
+export function removeSource(house: House, sourceId: string): House {
+  const e = electricalOf(house);
+  const sources = (e.sources ?? []).filter((p) => p.id !== sourceId);
+  if (sources.length > 0) return withElectrical(house, { ...e, sources });
+  return withElectrical(house, dropKey(e, "sources"));
 }
 
 export function putCircuit(house: House, circuit: Circuit): House {
@@ -666,9 +763,16 @@ export function pruneElectrical(house: House): House {
     if (b.attachedTo && !parts.has(b.attachedTo)) next = dropKey(next, "attachedTo");
     return next;
   });
+  const sources = e.sources?.map((p) => {
+    let next: PowerSource = p;
+    if (p.measuredBy && !parts.has(p.measuredBy)) next = dropKey(next, "measuredBy");
+    if (p.chargeBy && !parts.has(p.chargeBy)) next = dropKey(next, "chargeBy");
+    return next;
+  });
   const same =
     circuits.every((c, i) => c === e.circuits[i]) &&
     boards.every((b, i) => b === e.boards[i]) &&
+    (sources ?? []).every((p, i) => p === e.sources?.[i]) &&
     JSON.stringify(controls) === JSON.stringify(e.controls ?? []);
   if (same) return house;
   return withElectrical(house, {
@@ -676,6 +780,7 @@ export function pruneElectrical(house: House): House {
     boards,
     circuits,
     ...(controls.length > 0 || e.controls ? { controls } : {}),
+    ...(sources && { sources }),
   });
 }
 
@@ -703,7 +808,7 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
   if (!isObj(input)) return ["electrical must be an object"];
   const list = (key: string): Record<string, unknown>[] => {
     const value = input[key];
-    if (value === undefined && key === "controls") return [];
+    if (value === undefined && (key === "controls" || key === "sources")) return [];
     if (!Array.isArray(value)) {
       problem(`electrical.${key} must be a list`);
       return [];
@@ -725,11 +830,17 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       problem(`${path}.type must be text`);
     if (cable.length !== undefined && !isPositive(cable.length))
       problem(`${path}.length must be a positive number of metres`);
+    if (
+      cable.installation !== undefined &&
+      !(INSTALLATIONS as readonly unknown[]).includes(cable.installation)
+    )
+      problem(`${path}.installation must be one of ${INSTALLATIONS.join(", ")}`);
   };
   const boards = list("boards");
   const modules = list("modules");
   const circuits = list("circuits");
   const controls = list("controls");
+  const sources = list("sources");
   const ids = new Set<unknown>();
   const checkId = (item: Record<string, unknown>, path: string) => {
     if (typeof item.id !== "string" || item.id === "") problem(`${path}.id is missing`);
@@ -745,6 +856,9 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
   });
   circuits.forEach((c, i) => {
     checkId(c, `electrical.circuits[${String(i)}]`);
+  });
+  sources.forEach((p, i) => {
+    checkId(p, `electrical.sources[${String(i)}]`);
   });
   const boardById = new Map(boards.map((b) => [b.id, b]));
   const moduleById = new Map(modules.map((m) => [m.id, m]));
@@ -773,6 +887,13 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
     if (b.attachedTo !== undefined && typeof b.attachedTo !== "string")
       problem(`${path}.attachedTo must be text`);
     if (b.fedBy !== undefined && !moduleById.has(b.fedBy)) problem(`${path}.fedBy is unknown`);
+    if (
+      b.supply !== undefined &&
+      (!isObj(b.supply) ||
+        !isPositive(b.supply.mainFuse) ||
+        ![1, 3].includes(b.supply.phases as number))
+    )
+      problem(`${path}.supply needs a main fuse in ampere and 1 or 3 phases`);
   });
 
   const taken = new Map<string, string>();
@@ -815,6 +936,8 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       problem(`${path}.residualCurrent must be a positive number of milliampere`);
     if (m.rcdType !== undefined && !(RCD_TYPES as readonly unknown[]).includes(m.rcdType))
       problem(`${path}.rcdType must be one of ${RCD_TYPES.join(", ")}`);
+    if (m.selective !== undefined && typeof m.selective !== "boolean")
+      problem(`${path}.selective must be true or false`);
     if (m.fedBy !== undefined && (!moduleById.has(m.fedBy) || m.fedBy === m.id))
       problem(`${path}.fedBy must name another module`);
   });
@@ -832,6 +955,28 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
     if (c.cable !== undefined) checkCable(c.cable, `${path}.cable`);
     if (c.load !== undefined && !isPositive(c.load))
       problem(`${path}.load must be a positive number of watts`);
+    if (c.use !== undefined && !(CIRCUIT_USES as readonly unknown[]).includes(c.use))
+      problem(`${path}.use must be one of ${CIRCUIT_USES.join(", ")}`);
+    for (const key of ["outdoor", "dcDetection6mA"] as const)
+      if (c[key] !== undefined && typeof c[key] !== "boolean")
+        problem(`${path}.${key} must be true or false`);
+  });
+
+  sources.forEach((p, i) => {
+    const path = `electrical.sources[${String(i)}]`;
+    if (!(SOURCE_KINDS as readonly unknown[]).includes(p.kind))
+      problem(`${path}.kind must be one of ${SOURCE_KINDS.join(", ")}`);
+    if (p.name !== undefined && !isName(p.name)) problem(`${path}.name must be text`);
+    if (p.connectedTo !== undefined && !moduleById.has(p.connectedTo))
+      problem(`${path}.connectedTo is unknown`);
+    for (const key of ["peakPower", "capacity", "maxPower"] as const)
+      if (p[key] !== undefined && !isPositive(p[key]))
+        problem(`${path}.${key} must be a positive number`);
+    for (const key of ["measuredBy", "chargeBy"] as const)
+      if (p[key] !== undefined && typeof p[key] !== "string")
+        problem(`${path}.${key} must be an id`);
+    if (p.reversed !== undefined && typeof p.reversed !== "boolean")
+      problem(`${path}.reversed must be true or false`);
   });
 
   controls.forEach((c, i) => {

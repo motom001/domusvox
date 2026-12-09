@@ -89,30 +89,33 @@ test.describe("Smart home in the Workbench (#47)", () => {
     await expectNoA11yViolations(page);
 
     await page.getByRole("button", { name: "Put 2 devices into the suggested rooms" }).click();
-    await expect(page.getByLabel("Room for Kitchen window")).toHaveValue("kitchen");
-    await page
-      .getByLabel("Window, door or object Kitchen window sits on")
-      .selectOption("kitchen-window");
-    await page.getByLabel("Room for Desk lamp").selectOption("study");
     await expect(page.getByText("2 of 2 devices are in a room.")).toBeVisible();
-
-    // Opened again: every device has a room, but the lamp sits on nothing yet.
-    await page.reload();
     await expect(page.getByText("Every device has a room.")).toBeVisible();
-    await page.getByRole("radio", { name: "All" }).check();
-    await page.getByRole("button", { name: "Room" }).click();
-    await expect(page.getByRole("columnheader", { name: "Room" })).toHaveAttribute(
-      "aria-sort",
-      "ascending",
-    );
-    // Sorted by room: the lamp in the study comes after the window in the kitchen.
-    await expect(page.getByRole("rowheader").first()).toContainText("Kitchen window");
-    await page.getByRole("button", { name: "Room" }).click();
-    await expect(page.getByRole("rowheader").first()).toContainText("Desk lamp");
-    await page.getByRole("radio", { name: /Not on anything yet/ }).check();
-    await expect(page.getByRole("rowheader", { name: /Desk lamp/ })).toBeVisible();
-    await expect(page.getByRole("rowheader", { name: /Kitchen window/ })).toHaveCount(0);
+
+    // On the ground floor, each room shows its devices; a tap opens one on the right.
+    await page.getByRole("button", { name: /^Ground floor/ }).click();
+    const kitchen = page.getByRole("region", { name: /Kitchen/ });
+    await kitchen.getByRole("button", { name: /Kitchen window/ }).click();
+    const panel = page.getByRole("complementary", { name: "Kitchen window" });
+    await expect(
+      panel.getByRole("group", { name: "Room for Kitchen window" }).getByRole("button", {
+        name: "Kitchen",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await panel.getByLabel("Sits on").selectOption("kitchen-window");
     await expectNoA11yViolations(page);
+
+    // The lamp moves to the study by its room button.
+    await page.getByRole("button", { name: /Desk lamp/ }).click();
+    const lampPanel = page.getByRole("complementary", { name: "Desk lamp" });
+    await lampPanel.getByRole("button", { name: /^Study/ }).click();
+    await expect(page.getByRole("region", { name: /Study/ })).toContainText("Desk lamp");
+
+    // Opened again, the devices are still in their rooms.
+    await page.reload();
+    await page.getByRole("button", { name: /^Ground floor/ }).click();
+    await expect(page.getByRole("region", { name: /Kitchen/ })).toContainText("Kitchen window");
+    await expect(page.getByRole("region", { name: /Study/ })).toContainText("Desk lamp");
 
     await page.goto("./#list");
     // The preview server cannot keep the event stream open, so the states may
@@ -149,7 +152,12 @@ test.describe("Smart home in the Workbench (#47)", () => {
     await page.clock.install();
 
     await page.goto("./smart-home.html");
-    await page.getByLabel("Room for Desk lamp").selectOption("study");
+    await page.getByRole("checkbox", { name: "Desk lamp" }).check();
+    await page
+      .getByRole("group", { name: "Where to?" })
+      .getByRole("button", { name: /^Study/ })
+      .click();
+    await expect(page.getByText("Desk lamp is in Study now.")).toBeVisible();
     await page.goto("./#list");
     const lamp = page.getByRole("button", { name: /Desk lamp/ });
     await expect(lamp).toHaveAttribute("aria-pressed", "false");
@@ -191,12 +199,12 @@ test.describe("Smart home in the Workbench (#47)", () => {
 
     await page.goto("./smart-home.html");
     await expect(page.getByRole("heading", { name: "Smart home systems" })).toBeVisible();
-    await expect(page.getByText("Homey · not connected yet")).toBeVisible();
+    await page.getByRole("button", { name: "Homey · not connected yet" }).click();
     await page.getByRole("button", { name: "Add Homey" }).click();
     await page.getByLabel("Address on the home network").fill("192.168.1.20:4859");
     await page.getByLabel("API key").fill("made-up-key");
     await expectNoA11yViolations(page);
-    await page.getByRole("button", { name: "Connect" }).click();
+    await page.getByRole("button", { name: "Connect", exact: true }).click();
 
     expect(sent).toEqual([{ values: { address: "192.168.1.20:4859", apiKey: "made-up-key" } }]);
     await expect(page.getByText("Homey · 192.168.1.20:4859 · connected")).toBeVisible();
@@ -253,6 +261,28 @@ test.describe("Smart home in the Workbench (#47)", () => {
     await expect(page.getByText("Homey · 10.0.0.2")).toBeVisible();
     expect(new Set(asked)).toEqual(new Set(["trial"]));
   });
+  test("puts several devices without a room into one room at once, and undoes it", async ({
+    page,
+  }) => {
+    await page.goto("./smart-home.html");
+    await expect(page.getByRole("button", { name: /^Without a room/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "Choose all from Kitchen" }).click();
+    await page.getByRole("checkbox", { name: "Desk lamp" }).check();
+    await expect(page.getByText("2 devices chosen.")).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page
+      .getByRole("group", { name: "Where to?" })
+      .getByRole("button", { name: /^Study/ })
+      .click();
+    await expect(page.getByText("2 devices are in Study now.")).toBeVisible();
+    await expect(page.getByText("Every device has a room.")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("checkbox", { name: "Desk lamp" })).toBeVisible();
+  });
+
   test("takes over the floors and rooms Homey knows (#366)", async ({ page }) => {
     const withPlaces = {
       ...status,

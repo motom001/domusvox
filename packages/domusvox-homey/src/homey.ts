@@ -165,6 +165,9 @@ export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   if (has("measure_humidity") && (sensor || cls === "dehumidifier")) return "humidity";
   // A motion sensor (#194); one that measures temperature too shows twice, see bridge().
   if (has("alarm_motion")) return "motion";
+  // Solar inverters, home batteries and grid meters (P1 readers) measure power (#658);
+  // plugs and appliances that measure what they draw stay what they are.
+  if (has("measure_power") && (cls === "solarpanel" || cls === "battery" || sensor)) return "power";
   return undefined;
 }
 
@@ -289,6 +292,17 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       // Doorbell apps in Homey raise alarm_generic for a moment when someone rings.
       const ringing = value(device, "alarm_generic");
       return { kind: "doorbell", ringing: ringing === true };
+    }
+    case "power": {
+      // Watts as Homey's app counts them (#658); the fuse box says when that is the other way round.
+      const watts = value(device, "measure_power");
+      if (typeof watts !== "number" || !Number.isFinite(watts)) return unavailable;
+      const percent = value(device, "measure_battery");
+      return {
+        kind: "power",
+        watts,
+        ...(typeof percent === "number" && { percent: clampPercent(percent) }),
+      };
     }
   }
 }

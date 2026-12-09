@@ -34,6 +34,12 @@ Der **Server** prüft die Rolle bei jeder Anfrage; die Seiten blenden nur aus, w
 | `POST /api/devices/command` | Schalten |
 | `/api/sources`, Änderungen unter `/api/homes`, `/api/tablets`, jedes andere `/api/` | Einrichten |
 
+## Jedes Tablet gehört zu einem Haus
+
+Ein Tablet hängt in einem Haus, also gehört es zu diesem Haus. Beim Koppeln gehört es zu dem Haus, das in der Werkbank offen ist; in der Liste lässt es sich einem anderen Haus geben. Der Server lässt es nur in sein Haus: Andere Häuser, ihre Geräte, Smart-Home-Systeme, Ausgaben und Netzwerk-Leser antworten mit „nicht gefunden“, eine Anfrage ohne `?home=` gilt seinem Haus. Das gilt für jede Rolle und auch, solange die Werkbank per PIN freigeschaltet ist. Ein Einrichtungs-Tablet eines Hauses sieht und koppelt nur die Tablets dieses Hauses. Ein Tablet mit Rechten je Wohnung gehört zum Haus seiner Wohnungen; ein Wechsel in ein anderes Haus nimmt ihm die Wohnungen und lässt es nur ansehen.
+
+Nur ein Gerät, das einrichtet, darf zu **allen Häusern** gehören, für die Verwaltung (beim Koppeln ausdrücklich gewählt, das erste Gerät immer). Tablets, die vorher gekoppelt wurden, gehören bis zu einer Wahl zu allen Häusern. KI-Zugänge und Pakete bleiben für den ganzen Server; KI-Zugänge verwaltet darum nur ein Gerät für alle Häuser.
+
 ## Die Werkbank an der Wand (#129)
 
 Das Flur-Tablet hat meist die Rolle „Schalten“. Um direkt dort etwas einzurichten, fragt **Werkbank** nach einer PIN; die richtige PIN schaltet „Einrichten“ auf diesem Tablet für 15 Minuten frei. Nach fünf falschen Versuchen ist die PIN fünf Minuten gesperrt. Jedes Einrichtungsgerät setzt, ändert oder schaltet die PIN ab, eine vergessene PIN wird also dort neu gesetzt. Der Server speichert nur einen Hash (scrypt).
@@ -102,6 +108,7 @@ Das Tablet hat immer nur seine eigene Wohnung, also speichert es das Haus, gekü
 | Ein Gast im Heimnetz, eine andere App im Netz | ab dem ersten Tablet wird Unbekanntes verweigert; Rollen prüft der Server |
 | Eine Webseite im selben Browser (CSRF) | `SameSite=Strict`-Cookie, Änderungen nur von DomusVox' eigenen Seiten |
 | Ein Besucher am Wand-Tablet | Rolle „Schalten“ ohne Werkbank; PIN mit Sperre |
+| Das Tablet eines anderen Hauses | gehört zu einem Haus; der Server verweigert jedes andere Haus, auch mit PIN |
 | Ein gestohlenes Tablet | **Entfernen** in der Liste; der Schlüssel wirkt sofort nicht mehr |
 | Eine geleakte Datenbank oder Sicherung | nur Hashes von Schlüsseln und PIN |
 | Raten eines Kopplungscodes | 8 Zeichen, einmal, 10 Minuten; nach 10 falschen Codes verfallen alle offenen |

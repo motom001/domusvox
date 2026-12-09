@@ -16,7 +16,7 @@ import {
   type RcdType,
 } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
-import { partProblems } from "./checks.ts";
+import { PartCard } from "./PartCard.tsx";
 import { kindName, moduleText } from "./texts.ts";
 
 /** Parts that other parts hang on (are fed from): the main switch, an RCD, a breaker or fuse. */
@@ -71,6 +71,14 @@ export interface ModuleDetailsProps {
   readonly onAssign?: () => void;
   /** Whether that choosing is on right now. */
   readonly assigning?: boolean;
+  /** Shows in the box what goes dark with this part. */
+  readonly onOutage?: () => void;
+  /** Chooses another part, e.g. from "Fed by". */
+  readonly onSelect?: (id: string) => void;
+  /** Moves the part one place or row. */
+  readonly onStep?: (dRow: number, dSlot: number) => void;
+  readonly onBlankRight?: () => void;
+  readonly onAddRight?: () => void;
 }
 
 /** Leaves out a key whose value was cleared, so nothing empty is kept. */
@@ -105,8 +113,12 @@ export function ModuleDetails({
   onClose,
   onAssign,
   assigning = false,
+  onOutage,
+  onSelect,
+  onStep,
+  onBlankRight,
+  onAddRight,
 }: ModuleDetailsProps) {
-  const problems = partProblems(house, module);
   const counted = moduleLabel(house, withValue(module, "label", undefined));
   const all = electricalOf(house).modules;
   const below = hangingOn(all, module.id);
@@ -131,19 +143,53 @@ export function ModuleDetails({
 
   return (
     <section class="fuse-box__details" aria-labelledby="fuse-details">
-      <div class="fuse-box__details-head">
-        <h2 id="fuse-details">{moduleText(house, module, t, language)}</h2>
-        <button type="button" onClick={onClose}>
-          {t("fuse.close")}
-        </button>
-      </div>
-      {problems.length > 0 && (
-        <ul class="fuse-box__problems" aria-label={t("fuse.checkThis")}>
-          {problems.map((p) => (
-            <li key={p}>{t(`fuse.problem.${p}`)}</li>
+      <PartCard
+        house={house}
+        module={module}
+        language={language}
+        t={t}
+        headingId="fuse-details"
+        onClose={onClose}
+        {...(onOutage && { onOutage })}
+        {...(onSelect && { onSelect })}
+      />
+      {onStep && (
+        <div class="part-card__tools" role="group" aria-label={t("fuse.tool")}>
+          {(
+            [
+              ["left", 0, -1, "←"],
+              ["right", 0, 1, "→"],
+              ["up", -1, 0, "↑"],
+              ["down", 1, 0, "↓"],
+            ] as const
+          ).map(([name, dRow, dSlot, arrow]) => (
+            <button
+              key={name}
+              type="button"
+              class="part-card__tool"
+              aria-label={t(`fuse.tool.${name}`)}
+              title={t(`fuse.tool.${name}`)}
+              onClick={() => {
+                onStep(dRow, dSlot);
+              }}
+            >
+              <span aria-hidden="true">{arrow}</span>
+            </button>
           ))}
-        </ul>
+          {onBlankRight && module.kind !== "blank" && (
+            <button type="button" onClick={onBlankRight}>
+              {t("fuse.tool.blank")}
+            </button>
+          )}
+          {onAddRight && (
+            <button type="button" onClick={onAddRight}>
+              <span aria-hidden="true">+ </span>
+              {t("fuse.tool.addRight")}
+            </button>
+          )}
+        </div>
       )}
+      <h3 class="part-card__heading">{t("fuse.card.edit")}</h3>
       <div class="fuse-box__grid">
         <label class="fuse-box__field">
           {t("fuse.label")}
@@ -278,6 +324,16 @@ export function ModuleDetails({
                   </option>
                 ))}
               </select>
+            </label>
+            <label class="form-choice">
+              <input
+                type="checkbox"
+                checked={module.selective === true}
+                onChange={(e) => {
+                  set("selective", e.currentTarget.checked ? true : undefined);
+                }}
+              />
+              {t("fuse.selective")}
             </label>
           </>
         )}

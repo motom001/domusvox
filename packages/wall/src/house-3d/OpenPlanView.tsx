@@ -42,6 +42,7 @@ function tapOf(data: unknown): TapMessage | undefined {
  */
 export function OpenPlanView({
   house,
+  level,
   states,
   place,
   air,
@@ -51,6 +52,8 @@ export function OpenPlanView({
   onRoom,
 }: {
   house: House;
+  /** The floor shown, by its level; null for all floors stacked. */
+  level: number | null;
   states: DeviceStates;
   place: GeoPoint;
   /** The air layer: rooms with fresh air, arrows where it comes in, temperature and humidity. */
@@ -64,8 +67,16 @@ export function OpenPlanView({
   const frame = useRef<HTMLIFrameElement>(null);
   const view = useRef<Window | undefined>(undefined);
   const turn = useRef<PlanTurn | undefined>(undefined);
-  const latest = useRef({ house, states, place, air, sunny, onRoom });
-  latest.current = { house, states, place, air, sunny, onRoom };
+  const latest = useRef({ house, level, states, place, air, sunny, onRoom });
+  latest.current = { house, level, states, place, air, sunny, onRoom };
+
+  /** The floor chosen in the views tree, or all floors stacked; the view frames the house anew. */
+  const sendFloor = () => {
+    view.current?.postMessage(
+      { type: "openplan3d", version: 1, kind: "view", floor: latest.current.level ?? "all" },
+      window.location.origin,
+    );
+  };
 
   const send = () => {
     const { house: h, states: s, place: p, air: a, sunny: lit } = latest.current;
@@ -87,10 +98,11 @@ export function OpenPlanView({
       const data = event.data as { type?: unknown; version?: unknown; kind?: unknown } | null;
       if (data?.type !== "openplan3d" || data.version !== 1) return;
       if (data.kind === "ready") {
-        const { load, turn: laid } = viewLoad(latest.current.house, language);
+        const { load, turn: laid } = viewLoad(latest.current.house, language, latest.current.level);
         turn.current = laid;
         target.postMessage(load, window.location.origin);
         view.current = target;
+        sendFloor();
         send();
         return;
       }
@@ -106,6 +118,9 @@ export function OpenPlanView({
       window.clearInterval(sun);
     };
   }, [language]);
+
+  // Another floor goes over as a message: the view keeps its plan and only shows that floor.
+  useEffect(sendFloor, [level]);
 
   // Every change of a light or window goes over at once.
   useEffect(send, [states, house, air, sunny.join(",")]);

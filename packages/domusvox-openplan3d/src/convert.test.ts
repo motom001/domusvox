@@ -8,6 +8,8 @@ import {
   editorRoof,
   houseToOpenPlan,
   OpenPlanError,
+  isPlainRectangle,
+  parcelOutline,
   parcelRings,
   PLOT_PREFIX,
   readOpenPlan,
@@ -527,6 +529,75 @@ describe("the plot in openPlan3D (#77, #187)", () => {
     ]);
     expect(project.activeBuildingId).toBe(project.buildings?.[0]?.id);
     expect(project.site?.boundary[1]).toEqual({ x: 1400, y: -400 });
+  });
+
+  it("joins the parcels a house stands on into one plot boundary", () => {
+    // House parcel in front, garden behind; the garden is wider, so the house parcel's
+    // back corners lie on the garden's front side.
+    const house: [number, number][] = [
+      [2, 0],
+      [12, 0],
+      [12, 20],
+      [2, 20],
+    ];
+    const garden: [number, number][] = [
+      [0, 20],
+      [14, 20],
+      [14, 40],
+      [0, 40],
+    ];
+    const outline = parcelOutline([house, garden]) ?? [];
+    expect(outline).toHaveLength(8);
+    expect(outline).toEqual(
+      expect.arrayContaining([
+        [2, 0],
+        [12, 0],
+        [14, 40],
+        [0, 40],
+      ]),
+    );
+    // The shared side is gone: no corner in the middle of the plot.
+    expect(outline.some(([x, y]) => y === 20 && x > 2 && x < 12)).toBe(false);
+    // The same, drawn the other way round and with a corner 2 cm off.
+    expect(
+      parcelOutline([[...garden].reverse(), house.map(([x, y]) => [x + 0.02, y])]),
+    ).toHaveLength(8);
+    // Apart: the hull around both.
+    expect(
+      parcelOutline([
+        house,
+        [
+          [30, 0],
+          [40, 0],
+          [40, 10],
+        ],
+      ]),
+    ).toHaveLength(5);
+    expect(parcelOutline([house])).toEqual(house);
+    expect(parcelOutline([])).toBeUndefined();
+  });
+
+  it("puts the parcels over openPlan3D's own rectangle, but keeps a boundary someone drew", () => {
+    const house = withPlot();
+    const plan = houseToOpenPlan(house, { plot: true });
+    const parcel = parcelRings(house)[0];
+    const around = [
+      { x: -500, y: -500 },
+      { x: 2000, y: -500 },
+      { x: 2000, y: 1500 },
+      { x: -500, y: 1500 },
+    ];
+    expect(isPlainRectangle(around)).toBe(true);
+    const drawn = [...around.slice(0, 3), { x: 0, y: 1500 }, { x: -500, y: 1000 }];
+    expect(isPlainRectangle(drawn)).toBe(false);
+    const withSite = (boundary: unknown[]) => ({
+      ...editorProject(house),
+      site: { id: "s", boundary },
+    });
+    const replaced = plotInProject(withSite(around), house, plan, { boundary: parcel }) as Project;
+    expect(replaced.site?.boundary[1]).toEqual({ x: 1400, y: -400 });
+    const kept = plotInProject(withSite(drawn), house, plan, { boundary: parcel }) as Project;
+    expect(kept.site?.boundary).toEqual(drawn);
   });
 
   it("gives the same project again, keeps what the editor added and reads back only the house", () => {

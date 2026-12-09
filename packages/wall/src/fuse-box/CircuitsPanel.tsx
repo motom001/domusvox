@@ -1,5 +1,7 @@
 import {
+  CIRCUIT_USES,
   CROSS_SECTIONS,
+  INSTALLATIONS,
   USUAL_DROP_LIMIT,
   cableAdvice,
   circuitsOf,
@@ -13,7 +15,9 @@ import {
   type BoardModule,
   type Cable,
   type Circuit,
+  type CircuitUse,
   type House,
+  type Installation,
 } from "@domusvox/core";
 import { useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
@@ -72,6 +76,12 @@ function PartChooser({
   );
 }
 
+/** The circuit without some of its optional fields. */
+const without = (c: Circuit, keys: readonly (keyof Circuit)[]): Circuit =>
+  Object.fromEntries(
+    Object.entries(c).filter(([k]) => !keys.includes(k as keyof Circuit)),
+  ) as unknown as Circuit;
+
 /** Cores × cross-section, type and length of a cable; every part may stay empty. */
 function CableFields({
   cable,
@@ -86,8 +96,10 @@ function CableFields({
 }) {
   // What was chosen so far: a cable needs cores and cross-section before it is kept.
   const [draft, setDraft] = useState<Partial<Cable>>(cable ?? {});
-  const update = (next: Partial<Cable>) => {
-    const merged = { ...draft, ...next };
+  const update = (next: Partial<Cable>, drop?: keyof Cable) => {
+    const merged: Partial<Cable> = Object.fromEntries(
+      Object.entries({ ...draft, ...next }).filter(([k]) => k !== drop),
+    );
     setDraft(merged);
     if (!merged.cores || !merged.crossSection) {
       if (cable) onChange(undefined);
@@ -98,6 +110,7 @@ function CableFields({
       crossSection: merged.crossSection,
       ...(merged.type && { type: merged.type }),
       ...(merged.length && { length: merged.length }),
+      ...(merged.installation && { installation: merged.installation }),
     };
     onChange(out);
   };
@@ -161,6 +174,24 @@ function CableFields({
             update({ length: Number.isFinite(n) && n > 0 ? n : 0 });
           }}
         />
+      </label>
+      <label class="fuse-box__field">
+        {t("fuse.installation")}
+        <select
+          value={draft.installation ?? ""}
+          onChange={(e) => {
+            const value = e.currentTarget.value as Installation | "";
+            if (value) update({ installation: value });
+            else update({}, "installation");
+          }}
+        >
+          <option value="">{t("fuse.installationUnknown")}</option>
+          {INSTALLATIONS.map((i) => (
+            <option key={i} value={i}>
+              {t(`fuse.installation.${i}`)}
+            </option>
+          ))}
+        </select>
       </label>
     </fieldset>
   );
@@ -258,6 +289,50 @@ export function CircuitsPanel({
               }}
             />
           </label>
+          <div class="form-grid">
+            <label class="fuse-box__field">
+              {t("fuse.use")}
+              <select
+                value={c.use ?? ""}
+                onChange={(e) => {
+                  const use = e.currentTarget.value as CircuitUse | "";
+                  const rest = without(c, use === "wallbox" ? ["use"] : ["use", "dcDetection6mA"]);
+                  set(use ? { ...rest, use } : rest);
+                }}
+              >
+                <option value="">{t("fuse.unknown")}</option>
+                {CIRCUIT_USES.map((u) => (
+                  <option key={u} value={u}>
+                    {t(`fuse.use.${u}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label class="form-choice">
+            <input
+              type="checkbox"
+              checked={c.outdoor === true}
+              onChange={(e) => {
+                const rest = without(c, ["outdoor"]);
+                set(e.currentTarget.checked ? { ...rest, outdoor: true } : rest);
+              }}
+            />
+            {t("fuse.outdoor")}
+          </label>
+          {c.use === "wallbox" && (
+            <label class="form-choice">
+              <input
+                type="checkbox"
+                checked={c.dcDetection6mA === true}
+                onChange={(e) => {
+                  const rest = without(c, ["dcDetection6mA"]);
+                  set(e.currentTarget.checked ? { ...rest, dcDetection6mA: true } : rest);
+                }}
+              />
+              {t("fuse.dcDetection")}
+            </label>
+          )}
           <PartChooser
             parts={parts}
             chosen={c.feeds}

@@ -47,6 +47,8 @@ Omada (`domusvox-omada`, #525) is read over the controller's Open API with clien
 
 On the home server each system is set up through its environment, the secrets stay there, and the Workbench view Network offers "Read from …" for each one set up (`POST /api/network/<id>/read`, needs a device that may set up): FRITZ!Box with `FRITZBOX_PASSWORD` (or `_FILE`), `FRITZBOX_USER`, `FRITZBOX_ADDRESS` (default `http://fritz.box:49000`) and `FRITZBOX_READ` (`all`, the default, or `dect` for a FRITZ!Box that is only modem and DECT base while Omada or UniFi runs the network); Omada with `OMADA_ADDRESS`, `OMADA_ID`, `OMADA_CLIENT_ID`, `OMADA_CLIENT_SECRET` (or `_FILE`) and `OMADA_SITE`; UniFi with `UNIFI_ADDRESS`, `UNIFI_API_KEY` (or `_FILE`) and `UNIFI_SITE`. A controller or console with a certificate of its own is trusted through `NODE_EXTRA_CA_CERTS`, never by switching checks off.
 
+A home network lies in one home. The first home that reads a system keeps it (`PUT /api/network/<id>/home?home=<id>`, kept in `integrations/network.json` in the data folder): from then on only that home lists and reads it, the others no longer see it. "Let go" in the view Network gives it back to no home. A system no home has taken yet shows in every home, as before.
+
 ## Wi-Fi coverage
 
 The coverage is a rough estimate from distance and walls and always says so (`coverage.ts`, #469). It uses the COST-231 multi-wall model: the loss in the first metre (40 dB at 2.4 GHz, 46 dB at 5 GHz), a distance term with exponent 2.5, and a loss for every wall, door, window and slab on the straight line from the access point. The strongest access point counts. Reflections, furniture and the antenna pattern are left out.

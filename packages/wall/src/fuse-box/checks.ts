@@ -14,7 +14,10 @@ import {
  * part and in words beside it. Rough rules of thumb, phrased as questions to
  * check; they never replace a qualified electrician.
  */
-export type PartProblem = "noRcd" | "rcdBehindRcd" | "cableThin" | "dropHigh";
+export type PartProblem = "noRcd" | "rcdBehindRcd" | "notSelective" | "cableThin" | "dropHigh";
+
+/** Parts that trip on overcurrent, so one in front of another should be larger (#654). */
+const TRIPS: ReadonlySet<BoardModule["kind"]> = new Set(["mcb", "rcbo", "fuse", "afdd"]);
 
 /** Breakers that protect a circuit and today normally sit behind an RCD (VDE 0100-410). */
 const BREAKERS: ReadonlySet<BoardModule["kind"]> = new Set(["mcb", "fuse", "afdd"]);
@@ -54,6 +57,15 @@ export function partProblems(house: House, module: BoardModule): PartProblem[] {
   if (RESIDUAL_KINDS.has(module.kind) && up.some((m) => RESIDUAL_KINDS.has(m.kind)))
     problems.push("rcdBehindRcd");
   const rated = module.ratedCurrent;
+  // The nearest breaker in front should be larger, or it may trip instead and cut more.
+  const front = up.find((m) => TRIPS.has(m.kind));
+  if (
+    TRIPS.has(module.kind) &&
+    rated !== undefined &&
+    front?.ratedCurrent !== undefined &&
+    front.ratedCurrent <= rated
+  )
+    problems.push("notSelective");
   if (
     rated !== undefined &&
     circuits.some((c) => {
@@ -70,6 +82,14 @@ export function partProblems(house: House, module: BoardModule): PartProblem[] {
   )
     problems.push("dropHigh");
   return problems;
+}
+
+/** Calm hints, not warnings (#654): something to add so the box says more. */
+export type PartHint = "feedsNothing";
+
+export function partHints(house: House, module: BoardModule): PartHint[] {
+  const circuits = circuitsOf(house, module.id);
+  return circuits.length > 0 && circuits.every((c) => c.feeds.length === 0) ? ["feedsNothing"] : [];
 }
 
 /**

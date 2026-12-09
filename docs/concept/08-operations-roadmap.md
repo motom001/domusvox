@@ -85,6 +85,13 @@ Concept and manual live as Markdown files in the repo under `docs/` and are publ
 | `issue-labels` | new or edited issue | persona, layer, perspective and feature labels from the form answers |
 | `labels` | change to `.github/labels.yml` | sync the labels to GitHub (dry run on pull requests) |
 
+**Sparing the runners.** All workflows share 20 runners for the whole account, openPlan3D included, and many pull requests are pushed at the same time. So:
+
+- A new push cancels the still running checks of the previous push (`concurrency` with `cancel-in-progress`).
+- `scripts/ci-changes.sh` tells `ci` and `security` which areas a pull request touches. A pull request that only changes documentation skips lint, tests, the browser check and CodeQL; CodeQL for workflows or Python, the dependency review and the container scan run only when workflows, Python, manifests or what goes into the image change. Skipped checks count as passed for the required checks. Pushes to `main`, the weekly run and manual runs always run everything, and a failed detection runs everything too.
+- The browser check (`Build and accessibility check`) runs once a pull request is ready for review, not on every push to a draft. Open pull requests as drafts while they are still changing and mark them ready when they are done: that starts the browser check, and a draft can't be merged without it.
+- Persona journeys and the preview image run only with the label `preview`.
+
 Dependabot updates npm dependencies, actions, the container base image and Python tools weekly and in groups; security updates come at once. Runtime updates appear in the release notes ("deps"), the rest as maintenance. Like all pull requests of the development perspective, updates with green CI may be merged without waiting. Actions run with minimal permissions and are pinned to commit hashes.
 
 ## Security process

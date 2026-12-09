@@ -46,6 +46,8 @@ import { LaundryContext, loadLaundry, toggleLaundry } from "./laundry.ts";
 import { AlarmAlert } from "./components/AlarmAlert.tsx";
 import { MaySwitchContext, mayDo, useMe } from "./access.ts";
 import { startHash, startPlace } from "./start.ts";
+import { PowerPanel } from "./power/PowerLayer.tsx";
+import { usePower } from "./power/use-power.ts";
 
 /** Entry level first, then upwards, then basements: the order people walk a house. */
 function floorsInReadingOrder(house: House): Floor[] {
@@ -75,9 +77,14 @@ function wantsDemo(): boolean {
   }
 }
 
+/** The electrical plan (#power): the floor plan with the switch-off simulation, a view of its own. */
+function powerFromHash(): boolean {
+  return window.location.hash === "#power";
+}
+
 function viewFromHash(): View | undefined {
   const hash = window.location.hash.slice(1);
-  if (hash.startsWith("plan/")) return "plan";
+  if (hash.startsWith("plan/") || hash === "power") return "plan";
   return hash === "plan" || hash === "list" ? hash : undefined;
 }
 
@@ -238,9 +245,11 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   const [floorId, setFloorId] = useState(
     () => floorFromHash(window.location.hash) ?? readingOrder[0]?.id ?? "",
   );
+  const [electrical, setElectrical] = useState(powerFromHash);
   useEffect(() => {
     const follow = () => {
       setView(viewFromHash() ?? initialView);
+      setElectrical(powerFromHash());
       const fromHash = floorFromHash(window.location.hash);
       if (fromHash) setFloorId(fromHash);
     };
@@ -376,6 +385,9 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   );
   const text = statusText(summary, house, t, language, states);
   const floor = house.building.floors.find((f) => f.id === floorId) ?? readingOrder[0];
+  // The electrical layer with its switch-off simulation, only in the floor plan.
+  const power = usePower(house, floor?.id, language);
+  const powerOn = electrical && view === "plan";
 
   const { pending, error, onCommand } = useCommands(
     integration,
@@ -415,13 +427,13 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
           )}
           <Workspace
             area="home"
-            current={view}
+            current={powerOn ? "power" : view}
             t={t}
             startFolded={wall}
             sub={homeSubViews(house, language, t, {
               page: "hallway",
               floorId: floor?.id,
-              planShown: view === "plan",
+              planShown: view === "plan" && !powerOn,
             })}
           >
             <PendingContext.Provider value={pending}>
@@ -437,51 +449,56 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                 />
                 <div class="hallway">
                   <div class="main__title">
-                    <h1>{t("app.title")}</h1>
+                    <h1>{t(powerOn ? "power.title" : "app.title")}</h1>
                     <p class="main__house">{localize(house.building.name, language)}</p>
                   </div>
-                  <StatusLine summary={summary} text={text} heading={t("status.heading")} />
-                  <Favourites
-                    house={house}
-                    states={states}
-                    language={language}
-                    t={t}
-                    onCommand={onCommand}
-                  />
-                  <AirLine
-                    house={house}
-                    states={states}
-                    history={climateHistory}
-                    language={language}
-                    t={t}
-                  />
-                  <LaundryLine house={house} states={states} language={language} t={t} />
-                  <LeavingCheck
-                    house={house}
-                    summary={summary}
-                    states={states}
-                    language={language}
-                    t={t}
-                    onCommand={onCommand}
-                  />
-                  {home.id === "mine" && mayDo(access, "setup") && (
-                    <NewDevices
-                      house={house}
-                      status={hubStatus}
-                      language={language}
-                      t={t}
-                      onHouse={placeHouse}
-                    />
+                  {/* The electrical plan is a view for the trade: none of the everyday lines. */}
+                  {!powerOn && (
+                    <>
+                      <StatusLine summary={summary} text={text} heading={t("status.heading")} />
+                      <Favourites
+                        house={house}
+                        states={states}
+                        language={language}
+                        t={t}
+                        onCommand={onCommand}
+                      />
+                      <AirLine
+                        house={house}
+                        states={states}
+                        history={climateHistory}
+                        language={language}
+                        t={t}
+                      />
+                      <LaundryLine house={house} states={states} language={language} t={t} />
+                      <LeavingCheck
+                        house={house}
+                        summary={summary}
+                        states={states}
+                        language={language}
+                        t={t}
+                        onCommand={onCommand}
+                      />
+                      {home.id === "mine" && mayDo(access, "setup") && (
+                        <NewDevices
+                          house={house}
+                          status={hubStatus}
+                          language={language}
+                          t={t}
+                          onHouse={placeHouse}
+                        />
+                      )}
+                      <MemoryLine
+                        line={memoryDue}
+                        open={memoryOpen}
+                        t={t}
+                        onOpen={() => {
+                          setOpenRoom(undefined);
+                          setMemoryOpen(true);
+                        }}
+                      />
+                    </>
                   )}
-                  <MemoryLine
-                    line={memoryDue}
-                    open={memoryOpen}
-                    t={t}
-                    onOpen={() => {
-                      setOpenRoom(undefined);
-                      setMemoryOpen(true);
-                    }}
-                  />
 
                   <div role="alert" class={error ? "alert" : "visually-hidden"}>
                     {error}
@@ -500,7 +517,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                     />
                   )}
 
-                  {view === "plan" && openRoom && (
+                  {view === "plan" && !powerOn && openRoom && (
                     <RoomPanel
                       house={house}
                       roomId={openRoom}
@@ -520,7 +537,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                   )}
 
                   {view === "plan" && readingOrder.length > 1 && (
-                    <div class="controls only-narrow">
+                    <div class={powerOn ? "controls" : "controls only-narrow"}>
                       <div class="segmented" role="group" aria-label={t("floor.label")}>
                         {[...readingOrder].reverse().map((f) => (
                           <button
@@ -530,11 +547,12 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                             onClick={() => {
                               setOpenRoom(undefined);
                               setFloorId(f.id);
-                              window.history.replaceState(
-                                null,
-                                "",
-                                `#plan/${encodeURIComponent(f.id)}`,
-                              );
+                              if (!powerOn)
+                                window.history.replaceState(
+                                  null,
+                                  "",
+                                  `#plan/${encodeURIComponent(f.id)}`,
+                                );
                             }}
                           >
                             {localize(f.name, language)}
@@ -542,6 +560,21 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                         ))}
                       </div>
                     </div>
+                  )}
+
+                  {powerOn && floor && (
+                    <PowerPanel
+                      house={house}
+                      points={power.points}
+                      hasLines={power.lines.length > 0}
+                      simulate={power.simulate}
+                      off={power.off}
+                      deadCount={power.dead.size}
+                      t={t}
+                      onSimulate={power.setSimulate}
+                      onModule={power.tapModule}
+                      onAllOn={power.allOn}
+                    />
                   )}
 
                   {view === "plan" && floor ? (
@@ -559,6 +592,17 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                       hereRoomId={place?.room}
                       aired={airedRooms}
                       alarms={new Set(summary.alarms.map((d) => d.roomId))}
+                      power={
+                        powerOn
+                          ? {
+                              points: power.points,
+                              lines: power.lines,
+                              simulate: power.simulate,
+                              dead: power.dead,
+                              onTap: power.tapPoint,
+                            }
+                          : undefined
+                      }
                     />
                   ) : (
                     <RoomList

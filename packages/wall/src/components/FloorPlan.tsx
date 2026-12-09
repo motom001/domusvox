@@ -18,6 +18,9 @@ import { coveringOf, furnitureGroup } from "../house-3d/scene.ts";
 import { runningParts } from "../running.ts";
 import type { Language, Translate } from "../i18n/index.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
+import { PowerOverlay } from "../power/PowerLayer.tsx";
+import type { PowerPoint } from "../power/points.ts";
+import type { Route } from "@domusvox/core";
 import { Icon } from "./Icon.tsx";
 import { planLeaves } from "./leaves.ts";
 import { nameSpot, roomClip } from "./room-shape.ts";
@@ -57,10 +60,23 @@ export function FloorPlan(props: {
   aired?: ReadonlySet<string> | undefined;
   /** Rooms where a smoke, CO, gas, heat or water alarm sounds now (#244). */
   alarms?: ReadonlySet<string> | undefined;
+  /**
+   * The electrical layer: sockets, lights, switches and appliances with their
+   * breaker, and the switch-off simulation. The device buttons step aside meanwhile.
+   */
+  power?:
+    | {
+        readonly points: readonly PowerPoint[];
+        readonly lines: readonly Route[];
+        readonly simulate: boolean;
+        readonly dead: ReadonlySet<string>;
+        readonly onTap: (pointId: string) => void;
+      }
+    | undefined;
 }) {
   const { house, floor, states, language, t, onCommand, onOpenRoom, openRoomId, look, found } =
     props;
-  const { hereRoomId, aired, alarms } = props;
+  const { hereRoomId, aired, alarms, power } = props;
   // Appliances on a smart plug that is on get a warm outline (#226).
   const running = runningParts(house, states);
   // The rooms may sit anywhere on the plan (e.g. fitted into the house outline): show their box.
@@ -83,7 +99,7 @@ export function FloorPlan(props: {
 
   return (
     <section
-      class={`plan plan--${look ?? "natural"}`}
+      class={`plan plan--${look ?? "natural"}${power ? " plan--power" : ""}`}
       aria-label={t("plan.label", { floor: floorName })}
     >
       <p class="visually-hidden">{t("plan.hint")}</p>
@@ -206,29 +222,30 @@ export function FloorPlan(props: {
                   {t("plan.alarm")}
                 </span>
               )}
-              {devicesInRoom(house, room.id).map((device) => {
-                const p = devicePosition(house, device);
-                return (
-                  <div
-                    key={device.id}
-                    class="plan__device"
-                    style={{
-                      left: percent(p.x - room.area.x, room.area.width),
-                      top: percent(p.y - room.area.y, room.area.depth),
-                    }}
-                  >
-                    <DeviceControl
-                      device={device}
-                      state={states.get(device.id)}
-                      roomName={roomName}
-                      language={language}
-                      t={t}
-                      variant="plan"
-                      onCommand={onCommand}
-                    />
-                  </div>
-                );
-              })}
+              {!power &&
+                devicesInRoom(house, room.id).map((device) => {
+                  const p = devicePosition(house, device);
+                  return (
+                    <div
+                      key={device.id}
+                      class="plan__device"
+                      style={{
+                        left: percent(p.x - room.area.x, room.area.width),
+                        top: percent(p.y - room.area.y, room.area.depth),
+                      }}
+                    >
+                      <DeviceControl
+                        device={device}
+                        state={states.get(device.id)}
+                        roomName={roomName}
+                        language={language}
+                        t={t}
+                        variant="plan"
+                        onCommand={onCommand}
+                      />
+                    </div>
+                  );
+                })}
             </div>
           );
         })}
@@ -248,6 +265,7 @@ export function FloorPlan(props: {
             </g>
           ))}
         </svg>
+        {power && <PowerOverlay {...power} extent={extent} t={t} />}
       </div>
     </section>
   );

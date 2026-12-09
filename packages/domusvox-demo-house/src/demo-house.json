@@ -1576,6 +1576,10 @@
         "labels": {
           "scheme": "continuous",
           "prefix": "F"
+        },
+        "supply": {
+          "mainFuse": 35,
+          "phases": 3
         }
       }
     ],
@@ -1724,6 +1728,8 @@
           "crossSection": 2.5,
           "type": "NYM-J"
         },
+        "load": 3000,
+        "use": "sockets",
         "feeds": ["kitchen"]
       },
       {
@@ -1738,6 +1744,8 @@
           "crossSection": 2.5,
           "type": "NYM-J"
         },
+        "load": 7500,
+        "use": "cooker",
         "feeds": []
       },
       {
@@ -1752,6 +1760,8 @@
           "crossSection": 1.5,
           "type": "NYM-J"
         },
+        "load": 300,
+        "use": "lights",
         "feeds": ["living-room-light", "kitchen-light", "hallway-light", "guest-wc-light"]
       },
       {
@@ -1766,6 +1776,8 @@
           "crossSection": 2.5,
           "type": "NYM-J"
         },
+        "load": 2000,
+        "use": "sockets",
         "feeds": ["bathroom"]
       },
       {
@@ -1780,6 +1792,8 @@
           "crossSection": 1.5,
           "type": "NYM-J"
         },
+        "load": 250,
+        "use": "lights",
         "feeds": [
           "bedroom-light",
           "childrens-room-light",
@@ -1787,6 +1801,32 @@
           "bathroom-light",
           "study-light"
         ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "grid",
+        "kind": "grid",
+        "connectedTo": "main-switch"
+      },
+      {
+        "id": "solar-roof",
+        "kind": "solar",
+        "name": {
+          "en": "South roof",
+          "de": "Süddach"
+        },
+        "peakPower": 8000
+      },
+      {
+        "id": "home-battery",
+        "kind": "battery",
+        "name": {
+          "en": "Battery",
+          "de": "Speicher"
+        },
+        "capacity": 10000,
+        "maxPower": 4000
       }
     ]
   },
