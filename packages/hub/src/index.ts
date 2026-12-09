@@ -11,3 +11,4 @@ export type * from "./messages.ts";
 export * from "./browser.ts";
 export * from "./tablets-browser.ts";
 export * from "./ai-browser.ts";
+export * from "./docs-names.ts";

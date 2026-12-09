@@ -55,6 +55,7 @@ import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.
 import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
 import { handlePinRequest, PinLock, withPin } from "../lib/hub/pin.js";
 import { handleHouseRequest } from "../lib/hub/house-server.js";
+import { FileDocStore, handleDocRequest } from "../lib/hub/docs.js";
 import { PhotoStore, handlePhotoRequest } from "../lib/hub/photos.js";
 import { handleScopedRequest, roomsOfScope, scopeOf, ZoneGuard } from "../lib/hub/zones-access.js";
 import { fencedDirectory, homeFence } from "../lib/hub/home-fence.js";
@@ -266,6 +267,8 @@ const photos = new PhotoStore(houseKept === "disk" ? join(values.data, "photos")
 const homeDirectory = new JsonHomeDirectory(
   houseKept === "disk" ? join(values.data, "homes", "index.json") : undefined,
 );
+/** What the pages kept in the browser before (#685): docs/ and homes/<home>/docs/ in the data folder. */
+const docs = new FileDocStore(houseKept === "disk" ? values.data : undefined);
 const houseStores = new Map();
 /** The store of one home; `homeId` is checked by handleHouseRequest (letters, digits, dashes). */
 function houseStore(homeId) {
@@ -475,6 +478,7 @@ const server = createServer(async (req, res) => {
   if (await handleDiscoverRequest(req, res, headers)) return;
   if (await handleOverpassRequest(req, res, overpass, headers)) return;
   if (await handlePhotoRequest(req, res, photos, headers)) return;
+  if (await handleDocRequest(req, res, docs, headers)) return;
   if (
     await handleHouseRequest(
       req,

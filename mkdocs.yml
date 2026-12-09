@@ -90,6 +90,7 @@ plugins:
             21 Ventilation and mould: 21 Lüftung und Schimmel
             22 Heating: 22 Heizung
             23 AI assistants: 23 KI-Assistenten
+            24 Person accounts: 24 Personenkonten
 
 nav:
   - Home: index.md
@@ -133,6 +134,7 @@ nav:
       - 21 Ventilation and mould: concept/21-ventilation.md
       - 22 Heating: concept/22-heating.md
       - 23 AI assistants: concept/23-ai-assistants.md
+      - 24 Person accounts: concept/24-accounts.md
 
 markdown_extensions:
   - admonition

@@ -2,7 +2,7 @@
 
 DomusVox runs on a server in the home network (the NAS) and is shown on tablets: on the wall in the hallway, in the kitchen, in a guest flat. This page describes how a tablet joins the server, what it may do there, where it opens and how it is looked after from the Workbench. Guiding question: Ben pairs a tablet in one minute without typing a password on it, and Mara finds her way from the hallway without choosing anything.
 
-User accounts (people with passwords, passkeys, roles per person, #14) come later and borrow from Ablago. Until then **the tablet is the unit**: a tablet has a name, a role and a start.
+Person accounts (people with passkeys, passwords and two factors, roles per person) come in [Person accounts](24-accounts.md) (#683, D73). Tablets stay as they are: **the tablet is the unit on the wall**: a tablet has a name, a role and a start.
 
 ## Pairing (#413)
 

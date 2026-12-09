@@ -2,7 +2,7 @@
 
 DomusVox läuft auf einem Server im Heimnetz (dem NAS) und wird auf Tablets gezeigt: an der Wand im Flur, in der Küche, in einer Gästewohnung. Diese Seite beschreibt, wie ein Tablet zum Server kommt, was es dort darf, wo es startet und wie es aus der Werkbank betreut wird. Leitfrage: Ben koppelt ein Tablet in einer Minute, ohne darauf ein Passwort zu tippen, und Mara findet sich vom Flur aus zurecht, ohne etwas zu wählen.
 
-Benutzerkonten (Menschen mit Passwort, Passkeys, Rollen je Person, #14) kommen später und übernehmen viel von Ablago. Bis dahin ist **das Tablet die Einheit**: Ein Tablet hat einen Namen, eine Rolle und einen Start.
+Personenkonten (Menschen mit Passkey, Passwort und zwei Faktoren, Rollen je Person) beschreibt [Personenkonten](24-accounts.de.md) (#683, D73). Tablets bleiben, wie sie sind: **Das Tablet ist die Einheit an der Wand**: Ein Tablet hat einen Namen, eine Rolle und einen Start.
 
 ## Koppeln (#413)
 
