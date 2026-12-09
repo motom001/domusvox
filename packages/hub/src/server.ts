@@ -41,6 +41,12 @@ export interface Source {
   /** "homey"; device ids of this source start with it. */
   readonly id: string;
   readonly name: string;
+  /**
+   * How close the system is to its devices (#48): 0 talks to the radio
+   * itself (zigbee2mqtt), 1 (the default) goes through a smart home hub.
+   * When two systems report the same hardware, the closer one is shown.
+   */
+  readonly nearness?: number;
   status(): SourceStatus;
   subscribe(listener: (status: SourceStatus) => void): () => void;
   start(): void;
@@ -144,7 +150,9 @@ export class DeviceHub {
     }
     return {
       sources,
-      devices: devices.sort((a, b) => a.id.localeCompare(b.id)),
+      devices: onePerDevice(devices, (id) => this.nearness(id)).sort((a, b) =>
+        a.id.localeCompare(b.id),
+      ),
       ...(places.length > 0 ? { places } : {}),
     };
   }
@@ -163,15 +171,30 @@ export class DeviceHub {
     return () => this.listeners.delete(listener);
   }
 
+  private nearness(sourceId: string): number {
+    for (const { source } of this.sources.values()) {
+      if (source.id === sourceId) return source.nearness ?? 1;
+    }
+    return 1;
+  }
+
   /**
    * Hands a command to the integration of its device. Returns the command id
    * at once, or undefined if no integration knows the device.
    */
   execute(command: Command): string | undefined {
-    const entry = [...this.sources.values()].find(({ source }) =>
-      source.status().devices.some((d) => d.id === command.deviceId),
+    // A device shown once for two systems goes to the one shown (#48), also by its other id.
+    const shown = this.status().devices.find(
+      (d) => d.id === command.deviceId || d.aliases?.includes(command.deviceId),
+    );
+    const deviceId = shown?.id ?? command.deviceId;
+    const entry = [...this.sources.values()].find(
+      ({ source }) =>
+        (!shown || source.id === shown.source) &&
+        source.status().devices.some((d) => d.id === deviceId),
     );
     if (!entry) return undefined;
+    command = { ...command, deviceId };
     const id = randomUUID();
     entry.source.execute(command).catch(() => {
       this.emit({
@@ -202,6 +225,38 @@ export class DeviceHub {
   private emit(event: HubEvent): void {
     for (const listener of this.listeners) listener(event);
   }
+}
+
+/**
+ * One device has one source (D53, #48): a device that two systems report
+ * (the same hardware and kind) is kept once, from the closest system; the
+ * ids it has elsewhere go with it as aliases.
+ */
+export function onePerDevice(
+  devices: readonly HubDevice[],
+  nearness: (sourceId: string) => number,
+): HubDevice[] {
+  const best = new Map<string, HubDevice>();
+  for (const device of devices) {
+    if (!device.hardware) continue;
+    const key = `${device.hardware}|${device.kind}`;
+    const other = best.get(key);
+    if (!other || nearness(device.source) < nearness(other.source)) best.set(key, device);
+  }
+  const aliases = new Map<string, string[]>();
+  const kept: HubDevice[] = [];
+  for (const device of devices) {
+    const winner = device.hardware ? best.get(`${device.hardware}|${device.kind}`) : undefined;
+    if (!winner || winner === device || winner.source === device.source) {
+      kept.push(device);
+      continue;
+    }
+    aliases.set(winner.id, [...(aliases.get(winner.id) ?? []), device.id]);
+  }
+  return kept.map((d) => {
+    const more = aliases.get(d.id);
+    return more ? { ...d, aliases: more.sort() } : d;
+  });
 }
 
 function hubKey(id: string, home: string | undefined): string {

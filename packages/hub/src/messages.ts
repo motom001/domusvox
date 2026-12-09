@@ -27,6 +27,13 @@ export interface SourceDevice {
    * so a ring can show who is there (#264).
    */
   readonly camera?: string;
+  /**
+   * The device itself, the same in every system that reports it, e.g.
+   * "zigbee:0x00158d0001a2b3c4" (#48). One device has one source (D53): when
+   * two systems report the same hardware as the same kind, the core shows it
+   * once, from the system closest to the device.
+   */
+  readonly hardware?: string;
 }
 
 /** What picture a camera offers through the core: a single one, or also a live one. */
@@ -58,6 +65,11 @@ export interface SourceLocation {
 export interface HubDevice extends SourceDevice {
   /** Id of the integration, e.g. "homey". */
   readonly source: string;
+  /**
+   * Ids the same device has in other systems, which the core does not show
+   * again (#48). A house that linked one of them finds the device by it.
+   */
+  readonly aliases?: readonly string[];
 }
 
 /** A connected smart home system and how it is doing. */

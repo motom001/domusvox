@@ -4,7 +4,7 @@ DomusVox zeigt, was dein Home Assistant weiß: Lampen, Fenster- und Türsensoren
 
 Der Zugriffstoken bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel dein NAS). Das Flur-Tablet sieht ihn nie; es spricht nur mit DomusVox.
 
-Homey und Home Assistant lassen sich gleichzeitig verbinden. Jedes Gerät gehört zu dem System, aus dem es kommt. Taucht eine Lampe in beiden auf (weil Home Assistant Homey spiegelt, zum Beispiel), setze nur eine der beiden in einen Raum.
+Homey und Home Assistant lassen sich gleichzeitig verbinden. Jedes Gerät gehört zu dem System, aus dem es kommt. Taucht eine Lampe in beiden auf (weil Home Assistant Homey spiegelt, zum Beispiel), setze nur eine der beiden in einen Raum. Ein Zigbee-Gerät, das auch aus zigbee2mqtt kommt, erscheint nur einmal, aus zigbee2mqtt ([zigbee2mqtt verbinden](zigbee2mqtt.md)).
 
 ## 1. Langlebigen Zugriffstoken anlegen
 
