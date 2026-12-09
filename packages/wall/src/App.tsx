@@ -46,6 +46,9 @@ import { LaundryContext, loadLaundry, toggleLaundry } from "./laundry.ts";
 import { AlarmAlert } from "./components/AlarmAlert.tsx";
 import { MaySwitchContext, mayDo, useMe } from "./access.ts";
 import { startHash, startPlace } from "./start.ts";
+import type { Layer } from "./components/AppHeader.tsx";
+import { PowerPanel } from "./power/PowerLayer.tsx";
+import { usePower } from "./power/use-power.ts";
 
 /** Entry level first, then upwards, then basements: the order people walk a house. */
 function floorsInReadingOrder(house: House): Floor[] {
@@ -105,7 +108,10 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
   useEffect(() => {
     setPageTitle(t("app.title"), demoShown ? t("homes.demoName") : undefined);
   }, [t, demoShown]);
-  const header = (search?: ComponentChildren) => (
+  const header = (
+    search?: ComponentChildren,
+    layers?: { readonly layers: readonly Layer[]; readonly onLayer: (id: string) => void },
+  ) => (
     <>
       {/* On the wall: reloads by itself for a new version once nobody is using it. */}
       <UpdateNotice t={t} autoReload />
@@ -124,6 +130,8 @@ export function App({ mine, demo, initialSettings, initialView, wall = false }: 
         demoHome={demoShown}
         about={wall ? <About t={t} demo={home?.id === "demo"} /> : undefined}
         search={search}
+        layers={layers?.layers}
+        onLayer={layers?.onLayer}
       />
     </>
   );
@@ -204,7 +212,10 @@ function Footer({ t, demo }: { readonly t: Translate; readonly demo: boolean }) 
 
 interface HomeViewProps {
   readonly home: Home;
-  readonly header: (search?: ComponentChildren) => ComponentChildren;
+  readonly header: (
+    search?: ComponentChildren,
+    layers?: { readonly layers: readonly Layer[]; readonly onLayer: (id: string) => void },
+  ) => ComponentChildren;
   readonly t: Translate;
   readonly language: Language;
   readonly initialView: View;
@@ -376,6 +387,9 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   );
   const text = statusText(summary, house, t, language, states);
   const floor = house.building.floors.find((f) => f.id === floorId) ?? readingOrder[0];
+  // The electrical layer with its switch-off simulation, only in the floor plan.
+  const power = usePower(house, floor?.id, language);
+  const powerOn = power.shown && view === "plan";
 
   const { pending, error, onCommand } = useCommands(
     integration,
@@ -412,6 +426,12 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
               onCommand={onCommand}
               onFound={setFound}
             />,
+            power.offered && view === "plan"
+              ? {
+                  layers: [{ id: "electrical", label: t("power.layer"), shown: power.shown }],
+                  onLayer: power.toggleShown,
+                }
+              : undefined,
           )}
           <Workspace
             area="home"
@@ -544,6 +564,21 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                     </div>
                   )}
 
+                  {powerOn && floor && (
+                    <PowerPanel
+                      house={house}
+                      points={power.points}
+                      hasLines={power.lines.length > 0}
+                      simulate={power.simulate}
+                      off={power.off}
+                      deadCount={power.dead.size}
+                      t={t}
+                      onSimulate={power.setSimulate}
+                      onModule={power.tapModule}
+                      onAllOn={power.allOn}
+                    />
+                  )}
+
                   {view === "plan" && floor ? (
                     <FloorPlan
                       house={house}
@@ -559,6 +594,17 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
                       hereRoomId={place?.room}
                       aired={airedRooms}
                       alarms={new Set(summary.alarms.map((d) => d.roomId))}
+                      power={
+                        powerOn
+                          ? {
+                              points: power.points,
+                              lines: power.lines,
+                              simulate: power.simulate,
+                              dead: power.dead,
+                              onTap: power.tapPoint,
+                            }
+                          : undefined
+                      }
                     />
                   ) : (
                     <RoomList

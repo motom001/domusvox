@@ -3341,3 +3341,262 @@ caption {
     opacity: 0.6;
   }
 }
+
+/*
+ * The electrical layer on the floor plan with its switch-off simulation:
+ * dots per point with the label of their breaker, cables as hatched bands.
+ */
+.power {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.power__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.power__zone {
+  fill: none;
+  stroke: url(#power-hatch);
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.power__hatch {
+  fill: rgb(180 35 24 / 45%);
+}
+
+.power__line {
+  fill: none;
+  stroke: var(--bad-text);
+  stroke-width: 0.04;
+  stroke-dasharray: 0.12 0.08;
+}
+
+.power__point {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  transform: translate(-50%, -1rem);
+  pointer-events: auto;
+  font: inherit;
+}
+
+button.power__point {
+  cursor: pointer;
+}
+
+.power__dot {
+  --dot: #2f74d8;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--dot);
+  color: #fff;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 1px 3px var(--shadow);
+}
+
+.power__dot .icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.power__dot--light {
+  --dot: #d58a00;
+}
+
+.power__dot--switch {
+  --dot: #5a6475;
+}
+
+.power__dot--appliance {
+  --dot: #7c4fd6;
+}
+
+.power__dot--box {
+  --dot: #2b7656;
+}
+
+.power__label {
+  padding: 0 0.3rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.power__point--unknown .power__dot {
+  opacity: 0.55;
+}
+
+.power__point--off .power__dot {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+/* Struck through: without power. */
+.power__point--off .power__dot::after {
+  position: absolute;
+  inset: 45% -15%;
+  border-radius: 2px;
+  background: var(--bad-text);
+  content: "";
+  transform: rotate(-45deg);
+}
+
+.power__point--off .power__label {
+  color: var(--bad-text);
+  text-decoration: line-through;
+}
+
+button.power__point:hover .power__dot,
+button.power__point:focus-visible .power__dot {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--focus);
+}
+
+/* The device buttons step aside while the layer is on; the rooms stay tappable. */
+.plan--power .room__open {
+  cursor: default;
+}
+
+.power-panel {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  border: var(--frame) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.power-panel__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.power-panel__simulate {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.power-panel__simulate[aria-pressed="true"] {
+  border-color: var(--active-line);
+  background: var(--active-bg);
+  color: var(--active-text);
+}
+
+.power-panel__simulate .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.power-panel__status {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius);
+  background: var(--attention-bg);
+  color: var(--attention-text);
+  font-weight: 600;
+}
+
+.power-panel__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.power-panel__modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.power-panel__module {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 700;
+}
+
+.power-panel__mark {
+  padding: 0 0.3rem;
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.power-panel__module[aria-pressed="true"] {
+  border-color: var(--bad-text);
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+
+.power-panel__module[aria-pressed="true"] .power-panel__mark {
+  background: var(--bad-text);
+  color: var(--surface);
+}
+
+.power-panel__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.power-panel__legend li {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.power-panel__legend .power__dot {
+  width: 1.5rem;
+  height: 1.5rem;
+  box-shadow: none;
+}
+
+.power-panel__legend .power__dot .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.power-panel__count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.power-panel__zone {
+  width: 1.5rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  background: repeating-linear-gradient(45deg, rgb(180 35 24 / 55%) 0 3px, transparent 3px 6px);
+}
