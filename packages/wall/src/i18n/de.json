@@ -2737,5 +2737,15 @@
   },
   "checks.surge.passed": "Überspannungsschutz vorhanden",
   "checks.passed": "Bestanden",
-  "checks.disclaimerShort": "Keine dieser Prüfungen ersetzt eine Elektrofachkraft."
+  "checks.disclaimerShort": "Keine dieser Prüfungen ersetzt eine Elektrofachkraft.",
+  "fuse.cableSizes.title": "Welcher Querschnitt? Am Kabel erkennen",
+  "fuse.cableSizes.intro": "Am sichersten ist der Aufdruck auf dem Mantel, etwa „NYM-J 3x1,5 mm²“, meist alle paar Zentimeter. Fehlt er, hilft der Außendurchmesser grob weiter. NYM-J ist das graue Installationskabel für drinnen, NYY-J das schwarze Erdkabel für draußen und im Erdreich. Die Werte schwanken je Hersteller; 3 × 2,5 und 5 × 1,5 sind von außen kaum zu unterscheiden.",
+  "fuse.cableSizes.cable": "Adern × Querschnitt",
+  "fuse.cableSizes.nym": "NYM-J (grau) außen",
+  "fuse.cableSizes.nyy": "NYY-J (schwarz) außen",
+  "fuse.cableSizes.core": "Kupferleiter einer Ader",
+  "fuse.cableSizes.range": "ca. {from}–{to} mm",
+  "fuse.cableSizes.mm": "{value} mm",
+  "fuse.cableSizes.how": "Den blanken Kupferleiter (eindrähtig) misst nur eine Elektrofachkraft mit dem Messschieber, im spannungsfreien Zustand. Ab 10 mm² ist der Leiter oft mehrdrähtig, dann passt die Angabe nicht.",
+  "fuse.cableSizes.colours": "Die Aderfarben sind genormt (DIN EN 60445): grün-gelb ist der Schutzleiter (PE), blau der Neutralleiter (N), braun, schwarz und grau sind die Außenleiter L1, L2 und L3. In alten Anlagen vor 1965 kann rot der Schutzleiter und grau der Neutralleiter sein; dann bitte eine Elektrofachkraft fragen."
 }

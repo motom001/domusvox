@@ -2737,5 +2737,15 @@
   },
   "checks.surge.passed": "Surge protection in place",
   "checks.passed": "Passed",
-  "checks.disclaimerShort": "None of these checks replaces a qualified electrician."
+  "checks.disclaimerShort": "None of these checks replaces a qualified electrician.",
+  "fuse.cableSizes.title": "Which cross-section? Telling it from the cable",
+  "fuse.cableSizes.intro": "The print on the sheath tells best, e.g. “NYM-J 3x1.5 mm²”, mostly every few centimetres. Without it, the outer diameter gives a rough idea. NYM-J is the grey installation cable for indoors, NYY-J the black cable for outdoors and in the ground. Values differ by maker; 3 × 2.5 and 5 × 1.5 are hard to tell apart from outside.",
+  "fuse.cableSizes.cable": "Cores × cross-section",
+  "fuse.cableSizes.nym": "NYM-J (grey) outside",
+  "fuse.cableSizes.nyy": "NYY-J (black) outside",
+  "fuse.cableSizes.core": "Copper of one core",
+  "fuse.cableSizes.range": "about {from}–{to} mm",
+  "fuse.cableSizes.mm": "{value} mm",
+  "fuse.cableSizes.how": "Only a qualified electrician measures the bare copper (solid) with a calliper, with the power off. From 10 mm² the conductor is often stranded, then the value does not fit.",
+  "fuse.cableSizes.colours": "Core colours are standardised (EN 60445): green-yellow is the protective conductor (PE), blue the neutral (N), brown, black and grey are the phases L1, L2 and L3. In old installations from before 1965 red may be the protective and grey the neutral conductor; ask a qualified electrician then."
 }

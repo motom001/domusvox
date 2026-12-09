@@ -542,7 +542,7 @@ export function FuseBox({
                 </div>
 
                 {atHome && <Tripped t={t} />}
-                <Recognize t={t} />
+                <Recognize t={t} language={language} />
 
                 <Legend house={house} board={board} language={language} t={t} />
                 <Documents house={house} board={board} language={language} t={t} />
