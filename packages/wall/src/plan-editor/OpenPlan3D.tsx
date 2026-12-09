@@ -14,6 +14,7 @@ import {
 import {
   applyOpenPlan,
   houseToOpenPlan,
+  parcelOutline,
   parcelRings,
   OPENPLAN3D_APP,
   openPlanFileName,
@@ -587,7 +588,9 @@ function EmbeddedOpenPlan({
     // beside it and the parcel as its boundary.
     const handed = turnPlan(unturned, turn);
     const parcels = parcelRings(start.current);
-    const boundary = parcels.length === 1 && parcels[0] ? turnPoints(parcels[0], turn) : undefined;
+    // One boundary for the plot: the parcels' outline together (a house and its garden are often two).
+    const outline = parcelOutline(parcels);
+    const boundary = outline ? turnPoints(outline, turn) : undefined;
     // The roof as the house knows it, on the top floor (fork #230).
     const roof = editorRoof(start.current);
     // The aerial photo of the plot under its own level (#552), embedded as a picture
