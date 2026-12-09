@@ -932,16 +932,22 @@ function fromWebProject(project: Rec): OpenPlan {
             sill: num(w.sillHeight, WINDOW_SILL / cm) * cm,
           })),
         ],
-        rooms: list(floor.rooms).map((r) => ({
-          name: str(r.name),
-          wallIds: Array.isArray(r.walls) ? r.walls.map(str) : [],
-          // A point inside, as openPlan3D tells it beside the project (withEditorExtras).
-          ...(isRec(r.inside) ? { center: pt(r.inside, cm) } : {}),
-          ...(typeof r.area === "number" && Number.isFinite(r.area) && r.area > 0
-            ? { area: r.area }
-            : {}),
-          ...(r.floorOpening === true ? { opening: true } : {}),
-        })),
+        // A room drawn around a further building of the plot (its walls are ours,
+        // PLOT_PREFIX) is that building, not a room of the house.
+        rooms: list(floor.rooms)
+          .filter(
+            (r) => !(Array.isArray(r.walls) && r.walls.some((w) => str(w).startsWith(PLOT_PREFIX))),
+          )
+          .map((r) => ({
+            name: str(r.name),
+            wallIds: Array.isArray(r.walls) ? r.walls.map(str) : [],
+            // A point inside, as openPlan3D tells it beside the project (withEditorExtras).
+            ...(isRec(r.inside) ? { center: pt(r.inside, cm) } : {}),
+            ...(typeof r.area === "number" && Number.isFinite(r.area) && r.area > 0
+              ? { area: r.area }
+              : {}),
+            ...(r.floorOpening === true ? { opening: true } : {}),
+          })),
         furniture: list(floor.furniture).map((f) => {
           // The size openPlan3D tells beside the project, or the item's own, scaled.
           const told = isRec(f.size) ? f.size : undefined;

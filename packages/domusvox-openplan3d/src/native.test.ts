@@ -1,7 +1,7 @@
 import { HOUSE_SCHEMA, parseHouse, placedNetworkDevices, type House } from "@domusvox/core";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { applyOpenPlan, categoryFor, houseToOpenPlan } from "./convert.ts";
+import { PLOT_PREFIX, applyOpenPlan, categoryFor, houseToOpenPlan } from "./convert.ts";
 import {
   ELEMENTS_IN_OPENPLAN3D,
   catalogIdForElement,
@@ -265,6 +265,28 @@ describe("openPlan3D's own files", () => {
     expect(big).toMatchObject({ name: "Wohnzimmer", use: "living" });
     // "Room 2" says nothing; "Küche" around the same walls names it.
     expect(small).toMatchObject({ name: "Küche", use: "kitchen" });
+  });
+
+  it("does not name a room of the house after a further building of the plot", () => {
+    const project = webProject();
+    const floor = project.floors[0];
+    if (!floor) throw new Error("no floor");
+    // openPlan3D drew a room around the house and the garage's walls (our PLOT_PREFIX walls).
+    const withPlot = {
+      ...project,
+      floors: [
+        {
+          ...floor,
+          rooms: [
+            ...floor.rooms,
+            { id: "r4", name: "Garage", walls: ["n1", `${PLOT_PREFIX}garage-1`], area: 40 },
+          ],
+        },
+      ],
+    };
+    const rooms = applyOpenPlan(empty, withPlot, { newName }).house.apartment.rooms;
+    expect(rooms.map((r) => r.name)).not.toContain("Garage");
+    expect(rooms.find((r) => r.area.width > 3.5)).toMatchObject({ name: "Wohnzimmer" });
   });
 
   it("brings furniture with a category DomusVox knows", () => {
