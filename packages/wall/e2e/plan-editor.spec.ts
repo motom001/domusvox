@@ -190,9 +190,11 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(status).toHaveText(
       "Kitchen still has 3 devices. Move them to another room first.",
     );
+    // The new wall cut the living room: the speaker, shutter and window sensor
+    // standing north of it are in the new room now.
     await page.getByRole("button", { name: "Remove room Room 6" }).click();
-    await expect(status).toHaveText("Room Room 6 removed. Undo brings it back.");
-    await expect(page.getByRole("heading", { name: "5 rooms" })).toBeVisible();
+    await expect(status).toHaveText("Room 6 still has 3 devices. Move them to another room first.");
+    await expect(page.getByRole("heading", { name: "6 rooms" })).toBeVisible();
     await expectNoA11yViolations(page);
   });
 

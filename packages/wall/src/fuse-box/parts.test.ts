@@ -95,3 +95,61 @@ describe("what a circuit can feed (#440)", () => {
     expect(parts[0]?.roomName).toBe("Küche");
   });
 });
+
+describe("feedParts follows the plan (rooms changed by walls)", () => {
+  const square = (x: number, y: number, s: number) => [
+    { x, y },
+    { x: x + s, y },
+    { x: x + s, y: y + s },
+    { x, y: y + s },
+  ];
+  const wall = (id: string, roomIds: string[]) => ({
+    id,
+    floorId: "g",
+    roomIds,
+    start: { x: 0, y: 0 },
+    end: { x: 1, y: 0 },
+  });
+  const changed = {
+    schema: "domusvox.house/0.1",
+    building: { name: "T", floors: [{ id: "g", level: 0, name: "G" }] },
+    apartment: {
+      rooms: [
+        { id: "hall", floorId: "g", name: "Hall", area: { x: 0, y: 0, width: 3, depth: 3 } },
+        { id: "office", floorId: "g", name: "Office", area: { x: 3, y: 0, width: 3, depth: 3 } },
+        // A shaft found once, no room since: no wall names it.
+        { id: "shaft", floorId: "g", name: "Shaft", area: { x: 5, y: 0, width: 1, depth: 1 } },
+      ],
+      walls: [wall("w1", ["hall", "office"]), wall("w2", ["office"])],
+      furniture: [
+        // Drawn while the hall reached further; it stands in the office now.
+        {
+          id: "printer",
+          roomId: "hall",
+          category: "x",
+          element: "appliances:printer",
+          footprint: square(4, 1, 0.4),
+          height: 0.4,
+        },
+        // Saved in the shaft, stands in the office (outside the shaft).
+        {
+          id: "speaker",
+          roomId: "shaft",
+          category: "x",
+          element: "appliances:smart_speaker",
+          footprint: square(3.5, 2, 0.2),
+          height: 0.2,
+        },
+      ],
+    },
+    household: { devices: [] },
+  } as unknown as House;
+
+  it("lists a piece in the room it stands in and leaves out an empty old room", () => {
+    const parts = feedParts(changed, "en");
+    expect(parts.find((p) => p.id === "printer")?.roomId).toBe("office");
+    expect(parts.find((p) => p.id === "speaker")?.roomId).toBe("office");
+    expect(parts.some((p) => p.id === "shaft")).toBe(false);
+    expect(parts.some((p) => p.id === "hall")).toBe(true);
+  });
+});

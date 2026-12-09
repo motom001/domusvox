@@ -13,6 +13,7 @@ import {
   type Wall,
   wallsOnFloor,
 } from "./model.ts";
+import { withPlacedRooms } from "./placed-room.ts";
 import { pointInPolygon } from "./site.ts";
 
 /**
@@ -1214,8 +1215,9 @@ export function roomsFromWalls(
   floorId: string,
   newName: (n: number) => LocalizedName,
 ): { house: House; added: string[]; notClosed: string[] } {
-  // Walls that cross, or meet another wall between its corners, share a corner from now on.
-  house = splitAtJoins(cutCrossings(house, floorId), floorId);
+  // Walls that cross, or meet another wall between its corners, share a corner from now on;
+  // so does a wall that stops a few centimetres short of another, inside its thickness.
+  house = splitAtJoins(cutCrossings(snapTouchingEnds(house, floorId), floorId), floorId);
   const areas = closedAreas(house, floorId).sort(
     (a, b) => signedArea(b.outline) - signedArea(a.outline),
   );
@@ -1291,10 +1293,11 @@ export function roomsFromWalls(
       : o,
   );
   return {
-    house: {
+    // Furniture and devices go with the room they stand in now.
+    house: withPlacedRooms({
       ...house,
       apartment: { ...house.apartment, rooms, walls, ...(openings ? { openings } : {}) },
-    },
+    }),
     added,
     notClosed: onFloor.filter((r) => !taken.has(r.id)).map((r) => r.id),
   };
@@ -1945,6 +1948,47 @@ function joinEnd(house: House, floorId: string, from: Point, to: Point, targetId
   let next = moveCorner(house, floorId, from, point);
   if (next === house) return house;
   if (!corner) next = splitWall(next, targetId, point).house;
+  return next;
+}
+
+/**
+ * Carries a wall end that stops just short of another wall onto it: the two
+ * walls touch as built, their thicknesses meet, but the centre lines do not.
+ * Plans from openPlan3D and room scans often end a wall at the face of the
+ * next one, a few centimetres off its centre line, and the room behind it
+ * was not found. Only ends within half of both walls' thickness move; a wider
+ * gap (a passage, a wall drawn short on purpose) stays for closeGaps.
+ */
+function snapTouchingEnds(house: House, floorId: string): House {
+  let next = house;
+  const tried = new Set<string>();
+  for (let guard = 0; guard < 200; guard++) {
+    const walls = floorWalls(next, floorId);
+    const gap = wallGaps(next, floorId).find(
+      (g) => g.distance > SAME_POINT && !tried.has(`${g.wallId}@${g.point.x},${g.point.y}`),
+    );
+    if (!gap) break;
+    tried.add(`${gap.wallId}@${gap.point.x},${gap.point.y}`);
+    const wall = walls.find((w) => w.id === gap.wallId);
+    if (!wall) continue;
+    const half = (w: Wall) => (w.thickness ?? NEW_WALL_THICKNESS) / 2;
+    const touching = walls.filter(
+      (o) =>
+        o.id !== wall.id &&
+        distance(nearestOnSegment(gap.point, o.start, o.end).point, gap.point) <=
+          half(wall) + half(o),
+    );
+    if (touching.length === 0) continue;
+    // Along the wall's own line if it meets one of them there, else the nearest point.
+    const along = extension(wall, gap.point, touching, half(wall) * 2 + 0.15);
+    const nearest = touching
+      .map((o) => ({ wallId: o.id, point: nearestOnSegment(gap.point, o.start, o.end).point }))
+      .sort((a, b) => distance(a.point, gap.point) - distance(b.point, gap.point))[0];
+    const to = along && distance(along.point, gap.point) <= half(wall) * 2 + 0.15 ? along : nearest;
+    if (!to) continue;
+    const after = joinEnd(next, floorId, gap.point, to.point, to.wallId);
+    if (after !== next) next = after;
+  }
   return next;
 }
 
