@@ -18,6 +18,8 @@ export const DOCS = {
   contacts: { scope: "all", save: "setup" },
   /** Which data sources the setup assistant asks (#91, #299). */
   sources: { scope: "all", save: "setup" },
+  /** The packages installed on every device: catalogue entries, no archives (#685). */
+  packages: { scope: "all", save: "setup" },
   /** Built-in packages someone said no to. */
   "packages-declined": { scope: "all", save: "setup" },
   /** The openPlan3D project of a home (#676). */

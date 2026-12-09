@@ -4,13 +4,15 @@ import {
   type InstallStep,
   type InstalledPackage,
 } from "@domusvox/core";
-import { ArchiveError, readArchive, type PackageRecord } from "./archive.ts";
+import { packagesDoc } from "../shared-docs.ts";
+import { ArchiveError, readArchive, type PackageRecord, type WantedPackage } from "./archive.ts";
 
 /**
- * Installed packages on this device (D50): until the core server keeps them,
- * they live in the browser's IndexedDB, so the demo and the setup on one tablet
- * work. Installing is all or nothing: every archive is fetched and checked
- * first, then all are written in one transaction.
+ * Installed packages on this device (D50) live in the browser's IndexedDB, so
+ * the demo and the setup on one tablet work. Which packages are installed is
+ * kept on the DomusVox server too (#685), so every device installs the same
+ * (server-packages.ts). Installing is all or nothing: every archive is fetched
+ * and checked first, then all are written in one transaction.
  */
 
 const DB = "domusvox-packages";
@@ -94,6 +96,7 @@ export async function installAll(
   steps: readonly InstallStep[],
   onProgress: (done: number, total: number) => void,
   get: FetchBytes = fetchBytes,
+  options: { readonly bundled?: boolean; readonly share?: boolean } = {},
 ): Promise<PackageRecord[]> {
   const records: PackageRecord[] = [];
   for (const [i, step] of steps.entries()) {
@@ -105,11 +108,25 @@ export async function installAll(
       throw new InstallError(step.package.id, "download", error);
     }
     try {
-      records.push(await readArchive(step, bytes));
+      const wanted: WantedPackage = {
+        package: step.package,
+        version: step.version,
+        ...(options.bundled && { bundled: true }),
+      };
+      records.push({ ...(await readArchive(step, bytes)), step: wanted });
     } catch (error) {
       throw new InstallError(step.package.id, "check", error);
     }
   }
+  await storeRecords(records);
+  onProgress(steps.length, steps.length);
+  if (options.share !== false) void shareInstalled(records, []);
+  return records;
+}
+
+/** Writes checked packages in one transaction. */
+export async function storeRecords(records: readonly PackageRecord[]): Promise<void> {
+  if (records.length === 0) return;
   const db = await open();
   try {
     const tx = db.transaction(STORE, "readwrite");
@@ -119,12 +136,24 @@ export async function installAll(
   } finally {
     db.close();
   }
-  onProgress(steps.length, steps.length);
-  return records;
+}
+
+/** Tells the server which packages came and went here, so every device follows (#685). */
+export async function shareInstalled(
+  added: readonly PackageRecord[],
+  removed: readonly string[],
+): Promise<void> {
+  const gone = new Set([...removed, ...added.map((r) => r.id)]);
+  const next = [
+    ...packagesDoc.load().filter((w) => !gone.has(w.package.id)),
+    ...added.flatMap((r) => (r.step ? [r.step] : [])),
+  ];
+  await packagesDoc.save(next);
 }
 
 /** Removes a package; elements of it in the house are then shown as plain blocks. */
-export async function removePackage(id: string): Promise<void> {
+export async function removePackage(id: string, share = true): Promise<void> {
+  if (share) void shareInstalled([], [id]);
   const db = await open();
   try {
     const tx = db.transaction(STORE, "readwrite");

@@ -109,6 +109,18 @@ export class SyncedDoc<T> {
     }
   }
 
+  #serverSeen = false;
+
+  /** True once a server that keeps documents answered on this page. */
+  get serverSeen(): boolean {
+    return this.#serverSeen;
+  }
+
+  /** True once this browser has had the document from the server. */
+  get fromServer(): boolean {
+    return this.#meta().rev > 0;
+  }
+
   /** The copy in this browser, at once. */
   load(): T {
     try {
@@ -180,6 +192,7 @@ export class SyncedDoc<T> {
         { value?: unknown; rev?: unknown } | undefined;
       // Without rev, this is not a server that keeps documents: the copy is all there is.
       if (!body || !Number.isInteger(body.rev)) return "none";
+      this.#serverSeen = true;
       server = res.ok ? { value: body.value, rev: body.rev as number } : undefined;
     } catch {
       return "offline";
