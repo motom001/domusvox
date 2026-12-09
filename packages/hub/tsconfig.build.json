@@ -33,6 +33,9 @@
     "src/network-read.ts",
     "src/sealed.ts",
     "src/docs.ts",
-    "src/docs-names.ts"
+    "src/docs-names.ts",
+    "src/persons.ts",
+    "src/auth.ts",
+    "src/totp.ts"
   ]
 }

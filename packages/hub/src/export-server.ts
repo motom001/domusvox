@@ -188,7 +188,7 @@ async function handleAction(
     if (!entry || !isDay(date))
       return answer(400, { error: "Not an action DomusVox understands." });
     if (!seen.has(`maintenance.${entry}.status`)) return answer(404, { error: "No such entry." });
-    const by = requester.tablet?.name ?? "hub";
+    const by = requester.person?.name ?? requester.tablet?.name ?? "hub";
     if (!(await actions.maintenanceDone(home.id, entry, date, by))) {
       return answer(404, { error: "No such entry." });
     }
