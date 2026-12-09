@@ -20,6 +20,7 @@ import {
   sameSpot,
   type KindGroup,
   type Spot,
+  tagsOn,
 } from "./group.ts";
 import { moduleText } from "./texts.ts";
 
@@ -51,6 +52,7 @@ export function BoardOverview({
   readonly onPin: (spot: Spot | undefined) => void;
 }) {
   const figures = boardFigures(house, board);
+  const tags = tagsOn(house, board.id);
   const present = new Set(modulesOn(house, board.id).map((m) => kindGroup(m.kind)));
   const toggle = (spot: Spot) => {
     onPin(sameSpot(pinned, spot) ? undefined : spot);
@@ -106,20 +108,52 @@ export function BoardOverview({
         )}
       </dl>
       <label class="fuse-box__room-filter">
-        <span>{t("fuse.roomFilter")}</span>
+        <span>{tags.length > 0 ? t("fuse.roomOrTag") : t("fuse.roomFilter")}</span>
         <select
-          value={pinned?.type === "room" ? pinned.roomId : ""}
+          value={
+            pinned?.type === "room"
+              ? `room:${pinned.roomId}`
+              : pinned?.type === "tag"
+                ? `tag:${pinned.tag}`
+                : ""
+          }
           onChange={(event) => {
-            const roomId = event.currentTarget.value;
-            onPin(roomId ? { type: "room", roomId } : undefined);
+            const [type, ...rest] = event.currentTarget.value.split(":");
+            const value = rest.join(":");
+            onPin(
+              type === "room"
+                ? { type: "room", roomId: value }
+                : type === "tag"
+                  ? { type: "tag", tag: value }
+                  : undefined,
+            );
           }}
         >
           <option value="">{t("fuse.allRooms")}</option>
-          {house.apartment.rooms.map((room) => (
-            <option key={room.id} value={room.id}>
-              {localize(room.name, language)}
-            </option>
-          ))}
+          {tags.length > 0 ? (
+            <>
+              <optgroup label={t("fuse.roomFilter")}>
+                {house.apartment.rooms.map((room) => (
+                  <option key={room.id} value={`room:${room.id}`}>
+                    {localize(room.name, language)}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t("fuse.more.tags")}>
+                {tags.map((tag) => (
+                  <option key={tag} value={`tag:${tag}`}>
+                    {tag}
+                  </option>
+                ))}
+              </optgroup>
+            </>
+          ) : (
+            house.apartment.rooms.map((room) => (
+              <option key={room.id} value={`room:${room.id}`}>
+                {localize(room.name, language)}
+              </option>
+            ))
+          )}
         </select>
       </label>
       <div class="fuse-box__key" role="group" aria-label={t("fuse.key")}>

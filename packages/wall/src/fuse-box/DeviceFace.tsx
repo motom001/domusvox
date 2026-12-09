@@ -207,6 +207,107 @@ function Details({ kind, width }: { readonly kind: ModuleKind; readonly width: n
           ))}
         </g>
       );
+    case "voltage_monitor":
+      return (
+        <g>
+          {[0, 1, 2].map((i) => (
+            <circle key={i} cx={8 + i * ((w - 16) / 2)} cy={30} r={2.5} class="face__led" />
+          ))}
+          <Print x={mid} y={50} text="U< U>" />
+          <rect x={6} y={58} width={w - 12} height={7} rx={1.5} class="face__key" />
+        </g>
+      );
+    case "time_switch":
+      return (
+        <g>
+          <circle cx={mid} cy={44} r={12} class="face__dial" />
+          <line x1={mid} y1={44} x2={mid} y2={35} class="face__dial-hand" />
+          <line x1={mid} y1={44} x2={mid + 6} y2={44} class="face__dial-hand" />
+          <Print x={mid} y={70} text="24h" />
+        </g>
+      );
+    case "dimmer":
+      return (
+        <g>
+          <circle cx={mid} cy={42} r={9} class="face__cap" />
+          <line x1={mid} y1={42} x2={mid} y2={34} class="face__dial-hand" />
+          <Print x={mid} y={66} text="W" />
+        </g>
+      );
+    case "din_socket":
+      return (
+        <g>
+          <circle cx={mid} cy={46} r={18} class="face__recess" />
+          <circle cx={mid - 7} cy={46} r={2.5} class="face__dot" />
+          <circle cx={mid + 7} cy={46} r={2.5} class="face__dot" />
+          <rect x={mid - 2} y={28} width={4} height={5} class="face__screw" />
+          <rect x={mid - 2} y={59} width={4} height={5} class="face__screw" />
+        </g>
+      );
+    case "power_supply":
+    case "bus_power_supply":
+      return (
+        <g>
+          <circle cx={10} cy={30} r={2.5} class="face__led" />
+          <Print x={mid} y={46} text={kind === "power_supply" ? "24V DC" : "KNX 30V"} />
+          {Array.from({ length: 4 }, (_, i) => (
+            <rect
+              key={i}
+              x={6 + i * ((w - 12) / 4)}
+              y={56}
+              width={(w - 12) / 4 - 3}
+              height={3}
+              class="face__band"
+            />
+          ))}
+        </g>
+      );
+    case "transfer_switch":
+      return (
+        <g>
+          <circle cx={mid} cy={44} r={14} class="face__recess" />
+          <rect
+            x={mid - 3}
+            y={31}
+            width={6}
+            height={26}
+            rx={2}
+            class="face__lever face__lever--red"
+          />
+          <Print x={mid - 20} y={48} text="I" />
+          <Print x={mid} y={72} text="0" />
+          <Print x={mid + 20} y={48} text="II" />
+        </g>
+      );
+    case "ups":
+      return (
+        <g>
+          <rect x={mid - 12} y={30} width={22} height={12} rx={2} class="face__display" />
+          <rect x={mid + 10} y={34} width={3} height={4} class="face__display" />
+          <circle cx={mid - 8} cy={54} r={2.5} class="face__led" />
+          <circle cx={mid} cy={54} r={2.5} class="face__led" />
+          <Print x={mid} y={72} text="UPS" />
+        </g>
+      );
+    case "bus_gateway":
+      return (
+        <g>
+          <rect x={mid - 8} y={28} width={16} height={13} rx={1} class="face__recess" />
+          <rect x={mid - 4} y={38} width={8} height={3} class="face__screw" />
+          <circle cx={8} cy={52} r={2.5} class="face__led" />
+          <circle cx={w - 8} cy={52} r={2.5} class="face__led" />
+          <Print x={mid} y={68} text="IP" />
+        </g>
+      );
+    case "input_module":
+      return (
+        <g>
+          {Array.from({ length: 4 }, (_, i) => (
+            <circle key={i} cx={6 + i * ((w - 12) / 3)} cy={32} r={2} class="face__led" />
+          ))}
+          <Print x={mid} y={52} text="IN 1-4" />
+        </g>
+      );
     case "other":
       return <Print x={mid} y={50} text="?" />;
     case "blank":
