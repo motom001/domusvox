@@ -57,9 +57,17 @@ claude mcp add --transport http domusvox http://nas.local:4173/mcp --header "Aut
 
 **Andere Apps** (VS Code, lokale Modelle über einen MCP-Client für Ollama und andere) gehen genauso, wenn sie einen Header mitschicken können.
 
-**Assist in Home Assistant** kann auch MCP-Server nutzen, aber nur mit OAuth-Anmeldung, die DomusVox noch nicht anbietet. Das kommt später (#497).
+## Oder: mit deinem DomusVox-Konto verbinden
 
-Apps in der Cloud wie claude.ai brauchen eine Adresse, die aus dem Internet erreichbar ist. DomusVox dafür ins Internet zu öffnen, empfehlen wir nicht.
+Apps, die MCP-Server als **Konnektoren** hinzufügen (claude.ai, Claude Desktop, die Claude-Apps auf dem Handy, Assist in Home Assistant), melden sich mit OAuth statt mit einem Schlüssel an. DomusVox bietet das für jede Person mit Konto (Werkbank → Personen):
+
+1. Füge in der App einen eigenen Konnektor mit der Adresse des MCP-Servers hinzu, zum Beispiel `https://domusvox.example.org/mcp`. In Claude: **Einstellungen → Konnektoren → Benutzerdefinierten Konnektor hinzufügen**; die erweiterten OAuth-Felder bleiben leer.
+2. Wähle **Verbinden**. Im Browser öffnet sich eine Seite von DomusVox: Melde dich mit deinem Passkey an, oder mit Passwort und dem Code aus deiner Authenticator-App.
+3. DomusVox zeigt, welche App fragt und wohin die Antwort geht (bei Claude `claude.ai`). Wähle **Lesen** oder **Vorschlagen** und **Erlauben**.
+
+Die App handelt dann als du: Sie sieht nur dein Zuhause und bekommt **Vorschlagen** nur, wenn deine Rolle *Einrichten* ist. Eine Person, die auf einige Räume beschränkt ist, kann keine Apps verbinden. Jede verbundene App steht in der Werkbank unter **KI-Assistenten → Mit einem Konto verbundene Apps**; **Abmelden** beendet sie sofort. Wird die Person entfernt oder ihre Rolle verringert, endet die Verbindung ebenfalls.
+
+Claude verbindet sich von den Servern von Anthropic aus. DomusVox muss dafür über **HTTPS** aus dem Internet erreichbar sein (zum Beispiel hinter einem Reverse Proxy, der `X-Forwarded-Proto: https` mitschickt). Gib nur frei, was nötig ist, und halte DomusVox aktuell; mit eingerichteten Konten geht ohne Anmeldung nichts.
 
 ## 3. Erzählen
 

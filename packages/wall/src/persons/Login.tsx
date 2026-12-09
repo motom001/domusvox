@@ -108,7 +108,14 @@ function SignedIn({ t, name }: { readonly t: Translate; readonly name: string })
   );
 }
 
-function SignIn({ t }: { readonly t: Translate }) {
+/** Name, password and second factor, or a passkey; `onSignedIn` replaces going on to the start page. */
+export function SignIn({
+  t,
+  onSignedIn,
+}: {
+  readonly t: Translate;
+  readonly onSignedIn?: () => void;
+}) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [second, setSecond] = useState(false);
@@ -128,7 +135,8 @@ function SignIn({ t }: { readonly t: Translate }) {
           setPassword("");
           return;
         }
-        window.location.href = afterSignIn(answer);
+        if (onSignedIn) onSignedIn();
+        else window.location.href = afterSignIn(answer);
       })
       .catch((error: unknown) => {
         setProblem(problemKey(error));
