@@ -88,3 +88,33 @@ const CATALOG_FOR_ELEMENT: ReadonlyMap<string, string> = new Map(
 /** openPlan3D's catalogue id for one of our elements ("building_services:panel_radiator"), or undefined. */
 export const catalogIdForElement = (element: string | undefined): string | undefined =>
   element === undefined ? undefined : CATALOG_FOR_ELEMENT.get(element);
+
+/** A package element as openPlan3D's embedded editor names it (#200): "package:key" or "package:key:variant". */
+const HOST_PART = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+
+/**
+ * The id DomusVox gives one of its package elements in the objects it offers inside
+ * openPlan3D (#200): "package:key", or "package:key:variant" for a version with its own model.
+ */
+export const hostIdForElement = (element: string, variant?: string): string =>
+  variant ? `${element}:${variant}` : element;
+
+/** The element and variant a piece placed from DomusVox's objects in openPlan3D is, or undefined. */
+export function elementForHostId(
+  id: unknown,
+): { readonly element: string; readonly variant?: string } | undefined {
+  if (typeof id !== "string" || id.length > 120) return undefined;
+  const parts = id.split(":");
+  if (parts.length < 2 || parts.length > 3 || !parts.every((p) => HOST_PART.test(p)))
+    return undefined;
+  const [pkg, key, variant] = parts as [string, string, string | undefined];
+  return { element: `${pkg}:${key}`, ...(variant ? { variant } : {}) };
+}
+
+/** Our furniture category for a package element: its key in lower camel case ("washer_dryer" → "washerDryer"). */
+export const categoryForElement = (element: string): string => {
+  const category = (element.split(":")[1] ?? "").replace(/[_-]([a-z0-9])/g, (_, c: string) =>
+    c.toUpperCase(),
+  );
+  return /^[a-z][A-Za-z0-9]*$/.test(category) ? category : "storage";
+};

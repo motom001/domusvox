@@ -25,7 +25,12 @@ import {
   SOLAR_MOUNTINGS,
   WALL_MATERIALS,
 } from "@domusvox/core";
-import { catalogIdForElement, elementForCatalogId } from "./elements.ts";
+import {
+  catalogIdForElement,
+  categoryForElement,
+  elementForCatalogId,
+  elementForHostId,
+} from "./elements.ts";
 
 /**
  * Identifiers of the walls of further buildings on the plot (a garage, a shed):
@@ -75,6 +80,11 @@ export interface OpenPlanSurface {
   readonly attributes?: Readonly<Record<string, unknown>>;
   /** Objects: the name someone gave the piece, e.g. "Verteiler Flur" (fork #234). */
   readonly name?: string;
+  /**
+   * Objects: the package element it was placed from in openPlan3D, "package:key" or
+   * "package:key:variant" (its `hostId`, #200).
+   */
+  readonly element?: string;
 }
 
 /** The key under an object's `attributes` that carries a solar module's data through openPlan3D. */
@@ -602,6 +612,8 @@ interface NativeFloor {
     tilt?: number | undefined;
     solar?: SolarModule | undefined;
     name?: string | undefined;
+    /** The package element it was placed from, as openPlan3D's `hostId` (#200). */
+    element?: string | undefined;
   }[];
 }
 
@@ -713,6 +725,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         story,
         parentIdentifier: null,
         ...objectExtras(f.tilt, f.solar, f.name),
+        ...(f.element ? { element: f.element } : {}),
       });
     }
   }
@@ -880,6 +893,8 @@ function fromWebProject(project: Rec): OpenPlan {
               isRec(kept[str(f.id)]) ? (kept[str(f.id)] as Rec)[SOLAR_ATTRIBUTE] : undefined,
             ),
             name: nameOf(f.name),
+            // Placed from DomusVox's own objects (#200): which package element it is.
+            element: elementForHostId(f.hostId) ? str(f.hostId) : undefined,
           };
         }),
       })),
@@ -892,7 +907,12 @@ function fromWebProject(project: Rec): OpenPlan {
  * real size, all in cm.
  */
 export interface EditorExtras {
-  readonly rooms?: readonly { readonly id: string; readonly inside: { x: number; y: number } }[];
+  readonly rooms?: readonly {
+    readonly id: string;
+    /** The floor of openPlan3D's project it is on. */
+    readonly floorId?: string;
+    readonly inside: { x: number; y: number };
+  }[];
   readonly furniture?: readonly {
     readonly id: string;
     readonly width: number;
@@ -1586,14 +1606,19 @@ export function applyOpenPlan(
       x: roundCm(middle.x + dir.x * a + side.x * b),
       y: roundCm(middle.y + dir.y * a + side.y * b),
     });
-    const element = elementForCatalogId(Object.keys(s.category)[0] ?? "");
+    // A piece placed from our package elements says which it is (#200); else openPlan3D's own id.
+    const hosted = elementForHostId(s.element);
+    const element = hosted?.element ?? elementForCatalogId(Object.keys(s.category)[0] ?? "");
     furniture.push({
       id: idFor(s, i),
       roomId: room.id,
-      category: categoryFor(Object.keys(s.category)[0] ?? "storage"),
+      category: hosted
+        ? categoryForElement(hosted.element)
+        : categoryFor(Object.keys(s.category)[0] ?? "storage"),
       footprint: [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)],
       height: size(s, 1, 0.8),
       ...(element ? { element } : {}),
+      ...(hosted?.variant ? { variant: hosted.variant } : {}),
       ...objectData(s),
     });
   });

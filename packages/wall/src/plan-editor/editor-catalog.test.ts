@@ -1,0 +1,128 @@
+import type { ElementType, PackageManifest } from "@domusvox/core";
+import { describe, expect, it } from "vitest";
+import type { PackageRecord } from "../packages/archive.ts";
+import { EDITOR_CATALOG_LIMIT, editorCatalog } from "./editor-catalog.ts";
+
+const texts = (en: string, de: string) => ({ en, de });
+const glb = (n: number) => new Uint8Array([n, 1, 2, 3]);
+
+function element(key: string, extra: Partial<ElementType> = {}): ElementType {
+  return {
+    key,
+    category: "storage",
+    names: texts(`${key} en`, `${key} de`),
+    spoken: texts(key, key),
+    size: { width: 1, depth: 0.585, height: 2.36 },
+    placement: { rule: "at-wall" },
+    model: `models/${key}.glb`,
+    ...extra,
+  };
+}
+
+function record(id: string, elements: ElementType[], files: Record<string, Uint8Array>) {
+  return {
+    id,
+    version: "1.0.0",
+    publisher: "domusvox",
+    manifest: {
+      name: texts("Home furniture", "Möbel fürs Zuhause"),
+      licence: "CC0-1.0",
+      source: "https://github.com/motom001/domusvox-registry",
+    } as unknown as PackageManifest,
+    elements,
+    files,
+    sha256: "",
+    installed: "",
+  } as PackageRecord;
+}
+
+const url = (bytes: Uint8Array) => `blob:https://home.test/${String(bytes[0])}`;
+const hash = (bytes: Uint8Array) => Promise.resolve(String(bytes[0]).padStart(64, "0"));
+
+describe("the packages' furniture inside openPlan3D (#200)", () => {
+  it("offers each element with a model in the person's language, sized in centimetres", async () => {
+    const wardrobe = element("wardrobe", {
+      variants: [
+        { key: "closed", names: texts("Closed", "Geschlossen"), model: "models/wardrobe.glb" },
+        { key: "mirror", names: texts("Mirror", "Spiegel"), model: "models/wardrobe-mirror.glb" },
+      ],
+      colours: [
+        {
+          slot: "front",
+          names: texts("Front", "Front"),
+          options: [{ key: "oak", names: texts("Oak", "Eiche"), value: "#c8a165" }],
+        },
+      ],
+    });
+    const entries = await editorCatalog(
+      [
+        record("furniture_home", [wardrobe], {
+          "models/wardrobe.glb": glb(1),
+          "models/wardrobe-mirror.glb": glb(2),
+        }),
+      ],
+      "de",
+      url,
+      hash,
+    );
+    expect(entries.map((e) => [e.id, e.name])).toEqual([
+      ["furniture_home:wardrobe", "wardrobe de"],
+      ["furniture_home:wardrobe:mirror", "wardrobe de, Spiegel"],
+    ]);
+    expect(entries[0]).toMatchObject({
+      category: "Möbel fürs Zuhause",
+      width: 100,
+      depth: 58.5,
+      height: 236,
+      model: "blob:https://home.test/1",
+      license: "CC0-1.0",
+      sourceUrl: "https://github.com/motom001/domusvox-registry",
+      colors: [{ slot: "front", name: "Front", options: [{ name: "Eiche", color: "#c8a165" }] }],
+    });
+    expect(entries[1]?.sha256).toBe("2".padStart(64, "0"));
+  });
+
+  it("leaves out what openPlan3D draws itself, parts of the building and pieces without a model", async () => {
+    const entries = await editorCatalog(
+      [
+        record("basis", [element("sofa"), element("bookcase")], {
+          "models/sofa.glb": glb(1),
+          "models/bookcase.glb": glb(2),
+        }),
+        record(
+          "elements",
+          [
+            element("door", { category: "door" }),
+            element("niche", { placement: { rule: "in-wall" } }),
+            element("box", { model: undefined } as unknown as Partial<ElementType>),
+            element("missing"),
+          ],
+          { "models/door.glb": glb(3), "models/niche.glb": glb(4) },
+        ),
+      ],
+      "en",
+      url,
+      hash,
+    );
+    expect(entries.map((e) => e.id)).toEqual(["basis:bookcase"]);
+  });
+
+  it("makes one address per model file and stops at openPlan3D's limit", async () => {
+    const shared = glb(7);
+    const many = Array.from({ length: EDITOR_CATALOG_LIMIT + 5 }, (_, i) =>
+      element(`piece${String(i)}`, { model: "models/shared.glb" }),
+    );
+    let made = 0;
+    const entries = await editorCatalog(
+      [record("lots", many, { "models/shared.glb": shared })],
+      "en",
+      (bytes) => {
+        made++;
+        return url(bytes);
+      },
+      hash,
+    );
+    expect(entries).toHaveLength(EDITOR_CATALOG_LIMIT);
+    expect(made).toBe(1);
+  });
+});
