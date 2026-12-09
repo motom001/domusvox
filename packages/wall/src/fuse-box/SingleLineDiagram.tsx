@@ -71,7 +71,7 @@ const clockText = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 /** Cuts a box's text to what fits; the whole text is in its title. */
-const fit = (text: string, chars = 28) =>
+const fit = (text: string, chars = 26) =>
   text.length > chars ? `${text.slice(0, chars - 1).trimEnd()}…` : text;
 
 /**
