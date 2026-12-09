@@ -54,6 +54,31 @@ function writeIndex(index: HomeIndex): void {
   }
 }
 
+/** Homes deleted here that the server still lists (#685), until it took them off. */
+const FORGOTTEN_KEY = "domusvox.homes.forgotten";
+
+export function forgottenHomes(): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(FORGOTTEN_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function setForgottenHomes(ids: readonly string[]): void {
+  try {
+    if (ids.length === 0) localStorage.removeItem(FORGOTTEN_KEY);
+    else localStorage.setItem(FORGOTTEN_KEY, JSON.stringify([...new Set(ids)]));
+  } catch {
+    // Storage blocked.
+  }
+}
+
+function forgetLater(ids: readonly string[]): void {
+  setForgottenHomes([...forgottenHomes(), ...ids]);
+}
+
 let started = false;
 
 /**
@@ -94,6 +119,8 @@ export function loadHomes(): HomeIndex {
   const done = finishRemovals(index);
   if (done.gone.length > 0) {
     writeIndex(done.index);
+    // The server forgets them too, with the next page that reaches it (#685).
+    forgetLater(done.gone);
     for (const id of done.gone) {
       try {
         localStorage.removeItem(setupKey(id));

@@ -6,6 +6,11 @@ import { Heating } from "./Heating.tsx";
 import "../styles.css";
 import "../homes/homes.css";
 import "../fuse-box/fuse-box.css";
+import { me } from "../access.ts";
+import { takeServerHomes } from "../homes/server-home.ts";
+
+// Every device starts from the homes and the house on the DomusVox server (#685).
+await takeServerHomes(await me());
 
 // A stored house that cannot be read is said plainly, not shown as "no house yet" (#289).
 const own = loadOwnHouse();

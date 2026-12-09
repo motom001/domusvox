@@ -35,6 +35,7 @@ export function fencedDirectory(directory: HomeDirectory, home: string | undefin
   return {
     list: async () => (await directory.list()).filter((h) => h.id === home),
     put: (id, name) => directory.put(id, name),
+    remove: (id) => (id === home ? directory.remove(id) : Promise.resolve()),
   };
 }
 

@@ -5,13 +5,16 @@
  *
  *   GET    /api/homes                                  the homes on the server, with their newest version
  *   PUT    /api/homes/<home>                           { name }: add a home or rename it
+ *   DELETE /api/homes/<home>                           take it off the list; its versions stay (#685)
  *   GET    /api/homes/<home>/branches                  the branches, main first
  *   POST   /api/homes/<home>/branches                  { name, from }: start a branch
  *   DELETE /api/homes/<home>/branches/<name>           drop a branch (not main)
  *   GET    /api/homes/<home>/history?branch=<name>     versions of a branch, newest first
  *   GET    /api/homes/<home>/versions/<id>             a version with its layers
  *   GET    /api/homes/<home>/versions/<id>/export.ifcx the version as one plain .ifcx file
- *   POST   /api/homes/<home>/versions                  { branch, origin, message?, homeName?, layers }: save
+ *   POST   /api/homes/<home>/versions                  { branch, origin, message?, homeName?, parent?, layers }: save
+ *                                                      parent: the version the save started from; if the
+ *                                                      branch moved on since, 409 with reason "moved" (#685)
  *
  * Changes are only accepted from DomusVox's own pages. The layers are IFCX
  * files; the apps turn the house into layers and back (houseToIfcx, ifcxToHouse).
@@ -36,10 +39,14 @@ import { readJson, sameOrigin, sendJson } from "./server.ts";
 export const HOUSE_BODY_LIMIT = 20 * 1024 * 1024;
 
 /** A version to save from a request body; undefined if it is not one. */
-export function parseVersion(
-  data: unknown,
-):
-  { readonly branch: string; readonly version: NewVersion; readonly homeName: string } | undefined {
+export function parseVersion(data: unknown):
+  | {
+      readonly branch: string;
+      readonly version: NewVersion;
+      readonly homeName: string;
+      readonly parent?: string | undefined;
+    }
+  | undefined {
   if (typeof data !== "object" || data === null) return undefined;
   const d = data as Record<string, unknown>;
   if (typeof d.origin !== "string" || d.origin.length === 0 || d.origin.length > 200)
@@ -62,6 +69,8 @@ export function parseVersion(
     branch: typeof d.branch === "string" ? d.branch : MAIN_BRANCH,
     // The home's name, so other devices find it under that name; checked by the directory.
     homeName: typeof d.homeName === "string" ? d.homeName : "",
+    // What the saving device started from, so it never replaces another device's save unseen.
+    parent: typeof d.parent === "string" ? d.parent : undefined,
     version: {
       origin: d.origin,
       ...(typeof d.message === "string" && { message: d.message }),
@@ -130,6 +139,11 @@ export async function handleHouseRequest(
       res.writeHead(204, headers).end();
       return true;
     }
+    if (path === "/api/house" && req.method === "DELETE") {
+      await directory.remove(homeId);
+      res.writeHead(204, headers).end();
+      return true;
+    }
     if (path === "/api/house/branches" && reading) {
       sendJson(res, 200, { branches: await store.branches() }, headers);
       return true;
@@ -164,6 +178,18 @@ export async function handleHouseRequest(
       if (!parsed) {
         sendJson(res, 400, { error: "Not a house version DomusVox understands." }, headers);
         return true;
+      }
+      if (parsed.parent !== undefined) {
+        const head = (await store.branches()).find((b) => b.name === parsed.branch)?.head;
+        if (head !== undefined && head !== parsed.parent) {
+          sendJson(
+            res,
+            409,
+            { error: "Changed on another device.", reason: "moved", head },
+            headers,
+          );
+          return true;
+        }
       }
       const saved = await store.commit(parsed.branch, parsed.version);
       // A home that keeps versions is listed, under its id until it is given a name.

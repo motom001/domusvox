@@ -23,7 +23,9 @@
     "./persons": "./src/persons.ts",
     "./auth": "./src/auth.ts",
     "./mcp": "./src/mcp.ts",
-    "./docs": "./src/docs.ts"
+    "./docs": "./src/docs.ts",
+    "./house-server": "./src/house-server.ts",
+    "./home-directory": "./src/home-directory.ts"
   },
   "repository": {
     "type": "git",

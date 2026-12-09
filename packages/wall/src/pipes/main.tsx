@@ -6,6 +6,11 @@ import { Pipes } from "./Pipes.tsx";
 import "../styles.css";
 import "../homes/homes.css";
 import "./pipes.css";
+import { me } from "../access.ts";
+import { takeServerHomes } from "../homes/server-home.ts";
+
+// Every device starts from the homes and the house on the DomusVox server (#685).
+await takeServerHomes(await me());
 
 // "?gas" for gas, else water; "?home": only shown, in the Home area (#557).
 const query = new URLSearchParams(window.location.search);

@@ -250,7 +250,11 @@ export type VersionSource =
   | "pipes"
   | "heating"
   | "topics"
-  | "ai";
+  | "ai"
+  /** Changed on this device while the server did not see it, sent later (#685). */
+  | "device"
+  /** Kept from this device because another one saved first (#685). */
+  | "kept";
 
 /** One saved version of a home, without its content. */
 export interface VersionInfo {
