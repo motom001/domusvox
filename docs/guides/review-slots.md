@@ -19,7 +19,7 @@ Changes are merged as soon as their checks are green; the maintainer does not tr
 | --- | --- |
 | 0–10 | Go through the merged and open pull requests. Look only at the **Changed** screens in each journeys comment. Tick what is fine. |
 | 10–15 | Answer the decisions waiting. One sentence in the issue is enough. |
-| 15–20 | Optional: open DomusVox on the NAS (`:next`, updated at night) and the hallway tablet, and try one thing that the pictures cannot show (touch, speed, sound). |
+| 15–20 | Optional: open DomusVox on the NAS (`:next`, updated after every merge) and the hallway tablet, and try one thing that the pictures cannot show (touch, speed, sound). |
 
 Anything that looks wrong goes into a comment on the pull request or a new issue. It is fixed after the slot, not during it.
 
