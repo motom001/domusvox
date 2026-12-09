@@ -579,6 +579,23 @@ thead th {
 }
 
 /* The note of the online demo (app.domusvox.de): a calm line of its own below the bar. */
+/* The person signed in (#683): a quiet link to their account. */
+.appbar__person {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.5rem;
+  color: inherit;
+}
+
+/* Links and buttons side by side, e.g. "Sign in" and "Pair this tablet" (#683). */
+.login__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+
 .appbar__online-demo {
   flex-basis: 100%;
   margin: 0;

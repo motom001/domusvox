@@ -201,7 +201,8 @@ function NotPaired({ t }: { readonly t: Translate }) {
     <section class="access-note" aria-labelledby="access-title">
       <h1 id="access-title">{t("access.notPairedTitle")}</h1>
       <p>{t("access.notPaired")}</p>
-      <p>
+      <p class="login__links">
+        <a href="./login.html">{t("access.signIn")}</a>
         <a href="./pair.html">{t("access.pair")}</a>
       </p>
     </section>

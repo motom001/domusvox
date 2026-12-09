@@ -1,0 +1,78 @@
+/* Signing in, the own account and the persons in the Workbench (#683). */
+.login__form {
+  max-width: 40rem;
+}
+
+.login__submit {
+  align-self: end;
+}
+
+.login__way,
+.account__part,
+.account__codes {
+  margin-top: 1.5rem;
+}
+
+.login button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, inherit);
+  text-decoration: underline;
+  min-height: var(--target);
+  cursor: pointer;
+}
+
+.account__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.account__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.account__list .form-hint {
+  display: block;
+}
+
+.account__code-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.5rem 1.5rem;
+  font-family: ui-monospace, monospace;
+  font-size: 1.1rem;
+}
+
+.account__confirm {
+  flex-direction: column;
+  align-items: start;
+  max-width: 24rem;
+}
+
+.persons__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.persons__address {
+  width: 100%;
+  max-width: 32rem;
+  font-family: ui-monospace, monospace;
+}
+
+.login__submit > button {
+  width: fit-content;
+}
+
+.login__form {
+  margin-top: 0.75rem;
+}

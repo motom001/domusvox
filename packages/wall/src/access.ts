@@ -48,7 +48,9 @@ export function mayDo(answer: Me | undefined, needed: Role): boolean {
  */
 export function setsUpFlat(answer: Me | undefined): boolean {
   if (!answer || answer.unlockedUntil || roleAllows(answer.role, "setup")) return false;
-  return answer.tablet?.scope?.zones.some((z) => z.role === "setup") ?? false;
+  // A signed-in person brings their own zones (#683), not the tablet's.
+  const scope = answer.person ? answer.person.scope : answer.tablet?.scope;
+  return scope?.zones.some((z) => z.role === "setup") ?? false;
 }
 
 /** False on a tablet that may only view: switches show their state only (#414). */
