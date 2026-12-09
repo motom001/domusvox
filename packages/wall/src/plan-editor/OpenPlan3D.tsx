@@ -273,8 +273,11 @@ function withOverhangs(house: House, roomIds: ReadonlySet<string>): House {
 export function viewLoad(
   house: House,
   language: Language,
+  /** The floor to show (its level), as chosen in the views tree; else the one the plan opens on. */
+  level?: number | null,
 ): { readonly load: Record<string, unknown>; readonly turn: PlanTurn | undefined } {
   const unturned = houseToOpenPlan(house, { language, plot: true });
+  const story = level ?? unturned.story ?? 0;
   const handedOver = fingerprint(
     sortedJson({ plan: { ...unturned, story: 0 }, parcels: parcelRings(house) }),
   );
@@ -288,9 +291,9 @@ export function viewLoad(
       version: 1,
       kind: "load",
       ...(resume
-        ? { project: onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0) }
+        ? { project: onFloor(withoutOldOutlines(resume.project), story) }
         : {
-            roomPlan: turnPlan(unturned, turn),
+            roomPlan: { ...turnPlan(unturned, turn), story },
             north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
           }),
       // Its own id: looking must not fill the editor's version history.

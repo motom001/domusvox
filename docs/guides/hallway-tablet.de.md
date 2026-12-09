@@ -26,6 +26,7 @@ Die Menünamen unten sind die von Samsung-Tablets; andere Hersteller nennen sie 
 | Schonend laden, solange es an der Wand hängt | Einstellungen → Akku → **Akkuschutz** (lädt bis 80 bis 85 %) |
 | Größere Schrift, dunkel oder hoher Kontrast | im Menü „Darstellung“ oben rechts, ohne Systemeinstellungen |
 | Anderer Stil für den Grundriss (Comic, Blaupause, Pastell) | im Menü „Darstellung“ oben rechts; die 3D-Ansicht nutzt denselben |
+| Dach, Sonne oder Luft im 3D-Bild zeigen | im Menü „Ebenen“ oben rechts; startet das Tablet in 3D, füllt das Bild den Bildschirm, die Beschreibung in Worten steht eingeklappt darunter |
 
 !!! tip "Eigene Kiosk-Apps"
     Ein Kiosk-Browser wie *Fully Kiosk Browser* kann den Bildschirm außerdem einschalten, wenn jemand vorbeigeht (Bewegungserkennung mit der Kamera), und die Seite nach einem Stromausfall neu starten. DomusVox läuft darin ohne Änderungen. Öffne es dort einmal mit `?wall` am Ende der Adresse: Dann zeigt es den Wandmodus wie als installierte App (das Haus füllt den Bildschirm, das Kleingedruckte steht im Menü „Darstellung“) und merkt sich das; `?wall=0` schaltet ihn wieder aus.
