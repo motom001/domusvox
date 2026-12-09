@@ -168,3 +168,13 @@
   color: var(--muted);
   text-align: center;
 }
+
+/* Basis-app building blocks (Card, Facts) carry their own frame and gaps. */
+.packages__card-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.packages__detail .ba-card pre {
+  margin: 0;
+}

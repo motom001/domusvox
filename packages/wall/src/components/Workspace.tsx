@@ -9,6 +9,7 @@ import { Result } from "./Result.tsx";
 import { lockWorkbench, TabletError, unlockWithPin } from "@domusvox/hub";
 import { ThreeColumns, type ThreeColumnsTexts } from "@basis-app/ui";
 import "@basis-app/ui/three-columns.css";
+import "@basis-app/ui/parts.css";
 
 const WIDTH_KEY = "domusvox.viewsWidth";
 /** Width of the views column in rem: the default, the narrowest and the widest. */

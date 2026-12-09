@@ -1,4 +1,3 @@
-import { Result } from "../components/Result.tsx";
 import {
   neededBy,
   OFFICIAL_CATALOG,
@@ -15,6 +14,18 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
+import {
+  Button,
+  ButtonRow,
+  Card,
+  ColumnHead,
+  EntryList,
+  Facts,
+  ListEntry,
+  Notice,
+  SectionTitle,
+  Tag,
+} from "@basis-app/ui";
 import { currentHome, setPageTitle } from "../homes/store.ts";
 import { createTranslator, formatList, type Language, type Translate } from "../i18n/index.ts";
 import { setPackageTopics } from "../topics.ts";
@@ -173,30 +184,32 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
       ? planInstall(catalog, [focused.id], current, DOMUSVOX_VERSION)
       : undefined;
   const line = (entry: Entry) => {
-    const label = name(entry.record?.manifest ?? entry.pkg ?? { name: {} });
     const update = updates.find((u) => u.id === entry.id);
     return (
-      <li key={entry.id}>
-        <button
-          type="button"
-          class={entry.id === focus ? "entry is-on" : "entry"}
-          aria-current={entry.id === focus ? "true" : undefined}
-          onClick={() => {
-            setFocus(entry.id);
-          }}
-        >
-          <span class="entry__title">{label}</span>
-          <span class="entry__sub">
-            {entry.record
-              ? t("packages.versionLine", {
-                  version: entry.record.version,
-                  count: entry.record.elements.length,
-                })
-              : t(`packages.kind.${entry.kind}`)}
-            {update && <> · {t("packages.updateAvailable", { version: update.to })}</>}
-          </span>
-        </button>
-      </li>
+      <ListEntry
+        key={entry.id}
+        title={name(entry.record?.manifest ?? entry.pkg ?? { name: {} })}
+        id={entry.id}
+        tag={
+          update ? (
+            <Tag tone="warn" small title={t("packages.updateAvailable", { version: update.to })}>
+              {update.to}
+            </Tag>
+          ) : undefined
+        }
+        sub={
+          entry.record
+            ? t("packages.versionLine", {
+                version: entry.record.version,
+                count: entry.record.elements.length,
+              })
+            : t(`packages.kind.${entry.kind}`)
+        }
+        current={entry.id === focus}
+        onSelect={() => {
+          setFocus(entry.id);
+        }}
+      />
     );
   };
 
@@ -218,64 +231,68 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
           open: focused?.id ?? "domusvox",
           list: (
             <section class="packages__list" aria-labelledby="packages-title">
-              <h1 id="packages-title">{t("view.packages")}</h1>
+              <ColumnHead
+                id="packages-title"
+                title={t("view.packages")}
+                lead={t("packages.intro")}
+              />
               <UpdateNotice t={t} />
-              {/* DomusVox itself comes first: which version runs here (#687 follow-up). */}
-              <ul class="packages__entries" aria-label="DomusVox">
-                <li>
-                  <button
-                    type="button"
-                    class={focused ? "entry" : "entry is-on"}
-                    aria-current={focused ? undefined : "true"}
-                    onClick={() => {
-                      setFocus(undefined);
-                    }}
-                  >
-                    <span class="entry__title">DomusVox</span>
-                    <span class="entry__sub">{versionLine(t)}</span>
-                  </button>
-                </li>
-              </ul>
-              <p class="packages__lead">{t("packages.intro")}</p>
-              <p class="packages__buttons">
-                <button
-                  type="button"
-                  class="secondary"
+              <ButtonRow>
+                <Button
+                  busy={busy?.kind === "catalog"}
                   disabled={busy !== undefined}
                   onClick={() => void lookUp()}
                 >
                   {t(catalog ? "packages.catalogAgain" : "packages.catalogButton")}
-                </button>
-              </p>
-              <Result tone="info">{message}</Result>
-              {error && (
-                <p role="alert" class="alert">
-                  {error}
-                </p>
-              )}
-              <h2 class="packages__over" id="packages-installed">
+                </Button>
+              </ButtonRow>
+              {message && <Notice>{message}</Notice>}
+              {error && <Notice tone="bad">{error}</Notice>}
+              {/* DomusVox itself comes first: which version runs here (#687 follow-up). */}
+              <EntryList label="DomusVox">
+                <ListEntry
+                  title="DomusVox"
+                  sub={versionLine(t)}
+                  current={!focused}
+                  onSelect={() => {
+                    setFocus(undefined);
+                  }}
+                />
+              </EntryList>
+              <SectionTitle
+                id="packages-installed"
+                action={
+                  updates.length > 0 && (
+                    <Button
+                      kind="primary"
+                      disabled={busy !== undefined}
+                      onClick={() => void install(updates.map((u) => u.id))}
+                    >
+                      {t("packages.updateAll", { count: updates.length })}
+                    </Button>
+                  )
+                }
+              >
                 {t("packages.area.installed")}
-              </h2>
+              </SectionTitle>
               {installed === undefined ? (
                 <p class="packages__empty">{t("packages.reading")}</p>
               ) : installed.length === 0 ? (
                 <p class="packages__empty">{t("packages.none")}</p>
               ) : (
-                <ul class="packages__entries" aria-labelledby="packages-installed">
+                <EntryList label={t("packages.area.installed")}>
                   {entries.filter((e) => e.record).map(line)}
-                </ul>
+                </EntryList>
               )}
-              <h2 class="packages__over" id="packages-available">
-                {t("packages.area.available")}
-              </h2>
+              <SectionTitle id="packages-available">{t("packages.area.available")}</SectionTitle>
               {!catalog ? (
                 <p class="packages__empty">{t("packages.catalogHint")}</p>
               ) : available.length === 0 ? (
                 <p class="packages__empty">{t("packages.allInstalled")}</p>
               ) : (
-                <ul class="packages__entries" aria-labelledby="packages-available">
+                <EntryList label={t("packages.area.available")}>
                   {entries.filter((e) => !e.record).map(line)}
-                </ul>
+                </EntryList>
               )}
             </section>
           ),
@@ -295,16 +312,15 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
                 >
                   {plan && <Preview plan={plan} t={t} language={language} name={name} />}
                   {plan && (
-                    <p class="packages__actions">
-                      <button
-                        type="button"
-                        class="primary"
+                    <ButtonRow>
+                      <Button
+                        kind="create"
                         disabled={busy !== undefined || plan.problems.length > 0}
                         onClick={() => void install([focused.id])}
                       >
                         {t("packages.install", { count: plan.steps.length })}
-                      </button>
-                    </p>
+                      </Button>
+                    </ButtonRow>
                   )}
                 </Detail>
               ) : (
@@ -335,46 +351,34 @@ function DomusVox({ t, language }: { t: Translate; language: Language }) {
   const channel = channelOf(BUILD);
   return (
     <>
-      <p class="packages__over">{t("version.over")}</p>
-      <h2 class="packages__name">DomusVox</h2>
-      <p class="packages__lead">{t("version.lead")}</p>
-      <div class="packages__card">
-        <dl class="packages__facts">
-          <dt>{t("packages.fact.version")}</dt>
-          <dd>{BUILD.version}</dd>
-          <dt>{t("version.channel")}</dt>
-          <dd>
-            {BUILD.onlineDemo
+      <ColumnHead over={t("version.over")} title="DomusVox" lead={t("version.lead")} />
+      <Facts
+        rows={[
+          { label: t("packages.fact.version"), value: BUILD.version },
+          {
+            label: t("version.channel"),
+            value: BUILD.onlineDemo
               ? t("version.channelDemo")
               : channel
                 ? t(`version.channel.${channel}`)
-                : t("version.channelOwn")}
-          </dd>
-          {built && (
-            <>
-              <dt>{t("version.built")}</dt>
-              <dd>{built}</dd>
-            </>
-          )}
-          {BUILD.openPlan3D && (
-            <>
-              <dt>{t("version.openPlan3D")}</dt>
-              <dd>
-                <code>{shortCommit(BUILD.openPlan3D)}</code>
-              </dd>
-            </>
-          )}
-        </dl>
-      </div>
+                : t("version.channelOwn"),
+          },
+          { label: t("version.built"), value: built },
+          {
+            label: t("version.openPlan3D"),
+            value: BUILD.openPlan3D ? <code>{shortCommit(BUILD.openPlan3D)}</code> : undefined,
+          },
+        ]}
+      />
       {!BUILD.onlineDemo && (
-        <div class="packages__card">
-          <h3>{t("version.updateHeading")}</h3>
+        <Card>
+          <h2 class="packages__card-title">{t("version.updateHeading")}</h2>
           <p>{t("version.updateText")}</p>
           <pre>
             <code>{UPDATE_COMMAND}</code>
           </pre>
           <p>{t("version.channels")}</p>
-        </div>
+        </Card>
       )}
     </>
   );
@@ -419,61 +423,63 @@ function Detail({
   const network = entry.record?.manifest.network ?? latest?.network ?? [];
   return (
     <>
-      <p class="packages__over">{t("packages.package")}</p>
-      <h2 class="packages__name">{label}</h2>
-      <p class="packages__lead">{about.description[language] ?? about.description.en}</p>
-      <div class="packages__card">
-        <dl class="packages__facts">
-          <dt>{t("packages.fact.kind")}</dt>
-          <dd>{t(`packages.kind.${entry.kind}`)}</dd>
-          <dt>{t("packages.fact.version")}</dt>
-          <dd>
-            {entry.record
-              ? t("packages.versionLine", {
-                  version: entry.record.version,
-                  count: entry.record.elements.length,
-                })
-              : latest
-                ? `${t("packages.versionLine", { version: latest.version, count: latest.elements })} · ${size(latest.size.download, language)}`
-                : ""}
-          </dd>
-          <dt>{t("packages.fact.licence")}</dt>
-          <dd>{about.licence}</dd>
-          {about.authors.length > 0 && (
-            <>
-              <dt>{t("packages.fact.authors")}</dt>
-              <dd>
-                {formatList(
-                  language,
-                  about.authors.map((a) => a.name),
-                )}
-              </dd>
-            </>
-          )}
-          {about.attribution && (
-            <>
-              <dt>{t("packages.fact.credit")}</dt>
-              <dd>{about.attribution}</dd>
-            </>
-          )}
-          <dt>{t("packages.fact.network")}</dt>
-          <dd>
-            {network.length === 0
-              ? t("packages.sendsNothing")
-              : t("packages.sendsTo", { hosts: formatList(language, network) })}
-          </dd>
-        </dl>
-        {update && <p>{t("packages.updateAvailable", { version: update })}</p>}
-        <p class="packages__actions">
-          {entry.record && update && (
-            <button type="button" class="secondary" disabled={busy} onClick={onUpdate}>
-              {t("packages.update", { name: label })}
-            </button>
-          )}
-          {entry.record && (
-            <button
-              type="button"
-              class="secondary"
+      <ColumnHead
+        over={t("packages.package")}
+        title={label}
+        aside={entry.id}
+        lead={about.description[language] ?? about.description.en}
+      />
+      <Card>
+        <Facts
+          framed={false}
+          rows={[
+            { label: t("packages.fact.kind"), value: t(`packages.kind.${entry.kind}`) },
+            {
+              label: t(entry.record ? "packages.fact.installed" : "packages.fact.version"),
+              value: entry.record
+                ? t("packages.versionLine", {
+                    version: entry.record.version,
+                    count: entry.record.elements.length,
+                  })
+                : latest
+                  ? `${t("packages.versionLine", { version: latest.version, count: latest.elements })} · ${size(latest.size.download, language)}`
+                  : "",
+            },
+            {
+              label: t("packages.fact.inCatalog"),
+              value: entry.record && latest ? latest.version : undefined,
+            },
+            { label: t("packages.fact.licence"), value: about.licence },
+            {
+              label: t("packages.fact.authors"),
+              value:
+                about.authors.length > 0
+                  ? formatList(
+                      language,
+                      about.authors.map((a) => a.name),
+                    )
+                  : undefined,
+            },
+            { label: t("packages.fact.credit"), value: about.attribution },
+            {
+              label: t("packages.fact.network"),
+              value:
+                network.length === 0
+                  ? t("packages.sendsNothing")
+                  : t("packages.sendsTo", { hosts: formatList(language, network) }),
+            },
+          ]}
+        />
+        {entry.record && (
+          <ButtonRow>
+            {update && (
+              <Button kind="primary" disabled={busy} onClick={onUpdate}>
+                {t("packages.update", { name: label })}
+              </Button>
+            )}
+            <Button
+              kind="danger"
+              icon={<TrashIcon />}
               disabled={busy || users.length > 0}
               aria-describedby={users.length > 0 ? `needed-${entry.id}` : undefined}
               onClick={() => {
@@ -481,18 +487,33 @@ function Detail({
               }}
             >
               {t("packages.remove", { name: label })}
-            </button>
-          )}
-        </p>
+            </Button>
+          </ButtonRow>
+        )}
         {users.length > 0 && (
           <p id={`needed-${entry.id}`} class="setup__hint">
             {t("packages.stillNeeded", { names: formatList(language, users) })}
           </p>
         )}
         {entry.record && <p class="setup__hint">{t("packages.removeHint")}</p>}
-      </div>
+      </Card>
       {children}
     </>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+      <path
+        d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
   );
 }
 
