@@ -214,39 +214,47 @@ test("shows which DomusVox runs here and how it gets newer", async ({ page }) =>
   await expectNoA11yViolations(page);
 });
 
-test("the list and the chosen package share the room by a divider, as in Ablago", async ({
+test("views, list and chosen package share the room by two grips, as in Ablago", async ({
   page,
 }) => {
   await page.goto("./packages.html");
-  const divider = page.getByRole("separator", { name: "Width of the list" });
+  const right = page.getByRole("separator", { name: "Fold Details away" });
+  const left = page.getByRole("separator", { name: "Fold Views away" });
   const list = page.locator(".packages__list");
   const detail = page.locator(".packages__detail");
   const before = (await list.boundingBox())?.width ?? 0;
   const detailBefore = (await detail.boundingBox())?.width ?? 0;
 
-  // With the keys: wider by four steps, the chosen package narrower by as much.
-  await divider.focus();
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
-  await expect(divider).toHaveAttribute("aria-valuenow", "24");
+  // With the keys: the list wider by two steps, the chosen package narrower by as much.
+  await right.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
   const wider = (await list.boundingBox())?.width ?? 0;
-  expect(wider).toBeGreaterThan(before + 40);
-  expect((await detail.boundingBox())?.width ?? 0).toBeLessThan(detailBefore - 40);
+  expect(wider).toBeGreaterThan(before + 30);
+  expect((await detail.boundingBox())?.width ?? 0).toBeLessThan(detailBefore - 30);
 
   // By dragging the grip to the left.
-  const box = await divider.boundingBox();
-  if (!box) throw new Error("no divider");
-  await page.mouse.move(box.x + box.width / 2, box.y + 200);
+  const box = await right.boundingBox();
+  if (!box) throw new Error("no grip");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 - 120, box.y + 200, { steps: 5 });
+  await page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
   expect((await list.boundingBox())?.width ?? 0).toBeLessThan(wider - 80);
 
   // Kept on this device.
-  const kept = await divider.getAttribute("aria-valuenow");
+  const kept = await right.getAttribute("aria-valuenow");
   await page.reload();
-  await expect(page.getByRole("separator", { name: "Width of the list" })).toHaveAttribute(
+  await expect(page.getByRole("separator", { name: "Fold Details away" })).toHaveAttribute(
     "aria-valuenow",
     kept ?? "",
   );
+
+  // Enter folds the views into a tab that opens them again.
+  await left.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("navigation", { name: "Views" })).toBeHidden();
+  await page.getByRole("button", { name: "Open Views" }).click();
+  await expect(page.getByRole("navigation", { name: "Views" })).toBeVisible();
   await expectNoA11yViolations(page);
 });

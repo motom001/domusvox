@@ -8,29 +8,14 @@
   gap: 1rem;
 }
 
-@media (min-width: 900px) and (orientation: landscape) {
-  .packages {
-    /* List, divider, chosen package: the divider moves the line between them. */
-    grid-template-columns: var(--list-width, 20rem) auto minmax(0, 1fr);
-    gap: 0;
-    min-height: calc(100dvh - 5rem);
-    margin-bottom: -1rem;
-  }
-
+/* On a wide screen the list sits on the surface of the middle column (basis-app ThreeColumns). */
+@media (min-width: 900px) {
   .packages__list {
     padding: 1.1rem 1rem 2rem;
-    border-right: 1px solid var(--line);
-    background: var(--surface);
   }
 
   .packages__detail {
-    padding: 1.1rem 0 2rem 1rem;
-  }
-
-  /* The list already draws its right edge; the divider adds only the grip. */
-  .packages .column-divider {
-    margin-left: -1px;
-    background: none;
+    padding: 1.1rem 0 2rem 1.5rem;
   }
 }
 
@@ -83,7 +68,7 @@
   list-style: none;
 }
 
-.packages .entry {
+.packages__entries .entry {
   display: flex;
   width: 100%;
   min-height: 0;
@@ -101,11 +86,11 @@
   cursor: pointer;
 }
 
-.packages .entry:hover {
+.packages__entries .entry:hover {
   background: var(--bg);
 }
 
-.packages .entry.is-on {
+.packages__entries .entry.is-on {
   border-left-color: var(--accent);
   background: var(--accent-soft);
 }
