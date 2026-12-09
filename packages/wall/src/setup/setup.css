@@ -1114,7 +1114,10 @@
 }
 
 /* A smart home found in the home network (#366): a calm card above the address. */
+/* Text, buttons and the form stand apart, as everywhere else in the setup. */
 .setup__found {
+  display: grid;
+  gap: 0.6rem;
   margin-bottom: 1.25rem;
   padding: 0.75rem 1rem;
   background: var(--surface);
@@ -1123,8 +1126,21 @@
 }
 
 .setup__found h3 {
-  margin: 0 0 0.4rem;
+  margin: 0;
   font-size: 1rem;
+}
+
+/* Plain text colour in the box: a faded line read like text cut off behind a paywall. */
+.setup__found .setup__hint {
+  color: inherit;
+}
+
+.setup__found .setup__actions {
+  margin-top: 0.4rem;
+}
+
+.setup__found .smart-home__system {
+  margin-top: 0;
 }
 
 /* How to allow the position after the browser refused it without asking (#399). */

@@ -156,13 +156,15 @@ export function statusText(setup: SourceSetupView, t: Translate): string {
   return t(PROBLEM_KEY[setup.status?.problem ?? "unreachable"], { source });
 }
 
-function SourceCard({
+/** One system with its form: on the Smart home page, and in the setup (#366). */
+export function SourceCard({
   setup,
   home,
   homeName,
   t,
   onChanged,
   found,
+  open = false,
 }: {
   readonly setup: SourceSetupView;
   readonly home: string | undefined;
@@ -171,8 +173,10 @@ function SourceCard({
   readonly onChanged: () => void;
   /** The address the Workbench found in the home network; the form opens with it (#366). */
   readonly found?: string | undefined;
+  /** The form opens at once, as when the setup asks to connect (#366). */
+  readonly open?: boolean;
 }) {
-  const [editing, setEditing] = useState(found !== undefined && !setup.locked);
+  const [editing, setEditing] = useState((open || found !== undefined) && !setup.locked);
   const [values, setValues] = useState<Record<string, string>>(
     found === undefined ? { ...setup.values } : { ...setup.values, address: found },
   );
