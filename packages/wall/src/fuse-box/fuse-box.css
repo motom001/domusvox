@@ -1874,3 +1874,21 @@
   background: var(--surface);
   font-weight: 600;
 }
+
+/* Telling a cable's cross-section from its size: a small reference table. */
+.fuse-box__cable-sizes {
+  margin: 0.75rem 0;
+}
+
+.fuse-box__cable-sizes table {
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fuse-box__cable-sizes th,
+.fuse-box__cable-sizes td {
+  padding: 0.3rem 0.75rem 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}

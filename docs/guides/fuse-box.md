@@ -51,3 +51,11 @@ Before you change a lamp, tap the room on the plan: **Switch off safely** names 
 When several devices behind one breaker stop answering at once while Homey or Home Assistant itself is reachable, the status line says so in one line: "Circuit breaker F6 in the Hallway board may have tripped: 4 devices do not answer in …". If everything behind an RCD is silent, it names the RCD. One silent device is never blamed on a breaker.
 
 Photos of the box and test reports (E-Check) belong in the house memory at the box.
+
+## 5. Let it check the box
+
+**Workbench → Checks** looks over the boxes against the basic German wiring rules (DIN VDE 0100): cable against breaker by how it is laid, cable length for tripping in time, voltage drop, load of each circuit, selectivity, RCD duty for sockets, lights, outside and the bathroom, RCD type (no type AC; wallbox type B or type A with 6 mA DC detection and an RCD of its own), unbalanced load, the load of the house against its connection, and recommendations for arc fault detection and surge protection. It counts errors, warnings and hints; the label on each finding opens the part in the box. **What is checked and how** explains every rule.
+
+The checks need a few more entries: at the first board the **house connection** (main fuse, e.g. 3 × 35 A), at each circuit what it **supplies** (sockets, lights, cooker, wallbox …), whether it **leads outside**, and at the cable how it is **laid** (in an insulated wall, in conduit, in the wall, free in air). Without the last, "in the wall" is assumed and said.
+
+The checks are simplified and never replace the design, the measurements or the inspection by a qualified electrician.

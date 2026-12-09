@@ -73,6 +73,7 @@ async function layoutProblems(page: Page): Promise<string[]> {
 const PAGES = [
   "./fuse-box.html",
   "./fuse-box.html?home",
+  "./electrical-checks.html",
   "./heating.html",
   "./pipes.html?water",
   "./pipes.html?gas",

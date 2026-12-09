@@ -17,7 +17,8 @@ export interface DeviceControlProps {
   readonly onCommand: (device: Device, command: Command) => void;
 }
 
-const icons: Record<Device["kind"], IconName> = {
+/** The icon of each kind of device, also for the device lists of the Workbench. */
+export const deviceIcons: Record<Device["kind"], IconName> = {
   light: "light",
   window: "window",
   door: "door",
@@ -179,7 +180,7 @@ export function DeviceControl(props: DeviceControlProps) {
           onCommand(device, { deviceId: device.id, action: state.on ? "turn_off" : "turn_on" });
         }}
       >
-        <Icon name={unavailable ? "warning" : icons[device.kind]} />
+        <Icon name={unavailable ? "warning" : deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
       </button>
@@ -201,7 +202,7 @@ export function DeviceControl(props: DeviceControlProps) {
           });
         }}
       >
-        <Icon name={icons[device.kind]} />
+        <Icon name={deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
         {state.volume !== undefined && variant === "list" && (
@@ -222,7 +223,7 @@ export function DeviceControl(props: DeviceControlProps) {
           onCommand(device, { deviceId: device.id, action: state.open ? "turn_off" : "turn_on" });
         }}
       >
-        <Icon name={icons[device.kind]} />
+        <Icon name={deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
       </button>
@@ -258,7 +259,7 @@ export function DeviceControl(props: DeviceControlProps) {
     };
     return (
       <span class={classes} aria-busy={pending}>
-        <Icon name={icons[device.kind]} />
+        <Icon name={deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
         <button
@@ -298,7 +299,7 @@ export function DeviceControl(props: DeviceControlProps) {
           onCommand(device, { deviceId: device.id, action: "set_position", position: target });
         }}
       >
-        <Icon name={icons[device.kind]} />
+        <Icon name={deviceIcons[device.kind]} />
         {context}
         <span class="device__state">{label}</span>
         <span class="visually-hidden">
@@ -310,7 +311,7 @@ export function DeviceControl(props: DeviceControlProps) {
 
   return (
     <span class={classes}>
-      <Icon name={unavailable ? "warning" : icons[device.kind]} />
+      <Icon name={unavailable ? "warning" : deviceIcons[device.kind]} />
       {context}
       <span class="device__state">{label}</span>
     </span>
