@@ -231,6 +231,48 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("names who to call for the home, and the sticker shows them first", async ({ page }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    const who = page.getByRole("region", { name: "Who to call" });
+    await expect(who.getByText(/No one is set for this home yet/)).toBeVisible();
+
+    // A new contact goes into the directory for all homes and gets a role here.
+    // Made-up numbers that reach no one.
+    await who.getByRole("combobox", { name: "As" }).selectOption("grid_operator");
+    await who.getByRole("textbox", { name: "Name" }).fill("Netz Muster AG");
+    await who.getByRole("textbox", { name: "Phone" }).fill("0000 000");
+    await who.getByRole("button", { name: "Add" }).click();
+    await expect(who.getByRole("status")).toHaveText(
+      "Netz Muster AG is named as Grid operator, power fault.",
+    );
+    // The same contact again, now from the directory, in a second role.
+    await who.getByRole("combobox", { name: "As" }).selectOption("electrician");
+    await who
+      .getByRole("combobox", { name: "Who" })
+      .selectOption({ label: "Netz Muster AG · 0000 000" });
+    await who.getByRole("button", { name: "Add" }).click();
+    await expect(who.getByRole("link", { name: "Call Netz Muster AG on 0000 000" })).toHaveCount(2);
+    await expectNoA11yViolations(page);
+
+    // A changed number reaches every role that uses the contact.
+    await who.getByText(/Your contacts for all homes/).click();
+    await who.getByRole("button", { name: "Change" }).click();
+    await who.getByRole("textbox", { name: "Phone" }).fill("0000 111");
+    await who.getByRole("button", { name: "Save" }).click();
+    await expect(who.getByRole("link", { name: "Call Netz Muster AG on 0000 111" })).toHaveCount(2);
+
+    // Scanned at the box: who to call comes first, to look at and dial only.
+    await page.goto("./fuse-box.html?home");
+    const atHome = page.getByRole("region", { name: "Who to call" });
+    await expect(
+      atHome.getByRole("link", { name: "Call Netz Muster AG on 0000 111" }).first(),
+    ).toHaveAttribute("href", "tel:0000111");
+    await expect(atHome.getByText("Grid operator, power fault")).toBeVisible();
+    await expect(atHome.getByRole("button", { name: "Add" })).toHaveCount(0);
+    await expectNoA11yViolations(page);
+  });
+
   test("helps step by step when a breaker has tripped, in Home only (#461)", async ({ page }) => {
     await page.goto("./fuse-box.html");
     await page.getByRole("button", { name: "Create fuse box" }).click();

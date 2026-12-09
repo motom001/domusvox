@@ -50,6 +50,8 @@ Bevor du eine Lampe tauschst, tipp den Raum im Plan an: **Sicher abschalten** ne
 
 Antworten mehrere Geräte hinter einer Sicherung auf einmal nicht, obwohl Homey oder Home Assistant selbst erreichbar ist, sagt es die Statuszeile in einer Zeile: „LS-Schalter F6 im Verteiler Flur hat vielleicht ausgelöst: 4 Geräte antworten nicht in …“. Ist alles hinter einem FI still, nennt sie den FI. Ein einzelnes stilles Gerät wird nie einer Sicherung zugeschrieben.
 
+**Wen anrufen** nennt die Ansprechpartner dieses Hauses in einer Rolle: den Störungsdienst des Netzbetreibers, den Elektriker, die Hausverwaltung, den Hausmeister und andere. Ein Kontakt wird einmal auf diesem Gerät gespeichert und von jedem Haus genutzt, eine geänderte Nummer erreicht also jedes Haus, das ihn nennt; jedes Haus behält eine Kopie von Name und Nummer, damit der Aufkleber sie auf jedem Handy zeigt, das das Haus hat. Nach dem Scan am Kasten steht **Wen anrufen** ganz oben, jede Nummer ist mit einem Tipp gewählt.
+
 Fotos vom Kasten und Prüfprotokolle (E-Check) gehören ins Hausgedächtnis am Kasten.
 
 ## 5. Den Kasten prüfen lassen
