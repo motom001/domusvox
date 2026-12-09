@@ -55,7 +55,7 @@ Das Sitzungstoken reist als `HttpOnly`-, `SameSite=Strict`-Cookie (`Secure` übe
 
 ## Schnittstelle
 
-Siehe die [englische Seite](24-accounts.md#interface); `/api/auth/*` braucht keine Rolle (darüber bekommt man eine), die Routen prüfen die Sitzung selbst. `/api/persons` braucht „Einrichten“.
+Die Routen stehen auf der englischen Seite unter „Interface“; `/api/auth/*` braucht keine Rolle (darüber bekommt man eine), die Routen prüfen die Sitzung selbst. `/api/persons` braucht „Einrichten“.
 
 ## Bedrohungsmodell
 
