@@ -1,4 +1,4 @@
-import type { Texts } from "@domusvox/core";
+import type { ElementType, Texts } from "@domusvox/core";
 import { ELEMENTS_IN_OPENPLAN3D, hostIdForElement } from "@domusvox/openplan3d";
 import type { PackageRecord } from "../packages/archive.ts";
 
@@ -43,6 +43,11 @@ export interface EditorCatalogEntry {
     readonly name: string;
     readonly on: boolean;
   }[];
+  /**
+   * The doors across its front, so the plan shows their swing: the hinge side of each
+   * leaf, left to right, or the number of sliding panels.
+   */
+  readonly doors?: { readonly swing: readonly ("left" | "right")[] } | { readonly slide: number };
 }
 
 /** openPlan3D takes at most this many objects from a host. */
@@ -53,6 +58,23 @@ const NOT_OBJECTS: ReadonlySet<string> = new Set(["door", "window", "opening", "
 
 const say = (texts: Texts, language: string): string => texts[language] ?? texts.en;
 const cm = (metres: number) => Math.round(metres * 1000) / 10;
+
+/**
+ * The doors across an element's front, from its moving parts: hinged doors are the parts
+ * `door_1`, `door_2` … that swing about Y (a negative turn opens a leaf hinged on the left,
+ * see the registry's cabinets), sliding doors the parts that slide along X. A single door
+ * that covers only part of the front, such as a stove's, is not named so and is left out.
+ */
+export function elementDoors(element: Pick<ElementType, "moving">): EditorCatalogEntry["doors"] {
+  const moving = element.moving ?? [];
+  const leaves = moving
+    .filter((m) => m.motion === "swing" && m.axis === "y" && /^door_\d+$/.test(m.node))
+    .sort((a, b) => Number(a.node.slice(5)) - Number(b.node.slice(5)));
+  if (leaves.length > 0 && leaves.length <= 8)
+    return { swing: leaves.map((m) => (m.open < 0 ? "left" : "right")) };
+  const panels = moving.filter((m) => m.motion === "slide" && m.axis === "x").length;
+  return panels >= 2 && panels <= 8 ? { slide: panels } : undefined;
+}
 
 /**
  * The objects for openPlan3D from the installed packages. `url` makes the address a
@@ -94,6 +116,7 @@ export async function editorCatalog(
       }
       const variants = looks.length > 1 && looks[0]?.model === file.model ? looks : undefined;
       const attribution = element.attribution ?? manifest.attribution;
+      const doors = elementDoors(element);
       entries.push({
         id: hostIdForElement(id),
         name: say(element.names, language),
@@ -124,6 +147,7 @@ export async function editorCatalog(
               })),
             }
           : {}),
+        ...(doors ? { doors } : {}),
       });
     }
   }
