@@ -2,6 +2,7 @@ import type { ModuleKind } from "@domusvox/core";
 import { SortHeader, useTableSort } from "../components/SortableTable.tsx";
 import type { MessageKey, Translate } from "../i18n/index.ts";
 import { DeviceFace } from "./DeviceFace.tsx";
+import { LICENSE_URL, PART_PHOTOS, photoSource, type PartPhoto } from "./photos.ts";
 import { PALETTE, kindName } from "./texts.ts";
 
 /**
@@ -77,6 +78,61 @@ function CableSizes({ t, language }: { readonly t: Translate; readonly language:
 }
 
 /**
+ * A photo of a real part with the print framed, and where it comes from.
+ * Loaded only when the list is opened.
+ */
+function PartPhotoFigure({
+  kind,
+  photo,
+  t,
+}: {
+  readonly kind: ModuleKind;
+  readonly photo: PartPhoto;
+  readonly t: Translate;
+}) {
+  const [left, top, width, height] = photo.mark ?? [0, 0, 0, 0];
+  return (
+    <figure class="fuse-box__photo">
+      <span class="fuse-box__photo-frame">
+        <img
+          src={photo.src}
+          width={photo.width}
+          height={photo.height}
+          loading="lazy"
+          decoding="async"
+          alt={t("fuse.photo.alt", { kind: kindName(kind, t) })}
+        />
+        {photo.mark && (
+          <span
+            class="fuse-box__photo-mark"
+            aria-hidden="true"
+            style={{
+              left: `${String(left)}%`,
+              top: `${String(top)}%`,
+              width: `${String(width)}%`,
+              height: `${String(height)}%`,
+            }}
+          />
+        )}
+      </span>
+      <figcaption>
+        {t(`fuse.photo.${kind}` as MessageKey)}{" "}
+        <small class="fuse-box__photo-credit">
+          <a href={photoSource(photo)} target="_blank" rel="noopener noreferrer">
+            {t("fuse.photo.source")}
+          </a>
+          {photo.author ? `, ${photo.author}` : ""},{" "}
+          <a href={LICENSE_URL[photo.license]} target="_blank" rel="noopener noreferrer">
+            {photo.license}
+          </a>
+          {photo.author ? `, ${t("fuse.photo.changed")}` : ""}
+        </small>
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
  * "How do I tell the parts apart?" (#440): each kind with a drawing of its
  * front and one or two plain sentences, for people who have never named the
  * parts in their fuse box. Folded away until asked for.
@@ -95,6 +151,7 @@ export function Recognize({ t, language }: { readonly t: Translate; readonly lan
             <div>
               <strong>{kindName(kind, t)}</strong>
               <p>{t(`fuse.hint.${kind}` as MessageKey)}</p>
+              {PART_PHOTOS[kind] && <PartPhotoFigure kind={kind} photo={PART_PHOTOS[kind]} t={t} />}
             </div>
           </li>
         ))}
