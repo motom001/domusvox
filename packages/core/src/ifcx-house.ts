@@ -122,7 +122,14 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   "domusvox::room": object({ use: S("String") }),
   "domusvox::derived": object({ from: list(S("String")) }),
   "domusvox::fingerprint": object({ values: S("String"), mesh: S("String") }),
-  "domusvox::package": object({ element: S("String"), variant: S("String", { optional: true }) }),
+  "domusvox::package": object({
+    element: S("String"),
+    variant: S("String", { optional: true }),
+    /** Chosen colour per slot, slot → option key (#203). */
+    colours: S("Object", { optional: true }),
+    /** Optional parts switched on or off, node → on (#237). */
+    parts: S("Object", { optional: true }),
+  }),
   "domusvox::device": object({ kind: S("String") }),
   "domusvox::house": { value: S("Object") },
   /** The roof's shape (OpenStreetMap names) and measures; IfcRoof and PredefinedType carry the standard part. */
@@ -296,6 +303,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   speaker: "IfcAudioVisualAppliance",
   // A grid meter, solar inverter or battery's measurement (#658).
   power: "IfcFlowMeter",
+  // A device of a kind DomusVox does not know yet (#194).
+  other: "IfcDistributionControlElement",
 };
 
 const node = (
@@ -386,6 +395,8 @@ function furnitureNode(item: Furniture, z: number): IfcxNode {
       "domusvox::package": {
         element: item.element,
         ...(item.variant && { variant: item.variant }),
+        ...(item.colours && Object.keys(item.colours).length > 0 && { colours: item.colours }),
+        ...(item.parts && Object.keys(item.parts).length > 0 && { parts: item.parts }),
       },
     }),
     "usd::xformop": {
@@ -875,6 +886,8 @@ export function houseToIfcx(
 
   const project = ifcxPath("project", id);
   const site = ifcxPath("site", id);
+  const outdoor = house.building.site?.outdoor ?? [];
+  const outdoorIds = new Set(outdoor.map((area) => area.id));
   const building = ifcxPath("building", id);
   const built: IfcxNode[] = [
     node(
@@ -882,7 +895,22 @@ export function houseToIfcx(
       { ...ifcClass("IfcProject"), "bsi::ifc::prop::Name": "DomusVox" },
       { Site: site },
     ),
-    node(site, ifcClass("IfcSite"), { Building: building }),
+    node(site, ifcClass("IfcSite"), {
+      Building: building,
+      // Garden, terrace, balcony and parking as external spatial elements of the site,
+      // so the devices outside (#614) have a place.
+      ...Object.fromEntries(
+        outdoor.map((area) => [childName("Outdoor", area.id), ifcxPath("outdoor", area.id)]),
+      ),
+    }),
+    ...outdoor.map((area) =>
+      node(ifcxPath("outdoor", area.id), {
+        ...ifcClass("IfcExternalSpatialElement"),
+        "domusvox::id": area.id,
+        "bsi::ifc::prop::Name": area.kind,
+        "bsi::ifc::prop::PredefinedType": "EXTERNAL",
+      }),
+    ),
   ];
   // The roof sits on the top floor that has walls (D57), with its standard type.
   const houseSite = house.building.site;
@@ -1001,7 +1029,7 @@ export function houseToIfcx(
       byRoom.set(item.roomId, children);
     }
     return [...byRoom].map(([roomId, children]) =>
-      node(ifcxPath("space", roomId), undefined, children),
+      node(ifcxPath(outdoorIds.has(roomId) ? "outdoor" : "space", roomId), undefined, children),
     );
   };
   const furnishing = [

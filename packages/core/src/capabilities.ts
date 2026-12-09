@@ -151,6 +151,11 @@ export const CAPABILITIES: Readonly<Record<DeviceKind, Capability>> = {
     state: { cluster: "ElectricalPowerMeasurement", element: "ActivePower" },
     commands: {},
   },
+  // A device of a kind DomusVox does not know yet (#194): no Matter type, shown only.
+  other: {
+    deviceTypes: [],
+    commands: {},
+  },
   valve: {
     deviceTypes: ["WaterValve"],
     state: { cluster: "ValveConfigurationAndControl", element: "CurrentState" },
@@ -198,6 +203,8 @@ export function toMatterValue(state: DeviceState): boolean | number | undefined 
       return state.playing;
     case "power":
       return Math.round(state.watts * 1000);
+    case "other":
+      return state.on;
     case "alarm":
       if (state.alarm) return state.what === "co" ? 2 : 1;
       return state.lowBattery ? 3 : 0;
@@ -268,6 +275,8 @@ export function fromMatterValue(kind: DeviceKind, value: unknown): DeviceState {
       return typeof value === "number" && Number.isFinite(value)
         ? { kind: "power", watts: value / 1000 }
         : unavailable;
+    case "other":
+      return typeof value === "boolean" ? { kind: "other", on: value } : { kind: "other" };
     case "valve":
       // 2 is "transitioning": not closed any more, so water may run.
       return value === 0 || value === 1 || value === 2

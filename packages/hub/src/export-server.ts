@@ -15,7 +15,7 @@
  */
 /* The settings file is the configured data folder plus a fixed name, never text from a request. */
 /* eslint-disable security/detect-non-literal-fs-filename */
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname } from "node:path";
 import {
@@ -35,6 +35,7 @@ import {
 } from "@domusvox/core";
 import type { Requester } from "./access.ts";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
+import { readSealed, seal } from "./sealed.ts";
 
 /** How often a stream looks again without a change from the devices: a new house version, a new day. */
 export const RECHECK_MS = 30_000;
@@ -116,7 +117,7 @@ export class ExportSettings {
       return this.#kept;
     }
     try {
-      const data = JSON.parse(await readFile(this.file, "utf8")) as {
+      const data = JSON.parse(await readSealed(this.file)) as {
         groups?: unknown;
         homes?: unknown;
       };
@@ -154,7 +155,7 @@ export class ExportSettings {
     this.#saving = this.#saving
       .catch(() => undefined)
       .then(async () => {
-        await writeFile(`${file}.tmp`, text, { mode: 0o600 });
+        await writeFile(`${file}.tmp`, seal(text), { mode: 0o600 });
         await rename(`${file}.tmp`, file);
       });
     await this.#saving;

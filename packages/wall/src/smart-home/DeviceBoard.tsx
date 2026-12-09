@@ -8,12 +8,13 @@ import { Icon } from "../components/Icon.tsx";
 import { FILTER_FROM_ROWS, matchesFilter, TableFilter } from "../components/SortableTable.tsx";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import {
+  boardFloors,
   byZone,
   floorOfRoom,
-  floorsWithRooms,
   KIND_KEY,
   partLabels,
   placeMany,
+  readyPlace,
   showDevice,
   type BoardFloor,
 } from "./board.ts";
@@ -45,7 +46,7 @@ interface Done {
  */
 export function DeviceBoard(props: BoardProps) {
   const { house, devices, states, t, language } = props;
-  const floors = floorsWithRooms(house, language);
+  const floors = boardFloors(house, language, t);
   const placedById = new Map(house.household.devices.map((d) => [d.id, d]));
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState(() =>
@@ -54,10 +55,8 @@ export function DeviceBoard(props: BoardProps) {
   const [chosen, setChosen] = useState<string | undefined>();
   const [done, setDone] = useState<Done | undefined>();
 
-  const roomName = (roomId: string | undefined) => {
-    const room = house.apartment.rooms.find((r) => r.id === roomId);
-    return room ? localize(room.name, language) : "";
-  };
+  const roomName = (roomId: string | undefined) =>
+    floors.flatMap((f) => f.rooms).find((r) => r.id === roomId)?.name ?? "";
   const stateOf = (device: HubDevice) =>
     device.kind === "camera"
       ? t("device.camera")
@@ -519,7 +518,8 @@ function DevicePanel({
             type="button"
             aria-pressed={room.id === roomId}
             onClick={() => {
-              onSave(placeDevice(house, device, { roomId: room.id }));
+              const place = readyPlace(house, room.id);
+              onSave(placeDevice(place.house, device, { roomId: place.id }));
             }}
           >
             {room.id === suggestion ? `${room.name} · ${t("smart.suggested")}` : room.name}

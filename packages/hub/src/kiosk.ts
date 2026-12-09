@@ -14,10 +14,11 @@
  */
 /* The file name is the configured data folder plus a fixed name, never text from a request. */
 /* eslint-disable security/detect-non-literal-fs-filename */
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname } from "node:path";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
+import { readSealed, seal } from "./sealed.ts";
 
 export const KIOSK_ACTIONS = [
   "restartApp",
@@ -123,10 +124,7 @@ export class KioskLink {
   async load(): Promise<void> {
     if (!this.options.file) return;
     try {
-      const data = JSON.parse(await readFile(this.options.file, "utf8")) as Record<
-        string,
-        KioskSetup
-      >;
+      const data = JSON.parse(await readSealed(this.options.file)) as Record<string, KioskSetup>;
       this.setups = new Map(
         Object.entries(data).filter(
           ([, s]) => typeof s.address === "string" && typeof s.password === "string",
@@ -234,7 +232,7 @@ export class KioskLink {
       .then(async () => {
         await mkdir(dirname(file), { recursive: true, mode: 0o700 });
         const temp = `${file}.tmp`;
-        await writeFile(temp, text, { mode: 0o600 });
+        await writeFile(temp, seal(text), { mode: 0o600 });
         await rename(temp, file);
       });
     return this.saving;

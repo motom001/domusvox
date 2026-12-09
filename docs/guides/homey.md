@@ -11,6 +11,7 @@ The API key stays on the device that runs DomusVox (your NAS, say). The hallway 
 3. Allow only what DomusVox needs:
     - **View devices** and **Control devices**
     - **View zones**
+    - optionally **View location**: DomusVox then suggests your address from Homey's location when you set up your home
 4. Copy the key. Homey shows it only once.
 
 ## 2. Find Homey's address
@@ -67,7 +68,8 @@ Open **Workbench → Smart home**:
 2. **Put … devices into the suggested rooms** takes the suggestions:
     - A lamp in the Homey zone "Kitchen" goes into the room "Kitchen" or "Küche" (capitals, accents and the language do not matter; zones above it count too).
     - If no room has that name, the kind of room decides: the zone "Büro" goes to the room "Office", "Badezimmer" to "Bathroom". With two rooms of that kind, a floor in the zone or device name ("Obergeschoss", "OG") picks one; otherwise DomusVox does not guess.
-3. Under **Without a room**, tick the other devices (or **Choose all from …** for a whole Homey zone), choose the floor on the right and tap their room. You can also drag devices onto a room. **Undo** takes the last step back.
+    - The zones "Garten", "Terrasse" and "Balkon" (or "Garden", "Terrace", "Balcony") go outside, to the garden, terrace or balcony of your plot, never into a room. Is there none yet, put the first device there by hand under **Outside**; DomusVox then adds it. The hallway tablet shows these devices under **Outside**; the status line only reports a gate, door or lock that is open out there.
+3. Under **Without a room**, tick the other devices (or **Choose all from …** for a whole Homey zone), choose the floor on the right (or **Outside**) and tap their room. You can also drag devices onto a room. **Undo** takes the last step back.
 4. On a floor tab, tap a device in its room card. On the right you change its floor and room, and under **Sits on** you choose what it belongs to in the plan:
     - window, door and gate sensors: the window or door; the floor plan then draws it open, tilted or closed;
     - lamps: the light fitting you drew in openPlan3D (ceiling lamp, pendant, chandelier …); the glow of the light then starts there;
@@ -100,8 +102,9 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | `alarm_motion` | Motion sensor: movement or none, shown only. A sensor that measures temperature too shows twice: temperature and motion |
 | Class `fan` with `onoff` (speed from `fan_speed` or `dim`) | Fan, switchable |
 | Sensor with `measure_moisture` | Soil moisture in % |
-| Class `sprinkler` or `watervalve` with `onoff` | Watering valve: open or closed (shown only, not switched) |
+| Class `sprinkler` or `watervalve` with `onoff` | Watering valve: open or closed (shown only, not switched); with `meter_water` also the litres that went through |
 | Class camera | Camera (the live picture comes later) |
+| Any other device | Other device with a neutral icon: on or off if it has `onoff`, shown only |
 
 When Homey does not answer, every device shows as "not answering", never as a guessed state, and DomusVox keeps trying by itself.
 
@@ -123,3 +126,4 @@ is there?** shows it. Not yet tried with a real doorbell in Homey.
 - DomusVox only talks to Homey and to the browsers in your home network. Do not forward its port on your internet router.
 - Anyone in your home network who can open DomusVox can switch the lights it shows, as with the Homey app on a shared tablet. User accounts come later.
 - Device and zone names go to the hallway tablet so it can show them. They are not stored by DomusVox and never leave your home network.
+- Homey's location stays on the DomusVox server and is shown only in the Workbench. Only when you tap **Suggest the address** does the position go to OpenStreetMap (Nominatim) to look up the address; nothing is taken over until you confirm it.

@@ -41,6 +41,7 @@ Jedes Element in einem Inhaltspaket wird gleich beschrieben, damit der Elemente-
 | `scanCategories` | RoomPlan-Kategorien, für die das Element stehen kann, z. B. `sofa`, damit aus einem gescannten Block ein Modell werden kann (siehe „Blöcke gegen Modelle tauschen“) |
 | `variants` | Ausführungen, die sich nur im Aussehen unterscheiden, mit je einem Modell, z. B. Schrank mit geschlossenen, Spiegel- oder Glasfronten; die erste ist der Standard. Ein platziertes Stück merkt sich seine `variant` |
 | `colours` | Teile, deren Farbe man wählt, z. B. `body` (Korpus) und `front` (Fronten); die Farbfläche ist ein Materialname in den Modellen, die erste Option ist der Standard. Ein platziertes Stück merkt sich seine `colours` (Fläche → Option) |
+| `optional` | Teile, die man ein- oder ausschaltet, z. B. die Rückenlehne eines Barhockers; der Knoten ist ein Knoten in jedem Modell, `on` sagt, ob er beim Platzieren zu sehen ist. Ein platziertes Stück merkt sich seine `parts` (Knoten → an) (#237) |
 | `licence`, `attribution` | SPDX-Kennung und Namensnennung, je Element, wo sie vom Paket abweicht |
 | `products` | optional: GTIN/EAN-Nummern und Produktnamen, für die das Element steht (#46) |
 

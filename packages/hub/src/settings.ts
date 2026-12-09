@@ -18,7 +18,7 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
-import type { SourceInfo } from "./messages.ts";
+import type { SourceInfo, SourceLocation } from "./messages.ts";
 import {
   askedHome,
   readJson,
@@ -27,6 +27,7 @@ import {
   type DeviceHub,
   type Source,
 } from "./server.ts";
+import { readSealed, seal } from "./sealed.ts";
 
 /** One kind of smart home system that can be added, e.g. Homey. */
 export interface SourceKind {
@@ -54,6 +55,8 @@ export interface SourceSetup {
   /** Where the values are kept: on "disk" (data folder) or in "memory" until restart. */
   readonly kept: "disk" | "memory";
   readonly status?: SourceInfo;
+  /** Where the connected system says the house is (#366): to suggest the address. */
+  readonly location?: SourceLocation;
   /** Other homes this kind of system is set up for (#47), by id. */
   readonly elsewhere?: readonly string[];
 }
@@ -145,7 +148,7 @@ export class SourceSettings {
     const readValues = async (file: string | undefined) => {
       if (!file) return undefined;
       try {
-        return JSON.parse(await readFile(file, "utf8")) as Record<string, string>;
+        return JSON.parse(await readSealed(file)) as Record<string, string>;
       } catch {
         return undefined; // Nothing set up yet, or a file that cannot be used.
       }
@@ -232,6 +235,7 @@ export class SourceSettings {
         Object.entries(values).filter(([field]) => !kind.secret.includes(field)),
       );
       const info = entry ? status.find((s) => s.id === kind.id) : undefined;
+      const location = info?.connected ? this.hub.location(kind.id, home) : undefined;
       const elsewhere = [...this.entries.values()]
         .flatMap((e) =>
           e.kind === kind.id && e.home !== undefined && e.home !== home ? [e.home] : [],
@@ -246,6 +250,7 @@ export class SourceSettings {
         values: shown,
         kept: this.kept,
         ...(info ? { status: info } : {}),
+        ...(location ? { location } : {}),
         ...(elsewhere.length > 0 ? { elsewhere } : {}),
       };
     });
@@ -334,7 +339,7 @@ export class SourceSettings {
       try {
         await mkdir(dirname(file), { recursive: true, mode: 0o700 });
         // Written next to it first, so a power cut never leaves half a file; only this server reads it.
-        await writeFile(`${file}.tmp`, JSON.stringify(values), { mode: 0o600 });
+        await writeFile(`${file}.tmp`, seal(JSON.stringify(values)), { mode: 0o600 });
         await rename(`${file}.tmp`, file);
       } catch {
         this.kept = "memory";

@@ -42,7 +42,7 @@ export function partText(part: FeedPart, t: Translate): string {
  * Chooses parts, as Ablago's multiple choice (#454): a search field with the
  * parts grouped by room, the chosen ones below it, each with ✕.
  */
-function PartChooser({
+export function PartChooser({
   parts,
   chosen,
   label,

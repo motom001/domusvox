@@ -23,6 +23,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
+import { readSealed, seal } from "./sealed.ts";
 
 export interface AblagoConfig {
   readonly address: string;
@@ -127,7 +128,7 @@ export class AblagoLink {
     }
     if (this.options.fromEnv) return;
     try {
-      const saved = JSON.parse(await readFile(file, "utf8")) as unknown;
+      const saved = JSON.parse(await readSealed(file)) as unknown;
       if (isRec(saved)) {
         const address = ablagoAddress(saved.address);
         if (address && typeof saved.apiKey === "string" && saved.apiKey !== "") {
@@ -166,7 +167,7 @@ export class AblagoLink {
     const file = this.file;
     if (file && this.kept === "disk") {
       const temp = `${file}.tmp`;
-      await writeFile(temp, JSON.stringify(config), { mode: 0o600 });
+      await writeFile(temp, seal(JSON.stringify(config)), { mode: 0o600 });
       await rename(temp, file);
     }
   }
