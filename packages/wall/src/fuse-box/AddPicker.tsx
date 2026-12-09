@@ -4,17 +4,39 @@ import type { MessageKey, Translate } from "../i18n/index.ts";
 import { kindGroup } from "./group.ts";
 import { kindName } from "./texts.ts";
 
-/** The parts to choose from at a "+", in three groups as one thinks of them in front of the box. */
+/** The parts to choose from at a "+", in four groups as one thinks of them in front of the box. */
 export const PICK_GROUPS: readonly {
-  readonly id: "protect" | "control" | "supply";
+  readonly id: "protect" | "control" | "supply" | "bus";
   readonly kinds: readonly ModuleKind[];
 }[] = [
-  { id: "protect", kinds: ["mcb", "rcd", "rcbo", "afdd", "fuse", "surge"] },
+  { id: "protect", kinds: ["mcb", "rcd", "rcbo", "afdd", "fuse", "surge", "voltage_monitor"] },
   {
     id: "control",
-    kinds: ["main_switch", "meter", "contactor", "impulse_relay", "staircase_timer", "actuator"],
+    kinds: [
+      "main_switch",
+      "meter",
+      "contactor",
+      "impulse_relay",
+      "staircase_timer",
+      "time_switch",
+      "dimmer",
+    ],
   },
-  { id: "supply", kinds: ["transformer", "terminals", "busbar", "other", "blank"] },
+  {
+    id: "supply",
+    kinds: [
+      "transformer",
+      "power_supply",
+      "din_socket",
+      "transfer_switch",
+      "ups",
+      "terminals",
+      "busbar",
+      "other",
+      "blank",
+    ],
+  },
+  { id: "bus", kinds: ["actuator", "bus_power_supply", "bus_gateway", "input_module"] },
 ];
 
 /**

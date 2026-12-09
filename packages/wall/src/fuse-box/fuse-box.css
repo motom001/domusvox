@@ -8,6 +8,8 @@
   --fuse-kind-surge: #d89a00;
   --fuse-kind-meter: #10928a;
   --fuse-kind-control: #2f9b55;
+  --fuse-kind-supply: #8d6e3f;
+  --fuse-kind-bus: #b0368a;
   --fuse-kind-terminals: #c9a227;
   --fuse-kind-other: #8a8f98;
 }
@@ -109,6 +111,26 @@
   .add-picker__item
 )[data-group="other"] {
   --kind: var(--fuse-kind-other);
+}
+
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="supply"] {
+  --kind: var(--fuse-kind-supply);
+}
+
+:where(
+  .fuse-box__module,
+  .fuse-box__key-item,
+  .part-card,
+  .part-card__chip,
+  .add-picker__item
+)[data-group="bus"] {
+  --kind: var(--fuse-kind-bus);
 }
 
 /* The fuse box in the Workbench (#440): rows of DIN rail, modules at their places. */
@@ -1861,4 +1883,46 @@
   padding: 0.3rem 0.75rem 0.3rem 0;
   border-bottom: 1px solid var(--line);
   text-align: left;
+}
+
+/* More about a part (#671): bus with its channels, and dated notes. */
+.part-extras__bus,
+.part-extras__notes {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.part-extras__bus legend,
+.part-extras__notes legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+}
+
+.part-extras__channels,
+.part-extras__note-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-extras__channel {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.part-extras__channel > .fuse-box__grid,
+.part-extras__channel > :not(button) {
+  justify-self: stretch;
+}
+
+.part-extras__note-list time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }

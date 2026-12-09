@@ -17,6 +17,7 @@ import {
 } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
 import { PartCard } from "./PartCard.tsx";
+import { PartExtras } from "./PartExtras.tsx";
 import { kindName, moduleText } from "./texts.ts";
 
 /** Parts that other parts hang on (are fed from): the main switch, an RCD, a breaker or fuse. */
@@ -25,7 +26,7 @@ const HOLDS: ReadonlySet<ModuleKind> = new Set([...RESIDUAL_KINDS, "main_switch"
 /** Where a kind sits in the chain from the feed: main switch, then RCD, then breakers, then the rest. */
 function rank(kind: ModuleKind): number {
   if (kind === "main_switch") return 0;
-  if (kind === "rcd" || kind === "surge") return 1;
+  if (kind === "rcd" || kind === "surge" || kind === "voltage_monitor") return 1;
   if (kind === "mcb" || kind === "rcbo" || kind === "fuse" || kind === "afdd") return 2;
   return 3;
 }
@@ -362,6 +363,7 @@ export function ModuleDetails({
           </label>
         )}
       </div>
+      <PartExtras house={house} module={module} language={language} t={t} onChange={onChange} />
       {candidates.length > 0 && (
         <fieldset class="form-field fuse-box__holds">
           <legend>{t("fuse.holds")}</legend>
