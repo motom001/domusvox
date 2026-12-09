@@ -39,8 +39,10 @@ async function withSaxony(page: Page) {
 test.describe("Setup assistant", () => {
   test.use({ locale: "en-GB" });
 
-  test("starts with a Homey found in the home network (#366)", async ({ page }) => {
-    const setup = {
+  test("connects a Home Assistant found in the home network right here and offers its address (#366)", async ({
+    page,
+  }) => {
+    const homey = {
       id: "homey",
       name: "Homey",
       fields: ["address", "apiKey"],
@@ -49,6 +51,24 @@ test.describe("Setup assistant", () => {
       values: {},
       kept: "disk",
     };
+    const assistant = {
+      id: "homeassistant",
+      name: "Home Assistant",
+      fields: ["address", "token"],
+      set: false,
+      locked: false,
+      values: {},
+      kept: "disk",
+    };
+    // After connecting: connected, with the location of its core config (a made-up spot).
+    const connected = {
+      ...assistant,
+      set: true,
+      values: { address: "192.168.1.30:8123" },
+      status: { id: "homeassistant", name: "Home Assistant", connected: true },
+      location: { lat: 51.0466, lon: 13.7424 },
+    };
+    let saved: unknown;
     await page.route("**/api/discover", (route) =>
       route.fulfill({
         json: {
@@ -65,7 +85,19 @@ test.describe("Setup assistant", () => {
         },
       }),
     );
-    await page.route(/\/api\/sources(?:$|\?)/, (route) => route.fulfill({ json: [setup] }));
+    await page.route(/\/api\/sources(?:$|\?)/, (route) =>
+      route.fulfill({ json: saved ? [homey, connected] : [homey, assistant] }),
+    );
+    await page.route(/\/api\/sources\/homeassistant/, (route) => {
+      saved = route.request().postDataJSON();
+      return route.fulfill({ json: connected });
+    });
+    const asked: string[] = [];
+    await page.route("https://nominatim.openstreetmap.org/**", (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      const [place] = JSON.parse(fixture("nominatim-town-hall.json")) as unknown[];
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(place) });
+    });
 
     await page.goto("./setup.html");
     const found = page.getByRole("region", { name: "Do you already have a smart home?" });
@@ -75,32 +107,54 @@ test.describe("Setup assistant", () => {
     await expect(found).toContainText(
       "I found a Home Assistant called “Somewhere” (http://192.168.1.30:8123).",
     );
-    await expect(found.getByRole("link", { name: "Connect Home Assistant" })).toHaveAttribute(
-      "href",
-      "./smart-home.html?connect=homeassistant&address=192.168.1.30%3A8123",
-    );
     await expectNoA11yViolations(page);
-    await found.getByRole("link", { name: "Connect Homey" }).click();
+    await found.getByRole("button", { name: "Connect Home Assistant" }).click();
+    await expect(found).toContainText("DomusVox asks OpenStreetMap (Nominatim)");
+    await expect(found.getByLabel("Address on the home network")).toHaveValue("192.168.1.30:8123");
+    await expect(found.getByText("Found in your home network.")).toBeVisible();
+    expect(asked).toEqual([]);
+    await expectNoA11yViolations(page);
+    await found.getByLabel("Access token").fill("made-up-token");
+    await found.getByRole("button", { name: "Connect", exact: true }).click();
 
-    await expect(page).toHaveURL(
-      /smart-home\.html\?connect=homey&address=192\.168\.1\.20%3A4859$/u,
+    expect(saved).toEqual({ values: { address: "192.168.1.30:8123", token: "made-up-token" } });
+    const place = page.getByRole("region", { name: "Address from Home Assistant" });
+    await expect(place).toContainText(
+      "From the location in Home Assistant: Town hall, Example Square 1, 01000 Example Town",
     );
-    await expect(page.getByLabel("Address on the home network")).toHaveValue("192.168.1.20:4859");
-    await expect(page.getByText("Found in your home network.")).toBeVisible();
-    await expect(page.getByLabel("API key")).toBeVisible();
+    expect(asked).toEqual(["/reverse"]);
+    await place.getByRole("button", { name: "Yes, use this address" }).click();
+    await expect(page.getByLabel("Street, house number and town")).toHaveValue(
+      "Town hall, Example Square 1, 01000 Example Town, Saxony, Germany",
+    );
   });
 
   test("asks about the smart home first, and the address can come first (#366)", async ({
     page,
   }) => {
-    await page.route("**/api/discover", (route) => route.fulfill({ json: { found: [] } }));
+    await page.route("**/api/discover", (route) =>
+      route.fulfill({
+        json: {
+          // A made-up Homey and id, never a real one.
+          found: [
+            {
+              system: "homey",
+              name: "Made-up Homey",
+              host: "192.168.1.20",
+              port: 4859,
+              id: "0123456789abcdef01234567",
+            },
+          ],
+        },
+      }),
+    );
     await page.route(/\/api\/sources(?:$|\?)/, (route) =>
       route.fulfill({
         json: [
           {
             id: "homey",
             name: "Homey",
-            fields: [],
+            fields: ["address", "apiKey"],
             set: false,
             locked: false,
             values: {},
@@ -111,9 +165,19 @@ test.describe("Setup assistant", () => {
     );
     await page.goto("./setup.html");
     const first = page.getByRole("region", { name: "Do you already have a smart home?" });
-    await expect(first.getByRole("link", { name: "Connect Homey" })).toHaveAttribute(
+    await first.getByRole("button", { name: "Connect Homey" }).click();
+    await expect(first.getByLabel("API key")).toBeVisible();
+    await expect(
+      first.getByRole("link", { name: "Make an API key in your Homey" }),
+    ).toHaveAttribute(
       "href",
-      "./smart-home.html",
+      "http://192.168.1.20:4859/web/homeys/0123456789abcdef01234567/settings/system/api-keys",
+    );
+    await expect(
+      first.getByRole("link", { name: "the same page on my.homey.app" }),
+    ).toHaveAttribute(
+      "href",
+      "https://my.homey.app/homeys/0123456789abcdef01234567/settings/system/api-keys",
     );
     await first.getByRole("button", { name: "No, start with the address" }).click();
     await expect(first).toHaveCount(0);

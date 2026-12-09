@@ -311,6 +311,8 @@ export interface FoundSmartHome {
   readonly host: string;
   readonly port: number;
   readonly url?: string;
+  /** Homey's id, for the link to its API keys page. */
+  readonly id?: string;
 }
 
 /**

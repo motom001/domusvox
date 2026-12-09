@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildQuery, handleDiscoverRequest, readRecords, systemsIn } from "./discover.ts";
+import {
+  buildQuery,
+  handleDiscoverRequest,
+  homeyIdIn,
+  homeyIdOf,
+  readRecords,
+  systemsIn,
+  withHomeyIds,
+} from "./discover.ts";
 
 // A synthetic mDNS answer, written the way responders write them.
 const name = (text: string) =>
@@ -132,5 +140,43 @@ describe("finding smart homes (#366)", () => {
     expect(
       await handleDiscoverRequest({ url: "/api/other", method: "GET" } as never, res as never),
     ).toBe(false);
+  });
+});
+
+describe("a found Homey's id (#366)", () => {
+  // A made-up id, never a real Homey's.
+  const ID = "0123456789abcdef01234567";
+  const homey = { system: "homey" as const, name: "Homey", host: "192.168.1.20", port: 4859 };
+
+  it("comes from the mDNS host name homey-<id>.local", () => {
+    expect(homeyIdIn(`homey-${ID}.local`)).toBe(ID);
+    expect(homeyIdIn("homey.local")).toBeUndefined();
+    expect(homeyIdIn("other-host.local")).toBeUndefined();
+  });
+
+  it("is asked without a key, from the ping's header", async () => {
+    const asked: { url: string; auth: string | null }[] = [];
+    const fetchImpl: typeof fetch = (input, init) => {
+      asked.push({ url: input as string, auth: new Headers(init?.headers).get("authorization") });
+      return Promise.resolve(new Response("", { headers: { "X-Homey-ID": ID } }));
+    };
+    expect(await homeyIdOf(homey, fetchImpl)).toBe(ID);
+    expect(asked).toEqual([
+      { url: "http://192.168.1.20:4859/api/manager/system/ping", auth: null },
+    ]);
+  });
+
+  it("is left out when Homey does not say it, or says something else", async () => {
+    const answer = (headers: Record<string, string>) =>
+      (() => Promise.resolve(new Response("", { headers }))) as unknown as typeof fetch;
+    expect(await homeyIdOf(homey, answer({}))).toBeUndefined();
+    expect(await homeyIdOf(homey, answer({ "X-Homey-ID": "../x" }))).toBeUndefined();
+    const down = (() => Promise.reject(new TypeError("fetch failed"))) as unknown as typeof fetch;
+    expect(await withHomeyIds([homey], down)).toEqual([homey]);
+    const assistant = { system: "home-assistant" as const, name: "HA", host: "h", port: 8123 };
+    expect(await withHomeyIds([assistant, homey], answer({ "X-Homey-ID": ID }))).toEqual([
+      assistant,
+      { ...homey, id: ID },
+    ]);
   });
 });
