@@ -21,6 +21,8 @@ export interface DocOptions<T> {
   readonly name: DocName;
   /** The home, for documents of one home. */
   readonly home?: string | undefined;
+  /** Where it is on the server, if not under its name (the own settings: ./api/me/prefs). */
+  readonly url?: string | undefined;
   /** Where the copy lives in this browser; the key it always had there. */
   readonly key: string;
   /** Checks what was read; throws or returns `empty` if it is not one. */
@@ -184,7 +186,7 @@ export class SyncedDoc<T> {
   async #sync(again = true): Promise<SyncResult> {
     const call = this.#fetch();
     if (!call) return "none";
-    const url = urlOf(this.#o);
+    const url = this.#o.url ?? urlOf(this.#o);
     let server: { value: unknown; rev: number } | undefined;
     try {
       const res = await call(url, { cache: "no-store" });

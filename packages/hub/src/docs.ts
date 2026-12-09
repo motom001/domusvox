@@ -7,6 +7,8 @@
  *   PUT /api/docs/<name>                  { value, base }: saves it
  *   GET /api/homes/<home>/docs/<name>     a document of one home
  *   PUT /api/homes/<home>/docs/<name>     { value, base }: saves it
+ *   GET /api/me/prefs                     the own settings of who asks (a person, a tablet)
+ *   PUT /api/me/prefs                     { value, base }: saves them
  *
  * Reading answers { value, rev, at }, or 404 with { rev: 0 } while nothing is kept. Every save
  * names the revision it started from (`base`, 0 for a new document): if another
@@ -21,7 +23,9 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
-import { docPlaceOf, type DocPlace } from "./docs-names.ts";
+import { createHash } from "node:crypto";
+import type { Requester } from "./access.ts";
+import { docPlaceOf, PREFS_PATH, type DocPlace } from "./docs-names.ts";
 
 export * from "./docs-names.ts";
 
@@ -46,7 +50,8 @@ export interface DocStore {
   put(place: DocPlace, value: unknown, base: number, at: string): Promise<SaveResult>;
 }
 
-const keyOf = (place: DocPlace) => `${place.home ?? ""}/${place.name}`;
+const keyOf = (place: DocPlace) =>
+  `${place.owner ? `own:${place.owner}` : (place.home ?? "")}/${place.name}`;
 
 function parseKept(raw: unknown): KeptDoc | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
@@ -57,7 +62,8 @@ function parseKept(raw: unknown): KeptDoc | undefined {
 
 /**
  * Keeps documents in memory, or as JSON files in the data folder when given
- * one: docs/<name>.json for all homes, homes/<home>/docs/<name>.json for one.
+ * one: docs/<name>.json for all homes, homes/<home>/docs/<name>.json for one,
+ * own/<owner>/<name>.json for a person's or tablet's own.
  * Saves run one after the other, so two at once never both win.
  */
 export class FileDocStore implements DocStore {
@@ -71,6 +77,11 @@ export class FileDocStore implements DocStore {
 
   #file(place: DocPlace): string | undefined {
     if (!this.#folder) return undefined;
+    if (place.owner !== undefined) {
+      return /^[0-9a-f]{32}$/u.test(place.owner)
+        ? join(this.#folder, "own", place.owner, `${place.name}.json`)
+        : undefined;
+    }
     return place.home === undefined
       ? join(this.#folder, "docs", `${place.name}.json`)
       : join(this.#folder, "homes", place.home, "docs", `${place.name}.json`);
@@ -112,6 +123,20 @@ export class FileDocStore implements DocStore {
   }
 }
 
+/**
+ * Whose own settings a request reaches: a signed-in person's or a paired
+ * tablet's; while no tablet is paired, the one set every browser shares.
+ * Hashed, so the data folder names no one.
+ */
+export function ownerOf(requester: Pick<Requester, "open" | "principal">): string | undefined {
+  const who = requester.principal
+    ? `${requester.principal.kind}:${requester.principal.id}`
+    : requester.open
+      ? "open"
+      : undefined;
+  return who && createHash("sha256").update(who).digest("hex").slice(0, 32);
+}
+
 /** Answers the requests for documents. Returns false for every other path. */
 export async function handleDocRequest(
   req: IncomingMessage,
@@ -119,9 +144,23 @@ export async function handleDocRequest(
   store: DocStore,
   headers: Readonly<Record<string, string>> = {},
   now: () => string = () => new Date().toISOString(),
+  requester?: Pick<Requester, "open" | "principal">,
 ): Promise<boolean> {
   const path = new URL(req.url ?? "/", "http://domusvox").pathname;
-  const place = docPlaceOf(path);
+  let place = docPlaceOf(path);
+  if (path === PREFS_PATH) {
+    const owner = requester && ownerOf(requester);
+    if (!owner) {
+      sendJson(
+        res,
+        403,
+        { error: "Sign in or pair this device to keep your own settings." },
+        headers,
+      );
+      return true;
+    }
+    place = { name: "prefs", owner };
+  }
   if (place === undefined) return false;
   if (place === "unknown") {
     sendJson(res, 404, { error: "No such document." }, headers);

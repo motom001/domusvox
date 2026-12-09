@@ -6,6 +6,7 @@
  */
 
 import type { Covering, FurnitureGroup, MarkerState } from "./scene.ts";
+import { notePrefs } from "../prefs.ts";
 
 export const LOOKS = ["natural", "comic", "blueprint", "pastel", "contrast"] as const;
 export type LookId = (typeof LOOKS)[number];
@@ -262,6 +263,7 @@ export function loadLook(highContrast: boolean): LookId {
 export function saveLook(id: LookId): void {
   try {
     localStorage.setItem(KEY, id);
+    notePrefs();
   } catch {
     // Storage blocked: the look then lasts for this visit only.
   }
