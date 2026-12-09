@@ -56,6 +56,7 @@ plugins:
             Set up the hallway tablet: Flur-Tablet einrichten
             Connect Homey Pro: Homey Pro verbinden
             Connect Home Assistant: Home Assistant verbinden
+            Connect zigbee2mqtt: zigbee2mqtt verbinden
             Link documents from Ablago: Dokumente aus Ablago verknüpfen
             Share results with the smart home: Ergebnisse an die Hausautomation geben
             Edit the floor plan: Grundriss bearbeiten
@@ -97,6 +98,7 @@ nav:
       - Set up the hallway tablet: guides/hallway-tablet.md
       - Connect Homey Pro: guides/homey.md
       - Connect Home Assistant: guides/home-assistant.md
+      - Connect zigbee2mqtt: guides/zigbee2mqtt.md
       - Link documents from Ablago: guides/ablago.md
       - Share results with the smart home: guides/smart-home-export.md
       - Edit the floor plan: guides/floor-plan-editor.md

@@ -1,0 +1,251 @@
+[
+  {
+    "ieee_address": "0x00124b0000000000",
+    "friendly_name": "Coordinator",
+    "type": "Coordinator",
+    "definition": null
+  },
+  {
+    "ieee_address": "0x00124b00000000a1",
+    "friendly_name": "Ground floor/Kitchen/Ceiling light",
+    "type": "Router",
+    "supported": true,
+    "disabled": false,
+    "interview_completed": true,
+    "definition": {
+      "model": "DEMO-LIGHT-1",
+      "vendor": "Demo",
+      "exposes": [
+        {
+          "type": "light",
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state",
+              "access": 7,
+              "value_on": "ON",
+              "value_off": "OFF",
+              "value_toggle": "TOGGLE"
+            },
+            {
+              "type": "numeric",
+              "name": "brightness",
+              "property": "brightness",
+              "access": 7,
+              "value_min": 0,
+              "value_max": 254
+            }
+          ]
+        },
+        { "type": "numeric", "name": "linkquality", "property": "linkquality", "access": 1 }
+      ]
+    }
+  },
+  {
+    "ieee_address": "0x00124b00000000a2",
+    "friendly_name": "Hallway/Wall switch",
+    "type": "Router",
+    "supported": true,
+    "disabled": false,
+    "definition": {
+      "model": "DEMO-SWITCH-2",
+      "vendor": "Demo",
+      "exposes": [
+        {
+          "type": "switch",
+          "endpoint": "l1",
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state_l1",
+              "endpoint": "l1",
+              "access": 7,
+              "value_on": "ON",
+              "value_off": "OFF"
+            }
+          ]
+        },
+        {
+          "type": "switch",
+          "endpoint": "l2",
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state_l2",
+              "endpoint": "l2",
+              "access": 7,
+              "value_on": "ON",
+              "value_off": "OFF"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "ieee_address": "0x00124b00000000a3",
+    "friendly_name": "Washing machine plug",
+    "type": "Router",
+    "definition": {
+      "model": "DEMO-PLUG-1",
+      "vendor": "Demo",
+      "exposes": [
+        {
+          "type": "switch",
+          "features": [
+            {
+              "type": "binary",
+              "name": "state",
+              "property": "state",
+              "access": 7,
+              "value_on": "ON",
+              "value_off": "OFF"
+            }
+          ]
+        },
+        { "type": "numeric", "name": "power", "property": "power", "access": 5, "unit": "W" }
+      ]
+    }
+  },
+  {
+    "ieee_address": "0x00124b00000000a4",
+    "friendly_name": "Ground floor/Living room/Shutter",
+    "type": "Router",
+    "definition": {
+      "model": "DEMO-COVER-1",
+      "vendor": "Demo",
+      "exposes": [
+        {
+          "type": "cover",
+          "features": [
+            {
+              "type": "enum",
+              "name": "state",
+              "property": "state",
+              "access": 3,
+              "values": ["OPEN", "CLOSE", "STOP"]
+            },
+            {
+              "type": "numeric",
+              "name": "position",
+              "property": "position",
+              "access": 7,
+              "value_min": 0,
+              "value_max": 100
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "ieee_address": "0x00124b00000000a5",
+    "friendly_name": "Ground floor/Kitchen/Window",
+    "type": "EndDevice",
+    "definition": {
+      "model": "DEMO-CONTACT-1",
+      "vendor": "Demo",
+      "exposes": [
+        {
+          "type": "binary",
+          "name": "contact",
+          "property": "contact",
+          "access": 1,
+          "value_on": false,
+          "value_off": true
+        },
+        { "type": "numeric", "name": "battery", "property": "battery", "access": 1 }
+      ]
+    }
+  },
+  {
+    "ieee_address": "0x00124b00000000a6",
+    "friendly_name": "Upper floor/Bathroom/Climate sensor",
+    "type": "EndDevice",
+    "definition": {
+      "model": "DEMO-TH-1",
+      "vendor": "Demo",
+      "exposes": [
+        {
+          "type": "numeric",
+          "name": "temperature",
+          "property": "temperature",
+          "access": 1,
+          "unit": "°C"
+        },
+        { "type": "numeric", "name": "humidity", "property": "humidity", "access": 1, "unit": "%" }
+      ]
+    }
+  },
+  {
+    "ieee_address": "0x00124b00000000a7",
+    "friendly_name": "Basement/Water leak",
+    "type": "EndDevice",
+    "definition": {
+      "model": "DEMO-LEAK-1",
+      "vendor": "Demo",
+      "exposes": [
+        {
+          "type": "binary",
+          "name": "water_leak",
+          "property": "water_leak",
+          "access": 1,
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "type": "binary",
+          "name": "battery_low",
+          "property": "battery_low",
+          "access": 1,
+          "value_on": true,
+          "value_off": false
+        }
+      ]
+    }
+  },
+  {
+    "ieee_address": "0x00124b00000000a8",
+    "friendly_name": "Upper floor/Bathroom/Radiator",
+    "type": "EndDevice",
+    "definition": {
+      "model": "DEMO-TRV-1",
+      "vendor": "Demo",
+      "exposes": [
+        {
+          "type": "climate",
+          "features": [
+            {
+              "type": "numeric",
+              "name": "occupied_heating_setpoint",
+              "property": "occupied_heating_setpoint",
+              "access": 7
+            },
+            {
+              "type": "numeric",
+              "name": "local_temperature",
+              "property": "local_temperature",
+              "access": 5
+            }
+          ]
+        },
+        {
+          "type": "numeric",
+          "name": "pi_heating_demand",
+          "property": "pi_heating_demand",
+          "access": 1
+        }
+      ]
+    }
+  },
+  {
+    "ieee_address": "0x00124b00000000a9",
+    "friendly_name": "Unknown gadget",
+    "type": "EndDevice",
+    "supported": false,
+    "definition": null
+  }
+]

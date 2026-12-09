@@ -5,6 +5,7 @@ import statesJson from "./fixtures/states.json" with { type: "json" };
 import {
   bridge,
   domusvoxId,
+  hardwareOf,
   indexRegistry,
   kindOf,
   nextRingEnd,
@@ -504,5 +505,32 @@ describe("power meters in Home Assistant (#658)", () => {
     expect(stateOf(power("sensor.pv_power", "unavailable"), "power")).toEqual({
       kind: "unavailable",
     });
+  });
+});
+
+describe("the same Zigbee device in zigbee2mqtt (#48)", () => {
+  const lamp: HaState = { entity_id: "light.hall", state: "on" };
+  const withDevice = (device: Partial<HaRegistry["devices"][number]>) =>
+    indexRegistry({
+      ...registry,
+      devices: [{ id: "zb1", name: "Hall lamp", ...device }],
+      entities: [{ entity_id: "light.hall", device_id: "zb1" }],
+    });
+
+  it("reports the hardware from ZHA's connection", () => {
+    const index = withDevice({ connections: [["zigbee", "00:12:4b:00:00:00:00:a1"]] });
+    expect(hardwareOf("light.hall", index)).toBe("zigbee:0x00124b00000000a1");
+    expect(bridge([lamp], index)[0]?.hardware).toBe("zigbee:0x00124b00000000a1");
+  });
+
+  it("reports the hardware from zigbee2mqtt's discovery", () => {
+    const index = withDevice({ identifiers: [["mqtt", "zigbee2mqtt_0x00124B00000000A1"]] });
+    expect(hardwareOf("light.hall", index)).toBe("zigbee:0x00124b00000000a1");
+  });
+
+  it("reports none for other devices", () => {
+    const index = withDevice({ identifiers: [["hue", "abc"]] });
+    expect(hardwareOf("light.hall", index)).toBeUndefined();
+    expect(bridge([lamp], index)[0]).not.toHaveProperty("hardware");
   });
 });

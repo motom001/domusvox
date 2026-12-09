@@ -1,0 +1,42 @@
+[
+  { "topic": "zigbee2mqtt/bridge/state", "payload": "{\"state\":\"online\"}" },
+  { "topic": "zigbee2mqtt/bridge/info", "payload": "{\"version\":\"2.0.0\"}" },
+  {
+    "topic": "zigbee2mqtt/Ground floor/Kitchen/Ceiling light",
+    "payload": "{\"brightness\":180,\"linkquality\":120,\"state\":\"ON\"}"
+  },
+  {
+    "topic": "zigbee2mqtt/Ground floor/Kitchen/Ceiling light/availability",
+    "payload": "{\"state\":\"online\"}"
+  },
+  {
+    "topic": "zigbee2mqtt/Hallway/Wall switch",
+    "payload": "{\"state_l1\":\"OFF\",\"state_l2\":\"ON\"}"
+  },
+  { "topic": "zigbee2mqtt/Washing machine plug", "payload": "{\"power\":412.5,\"state\":\"ON\"}" },
+  {
+    "topic": "zigbee2mqtt/Ground floor/Living room/Shutter",
+    "payload": "{\"position\":30,\"state\":\"OPEN\"}"
+  },
+  {
+    "topic": "zigbee2mqtt/Ground floor/Kitchen/Window",
+    "payload": "{\"battery\":90,\"contact\":false}"
+  },
+  {
+    "topic": "zigbee2mqtt/Upper floor/Bathroom/Climate sensor",
+    "payload": "{\"humidity\":61.4,\"temperature\":21.3}"
+  },
+  {
+    "topic": "zigbee2mqtt/Basement/Water leak",
+    "payload": "{\"battery_low\":true,\"water_leak\":false}"
+  },
+  {
+    "topic": "zigbee2mqtt/Upper floor/Bathroom/Radiator",
+    "payload": "{\"local_temperature\":19.5,\"occupied_heating_setpoint\":21,\"pi_heating_demand\":40}"
+  },
+  { "topic": "zigbee2mqtt/Ground floor/Living room/Shutter/availability", "payload": "offline" },
+  {
+    "topic": "zigbee2mqtt/Ground floor/Kitchen/Ceiling light/set",
+    "payload": "{\"state\":\"OFF\"}"
+  }
+]

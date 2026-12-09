@@ -45,6 +45,10 @@ export interface HaDeviceEntry {
   readonly area_id?: string | null;
   readonly name?: string | null;
   readonly name_by_user?: string | null;
+  /** [type, value] pairs, e.g. ["zigbee", "00:15:8d:00:01:a2:b3:c4"] from ZHA. */
+  readonly connections?: readonly (readonly [string, string])[] | null;
+  /** [domain, id] pairs, e.g. ["mqtt", "zigbee2mqtt_0x00158d0001a2b3c4"] from zigbee2mqtt's discovery. */
+  readonly identifiers?: readonly (readonly [string, string])[] | null;
 }
 
 /** An entry of `config/area_registry/list`. */
@@ -488,6 +492,32 @@ function nameOf(state: HaState, index: RegistryIndex): string {
   return entry?.name ?? device?.name_by_user ?? device?.name ?? state.entity_id;
 }
 
+/**
+ * The Zigbee device behind an entity (#48), the same key zigbee2mqtt's
+ * bridge reports, so the hub shows a device that comes both ways once.
+ * From ZHA's connection or from zigbee2mqtt's MQTT discovery.
+ */
+export function hardwareOf(entityId: string, index: RegistryIndex): string | undefined {
+  const deviceId = index.entities.get(entityId)?.device_id;
+  const device = deviceId ? index.devices.get(deviceId) : undefined;
+  if (!device) return undefined;
+  const ieee = (text: string) => {
+    const hex = text.toLowerCase().replace(/^0x/u, "").replace(/[:-]/gu, "");
+    return /^[0-9a-f]{16}$/u.test(hex) ? `zigbee:0x${hex}` : undefined;
+  };
+  for (const [type, value] of device.connections ?? []) {
+    if (type === "zigbee" && typeof value === "string") {
+      const found = ieee(value);
+      if (found) return found;
+    }
+  }
+  for (const [domain, id] of device.identifiers ?? []) {
+    const match = typeof id === "string" ? /^zigbee2mqtt_(0x[0-9a-f]{16})$/iu.exec(id) : null;
+    if (domain === "mqtt" && match?.[1]) return ieee(match[1]);
+  }
+  return undefined;
+}
+
 /** One entity as the hub sees it, or undefined if DomusVox does not show it. */
 export function deviceOf(
   state: HaState,
@@ -503,11 +533,14 @@ export function deviceOf(
     kind,
     zones: zonesOf(state.entity_id, index),
     state: stateOf(state, kind, now),
+    ...hardwareField(hardwareOf(state.entity_id, index)),
     ...(kind === "doorbell" ? cameraOfDevice(state.entity_id, index) : {}),
     // Home Assistant's camera proxy sends a still picture and a live one (MJPEG) of every camera (#438).
     ...(kind === "camera" && state.state !== "unavailable" ? { picture: "live" as const } : {}),
   };
 }
+
+const hardwareField = (hardware: string | undefined) => (hardware ? { hardware } : {});
 
 /** A video doorbell's camera: a camera entity of the same device (#264). */
 function cameraOfDevice(entityId: string, index: RegistryIndex): { camera?: string } {

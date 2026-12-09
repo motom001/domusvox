@@ -25,6 +25,11 @@ services:
       # keep the token in an env file.
       # HOMEASSISTANT_ADDRESS: http://192.168.1.30:8123
       # HOMEASSISTANT_TOKEN: ...
+      # zigbee2mqtt (optional, docs/guides/zigbee2mqtt.md): the MQTT broker it
+      # uses, and a user and password there. Same advice: keep them in an env file.
+      # ZIGBEE2MQTT_URL: mqtt://192.168.1.40:1883
+      # ZIGBEE2MQTT_USERNAME: domusvox
+      # ZIGBEE2MQTT_PASSWORD: ...
     # env_file:
     #   - homey.env
     # DomusVox keeps answers from OpenStreetMap here (cache/overpass), so the

@@ -1,7 +1,8 @@
 /**
- * Just enough MQTT 3.1.1 to publish retained messages (#536): connect with
- * user and password, a last will, publish with QoS 0, keep the connection
- * alive and come back after it drops. DomusVox subscribes to nothing.
+ * Just enough MQTT 3.1.1 for DomusVox (#536, #48): connect with user and
+ * password, a last will, publish with QoS 0, subscribe with QoS 0 and read
+ * what arrives (zigbee2mqtt), keep the connection alive and come back after
+ * it drops.
  *
  * Written here instead of taking an npm package, because the `domusvox`
  * server installs none (it runs as it is shipped, in the container too).
@@ -84,15 +85,37 @@ export function publishPacket(topic: string, payload: string, retain: boolean): 
   );
 }
 
+/** SUBSCRIBE with QoS 0 for each filter (the fixed header's flags must be 0b0010). */
+export function subscribePacket(packetId: number, filters: readonly string[]): Buffer {
+  const id = Buffer.alloc(2);
+  id.writeUInt16BE(packetId);
+  return packet(0x82, Buffer.concat([id, ...filters.flatMap((f) => [utf8(f), Buffer.from([0])])]));
+}
+
+/** Topic and payload of a PUBLISH the broker sent; `flags` are the fixed header's low four bits. */
+export function readPublish(
+  flags: number,
+  body: Buffer,
+): { topic: string; payload: Buffer; retained: boolean } | undefined {
+  if (body.length < 2) return undefined;
+  const length = body.readUInt16BE(0);
+  if (body.length < 2 + length) return undefined;
+  const topic = body.subarray(2, 2 + length).toString("utf8");
+  // QoS 1 and 2 carry a packet id; DomusVox subscribes with QoS 0, so the broker should not send them.
+  const qos = (flags >> 1) & 3;
+  const start = 2 + length + (qos > 0 ? 2 : 0);
+  return { topic, payload: body.subarray(start), retained: (flags & 1) === 1 };
+}
+
 export const PINGREQ = Buffer.from([0xc0, 0]);
 export const DISCONNECT = Buffer.from([0xe0, 0]);
 
 /** Reads whole packets from what the broker sent so far; returns their types and bodies and what is left. */
 export function readPackets(buffer: Buffer): {
-  packets: { type: number; body: Buffer }[];
+  packets: { type: number; flags: number; body: Buffer }[];
   rest: Buffer;
 } {
-  const packets: { type: number; body: Buffer }[] = [];
+  const packets: { type: number; flags: number; body: Buffer }[] = [];
   let at = 0;
   for (;;) {
     if (buffer.length - at < 2) break;
@@ -111,10 +134,18 @@ export function readPackets(buffer: Buffer): {
       }
     }
     if (!complete || buffer.length < i + length) break;
-    packets.push({ type: (buffer[at] ?? 0) >> 4, body: buffer.subarray(i, i + length) });
+    const first = buffer[at] ?? 0;
+    packets.push({ type: first >> 4, flags: first & 0x0f, body: buffer.subarray(i, i + length) });
     at = i + length;
   }
   return { packets, rest: buffer.subarray(at) };
+}
+
+/** A message the broker passed on, for a topic DomusVox subscribed to. */
+export interface MqttIncoming {
+  readonly topic: string;
+  readonly payload: Buffer;
+  readonly retained: boolean;
 }
 
 export type MqttState =
@@ -133,6 +164,9 @@ export class MqttClient {
   #retry: ReturnType<typeof setTimeout> | undefined;
   #ping: ReturnType<typeof setInterval> | undefined;
   readonly #listeners = new Set<(state: MqttState) => void>();
+  readonly #receivers = new Set<(message: MqttIncoming) => void>();
+  readonly #filters = new Set<string>();
+  #packetId = 0;
 
   constructor(
     private readonly options: MqttConnection,
@@ -147,6 +181,27 @@ export class MqttClient {
   onState(listener: (state: MqttState) => void): () => void {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
+  }
+
+  /**
+   * Subscribes to topic filters (QoS 0), now if connected and again after
+   * every new connection (a clean session forgets them).
+   */
+  subscribe(filters: readonly string[]): void {
+    for (const filter of filters) this.#filters.add(filter);
+    if (this.#socket && this.#state.connected) this.#sendSubscribe(filters);
+  }
+
+  /** Calls back for every message that arrives; returns an unsubscribe function. */
+  onMessage(receiver: (message: MqttIncoming) => void): () => void {
+    this.#receivers.add(receiver);
+    return () => this.#receivers.delete(receiver);
+  }
+
+  #sendSubscribe(filters: readonly string[]): void {
+    if (filters.length === 0) return;
+    this.#packetId = (this.#packetId % 0xffff) + 1;
+    this.#socket?.write(subscribePacket(this.#packetId, filters));
   }
 
   start(): void {
@@ -195,11 +250,17 @@ export class MqttClient {
     socket.on("data", (chunk: Buffer) => {
       const { packets, rest } = readPackets(Buffer.concat([received, chunk]));
       received = rest;
-      for (const { type, body } of packets) {
-        if (type !== 2) continue; // only CONNACK matters; PINGRESP needs nothing
+      for (const { type, flags, body } of packets) {
+        if (type === 3) {
+          const message = readPublish(flags, body);
+          if (message) for (const receiver of this.#receivers) receiver(message);
+          continue;
+        }
+        if (type !== 2) continue; // SUBACK and PINGRESP need nothing
         const code = body[1] ?? 255;
         if (code === 0) {
           this.#delay = 1000;
+          this.#sendSubscribe([...this.#filters]);
           this.#set({ connected: true });
           clearInterval(this.#ping);
           this.#ping = setInterval(

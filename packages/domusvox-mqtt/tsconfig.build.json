@@ -1,5 +1,6 @@
 {
-  // Builds the MQTT publisher that the `domusvox` server runs (registry/npm/domusvox/lib/mqtt).
+  // Builds the MQTT publisher and the zigbee2mqtt bridge that the `domusvox` server runs
+  // (registry/npm/domusvox/lib/mqtt).
   // Only the server side; it needs the core at run time (lib/core) and no npm package.
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -9,5 +10,5 @@
     "outDir": "../../registry/npm/domusvox/lib/mqtt"
   },
   "include": [],
-  "files": ["src/server.ts"]
+  "files": ["src/server.ts", "src/zigbee2mqtt-bridge.ts"]
 }

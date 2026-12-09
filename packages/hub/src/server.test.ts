@@ -7,6 +7,7 @@ import {
   DeviceHub,
   handleHubRequest,
   healthText,
+  onePerDevice,
   parseCommand,
   sendPicture,
   type Source,
@@ -111,6 +112,59 @@ describe("DeviceHub", () => {
     expect(id).toMatch(/^[0-9a-f-]{36}$/u);
     await new Promise((r) => setTimeout(r, 0));
     expect(failed).toEqual([{ id, deviceId: "homey-lamp", source: "Homey" }]);
+  });
+});
+
+describe("one device, one source (D53, #48)", () => {
+  const lamp = (id: string, source: string, hardware?: string) => ({
+    id,
+    name: "Lamp",
+    kind: "light" as const,
+    zones: [],
+    state: { kind: "light" as const, on: source === "zigbee2mqtt" },
+    source,
+    ...(hardware ? { hardware } : {}),
+  });
+
+  it("shows a device two systems report once, from the closer one", () => {
+    const near = (s: string) => (s === "zigbee2mqtt" ? 0 : 1);
+    const kept = onePerDevice(
+      [
+        lamp("homeassistant-light-hall", "homeassistant", "zigbee:0x1"),
+        lamp("zigbee2mqtt-0x1-state", "zigbee2mqtt", "zigbee:0x1"),
+        lamp("homeassistant-light-desk", "homeassistant", "zigbee:0x2"),
+        lamp("homey-lamp", "homey"),
+      ],
+      near,
+    );
+    expect(kept.map((d) => [d.id, d.aliases])).toEqual([
+      ["zigbee2mqtt-0x1-state", ["homeassistant-light-hall"]],
+      ["homeassistant-light-desk", undefined],
+      ["homey-lamp", undefined],
+    ]);
+  });
+
+  it("keeps two channels of one device in the same system", () => {
+    const kept = onePerDevice(
+      [lamp("a-1", "zigbee2mqtt", "zigbee:0x1"), lamp("a-2", "zigbee2mqtt", "zigbee:0x1")],
+      () => 0,
+    );
+    expect(kept).toHaveLength(2);
+  });
+
+  it("sends a command by the other id to the system shown", () => {
+    const hub = new DeviceHub();
+    const ha = fakeSource("homeassistant", "Home Assistant");
+    const z2m = Object.assign(fakeSource("zigbee2mqtt", "zigbee2mqtt"), { nearness: 0 });
+    ha.set({ connected: true, devices: [lamp("homeassistant-lamp", "x", "zigbee:0x1")] });
+    z2m.set({ connected: true, devices: [lamp("zigbee2mqtt-lamp", "x", "zigbee:0x1")] });
+    hub.add(ha);
+    hub.add(z2m);
+    expect(hub.status().devices.map((d) => d.id)).toEqual(["zigbee2mqtt-lamp"]);
+    expect(hub.execute({ deviceId: "homeassistant-lamp", action: "turn_on" })).toBeDefined();
+    expect(z2m.executed).toEqual([{ deviceId: "zigbee2mqtt-lamp", action: "turn_on" }]);
+    expect(ha.executed).toEqual([]);
+    hub.stop();
   });
 });
 
