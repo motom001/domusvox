@@ -15,9 +15,9 @@ import {
   type ContactRole,
   type House,
 } from "@domusvox/core";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
-import { loadContacts, saveContacts } from "./store.ts";
+import { contactsDoc, loadContacts, saveContacts } from "./store.ts";
 
 /**
  * Who to call: the contacts of this home by role, each number one tap to
@@ -44,6 +44,12 @@ export function WhoToCall({
   const [phone, setPhone] = useState("");
   const [changing, setChanging] = useState<Contact | undefined>();
   const [said, setSaid] = useState("");
+  // The directory on the DomusVox server, as another device may have changed it (#685).
+  useEffect(() => {
+    const stop = contactsDoc.onChange(setDirectory);
+    void contactsDoc.sync();
+    return stop;
+  }, []);
 
   if (!editable && contacts.length === 0) return null;
 

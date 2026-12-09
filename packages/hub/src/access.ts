@@ -22,6 +22,7 @@
  * request under /api/ and /plan/ needs a tablet whose role allows it.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { docRole } from "./docs-names.ts";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
 import {
   allows,
@@ -116,6 +117,9 @@ export function neededRole(method: string, url: string): Role | undefined {
   ) {
     return "view";
   }
+  // Documents the pages keep on the server (#685): most need "setup" to change.
+  const doc = docRole(method, path);
+  if (doc) return doc;
   if (path === "/api/homes" || path.startsWith("/api/homes/")) {
     return method === "GET" || method === "HEAD" ? "view" : "setup";
   }

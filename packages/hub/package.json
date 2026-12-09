@@ -20,7 +20,8 @@
     "./ablago": "./src/ablago.ts",
     "./photos": "./src/photos.ts",
     "./ai-keys": "./src/ai-keys.ts",
-    "./mcp": "./src/mcp.ts"
+    "./mcp": "./src/mcp.ts",
+    "./docs": "./src/docs.ts"
   },
   "repository": {
     "type": "git",
