@@ -724,6 +724,114 @@ export function wallsFromOutline(
   return next;
 }
 
+/**
+ * Puts the outer walls of a floor (the locked walls along the house outline)
+ * inside the outline with their outer face on it, `thickness` metres thick.
+ * Inner walls that meet them are carried along, so they still meet them.
+ * The outline is the outer face of the house; walls drawn with their centre
+ * line on it, or with another thickness, come out right. Returns how many
+ * walls are outer walls now.
+ */
+export function fitOuterWalls(
+  house: House,
+  floorId: string,
+  ring: readonly Point[],
+  thickness: number,
+): { house: House; walls: number } {
+  if (ring.length < 3 || !(thickness > 0)) return { house, walls: 0 };
+  house = splitAtJoins(house, floorId);
+  const inner = insetRing(ring, thickness / 2);
+  const n = ring.length;
+  const walls = floorWalls(house, floorId);
+  /** The side of the outline a wall runs along: parallel and within a metre. */
+  const sideOf = (w: Wall): number | undefined => {
+    const length = wallLength(w);
+    if (length === 0) return undefined;
+    const d = { x: (w.end.x - w.start.x) / length, y: (w.end.y - w.start.y) / length };
+    const mid = { x: (w.start.x + w.end.x) / 2, y: (w.start.y + w.end.y) / 2 };
+    let best: { i: number; gap: number } | undefined;
+    for (let i = 0; i < n; i++) {
+      const a = ring[i] ?? mid;
+      const b = ring[(i + 1) % n] ?? mid;
+      const side = distance(a, b);
+      if (side === 0) continue;
+      const e = { x: (b.x - a.x) / side, y: (b.y - a.y) / side };
+      if (Math.abs(d.x * e.y - d.y * e.x) > 0.02) continue;
+      const along = (mid.x - a.x) * e.x + (mid.y - a.y) * e.y;
+      if (along < -0.5 || along > side + 0.5) continue;
+      const gap = Math.abs((mid.x - a.x) * e.y - (mid.y - a.y) * e.x);
+      if (gap <= 1 && (!best || gap < best.gap)) best = { i, gap };
+    }
+    return best?.i;
+  };
+  const outer = new Map<string, number>();
+  for (const w of walls) {
+    if (!w.locked) continue;
+    const side = sideOf(w);
+    if (side !== undefined) outer.set(w.id, side);
+  }
+  if (outer.size === 0) return { house, walls: 0 };
+  /** Where two lines meet, if they are not parallel. */
+  const meet = (p1: Point, p2: Point, q1: Point, q2: Point): Point | undefined => {
+    const r = { x: p2.x - p1.x, y: p2.y - p1.y };
+    const s = { x: q2.x - q1.x, y: q2.y - q1.y };
+    const den = r.x * s.y - r.y * s.x;
+    if (Math.abs(den) < 1e-9) return undefined;
+    const t = ((q1.x - p1.x) * s.y - (q1.y - p1.y) * s.x) / den;
+    return { x: p1.x + t * r.x, y: p1.y + t * r.y };
+  };
+  // Where each corner of an outer wall goes, worked out from where it is now.
+  const moves: { from: Point; to: Point }[] = [];
+  const corners = walls
+    .filter((w) => outer.has(w.id))
+    .flatMap((w) => [w.start, w.end])
+    .filter((p, k, all) => all.findIndex((q) => samePoint(p, q)) === k);
+  for (const p of corners) {
+    const at = walls.filter((w) => samePoint(w.start, p) || samePoint(w.end, p));
+    const sides = [...new Set(at.flatMap((w) => (outer.has(w.id) ? [outer.get(w.id) ?? 0] : [])))];
+    let to: Point | undefined;
+    if (sides.length === 2) {
+      const [i, j] = sides as [number, number];
+      // A corner of the outline: the corner of the inset outline between the two sides.
+      if ((i + 1) % n === j) to = inner[j];
+      else if ((j + 1) % n === i) to = inner[i];
+    } else if (sides.length === 1) {
+      const i = sides[0] ?? 0;
+      const a = inner[i] ?? p;
+      const b = inner[(i + 1) % n] ?? p;
+      // An inner wall meeting it keeps its line and meets the moved wall.
+      const across = at.find((w) => !outer.has(w.id));
+      if (across) {
+        const other = samePoint(across.start, p) ? across.end : across.start;
+        to = meet(other, p, a, b);
+      }
+      to ??= nearestOnLine(p, a, b);
+    }
+    if (to && !samePoint(p, to)) moves.push({ from: p, to: roundPoint(to) });
+  }
+  const moved = (p: Point): Point => moves.find((m) => samePoint(m.from, p))?.to ?? p;
+  const changed = new Map<string, Wall>();
+  for (const w of walls) {
+    const start = moved(w.start);
+    const end = moved(w.end);
+    const isOuter = outer.has(w.id);
+    if (start === w.start && end === w.end && (!isOuter || w.thickness === thickness)) continue;
+    if (distance(start, end) < MIN_WALL) continue;
+    changed.set(w.id, { ...w, start, end, ...(isOuter ? { thickness } : {}) });
+  }
+  return { house: changed.size ? replaceWalls(house, changed) : house, walls: outer.size };
+}
+
+/** The point on the line through a and b nearest to p. */
+function nearestOnLine(p: Point, a: Point, b: Point): Point {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const ls = dx * dx + dy * dy;
+  if (ls === 0) return a;
+  const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / ls;
+  return { x: a.x + t * dx, y: a.y + t * dy };
+}
+
 /** Usual widths of a new door or window, in metres. */
 export const NEW_OPENING_WIDTH: Readonly<Record<OpeningKind, number>> = {
   door: 0.9,

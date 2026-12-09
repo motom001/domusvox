@@ -43,7 +43,7 @@ import {
   type OpenPlan,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { wallsFromRooms } from "@domusvox/core";
+import { fitOuterWalls, outerRing, wallsFromRooms } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { editorConnections } from "./connection-labels.ts";
 import { currentHome } from "../homes/store.ts";
@@ -575,6 +575,7 @@ function EmbeddedOpenPlan({
   t,
   newName,
   onLoad,
+  onReload,
   templates = false,
 }: {
   house: House;
@@ -582,6 +583,8 @@ function EmbeddedOpenPlan({
   t: Translate;
   newName: (n: number) => LocalizedName;
   onLoad: (house: House, said: string) => void;
+  /** Hand the house over to openPlan3D again, after DomusVox changed its walls. */
+  onReload: () => void;
   /** Offer openPlan3D's floor plan templates once the plan is in (#356). */
   templates?: boolean;
 }) {
@@ -997,6 +1000,14 @@ function EmbeddedOpenPlan({
             </span>
           </p>
         )}
+        <OuterWalls
+          house={house}
+          t={t}
+          onFit={(next, said) => {
+            onLoad(next, said);
+            onReload();
+          }}
+        />
         {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <p class="openplan__ways">
           {t("edit.otherWays")} <a href="./scan-check.html">{t("view.scan")}</a>
@@ -1012,6 +1023,72 @@ function EmbeddedOpenPlan({
         onLoad={() => frame.current?.focus()}
       />
     </section>
+  );
+}
+
+/**
+ * The outer walls along the house outline, with their outer face on it and
+ * as thick as they really are: rooms along them come out as measured inside.
+ */
+function OuterWalls({
+  house,
+  t,
+  onFit,
+}: {
+  house: House;
+  t: Translate;
+  onFit: (house: House, said: string) => void;
+}) {
+  const locked = (house.apartment.walls ?? []).filter((w) => w.locked);
+  const [cm, setCm] = useState(() => String(Math.round((locked[0]?.thickness ?? 0.3) * 100)));
+  if (locked.length === 0 || house.building.floors.every((f) => outerRing(house, f.id).length < 3))
+    return null;
+  const value = Number(cm.replace(",", "."));
+  const ok = Number.isFinite(value) && value >= 5 && value <= 150;
+  const fit = () => {
+    if (!ok) return;
+    let next = house;
+    let count = 0;
+    for (const floor of house.building.floors) {
+      const result = fitOuterWalls(next, floor.id, outerRing(next, floor.id), value / 100);
+      next = result.house;
+      count += result.walls;
+    }
+    onFit(
+      next,
+      count > 0
+        ? t("edit.saidOuterWalls", { count, thickness: Math.round(value) })
+        : t("edit.saidOuterWallsNone"),
+    );
+  };
+  return (
+    <details class="openplan__outer">
+      <summary>{t("edit.outerWalls")}</summary>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          fit();
+        }}
+      >
+        <p>{t("edit.outerWallsHint")}</p>
+        <label>
+          {t("edit.outerWallsThickness")}
+          <input
+            type="text"
+            inputMode="decimal"
+            size={4}
+            value={cm}
+            aria-invalid={!ok}
+            onInput={(event) => {
+              setCm(event.currentTarget.value);
+            }}
+          />
+        </label>
+        <button type="submit" disabled={!ok}>
+          {t("edit.outerWallsApply")}
+        </button>
+      </form>
+    </details>
   );
 }
 
@@ -1137,6 +1214,8 @@ export function OpenPlan3D({
   const [embedded, setEmbedded] = useState(false);
   const [starting, setStarting] = useState(false);
   const [templates, setTemplates] = useState(false);
+  // Counts the handovers to openPlan3D: a new one opens the editor with the house as it is now.
+  const [handover, setHandover] = useState(0);
   const opener = useRef<HTMLButtonElement>(null);
   // The floor plan is drawn in one editor (#356): openPlan3D opens at once wherever it is
   // shipped. "?openplan3d" (from the setup's floor plan frame, #206) is the default now.
@@ -1305,6 +1384,10 @@ export function OpenPlan3D({
       )}
       {embedded && (
         <EmbeddedOpenPlan
+          key={handover}
+          onReload={() => {
+            setHandover((n) => n + 1);
+          }}
           house={house}
           language={language}
           t={t}

@@ -631,6 +631,31 @@
   font-size: 0.875rem;
 }
 
+/* The outer walls with their outer face on the house outline, as thick as they are. */
+.openplan__outer summary {
+  cursor: pointer;
+}
+
+.openplan__outer form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin-top: 0.35rem;
+}
+
+.openplan__outer form p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.openplan__outer label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .openplan__ways {
   margin: 0 0 0 auto;
   color: var(--muted);

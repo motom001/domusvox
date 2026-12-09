@@ -10,6 +10,7 @@ import {
   type FloorKind,
   type House,
   type LocalizedName,
+  type Point,
 } from "./model.ts";
 import type { RoofShape } from "./roof.ts";
 import { extentOutline, type ApartmentExtent } from "./extent.ts";
@@ -114,6 +115,24 @@ export function houseFromSetup(
  */
 export function isShellFloor(floor: Floor): boolean {
   return floor.kind === undefined || floor.kind === "full" || floor.kind === "basement";
+}
+
+/**
+ * The outline the outer walls of a floor stand in, as `withOuterWalls` draws
+ * them: the person's part of the house on their own floors, the whole house
+ * on the others. Empty without an outline.
+ */
+export function outerRing(house: House, floorId: string): Point[] {
+  const site = house.building.site;
+  const outline = site ? openRing(site.outline) : [];
+  if (outline.length < 3) return [];
+  const own = house.apartment.floorIds;
+  const extent = house.apartment.extent;
+  if (extent && (!own || own.includes(floorId))) {
+    const ring = openRing(extentOutline(outline, extent));
+    return ring.length >= 3 ? ring : [];
+  }
+  return outline;
 }
 
 /**
