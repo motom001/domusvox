@@ -523,6 +523,33 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(page.frameLocator("iframe").locator("output")).toHaveText("walls=32");
   });
 
+  test("opens the menus of the header bar over openPlan3D", async ({ page }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: `<!doctype html><title>openPlan3D</title><body style="background:#888">`,
+      }),
+    );
+    await page.goto("./plan-editor.html");
+    await expect(page.getByRole("region", { name: "Floor plan", exact: true })).toBeVisible();
+    const menus = page.locator(".appbar details.menu");
+    await expect(menus.filter({ hasText: "Display" })).toHaveCount(1);
+    for (const menu of await menus.all()) {
+      await menu.locator("summary").click();
+      // The topmost element at each choice is the choice itself, not the editor's frame.
+      for (const row of await menu.locator(".menu__row").all()) {
+        const onTop = await row.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return top !== null && element.contains(top);
+        });
+        expect(onTop).toBe(true);
+      }
+      await menu.locator("summary").click();
+    }
+  });
+
   test("asks how to start when nothing is drawn yet (#356)", async ({ page }) => {
     await page.route("**/plan/editor?embed=1", (route) =>
       route.fulfill({
