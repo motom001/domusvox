@@ -2505,5 +2505,23 @@
   "memory.storyWarranty": "End of the warranty",
   "fuse.menu.outage": "What goes dark?",
   "fuse.outage": "If {part} is off, these go dark: {circuits}. The outlined parts go off with it.",
-  "fuse.outageNone": "No circuit is entered behind {part} yet."
+  "fuse.outageNone": "No circuit is entered behind {part} yet.",
+  "tablets.home": "Home",
+  "tablets.homeOf": "Home of {name}",
+  "tablets.allHomes": "All homes",
+  "tablets.unknownHome": "another home",
+  "tablets.homeChanged": "{name} now belongs to: {home}.",
+  "tablets.homeNeeded": "A tablet belongs to the home it hangs in. Open a home first. Only a device that sets up may belong to every home.",
+  "tablets.addToHome": "The tablet belongs to {home}: it sees this home only.",
+  "tablets.addEveryHome": "The device belongs to every home and may set them all up.",
+  "tablets.everyHome": "To every home (for managing them)",
+  "tablets.elsewhere": {
+    "one": "{count} more tablet belongs to another home.",
+    "other": "{count} more tablets belong to other homes."
+  },
+  "network.noHomeYet": "{source} belongs to no home yet. When it is first read, it belongs to {home}.",
+  "network.ofThisHome": "{source} belongs to {home}.",
+  "network.letGoButton": "Let go",
+  "network.letGo": "{source} now belongs to no home.",
+  "network.letGoFailed": "{source} could not be let go. Please try again."
 }

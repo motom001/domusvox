@@ -2505,5 +2505,23 @@
   "memory.storyWarranty": "Ende der Garantie",
   "fuse.menu.outage": "Was wird stromlos?",
   "fuse.outage": "Ist {part} aus, wird stromlos: {circuits}. Die umrandeten Teile gehen mit aus.",
-  "fuse.outageNone": "Hinter {part} ist noch kein Stromkreis eingetragen."
+  "fuse.outageNone": "Hinter {part} ist noch kein Stromkreis eingetragen.",
+  "tablets.home": "Haus",
+  "tablets.homeOf": "Haus von {name}",
+  "tablets.allHomes": "Alle Häuser",
+  "tablets.unknownHome": "ein anderes Haus",
+  "tablets.homeChanged": "{name} gehört jetzt zu: {home}.",
+  "tablets.homeNeeded": "Ein Tablet gehört zu dem Haus, in dem es hängt. Öffne zuerst ein Haus. Nur ein Gerät, das einrichtet, darf zu allen Häusern gehören.",
+  "tablets.addToHome": "Das Tablet gehört zu {home}: Es sieht nur dieses Haus.",
+  "tablets.addEveryHome": "Das Gerät gehört zu allen Häusern und darf sie alle einrichten.",
+  "tablets.everyHome": "Zu allen Häusern (für die Verwaltung)",
+  "tablets.elsewhere": {
+    "one": "{count} weiteres Tablet gehört zu einem anderen Haus.",
+    "other": "{count} weitere Tablets gehören zu anderen Häusern."
+  },
+  "network.noHomeYet": "{source} gehört noch zu keinem Haus. Beim ersten Lesen gehört es zu {home}.",
+  "network.ofThisHome": "{source} gehört zu {home}.",
+  "network.letGoButton": "Lösen",
+  "network.letGo": "{source} gehört jetzt zu keinem Haus mehr.",
+  "network.letGoFailed": "{source} ließ sich nicht lösen. Bitte noch einmal versuchen."
 }
