@@ -45,6 +45,10 @@ export interface HaDeviceEntry {
   readonly area_id?: string | null;
   readonly name?: string | null;
   readonly name_by_user?: string | null;
+  /** [type, value] pairs, e.g. ["zigbee", <IEEE address with colons>] from ZHA. */
+  readonly connections?: readonly (readonly [string, string])[] | null;
+  /** [domain, id] pairs, e.g. ["mqtt", "zigbee2mqtt_0x00158d0001a2b3c4"] from zigbee2mqtt's discovery. */
+  readonly identifiers?: readonly (readonly [string, string])[] | null;
 }
 
 /** An entry of `config/area_registry/list`. */
@@ -116,7 +120,8 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     case "cover":
       if (deviceClass === "garage" || deviceClass === "gate") return "gate";
       if (deviceClass === "door") return "door";
-      return SHUTTERS.has(deviceClass) ? "shutter" : undefined;
+      // Awnings and other covers DomusVox has no word for yet show neutrally (#194).
+      return SHUTTERS.has(deviceClass) ? "shutter" : "other";
     case "binary_sensor":
       // Smoke, CO, gas, heat and water leak alarms (#244).
       if (Object.hasOwn(HA_ALARMS, deviceClass)) return "alarm";
@@ -147,8 +152,16 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       // Smart plugs (#230); other switches are often settings of a device and stay out.
       return deviceClass === "outlet" ? "plug" : undefined;
     case "media_player":
-      // Speakers (#240); televisions and receivers stay out.
-      return deviceClass === "speaker" || deviceClass === "" ? "speaker" : undefined;
+      // Speakers (#240); televisions and receivers show with a neutral icon (#194).
+      return deviceClass === "speaker" || deviceClass === "" ? "speaker" : "other";
+    case "vacuum":
+    case "lawn_mower":
+    case "humidifier":
+    case "water_heater":
+    case "siren":
+      // Whole devices DomusVox does not know yet still show up, with a neutral icon (#194).
+      // Sensors and switches stay out: Home Assistant has many per device.
+      return "other";
     case "climate":
       // Thermostat heads and room thermostats (#479).
       return "thermostat";
@@ -321,6 +334,10 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ...(typeof level === "number" && { volume: clampPercent(level * 100) }),
       };
     }
+    case "other":
+      // Only shown; on or off where Home Assistant says so (#194).
+      if (s === "unavailable" || s === "unknown") return unavailable;
+      return s === "on" || s === "off" ? { kind: "other", on: s === "on" } : { kind: "other" };
     case "power": {
       // As Home Assistant counts it (#658); the fuse box says when that is the other way round.
       const watts = wattsOf(state);
@@ -488,6 +505,32 @@ function nameOf(state: HaState, index: RegistryIndex): string {
   return entry?.name ?? device?.name_by_user ?? device?.name ?? state.entity_id;
 }
 
+/**
+ * The Zigbee device behind an entity (#48), the same key zigbee2mqtt's
+ * bridge reports, so the hub shows a device that comes both ways once.
+ * From ZHA's connection or from zigbee2mqtt's MQTT discovery.
+ */
+export function hardwareOf(entityId: string, index: RegistryIndex): string | undefined {
+  const deviceId = index.entities.get(entityId)?.device_id;
+  const device = deviceId ? index.devices.get(deviceId) : undefined;
+  if (!device) return undefined;
+  const ieee = (text: string) => {
+    const hex = text.toLowerCase().replace(/^0x/u, "").replace(/[:-]/gu, "");
+    return /^[0-9a-f]{16}$/u.test(hex) ? `zigbee:0x${hex}` : undefined;
+  };
+  for (const [type, value] of device.connections ?? []) {
+    if (type === "zigbee" && typeof value === "string") {
+      const found = ieee(value);
+      if (found) return found;
+    }
+  }
+  for (const [domain, id] of device.identifiers ?? []) {
+    const match = typeof id === "string" ? /^zigbee2mqtt_(0x[0-9a-f]{16})$/iu.exec(id) : null;
+    if (domain === "mqtt" && match?.[1]) return ieee(match[1]);
+  }
+  return undefined;
+}
+
 /** One entity as the hub sees it, or undefined if DomusVox does not show it. */
 export function deviceOf(
   state: HaState,
@@ -503,11 +546,14 @@ export function deviceOf(
     kind,
     zones: zonesOf(state.entity_id, index),
     state: stateOf(state, kind, now),
+    ...hardwareField(hardwareOf(state.entity_id, index)),
     ...(kind === "doorbell" ? cameraOfDevice(state.entity_id, index) : {}),
     // Home Assistant's camera proxy sends a still picture and a live one (MJPEG) of every camera (#438).
     ...(kind === "camera" && state.state !== "unavailable" ? { picture: "live" as const } : {}),
   };
 }
+
+const hardwareField = (hardware: string | undefined) => (hardware ? { hardware } : {});
 
 /** A video doorbell's camera: a camera entity of the same device (#264). */
 function cameraOfDevice(entityId: string, index: RegistryIndex): { camera?: string } {

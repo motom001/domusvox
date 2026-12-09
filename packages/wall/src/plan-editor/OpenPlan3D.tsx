@@ -38,6 +38,9 @@ import {
   type EditorExtras,
   type PlotPhoto,
   editorFurnitureIds,
+  withHouseNames,
+  type EditorRoom,
+  type OpenPlan,
 } from "@domusvox/openplan3d";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { wallsFromRooms } from "@domusvox/core";
@@ -50,6 +53,9 @@ import { useLaserlogLink } from "./Laserlog.tsx";
 import { roomNames } from "../room-words.ts";
 import { planEquipment, shownPart } from "./plan-links.ts";
 import { embeddedPicture } from "./embedded-picture.ts";
+import { editorCatalog, type EditorCatalogEntry } from "./editor-catalog.ts";
+import { listInstalled } from "../packages/store.ts";
+import { sha256 } from "../packages/archive.ts";
 import {
   bandOfChoice,
   coverageOverlay,
@@ -77,6 +83,46 @@ function projectKey(homeId = currentHome()?.id): string {
   return homeId ? `${PROJECT_KEY}.${homeId}` : PROJECT_KEY;
 }
 
+/** The plan without the names of rooms and pieces: what openPlan3D draws (#195). */
+export function planShape(plan: OpenPlan): object {
+  // Left undefined, the names drop out of the JSON the fingerprint is taken of.
+  return {
+    ...plan,
+    ...(plan.sections
+      ? { sections: plan.sections.map((r) => ({ ...r, label: "", displayName: undefined })) }
+      : {}),
+    ...(plan.objects ? { objects: plan.objects.map((o) => ({ ...o, name: undefined })) } : {}),
+  };
+}
+
+/**
+ * What a save from openPlan3D took out of the house (#195): each room that is gone,
+ * with its devices and the room they are in now, in words.
+ */
+export function goneRooms(before: House, after: House, t: Translate, language: string): string {
+  const now = new Set(after.apartment.rooms.map((r) => r.id));
+  const roomName = (h: House, id: string) => {
+    const room = h.apartment.rooms.find((r) => r.id === id);
+    return room ? localize(room.name, language) : "";
+  };
+  return before.apartment.rooms
+    .filter((r) => !now.has(r.id))
+    .map((r) => {
+      const devices = before.household.devices.filter((d) => d.roomId === r.id);
+      const moved = after.household.devices.filter((d) => devices.some((o) => o.id === d.id));
+      const to = [...new Set(moved.map((d) => roomName(after, d.roomId)))].join(", ");
+      const room = localize(r.name, language);
+      return devices.length > 0
+        ? t("edit.openPlanRoomGone", {
+            room,
+            devices: devices.map((d) => localize(d.name, language)).join(", "),
+            to,
+          })
+        : t("edit.openPlanRoomGoneEmpty", { room });
+    })
+    .join(" ");
+}
+
 /** A short fingerprint of the plan DomusVox would hand over: has the house changed since? */
 function fingerprint(text: string): string {
   let hash = 5381;
@@ -87,6 +133,13 @@ function fingerprint(text: string): string {
 interface KeptProject {
   /** Fingerprint of the plan DomusVox hands over (before it is laid straight). */
   readonly plan: string;
+  /**
+   * The same without the names of rooms and pieces (#195): while only names changed in
+   * DomusVox, openPlan3D's project is opened again with the new names put in.
+   */
+  readonly shape?: string;
+  /** openPlan3D's rooms and a point inside each, from its last save: they find the names. */
+  readonly rooms?: readonly EditorRoom[];
   readonly project: unknown;
   /** How the plan was laid straight for openPlan3D; its project is in that frame. */
   readonly turn?: PlanTurn | undefined;
@@ -621,23 +674,46 @@ function EmbeddedOpenPlan({
     editor.current.postMessage(overlay, window.location.origin);
   }, [house, radio]);
   const place = useOverWorkArea(root);
+  // Rooms the last saves took out, named with their devices (#195).
+  const [gone, setGone] = useState("");
 
   useEffect(() => {
     const unturned = houseToOpenPlan(start.current, { language, plot: true });
     // What goes over: the plan with the plot's buildings, and the parcels around it.
     // The drawn lines too (#555): lines changed elsewhere make the kept project stale.
-    const handover = (h: House, plan = houseToOpenPlan(h, { language, plot: true })) =>
+    const handover = (
+      h: House,
+      plan = houseToOpenPlan(h, { language, plot: true }),
+      shape: (p: OpenPlan) => object = (p) => p,
+    ) =>
       fingerprint(
         sortedJson({
-          plan: { ...plan, story: 0 },
+          plan: { ...shape(plan), story: 0 },
           parcels: parcelRings(h),
           ...(h.routes?.length ? { routes: h.routes } : {}),
         }),
       );
     const handedOver = handover(start.current, unturned);
+    const shapeNow = handover(start.current, unturned, planShape);
     const kept = loadKept();
-    // openPlan3D's own project while the house is as it was then: furniture and materials stay.
-    const resume = kept?.plan === handedOver ? kept : undefined;
+    // openPlan3D's own project while the house is drawn as it was then: furniture and
+    // materials stay (#195). Names changed in DomusVox since are put into it.
+    const resume =
+      kept && (kept.plan === handedOver || (kept.shape !== undefined && kept.shape === shapeNow))
+        ? {
+            ...kept,
+            project:
+              kept.plan === handedOver
+                ? kept.project
+                : withHouseNames(
+                    kept.project,
+                    start.current,
+                    kept.rooms ?? [],
+                    kept.turn,
+                    language,
+                  ),
+          }
+        : undefined;
     project.current = resume?.project;
     const turn = resume ? resume.turn : straighteningTurn(unturned);
     turnRef.current = turn;
@@ -685,6 +761,35 @@ function EmbeddedOpenPlan({
     const hasRoutes = (start.current.routes?.length ?? 0) > 0;
     // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
     let plotPending = !resume && (hasPlot || hasRoutes);
+    // The furniture of the installed packages, offered inside openPlan3D (#200). Its models
+    // go over as blob: addresses of this page, which end when the layer closes.
+    const modelUrls: string[] = [];
+    let catalog: readonly EditorCatalogEntry[] = [];
+    let closed = false;
+    const catalogReady = listInstalled()
+      .then((records) =>
+        editorCatalog(
+          records,
+          language,
+          (bytes) => {
+            const href = URL.createObjectURL(
+              new Blob([bytes.slice()], { type: "model/gltf-binary" }),
+            );
+            if (closed) URL.revokeObjectURL(href);
+            else modelUrls.push(href);
+            return href;
+          },
+          sha256,
+        ),
+      )
+      .then(
+        (entries) => {
+          catalog = entries;
+        },
+        () => {
+          // No packages here (IndexedDB blocked): openPlan3D offers its own catalogue only.
+        },
+      );
     let baseline: string | undefined;
     const loadMessage = () => ({
       type: "openplan3d",
@@ -705,6 +810,8 @@ function EmbeddedOpenPlan({
       connections: editorConnections(start.current, language, t),
       // The topics shown here, for the editor's Topic menu (#502); none means no menu.
       topics: editorTopics(shownHere(), language),
+      // The furniture of the installed packages (#200); none leaves the field out.
+      ...(catalog.length ? { catalog, catalogTitle: t("edit.openPlanPackages") } : {}),
     });
     const take = (project: unknown, extras: EditorExtras = {}) => {
       const back = turnPlan(
@@ -728,11 +835,49 @@ function EmbeddedOpenPlan({
       };
       keep({
         plan: handover(result.house),
+        shape: handover(result.house, undefined, planShape),
         project,
         turn,
+        ...(extras.rooms
+          ? {
+              rooms: extras.rooms.map((r) => ({
+                id: r.id,
+                floorId: r.floorId ?? "",
+                inside: r.inside,
+              })),
+            }
+          : {}),
       });
-      // Quietly, as it is drawn.
-      onLoad(result.house, "");
+      // A room that is gone is named, with its devices and where they are now (#195).
+      const gone = goneRooms(latest.current, result.house, t, language);
+      if (gone) setGone(gone);
+      // Quietly, as it is drawn, unless a room is gone.
+      onLoad(result.house, gone);
+    };
+    /** The plan into openPlan3D once it said it is ready. */
+    const opened = (target: Window) => {
+      target.postMessage(
+        {
+          ...loadMessage(),
+          ...(resume
+            ? {
+                project: onPlot(onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0)),
+              }
+            : {
+                roomPlan: handed,
+                // Where north is once the plan is laid straight (degrees clockwise from up).
+                north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
+              }),
+          // Templates once the plot is in too, so they are not offered twice.
+          ...(templates && !plotPending ? { start: "templates" } : {}),
+        },
+        window.location.origin,
+      );
+      // The outline of the house, the parcels and what sticks out, drawn over the plan.
+      editor.current = target;
+      sendMarks();
+      sendLinks();
+      if (!plotPending) sendShow(target);
     };
     const onMessage = (event: MessageEvent) => {
       const target = frame.current?.contentWindow;
@@ -750,28 +895,10 @@ function EmbeddedOpenPlan({
         return;
       }
       if (message.kind === "ready") {
-        target.postMessage(
-          {
-            ...loadMessage(),
-            ...(resume
-              ? {
-                  project: onPlot(onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0)),
-                }
-              : {
-                  roomPlan: handed,
-                  // Where north is once the plan is laid straight (degrees clockwise from up).
-                  north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
-                }),
-            // Templates once the plot is in too, so they are not offered twice.
-            ...(templates && !plotPending ? { start: "templates" } : {}),
-          },
-          window.location.origin,
-        );
-        // The outline of the house, the parcels and what sticks out, drawn over the plan.
-        editor.current = target;
-        sendMarks();
-        sendLinks();
-        if (!plotPending) sendShow(target);
+        // The packages' furniture goes with the plan, so the plan waits for it (a moment).
+        void catalogReady.then(() => {
+          if (!closed) opened(target);
+        });
         return;
       }
       if (plotPending) {
@@ -809,6 +936,8 @@ function EmbeddedOpenPlan({
     };
     window.addEventListener("message", onMessage);
     return () => {
+      closed = true;
+      for (const href of modelUrls) URL.revokeObjectURL(href);
       window.removeEventListener("message", onMessage);
     };
     // Runs once per opening: the house handed over is the one at that moment.
@@ -840,6 +969,21 @@ function EmbeddedOpenPlan({
           }}
         />
         {radio !== "off" && <p class="openplan__estimate">{t("edit.openPlanCoverage")}</p>}
+        {gone && (
+          <p class="openplan__gone" role="status">
+            {gone}
+            <span class="openplan__finding-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setGone("");
+                }}
+              >
+                {t("edit.openPlanRoomGoneSeen")}
+              </button>
+            </span>
+          </p>
+        )}
         {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <p class="openplan__ways">
           {t("edit.otherWays")} <a href="./scan-check.html">{t("view.scan")}</a>

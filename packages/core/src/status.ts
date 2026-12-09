@@ -1,5 +1,5 @@
 import type { DeviceStates } from "./integration.ts";
-import { partById, type Device, type Furniture, type House } from "./model.ts";
+import { isOutside, partById, type Device, type Furniture, type House } from "./model.ts";
 
 /**
  * What the status line says (use case A1: "When leaving, see whether windows
@@ -63,6 +63,16 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
     // A camera only shows where it looks; it has nothing to report before leaving.
     // Nor has a doorbell: a ring shows on its own (#264).
     if (device.kind === "camera" || device.kind === "doorbell") continue;
+    // Outside (#614) only what closes the house counts: a gate, door or lock left
+    // open, and an alarm. A garden light or a sensor out of reach is no reason to stay.
+    if (
+      isOutside(house, device) &&
+      device.kind !== "gate" &&
+      device.kind !== "door" &&
+      device.kind !== "lock" &&
+      device.kind !== "alarm"
+    )
+      continue;
     const state = states.get(device.id);
     if (!state || state.kind === "unavailable") {
       unavailable.push(device);

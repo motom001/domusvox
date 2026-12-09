@@ -5,6 +5,7 @@ import statesJson from "./fixtures/states.json" with { type: "json" };
 import {
   bridge,
   domusvoxId,
+  hardwareOf,
   indexRegistry,
   kindOf,
   nextRingEnd,
@@ -115,7 +116,19 @@ describe("entities", () => {
     ).toBe("gate");
     expect(
       kindOf({ entity_id: "cover.x", state: "open", attributes: { device_class: "damper" } }),
-    ).toBeUndefined();
+    ).toBe("other");
+    // Whole devices DomusVox has no word for yet show neutrally (#194); sensors stay out.
+    expect(kindOf({ entity_id: "vacuum.robot", state: "docked", attributes: {} })).toBe("other");
+    expect(
+      stateOf({ entity_id: "vacuum.robot", state: "docked", attributes: {} }, "other"),
+    ).toEqual({
+      kind: "other",
+    });
+    expect(stateOf({ entity_id: "siren.hall", state: "on", attributes: {} }, "other")).toEqual({
+      kind: "other",
+      on: true,
+    });
+    expect(kindOf({ entity_id: "sensor.battery", state: "80", attributes: {} })).toBeUndefined();
   });
 
   it("never guess a state", () => {
@@ -179,7 +192,7 @@ describe("entities", () => {
       },
     };
     expect(kindOf(speaker)).toBe("speaker");
-    expect(kindOf({ ...speaker, attributes: { device_class: "tv" } })).toBeUndefined();
+    expect(kindOf({ ...speaker, attributes: { device_class: "tv" } })).toBe("other");
     expect(stateOf(speaker, "speaker")).toEqual({
       kind: "speaker",
       playing: true,
@@ -504,5 +517,32 @@ describe("power meters in Home Assistant (#658)", () => {
     expect(stateOf(power("sensor.pv_power", "unavailable"), "power")).toEqual({
       kind: "unavailable",
     });
+  });
+});
+
+describe("the same Zigbee device in zigbee2mqtt (#48)", () => {
+  const lamp: HaState = { entity_id: "light.hall", state: "on" };
+  const withDevice = (device: Partial<HaRegistry["devices"][number]>) =>
+    indexRegistry({
+      ...registry,
+      devices: [{ id: "zb1", name: "Hall lamp", ...device }],
+      entities: [{ entity_id: "light.hall", device_id: "zb1" }],
+    });
+
+  it("reports the hardware from ZHA's connection", () => {
+    const index = withDevice({ connections: [["zigbee", "00:12:4b:00:00:00:00:a1"]] }); // pii-check: ignore (synthetic)
+    expect(hardwareOf("light.hall", index)).toBe("zigbee:0x00124b00000000a1");
+    expect(bridge([lamp], index)[0]?.hardware).toBe("zigbee:0x00124b00000000a1");
+  });
+
+  it("reports the hardware from zigbee2mqtt's discovery", () => {
+    const index = withDevice({ identifiers: [["mqtt", "zigbee2mqtt_0x00124B00000000A1"]] });
+    expect(hardwareOf("light.hall", index)).toBe("zigbee:0x00124b00000000a1");
+  });
+
+  it("reports none for other devices", () => {
+    const index = withDevice({ identifiers: [["hue", "abc"]] });
+    expect(hardwareOf("light.hall", index)).toBeUndefined();
+    expect(bridge([lamp], index)[0]).not.toHaveProperty("hardware");
   });
 });

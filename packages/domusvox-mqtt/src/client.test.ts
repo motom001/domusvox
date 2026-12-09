@@ -6,7 +6,9 @@ import {
   MqttClient,
   publishPacket,
   readPackets,
+  readPublish,
   remainingLength,
+  subscribePacket,
 } from "./client.ts";
 
 describe("MQTT 3.1.1 packets (#536)", () => {
@@ -48,6 +50,24 @@ describe("MQTT 3.1.1 packets (#536)", () => {
     expect(packets.map((p) => p.type)).toEqual([2, 13]);
     expect([...packets[0]!.body]).toEqual([0, 0]);
     expect([...rest]).toEqual([0x20]);
+  });
+});
+
+describe("subscribing (#48)", () => {
+  it("builds a SUBSCRIBE with QoS 0", () => {
+    expect([...subscribePacket(1, ["z/#"])]).toEqual([0x82, 8, 0, 1, 0, 3, 122, 47, 35, 0]);
+  });
+
+  it("reads a PUBLISH, with or without a packet id", () => {
+    const body = publishPacket("a/b", '{"x":1}', true);
+    const { packets } = readPackets(body);
+    const message = readPublish(packets[0]!.flags, packets[0]!.body);
+    expect(message?.topic).toBe("a/b");
+    expect(message?.payload.toString()).toBe('{"x":1}');
+    expect(message?.retained).toBe(true);
+    const qos1 = Buffer.from([0, 1, 97, 0, 7, 104, 105]);
+    expect(readPublish(0x02, qos1)?.payload.toString()).toBe("hi");
+    expect(readPublish(0, Buffer.from([0, 9, 97]))).toBeUndefined();
   });
 });
 
@@ -93,6 +113,36 @@ describe("the MQTT client (#536)", () => {
     expect(publish?.body.subarray(2, 28).toString()).toBe("domusvox/demo/house/status");
     expect(publish?.body.subarray(28).toString()).toBe("ok");
     expect(got.at(-1)?.type).toBe(14); // DISCONNECT
+  });
+
+  it("subscribes after connecting and passes on what arrives (#48)", async () => {
+    const server = createServer((socket) => {
+      let buffer: Buffer = Buffer.alloc(0);
+      socket.on("data", (chunk: Buffer) => {
+        const { packets, rest } = readPackets(Buffer.concat([buffer, chunk]));
+        buffer = rest;
+        for (const p of packets) {
+          if (p.type === 1) socket.write(Buffer.from([0x20, 2, 0, 0]));
+          if (p.type === 8) {
+            socket.write(Buffer.from([0x90, 3, p.body[0]!, p.body[1]!, 0]));
+            socket.write(publishPacket("zigbee2mqtt/bridge/state", "online", true));
+          }
+        }
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `mqtt://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+    const client = new MqttClient({ url, clientId: "test" });
+    client.subscribe(["zigbee2mqtt/#"]);
+    const received = new Promise<string>((resolve) =>
+      client.onMessage((m) => {
+        resolve(`${m.topic} ${m.payload.toString()}`);
+      }),
+    );
+    client.start();
+    expect(await received).toBe("zigbee2mqtt/bridge/state online");
+    client.stop();
+    server.close();
   });
 
   it("does not try a wrong password again", async () => {

@@ -9,7 +9,9 @@
 // connect the house to Homey; the key stays on this server (docs/guides/homey.md).
 // Home Assistant (optional): HOMEASSISTANT_ADDRESS and HOMEASSISTANT_TOKEN (or
 // HOMEASSISTANT_TOKEN_FILE); as a Home Assistant add-on it connects by itself
-// (docs/guides/home-assistant.md). Both can also be added in the Workbench.
+// (docs/guides/home-assistant.md). zigbee2mqtt (optional, #48): ZIGBEE2MQTT_URL with
+// ZIGBEE2MQTT_USERNAME and ZIGBEE2MQTT_PASSWORD (or _FILE) reads the Zigbee devices straight
+// from the MQTT broker (docs/guides/zigbee2mqtt.md). All three can also be added in the Workbench.
 // Ablago (optional): ABLAGO_ADDRESS and ABLAGO_API_KEY (or ABLAGO_API_KEY_FILE) link
 // documents into the house memory; the key stays on this server (docs/guides/ablago.md).
 // Home network (optional, read only, #467): FRITZBOX_PASSWORD (or _FILE) with FRITZBOX_USER and
@@ -18,12 +20,14 @@
 // --data <folder> or DOMUSVOX_DATA: where the server keeps what it caches
 // (answers from OpenStreetMap's Overpass, #209) and the house's versions and branches
 // (homes/<home>.sqlite, #52); without it, in memory only.
+// DOMUSVOX_SECRET_KEY (a passphrase) or DOMUSVOX_SECRET_KEY_FILE (created if missing): encrypts
+// the keys and passwords kept in the data folder (#582); keep it apart from the backup.
 // Tablets (#413, D60): until the first tablet is paired in the Workbench, everyone in the
 // network may do everything. --recover (or DOMUSVOX_RECOVER=1) prints a setup code in the log
 // to pair a device that may set up again; it is printed anyway while no such device exists.
 // AI assistants (#497): an AI of your choice reads the house and suggests changes through the
 // MCP server at /mcp, with a key created in the Workbench (docs/guides/ai-assistant.md).
-import { createReadStream, readFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { createServer, request as httpRequest } from "node:http";
@@ -38,6 +42,7 @@ import {
 } from "../lib/homeassistant/server.js";
 import { DeviceHub, handleHubRequest, healthText } from "../lib/hub/server.js";
 import { handleSourcesRequest, SourceSettings } from "../lib/hub/settings.js";
+import { loadSecretKey, secretKeyMessage, useSecretKey } from "../lib/hub/sealed.js";
 import { AblagoLink, ablagoConfigFromEnv, handleAblagoRequest } from "../lib/hub/ablago.js";
 import { handleNetworkRequest, NetworkHomes } from "../lib/hub/network-read.js";
 import { fritzboxReaderFromEnv } from "../lib/fritzbox/server.js";
@@ -58,6 +63,11 @@ import { handleMcpRequest } from "../lib/hub/mcp.js";
 import { elementsFromFile } from "../lib/hub/elements-file.js";
 import { ExportSettings, handleExportRequest, NewestHouses } from "../lib/hub/export-server.js";
 import { mqttConfigFromEnv, MqttPublisher } from "../lib/mqtt/server.js";
+import {
+  Zigbee2MqttBridge,
+  zigbee2MqttConfigFromEnv,
+  zigbee2MqttSourceKind,
+} from "../lib/mqtt/zigbee2mqtt-bridge.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
 import { MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
@@ -142,6 +152,17 @@ function forwardToPlan(req, res) {
   });
   req.pipe(upstream);
 }
+// Keys and passwords in the data folder are encrypted at rest (#582), with DOMUSVOX_SECRET_KEY
+// or the key file DOMUSVOX_SECRET_KEY_FILE; the key never lies in the data folder.
+if (values.data) {
+  // In the container the key lies in its own folder /keys, next to /data.
+  const secretKey = await loadSecretKey(
+    process.env,
+    existsSync("/keys") ? "/keys/secret.key" : undefined,
+  );
+  useSecretKey(secretKey.key);
+  console.log(secretKeyMessage(secretKey.source));
+}
 let homeyConfig;
 try {
   homeyConfig = homeyConfigFromEnv();
@@ -154,6 +175,13 @@ try {
   mqttConfig = mqttConfigFromEnv();
 } catch (error) {
   console.error(`✗ MQTT: cannot read MQTT_PASSWORD_FILE (${error.code ?? "error"})`);
+  process.exit(1);
+}
+let zigbee2MqttConfig;
+try {
+  zigbee2MqttConfig = zigbee2MqttConfigFromEnv();
+} catch (error) {
+  console.error(`✗ zigbee2mqtt: cannot read ZIGBEE2MQTT_PASSWORD_FILE (${error.code ?? "error"})`);
   process.exit(1);
 }
 let homeAssistantConfig;
@@ -258,11 +286,12 @@ const newestHouses = new NewestHouses(houseStore);
  * already holds the most of its devices.
  */
 const sourceSettings = new SourceSettings(hub, {
-  kinds: [homeySourceKind(homeyConfig?.pollMs), homeAssistantSourceKind()],
+  kinds: [homeySourceKind(homeyConfig?.pollMs), homeAssistantSourceKind(), zigbee2MqttSourceKind()],
   dir: values.data ? join(values.data, "integrations") : undefined,
   fromEnv: [
     ...(homeyConfig ? [new HomeyBridge(homeyConfig)] : []),
     ...(homeAssistantConfig ? [new HomeAssistantBridge(homeAssistantConfig)] : []),
+    ...(zigbee2MqttConfig ? [new Zigbee2MqttBridge(zigbee2MqttConfig)] : []),
   ],
   guessHome: async (sourceId) => {
     let best;
@@ -288,7 +317,11 @@ const exportSources = {
   groups: (homeId) => exportSettings.groups(homeId),
   homes: async () => (await homeDirectory.list()).map((h) => h.id),
   house: (homeId) => newestHouses.house(homeId),
-  states: () => new Map(hub.status().devices.map((d) => [d.id, d.state])),
+  // A device that two systems report is shown once; a house may know it by either id (#48).
+  states: () =>
+    new Map(
+      hub.status().devices.flatMap((d) => [d.id, ...(d.aliases ?? [])].map((id) => [id, d.state])),
+    ),
   subscribe: (listener) =>
     hub.subscribe((event) => {
       if (event.type === "status") listener();
@@ -481,6 +514,11 @@ server.listen(port, values.host, () => {
   if (homeAssistantConfig) {
     console.log(
       `Home Assistant: connecting to ${homeAssistantConfig.address} (the token stays on this server).`,
+    );
+  }
+  if (zigbee2MqttConfig) {
+    console.log(
+      `zigbee2mqtt: reading ${zigbee2MqttConfig.base}/ on ${new URL(zigbee2MqttConfig.url).host} (the password stays on this server).`,
     );
   }
   void sourceSettings.load().then(() => {

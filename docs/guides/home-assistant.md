@@ -4,7 +4,7 @@ DomusVox shows what your Home Assistant knows: lights, window and door sensors, 
 
 The access token stays on the device that runs DomusVox (your NAS, say). The hallway tablet never sees it; it only talks to DomusVox.
 
-Homey and Home Assistant can be connected at the same time. Each device belongs to the system it comes from. If a lamp shows up in both (because Home Assistant mirrors Homey, say), put only one of the two into a room.
+Homey and Home Assistant can be connected at the same time. Each device belongs to the system it comes from. If a lamp shows up in both (because Home Assistant mirrors Homey, say), put only one of the two into a room. A Zigbee device that comes from zigbee2mqtt as well is shown only once, from zigbee2mqtt ([Connect zigbee2mqtt](zigbee2mqtt.md)).
 
 ## 1. Make a long-lived access token
 
@@ -94,6 +94,7 @@ Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the near
 | `binary_sensor.*` of class smoke, carbon_monoxide, gas, heat or moisture | Alarm: quiet or sounding; a sounding alarm fills the hallway tablet's screen with the room in words |
 | `binary_sensor.*` of class motion, occupancy or presence | Motion sensor: movement or none, shown only |
 | `camera.*` | Camera (the live picture comes later) |
+| `vacuum.*`, `lawn_mower.*`, `humidifier.*`, `water_heater.*`, `siren.*`, other covers, televisions and receivers | Other device with a neutral icon: on or off where Home Assistant says so, shown only |
 
 Hidden and disabled entities and the settings and diagnostics of a device (battery, signal) are left out. A state Home Assistant does not know (`unavailable`, `unknown`) shows as "not answering", never as a guess. When the connection breaks, every device shows as "not answering" and DomusVox connects again by itself.
 
@@ -118,3 +119,4 @@ a camera on the same door, else the only camera in the room.
 - DomusVox only talks to Home Assistant and to the browsers in your home network. Do not forward its port on your internet router.
 - Anyone in your home network who can open DomusVox can switch the lights it shows. User accounts come later.
 - Names of floors, areas and devices go to the hallway tablet so it can show them. They never leave your home network.
+- The home location of Home Assistant (Settings → System → General) stays on the DomusVox server and is shown only in the Workbench. Only when you tap **Suggest the address** does the position go to OpenStreetMap (Nominatim) to look up the address; nothing is taken over until you confirm it.

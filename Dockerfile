@@ -24,7 +24,7 @@ RUN npm run build && node scripts/build-packages.mjs
 # A fixed commit of the fork motom001/openplan3d (branch embed-mode, which adds the
 # embed mode). Never "the newest": a new commit comes as a pull request the CI checks.
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS openplan3d
-ARG OPENPLAN3D_COMMIT=33a7fb30c93f4114b1b00d83e45d90deb5824794
+ARG OPENPLAN3D_COMMIT=89073136cd92a6093fa6097b7c79c034014bc90d
 WORKDIR /src
 ADD --keep-git-dir=false https://github.com/motom001/openPlan3D.git#${OPENPLAN3D_COMMIT} ./
 # No Firebase, no analytics, served under /plan; then only what its server needs at run time.
@@ -54,7 +54,9 @@ COPY --from=openplan3d --chown=root:root /out/ ./openplan3d/
 # bin/domusvox.js starts it on 127.0.0.1 and forwards /plan/ to it.
 ENV OPENPLAN3D=/app/openplan3d
 # The data folder belongs to the app user, so a fresh Docker volume is writable.
-RUN mkdir -p /data && chown 1000:1000 /data
+# The key for the secrets in /data (#582) lies apart from it, in /keys/secret.key
+# (created on the first start when /keys exists).
+RUN mkdir -p /data /keys && chown 1000:1000 /data /keys
 # 1000 is the unprivileged user "node" of the official Node.js images.
 USER 1000:1000
 EXPOSE 8080

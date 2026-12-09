@@ -68,13 +68,19 @@ test.describe("Setup assistant", () => {
     await page.route(/\/api\/sources(?:$|\?)/, (route) => route.fulfill({ json: [setup] }));
 
     await page.goto("./setup.html");
-    const found = page.getByRole("region", { name: "Start with your smart home?" });
+    const found = page.getByRole("region", { name: "Do you already have a smart home?" });
     await expect(found).toContainText(
       "I found a Homey called “Made-up Homey” (192.168.1.20:4859).",
     );
-    await expect(found).toContainText("DomusVox cannot connect Home Assistant yet");
+    await expect(found).toContainText(
+      "I found a Home Assistant called “Somewhere” (http://192.168.1.30:8123).",
+    );
+    await expect(found.getByRole("link", { name: "Connect Home Assistant" })).toHaveAttribute(
+      "href",
+      "./smart-home.html?connect=homeassistant&address=192.168.1.30%3A8123",
+    );
     await expectNoA11yViolations(page);
-    await found.getByRole("link", { name: "Start with Homey" }).click();
+    await found.getByRole("link", { name: "Connect Homey" }).click();
 
     await expect(page).toHaveURL(
       /smart-home\.html\?connect=homey&address=192\.168\.1\.20%3A4859$/u,
@@ -84,11 +90,98 @@ test.describe("Setup assistant", () => {
     await expect(page.getByLabel("API key")).toBeVisible();
   });
 
-  test("goes on with the address when nothing is found (#366)", async ({ page }) => {
+  test("asks about the smart home first, and the address can come first (#366)", async ({
+    page,
+  }) => {
+    await page.route("**/api/discover", (route) => route.fulfill({ json: { found: [] } }));
+    await page.route(/\/api\/sources(?:$|\?)/, (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: "homey",
+            name: "Homey",
+            fields: [],
+            set: false,
+            locked: false,
+            values: {},
+            kept: "disk",
+          },
+        ],
+      }),
+    );
+    await page.goto("./setup.html");
+    const first = page.getByRole("region", { name: "Do you already have a smart home?" });
+    await expect(first.getByRole("link", { name: "Connect Homey" })).toHaveAttribute(
+      "href",
+      "./smart-home.html",
+    );
+    await first.getByRole("button", { name: "No, start with the address" }).click();
+    await expect(first).toHaveCount(0);
+    await expect(page.getByLabel("Street, house number and town")).toBeVisible();
+  });
+
+  test("suggests the address from where the smart home is, only after asking (#366)", async ({
+    page,
+  }) => {
+    const sent = external(page);
+    await page.route("**/api/discover", (route) => route.fulfill({ json: { found: [] } }));
+    await page.route(/\/api\/sources(?:$|\?)/, (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: "homeassistant",
+            name: "Home Assistant",
+            fields: [],
+            set: true,
+            locked: false,
+            values: {},
+            kept: "disk",
+            status: { id: "homeassistant", name: "Home Assistant", connected: true },
+            // The fictional town hall of the OSM fixtures, never a real home.
+            location: { lat: 51.0466, lon: 13.7424 },
+          },
+        ],
+      }),
+    );
+    const asked: string[] = [];
+    await page.route("https://nominatim.openstreetmap.org/**", (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      const [place] = JSON.parse(fixture("nominatim-town-hall.json")) as unknown[];
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(place) });
+    });
+    await page.route(/overpass/, (route) =>
+      route.fulfill({ contentType: "application/json", body: fixture("overpass-town-hall.json") }),
+    );
+
+    await page.goto("./setup.html");
+    const place = page.getByRole("region", { name: "Address from Home Assistant" });
+    await expect(place).toContainText("only the position goes there");
+    await expectNoA11yViolations(page);
+    expect(sent).toEqual([]);
+
+    await place.getByRole("button", { name: "Suggest the address" }).click();
+    await expect(place).toContainText(
+      "From the location in Home Assistant: Town hall, Example Square 1, 01000 Example Town",
+    );
+    expect(asked).toEqual(["/reverse"]);
+    await place.getByRole("button", { name: "Yes, use this address" }).click();
+    // The address goes on as if typed: into the field, and on to the data for its area.
+    await expect(place).toHaveCount(0);
+    await expect(page.getByLabel("Street, house number and town")).toHaveValue(
+      "Town hall, Example Square 1, 01000 Example Town, Saxony, Germany",
+    );
+    await expect(
+      page.getByRole("region", { name: "More data for this area: Saxony (GeoSN)" }),
+    ).toBeVisible();
+  });
+
+  test("goes on with the address when there is no DomusVox server (#366)", async ({ page }) => {
     await page.route("**/api/discover", (route) => route.fulfill({ json: { found: [] } }));
     await page.goto("./setup.html");
     await expect(page.getByLabel("Street, house number and town")).toBeVisible();
-    await expect(page.getByRole("region", { name: "Start with your smart home?" })).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Do you already have a smart home?" }),
+    ).toHaveCount(0);
   });
 
   test("finds the example house and marks an apartment, without sending anything (R1, Z6)", async ({

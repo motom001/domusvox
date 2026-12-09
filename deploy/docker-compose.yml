@@ -25,13 +25,24 @@ services:
       # keep the token in an env file.
       # HOMEASSISTANT_ADDRESS: http://192.168.1.30:8123
       # HOMEASSISTANT_TOKEN: ...
+      # zigbee2mqtt (optional, docs/guides/zigbee2mqtt.md): the MQTT broker it
+      # uses, and a user and password there. Same advice: keep them in an env file.
+      # ZIGBEE2MQTT_URL: mqtt://192.168.1.40:1883
+      # ZIGBEE2MQTT_USERNAME: domusvox
+      # ZIGBEE2MQTT_PASSWORD: ...
     # env_file:
     #   - homey.env
     # DomusVox keeps answers from OpenStreetMap here (cache/overpass), so the
     # setup assistant still finds your house when the map servers are busy.
     # Your house will live here later too. Back up this folder with the NAS.
+    # The key that encrypts the keys and passwords in domusvox-data (#582) is
+    # created in domusvox-keys on the first start. Keep a copy of that folder
+    # apart from the backup of domusvox-data: a restore needs both.
+    # Instead, a passphrase of at least 16 characters works too:
+    # DOMUSVOX_SECRET_KEY in an env file.
     volumes:
       - ./domusvox-data:/data
+      - ./domusvox-keys:/keys
     # The image runs as an unprivileged user and needs no write access to itself.
     read_only: true
     tmpfs:

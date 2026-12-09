@@ -94,6 +94,8 @@ export type DeviceState =
       readonly percent?: number;
       /** Seconds until it closes by itself, if the valve says. */
       readonly remaining?: number;
+      /** Water that went through, in litres, if a watering controller counts it (#242). */
+      readonly litres?: number;
     }
   | {
       readonly kind: "doorbell";
@@ -115,6 +117,11 @@ export type DeviceState =
       readonly watts: number;
       /** A battery: how full it is, 0 to 100 percent, if it says. */
       readonly percent?: number;
+    }
+  | {
+      readonly kind: "other";
+      /** On or off, if the system says; a device of an unknown kind only shows it (#194). */
+      readonly on?: boolean;
     }
   | {
       readonly kind: "unavailable";

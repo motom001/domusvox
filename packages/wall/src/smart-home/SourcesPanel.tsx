@@ -37,6 +37,18 @@ const WORDS: Readonly<Record<string, SourceWords>> = {
     unauthorized: "smart.ha.unauthorized",
     guide: "https://app.domusvox.de/help/guides/home-assistant/",
   },
+  zigbee2mqtt: {
+    fields: {
+      address: "smart.z2m.address",
+      username: "smart.z2m.username",
+      password: "smart.z2m.password",
+    },
+    addressHint: "smart.z2m.addressHint",
+    secretHint: "smart.z2m.passwordHint",
+    secretKeep: "smart.z2m.passwordKeep",
+    unauthorized: "smart.z2m.unauthorized",
+    guide: "https://app.domusvox.de/help/guides/zigbee2mqtt/",
+  },
 };
 
 /**
@@ -254,7 +266,7 @@ function SourceCard({
           {found !== undefined && <p class="note">{t("smart.foundHere", { source })}</p>}
           {setup.fields.map((field) => {
             const id = `${formId}-${field}`;
-            const secret = field === "apiKey" || field === "token";
+            const secret = field === "apiKey" || field === "token" || field === "password";
             const hint = field === "address" ? words.addressHint : undefined;
             return (
               <div key={field} class="smart-home__field">

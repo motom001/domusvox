@@ -24,7 +24,8 @@ Auf einem Synology-NAS funktioniert dieselbe Datei im **Container Manager → Pr
 | Einstellung | Warum |
 | --- | --- |
 | Port 8080 | Adresse für das Tablet. Ist 8080 auf dem NAS belegt, die linke Zahl ändern, z. B. `"8090:8080"` |
-| Ordner `domusvox-data` | Antworten von OpenStreetMap, 30 Tage aufbewahrt (`cache/overpass`, nur das ungefähre Gebiet, keine Adresse), und die Versionen deiner Zuhause (`homes/`, eine Datei je Zuhause, dazu `homes/index.json` mit ihren Namen, damit jedes Gerät im Haus sie findet). In die NAS-Sicherung aufnehmen |
+| Ordner `domusvox-data` | Antworten von OpenStreetMap, 30 Tage aufbewahrt (`cache/overpass`, nur das ungefähre Gebiet, keine Adresse), und die Versionen deiner Zuhause (`homes/`, eine Datei je Zuhause, dazu `homes/index.json` mit ihren Namen, damit jedes Gerät im Haus sie findet). In die NAS-Sicherung aufnehmen. Schlüssel und Passwörter darin (Smart Home, Ablago, Tablets) sind verschlüsselt |
+| Ordner `domusvox-keys` | Der Schlüssel dazu, beim ersten Start angelegt. Bewahre eine Kopie getrennt von der Sicherung von `domusvox-data` auf (etwa auf einem USB-Stick): Eine Kopie des Datenordners allein verrät keine Schlüssel, und für eine Wiederherstellung auf einem neuen NAS braucht es beide Ordner. Statt des Ordners geht auch eine Passphrase mit mindestens 16 Zeichen in `DOMUSVOX_SECRET_KEY` |
 | `restart: unless-stopped` | Startet nach einem Update oder Stromausfall wieder |
 | Gesundheitsprüfung | Das NAS zeigt, ob DomusVox läuft. `http://<nas>:8080/healthz` nennt dazu jede Smart-Home-Verbindung, z. B. `Homey: up` oder `Home Assistant: down`; DomusVox bleibt gesund, wenn eine ausfällt |
 | Nur lesen, keine Zusatzrechte | Der Container kann weder sich selbst noch das NAS verändern |

@@ -125,6 +125,19 @@ const transformOf = (attributes: Attributes): number[][] | undefined => {
 const optional = <K extends string, V>(key: K, value: V | undefined) =>
   (value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
 
+/** A piece's chosen colours (slot → key) or parts (node → on): only well-formed entries, none → undefined. */
+function choices(value: unknown, type: "string"): Record<string, string> | undefined;
+function choices(value: unknown, type: "boolean"): Record<string, boolean> | undefined;
+function choices(value: unknown, type: "string" | "boolean") {
+  if (!isRec(value)) return undefined;
+  const out = Object.fromEntries(
+    Object.entries(value).filter(
+      ([key, v]) => /^[a-z][a-z0-9_]{0,39}$/.test(key) && typeof v === type,
+    ),
+  );
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** The name IFCX gives, kept as the base wrote it when it says the same. */
 function nameOf(attributes: Attributes, base: LocalizedName | undefined): LocalizedName {
   const own = attributes["domusvox::name"];
@@ -182,6 +195,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "speaker",
   "motion",
   "power",
+  "other",
 ];
 const DOOR_HEIGHT = 2.0;
 const WINDOW_SILL = 0.9;
@@ -255,6 +269,32 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     });
   };
 
+  /** The devices below a space or an outdoor area, placed there. */
+  const devicesIn = (place: ComposedNode, placeId: string) => {
+    for (const device of [...place.children.values()].filter((n) =>
+      isRec(n.attributes["domusvox::device"]),
+    )) {
+      const deviceId = idOf(device);
+      const had = baseDevices.get(deviceId);
+      const kind = (device.attributes["domusvox::device"] as { kind?: unknown }).kind;
+      const t = transformOf(device.attributes);
+      const at = t?.[3];
+      const found = at ? { x: at[0] ?? 0, y: -(at[1] ?? 0) } : undefined;
+      const position =
+        found && had?.position && nearPoint(found, had.position) ? had.position : found;
+      devices.push({
+        ...had,
+        id: deviceId,
+        roomId: placeId,
+        kind: DEVICE_KINDS.includes(kind as DeviceKind)
+          ? (kind as DeviceKind)
+          : (had?.kind ?? "light"),
+        name: nameOf(device.attributes, had?.name),
+        ...optional("position", position),
+      });
+    }
+  };
+
   const storeys = building ? kids(building, "IfcBuildingStorey") : [];
   storeys.forEach((storey, index) => {
     const floorId = idOf(storey);
@@ -326,31 +366,12 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
             "variant",
             isRec(pack) && typeof pack.variant === "string" ? pack.variant : undefined,
           ),
+          ...optional("colours", isRec(pack) ? choices(pack.colours, "string") : undefined),
+          ...optional("parts", isRec(pack) ? choices(pack.parts, "boolean") : undefined),
         });
       }
 
-      for (const device of [...space.children.values()].filter((n) =>
-        isRec(n.attributes["domusvox::device"]),
-      )) {
-        const deviceId = idOf(device);
-        const had = baseDevices.get(deviceId);
-        const kind = (device.attributes["domusvox::device"] as { kind?: unknown }).kind;
-        const t = transformOf(device.attributes);
-        const at = t?.[3];
-        const found = at ? { x: at[0] ?? 0, y: -(at[1] ?? 0) } : undefined;
-        const position =
-          found && had?.position && nearPoint(found, had.position) ? had.position : found;
-        devices.push({
-          ...had,
-          id: deviceId,
-          roomId: id,
-          kind: DEVICE_KINDS.includes(kind as DeviceKind)
-            ? (kind as DeviceKind)
-            : (had?.kind ?? "light"),
-          name: nameOf(device.attributes, had?.name),
-          ...optional("position", position),
-        });
-      }
+      devicesIn(space, id);
     }
 
     for (const node of kids(storey, "IfcWall")) {
@@ -401,6 +422,12 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     }
     for (const free of kids(storey, "IfcDoor", "IfcWindow")) opening(free, floorId, z);
   });
+
+  // Devices outside (#614): below the outdoor areas of the site.
+  const siteNode = project ? kids(project, "IfcSite")[0] : undefined;
+  for (const area of siteNode ? kids(siteNode, "IfcExternalSpatialElement") : []) {
+    devicesIn(area, idOf(area));
+  }
 
   // Openings in the order the base had them: walls are walked before free openings.
   const order = new Map((base?.apartment.openings ?? []).map((o, i) => [o.id, i]));

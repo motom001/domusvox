@@ -41,6 +41,7 @@ Every element in a content package is described the same way, so the element pal
 | `scanCategories` | RoomPlan categories this element can stand in for, e.g. `sofa`, so a scanned block can become a model (see "swapping blocks") |
 | `variants` | versions that differ in looks only, one model each, e.g. a wardrobe with closed, mirror or glass fronts; the first is the default. A placed piece keeps its `variant` |
 | `colours` | parts whose colour people choose, e.g. `body` and `front`; the slot names a material in the models, the first option is the default. A placed piece keeps its `colours` (slot → option) |
+| `optional` | parts people switch on or off, e.g. the backrest of a bar stool; the node names a node in every model, `on` says whether it shows when placed. A placed piece keeps its `parts` (node → on) (#237) |
 | `licence`, `attribution` | SPDX identifier and the credit line, per element where it differs from the package |
 | `products` | optional: GTIN/EAN numbers and product names this element stands for (#46) |
 

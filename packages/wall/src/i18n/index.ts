@@ -83,6 +83,16 @@ export function formatPower(language: Language, watts: number): string {
   return `${new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(abs / 1000)}\u00a0kW`;
 }
 
+/** "1,250 l": water a watering controller counted (#242). */
+export function formatLitres(language: Language, litres: number): string {
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: "liter",
+    unitDisplay: "short",
+    maximumFractionDigits: 0,
+  }).format(litres);
+}
+
 export function formatTemperature(language: Language, celsius: number): string {
   return new Intl.NumberFormat(language, {
     style: "unit",

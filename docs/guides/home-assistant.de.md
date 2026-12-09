@@ -4,7 +4,7 @@ DomusVox zeigt, was dein Home Assistant weiß: Lampen, Fenster- und Türsensoren
 
 Der Zugriffstoken bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel dein NAS). Das Flur-Tablet sieht ihn nie; es spricht nur mit DomusVox.
 
-Homey und Home Assistant lassen sich gleichzeitig verbinden. Jedes Gerät gehört zu dem System, aus dem es kommt. Taucht eine Lampe in beiden auf (weil Home Assistant Homey spiegelt, zum Beispiel), setze nur eine der beiden in einen Raum.
+Homey und Home Assistant lassen sich gleichzeitig verbinden. Jedes Gerät gehört zu dem System, aus dem es kommt. Taucht eine Lampe in beiden auf (weil Home Assistant Homey spiegelt, zum Beispiel), setze nur eine der beiden in einen Raum. Ein Zigbee-Gerät, das auch aus zigbee2mqtt kommt, erscheint nur einmal, aus zigbee2mqtt ([zigbee2mqtt verbinden](zigbee2mqtt.md)).
 
 ## 1. Langlebigen Zugriffstoken anlegen
 
@@ -94,6 +94,7 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 | `binary_sensor.*` der Klasse smoke, carbon_monoxide, gas, heat oder moisture | Melder: still oder löst aus; ein auslösender Melder füllt den Bildschirm des Flur-Tablets mit dem Raum in Worten |
 | `binary_sensor.*` der Klasse motion, occupancy oder presence | Bewegungsmelder: Bewegung oder keine, nur angezeigt |
 | `camera.*` | Kamera (das Livebild kommt später) |
+| `vacuum.*`, `lawn_mower.*`, `humidifier.*`, `water_heater.*`, `siren.*`, andere Abdeckungen, Fernseher und Receiver | Anderes Gerät mit neutralem Symbol: an oder aus, wo Home Assistant es sagt, nur angezeigt |
 
 Ausgeblendete und deaktivierte Entitäten sowie Einstellungen und Diagnosewerte eines Geräts (Batterie, Signal) bleiben weg. Einen Zustand, den Home Assistant nicht kennt (`unavailable`, `unknown`), zeigt DomusVox als „antwortet nicht“, nie geraten. Bricht die Verbindung ab, zeigen alle Geräte „antwortet nicht“, und DomusVox verbindet sich von selbst wieder.
 
@@ -119,3 +120,4 @@ Kamera an derselben Tür, sonst die einzige Kamera im Raum.
 - DomusVox spricht nur mit Home Assistant und mit den Browsern in deinem Heimnetz. Gib seinen Port im Internet-Router nicht frei.
 - Jede Person in deinem Heimnetz, die DomusVox öffnen kann, kann die angezeigten Lampen schalten. Benutzerkonten kommen später.
 - Namen von Etagen, Bereichen und Geräten gehen ans Flur-Tablet, damit es sie zeigen kann. Sie verlassen dein Heimnetz nie.
+- Der Standort des Zuhauses in Home Assistant (Einstellungen → System → Allgemein) bleibt auf dem DomusVox-Server und erscheint nur in der Werkbank. Erst wenn du **Adresse vorschlagen** tippst, geht die Position an OpenStreetMap (Nominatim), um die Adresse nachzuschlagen; übernommen wird nichts, bevor du sie bestätigst.

@@ -121,7 +121,8 @@ export function viewStates(
     if (state?.kind === "light") {
       if (device.attachedTo && partById(house, device.attachedTo)?.type === "furniture") {
         for (const id of openPlanIds(house, device.attachedTo)) lights[id] = { on: state.on };
-      } else {
+      } else if (floorOf.has(device.roomId) || device.position) {
+        // A light outside (#614) without a place of its own is not drawn.
         const floorId = floorOf.get(device.roomId);
         const floor = floorId === undefined ? undefined : level.get(floorId);
         lights[device.id] = {

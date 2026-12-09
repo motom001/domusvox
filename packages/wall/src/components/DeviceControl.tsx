@@ -1,6 +1,7 @@
 import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
 import type { ComponentChildren } from "preact";
 import {
+  formatLitres,
   formatPower,
   formatTemperature,
   formatWatts,
@@ -44,6 +45,7 @@ export const deviceIcons: Record<Device["kind"], IconName> = {
   motion: "motion",
   speaker: "speaker",
   power: "energy",
+  other: "device",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -102,8 +104,13 @@ export function stateLabel(
     }
     case "soil":
       return t("device.soil", { percent: Math.round(state.percent) });
-    case "valve":
-      return state.open ? t("device.open") : t("device.closed");
+    case "valve": {
+      const word = state.open ? t("device.open") : t("device.closed");
+      // A watering controller also says how much water went through (#242).
+      return state.litres === undefined
+        ? word
+        : t("device.valveLitres", { state: word, litres: formatLitres(language, state.litres) });
+    }
     case "speaker":
       if (!state.playing) return t("device.paused");
       return state.title ? t("device.playingTitle", { title: state.title }) : t("device.playing");
@@ -117,6 +124,10 @@ export function stateLabel(
     case "lock":
       if (state.jammed) return t("device.jammed");
       return state.locked ? t("device.locked") : t("device.unlocked");
+    case "other":
+      // A kind DomusVox does not know yet (#194): on or off if it says, else that it only shows.
+      if (state.on === undefined) return t("device.otherKind");
+      return state.on ? t("device.on") : t("device.off");
     case "power": {
       const watts = `${state.watts < 0 ? "−" : ""}${formatPower(language, state.watts)}`;
       return state.percent === undefined
@@ -153,6 +164,7 @@ export function DeviceControl(props: DeviceControlProps) {
     (state?.kind === "fan" && state.on) ||
     (state?.kind === "plug" && state.on) ||
     (state?.kind === "motion" && state.detected) ||
+    (state?.kind === "other" && state.on === true) ||
     (state?.kind === "valve" && state.open) ||
     (state?.kind === "speaker" && state.playing) ||
     (state?.kind === "lock" && !state.locked) ||
