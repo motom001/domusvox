@@ -1,7 +1,7 @@
 import { createDemoHouse } from "@domusvox/demo-house";
 import { electricalOf, putCircuit, putModule, type BoardModule, type House } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
-import { maxCurrentFor, outageOf, partProblems } from "./checks.ts";
+import { maxCurrentFor, outageOf, partHints, partProblems } from "./checks.ts";
 import { withValue } from "./ModuleDetails.tsx";
 
 const demo = createDemoHouse();
@@ -55,5 +55,19 @@ describe("outageOf", () => {
     expect(modules.map((m) => m.id)).toContain(rcd.id);
     expect(modules.length).toBeGreaterThan(1);
     expect(circuits.length).toBeGreaterThan(0);
+  });
+});
+
+describe("selectivity and empty circuits (#654)", () => {
+  it("warns when the breaker in front is not larger, and hints at a circuit that feeds nothing", () => {
+    const house = createDemoHouse();
+    const kitchen = electricalOf(house).modules.find((m) => m.id === "breaker-kitchen");
+    const cooker = electricalOf(house).modules.find((m) => m.id === "breaker-cooker");
+    if (!kitchen || !cooker) throw new Error("no breaker");
+    const small: BoardModule = { ...kitchen, id: "small", slot: 9, fedBy: kitchen.id };
+    const withSmall = putModule(house, small);
+    expect(partProblems(withSmall, small)).toContain("notSelective");
+    expect(partProblems(withSmall, { ...small, ratedCurrent: 10 })).not.toContain("notSelective");
+    expect(partHints(house, cooker)).toEqual(["feedsNothing"]);
   });
 });

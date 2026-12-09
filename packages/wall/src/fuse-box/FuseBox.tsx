@@ -18,6 +18,7 @@ import {
   type DistributionBoard,
   type House,
   type ModuleKind,
+  MAX_ROWS,
 } from "@domusvox/core";
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
@@ -34,6 +35,10 @@ import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type Translate } from "../i18n/index.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { BoardForm } from "./BoardForm.tsx";
+import { AddPicker } from "./AddPicker.tsx";
+import { LitBox } from "./BoardOverview.tsx";
+import { freeFrom, stepTarget } from "./group.ts";
+import { BoardList } from "./BoardList.tsx";
 import { BoardView, type Armed } from "./BoardView.tsx";
 import { ModuleDetails, canHangOn, withValue } from "./ModuleDetails.tsx";
 import { PartMenu, type PartAction } from "./PartMenu.tsx";
@@ -48,6 +53,25 @@ import { Sticker } from "./Sticker.tsx";
 import { PALETTE, kindName, moduleText } from "./texts.ts";
 import { useRailDrag } from "./useRailDrag.ts";
 import { planHref } from "../plan-editor/plan-links.ts";
+
+const MODE_KEY = "domusvox.fuseBox.mode";
+
+/** Look or change, as last chosen on this device. */
+function readMode(): string | null {
+  try {
+    return localStorage.getItem(MODE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeMode(mode: "view" | "edit") {
+  try {
+    localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    // Without storage the choice lasts for this page only.
+  }
+}
 
 /**
  * The fuse box in the Workbench (#440): the board as it hangs on the wall,
@@ -93,9 +117,28 @@ export function FuseBox({
   const [assigning, setAssigning] = useState<string | undefined>();
   /** The part whose outage is shown: what goes dark when it is off. */
   const [outage, setOutage] = useState<string | undefined>();
+  // Look or change (#654): a tablet in the hallway may only look; the choice stays on this device.
+  const [mode, setModeState] = useState<"view" | "edit">(() =>
+    readMode() === "view" ? "view" : "edit",
+  );
+  const setMode = (next: "view" | "edit") => {
+    setModeState(next);
+    writeMode(next);
+    setArmed(undefined);
+    setAssigning(undefined);
+    setMenu(undefined);
+  };
+  const viewing = atHome || mode === "view";
+  // The box as it hangs, or as a plain list (#654).
+  const [show, setShow] = useState<"box" | "list">("box");
+  // The part picker at a "+" in the box, or undefined.
+  const [adding, setAdding] = useState<{ row: number; slot: number } | undefined>();
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | undefined>();
   const closeMenu = useCallback(() => {
     setMenu(undefined);
+  }, []);
+  const closeAdding = useCallback(() => {
+    setAdding(undefined);
   }, []);
 
   useEffect(() => {
@@ -294,7 +337,7 @@ export function FuseBox({
             </p>
           )}
 
-          {atHome && boards.length > 1 && !editing && (
+          {viewing && boards.length > 1 && !editing && (
             <div class="fuse-box__boards" role="group" aria-label={t("fuse.boards")}>
               {boards.map((b) => (
                 <button
@@ -348,6 +391,36 @@ export function FuseBox({
               <>
                 <div class="fuse-box__bar">
                   <h2>{localize(board.name, language)}</h2>
+                  {!atHome && (
+                    <div class="fuse-box__mode" role="group" aria-label={t("fuse.mode")}>
+                      {(["view", "edit"] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          aria-pressed={mode === m}
+                          onClick={() => {
+                            setMode(m);
+                          }}
+                        >
+                          {t(`fuse.mode.${m}`)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div class="fuse-box__show" role="group" aria-label={t("fuse.show")}>
+                    {(["box", "list"] as const).map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        aria-pressed={show === v}
+                        onClick={() => {
+                          setShow(v);
+                        }}
+                      >
+                        {t(`fuse.show.${v}`)}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
@@ -361,7 +434,7 @@ export function FuseBox({
                       {t("equipment.showInPlan")}
                     </a>
                   )}
-                  {!atHome && (
+                  {!viewing && (
                     <>
                       <button
                         type="button"
@@ -383,8 +456,8 @@ export function FuseBox({
                   )}
                 </div>
 
-                <div class={atHome ? "fuse-box__work fuse-box__work--view" : "fuse-box__work"}>
-                  {!atHome && (
+                <div class={viewing ? "fuse-box__work fuse-box__work--view" : "fuse-box__work"}>
+                  {!viewing && (
                     <div class="fuse-box__tools">
                       {boards.length > 1 && (
                         <nav class="fuse-box__list" aria-labelledby="fuse-boards">
@@ -441,27 +514,69 @@ export function FuseBox({
                   )}
 
                   <div class="fuse-box__main">
-                    <BoardView
+                    <LitBox
                       house={house}
                       board={board}
                       language={language}
                       t={t}
-                      selected={selected}
-                      related={related}
-                      armed={armed}
-                      onSelect={choose}
-                      {...(!atHome && {
-                        onMenu: (id: string, at: { x: number; y: number }) => {
-                          setMenu({ id, ...at });
-                        },
-                      })}
-                      preview={drag.preview}
-                      readOnly={atHome}
-                      onDragStart={atHome ? () => undefined : drag.start}
-                      onPlace={(target, what) => {
-                        if (place(target, what)) setArmed(undefined);
-                      }}
-                    />
+                      chosen={chosen?.id}
+                      quiet={Boolean(armed ?? assigning ?? dark)}
+                      readOnly={viewing}
+                    >
+                      {(lit, onHover, picked) =>
+                        show === "list" ? (
+                          <BoardList
+                            house={house}
+                            board={board}
+                            language={language}
+                            t={t}
+                            selected={selected}
+                            picked={picked}
+                            readOnly={viewing}
+                            onSelect={choose}
+                          />
+                        ) : (
+                          <BoardView
+                            house={house}
+                            board={board}
+                            language={language}
+                            t={t}
+                            selected={selected}
+                            related={related}
+                            lit={lit}
+                            onHover={onHover}
+                            armed={armed}
+                            onSelect={choose}
+                            {...(!viewing && {
+                              onMenu: (id: string, at: { x: number; y: number }) => {
+                                setMenu({ id, ...at });
+                              },
+                            })}
+                            preview={drag.preview}
+                            readOnly={viewing}
+                            onDragStart={viewing ? () => undefined : drag.start}
+                            onPlace={(target, what) => {
+                              if (place(target, what)) setArmed(undefined);
+                            }}
+                            {...(!viewing && {
+                              onAdd: (target: { row: number; slot: number }) => {
+                                setAdding(target);
+                              },
+                              onAddRow: (field: number) => {
+                                const last = [...board.rows]
+                                  .reverse()
+                                  .find((r) => (r.field ?? 0) === field);
+                                if (!last || board.rows.length >= MAX_ROWS) return;
+                                save(
+                                  putBoard(house, { ...board, rows: [...board.rows, { ...last }] }),
+                                );
+                                setMessage(t("fuse.rowAdded", { count: last.modules }));
+                              },
+                            })}
+                          />
+                        )
+                      }
+                    </LitBox>
                     <p class="fuse-box__message" role="status" aria-live="polite">
                       {message}
                       {assigning && (
@@ -498,11 +613,17 @@ export function FuseBox({
                   </div>
 
                   <aside class="fuse-box__side" aria-label={t("fuse.chosenPart")}>
-                    {!chosen && !atHome && <p class="fuse-box__side-hint">{t("fuse.sideHint")}</p>}
-                    {chosen && atHome && (
-                      <ModuleInfo house={house} module={chosen} language={language} t={t} />
+                    {!chosen && !viewing && <p class="fuse-box__side-hint">{t("fuse.sideHint")}</p>}
+                    {chosen && viewing && (
+                      <ModuleInfo
+                        house={house}
+                        module={chosen}
+                        language={language}
+                        t={t}
+                        onSelect={choose}
+                      />
                     )}
-                    {chosen && !atHome && (
+                    {chosen && !viewing && (
                       <ModuleDetails
                         house={house}
                         module={chosen}
@@ -524,13 +645,35 @@ export function FuseBox({
                         onAssign={() => {
                           act(chosen.id, "assign");
                         }}
+                        onOutage={() => {
+                          act(chosen.id, "outage");
+                        }}
+                        onStep={(dRow, dSlot) => {
+                          const target = stepTarget(house, board, chosen, dRow, dSlot);
+                          if (target) place(target, { type: "move", moduleId: chosen.id });
+                          else setMessage(t("fuse.noRoom", { count: chosen.width }));
+                        }}
+                        onBlankRight={() => {
+                          place(
+                            { row: chosen.row, slot: chosen.slot + chosen.width },
+                            { type: "kind", kind: "blank" },
+                          );
+                          setSelected(chosen.id);
+                        }}
+                        onAddRight={() => {
+                          const slot = chosen.slot + chosen.width;
+                          if (freeFrom(house, board, chosen.row, slot) > 0)
+                            setAdding({ row: chosen.row, slot });
+                          else setMessage(t("fuse.noRoom", { count: 1 }));
+                        }}
+                        onSelect={choose}
                         onClose={() => {
                           setSelected(undefined);
                         }}
                       />
                     )}
 
-                    {chosen && !atHome && PROTECTIVE_KINDS.has(chosen.kind) && (
+                    {chosen && !viewing && PROTECTIVE_KINDS.has(chosen.kind) && (
                       <CircuitsPanel
                         house={house}
                         module={chosen}
@@ -555,11 +698,24 @@ export function FuseBox({
                 />
                 <Documents house={house} board={board} language={language} t={t} />
                 <Sticker board={board} language={language} t={t} />
-                {!atHome && (
+                {!viewing && (
                   <SwitchesPanel house={house} language={language} t={t} onHouse={save} />
                 )}
               </>
             )
+          )}
+          {adding && board && (
+            <AddPicker
+              row={adding.row + 1}
+              free={freeFrom(house, board, adding.row, adding.slot)}
+              t={t}
+              onPick={(kind) => {
+                const target = { row: adding.row, slot: adding.slot };
+                setAdding(undefined);
+                place(target, { type: "kind", kind });
+              }}
+              onClose={closeAdding}
+            />
           )}
           {menu &&
             (() => {
