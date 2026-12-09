@@ -25,6 +25,8 @@
 // Tablets (#413, D60): until the first tablet is paired in the Workbench, everyone in the
 // network may do everything. --recover (or DOMUSVOX_RECOVER=1) prints a setup code in the log
 // to pair a device that may set up again; it is printed anyway while no such device exists.
+// Persons (#683): accounts with passkey or password and an authenticator app, kept in
+// <data>/persons/; created in the Workbench under People, each with a setup link.
 // AI assistants (#497): an AI of your choice reads the house and suggests changes through the
 // MCP server at /mcp, with a key created in the Workbench (docs/guides/ai-assistant.md).
 import { createReadStream, existsSync, readFileSync } from "node:fs";
@@ -51,6 +53,8 @@ import { unifiReaderFromEnv } from "../lib/unifi/server.js";
 import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
 import { accessGate, fenceOf, handleTabletRequest, whoIs } from "../lib/hub/access.js";
 import { TabletRegistry } from "../lib/hub/tablets.js";
+import { PersonRegistry } from "../lib/hub/persons.js";
+import { handleAuthRequest, handlePersonRequest } from "../lib/hub/auth.js";
 import { handleTabletCareRequest, TabletPresence } from "../lib/hub/tablet-care.js";
 import { handleKioskRequest, KioskLink } from "../lib/hub/kiosk.js";
 import { handlePinRequest, PinLock, withPin } from "../lib/hub/pin.js";
@@ -380,6 +384,11 @@ const tablets = new TabletRegistry({
   file: values.data ? join(values.data, "tablets", "tablets.json") : undefined,
 });
 const tabletsKept = await tablets.load();
+/** Person accounts (#683): sign-in with passkey or password and a second factor. */
+const persons = new PersonRegistry({
+  dir: values.data ? join(values.data, "persons") : undefined,
+});
+await persons.load();
 /** Which tablets are online and what they reported, to look after them (#416). */
 const presence = new TabletPresence();
 const tabletIds = () => tablets.list().map((t) => t.id);
@@ -447,8 +456,10 @@ function resolve(urlPath) {
 }
 
 const server = createServer(async (req, res) => {
-  const requester = withPin(whoIs(req, tablets), pin);
+  const requester = withPin(whoIs(req, tablets, persons), pin);
   if (accessGate(req, res, requester, headers)) return;
+  // Signing in comes before the home fence: it is how one gets a home (#683).
+  if (await handleAuthRequest(req, res, persons, requester, headers)) return;
   // A tablet of one home reaches that home only, never another one.
   if (await homeFence(req, res, requester, hub, headers)) return;
   if (await handlePinRequest(req, res, pin, requester, headers)) return;
@@ -456,6 +467,7 @@ const server = createServer(async (req, res) => {
   if (await handleKioskRequest(req, res, kiosk, (id) => tablets.get(id) !== undefined, headers))
     return;
   if (await handleTabletRequest(req, res, tablets, requester, headers)) return;
+  if (await handlePersonRequest(req, res, persons, requester, headers)) return;
   if (await handleAiKeyRequest(req, res, aiKeys, headers)) return;
   // An AI comes with its own key, not as a tablet; the MCP server checks it (#497).
   if (await handleMcpRequest(req, res, mcp, headers)) return;
@@ -572,13 +584,13 @@ server.listen(port, values.host, () => {
       ? "House versions are kept in the data folder (homes/)."
       : "House versions are kept in memory only (no writable data folder).",
   );
-  if (tablets.isOpen()) {
+  if (tablets.isOpen() && persons.isEmpty()) {
     console.log(
       tabletsKept === "disk"
         ? "Tablets: none paired yet, so everyone in the network may do everything. Pair one in the Workbench."
         : "Tablets: none paired; without a writable data folder pairings last until restart.",
     );
-  } else if (values.recover || !tablets.hasSetup()) {
+  } else if (values.recover || (!tablets.hasSetup() && !persons.hasSetup())) {
     const { code, expires } = tablets.createPairing("Setup", "setup");
     console.log(
       `Tablets: setup code ${code} (once, until ${expires}). Open /pair.html on the device that should set up DomusVox.`,

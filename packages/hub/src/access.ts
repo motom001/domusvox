@@ -40,6 +40,7 @@ import {
   type TabletScope,
   type TabletStart,
 } from "./tablets.ts";
+import type { PersonInfo, PersonRegistry, SessionInfo } from "./persons.ts";
 
 /** The cookie that carries a browser's device key; page scripts cannot read it. */
 export const KEY_COOKIE = "domusvox_tablet";
@@ -63,6 +64,9 @@ export interface Requester {
   readonly tablet?: TabletInfo | undefined;
   /** Who makes the request; missing for an unknown browser while the server is open. */
   readonly principal?: Principal | undefined;
+  /** The signed-in person (#683); their role, home and zones count, not the tablet's. */
+  readonly person?: PersonInfo | undefined;
+  readonly session?: SessionInfo | undefined;
   /** A PIN unlocks the Workbench on the wall (#129). */
   readonly pinSet?: boolean;
   /** This tablet was unlocked with the PIN and may set up until then. */
@@ -85,20 +89,58 @@ export function tabletKey(req: IncomingMessage): string | undefined {
  * that belongs to a home stays in it, also while unlocked with the PIN.
  */
 export function fenceOf(requester: Requester): string | undefined {
+  if (requester.person) return requester.person.scope?.home ?? requester.person.home;
   return homeOfTablet(requester.tablet);
 }
 
-export function whoIs(req: IncomingMessage, registry: TabletRegistry): Requester {
+/** The zones a request is limited to: the person's, else the tablet's; none while unlocked by PIN. */
+export function scopeOfRequester(requester: Requester): TabletScope | undefined {
+  if (requester.unlockedUntil) return undefined;
+  return requester.person ? requester.person.scope : requester.tablet?.scope;
+}
+
+/** The cookie that carries a person's session token (#683). */
+export const SESSION_COOKIE = "domusvox_session";
+
+/** The value of one cookie of a request. */
+export function cookieOf(req: IncomingMessage, wanted: string): string | undefined {
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [name, ...value] = part.trim().split("=");
+    if (name === wanted) return value.join("=");
+  }
+  return undefined;
+}
+
+/**
+ * Who makes a request: a signed-in person (#683) wins over the tablet the
+ * browser is; the server stays open while there is neither a tablet nor a person.
+ */
+export function whoIs(
+  req: IncomingMessage,
+  registry: TabletRegistry,
+  persons?: PersonRegistry,
+): Requester {
+  const open = registry.isOpen() && (persons?.isEmpty() ?? true);
   const tablet = registry.authenticate(tabletKey(req));
-  if (tablet) {
+  const signedIn = persons?.authenticate(cookieOf(req, SESSION_COOKIE));
+  if (signedIn) {
     return {
-      open: registry.isOpen(),
-      role: tablet.role,
-      tablet,
-      principal: { kind: "tablet", id: tablet.id },
+      open,
+      role: signedIn.role,
+      ...(tablet && { tablet }),
+      principal: { kind: "person", id: signedIn.person.id },
+      person: signedIn.person,
+      session: signedIn.session,
     };
   }
-  return { open: registry.isOpen(), role: registry.isOpen() ? "setup" : undefined };
+  return whoIsTablet(tablet, open);
+}
+
+function whoIsTablet(tablet: TabletInfo | undefined, open: boolean): Requester {
+  if (tablet) {
+    return { open, role: tablet.role, tablet, principal: { kind: "tablet", id: tablet.id } };
+  }
+  return { open, role: open ? "setup" : undefined };
 }
 
 /**
@@ -109,6 +151,8 @@ export function whoIs(req: IncomingMessage, registry: TabletRegistry): Requester
 export function neededRole(method: string, url: string): Role | undefined {
   const path = url.split("?")[0] ?? "/";
   if (path === "/api/me" || path === "/api/pair" || path === "/api/pair/hub") return undefined;
+  // Signing in is how one gets a role; the routes check the session themselves (#683).
+  if (path === "/api/auth" || path.startsWith("/api/auth/")) return undefined;
   // What DomusVox works out, for Home Assistant, Homey and MQTT (#533).
   if (path === "/api/export" || path === "/api/export/events") return "view";
   // A hub marks maintenance done and wakes tablets like a tablet that may switch (#537, #538).
@@ -150,7 +194,7 @@ export function neededRole(method: string, url: string): Role | undefined {
  * to handleScopedRequest(), which takes from it only what lies in the flat.
  */
 export function savesOwnFlat(method: string, url: string, requester: Requester): boolean {
-  const scope = requester.unlockedUntil ? undefined : requester.tablet?.scope;
+  const scope = scopeOfRequester(requester);
   if (!scope || !setsUpZones(scope) || method !== "POST") return false;
   const path = url.split("?")[0] ?? "/";
   return path === `/api/homes/${encodeURIComponent(scope.home)}/versions`;
@@ -253,6 +297,7 @@ export async function handleTabletRequest(
         open: requester.open,
         role: requester.role ?? null,
         ...(requester.tablet && { tablet: requester.tablet }),
+        ...(requester.person && { person: requester.person }),
         ...(requester.pinSet !== undefined && { pin: requester.pinSet }),
         ...(requester.unlockedUntil && { unlockedUntil: requester.unlockedUntil }),
       },
