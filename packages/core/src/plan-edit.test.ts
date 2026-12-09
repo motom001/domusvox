@@ -14,6 +14,7 @@ import {
   openingSwing,
   divideRoom,
   closeGaps,
+  clearWidth,
   closedAreas,
   removeRoom,
   wallGaps,
@@ -449,6 +450,102 @@ describe("rooms from walls", () => {
     expect([...(middle?.roomIds ?? [])].sort()).toEqual([added[0], "living"].sort());
     // The window in the north wall belongs to the living room now.
     expect(next.apartment.openings?.[0]?.roomIds).toEqual(["living"]);
+  });
+});
+
+describe("cavities and crossing walls", () => {
+  const name = (n: number) => ({ en: `Room ${n}`, de: `Raum ${n}` });
+
+  it("does not make a room of the cavity behind a dry lining", () => {
+    const base = box();
+    // Outer north wall 36 cm thick; a 10 cm dry lining 25 cm in front of its centre line.
+    const house: House = {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        openings: [],
+        walls: [
+          { ...wall("n", 0, 0, 5, 0), thickness: 0.36 },
+          wall("e", 5, 0, 5, 4),
+          wall("s", 5, 4, 0, 4),
+          wall("w", 0, 4, 0, 0),
+          { ...wall("lining", 0, 0.25, 5, 0.25), thickness: 0.1 },
+        ],
+      },
+    };
+    const { house: next, added } = roomsFromWalls(house, "eg", name);
+    expect(added).toHaveLength(1);
+    // The room below the lining; the cavity is given to no room.
+    const room = next.apartment.rooms.find((r) => r.id === added[0]);
+    expect(signedArea(room?.outline ?? [])).toBeCloseTo(18.75);
+  });
+
+  it("still finds a narrow storeroom", () => {
+    const house = addWall(box(), {
+      floorId: "eg",
+      start: { x: 0, y: 0.8 },
+      end: { x: 5, y: 0.8 },
+    }).house;
+    expect(closedAreas(house, "eg")).toHaveLength(2);
+  });
+
+  it("measures the clear width between the wall surfaces", () => {
+    const outline = [
+      { x: 0, y: 0 },
+      { x: 3, y: 0 },
+      { x: 3, y: 0.25 },
+      { x: 0, y: 0.25 },
+    ];
+    const walls = [
+      { ...wall("a", 0, 0, 3, 0), thickness: 0.36 },
+      { ...wall("b", 0, 0.25, 3, 0.25), thickness: 0.1 },
+    ];
+    expect(clearWidth(outline, walls)).toBeCloseTo(0.02);
+  });
+
+  it("separates rooms when a wall runs a little past the wall it meets", () => {
+    const base = box();
+    const house: House = {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        openings: [],
+        walls: [
+          wall("n", 0, 0, 5, 0),
+          wall("e", 5, 0, 5, 4),
+          wall("s", 5, 4, 0, 4),
+          wall("w", 0, 4, 0, 0),
+          // Drawn 6 cm past the south wall.
+          wall("x", 3, 0, 3, 4.06),
+        ],
+      },
+    };
+    const { house: next, added } = roomsFromWalls(house, "eg", name);
+    expect(added).toHaveLength(2);
+    const sizes = next.apartment.rooms.map((r) => Math.abs(signedArea(r.outline ?? []))).sort();
+    expect(sizes).toEqual([12, 8].sort());
+    const x = next.apartment.walls?.find((w) => w.id === "x");
+    expect(x?.end).toEqual({ x: 3, y: 4 });
+  });
+
+  it("separates rooms when two walls cross", () => {
+    const base = box();
+    const house: House = {
+      ...base,
+      apartment: {
+        ...base.apartment,
+        openings: [],
+        walls: [
+          wall("n", 0, 0, 5, 0),
+          wall("e", 5, 0, 5, 4),
+          wall("s", 5, 4, 0, 4),
+          wall("w", 0, 4, 0, 0),
+          wall("x", 3, 0, 3, 4),
+          wall("y", 0, 2, 5, 2),
+        ],
+      },
+    };
+    expect(roomsFromWalls(house, "eg", name).added).toHaveLength(4);
   });
 });
 

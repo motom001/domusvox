@@ -902,6 +902,50 @@ export function openingSwing(
 /** Smallest area walls must close in to become a room, in square metres. */
 export const MIN_ROOM_AREA = 0.5;
 
+/**
+ * Smallest clear width, between wall surfaces, of an area walls close in for
+ * it to be a room, in metres. Narrower is a cavity: the gap behind a dry
+ * lining in front of an outer wall, or inside an installation wall.
+ */
+export const MIN_ROOM_CLEAR_WIDTH = 0.3;
+
+/**
+ * The clear width of an area: its narrowest extent across, between the wall
+ * centre lines, less half the thickness of the walls on either side.
+ */
+export function clearWidth(outline: readonly Point[], walls: readonly Wall[]): number {
+  let best: { width: number; normal: Point; low: number; high: number } | undefined;
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length] ?? a;
+    const length = distance(a, b);
+    if (length < SAME_POINT) return;
+    const normal = { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
+    const along = outline.map((p) => p.x * normal.x + p.y * normal.y);
+    const low = Math.min(...along);
+    const high = Math.max(...along);
+    if (!best || high - low < best.width) best = { width: high - low, normal, low, high };
+  });
+  if (!best) return 0;
+  const { normal, low, high } = best;
+  // Half the thickest wall that runs along each of the two sides.
+  const side = (at: number): number =>
+    Math.max(
+      0,
+      ...walls
+        .filter((w) => {
+          const length = wallLength(w) || 1;
+          const across = Math.abs(
+            ((w.end.x - w.start.x) * normal.x + (w.end.y - w.start.y) * normal.y) / length,
+          );
+          const mid =
+            ((w.start.x + w.end.x) / 2) * normal.x + ((w.start.y + w.end.y) / 2) * normal.y;
+          return across < 0.02 && Math.abs(mid - at) < 0.01;
+        })
+        .map((w) => (w.thickness ?? NEW_WALL_THICKNESS) / 2),
+    );
+  return best.width - side(low) - side(high);
+}
+
 /** The area of a polygon, positive when it runs clockwise on the plan (y down). */
 export function signedArea(points: readonly Point[]): number {
   let sum = 0;
@@ -947,6 +991,7 @@ export function closedAreas(
   }
   for (const list of out.values()) list.sort((x, y) => x.angle - y.angle);
 
+  const byId = new Map(floorWalls(house, floorId).map((w) => [w.id, w]));
   const used = new Set<string>();
   const areas: { outline: Point[]; wallIds: string[] }[] = [];
   for (const [start, list] of out) {
@@ -981,9 +1026,12 @@ export function closedAreas(
           i = 0;
         } else i++;
       }
-      if (outline.length >= 3 && signedArea(outline) >= MIN_ROOM_AREA) {
-        areas.push({ outline, wallIds: [...new Set(wallIds)] });
-      }
+      if (outline.length < 3 || signedArea(outline) < MIN_ROOM_AREA) continue;
+      const ids = [...new Set(wallIds)];
+      // A narrow cavity between two walls (behind a dry lining) is no room.
+      const around = ids.map((id) => byId.get(id)).filter((w): w is Wall => w !== undefined);
+      if (clearWidth(outline, around) < MIN_ROOM_CLEAR_WIDTH) continue;
+      areas.push({ outline, wallIds: ids });
     }
   }
   return areas;
@@ -1001,8 +1049,8 @@ export function roomsFromWalls(
   floorId: string,
   newName: (n: number) => LocalizedName,
 ): { house: House; added: string[]; notClosed: string[] } {
-  // Walls that meet another wall between its corners share a corner from now on.
-  house = splitAtJoins(house, floorId);
+  // Walls that cross, or meet another wall between its corners, share a corner from now on.
+  house = splitAtJoins(cutCrossings(house, floorId), floorId);
   const areas = closedAreas(house, floorId).sort(
     (a, b) => signedArea(b.outline) - signedArea(a.outline),
   );
@@ -1601,23 +1649,6 @@ export function wallGaps(house: House, floorId: string): WallGap[] {
   return gaps.sort((a, b) => a.distance - b.distance);
 }
 
-/** Where two segments cross inside both (not at their ends), if they do. */
-function crossing(a: Wall, b: Wall): Point | undefined {
-  const r = { x: a.end.x - a.start.x, y: a.end.y - a.start.y };
-  const s = { x: b.end.x - b.start.x, y: b.end.y - b.start.y };
-  const denominator = r.x * s.y - r.y * s.x;
-  if (Math.abs(denominator) < 1e-9) return undefined;
-  const q = { x: b.start.x - a.start.x, y: b.start.y - a.start.y };
-  const t = (q.x * s.y - q.y * s.x) / denominator;
-  const u = (q.x * r.y - q.y * r.x) / denominator;
-  const la = wallLength(a);
-  const lb = wallLength(b);
-  const inside = (v: number, length: number) =>
-    v * length > MIN_WALL && (1 - v) * length > MIN_WALL;
-  if (!inside(t, la) || !inside(u, lb)) return undefined;
-  return { x: a.start.x + t * r.x, y: a.start.y + t * r.y };
-}
-
 /** Where the line of a wall, carried on past `end`, meets another wall within `reach` metres. */
 function extension(
   wall: Wall,
@@ -1641,6 +1672,78 @@ function extension(
       best = { point: { x: end.x + dir.x * t, y: end.y + dir.y * t }, wallId: o.id, d: t };
   }
   return best && { point: best.point, wallId: best.wallId };
+}
+
+/**
+ * Cuts walls where they cross, so both get a corner there. A wall that runs
+ * past another by less than the shortest wall, with nothing else at its end,
+ * is trimmed back to the crossing instead (a corner drawn a little long).
+ */
+function cutCrossings(house: House, floorId: string): House {
+  let next = house;
+  const skipped = new Set<string>();
+  /** Where segments a and b cross, and how far along each (0 to 1). */
+  const crossAt = (a: Wall, b: Wall) => {
+    const r = { x: a.end.x - a.start.x, y: a.end.y - a.start.y };
+    const s = { x: b.end.x - b.start.x, y: b.end.y - b.start.y };
+    const denominator = r.x * s.y - r.y * s.x;
+    if (Math.abs(denominator) < 1e-9) return undefined;
+    const q = { x: b.start.x - a.start.x, y: b.start.y - a.start.y };
+    const t = (q.x * s.y - q.y * s.x) / denominator;
+    const u = (q.x * r.y - q.y * r.x) / denominator;
+    const p = { x: a.start.x + t * r.x, y: a.start.y + t * r.y };
+    const strictly = (w: Wall) => !samePoint(p, w.start) && !samePoint(p, w.end);
+    if (t <= 0 || t >= 1 || u <= 0 || u >= 1 || !strictly(a) || !strictly(b)) return undefined;
+    return { p, t, u };
+  };
+  for (let changed = true, guard = 0; changed && guard < 500; guard++) {
+    changed = false;
+    const walls = floorWalls(next, floorId);
+    /** Nothing else starts, ends or runs at this wall end. */
+    const free = (w: Wall, end: Point) =>
+      walls.every(
+        (o) =>
+          o.id === w.id || distance(nearestOnSegment(end, o.start, o.end).point, end) > SAME_POINT,
+      );
+    outer: for (const a of walls) {
+      for (const b of walls) {
+        if (a.id >= b.id || skipped.has(`${a.id}|${b.id}`)) continue;
+        const hit = crossAt(a, b);
+        if (!hit) continue;
+        // For each wall: cut it, trim its free end to the crossing, or give up.
+        const plan = (w: Wall, v: number): "cut" | Point | undefined => {
+          const length = wallLength(w);
+          if (v * length > MIN_WALL && (1 - v) * length > MIN_WALL) return "cut";
+          const end = v * length <= MIN_WALL ? w.start : w.end;
+          return free(w, end) ? end : undefined;
+        };
+        const pa = plan(a, hit.t);
+        const pb = plan(b, hit.u);
+        if (!pa || !pb) {
+          skipped.add(`${a.id}|${b.id}`);
+          continue;
+        }
+        let after = next;
+        for (const [w, how] of [
+          [a, pa],
+          [b, pb],
+        ] as const) {
+          after =
+            how === "cut"
+              ? splitWall(after, w.id, hit.p).house
+              : moveCorner(after, floorId, how, hit.p);
+        }
+        if (after === next) {
+          skipped.add(`${a.id}|${b.id}`);
+          continue;
+        }
+        next = after;
+        changed = true;
+        break outer;
+      }
+    }
+  }
+  return next;
 }
 
 /** Joins a wall end to the point `to` on wall `targetId`: moves the end there and splits the target, unless it is the target's corner. */
@@ -1731,24 +1834,7 @@ export function closeGaps(
   reach = 0.3,
   passage = 2,
 ): CloseGapsResult {
-  let next = house;
-  // Cut walls where they cross.
-  for (let changed = true, guard = 0; changed && guard < 200; guard++) {
-    changed = false;
-    const walls = floorWalls(next, floorId);
-    outer: for (const a of walls) {
-      for (const b of walls) {
-        if (a.id >= b.id) continue;
-        const p = crossing(a, b);
-        if (!p) continue;
-        next = splitWall(next, a.id, p).house;
-        next = splitWall(next, b.id, p).house;
-        changed = true;
-        break outer;
-      }
-    }
-  }
-  next = splitAtJoins(next, floorId);
+  let next = splitAtJoins(cutCrossings(house, floorId), floorId);
   let closed = 0;
   for (let guard = 0; guard < 500; guard++) {
     const gap = wallGaps(next, floorId).find((g) => g.distance <= reach);
