@@ -2531,6 +2531,7 @@
   "network.letGoButton": "Lösen",
   "network.letGo": "{source} gehört jetzt zu keinem Haus mehr.",
   "network.letGoFailed": "{source} ließ sich nicht lösen. Bitte noch einmal versuchen.",
+  "equipment.showInPlan": "Im Grundriss zeigen",
   "view.electricalChecks": "Prüfungen",
   "fuse.installation": "Verlegeart",
   "fuse.installationUnknown": "Nicht bekannt (in der Wand angenommen)",
