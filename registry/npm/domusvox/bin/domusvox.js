@@ -266,6 +266,15 @@ if (values.data) {
     console.error(`✗ House versions: cannot use the data folder (${error.code ?? error.message}).`);
   }
 }
+if (houseKept === "memory") {
+  // Every device would see the same, but only until the server stops (#685).
+  console.error(
+    "✗ No data folder: homes, versions, contacts and settings are kept in memory only and are gone after a restart. " +
+      "Give a writable folder with --data or DOMUSVOX_DATA (in Docker: a volume on /data).",
+  );
+} else {
+  console.log(`✓ Data folder: ${values.data}`);
+}
 /** Photos of the house memory (#410), next to the house versions (photos/<home>/ in the data folder). */
 const photos = new PhotoStore(houseKept === "disk" ? join(values.data, "photos") : undefined);
 /** Which homes there are and what they are called, so every device finds them (homes/index.json). */
@@ -508,6 +517,7 @@ const server = createServer(async (req, res) => {
       houseStore,
       headers,
       fencedDirectory(homeDirectory, fenceOf(requester)),
+      houseKept,
     )
   )
     return;

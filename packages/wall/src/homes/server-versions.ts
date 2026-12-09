@@ -312,10 +312,22 @@ export interface ServerHome {
   readonly newest?: { readonly id: string; readonly at: string } | undefined;
 }
 
+let keptOnServer: "disk" | "memory" | undefined;
+
+/**
+ * Where the server keeps the homes, as its last answer said: "memory" when it
+ * has no data folder, so everything is gone after a restart (#685).
+ */
+export function serverKeeps(): "disk" | "memory" | undefined {
+  return keptOnServer;
+}
+
 /** The homes on the server; undefined where this copy of DomusVox has no server. */
 export async function serverHomes(): Promise<readonly ServerHome[] | undefined> {
   const body = await getJson("./api/homes");
-  const homes = (body as { homes?: unknown } | undefined)?.homes;
+  const answer = body as { homes?: unknown; kept?: unknown } | undefined;
+  if (answer?.kept === "memory" || answer?.kept === "disk") keptOnServer = answer.kept;
+  const homes = answer?.homes;
   if (!Array.isArray(homes)) return undefined;
   return homes.flatMap((h: unknown): ServerHome[] => {
     if (typeof h !== "object" || h === null) return [];

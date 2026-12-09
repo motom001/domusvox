@@ -114,6 +114,11 @@ describe("/api/homes on the DomusVox server (#52)", () => {
     expect((await fetch(`${base}/api/homes/my-home/history`)).status).toBe(200);
   });
 
+  it("says whether it keeps the homes only in memory (#685)", async () => {
+    const base = await serve(new MemoryLayerStore());
+    expect(await (await fetch(`${base}/api/homes`)).json()).toMatchObject({ kept: "memory" });
+  });
+
   it("lists the homes with their names and newest version, kept in a file", async () => {
     const file = join(await mkdtemp(join(tmpdir(), "domusvox-homes-")), "index.json");
     const base = await serve(new MemoryLayerStore(), new JsonHomeDirectory(file));

@@ -32,9 +32,12 @@ services:
       # ZIGBEE2MQTT_PASSWORD: ...
     # env_file:
     #   - homey.env
-    # DomusVox keeps answers from OpenStreetMap here (cache/overpass), so the
-    # setup assistant still finds your house when the map servers are busy.
-    # Your house will live here later too. Back up this folder with the NAS.
+    # Everything DomusVox keeps lives here: your homes and their versions,
+    # openPlan3D's project, the contact directory, packages and each person's
+    # settings, so every device shows the same (#685), plus answers from
+    # OpenStreetMap (cache/overpass). Without this volume the container cannot
+    # write and keeps it all in memory until it restarts. Back up this folder
+    # with the NAS.
     # The key that encrypts the keys and passwords in domusvox-data (#582) is
     # created in domusvox-keys on the first start. Keep a copy of that folder
     # apart from the backup of domusvox-data: a restore needs both.
