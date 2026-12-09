@@ -51,6 +51,7 @@ export type ViewId =
   | "ai"
   | "fuse-box"
   | "fuse-box-home"
+  | "electrical-checks"
   | "flats"
   | "water"
   | "water-home"
@@ -449,6 +450,7 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
     "plan-edit",
     "flats",
     "fuse-box",
+    "electrical-checks",
     "water",
     "gas",
     "heating",
@@ -581,6 +583,7 @@ const VIEW_KEY = {
   ai: "view.ai",
   "fuse-box": "view.fuseBox",
   "fuse-box-home": "view.fuseBox",
+  "electrical-checks": "view.electricalChecks",
   flats: "view.flats",
   water: "view.water",
   "water-home": "view.water",
@@ -619,6 +622,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./fuse-box.html";
     case "fuse-box-home":
       return "./fuse-box.html?home";
+    case "electrical-checks":
+      return "./electrical-checks.html";
     case "flats":
       return "./flats.html";
     case "water":
