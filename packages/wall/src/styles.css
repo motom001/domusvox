@@ -562,6 +562,16 @@ thead th {
   border-bottom: 1px solid var(--line);
 }
 
+/*
+ * An open menu of the header bar lies over everything below it, also over the
+ * embedded floor plan editor, which floats fixed over the work area (z-index 50).
+ * Only while a menu is open, so a dragged part still passes over the bar.
+ */
+.appbar:has(.menu[open]) {
+  position: relative;
+  z-index: 60;
+}
+
 /* The note of the online demo (app.domusvox.de): a calm line of its own below the bar. */
 .appbar__online-demo {
   flex-basis: 100%;
