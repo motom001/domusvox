@@ -54,7 +54,9 @@ COPY --from=openplan3d --chown=root:root /out/ ./openplan3d/
 # bin/domusvox.js starts it on 127.0.0.1 and forwards /plan/ to it.
 ENV OPENPLAN3D=/app/openplan3d
 # The data folder belongs to the app user, so a fresh Docker volume is writable.
-RUN mkdir -p /data && chown 1000:1000 /data
+# The key for the secrets in /data (#582) lies apart from it, in /keys/secret.key
+# (created on the first start when /keys exists).
+RUN mkdir -p /data /keys && chown 1000:1000 /data /keys
 # 1000 is the unprivileged user "node" of the official Node.js images.
 USER 1000:1000
 EXPOSE 8080

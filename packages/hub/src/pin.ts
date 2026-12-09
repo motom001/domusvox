@@ -14,11 +14,12 @@
 /* The file name is the configured data folder plus a fixed name, never text from a request. */
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname } from "node:path";
 import type { Requester } from "./access.ts";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
+import { readSealed, seal } from "./sealed.ts";
 
 export const UNLOCK_MS = 15 * 60_000;
 export const MAX_WRONG_PINS = 5;
@@ -53,7 +54,7 @@ export class PinLock {
   async load(): Promise<void> {
     if (!this.options.file) return;
     try {
-      const data = JSON.parse(await readFile(this.options.file, "utf8")) as {
+      const data = JSON.parse(await readSealed(this.options.file)) as {
         salt?: unknown;
         hash?: unknown;
       };
@@ -128,7 +129,7 @@ export class PinLock {
     if (!file) return;
     await mkdir(dirname(file), { recursive: true, mode: 0o700 });
     const temp = `${file}.tmp`;
-    await writeFile(temp, `${JSON.stringify(this.stored ?? {})}\n`, { mode: 0o600 });
+    await writeFile(temp, seal(`${JSON.stringify(this.stored ?? {})}\n`), { mode: 0o600 });
     await rename(temp, file);
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOUSE_SCHEMA, type House } from "./model.ts";
 import {
+  geoPointOf,
   compassOf,
   distanceToPolygon,
   estimateLevels,
@@ -555,5 +556,16 @@ describe("ground heights (#302)", () => {
     expect(found?.across).toBe(30);
     expect(found?.towards).toBe(90);
     expect(await groundAt([ground], { country: "DE" }, origin)).toBeUndefined();
+  });
+});
+
+describe("geoPointOf (#366)", () => {
+  it("takes latitude and longitude from another system as numbers or text, and nothing else", () => {
+    expect(geoPointOf(51.0466, 13.7424)).toEqual({ lat: 51.0466, lon: 13.7424 });
+    expect(geoPointOf("51.0466", "13.7424")).toEqual({ lat: 51.0466, lon: 13.7424 });
+    expect(geoPointOf(0, 0)).toBeUndefined();
+    expect(geoPointOf(91, 10)).toBeUndefined();
+    expect(geoPointOf(undefined, 10)).toBeUndefined();
+    expect(geoPointOf("north", 10)).toBeUndefined();
   });
 });

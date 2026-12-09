@@ -15,7 +15,7 @@ import {
   type Room,
   type RoomUse,
 } from "@domusvox/core";
-import { normalizeName, useOfName } from "./homey.ts";
+import { normalizeName, outsideOfName, useOfName } from "./homey.ts";
 
 export interface Place {
   readonly id: string;
@@ -36,24 +36,6 @@ export interface PlacePlan {
   readonly outside: readonly string[];
 }
 
-const OUTSIDE = new Set([
-  "garten",
-  "garden",
-  "aussen",
-  "draussen",
-  "outside",
-  "outdoor",
-  "terrasse",
-  "terrace",
-  "balkon",
-  "balcony",
-  "hof",
-  "yard",
-  "einfahrt",
-  "driveway",
-  "carport",
-]);
-
 /** Which floor a name says, if any: a level, or the attic and loft above the top floor. */
 export function floorOf(name: string): number | "attic" | "loft" | undefined {
   const words = normalizeName(name).split(" ");
@@ -69,10 +51,7 @@ export function floorOf(name: string): number | "attic" | "loft" | undefined {
   return undefined;
 }
 
-const isOutside = (name: string) =>
-  normalizeName(name)
-    .split(" ")
-    .some((w) => OUTSIDE.has(w));
+const isOutside = (name: string) => outsideOfName(name) !== undefined;
 
 /**
  * The floors and rooms in a tree of places. A single top place ("Home") is

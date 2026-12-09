@@ -1,7 +1,17 @@
 import type { House } from "@domusvox/core";
 import type { BridgedDevice } from "@domusvox/homey";
 import { describe, expect, it } from "vitest";
-import { byZone, floorOfRoom, floorsWithRooms, placeMany } from "./board.ts";
+import { createTranslator } from "../i18n/index.ts";
+import {
+  boardFloors,
+  byZone,
+  floorOfRoom,
+  floorsWithRooms,
+  OUTSIDE_TAB,
+  outsideFloor,
+  placeMany,
+  readyPlace,
+} from "./board.ts";
 
 const house: House = {
   schema: "domusvox.house/0.1",
@@ -79,5 +89,43 @@ describe("the device board (#47)", () => {
     ]);
     const apart = placeMany(house, lamps, (d) => (d.id === "a" ? "bath" : undefined));
     expect(apart.household.devices.map((d) => [d.id, d.roomId])).toEqual([["a", "bath"]]);
+  });
+});
+
+describe("devices outside on the board (#614)", () => {
+  const t = createTranslator("de");
+  const sited: House = {
+    ...house,
+    building: {
+      ...house.building,
+      site: {
+        outline: [],
+        sources: [],
+        outdoor: [{ id: "garden", kind: "garden", use: "private" }],
+      },
+    },
+  };
+
+  it("offers outside after the floors, with the kinds the site has none of yet", () => {
+    expect(boardFloors(house, "de", t).map((f) => f.id)).toEqual(["ground", "upper"]);
+    const outside = boardFloors(sited, "de", t).at(-1);
+    expect(outside?.id).toBe(OUTSIDE_TAB);
+    expect(outside?.name).toBe("Draußen");
+    expect(outside?.rooms.map((r) => r.name)).toEqual([
+      "Garten",
+      "Balkon",
+      "Terrasse",
+      "Stellplatz",
+    ]);
+    expect(floorOfRoom(sited, "garden")).toBe(OUTSIDE_TAB);
+  });
+
+  it("adds the terrace when the first device goes there", () => {
+    const terrace = outsideFloor(sited, t)?.rooms.find((r) => r.name === "Terrasse");
+    if (!terrace) throw new Error("no terrace");
+    const next = placeMany(sited, [device("a", "Lampe")], () => terrace.id);
+    expect(next.building.site?.outdoor?.map((a) => a.id)).toEqual(["garden", "terrace"]);
+    expect(next.household.devices.map((d) => d.roomId)).toEqual(["terrace"]);
+    expect(readyPlace(next, "garden")).toEqual({ house: next, id: "garden" });
   });
 });

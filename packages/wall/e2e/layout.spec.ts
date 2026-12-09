@@ -268,3 +268,37 @@ test("the fuse box shows as a list too, and a room picks out its parts (#654)", 
       .getByRole("heading", { name: /^F8, Circuit breaker/u }),
   ).toBeVisible();
 });
+
+test("a bus actuator gets its bus, channels and tags, and a tag picks out its parts (#671)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./fuse-box.html");
+  await page.getByRole("button", { name: "Row 3, place 7, free: add a part" }).click();
+  const picker = page.getByRole("dialog", { name: "What goes here?" });
+  await expect(picker.getByRole("heading", { name: "Smart home bus" })).toBeVisible();
+  await picker.getByRole("button", { name: /^Actuator/u }).click();
+
+  const part = page.getByRole("complementary", { name: "Chosen part" });
+  await part.getByLabel("Manufacturer").fill("Example");
+  await part.getByLabel("Manufacturer").press("Tab");
+  await part.getByLabel("Bus system").selectOption("knx");
+  await part.getByLabel("Physical address").fill("1.1.12");
+  await part.getByLabel("Physical address").press("Tab");
+  await part.getByRole("button", { name: "Add a channel" }).click();
+  await part.getByLabel("Channel 1: group address").fill("1/2/3");
+  await part.getByLabel("Channel 1: group address").press("Tab");
+  await part.getByLabel("Tags").fill("outside, light");
+  await part.getByLabel("Tags").press("Tab");
+  await part.getByLabel("Note", { exact: true }).fill("Changed in spring");
+  await part.getByRole("button", { name: "Add note" }).click();
+  const values = part.locator(".part-card__values");
+  await expect(values).toContainText("KNX · 1.1.12 · 1 channel");
+  await expect(values).toContainText("outside, light");
+  await expect(values).toContainText("Changed in spring");
+
+  // The filter over the box offers the tags, and a tag lights its parts.
+  const filter = page.getByLabel("Room or tag");
+  await filter.selectOption({ label: "outside" });
+  await expect(page.locator(".fuse-box__module--lit")).toHaveCount(1);
+});

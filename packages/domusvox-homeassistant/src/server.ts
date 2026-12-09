@@ -19,7 +19,7 @@
  * DomusVox connects to the Home Assistant it runs in without any of these.
  */
 import { readFileSync } from "node:fs";
-import type { Command } from "@domusvox/core";
+import { geoPointOf, type Command } from "@domusvox/core";
 import type { Source, SourceStatus } from "@domusvox/hub/server";
 import type { SourceKind } from "@domusvox/hub/settings";
 import {
@@ -170,6 +170,8 @@ export class HomeAssistantBridge implements Source {
   >();
   private states = new Map<string, HaState>();
   private registry: HaRegistry = EMPTY_REGISTRY;
+  /** Where Home Assistant says the home is (core config), to suggest the address (#366). */
+  private location: SourceStatus["location"];
   private index: RegistryIndex = indexRegistry(EMPTY_REGISTRY);
   private current: SourceStatus = { connected: false, devices: [] };
   private fingerprint = "";
@@ -326,10 +328,14 @@ export class HomeAssistantBridge implements Source {
       for (const eventType of REGISTRY_EVENTS) {
         await this.request({ type: "subscribe_events", event_type: eventType });
       }
-      const [states, registry] = await Promise.all([
+      const [states, registry, config] = await Promise.all([
         this.request({ type: "get_states" }),
         this.readRegistry(),
+        // Latitude and longitude of the home; nothing lost if Home Assistant refuses.
+        this.request({ type: "get_config" }).catch(() => undefined),
       ]);
+      const core = (config ?? {}) as { latitude?: unknown; longitude?: unknown };
+      this.location = geoPointOf(core.latitude, core.longitude);
       this.states = new Map(
         asArray<HaState>(states)
           .filter(isState)
@@ -432,6 +438,7 @@ export class HomeAssistantBridge implements Source {
       // Known devices stay, but nobody can say how they are now.
       devices: this.current.devices.map((d) => ({ ...d, state: { kind: "unavailable" } })),
       places: this.current.places,
+      ...(this.current.location ? { location: this.current.location } : {}),
     });
     // A wrong token is not tried again and again: Home Assistant would ban this
     // server's address after a few failed logins. It is tried again when the
@@ -478,6 +485,7 @@ export class HomeAssistantBridge implements Source {
       connected,
       devices: bridge(this.states.values(), this.index),
       places: placesOf(this.registry),
+      ...(this.location ? { location: this.location } : {}),
     });
   }
 

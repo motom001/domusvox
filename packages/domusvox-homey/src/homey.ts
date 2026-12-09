@@ -14,6 +14,7 @@ import type {
   DeviceState,
   House,
   LocalizedName,
+  OutdoorKind,
   Room,
   RoomUse,
 } from "@domusvox/core";
@@ -117,13 +118,19 @@ function nameSays(name: string): "door" | "gate" | undefined {
 }
 
 /**
- * What a Homey device is in DomusVox terms, or undefined if DomusVox does not
- * show it (yet). Contact sensors are windows unless the name says door or gate;
+ * What a Homey device is in DomusVox terms: "other" for a kind DomusVox does
+ * not know yet, undefined for DomusVox's own devices and ones that report
+ * nothing. Contact sensors are windows unless the name says door or gate;
  * the person can correct that later.
  */
 export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   // DomusVox's own results in Homey (#535) would else come back as a second device.
   if (isOwnHomeyDevice(device)) return undefined;
+  // A device of a kind DomusVox does not know still shows up, with a neutral icon (#194).
+  return knownKind(device) ?? (device.capabilities.length > 0 ? "other" : undefined);
+}
+
+function knownKind(device: HomeyDevice): DeviceKind | undefined {
   const cls = device.virtualClass ?? device.class;
   const has = (capability: string) => device.capabilities.includes(capability);
   if (cls === "camera") return "camera";
@@ -252,7 +259,16 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
     }
     case "valve": {
       const open = value(device, "onoff");
-      return typeof open === "boolean" ? { kind: "valve", open } : unavailable;
+      if (typeof open !== "boolean") return unavailable;
+      // A watering controller counts the water that went through, in cubic metres (#242).
+      const cubic = value(device, "meter_water");
+      return {
+        kind: "valve",
+        open,
+        ...(typeof cubic === "number" && Number.isFinite(cubic) && cubic >= 0
+          ? { litres: Math.round(cubic * 1000) }
+          : {}),
+      };
     }
     case "alarm": {
       const found = ALARM_CAPABILITIES.filter(([c]) => device.capabilities.includes(c));
@@ -292,6 +308,11 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       // Doorbell apps in Homey raise alarm_generic for a moment when someone rings.
       const ringing = value(device, "alarm_generic");
       return { kind: "doorbell", ringing: ringing === true };
+    }
+    case "other": {
+      // Only shown; on or off if the device says (#194).
+      const on = value(device, "onoff");
+      return typeof on === "boolean" ? { kind: "other", on } : { kind: "other" };
     }
     case "power": {
       // Watts as Homey's app counts them (#658); the fuse box says when that is the other way round.
@@ -592,6 +613,14 @@ function roomUseOf(room: Room): RoomUse | undefined {
  *    ("Obergeschoss", "OG") decides.
  */
 export function suggestedRoom(house: House, device: BridgedDevice): string | undefined {
+  // Garden, terrace, balcony (#614): the outdoor area of that kind, never a room.
+  const outside = device.zones.map(outsideOfName).find((k) => k !== undefined);
+  if (outside) {
+    const areas = (house.building.site?.outdoor ?? []).filter(
+      (area) => outside === "any" || area.kind === outside,
+    );
+    return areas.length === 1 ? areas[0]?.id : undefined;
+  }
   const rooms = house.apartment.rooms;
   const roomByName = new Map<string, string>();
   for (const room of rooms) {
@@ -634,6 +663,39 @@ export function suggestedRoom(house: House, device: BridgedDevice): string | und
     if (ground.length === 1) return ground[0]?.id;
   }
   return undefined;
+}
+
+/** Words for places outside the house, and the outdoor area they name ("any": any one). */
+export const OUTSIDE_WORDS: Readonly<Record<string, OutdoorKind | "any">> = {
+  garten: "garden",
+  garden: "garden",
+  hof: "garden",
+  yard: "garden",
+  terrasse: "terrace",
+  terrace: "terrace",
+  patio: "terrace",
+  balkon: "balcony",
+  balcony: "balcony",
+  loggia: "balcony",
+  einfahrt: "parking",
+  driveway: "parking",
+  carport: "parking",
+  stellplatz: "parking",
+  parking: "parking",
+  aussen: "any",
+  draussen: "any",
+  outside: "any",
+  outdoor: "any",
+};
+
+/** The outdoor area a zone or place name says ("Garten", "Terrasse hinten"), if any. */
+export function outsideOfName(name: string): OutdoorKind | "any" | undefined {
+  const words = normalizeName(name).split(" ");
+  const kinds = words.flatMap((w) => {
+    const kind = OUTSIDE_WORDS[w];
+    return kind ? [kind] : [];
+  });
+  return kinds.find((k) => k !== "any") ?? kinds[0];
 }
 
 /** Zone words for the entrance: the hallway behind the front door. */

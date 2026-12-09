@@ -36,6 +36,34 @@ describe("ifcxToHouse (#344)", () => {
     ).toEqual([]);
   });
 
+  it("carries a piece's variant, colours and optional parts without the house (#203, #237)", () => {
+    const house = sample();
+    const [first, ...rest] = house.apartment.furniture ?? [];
+    const chosen: House = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        furniture: [
+          {
+            ...first!,
+            element: "furniture_home:bar_stool",
+            variant: "plain",
+            colours: { seat: "petrol", frame: "black" },
+            parts: { backrest: true },
+          },
+          ...rest,
+        ],
+      },
+    };
+    const read = ifcxToHouse(stack(chosen));
+    expect(read.apartment.furniture?.find((f) => f.id === first!.id)).toMatchObject({
+      element: "furniture_home:bar_stool",
+      variant: "plain",
+      colours: { seat: "petrol", frame: "black" },
+      parts: { backrest: true },
+    });
+  });
+
   it("reads the parts IFCX carries without the house it came from", () => {
     const house = sample();
     const read = ifcxToHouse(stack(house));

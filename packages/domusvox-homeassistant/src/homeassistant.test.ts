@@ -115,7 +115,19 @@ describe("entities", () => {
     ).toBe("gate");
     expect(
       kindOf({ entity_id: "cover.x", state: "open", attributes: { device_class: "damper" } }),
-    ).toBeUndefined();
+    ).toBe("other");
+    // Whole devices DomusVox has no word for yet show neutrally (#194); sensors stay out.
+    expect(kindOf({ entity_id: "vacuum.robot", state: "docked", attributes: {} })).toBe("other");
+    expect(
+      stateOf({ entity_id: "vacuum.robot", state: "docked", attributes: {} }, "other"),
+    ).toEqual({
+      kind: "other",
+    });
+    expect(stateOf({ entity_id: "siren.hall", state: "on", attributes: {} }, "other")).toEqual({
+      kind: "other",
+      on: true,
+    });
+    expect(kindOf({ entity_id: "sensor.battery", state: "80", attributes: {} })).toBeUndefined();
   });
 
   it("never guess a state", () => {
@@ -179,7 +191,7 @@ describe("entities", () => {
       },
     };
     expect(kindOf(speaker)).toBe("speaker");
-    expect(kindOf({ ...speaker, attributes: { device_class: "tv" } })).toBeUndefined();
+    expect(kindOf({ ...speaker, attributes: { device_class: "tv" } })).toBe("other");
     expect(stateOf(speaker, "speaker")).toEqual({
       kind: "speaker",
       playing: true,

@@ -7,7 +7,7 @@ const KEY = "test-key-not-real";
 const LIGHT = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeee00101";
 
 /** A fake Homey Pro: answers like the local Web API and records writes. */
-function fakeHomey() {
+function fakeHomey(options: { location?: boolean } = {}) {
   const devices = structuredClone(devicesJson) as Record<
     string,
     { capabilitiesObj: Record<string, { value: unknown }> }
@@ -32,6 +32,14 @@ function fakeHomey() {
     }
     if (url.pathname === "/api/manager/zones/zone/")
       return Promise.resolve(Response.json(zonesJson));
+    if (url.pathname === "/api/manager/geolocation/option/location") {
+      // A made-up spot (the fictional town hall of the OSM fixtures); a key without the scope gets 403.
+      return Promise.resolve(
+        options.location === false
+          ? new Response("", { status: 403 })
+          : Response.json({ value: { latitude: 51.0466, longitude: 13.7424, mode: "manual" } }),
+      );
+    }
     const write = /^\/api\/manager\/devices\/device\/([^/]+)\/capability\/([^/]+)$/u.exec(
       url.pathname,
     );
@@ -88,6 +96,19 @@ describe("HomeyBridge", () => {
       kind: "light",
       on: true,
     });
+  });
+
+  it("knows where the home is, if the key may read it (#366)", async () => {
+    const homey = fakeHomey();
+    const bridge = new HomeyBridge({ address: "http://homey", apiKey: KEY, fetch: homey.fetch });
+    await bridge.refresh();
+    expect(bridge.status().location).toEqual({ lat: 51.0466, lon: 13.7424 });
+
+    const without = fakeHomey({ location: false });
+    const other = new HomeyBridge({ address: "http://homey", apiKey: KEY, fetch: without.fetch });
+    await other.refresh();
+    expect(other.status().connected).toBe(true);
+    expect(other.status().location).toBeUndefined();
   });
 
   it("says plainly when the key is wrong, and never repeats the key", async () => {

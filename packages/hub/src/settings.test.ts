@@ -8,7 +8,9 @@ import { DeviceHub, type Source, type SourceStatus } from "./server.ts";
 import { SourceSettings, type SourceKind } from "./settings.ts";
 
 /** A system that connects only with the key "good". */
-function kind(): SourceKind & { made: Record<string, string>[] } {
+function kind(
+  location?: SourceStatus["location"],
+): SourceKind & { made: Record<string, string>[] } {
   const made: Record<string, string>[] = [];
   return {
     id: "homey",
@@ -32,7 +34,7 @@ function kind(): SourceKind & { made: Record<string, string>[] } {
           setTimeout(() => {
             status =
               values.apiKey === "good"
-                ? { connected: true, devices: [] }
+                ? { connected: true, devices: [], ...(location ? { location } : {}) }
                 : { connected: false, problem: "unauthorized", devices: [] };
             for (const l of listeners) l(status);
           }, 5);
@@ -74,6 +76,16 @@ describe("SourceSettings", () => {
     const again = new SourceSettings(new DeviceHub(), { kinds: [kind()], dir });
     await again.load();
     expect(again.setups("home-a")[0]?.set).toBe(true);
+    hub.stop();
+  });
+
+  it("tells the Workbench where a connected system says the house is, the views not (#366)", async () => {
+    const hub = new DeviceHub();
+    const settings = new SourceSettings(hub, { kinds: [kind({ lat: 51.0466, lon: 13.7424 })] });
+    await settings.load();
+    await settings.save("homey", { address: "10.0.0.2", apiKey: "good" }, "home-a");
+    expect(settings.setups("home-a")[0]?.location).toEqual({ lat: 51.0466, lon: 13.7424 });
+    expect(JSON.stringify(hub.status("home-a"))).not.toContain("51.0466");
     hub.stop();
   });
 

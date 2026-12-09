@@ -173,6 +173,14 @@
   fill: var(--fuse-kind-control, #2f9b55) !important;
 }
 
+.line-diagram__stripe--supply {
+  fill: var(--fuse-kind-supply, #8d6e3f) !important;
+}
+
+.line-diagram__stripe--bus {
+  fill: var(--fuse-kind-bus, #b0368a) !important;
+}
+
 .line-diagram__stripe--terminals {
   fill: var(--fuse-kind-terminals, #c9a227) !important;
 }

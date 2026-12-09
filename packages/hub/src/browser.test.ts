@@ -1,6 +1,6 @@
 import type { DeviceStates } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
-import { CoreLink, coreStatus, type EventSourceLike } from "./browser.ts";
+import { CoreLink, coreStatus, smartHomeLocation, type EventSourceLike } from "./browser.ts";
 import type { CommandFailed, HubStatus } from "./messages.ts";
 
 const status: HubStatus = {
@@ -130,5 +130,26 @@ describe("CoreLink in the views", () => {
     expect(await coreStatus({ fetch: none })).toBeUndefined();
     const some = () => Promise.resolve(Response.json(status));
     expect(await coreStatus({ fetch: some })).toEqual(status);
+  });
+});
+
+describe("smartHomeLocation (#366)", () => {
+  const base = { fields: [], set: true, locked: false, values: {}, kept: "disk" as const };
+  it("takes the first connected system with a location", () => {
+    const location = { lat: 51.0466, lon: 13.7424 };
+    expect(
+      smartHomeLocation([
+        { ...base, id: "homey", name: "Homey", status: { connected: false }, location },
+        {
+          ...base,
+          id: "homeassistant",
+          name: "Home Assistant",
+          status: { connected: true },
+          location,
+        },
+      ]),
+    ).toEqual({ name: "Home Assistant", location });
+    expect(smartHomeLocation([{ ...base, id: "homey", name: "Homey" }])).toBeUndefined();
+    expect(smartHomeLocation(undefined)).toBeUndefined();
   });
 });

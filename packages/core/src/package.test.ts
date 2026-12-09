@@ -612,4 +612,17 @@ describe("optional parts (#237)", () => {
     expect(text).toMatch(/node of the model once/);
     expect(text).toMatch(/optional needs a model/);
   });
+
+  it("hides the parts that are off, by default or by the piece's choice", () => {
+    const [element] = parseElementTypes({
+      schema: 1,
+      elements: [{ ...base(), optional: [part("backrest", true), part("armrests", false)] }],
+    });
+    expect(elementLooks(element!).hidden).toEqual(["armrests"]);
+    expect(elementLooks(element!, { parts: { backrest: false, armrests: true } }).hidden).toEqual([
+      "backrest",
+    ]);
+    // a part the package no longer has changes nothing
+    expect(elementLooks(element!, { parts: { gone: true } }).hidden).toEqual(["armrests"]);
+  });
 });

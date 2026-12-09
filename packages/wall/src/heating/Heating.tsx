@@ -6,6 +6,7 @@ import {
   SURFACE_KINDS,
   activeHome,
   heatingHints,
+  isOutside,
   heatingOf,
   localize,
   newHeatingId,
@@ -693,11 +694,14 @@ function OutletDetails({
             }}
           >
             <option value="">{t("heating.noActuator")}</option>
-            {house.household.devices.map((d) => (
-              <option key={d.id} value={d.id}>
-                {localize(d.name, language)}
-              </option>
-            ))}
+            {/* Heating sits indoors: devices outside (#614) drive no heating. */}
+            {house.household.devices
+              .filter((d) => !isOutside(house, d) || d.id === o.actuatorId)
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {localize(d.name, language)}
+                </option>
+              ))}
           </select>
         </label>
       </div>

@@ -17,6 +17,7 @@ import {
   boundingRect,
   furnitureInRoom,
   localize,
+  outdoorAreaOf,
   roomOutline,
   type Furniture,
   type House,
@@ -625,7 +626,8 @@ export function houseState(house: House, states: DeviceStates, language: string)
   const s = summarize(house, states);
   const room = (id: string) => {
     const r = house.apartment.rooms.find((x) => x.id === id);
-    return r ? localize(r.name, language) : id;
+    // Outside (#614): the kind of area, "garden" or "terrace".
+    return r ? localize(r.name, language) : (outdoorAreaOf(house, id)?.kind ?? id);
   };
   const list = (devices: typeof s.openWindows) =>
     devices.map((d) => ({ name: localize(d.name, language), room: room(d.roomId) }));
