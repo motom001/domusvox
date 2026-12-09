@@ -1,6 +1,7 @@
 import type { House } from "@domusvox/core";
 import { suggestedRoom } from "@domusvox/homey";
 import type { HubDevice } from "@domusvox/hub";
+import { laterDoc } from "./shared-docs.ts";
 
 /** A device of the smart home that has no room in the house yet, and where it may be. */
 export interface NewDevice {
@@ -9,25 +10,14 @@ export interface NewDevice {
   readonly roomId?: string;
 }
 
-const SEEN_KEY = "domusvox.devices.later";
-
 /** The devices someone said "later" to: they are not asked about again (#13). */
 export function loadLater(): ReadonlySet<string> {
-  try {
-    const raw = localStorage.getItem(SEEN_KEY);
-    const ids: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []);
-  } catch {
-    return new Set();
-  }
+  return new Set(laterDoc.load());
 }
 
 export function saveLater(ids: ReadonlySet<string>): void {
-  try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify([...ids]));
-  } catch {
-    // Not kept: asked again on the next visit.
-  }
+  // On the DomusVox server, so no other device asks about them again (#685).
+  void laterDoc.save([...ids]);
 }
 
 /**

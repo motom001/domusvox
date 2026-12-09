@@ -1,3 +1,4 @@
+import { sourcesDoc } from "../shared-docs.ts";
 import { requestJson, type FetchLike, type RegionPackage, type SiteSource } from "@domusvox/core";
 import { createOsmSource } from "@domusvox/osm";
 import { newOrleansPackage } from "@domusvox/new-orleans/manifest";
@@ -20,7 +21,7 @@ export const CATALOGUE: readonly RegionPackage[] = [
 /**
  * Which data sources the setup assistant asks (#91). By default all of them,
  * picked by region (D45); under "Advanced" people can switch single sources off
- * and name their own Overpass server. Kept in this browser only.
+ * and name their own Overpass server. Kept on the DomusVox server where there is one (#685).
  */
 export interface SourceSettings {
   /** Ids of sources that are switched off. */
@@ -34,11 +35,10 @@ export interface SourceSettings {
 }
 
 export const DEFAULT_SOURCES: SourceSettings = { off: [] };
-const KEY = "domusvox.sources";
 
 export function loadSourceSettings(): SourceSettings {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const stored: unknown = sourcesDoc.load();
     if (typeof stored !== "object" || stored === null) return DEFAULT_SOURCES;
     const { off, overpassUrl, accepted, declined } = stored as Record<string, unknown>;
     const ids = (value: unknown) =>
@@ -55,11 +55,8 @@ export function loadSourceSettings(): SourceSettings {
 }
 
 export function saveSourceSettings(settings: SourceSettings): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
-  } catch {
-    // Storage blocked: the settings last for this visit only.
-  }
+  // On the DomusVox server, so every device asks the same sources (#685).
+  void sourcesDoc.save(settings);
 }
 
 /** True for an http(s) address without user name or password. */

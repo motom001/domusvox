@@ -125,6 +125,22 @@ export class SyncedDoc<T> {
     return this.sync();
   }
 
+  #timer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * Keeps it here at once and sends it once it has been quiet for a moment,
+   * for documents saved in bursts (every stroke in openPlan3D). A change not
+   * sent before the page closes goes with the next page's sync.
+   */
+  saveQuietly(value: T, quietMs = 3000): void {
+    this.#write(value, { rev: this.#meta().rev, dirty: true });
+    if (this.#timer !== undefined) clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => {
+      this.#timer = undefined;
+      void this.sync();
+    }, quietMs);
+  }
+
   /** Hears when the server brings another value than the copy had. */
   onChange(listener: (value: T) => void): () => void {
     this.#listeners.add(listener);

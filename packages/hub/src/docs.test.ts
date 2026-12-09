@@ -58,20 +58,20 @@ describe("documents on the DomusVox server (#685)", () => {
 
   it("keeps the documents of each home apart", async () => {
     const base = await serve();
-    await put(`${base}/api/homes/home-a/docs/topics`, { value: ["solar"], base: 0 });
-    expect((await fetch(`${base}/api/homes/home-b/docs/topics`)).status).toBe(404);
-    expect(await (await fetch(`${base}/api/homes/home-a/docs/topics`)).json()).toMatchObject({
-      value: ["solar"],
+    await put(`${base}/api/homes/home-a/docs/openplan3d`, { value: { plan: "p" }, base: 0 });
+    expect((await fetch(`${base}/api/homes/home-b/docs/openplan3d`)).status).toBe(404);
+    expect(await (await fetch(`${base}/api/homes/home-a/docs/openplan3d`)).json()).toMatchObject({
+      value: { plan: "p" },
     });
   });
 
   it("knows only its own names, each in its place", async () => {
     const base = await serve();
     expect((await fetch(`${base}/api/docs/anything`)).status).toBe(404);
-    // The contacts are for all homes, the topics for one.
+    // The contacts are for all homes, the openPlan3D project for one.
     expect((await fetch(`${base}/api/homes/home-a/docs/contacts`)).status).toBe(404);
-    expect((await fetch(`${base}/api/docs/topics`)).status).toBe(404);
-    expect(docPlaceOf("/api/homes/../docs/topics")).toBe("unknown");
+    expect((await fetch(`${base}/api/docs/openplan3d`)).status).toBe(404);
+    expect(docPlaceOf("/api/homes/../docs/openplan3d")).toBe("unknown");
     expect(docPlaceOf("/api/homes/home-a/versions")).toBeUndefined();
   });
 
@@ -109,7 +109,7 @@ describe("documents on the DomusVox server (#685)", () => {
     expect(neededRole("GET", "/api/docs/contacts")).toBe("view");
     expect(neededRole("PUT", "/api/docs/contacts")).toBe("setup");
     expect(neededRole("PUT", "/api/homes/home-a/docs/laundry")).toBe("switch");
-    expect(neededRole("PUT", "/api/homes/home-a/docs/topics")).toBe("setup");
+    expect(neededRole("PUT", "/api/homes/home-a/docs/openplan3d")).toBe("setup");
     expect(neededRole("PUT", "/api/docs/nothing")).toBe("view");
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FileDocStore } from "@domusvox/hub/docs";
 import { mergeContacts } from "./contacts/store.ts";
 import { SyncedDoc, type DocStorage } from "./server-docs.ts";
@@ -123,6 +123,29 @@ describe("documents kept on the DomusVox server (#685)", () => {
     srv.offline(false);
     expect(await on.sync()).toBe("sent");
     expect((await srv.store.get({ name: "contacts" }))?.value).toEqual(["offline"]);
+  });
+
+  it("sends a burst of saves once it is quiet", async () => {
+    const srv = server();
+    const puts: string[] = [];
+    const storage = device();
+    const on = new SyncedDoc<string[]>(
+      { name: "contacts", key: "test.list", parse, empty: [] },
+      () => storage,
+      () => (url, init) => {
+        if (init?.method) puts.push(init.body as string);
+        return srv.fetch()(url, init);
+      },
+    );
+    vi.useFakeTimers();
+    on.saveQuietly(["a"]);
+    on.saveQuietly(["a", "b"]);
+    expect(on.load()).toEqual(["a", "b"]);
+    await vi.advanceTimersByTimeAsync(3000);
+    vi.useRealTimers();
+    await on.sync();
+    expect(puts).toHaveLength(1);
+    expect((await srv.store.get({ name: "contacts" }))?.value).toEqual(["a", "b"]);
   });
 
   it("works as before without a server", async () => {

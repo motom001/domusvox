@@ -22,10 +22,8 @@ export const DOCS = {
   "packages-declined": { scope: "all", save: "setup" },
   /** The openPlan3D project of a home (#676). */
   openplan3d: { scope: "home", save: "setup" },
-  /** Topics switched on for a home (#494). */
-  topics: { scope: "home", save: "setup" },
   /** Smart home devices someone said "later" to (#13). */
-  "devices-later": { scope: "home", save: "setup" },
+  "devices-later": { scope: "all", save: "setup" },
   /** Rooms in laundry mode (#229). */
   laundry: { scope: "home", save: "switch" },
 } as const satisfies Record<string, DocKind>;

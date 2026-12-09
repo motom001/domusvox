@@ -188,8 +188,8 @@ describe("rights per zone on the server", () => {
     });
     expect(exported.status).toBe(403);
     // The documents of the whole home stay with the tablets for the whole house (#685).
-    const topics = await fetch(`${base}/api/homes/rental/docs/topics`, { headers: asMara });
-    expect(topics.status).toBe(403);
+    const project = await fetch(`${base}/api/homes/rental/docs/openplan3d`, { headers: asMara });
+    expect(project.status).toBe(403);
   });
 
   it("shows only devices in the zones and switches only where allowed", async () => {
