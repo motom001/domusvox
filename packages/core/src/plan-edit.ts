@@ -1061,8 +1061,10 @@ export function roomsFromWalls(
   const result = new Map<string, Room>();
   const wallRooms = new Map<string, string[]>();
   let count = onFloor.length;
+  // Each area keeps the room whose middle lies inside it; of several, the one
+  // that covers most of it.
+  const owner = new Map<(typeof areas)[number], Room>();
   for (const area of areas) {
-    // Of the rooms whose middle lies inside, the one that covers most of the area.
     const box = boundingRect(area.outline);
     const existing = onFloor
       .filter((r) => {
@@ -1070,10 +1072,33 @@ export function roomsFromWalls(
         return pointInPolygon(pointInside(roomOutline(r)), area.outline);
       })
       .sort((a, b) => overlap(b.area, box) - overlap(a.area, box))[0];
+    if (existing) {
+      taken.add(existing.id);
+      owner.set(area, existing);
+    }
+  }
+  // An area left without a room keeps a room that lies mostly on it, when the
+  // walls changed so much that the room's middle is now elsewhere (a room
+  // found again keeps its name, devices and furniture).
+  for (const area of areas) {
+    if (owner.has(area)) continue;
+    const box = boundingRect(area.outline);
+    const size = (r: Rect) => r.width * r.depth;
+    const existing = onFloor
+      .filter((r) => !taken.has(r.id))
+      .map((r) => ({ r, share: overlap(r.area, box) / Math.min(size(r.area), size(box)) || 0 }))
+      .filter((c) => c.share >= 0.5)
+      .sort((a, b) => b.share - a.share)[0]?.r;
+    if (existing) {
+      taken.add(existing.id);
+      owner.set(area, existing);
+    }
+  }
+  for (const area of areas) {
+    const existing = owner.get(area);
     const outline = area.outline.map(roundPoint);
     let room: Room;
     if (existing) {
-      taken.add(existing.id);
       room = { ...existing, outline, area: boundingRect(outline) };
     } else {
       count++;
