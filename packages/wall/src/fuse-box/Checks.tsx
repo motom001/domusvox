@@ -6,6 +6,7 @@ import {
   localize,
   moduleLabel,
   type CheckFinding,
+  type CheckRule,
   type CheckSeverity,
   type House,
 } from "@domusvox/core";
@@ -18,6 +19,8 @@ import { createTranslator, type Language, type Translate } from "../i18n/index.t
 import { loadOwnHouse } from "../setup/state.ts";
 
 const SEVERITIES: readonly CheckSeverity[] = ["error", "warning", "hint"];
+/** Rules about the whole house: no count of parts beside them when they pass. */
+const WHOLE_HOUSE: ReadonlySet<CheckRule> = new Set(["surge", "singleRcd", "supplyLoad"]);
 
 /** Where a finding leads: the part in the fuse box. */
 function partHref(house: House, moduleId: string): string {
@@ -153,6 +156,9 @@ export function Checks({ initialLanguage }: { readonly initialLanguage: Language
           <h1>{t("view.electricalChecks")}</h1>
           <UpdateNotice t={t} />
           <p>{t("checks.intro")}</p>
+          <p class="result result--warn checks__disclaimer" role="note">
+            {t("checks.disclaimer")}
+          </p>
 
           <ul class="checks__counts" aria-label={t("checks.counts")}>
             {SEVERITIES.map((s) => (
@@ -246,6 +252,27 @@ export function Checks({ initialLanguage }: { readonly initialLanguage: Language
             )}
           </section>
 
+          {checks.passed.length > 0 && (
+            <section class="checks__passed" aria-labelledby="checks-passed">
+              <h3 id="checks-passed">{t("checks.passed")}</h3>
+              <ul>
+                {checks.passed.map((p) => (
+                  <li key={p.rule}>
+                    <span class="checks__tick" aria-hidden="true">
+                      ✓
+                    </span>{" "}
+                    {t(`checks.${p.rule}.passed` as never)}{" "}
+                    {!WHOLE_HOUSE.has(p.rule) && (
+                      <span class="checks__circuit">
+                        · {t(`checks.passedCount.${p.rule}` as never, { count: p.count })}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section aria-labelledby="checks-loads">
             <h2 id="checks-loads">{t("checks.loads")}</h2>
             {checks.loads.length === 0 ? (
@@ -291,7 +318,7 @@ export function Checks({ initialLanguage }: { readonly initialLanguage: Language
             </div>
           </section>
 
-          <p class="checks__disclaimer">{t("checks.disclaimer")}</p>
+          <p class="checks__footnote">{t("checks.disclaimerShort")}</p>
         </div>
       </Workspace>
     </>

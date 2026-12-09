@@ -2662,5 +2662,80 @@
   "checks.surge.title": "No surge protection",
   "checks.surge.text": "New installations need surge protection (DIN VDE 0100-443 and -534). It protects appliances from lightning and switching surges.",
   "checks.feedsNothing.title": "Circuit supplies nothing",
-  "checks.feedsNothing.text": "Nothing from the floor plan is assigned to it and no load kind is entered."
+  "checks.feedsNothing.text": "Nothing from the floor plan is assigned to it and no load kind is entered.",
+  "checks.noProtection.passed": "Every circuit has a breaker",
+  "checks.passedCount.noProtection": {
+    "one": "{count} circuit checked",
+    "other": "{count} circuits checked"
+  },
+  "checks.cableCapacity.passed": "Cable fits its breaker",
+  "checks.passedCount.cableCapacity": {
+    "one": "{count} circuit checked",
+    "other": "{count} circuits checked"
+  },
+  "checks.disconnection.passed": "Cable length allows tripping in time",
+  "checks.passedCount.disconnection": {
+    "one": "{count} circuit checked",
+    "other": "{count} circuits checked"
+  },
+  "checks.voltageDrop.passed": "Voltage drop under 3 %",
+  "checks.passedCount.voltageDrop": {
+    "one": "{count} circuit checked",
+    "other": "{count} circuits checked"
+  },
+  "checks.circuitLoad.passed": "Load under 80 % of the rating",
+  "checks.passedCount.circuitLoad": {
+    "one": "{count} circuit checked",
+    "other": "{count} circuits checked"
+  },
+  "checks.selectivity.passed": "Selectivity fits",
+  "checks.passedCount.selectivity": {
+    "one": "{count} device checked",
+    "other": "{count} devices checked"
+  },
+  "checks.rcdBackup.passed": "RCDs protected against overload",
+  "checks.passedCount.rcdBackup": {
+    "one": "{count} RCD checked",
+    "other": "{count} RCDs checked"
+  },
+  "checks.rcdCascade.passed": "No RCD behind a non-selective RCD",
+  "checks.passedCount.rcdCascade": {
+    "one": "{count} RCD checked",
+    "other": "{count} RCDs checked"
+  },
+  "checks.rcdRequired.passed": "30 mA RCD in front of sockets and lights",
+  "checks.passedCount.rcdRequired": {
+    "one": "{count} circuit checked",
+    "other": "{count} circuits checked"
+  },
+  "checks.rcdBathroom.passed": "Bathroom behind a 30 mA RCD",
+  "checks.passedCount.rcdBathroom": {
+    "one": "{count} circuit checked",
+    "other": "{count} circuits checked"
+  },
+  "checks.singleRcd.passed": "Circuits spread over several RCDs",
+  "checks.rcdTypeAC.passed": "No RCD type AC",
+  "checks.passedCount.rcdTypeAC": {
+    "one": "{count} RCD checked",
+    "other": "{count} RCDs checked"
+  },
+  "checks.wallboxRcd.passed": "Wallbox with the right RCD type",
+  "checks.passedCount.wallboxRcd": {
+    "one": "{count} wallbox checked",
+    "other": "{count} wallboxes checked"
+  },
+  "checks.wallboxOwnRcd.passed": "Wallbox with its own RCD",
+  "checks.passedCount.wallboxOwnRcd": {
+    "one": "{count} wallbox checked",
+    "other": "{count} wallboxes checked"
+  },
+  "checks.supplyLoad.passed": "House connection with headroom",
+  "checks.afdd.passed": "Arc fault detection for bedrooms",
+  "checks.passedCount.afdd": {
+    "one": "{count} circuit checked",
+    "other": "{count} circuits checked"
+  },
+  "checks.surge.passed": "Surge protection in place",
+  "checks.passed": "Passed",
+  "checks.disclaimerShort": "None of these checks replaces a qualified electrician."
 }

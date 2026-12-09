@@ -56,6 +56,14 @@ describe("electrical checks", () => {
     expect(checks.findings.filter((f) => f.severity === "error")).toEqual([]);
   });
 
+  it("names the checks that passed", () => {
+    const checks = electricalChecks(house());
+    const passed = checks.passed.map((p) => p.rule);
+    expect(passed).toEqual(expect.arrayContaining(["rcdRequired", "rcdBathroom", "surge"]));
+    expect(passed).not.toContain("circuitLoad");
+    expect(checks.passed.find((p) => p.rule === "noProtection")?.count).toBe(5);
+  });
+
   it("knows the capacity of a cable by how it is laid", () => {
     expect(cableCapacity(1.5, 1)).toBe(19.5);
     expect(cableCapacity(1.5, 1, "A1")).toBe(15.5);

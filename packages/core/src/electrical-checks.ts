@@ -90,6 +90,8 @@ export interface CircuitLoad {
 
 export interface ElectricalChecks {
   readonly findings: readonly CheckFinding[];
+  /** Rules that looked at something and found nothing, with how many parts they looked at. */
+  readonly passed: readonly { readonly rule: CheckRule; readonly count: number }[];
   /** Circuits with a load and a rated breaker, highest share first. */
   readonly loads: readonly CircuitLoad[];
   /** Sum of all entered loads in watts. */
@@ -203,6 +205,9 @@ export function electricalChecks(house: House): ElectricalChecks {
   const e = electricalOf(house);
   const findings: CheckFinding[] = [];
   const add = (f: CheckFinding) => findings.push(f);
+  /** How many parts each rule looked at, for the checks that passed. */
+  const checked = new Map<CheckRule, number>();
+  const tried = (rule: CheckRule) => checked.set(rule, (checked.get(rule) ?? 0) + 1);
   const byId = new Map(e.modules.map((m) => [m.id, m]));
   const rooms = new Map(house.apartment.rooms.map((r) => [r.id, r]));
   const roomOfPart = (id: string): string | undefined =>
@@ -235,6 +240,7 @@ export function electricalChecks(house: House): ElectricalChecks {
     if (OVERCURRENT.has(m.kind) && m.ratedCurrent !== undefined) {
       const up = upstreamBreaker(m);
       if (up) {
+        tried("selectivity");
         const values = {
           rated: m.ratedCurrent,
           upstream: up.rated,
@@ -250,6 +256,7 @@ export function electricalChecks(house: House): ElectricalChecks {
     }
     if (m.kind === "rcd" && m.ratedCurrent !== undefined) {
       const up = upstreamBreaker(m);
+      if (up) tried("rcdBackup");
       if (up && up.rated > m.ratedCurrent)
         add({
           rule: "rcdBackup",
@@ -260,6 +267,8 @@ export function electricalChecks(house: House): ElectricalChecks {
     }
     if (RESIDUAL_KINDS.has(m.kind)) {
       const upRcd = upstreamOf(house, m.id).find((u) => RESIDUAL_KINDS.has(u.kind));
+      if (upRcd) tried("rcdCascade");
+      if (m.rcdType) tried("rcdTypeAC");
       if (upRcd && upRcd.selective !== true)
         add({
           rule: "rcdCascade",
@@ -302,6 +311,7 @@ export function electricalChecks(house: House): ElectricalChecks {
     const roomIds = new Set(c.feeds.flatMap((id) => roomOfPart(id) ?? []));
     const uses = [...roomIds].map((id) => rooms.get(id)?.use);
 
+    tried("noProtection");
     if (!breaker) add({ rule: "noProtection", severity: "error", ...at, values: {} });
     if (c.feeds.length === 0 && !c.use)
       add({ rule: "feedsNothing", severity: "hint", ...at, values: {} });
@@ -318,6 +328,7 @@ export function electricalChecks(house: House): ElectricalChecks {
           : breaker.kind === "fuse"
             ? capacity * (1.45 / 1.6)
             : capacity;
+      if (limit !== undefined) tried("cableCapacity");
       if (limit !== undefined && rated > limit)
         add({
           rule: "cableCapacity",
@@ -333,6 +344,7 @@ export function electricalChecks(house: House): ElectricalChecks {
         });
       if (cable.length && breaker.characteristic) {
         const max = maxLength(cable.crossSection, rated, breaker.characteristic);
+        tried("disconnection");
         if (cable.length > max)
           add({
             rule: "disconnection",
@@ -349,6 +361,7 @@ export function electricalChecks(house: House): ElectricalChecks {
       }
     }
     const advice = cableAdvice(cable, c.load);
+    if (advice) tried("voltageDrop");
     if (advice && !advice.fine)
       add({
         rule: "voltageDrop",
@@ -368,6 +381,7 @@ export function electricalChecks(house: House): ElectricalChecks {
       if (rated !== undefined) {
         loads.push({ circuit: c, ...(breaker && { breaker }), phases, current, rated });
         const share = current / rated;
+        tried("circuitLoad");
         if (share > 0.8)
           add({
             rule: "circuitLoad",
@@ -382,6 +396,8 @@ export function electricalChecks(house: House): ElectricalChecks {
 
     // Residual current protection (DIN VDE 0100-410 411.3.3, -701, -722, -530).
     const bathroom = uses.includes("bathroom");
+    if (breaker && bathroom) tried("rcdBathroom");
+    else if (breaker && (c.outdoor || !c.use || !FIXED.has(c.use))) tried("rcdRequired");
     if (breaker && bathroom && !has30mA)
       add({ rule: "rcdBathroom", severity: "error", ...at, values: {} });
     else if (breaker && !has30mA && (c.outdoor || !c.use || !FIXED.has(c.use)))
@@ -392,6 +408,7 @@ export function electricalChecks(house: House): ElectricalChecks {
         values: { outdoor: c.outdoor ? 1 : 0, rcd: anyRcd ? 1 : 0 },
       });
     if (c.use === "wallbox") {
+      tried("wallboxRcd");
       const fine = residual.some(
         (u) => u.rcdType === "B" || (u.rcdType === "A" && c.dcDetection6mA),
       );
@@ -423,11 +440,9 @@ export function electricalChecks(house: House): ElectricalChecks {
       });
 
     // Arc fault detection (DIN VDE 0100-420): a recommendation for rooms people sleep in.
-    if (
-      breaker &&
-      uses.some((u) => u === "bedroom" || u === "children") &&
-      !ups.some((u) => u.kind === "afdd")
-    )
+    const sleeping = uses.some((u) => u === "bedroom" || u === "children");
+    if (breaker && sleeping) tried("afdd");
+    if (breaker && sleeping && !ups.some((u) => u.kind === "afdd"))
       add({ rule: "afdd", severity: "hint", ...at, values: {} });
   }
 
@@ -436,6 +451,7 @@ export function electricalChecks(house: House): ElectricalChecks {
     if (c.use !== "wallbox" || !c.protectedBy) continue;
     const breaker = byId.get(c.protectedBy);
     const rcd = breaker ? chain(breaker).find((u) => RESIDUAL_KINDS.has(u.kind)) : undefined;
+    if (rcd) tried("wallboxOwnRcd");
     if (rcd?.kind === "rcd" && (behindRcd.get(rcd.id) ?? 0) > 1)
       add({
         rule: "wallboxOwnRcd",
@@ -447,6 +463,8 @@ export function electricalChecks(house: House): ElectricalChecks {
   }
 
   // Whole-house rules.
+  if (e.modules.length > 0) tried("surge");
+  if (e.modules.some((m) => RESIDUAL_KINDS.has(m.kind))) tried("singleRcd");
   if (e.modules.length > 0 && !e.modules.some((m) => m.kind === "surge"))
     add({ rule: "surge", severity: "hint", values: {} });
   const rcds = e.modules.filter((m) => m.kind === "rcd");
@@ -454,6 +472,7 @@ export function electricalChecks(house: House): ElectricalChecks {
   if (rcds.length === 1 && !e.modules.some((m) => m.kind === "rcbo") && protectedCircuits > 1)
     add({ rule: "singleRcd", severity: "hint", moduleId: rcds[0]?.id ?? "", values: {} });
   const power = supply ? supplyPower(supply) : undefined;
+  if (power !== undefined) tried("supplyLoad");
   if (power !== undefined && estimatedLoad > 0.8 * power)
     add({
       rule: "supplyLoad",
@@ -468,8 +487,14 @@ export function electricalChecks(house: House): ElectricalChecks {
       CHECK_RULES.indexOf(a.rule) - CHECK_RULES.indexOf(b.rule),
   );
   loads.sort((a, b) => b.current / b.rated - a.current / a.rated);
+  const found = new Set(findings.map((f) => f.rule));
+  const passed = CHECK_RULES.flatMap((rule) => {
+    const count = checked.get(rule) ?? 0;
+    return count > 0 && !found.has(rule) ? [{ rule, count }] : [];
+  });
   return {
     findings,
+    passed,
     loads,
     totalLoad,
     estimatedLoad,

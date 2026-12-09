@@ -226,8 +226,40 @@
 }
 
 .checks__disclaimer {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-card);
+}
+
+.checks__footnote {
   font-size: 0.9rem;
   color: var(--muted);
+}
+
+/* What passed: there, but quieter than the findings. */
+.checks__passed {
+  margin-top: -0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.checks__passed h3 {
+  margin: 0 0 0.3rem;
+  font-size: 0.9rem;
+}
+
+.checks__passed ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 0.2rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks__tick {
+  color: var(--ok-text);
+  font-weight: 700;
 }
 
 @media (width < 34rem) {

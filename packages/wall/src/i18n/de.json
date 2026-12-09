@@ -2662,5 +2662,80 @@
   "checks.surge.title": "Kein Überspannungsschutz",
   "checks.surge.text": "In neuen Anlagen ist Überspannungsschutz gefordert (DIN VDE 0100-443 und -534). Er schützt Geräte vor Blitz und Schaltspitzen.",
   "checks.feedsNothing.title": "Stromkreis versorgt nichts",
-  "checks.feedsNothing.text": "Ihm ist noch nichts aus dem Grundriss zugeordnet und kein Verbraucher eingetragen."
+  "checks.feedsNothing.text": "Ihm ist noch nichts aus dem Grundriss zugeordnet und kein Verbraucher eingetragen.",
+  "checks.noProtection.passed": "Jeder Stromkreis hat ein Schutzorgan",
+  "checks.passedCount.noProtection": {
+    "one": "{count} Stromkreis geprüft",
+    "other": "{count} Stromkreise geprüft"
+  },
+  "checks.cableCapacity.passed": "Querschnitt passt zur Absicherung",
+  "checks.passedCount.cableCapacity": {
+    "one": "{count} Stromkreis geprüft",
+    "other": "{count} Stromkreise geprüft"
+  },
+  "checks.disconnection.passed": "Leitungslänge reicht für die Abschaltung",
+  "checks.passedCount.disconnection": {
+    "one": "{count} Stromkreis geprüft",
+    "other": "{count} Stromkreise geprüft"
+  },
+  "checks.voltageDrop.passed": "Spannungsfall unter 3 %",
+  "checks.passedCount.voltageDrop": {
+    "one": "{count} Stromkreis geprüft",
+    "other": "{count} Stromkreise geprüft"
+  },
+  "checks.circuitLoad.passed": "Last unter 80 % des Nennstroms",
+  "checks.passedCount.circuitLoad": {
+    "one": "{count} Stromkreis geprüft",
+    "other": "{count} Stromkreise geprüft"
+  },
+  "checks.selectivity.passed": "Selektivität passt",
+  "checks.passedCount.selectivity": {
+    "one": "{count} Gerät geprüft",
+    "other": "{count} Geräte geprüft"
+  },
+  "checks.rcdBackup.passed": "FI gegen Überlast gesichert",
+  "checks.passedCount.rcdBackup": {
+    "one": "{count} FI geprüft",
+    "other": "{count} FI geprüft"
+  },
+  "checks.rcdCascade.passed": "Kein FI hinter einem nicht selektiven FI",
+  "checks.passedCount.rcdCascade": {
+    "one": "{count} FI geprüft",
+    "other": "{count} FI geprüft"
+  },
+  "checks.rcdRequired.passed": "FI mit 30 mA vor Steckdosen und Licht",
+  "checks.passedCount.rcdRequired": {
+    "one": "{count} Stromkreis geprüft",
+    "other": "{count} Stromkreise geprüft"
+  },
+  "checks.rcdBathroom.passed": "Bad hinter FI mit 30 mA",
+  "checks.passedCount.rcdBathroom": {
+    "one": "{count} Stromkreis geprüft",
+    "other": "{count} Stromkreise geprüft"
+  },
+  "checks.singleRcd.passed": "Stromkreise auf mehrere FI verteilt",
+  "checks.rcdTypeAC.passed": "Kein FI Typ AC",
+  "checks.passedCount.rcdTypeAC": {
+    "one": "{count} FI geprüft",
+    "other": "{count} FI geprüft"
+  },
+  "checks.wallboxRcd.passed": "Wallbox mit passendem FI-Typ",
+  "checks.passedCount.wallboxRcd": {
+    "one": "{count} Wallbox geprüft",
+    "other": "{count} Wallboxen geprüft"
+  },
+  "checks.wallboxOwnRcd.passed": "Wallbox mit eigenem FI",
+  "checks.passedCount.wallboxOwnRcd": {
+    "one": "{count} Wallbox geprüft",
+    "other": "{count} Wallboxen geprüft"
+  },
+  "checks.supplyLoad.passed": "Netzanschluss mit Reserve",
+  "checks.afdd.passed": "Brandschutzschalter vor Schlafräumen",
+  "checks.passedCount.afdd": {
+    "one": "{count} Stromkreis geprüft",
+    "other": "{count} Stromkreise geprüft"
+  },
+  "checks.surge.passed": "Überspannungsschutz vorhanden",
+  "checks.passed": "Bestanden",
+  "checks.disclaimerShort": "Keine dieser Prüfungen ersetzt eine Elektrofachkraft."
 }
