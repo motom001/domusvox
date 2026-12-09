@@ -6,12 +6,12 @@ import { UnreadableHome } from "../components/UnreadableHome.tsx";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { PlanEditor } from "./PlanEditor.tsx";
 import { me } from "../access.ts";
-import { takeZoneHome } from "../homes/zone-home.ts";
 import "../styles.css";
 import "./plan-editor.css";
+import { takeServerHomes } from "../homes/server-home.ts";
 
 // The tablet of a flat works on its own flat only, as the server hands it out (#500, #506).
-await takeZoneHome(await me());
+await takeServerHomes(await me());
 
 // The person's own house from the setup assistant; otherwise the example house,
 // which can be tried out here but is not saved.

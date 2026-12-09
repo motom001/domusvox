@@ -52,6 +52,8 @@ const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   zones: "homes.source.zones",
   pipes: "homes.source.pipes",
   ai: "homes.source.ai",
+  device: "homes.source.device",
+  kept: "homes.source.kept",
   heating: "homes.source.heating",
   topics: "homes.source.topics",
 };

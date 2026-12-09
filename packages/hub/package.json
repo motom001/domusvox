@@ -21,7 +21,9 @@
     "./photos": "./src/photos.ts",
     "./ai-keys": "./src/ai-keys.ts",
     "./mcp": "./src/mcp.ts",
-    "./docs": "./src/docs.ts"
+    "./docs": "./src/docs.ts",
+    "./house-server": "./src/house-server.ts",
+    "./home-directory": "./src/home-directory.ts"
   },
   "repository": {
     "type": "git",

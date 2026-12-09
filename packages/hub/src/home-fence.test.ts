@@ -167,6 +167,7 @@ describe("a tablet belongs to the home it hangs in", () => {
           { id: "b", name: "Haus B" },
         ]),
       put: () => Promise.resolve(),
+      remove: () => Promise.resolve(),
     };
     expect(await fencedDirectory(directory, "a").list()).toEqual([{ id: "a", name: "Haus A" }]);
     expect(await fencedDirectory(directory, undefined).list()).toHaveLength(2);

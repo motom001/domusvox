@@ -1,4 +1,5 @@
 import {
+  hash128,
   houseToIfcx,
   ifcxToHouse,
   type IfcxFile,
@@ -7,7 +8,7 @@ import {
   type HouseLayers,
   type VersionSource,
 } from "@domusvox/core";
-import { loadHomes } from "./store.ts";
+import { loadHomes, setupKey } from "./store.ts";
 
 /**
  * Keeps the house's versions on the DomusVox server too (#52, D57), as IFCX
@@ -52,6 +53,134 @@ const named = new Map<string, string>();
 let noServer = false;
 let listening = false;
 
+/**
+ * The server version the house in this browser stands on (#685), per home, and
+ * a hash of the house as it was then: a house that differs from it has changes
+ * the server has not seen yet. Kept in this browser, so it outlasts the page.
+ */
+export interface ServerBase {
+  readonly version: string;
+  readonly hash: string;
+}
+
+const BASE_KEY = "domusvox.server.base";
+
+export function houseHash(house: House | undefined): string {
+  return hash128(JSON.stringify(house ?? null));
+}
+
+function readBases(): Record<string, ServerBase> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(BASE_KEY) ?? "{}");
+    return typeof raw === "object" && raw !== null ? (raw as Record<string, ServerBase>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function serverBase(homeId: string): ServerBase | undefined {
+  const base = readBases()[homeId];
+  return typeof base?.version === "string" && typeof base.hash === "string" ? base : undefined;
+}
+
+export function rememberBase(homeId: string, version: string, house: House): void {
+  try {
+    localStorage.setItem(
+      BASE_KEY,
+      JSON.stringify({ ...readBases(), [homeId]: { version, hash: houseHash(house) } }),
+    );
+  } catch {
+    // Storage blocked: the next visit compares with the server again.
+  }
+}
+
+/** Where a newer house came from another device (#685): the page shows the newest after a reload. */
+const MOVED_KEY = "domusvox.server.moved";
+
+/** True once after this browser's change was kept aside because another device saved first. */
+export function takeMovedNote(): boolean {
+  try {
+    const moved = sessionStorage.getItem(MOVED_KEY) !== null;
+    sessionStorage.removeItem(MOVED_KEY);
+    return moved;
+  } catch {
+    return false;
+  }
+}
+
+/** Puts a house in as the working state of a home in this browser; the rest of the setup stays. */
+export function writeHouse(homeId: string, house: House): void {
+  let current: Record<string, unknown> = { step: "done", example: false };
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(setupKey(homeId)) ?? "null");
+    if (typeof stored === "object" && stored !== null) current = stored as Record<string, unknown>;
+  } catch {
+    // Unreadable: the house alone, as after the setup.
+  }
+  localStorage.setItem(setupKey(homeId), JSON.stringify({ ...current, house }));
+}
+
+/** Saves layers as a new version of main; the answer, or undefined if it was not taken. */
+async function commit(
+  homeId: string,
+  body: Record<string, unknown>,
+  keepalive = false,
+): Promise<Response> {
+  return fetch(`${homePath(homeId)}/versions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branch: MAIN_BRANCH, ...body }),
+    keepalive,
+  });
+}
+
+const layersOf = (homeId: string, house: House) => {
+  const layers = houseToIfcx(house, { id: homeId });
+  return LAYER_ORDER.map((name) => ({ name, file: layers[name] }));
+};
+
+/**
+ * Another device saved first (#685): this browser's house is kept as a version,
+ * then the other device's house is put on top again, so it stays the newest and
+ * this one can be brought back from the versions. This browser then takes the
+ * newest. Nothing is replaced unseen.
+ */
+export async function keepAndTake(homeId: string, mine: House, head: string): Promise<House> {
+  const newest = (await getJson(`${homePath(homeId)}/versions/${encodeURIComponent(head)}`)) as
+    { version?: { origin?: unknown }; layers?: { name: string; file: IfcxFile }[] } | undefined;
+  if (!Array.isArray(newest?.layers)) throw new Error("No such version on the server.");
+  const theirs = ifcxToHouse(newest.layers.map((l) => l.file));
+  if (houseHash(theirs) !== houseHash(mine)) {
+    const kept = await commit(homeId, { origin: "kept", layers: layersOf(homeId, mine) });
+    if (!kept.ok) throw new Error(`HTTP ${String(kept.status)}`);
+    const again = await commit(homeId, {
+      origin: typeof newest.version?.origin === "string" ? newest.version.origin : "restore",
+      layers: newest.layers,
+    });
+    if (!again.ok) throw new Error(`HTTP ${String(again.status)}`);
+    head = ((await again.json()) as { id: string }).id;
+    try {
+      sessionStorage.setItem(MOVED_KEY, homeId);
+    } catch {
+      // No note then; the versions still have it.
+    }
+  }
+  writeHouse(homeId, theirs);
+  rememberBase(homeId, head, theirs);
+  sent.set(homeId, JSON.stringify(theirs));
+  return theirs;
+}
+
+const movedListeners = new Set<() => void>();
+
+/** Hears when this page's house was kept aside and the newest taken from the server. */
+export function onMoved(listener: () => void): () => void {
+  movedListeners.add(listener);
+  return () => {
+    movedListeners.delete(listener);
+  };
+}
+
 /** Sends the house to the server after a quiet moment; a newer save replaces a waiting one. */
 export function mirrorToServer(homeId: string, house: House, source: VersionSource): void {
   if (noServer || typeof fetch === "undefined") return;
@@ -85,34 +214,40 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
   const json = JSON.stringify(house);
   if (sent.get(homeId) === json) return;
   try {
-    const layers = houseToIfcx(house, { id: homeId });
     // The name goes along, so other devices find the home under it (#52).
     const homeName = loadHomes().homes.find((h) => h.id === homeId)?.name;
-    const response = await fetch(`${homePath(homeId)}/versions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        branch: MAIN_BRANCH,
+    const parent = serverBase(homeId)?.version;
+    const response = await commit(
+      homeId,
+      {
         origin: source,
         ...(homeName && { homeName }),
-        layers: LAYER_ORDER.map((name) => ({ name, file: layers[name] })),
-      }),
-      keepalive: json.length < 60_000,
-    });
+        ...(parent && { parent }),
+        layers: layersOf(homeId, house),
+      },
+      json.length < 60_000,
+    );
     if (response.status === 404 || response.status === 405) {
       noServer = true;
       return;
     }
     if (response.status === 403 || response.status === 409) {
       const body = (await response.json().catch(() => undefined)) as
-        { reason?: unknown } | undefined;
+        { reason?: unknown; head?: unknown } | undefined;
       const reason = body?.reason;
+      if (reason === "moved" && typeof body?.head === "string") {
+        await keepAndTake(homeId, house, body.head);
+        for (const listener of movedListeners) listener();
+        return;
+      }
       if (isRefusal(reason)) tell(reason);
       return;
     }
     if (!response.ok) return;
     tell(undefined);
     sent.set(homeId, json);
+    const saved = (await response.json().catch(() => undefined)) as { id?: unknown } | undefined;
+    if (typeof saved?.id === "string") rememberBase(homeId, saved.id, house);
     if (homeName) named.set(homeId, homeName);
   } catch {
     // Offline or no server: the version in this browser is kept all the same.
@@ -157,6 +292,16 @@ export async function nameOnServer(homeId: string, name: string): Promise<void> 
     if (response.ok) named.set(homeId, name);
   } catch {
     // Sent with the next version.
+  }
+}
+
+/** Takes a deleted home off the server's list (#685); true once the server has done so. */
+export async function forgetOnServer(homeId: string): Promise<boolean> {
+  try {
+    const response = await fetch(homePath(homeId), { method: "DELETE" });
+    return response.ok || response.status === 404;
+  } catch {
+    return false;
   }
 }
 
@@ -314,5 +459,6 @@ export function resetServerVersions(): void {
   pending.clear();
   sent.clear();
   named.clear();
+  movedListeners.clear();
   noServer = false;
 }

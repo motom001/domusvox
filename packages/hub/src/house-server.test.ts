@@ -86,6 +86,34 @@ describe("/api/homes on the DomusVox server (#52)", () => {
     expect((await fetch(`${base}/api/homes/my-home/versions/v9`)).status).toBe(404);
   });
 
+  it("refuses a save from a version the branch has moved on from (#685)", async () => {
+    const base = await serve(new MemoryLayerStore());
+    const layers = [{ name: "built", file: wall(0.2) }];
+    const first = (await (await save(base, { origin: "setup", layers })).json()) as { id: string };
+    // The laptop saves on top of the first version.
+    const laptop = await save(base, { origin: "editor", parent: first.id, layers });
+    const second = (await laptop.json()) as { id: string };
+    expect(laptop.status).toBe(201);
+    // The phone still started from the first one.
+    const phone = await save(base, { origin: "editor", parent: first.id, layers });
+    expect(phone.status).toBe(409);
+    expect(await phone.json()).toMatchObject({ reason: "moved", head: second.id });
+    // Without a parent it is saved as before.
+    expect((await save(base, { origin: "editor", layers })).status).toBe(201);
+  });
+
+  it("takes a home off the list, so no device adds it again (#685)", async () => {
+    const directory = new JsonHomeDirectory();
+    const base = await serve(new MemoryLayerStore(), directory);
+    await save(base, { origin: "setup", layers: [{ name: "built", file: wall(0.2) }] });
+    expect((await directory.list()).map((h) => h.id)).toEqual(["my-home"]);
+    const removed = await fetch(`${base}/api/homes/my-home`, { method: "DELETE" });
+    expect(removed.status).toBe(204);
+    expect(await directory.list()).toEqual([]);
+    // Its versions stay, as a backup.
+    expect((await fetch(`${base}/api/homes/my-home/history`)).status).toBe(200);
+  });
+
   it("lists the homes with their names and newest version, kept in a file", async () => {
     const file = join(await mkdtemp(join(tmpdir(), "domusvox-homes-")), "index.json");
     const base = await serve(new MemoryLayerStore(), new JsonHomeDirectory(file));

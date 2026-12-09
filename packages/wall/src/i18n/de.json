@@ -1213,7 +1213,7 @@
   "homes.title": "Deine Zuhause",
   "homes.intro": "Hier kannst du mehr als ein Zuhause führen: dein eigenes, eines, das du verwaltest, oder einen schnellen Versuch mit einer anderen Adresse. Ein Zuhause kann eine Wohnung sein, ein Haus oder ein Grundstück mit mehreren Gebäuden. Jedes hat seinen eigenen Namen, seine eigene Einrichtung, sein eigenes Smart Home und seine früheren Versionen.",
   "homes.privacy": "Deine Zuhause und ihre Versionen bleiben in diesem Browser. Nichts wird irgendwohin gesendet.",
-  "homes.privacyServer": "Die Liste deiner Zuhause bleibt in diesem Browser. Die Versionen jedes Zuhauses liegen zusätzlich auf dem DomusVox-Server in deinem Heimnetz, sonst nirgends.",
+  "homes.privacyServer": "Deine Zuhause und ihre Häuser liegen auf dem DomusVox-Server in deinem Heimnetz, sonst nirgends, damit jedes Gerät dasselbe zeigt. Dieser Browser hält eine Kopie.",
   "homes.none": "Es gibt noch kein Zuhause. Lege unten eins an.",
   "homes.name": "Name",
   "homes.changed": "Zuletzt geändert",
@@ -3109,5 +3109,8 @@
   "network.cable.awg": "Adern (4x2xAWG23/1)",
   "network.cable.awgText": "4 Paare zu je 2 Adern. AWG ist die Drahtstärke, kleinere Zahl heißt dicker: AWG 23 etwa 0,57 mm, AWG 24 etwa 0,51 mm, AWG 26 etwa 0,40 mm. /1 heißt eindrähtig (Verlegekabel für die Wand), /7 Litze aus sieben Drähten (Patchkabel).",
   "network.cable.fire": "Mantel und Brandklasse",
-  "network.cable.fireText": "LSOH oder LSZH heißt halogenfrei, im Brandfall ohne ätzende Gase; PVC ist es nicht. Dca oder Eca ist die Brandklasse nach der EU-Bauproduktenverordnung: Eca ist das Mindeste, Dca brennt schlechter und ist in Fluchtwegen üblich."
+  "network.cable.fireText": "LSOH oder LSZH heißt halogenfrei, im Brandfall ohne ätzende Gase; PVC ist es nicht. Dca oder Eca ist die Brandklasse nach der EU-Bauproduktenverordnung: Eca ist das Mindeste, Dca brennt schlechter und ist in Fluchtwegen üblich.",
+  "homes.source.device": "auf diesem Gerät geändert, später gesendet",
+  "homes.source.kept": "von einem Gerät aufbewahrt, ein anderes hatte zuerst gespeichert",
+  "server.moved": "Ein anderes Gerät hat dieses Haus inzwischen geändert. Du siehst jetzt den neuesten Stand; deine Änderung ist unter Zuhause → Versionen aufbewahrt und lässt sich dort zurückholen."
 }

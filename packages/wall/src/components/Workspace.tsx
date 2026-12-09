@@ -4,7 +4,7 @@ import type { Translate } from "../i18n/index.ts";
 import { FLAT_VIEWS, ViewsNav, type Area, type ViewId } from "./AppHeader.tsx";
 import type { SubViews } from "./subviews.ts";
 import { mayDo, setsUpFlat, useMe } from "../access.ts";
-import { onRefusal, type Refusal } from "../homes/server-versions.ts";
+import { onMoved, onRefusal, takeMovedNote, type Refusal } from "../homes/server-versions.ts";
 import { Result } from "./Result.tsx";
 import { lockWorkbench, TabletError, unlockWithPin } from "@domusvox/hub";
 
@@ -161,6 +161,7 @@ export function Workspace({ area, current, t, sub, startFolded, children }: Work
           <NoSetup t={t} pin={access?.pin === true} />
         ) : (
           <>
+            <MovedNote t={t} />
             {flat && <FlatNote t={t} />}
             {children}
           </>
@@ -193,6 +194,22 @@ function FlatNote({ t }: { readonly t: Translate }) {
       </Result>
     </div>
   );
+}
+
+/**
+ * Another device saved the house first (#685): this page's change was kept as
+ * a version and the page loads the newest; afterwards it says so once.
+ */
+function MovedNote({ t }: { readonly t: Translate }) {
+  const [moved] = useState(takeMovedNote);
+  useEffect(
+    () =>
+      onMoved(() => {
+        window.location.reload();
+      }),
+    [],
+  );
+  return moved ? <Result tone="warn">{t("server.moved")}</Result> : null;
 }
 
 /** A browser the server does not know (#413): the way to pair it, nothing else. */

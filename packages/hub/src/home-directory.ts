@@ -16,6 +16,11 @@ export interface HomeDirectory {
   list(): Promise<readonly ServerHome[]>;
   /** Adds a home or renames it; an empty name keeps the one it has. */
   put(id: string, name: string): Promise<void>;
+  /**
+   * Takes a home off the list, so no device adds it again (#685). Its versions
+   * stay in the data folder, as a backup.
+   */
+  remove(id: string): Promise<void>;
 }
 
 function parse(raw: unknown): ServerHome[] {
@@ -59,18 +64,34 @@ export class JsonHomeDirectory implements HomeDirectory {
   }
 
   put(id: string, name: string): Promise<void> {
-    const run = this.#queue.then(async () => {
-      if (!isHomeId(id)) return;
-      const homes = await this.#load();
+    return this.#change((homes) => {
+      if (!isHomeId(id)) return false;
       const clean = cleanName(name);
       const known = homes.findIndex((h) => h.id === id);
       if (known >= 0) {
-        if (!clean || homes[known]?.name === clean) return;
+        if (!clean || homes[known]?.name === clean) return false;
         homes[known] = { id, name: clean };
       } else {
         homes.push({ id, name: clean || id });
       }
-      if (!this.#file) return;
+      return true;
+    });
+  }
+
+  remove(id: string): Promise<void> {
+    return this.#change((homes) => {
+      const known = homes.findIndex((h) => h.id === id);
+      if (known < 0) return false;
+      homes.splice(known, 1);
+      return true;
+    });
+  }
+
+  /** Runs a change of the list after the ones before; writes the file if it changed anything. */
+  #change(change: (homes: ServerHome[]) => boolean): Promise<void> {
+    const run = this.#queue.then(async () => {
+      const homes = await this.#load();
+      if (!change(homes) || !this.#file) return;
       // Written next to it first, so a crash never leaves half a file.
       const next = `${this.#file}.next`;
       // eslint-disable-next-line security/detect-non-literal-fs-filename

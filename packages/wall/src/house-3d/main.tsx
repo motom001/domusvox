@@ -11,6 +11,11 @@ import "../styles.css";
 import { connectCare } from "../care.ts";
 import "./house-3d.css";
 import { isInstalledApp, isWallMode, keepScreenOn } from "../wall-tablet.ts";
+import { me } from "../access.ts";
+import { takeServerHomes } from "../homes/server-home.ts";
+
+// Every device starts from the homes and the house on the DomusVox server (#685).
+await takeServerHomes(await me());
 
 const settings = loadSettings();
 applyDisplay(settings);
