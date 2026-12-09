@@ -60,6 +60,8 @@ const SCRYPT = { N: 2 ** 15, r: 8, p: 1, keylen: 32 } as const;
 export interface StoredPasskey {
   readonly id: string;
   readonly publicKey: string;
+  /** COSE algorithm: -7 ES256, -8 EdDSA, -257 RS256. */
+  readonly alg?: number | undefined;
   readonly counter: number;
   readonly rpId: string;
   readonly name: string;

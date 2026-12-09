@@ -79,6 +79,12 @@ Danach einmal `docker compose up -d`. Ab dann holt der NAS um 04:30 das neue Ima
 !!! warning "Watchtower darf Docker steuern"
     Watchtower braucht den Docker-Socket und kann damit jeden Container auf dem NAS starten und stoppen. Das Label beschränkt es auf DomusVox. Lass es weg, wenn du das nicht willst, und aktualisiere wie oben von Hand.
 
+## Konten für Personen
+
+Tablets an der Wand werden einmal gekoppelt und brauchen keine Anmeldung. Wer DomusVox vom eigenen Laptop oder Handy aus einrichtet, bekommt ein Konto: In der Werkbank unter **Personen** die Person hinzufügen und ihr den Einrichtungslink (QR-Code) geben; dort wählt sie Passkey oder Passwort. Wer einrichten darf, braucht zusätzlich einen Passkey oder eine Authenticator-App. Die Konten liegen in `domusvox-data/persons/`, verschlüsselt wie die Schlüssel ([Personenkonten](../concept/24-accounts.de.md)).
+
+Passkeys (Fingerabdruck, Gesicht, Geräte-PIN) gehen nur, wenn DomusVox über **HTTPS mit einem Namen** geöffnet ist, zum Beispiel über den Reverse Proxy des NAS mit dessen Zertifikat (`https://domusvox.example.lan`), oder auf `localhost`. Unter `http://<Adresse-des-NAS>:8080` melden sich Personen mit Passwort und dem Code einer Authenticator-App an.
+
 ## Datenschutz
 
 DomusVox läuft nur in deinem Heimnetz. Gib Port 8080 nicht im Internet-Router frei.

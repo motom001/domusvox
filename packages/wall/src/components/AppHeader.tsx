@@ -48,6 +48,7 @@ export type ViewId =
   | "devices"
   | "packages"
   | "tablets"
+  | "persons"
   | "ai"
   | "fuse-box"
   | "fuse-box-home"
@@ -216,6 +217,16 @@ export function AppHeader({
           setDisplay({ ...display, textSize });
         }}
       />
+      {/* The person signed in on this browser (#683): their account is one tap away. */}
+      {access?.person && (
+        <a
+          class="appbar__person"
+          href="./account.html"
+          aria-label={t("account.of", { name: access.person.name })}
+        >
+          {access.person.name}
+        </a>
+      )}
       {ONLINE_DEMO && (
         <p class="appbar__online-demo" role="note">
           {t("app.onlineDemo")} <a href={installGuide(language)}>{t("app.onlineDemoLink")}</a>
@@ -458,6 +469,7 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
     "network",
     "devices",
     "ai",
+    "persons",
     "tablets",
     "packages",
     "customise",
@@ -492,7 +504,7 @@ const HOME_TOPIC_VIEW: Partial<Record<ViewId, string>> = {
 const WORKBENCH_GROUPS: readonly { heading: MessageKey; views: readonly ViewId[] }[] = [
   { heading: "nav.group.home", views: ["setup", "plan-edit", "flats"] },
   { heading: "nav.group.connect", views: ["devices", "ai"] },
-  { heading: "nav.group.settings", views: ["tablets", "packages", "customise"] },
+  { heading: "nav.group.settings", views: ["persons", "tablets", "packages", "customise"] },
 ];
 
 /** One line of the views column: a view, with the heading of a group or a topic standing over it. */
@@ -583,6 +595,7 @@ const VIEW_KEY = {
   devices: "view.smartHome",
   packages: "view.packages",
   tablets: "view.tablets",
+  persons: "view.persons",
   ai: "view.ai",
   "fuse-box": "view.fuseBox",
   "fuse-box-home": "view.fuseBox",
@@ -621,6 +634,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./packages.html";
     case "tablets":
       return "./tablets.html";
+    case "persons":
+      return "./persons.html";
     case "ai":
       return "./ai.html";
     case "fuse-box":
