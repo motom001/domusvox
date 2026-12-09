@@ -69,6 +69,19 @@ describe("rooms a save from openPlan3D took out (#195)", () => {
     expect(said).toContain(name(device.name));
   });
 
+  it("does not name a room found again under another id with the same name", () => {
+    const after = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        rooms: house.apartment.rooms.map((r) =>
+          r.id === other.id ? { ...r, id: `${r.id}-again` } : r,
+        ),
+      },
+    };
+    expect(goneRooms(house, after, t, "de")).toBe("");
+  });
+
   it("says nothing when every room is still there", () => {
     expect(goneRooms(house, house, t, "de")).toBe("");
   });

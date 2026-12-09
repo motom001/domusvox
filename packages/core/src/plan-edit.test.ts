@@ -528,6 +528,37 @@ describe("cavities and crossing walls", () => {
     expect(x?.end).toEqual({ x: 3, y: 4 });
   });
 
+  it("keeps a room whose middle moved into a neighbour when its walls changed", () => {
+    const base = addWall(box(), {
+      floorId: "eg",
+      start: { x: 3, y: 0 },
+      end: { x: 3, y: 4 },
+    }).house;
+    const living: Room = {
+      id: "living",
+      floorId: "eg",
+      name: "Living",
+      area: { x: 0, y: 0, width: 3, depth: 4 },
+    };
+    // Drawn before the wall moved: its middle now lies in the living room.
+    const bed: Room = {
+      id: "bed",
+      floorId: "eg",
+      name: "Bedroom",
+      area: { x: 0.5, y: 0, width: 4.5, depth: 4 },
+    };
+    const house: House = { ...base, apartment: { ...base.apartment, rooms: [living, bed] } };
+    const { house: next, added, notClosed } = roomsFromWalls(house, "eg", name);
+    expect(added).toEqual([]);
+    expect(notClosed).toEqual([]);
+    expect(next.apartment.rooms.find((r) => r.id === "bed")?.area).toEqual({
+      x: 3,
+      y: 0,
+      width: 2,
+      depth: 4,
+    });
+  });
+
   it("separates rooms when two walls cross", () => {
     const base = box();
     const house: House = {

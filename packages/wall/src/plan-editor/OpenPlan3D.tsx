@@ -97,12 +97,16 @@ export function planShape(plan: OpenPlan): object {
  */
 export function goneRooms(before: House, after: House, t: Translate, language: string): string {
   const now = new Set(after.apartment.rooms.map((r) => r.id));
+  // A room found again under another id, with the same name on the same floor, is not gone.
+  const named = new Set(
+    after.apartment.rooms.map((r) => `${r.floorId}|${localize(r.name, language)}`),
+  );
   const roomName = (h: House, id: string) => {
     const room = h.apartment.rooms.find((r) => r.id === id);
     return room ? localize(room.name, language) : "";
   };
   return before.apartment.rooms
-    .filter((r) => !now.has(r.id))
+    .filter((r) => !now.has(r.id) && !named.has(`${r.floorId}|${localize(r.name, language)}`))
     .map((r) => {
       const devices = before.household.devices.filter((d) => d.roomId === r.id);
       const moved = after.household.devices.filter((d) => devices.some((o) => o.id === d.id));
@@ -967,6 +971,8 @@ function EmbeddedOpenPlan({
           language={language}
           house={house}
           findings={findings}
+          // "Everything fits" next to a room that is gone reads as a contradiction.
+          quiet={gone !== ""}
           onShow={(roomId) => {
             sendMarks(roomMark(roomId));
           }}
@@ -1018,6 +1024,7 @@ function LiveFindings({
   language,
   house,
   findings,
+  quiet,
   onShow,
   onOverhang,
 }: {
@@ -1025,6 +1032,7 @@ function LiveFindings({
   language: Language;
   house: House;
   findings: readonly Finding[];
+  quiet: boolean;
   onShow: (roomId: string) => void;
   onOverhang: (roomId: string) => void;
 }) {
@@ -1035,7 +1043,7 @@ function LiveFindings({
   return (
     <div class="openplan__findings" aria-live="polite">
       {findings.length === 0 ? (
-        <p class="openplan__fits">{t("edit.openPlanFits")}</p>
+        !quiet && <p class="openplan__fits">{t("edit.openPlanFits")}</p>
       ) : (
         <details>
           <summary>{t("edit.openPlanFindings", { count: findings.length })}</summary>
