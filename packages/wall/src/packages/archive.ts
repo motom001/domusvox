@@ -43,6 +43,15 @@ export interface PackageRecord {
   /** SHA-256 of the archive it came from. */
   readonly sha256: string;
   readonly installed: string;
+  /** Where it came from, so other devices can install the same (#685); missing on older records. */
+  readonly step?: WantedPackage | undefined;
+}
+
+/** A package every device should have: its catalogue entry, and whether the bundle brings it. */
+export interface WantedPackage {
+  readonly package: InstallStep["package"];
+  readonly version: InstallStep["version"];
+  readonly bundled?: boolean;
 }
 
 /** Why an archive was refused; `reason` names the kind, `detail` the file or value. */

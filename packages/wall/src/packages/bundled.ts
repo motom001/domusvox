@@ -81,7 +81,7 @@ export async function readBundle(folder = BUNDLED_FOLDER): Promise<Catalog | und
   }
 }
 
-const fromFolder =
+export const fromFolder =
   (folder: string): FetchBytes =>
   async (url) => {
     // The catalogue names the registry; the archive itself lies in the bundle folder.
@@ -107,7 +107,7 @@ export function installBundled(folder = BUNDLED_FOLDER): Promise<PackageRecord[]
       if (wanted.length === 0) return [];
       const plan = planInstall(bundle, wanted, installed, DOMUSVOX_VERSION);
       if (plan.steps.length === 0) return [];
-      return await installAll(plan.steps, () => undefined, fromFolder(folder));
+      return await installAll(plan.steps, () => undefined, fromFolder(folder), { bundled: true });
     } catch {
       return [];
     }

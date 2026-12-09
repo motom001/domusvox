@@ -26,6 +26,7 @@ import {
   serverHouse,
   writeHouse,
 } from "./server-versions.ts";
+import { syncPackages } from "../packages/server-packages.ts";
 import { syncSharedDocs } from "../shared-docs.ts";
 import { forgottenHomes, loadHomes, saveHomes, setForgottenHomes, setupKey } from "./store.ts";
 import { takeZoneHome } from "./zone-home.ts";
@@ -70,6 +71,8 @@ export async function takeServerHomes(me: Me, now = () => new Date().toISOString
   const open = activeHome(index);
   // The contacts, data sources, openPlan3D's project and the rest (#685).
   await syncSharedDocs(open?.id);
+  // The same packages on every device; a failed download is tried again next time.
+  await syncPackages().catch(() => undefined);
   if (!open) return;
   const mine = localHouse(open.id);
   const newest = homes.find((h) => h.id === open.id)?.newest;

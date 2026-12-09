@@ -1,4 +1,5 @@
 import { parseContacts, type Contact } from "@domusvox/core";
+import type { WantedPackage } from "./packages/archive.ts";
 import { SyncedDoc } from "./server-docs.ts";
 
 /**
@@ -56,6 +57,24 @@ export const laterDoc = new SyncedDoc<string[]>({
   parse: strings,
   empty: [],
   merge: union,
+});
+
+/** The packages every device installs (#685): catalogue entries, the archives stay where they are. */
+export const packagesDoc = new SyncedDoc<WantedPackage[]>({
+  name: "packages",
+  key: "domusvox.packages.wanted",
+  parse: (raw) =>
+    Array.isArray(raw)
+      ? (raw as Partial<WantedPackage>[]).filter(
+          (w): w is WantedPackage =>
+            typeof w.package?.id === "string" && typeof w.version?.sha256 === "string",
+        )
+      : [],
+  empty: [],
+  merge: (server, mine) => [
+    ...server.filter((s) => !mine.some((m) => m.package.id === s.package.id)),
+    ...mine,
+  ],
 });
 
 const projects = new Map<string, SyncedDoc<unknown>>();
