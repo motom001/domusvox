@@ -39,6 +39,18 @@ import {
 import { readJson, sameOrigin, sendJson } from "./server.ts";
 import { isRole, parseHome, parseScope, type Role, type TabletScope } from "./tablets.ts";
 import { otpauthUri } from "./totp.ts";
+import {
+  PasskeyChallenges,
+  PasskeyError,
+  PUB_KEY_PARAMS,
+  relyingParty,
+  type CredentialJson,
+} from "./passkeys.ts";
+
+/** Challenges of this server process; tests pass their own. */
+const serverChallenges = new PasskeyChallenges();
+/** Credentials with keys and attestation are larger than other requests. */
+const PASSKEY_BODY_LIMIT = 65_536;
 
 /** The cookie between password and second factor, five minutes. */
 export const SIGNIN_COOKIE = "domusvox_signin";
@@ -137,6 +149,7 @@ export async function handleAuthRequest(
   persons: PersonRegistry,
   requester: Requester,
   headers: Headers = {},
+  challenges: PasskeyChallenges = serverChallenges,
 ): Promise<boolean> {
   const url = new URL(req.url ?? "/", "http://domusvox");
   const path = url.pathname;
@@ -241,9 +254,17 @@ export async function handleAuthRequest(
     return answerSignIn(req, res, { ok: true, ...started }, noStore);
   }
 
+  if (path.startsWith("/api/auth/passkey") || path.startsWith("/api/auth/setup/passkey")) {
+    return handlePasskeySignIn(req, res, persons, requester, challenges, noStore);
+  }
+
   if (!path.startsWith("/api/auth/account/")) return notAllowed(res, headers);
   const person = requester.person;
   if (!person || !requester.session) return signedOut(res, noStore);
+
+  if (path.startsWith("/api/auth/account/passkeys")) {
+    return handleOwnPasskeys(req, res, persons, person, challenges, noStore);
+  }
 
   if (path === "/api/auth/account/password" && method === "PUT") {
     const data = (await readJson(req)) as { current?: unknown; password?: unknown } | undefined;
@@ -457,4 +478,199 @@ function otherHome(res: ServerResponse, headers: Headers): true {
     headers,
   );
   return true;
+}
+
+function noPasskeys(res: ServerResponse, headers: Headers): true {
+  sendJson(
+    res,
+    400,
+    {
+      error: "Passkeys work only when DomusVox is opened over HTTPS with a name, or on localhost.",
+      reason: "https",
+    },
+    headers,
+  );
+  return true;
+}
+
+function passkeyRefused(res: ServerResponse, headers: Headers, error: unknown): true {
+  if (!(error instanceof PasskeyError) && !(error instanceof SyntaxError)) throw error;
+  sendJson(
+    res,
+    400,
+    { error: "This passkey could not be checked. Please try again.", reason: "passkey" },
+    headers,
+  );
+  return true;
+}
+
+/** Options for navigator.credentials.create() for a person. */
+function creationOptions(
+  challenges: PasskeyChallenges,
+  rp: { rpId: string; origin: string },
+  person: PersonInfo,
+  existing: readonly { id: string }[],
+) {
+  return {
+    challenge: challenges.issue({ purpose: "create", ...rp, person: person.id }),
+    rp: { id: rp.rpId, name: "DomusVox" },
+    user: {
+      id: Buffer.from(person.id).toString("base64url"),
+      name: person.name,
+      displayName: person.name,
+    },
+    pubKeyCredParams: PUB_KEY_PARAMS,
+    timeout: 300_000,
+    attestation: "none",
+    authenticatorSelection: {
+      residentKey: "required",
+      requireResidentKey: true,
+      userVerification: "required",
+    },
+    excludeCredentials: existing.map((k) => ({ type: "public-key", id: k.id })),
+  };
+}
+
+function passkeyName(value: unknown, req: IncomingMessage): string {
+  return cleanPersonName(value) ?? deviceLine(req.headers["user-agent"]);
+}
+
+/** Signing in with a passkey, and the first passkey from a setup link. */
+async function handlePasskeySignIn(
+  req: IncomingMessage,
+  res: ServerResponse,
+  persons: PersonRegistry,
+  requester: Requester,
+  challenges: PasskeyChallenges,
+  headers: Headers,
+): Promise<true> {
+  const path = (req.url ?? "/").split("?")[0] ?? "/";
+  if (req.method !== "POST") return notAllowed(res, headers);
+  const rp = relyingParty(req);
+  if (!rp) return noPasskeys(res, headers);
+  const data = (await readJson(req, PASSKEY_BODY_LIMIT)) as
+    { credential?: CredentialJson; link?: unknown; name?: unknown } | undefined;
+
+  if (path === "/api/auth/passkey/options") {
+    const challenge = challenges.issue({ purpose: "get", ...rp });
+    sendJson(
+      res,
+      200,
+      { challenge, rpId: rp.rpId, userVerification: "required", timeout: 300_000 },
+      headers,
+    );
+    return true;
+  }
+
+  if (path === "/api/auth/passkey") {
+    if (!data?.credential) return bad(res, headers, "No passkey was sent.");
+    try {
+      const id = typeof data.credential.id === "string" ? data.credential.id : "";
+      const owner = persons.byPasskey(id);
+      const used = challenges.verifyGet(data.credential, (wanted) =>
+        owner ? persons.passkeysOf(owner.id).find((k) => k.id === wanted) : undefined,
+      );
+      if (!owner) throw new PasskeyError("unknown");
+      const now = new Date().toISOString();
+      await persons.setPasskeys(
+        owner.id,
+        persons
+          .passkeysOf(owner.id)
+          .map((k) => (k.id === used.id ? { ...k, counter: used.counter, lastUsed: now } : k)),
+      );
+      const started = await persons.startSession(owner.id, 2, deviceOf(req, requester));
+      return answerSignIn(req, res, { ok: true, ...started }, headers);
+    } catch (error) {
+      return passkeyRefused(res, headers, error);
+    }
+  }
+
+  const link = typeof data?.link === "string" && data.link.length <= 100 ? data.link : "";
+  const person = persons.linkFor(link);
+  if (!person) {
+    sendJson(
+      res,
+      404,
+      { error: "This setup link is used or has expired.", reason: "link" },
+      headers,
+    );
+    return true;
+  }
+  if (path === "/api/auth/setup/passkey/options") {
+    sendJson(res, 200, creationOptions(challenges, rp, person, []), headers);
+    return true;
+  }
+  if (path === "/api/auth/setup/passkey") {
+    if (!data?.credential) return bad(res, headers, "No passkey was sent.");
+    try {
+      const created = challenges.verifyCreate(data.credential, person.id);
+      if (persons.byPasskey(created.id)) throw new PasskeyError("taken");
+      if (!(await persons.takeLink(link))) throw new PasskeyError("link");
+      await persons.setPasskeys(person.id, [
+        { ...created, name: passkeyName(data.name, req), created: new Date().toISOString() },
+      ]);
+      const started = await persons.startSession(person.id, 2, deviceOf(req, requester));
+      return answerSignIn(req, res, { ok: true, ...started }, headers);
+    } catch (error) {
+      return passkeyRefused(res, headers, error);
+    }
+  }
+  return notAllowed(res, headers);
+}
+
+/** The signed-in person adds and removes their own passkeys. */
+async function handleOwnPasskeys(
+  req: IncomingMessage,
+  res: ServerResponse,
+  persons: PersonRegistry,
+  person: PersonInfo,
+  challenges: PasskeyChallenges,
+  headers: Headers,
+): Promise<true> {
+  const path = (req.url ?? "/").split("?")[0] ?? "/";
+  const method = req.method ?? "GET";
+  const own = persons.passkeysOf(person.id);
+  const one = /^\/api\/auth\/account\/passkeys\/([\w-]{1,1400})$/u.exec(path)?.[1];
+  if (one && method === "DELETE") {
+    if (!own.some((k) => k.id === one)) {
+      sendJson(res, 404, { error: "No such passkey." }, headers);
+      return true;
+    }
+    await persons.setPasskeys(
+      person.id,
+      own.filter((k) => k.id !== one),
+    );
+    res.writeHead(204, headers).end();
+    return true;
+  }
+  if (method !== "POST") return notAllowed(res, headers);
+  const rp = relyingParty(req);
+  if (!rp) return noPasskeys(res, headers);
+  if (path === "/api/auth/account/passkeys/options") {
+    sendJson(res, 200, creationOptions(challenges, rp, person, own), headers);
+    return true;
+  }
+  if (path !== "/api/auth/account/passkeys") return notAllowed(res, headers);
+  const data = (await readJson(req, PASSKEY_BODY_LIMIT)) as
+    { credential?: CredentialJson; name?: unknown } | undefined;
+  if (!data?.credential) return bad(res, headers, "No passkey was sent.");
+  try {
+    const created = challenges.verifyCreate(data.credential, person.id);
+    if (persons.byPasskey(created.id)) throw new PasskeyError("taken");
+    const passkey = {
+      ...created,
+      name: passkeyName(data.name, req),
+      created: new Date().toISOString(),
+    };
+    await persons.setPasskeys(person.id, [...own, passkey]);
+    sendJson(
+      res,
+      201,
+      { passkey: { id: passkey.id, name: passkey.name, created: passkey.created } },
+      headers,
+    );
+    return true;
+  } catch (error) {
+    return passkeyRefused(res, headers, error);
+  }
 }
