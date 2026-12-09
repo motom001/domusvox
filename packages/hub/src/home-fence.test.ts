@@ -127,6 +127,10 @@ describe("a tablet belongs to the home it hangs in", () => {
     expect(await pairing.json()).toMatchObject({ home: "a" });
     // AI keys reach every home: not for a tablet of one home, even one that sets up.
     expect((await fetch(`${base}/api/ai-keys`, { headers: office.headers })).status).toBe(403);
+    // So do the documents for all homes, such as the contacts (#685).
+    expect((await fetch(`${base}/api/docs/contacts`, { headers: office.headers })).status).toBe(
+      403,
+    );
   });
 
   it("keeps a tablet of one home out of every other home", async () => {
