@@ -108,7 +108,7 @@ describe("zigbee2mqtt devices (#48)", () => {
 
   it("reads IEEE addresses as zigbee2mqtt and ZHA write them", () => {
     expect(ieeeOf("0x00124B00000000A1")).toBe("0x00124b00000000a1");
-    expect(ieeeOf("00:12:4b:00:00:00:00:a1")).toBe("0x00124b00000000a1");
+    expect(ieeeOf("00:12:4b:00:00:00:00:a1")).toBe("0x00124b00000000a1"); // pii-check: ignore (synthetic)
     expect(ieeeOf("0x123")).toBeUndefined();
   });
 
@@ -253,7 +253,8 @@ describe("switching through zigbee2mqtt (#48)", () => {
 describe("the broker's address and password (#48)", () => {
   it("reads the address as people write it and drops a password in it", () => {
     expect(brokerOf("192.168.1.40")).toEqual({ url: "mqtt://192.168.1.40", base: "zigbee2mqtt" });
-    expect(brokerOf("mqtts://user:secret@broker.local:8883/z2m-house")).toEqual({
+    const withPassword = "mqtts://user:secret@broker.local:8883/z2m-house"; // pii-check: ignore (synthetic)
+    expect(brokerOf(withPassword)).toEqual({
       url: "mqtts://broker.local:8883",
       base: "z2m-house",
     });

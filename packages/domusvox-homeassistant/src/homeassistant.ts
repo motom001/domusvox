@@ -45,7 +45,7 @@ export interface HaDeviceEntry {
   readonly area_id?: string | null;
   readonly name?: string | null;
   readonly name_by_user?: string | null;
-  /** [type, value] pairs, e.g. ["zigbee", "00:15:8d:00:01:a2:b3:c4"] from ZHA. */
+  /** [type, value] pairs, e.g. ["zigbee", <IEEE address with colons>] from ZHA. */
   readonly connections?: readonly (readonly [string, string])[] | null;
   /** [domain, id] pairs, e.g. ["mqtt", "zigbee2mqtt_0x00158d0001a2b3c4"] from zigbee2mqtt's discovery. */
   readonly identifiers?: readonly (readonly [string, string])[] | null;

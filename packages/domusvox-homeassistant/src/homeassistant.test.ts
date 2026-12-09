@@ -518,7 +518,7 @@ describe("the same Zigbee device in zigbee2mqtt (#48)", () => {
     });
 
   it("reports the hardware from ZHA's connection", () => {
-    const index = withDevice({ connections: [["zigbee", "00:12:4b:00:00:00:00:a1"]] });
+    const index = withDevice({ connections: [["zigbee", "00:12:4b:00:00:00:00:a1"]] }); // pii-check: ignore (synthetic)
     expect(hardwareOf("light.hall", index)).toBe("zigbee:0x00124b00000000a1");
     expect(bridge([lamp], index)[0]?.hardware).toBe("zigbee:0x00124b00000000a1");
   });
