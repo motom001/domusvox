@@ -6,25 +6,35 @@ import {
   type FoundSmartHome as Found,
   type SourceSetupView,
 } from "@domusvox/hub";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
+import { smartHomeOf } from "../smart-home/connection.ts";
+import { SourceCard } from "../smart-home/SourcesPanel.tsx";
 
 /** Where a found system answers, as the Smart home page takes it: host and port. */
 export function foundAddress(found: Found): string {
   return `${found.host}:${found.port}`;
 }
 
-/** The id of a found system on the Smart home page. */
+/** The id of a found system among the systems the server can connect. */
 const SOURCE_ID: Record<Found["system"], string> = {
   homey: "homey",
   "home-assistant": "homeassistant",
 };
 
-/** The Smart home page, opened to connect a system; with its address filled in when it was found. */
-export function connectLink(system: Found["system"], found?: Found): string {
-  if (!found) return "./smart-home.html";
-  const query = new URLSearchParams({ connect: SOURCE_ID[system], address: foundAddress(found) });
-  return `./smart-home.html?${query.toString()}`;
+/**
+ * Where a found Homey's API keys are made: in its own web app in the home
+ * network, and the same page through my.homey.app (#366).
+ */
+export function homeyKeysPages(
+  found: Found,
+): { readonly local: string; readonly cloud: string } | undefined {
+  if (found.system !== "homey" || !found.id || !/^[0-9a-f]{24}$/u.test(found.id)) return undefined;
+  const page = `homeys/${found.id}/settings/system/api-keys`;
+  return {
+    local: `http://${found.host}:${found.port}/web/${page}`,
+    cloud: `https://my.homey.app/${page}`,
+  };
 }
 
 type Suggestion =
@@ -33,12 +43,12 @@ type Suggestion =
 
 /**
  * Smart home first (#366). With a DomusVox server, the address step starts
- * with "Do you already have a smart home?": the server looks in the home
- * network, and a Homey or Home Assistant it finds is named with its address.
- * Once one is connected and knows where the house is, its location suggests
- * the address: looked up at OpenStreetMap only after the tap, and taken only
- * after a second one. Without a server part nothing shows and the address
- * comes first as before.
+ * with "Do you already have a smart home?". A Homey or Home Assistant the
+ * server finds in the home network is named, and it is connected right here:
+ * address filled in, only the key is asked. Once connected, its location
+ * suggests the address: looked up at OpenStreetMap (named before), and taken
+ * only after a tap. Without a server part nothing shows and the address comes
+ * first as before.
  */
 export function SmartHomeFirst({
   t,
@@ -51,16 +61,28 @@ export function SmartHomeFirst({
   /** The suggested address was confirmed. */
   readonly onChoose: (match: AddressMatch) => void;
 }) {
+  const home = useMemo(smartHomeOf, []);
   // undefined while asking, null without a server part.
   const [setups, setSetups] = useState<readonly SourceSetupView[] | null | undefined>(undefined);
   const [found, setFound] = useState<readonly Found[] | undefined>(undefined);
   const [later, setLater] = useState(false);
+  /** The system whose form is open here. */
+  const [connecting, setConnecting] = useState<string | undefined>(undefined);
+  /** Connected here just now: the address is looked up at once, as the form said. */
+  const [justConnected, setJustConnected] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion>({ state: "idle" });
+  const [round, setRound] = useState(0);
   useEffect(() => {
     let gone = false;
-    void sourceSetups({ base: "." }).then((list) => {
+    void sourceSetups({ base: ".", home }).then((list) => {
       if (!gone) setSetups(list ?? null);
     });
+    return () => {
+      gone = true;
+    };
+  }, [home, round]);
+  useEffect(() => {
+    let gone = false;
     void findSmartHomes({ base: "." }).then((list) => {
       if (!gone) setFound(list);
     });
@@ -68,6 +90,23 @@ export function SmartHomeFirst({
       gone = true;
     };
   }, []);
+
+  const known = smartHomeLocation(setups ?? undefined);
+  const ask = (location: GeoPoint) => {
+    setSuggestion({ state: "asking" });
+    lookUp(location)
+      .then((match) => {
+        setSuggestion(match ? { state: "found", match } : { state: "none" });
+      })
+      .catch(() => {
+        setSuggestion({ state: "failed" });
+      });
+  };
+  useEffect(() => {
+    if (justConnected && known && suggestion.state === "idle") ask(known.location);
+    // Only when a connection here brought a location.
+  }, [justConnected, known?.location.lat, known?.location.lon]);
+
   if (later || setups === null) return null;
   if (setups === undefined) {
     return (
@@ -77,18 +116,7 @@ export function SmartHomeFirst({
     );
   }
 
-  const known = smartHomeLocation(setups);
   if (known) {
-    const ask = () => {
-      setSuggestion({ state: "asking" });
-      lookUp(known.location)
-        .then((match) => {
-          setSuggestion(match ? { state: "found", match } : { state: "none" });
-        })
-        .catch(() => {
-          setSuggestion({ state: "failed" });
-        });
-    };
     return (
       <section class="setup__found" aria-labelledby="setup-place">
         <h3 id="setup-place">{t("setup.place.title", { name: known.name })}</h3>
@@ -125,7 +153,9 @@ export function SmartHomeFirst({
                 class="primary"
                 disabled={suggestion.state === "asking"}
                 aria-busy={suggestion.state === "asking"}
-                onClick={ask}
+                onClick={() => {
+                  ask(known.location);
+                }}
               >
                 {t("setup.place.ask")}
               </button>
@@ -154,11 +184,21 @@ export function SmartHomeFirst({
       </section>
     );
   }
-  // Connected, but the system keeps no location: the address comes first.
-  if (setups.some((s) => s.status?.connected)) return null;
+  const connected = setups.find((s) => s.status?.connected);
+  if (connected) {
+    // Connected, but no location came: say why it may be, the address comes first.
+    return (
+      <p class="setup__hint" role="status">
+        {t(connected.id === "homey" ? "setup.place.unknownHomey" : "setup.place.unknown", {
+          name: connected.name,
+        })}
+      </p>
+    );
+  }
 
-  const homey = found?.find((item) => item.system === "homey");
-  const assistant = found?.find((item) => item.system === "home-assistant");
+  const foundOf = (id: string) => found?.find((item) => SOURCE_ID[item.system] === id);
+  const offered = setups.filter((s) => s.id === "homey" || s.id === "homeassistant");
+  const open = offered.find((s) => s.id === connecting);
   return (
     <section class="setup__found" aria-labelledby="setup-found">
       <h3 id="setup-found">{t("setup.first.title")}</h3>
@@ -168,22 +208,29 @@ export function SmartHomeFirst({
           {t("setup.found.searching")}
         </p>
       )}
-      {homey && <p>{t("setup.found.homey", { name: homey.name, address: foundAddress(homey) })}</p>}
-      {assistant && (
-        <p>
-          {t("setup.found.homeAssistant", {
-            name: assistant.name,
-            address: assistant.url ?? foundAddress(assistant),
+      {found?.map((item) => (
+        <p key={`${item.system}-${item.host}`}>
+          {t(item.system === "homey" ? "setup.found.homey" : "setup.found.homeAssistant", {
+            name: item.name,
+            address: item.url ?? foundAddress(item),
           })}
         </p>
-      )}
+      ))}
       <div class="setup__actions">
-        <a class="secondary" href={connectLink("homey", homey)}>
-          {t("setup.first.homey")}
-        </a>
-        <a class="secondary" href={connectLink("home-assistant", assistant)}>
-          {t("setup.first.homeAssistant")}
-        </a>
+        {offered.map((setup) => (
+          <button
+            key={setup.id}
+            type="button"
+            class={foundOf(setup.id) ? "primary" : undefined}
+            aria-expanded={connecting === setup.id}
+            aria-controls={`source-card-${setup.id}`}
+            onClick={() => {
+              setConnecting(connecting === setup.id ? undefined : setup.id);
+            }}
+          >
+            {t("setup.first.connect", { source: setup.name })}
+          </button>
+        ))}
         <button
           type="button"
           onClick={() => {
@@ -193,6 +240,44 @@ export function SmartHomeFirst({
           {t("setup.first.skip")}
         </button>
       </div>
+      {open && (
+        <>
+          <p class="setup__hint">{t("setup.first.then", { source: open.name })}</p>
+          {(() => {
+            const item = foundOf(open.id);
+            const pages = item ? homeyKeysPages(item) : undefined;
+            return (
+              pages && (
+                <p>
+                  <a href={pages.local} target="_blank" rel="noopener noreferrer">
+                    {t("setup.first.homeyKeys")}
+                  </a>{" "}
+                  {t("setup.first.or")}{" "}
+                  <a href={pages.cloud} target="_blank" rel="noopener noreferrer">
+                    {t("setup.first.homeyKeysCloud")}
+                  </a>
+                </p>
+              )
+            );
+          })()}
+          <SourceCard
+            key={open.id}
+            setup={open}
+            home={home}
+            homeName={(id) => id}
+            t={t}
+            open
+            found={(() => {
+              const item = foundOf(open.id);
+              return item ? foundAddress(item) : undefined;
+            })()}
+            onChanged={() => {
+              setJustConnected(true);
+              setRound((n) => n + 1);
+            }}
+          />
+        </>
+      )}
     </section>
   );
 }

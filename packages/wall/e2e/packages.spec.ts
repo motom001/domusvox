@@ -117,7 +117,9 @@ test("installs a package with what it needs, and removes it again (#170)", async
   await withoutBundle(page);
   const asked = await serveRegistry(page);
   await page.goto("./packages.html");
-  await expect(page.getByRole("heading", { level: 1, name: "Packages" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Versions and packages" }),
+  ).toBeVisible();
   await expect(page.getByText("No packages installed yet.")).toBeVisible();
   // Nothing is fetched before the button is pressed.
   expect(asked).toEqual([]);
@@ -192,9 +194,22 @@ test("the packages that ship with DomusVox are there on the first start, without
   await expect(installed.getByRole("listitem")).toContainText("Basics");
 });
 
-test("the Workbench lists Packages among its views", async ({ page }) => {
+test("the Workbench lists Versions and packages among its views", async ({ page }) => {
   await page.goto("./packages.html");
   await expect(
-    page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Packages" }),
+    page
+      .getByRole("navigation", { name: "Views" })
+      .getByRole("link", { name: "Versions and packages" }),
   ).toHaveAttribute("aria-current", "page");
+});
+
+test("shows which DomusVox runs here and how it gets newer", async ({ page }) => {
+  await page.goto("./packages.html");
+  const domusvox = page.getByRole("list", { name: "DomusVox" }).getByRole("button");
+  await expect(domusvox).toHaveAttribute("aria-current", "true");
+  await expect(domusvox).toContainText(/\d+\.\d+\.\d+/);
+  await expect(page.getByRole("heading", { level: 2, name: "DomusVox" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Update DomusVox" })).toBeVisible();
+  await expect(page.getByText("docker compose pull && docker compose up -d")).toBeVisible();
+  await expectNoA11yViolations(page);
 });

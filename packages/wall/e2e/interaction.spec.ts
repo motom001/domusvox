@@ -127,8 +127,9 @@ test.describe("Same frame on every page (D49)", () => {
       "Flats",
       /^3Smart home/,
       "AI assistants",
+      "People",
       "Tablets",
-      "Packages",
+      "Versions and packages",
       "Customise the Workbench",
     ]);
     // Grouped: the home, what connects it to other systems, the settings.

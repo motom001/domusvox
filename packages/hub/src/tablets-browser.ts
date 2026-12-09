@@ -6,6 +6,7 @@ import type { KioskAction, KioskView } from "./kiosk.ts";
 import type { TabletAction, TabletStatus } from "./tablet-care.ts";
 import type { ExportEntry, ExportGroup } from "@domusvox/core";
 import type { PairedKind, Role, TabletInfo, TabletScope, TabletStart } from "./tablets.ts";
+import type { PersonInfo } from "./persons.ts";
 
 export type {
   PairedKind,
@@ -28,6 +29,8 @@ export interface Me {
   /** Undefined: this browser is not paired and may see nothing. */
   readonly role: Role | undefined;
   readonly tablet?: TabletInfo | undefined;
+  /** The person signed in on this browser (#683); their role counts, not the tablet's. */
+  readonly person?: PersonInfo | undefined;
   /** A PIN can unlock the Workbench on this tablet (#129). */
   readonly pin?: boolean;
   /** Unlocked with the PIN until then. */
@@ -67,6 +70,7 @@ export async function whoAmI(options: FetchOptions = {}): Promise<Me> {
       open?: unknown;
       role?: Role | null;
       tablet?: TabletInfo;
+      person?: PersonInfo;
       pin?: boolean;
       unlockedUntil?: string;
     };
@@ -76,6 +80,7 @@ export async function whoAmI(options: FetchOptions = {}): Promise<Me> {
       open: me.open,
       role: me.role ?? undefined,
       ...(me.tablet && { tablet: me.tablet }),
+      ...(me.person && { person: me.person }),
       ...(typeof me.pin === "boolean" && { pin: me.pin }),
       ...(typeof me.unlockedUntil === "string" && { unlockedUntil: me.unlockedUntil }),
     };

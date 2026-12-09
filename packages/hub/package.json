@@ -20,6 +20,8 @@
     "./ablago": "./src/ablago.ts",
     "./photos": "./src/photos.ts",
     "./ai-keys": "./src/ai-keys.ts",
+    "./persons": "./src/persons.ts",
+    "./auth": "./src/auth.ts",
     "./mcp": "./src/mcp.ts",
     "./docs": "./src/docs.ts",
     "./house-server": "./src/house-server.ts",

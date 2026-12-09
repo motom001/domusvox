@@ -6,6 +6,9 @@
 # Base images are pinned by digest; Dependabot (docker) moves tag and digest together.
 
 # --- Build stage: runs on the build machine's own platform, output is platform-neutral ---
+# The openPlan3D commit inside the image, see the openplan3d stage below.
+ARG OPENPLAN3D_COMMIT=fc6fee8754ca3f07e730ccc67dbc85a79ac6443d
+
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -18,13 +21,19 @@ COPY version.txt ./
 COPY packages/ packages/
 COPY registry/npm/ registry/npm/
 COPY scripts/build-packages.mjs scripts/
+# What Workbench → Versions and packages shows; publish.yml passes them, a build of one's own
+# leaves them empty. OPENPLAN3D_COMMIT is the pin below (declared before the first FROM).
+ARG DOMUSVOX_RELEASE=""
+ARG DOMUSVOX_CHANNEL=""
+ARG DOMUSVOX_BUILT=""
+ARG OPENPLAN3D_COMMIT
 RUN npm run build && node scripts/build-packages.mjs
 
 # --- openPlan3D (#187): the floor plan editor, opened inside DomusVox under /plan/ ---
 # A fixed commit of the fork motom001/openplan3d (branch embed-mode, which adds the
 # embed mode). Never "the newest": a new commit comes as a pull request the CI checks.
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS openplan3d
-ARG OPENPLAN3D_COMMIT=fc6fee8754ca3f07e730ccc67dbc85a79ac6443d
+ARG OPENPLAN3D_COMMIT
 WORKDIR /src
 ADD --keep-git-dir=false https://github.com/motom001/openPlan3D.git#${OPENPLAN3D_COMMIT} ./
 # No Firebase, no analytics, served under /plan; then only what its server needs at run time.

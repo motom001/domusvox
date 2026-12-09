@@ -5,9 +5,10 @@
  */
 import { reportThisTablet, type TabletAction } from "@domusvox/hub";
 import { me } from "./access.ts";
+import { BUILD } from "./packages/version.ts";
 import { isWallMode } from "./wall-tablet.ts";
 
-const VERSION = (import.meta.env.DOMUSVOX_VERSION as string | undefined) ?? "0.0.0";
+const VERSION = BUILD.version;
 /** How often the report is sent again, so "last seen" and the battery stay fresh. */
 const REPORT_MS = 5 * 60_000;
 

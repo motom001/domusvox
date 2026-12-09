@@ -80,6 +80,7 @@ const PAGES = [
   "./network.html",
   "./flats.html",
   "./tablets.html",
+  "./persons.html",
   "./smart-home.html",
   "./customise.html",
   "./ai.html",

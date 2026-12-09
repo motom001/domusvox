@@ -296,6 +296,13 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     const help = page.locator(".fuse-box__recognize");
     await expect(help.getByText(/test button marked T/)).toBeVisible();
     await expect(help.locator("svg.face")).toHaveCount(27);
+    // Photos of real parts frame where the rating is printed, each with its source.
+    await expect(help.locator(".fuse-box__photo img")).toHaveCount(13);
+    await expect(
+      help.getByRole("img", { name: /Residual current device, the print is framed/ }),
+    ).toBeVisible();
+    await expect(help.getByRole("link", { name: "Photo: Wikimedia Commons" })).toHaveCount(13);
+    await expect(help.getByRole("link", { name: "CC BY 3.0" })).toHaveCount(1);
     await expectNoA11yViolations(page);
   });
 

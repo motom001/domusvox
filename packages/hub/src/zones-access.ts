@@ -182,7 +182,9 @@ export class ZoneGuard {
 
 /** The scope that limits this request, or undefined for the whole house. */
 export function scopeOf(requester: Requester): TabletScope | undefined {
-  return requester.unlockedUntil ? undefined : requester.tablet?.scope;
+  if (requester.unlockedUntil) return undefined;
+  // A signed-in person brings their own zones, not the tablet's (#683).
+  return requester.person ? requester.person.scope : requester.tablet?.scope;
 }
 
 /**
@@ -407,7 +409,7 @@ async function saveFlat(
     const layers = houseToIfcx(merged.house, { id: scope.home });
     return Promise.resolve({
       // Who saved: the tablet's name, never what the page says.
-      origin: requester.tablet?.name ?? "tablet",
+      origin: requester.person?.name ?? requester.tablet?.name ?? "tablet",
       ...(parsed.version.message !== undefined && { message: parsed.version.message }),
       layers: SAVE_ORDER.map((name) => ({ name, file: layers[name] })),
     });

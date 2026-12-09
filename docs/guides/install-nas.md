@@ -40,6 +40,8 @@ To show your own devices, connect DomusVox to your Homey Pro: [Connect Homey Pro
 docker compose pull && docker compose up -d
 ```
 
+**Workbench → Versions and packages** shows which version runs, its channel and when it was built, so you can see whether the update arrived.
+
 Use a fixed version such as `ghcr.io/motom001/domusvox:0.3.0` in the file if you want to decide yourself when to update. Every release lists its changes on [GitHub](https://github.com/motom001/domusvox/releases) and can be verified with `gh attestation verify`.
 
 ### Update by itself every night
@@ -76,6 +78,12 @@ Then `docker compose up -d` once. From then on the NAS fetches the new image at 
 
 !!! warning "Watchtower may control Docker"
     Watchtower needs the Docker socket and can therefore start and stop every container on the NAS. The label keeps it to DomusVox. Leave it out if you do not want that, and update by hand as above.
+
+## Accounts for people
+
+Tablets on the wall are paired once and need no sign-in. Everyone who sets DomusVox up from their own laptop or phone gets an account: in the Workbench under **People**, add the person and give them the setup link (QR code); they choose a passkey or a password there. Whoever may set up needs a passkey or an authenticator app as well. The accounts lie in `domusvox-data/persons/`, encrypted like the keys ([Person accounts](../concept/24-accounts.md)).
+
+Passkeys (fingerprint, face, device PIN) only work when DomusVox is opened over **HTTPS with a name**, for example through the reverse proxy of the NAS with its certificate (`https://domusvox.example.lan`), or on `localhost`. On `http://<address-of-the-NAS>:8080` people sign in with a password and the code from an authenticator app.
 
 ## Privacy
 

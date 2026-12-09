@@ -20,6 +20,7 @@ import { createTranslator, formatList, type Language, type Translate } from "../
 import { setPackageTopics } from "../topics.ts";
 import type { PackageRecord } from "./archive.ts";
 import { acceptBundled, declineBundled, DOMUSVOX_VERSION, installBundled } from "./bundled.ts";
+import { BUILD, builtAt, channelOf, shortCommit } from "./version.ts";
 import {
   asInstalled,
   fetchCatalog,
@@ -214,6 +215,22 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
           <section class="packages__list" aria-labelledby="packages-title">
             <h1 id="packages-title">{t("view.packages")}</h1>
             <UpdateNotice t={t} />
+            {/* DomusVox itself comes first: which version runs here (#687 follow-up). */}
+            <ul class="packages__entries" aria-label="DomusVox">
+              <li>
+                <button
+                  type="button"
+                  class={focused ? "entry" : "entry is-on"}
+                  aria-current={focused ? undefined : "true"}
+                  onClick={() => {
+                    setFocus(undefined);
+                  }}
+                >
+                  <span class="entry__title">DomusVox</span>
+                  <span class="entry__sub">{versionLine(t)}</span>
+                </button>
+              </li>
+            </ul>
             <p class="packages__lead">{t("packages.intro")}</p>
             <p class="packages__buttons">
               <button
@@ -285,11 +302,73 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
                 )}
               </Detail>
             ) : (
-              <p class="packages__placeholder">{t("packages.pickOne")}</p>
+              <DomusVox t={t} language={language} />
             )}
           </section>
         </div>
       </Workspace>
+    </>
+  );
+}
+
+/** How a Docker install gets the newest image of its channel (docs/guides/install-nas.md). */
+const UPDATE_COMMAND = "docker compose pull && docker compose up -d";
+
+/** Version and channel of DomusVox in one line. */
+function versionLine(t: Translate): string {
+  if (BUILD.onlineDemo) return t("version.lineDemo", { version: BUILD.version });
+  return BUILD.channel
+    ? t("version.line", { version: BUILD.version, channel: BUILD.channel })
+    : t("version.lineOwn", { version: BUILD.version });
+}
+
+/** DomusVox itself in the right column: which build runs here and how it gets newer. */
+function DomusVox({ t, language }: { t: Translate; language: Language }) {
+  const built = builtAt(BUILD, language);
+  const channel = channelOf(BUILD);
+  return (
+    <>
+      <p class="packages__over">{t("version.over")}</p>
+      <h2 class="packages__name">DomusVox</h2>
+      <p class="packages__lead">{t("version.lead")}</p>
+      <div class="packages__card">
+        <dl class="packages__facts">
+          <dt>{t("packages.fact.version")}</dt>
+          <dd>{BUILD.version}</dd>
+          <dt>{t("version.channel")}</dt>
+          <dd>
+            {BUILD.onlineDemo
+              ? t("version.channelDemo")
+              : channel
+                ? t(`version.channel.${channel}`)
+                : t("version.channelOwn")}
+          </dd>
+          {built && (
+            <>
+              <dt>{t("version.built")}</dt>
+              <dd>{built}</dd>
+            </>
+          )}
+          {BUILD.openPlan3D && (
+            <>
+              <dt>{t("version.openPlan3D")}</dt>
+              <dd>
+                <code>{shortCommit(BUILD.openPlan3D)}</code>
+              </dd>
+            </>
+          )}
+        </dl>
+      </div>
+      {!BUILD.onlineDemo && (
+        <div class="packages__card">
+          <h3>{t("version.updateHeading")}</h3>
+          <p>{t("version.updateText")}</p>
+          <pre>
+            <code>{UPDATE_COMMAND}</code>
+          </pre>
+          <p>{t("version.channels")}</p>
+        </div>
+      )}
     </>
   );
 }

@@ -48,6 +48,11 @@ export default defineConfig({
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed file in the repository
       readFileSync(new URL("../../version.txt", import.meta.url), "utf8").trim(),
     ),
+    // What Workbench → Versions and packages shows; the release build sets them (publish.yml).
+    "import.meta.env.DOMUSVOX_RELEASE": JSON.stringify(process.env.DOMUSVOX_RELEASE ?? ""),
+    "import.meta.env.DOMUSVOX_CHANNEL": JSON.stringify(process.env.DOMUSVOX_CHANNEL ?? ""),
+    "import.meta.env.DOMUSVOX_BUILT": JSON.stringify(process.env.DOMUSVOX_BUILT ?? ""),
+    "import.meta.env.DOMUSVOX_OPENPLAN3D": JSON.stringify(process.env.OPENPLAN3D_COMMIT ?? ""),
   },
   build: {
     outDir: "dist",
@@ -72,6 +77,9 @@ export default defineConfig({
         network: new URL("network.html", import.meta.url).pathname,
         heating: new URL("heating.html", import.meta.url).pathname,
         pair: new URL("pair.html", import.meta.url).pathname,
+        login: new URL("login.html", import.meta.url).pathname,
+        account: new URL("account.html", import.meta.url).pathname,
+        persons: new URL("persons.html", import.meta.url).pathname,
         packages: new URL("packages.html", import.meta.url).pathname,
         customise: new URL("customise.html", import.meta.url).pathname,
       },

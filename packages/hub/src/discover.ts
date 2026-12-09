@@ -3,13 +3,18 @@
  * answers for a moment, then a list. Only the server can do this; browsers
  * cannot send multicast. Nothing found leaves the home network.
  *
- *   GET /api/discover   { found: [{ system, name, host, port, url? }] }
+ *   GET /api/discover   { found: [{ system, name, host, port, url?, id? }] }
  *
  * Home Assistant announces `_home-assistant._tcp.local.` with `location_name`,
  * `base_url` and `internal_url` in its TXT record
  * (developers.home-assistant.io/docs/api/instance_discovery). Homey's service
  * type is not documented; `_homey._tcp.local.` is asked for and simply finds
  * nothing if it is wrong. A search runs only when the Workbench asks for it.
+ *
+ * A Homey's mDNS host name is `homey-<id>.local` (Athom's API key guide);
+ * failing that, it says its id without a key in the `X-Homey-ID` header of
+ * GET /api/manager/system/ping (Athom's homey-api does the same before it
+ * logs in). With it the Workbench links straight to the page for API keys.
  */
 import { createSocket } from "node:dgram";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -24,6 +29,8 @@ export interface FoundSystem {
   readonly port: number;
   /** The address the system announces for itself, if any. */
   readonly url?: string | undefined;
+  /** Homey's id, for the link to its API keys page. */
+  readonly id?: string | undefined;
 }
 
 export const SERVICES: Readonly<Record<string, SmartHomeSystem>> = {
@@ -150,7 +157,8 @@ export function systemsIn(messages: readonly Buffer[]): FoundSystem[] {
     const host = address ? [...address.data].join(".") : target;
     const url = filled(text.get("internal_url")) ?? filled(text.get("base_url"));
     const name = filled(text.get("location_name")) ?? filled(instance.split(".")[0]) ?? host;
-    found.set(key, { system, name, host, port, ...(url ? { url } : {}) });
+    const id = system === "homey" ? homeyIdIn(target) : undefined;
+    found.set(key, { system, name, host, port, ...(url ? { url } : {}), ...(id ? { id } : {}) });
   }
   return [...found.values()].sort(
     (a, b) => a.system.localeCompare(b.system) || a.name.localeCompare(b.name),
@@ -160,6 +168,47 @@ export function systemsIn(messages: readonly Buffer[]): FoundSystem[] {
 export interface DiscoverOptions {
   /** How long to listen for answers. */
   readonly waitMs?: number;
+  readonly fetch?: typeof fetch;
+}
+
+/** Homey ids are 24 hexadecimal digits; anything else is not taken. */
+const HOMEY_ID = /^[0-9a-f]{24}$/u;
+
+/** The id in a Homey's mDNS host name, "homey-<id>.local". */
+export function homeyIdIn(hostName: string): string | undefined {
+  return /^homey-([0-9a-f]{24})(?:\.|$)/u.exec(hostName.toLowerCase())?.[1];
+}
+
+/** A found Homey's id, asked without a key; undefined if it does not say. */
+export async function homeyIdOf(
+  found: FoundSystem,
+  doFetch: typeof fetch = globalThis.fetch.bind(globalThis),
+): Promise<string | undefined> {
+  try {
+    const host = found.host.includes(":") ? `[${found.host}]` : found.host;
+    const response = await doFetch(`http://${host}:${found.port}/api/manager/system/ping`, {
+      signal: AbortSignal.timeout(2000),
+      redirect: "error",
+    });
+    const id = response.headers.get("x-homey-id")?.trim().toLowerCase();
+    return id && HOMEY_ID.test(id) ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Found systems, each Homey with its id where it says it. */
+export async function withHomeyIds(
+  found: readonly FoundSystem[],
+  doFetch?: typeof fetch,
+): Promise<FoundSystem[]> {
+  return Promise.all(
+    found.map(async (item) => {
+      if (item.system !== "homey" || item.id) return item;
+      const id = await homeyIdOf(item, doFetch);
+      return id ? { ...item, id } : item;
+    }),
+  );
 }
 
 /** Ask once and collect what answers within `waitMs`. Resolves with nothing if the network refuses. */
@@ -177,7 +226,7 @@ export function discover(options: DiscoverOptions = {}): Promise<FoundSystem[]> 
       } catch {
         // Already closed after an error.
       }
-      resolve(systemsIn(messages));
+      void withHomeyIds(systemsIn(messages), options.fetch).then(resolve);
     };
     socket.on("message", (message) => messages.push(message));
     socket.on("error", finish);
