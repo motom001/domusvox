@@ -1,4 +1,4 @@
-/* One colour per family of parts (#653), shared with the key, the chosen part and the documents. */
+/* One colour per family of parts (#654), shared with the key, the chosen part and the documents. */
 :root {
   --fuse-kind-main: #d0453b;
   --fuse-kind-rcd: #2f74d8;
@@ -270,7 +270,7 @@
 }
 
 /*
- * The box as it hangs on the wall (#653): a light enclosure, a steel back
+ * The box as it hangs on the wall (#654): a light enclosure, a steel back
  * plate, a DIN rail per row, and the parts as plastic fronts with screws,
  * lever and a label strip. The enclosure looks the same in light and dark
  * mode, as a real box does. Wide boxes scroll sideways on a phone.
@@ -492,7 +492,7 @@
   color: var(--part-text);
 }
 
-/* Lit together (#653): what belongs to the part under the pointer; the rest steps back. */
+/* Lit together (#654): what belongs to the part under the pointer; the rest steps back. */
 .fuse-box__board--lit .fuse-box__module:not(.fuse-box__module--lit, [aria-pressed="true"]) {
   filter: grayscale(0.7) brightness(0.62);
 }
@@ -636,7 +636,7 @@
   letter-spacing: -0.02em;
 }
 
-/* Over the box: a few figures and the colours of the parts (#653). */
+/* Over the box: a few figures and the colours of the parts (#654). */
 .fuse-box__overview {
   display: flex;
   flex-wrap: wrap;
@@ -1336,7 +1336,7 @@
   padding-right: 0.6rem;
 }
 
-/* The chosen part beside the box (#653): head, values, load, a small plan, what it hangs on. */
+/* The chosen part beside the box (#654): head, values, load, a small plan, what it hangs on. */
 .part-card {
   display: grid;
   gap: 0.35rem;

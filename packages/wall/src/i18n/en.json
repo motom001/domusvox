@@ -2565,5 +2565,6 @@
   "fuse.card.planLabel": "{floor}: supplies {rooms}",
   "fuse.card.fedBy": "Fed by",
   "fuse.card.feeds": "Hanging on it",
-  "fuse.card.edit": "Edit"
+  "fuse.card.edit": "Edit",
+  "equipment.showInPlan": "Show in the floor plan"
 }

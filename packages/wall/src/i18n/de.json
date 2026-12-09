@@ -2565,5 +2565,6 @@
   "fuse.card.planLabel": "{floor}: versorgt {rooms}",
   "fuse.card.fedBy": "Gespeist von",
   "fuse.card.feeds": "Daran hängen",
-  "fuse.card.edit": "Bearbeiten"
+  "fuse.card.edit": "Bearbeiten",
+  "equipment.showInPlan": "Im Grundriss zeigen"
 }

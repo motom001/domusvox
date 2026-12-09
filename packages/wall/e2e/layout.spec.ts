@@ -183,7 +183,7 @@ test("a part's menu shows what goes dark when it is off, outlined in the box", a
   await expect(page.locator(".fuse-box__module--related").first()).toBeVisible();
 });
 
-test("pointing at an RCD lights its breakers, and the chosen part shows what it supplies (#653)", async ({
+test("pointing at an RCD lights its breakers, and the chosen part shows what it supplies (#654)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });

@@ -6,7 +6,7 @@ import { belongsTo, boardFigures, kindGroup, litBy, placeIn, roomsSupplied } fro
 const house = demo as unknown as House;
 const board = house.electrical?.boards[0];
 
-describe("what belongs together in the fuse box (#653)", () => {
+describe("what belongs together in the fuse box (#654)", () => {
   it("lights an RCD with its breakers, and a breaker with its RCD", () => {
     expect([...belongsTo(house, "rcd-1")].sort()).toEqual(
       ["breaker-cooker", "breaker-kitchen", "breaker-lights-ground", "rcd-1"].sort(),

@@ -26,7 +26,7 @@ import { moduleText } from "./texts.ts";
 export const groupName = (group: KindGroup, t: Translate) => t(`fuse.group.${group}` as MessageKey);
 
 /**
- * The top of the box (#653): a few figures and the colours of the parts. A
+ * The top of the box (#654): a few figures and the colours of the parts. A
  * colour, pointed at or tapped, lights all parts of that family in the box;
  * "to check" lights the parts with a warning.
  */
@@ -160,7 +160,7 @@ export function litText(
 
 /**
  * The figures and colours over the box, the box, and the line under it, with
- * what is lit (#653): the part under the mouse first, then a tapped colour,
+ * what is lit (#654): the part under the mouse first, then a tapped colour,
  * then the chosen part; nothing while a part is being placed or assigned.
  * The lit state lives here, so pointing at the box redraws only the box and
  * never the form beside it.

@@ -24,7 +24,7 @@ const centre = (points: readonly Point[]): Point => ({
 });
 
 /**
- * The floors with rooms a part supplies, drawn small (#653): every room of
+ * The floors with rooms a part supplies, drawn small (#654): every room of
  * the floor as an outline, the supplied ones tinted in the part's colour,
  * the sockets, lights and appliances it feeds as dots.
  */
@@ -120,7 +120,7 @@ function MiniPlan({
 }
 
 /**
- * The head of the chosen part beside the box (#653), for the Workbench and
+ * The head of the chosen part beside the box (#654), for the Workbench and
  * for Home: what it is and where it sits, its values, the load behind it, a
  * small plan of what it supplies, what it hangs on and what hangs on it.
  */

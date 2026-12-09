@@ -38,6 +38,7 @@ import { WallBuildup } from "./WallBuildup.tsx";
 import { Chimneys } from "./Chimneys.tsx";
 import { HeatPump } from "./HeatPump.tsx";
 import { heatPartName, heatTargets, roomsHeat, sourceKindName, surfaceKindName } from "./texts.ts";
+import { equipmentAnchor, planHref, useEquipmentTarget } from "../plan-editor/plan-links.ts";
 
 type Editing =
   | { readonly part: "source"; readonly item?: HeatSource }
@@ -68,6 +69,8 @@ export function Heating({
     const own = loadOwnHouse();
     return own.kind === "mine" ? own.house : undefined;
   });
+  // Opened from the floor plan on one row (#equipment-…): that row in view.
+  useEquipmentTarget(house !== undefined);
   const [editing, setEditing] = useState<Editing | undefined>();
   const [outlet, setOutlet] = useState<{ manifoldId: string; number: number } | undefined>();
   const [message, setMessage] = useState("");
@@ -193,7 +196,12 @@ export function Heating({
           <RoomsHeat house={house} language={language} t={t} />
 
           {h.heatSources.map((source) => (
-            <section key={source.id} class="fuse-box__circuits" aria-label={name(source.id)}>
+            <section
+              key={source.id}
+              id={equipmentAnchor(source.id)}
+              class="fuse-box__circuits"
+              aria-label={name(source.id)}
+            >
               <div class="fuse-box__bar">
                 <h2>{name(source.id)}</h2>
                 <span class="note">
@@ -206,6 +214,11 @@ export function Heating({
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
+                {!atHome && source.attachedTo && (
+                  <a class="secondary" href={planHref(source.attachedTo)}>
+                    {t("equipment.showInPlan")}
+                  </a>
+                )}
                 {!atHome && (
                   <button
                     type="button"
@@ -257,10 +270,20 @@ export function Heating({
             ))}
 
           {h.manifolds.map((manifold) => (
-            <section key={manifold.id} class="fuse-box__legend" aria-label={name(manifold.id)}>
+            <section
+              key={manifold.id}
+              id={equipmentAnchor(manifold.id)}
+              class="fuse-box__legend"
+              aria-label={name(manifold.id)}
+            >
               <div class="fuse-box__bar">
                 <h2>{name(manifold.id)}</h2>
                 {manifold.circuitId && <span class="note">{name(manifold.circuitId)}</span>}
+                {!atHome && manifold.attachedTo && (
+                  <a class="secondary" href={planHref(manifold.attachedTo)}>
+                    {t("equipment.showInPlan")}
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => {

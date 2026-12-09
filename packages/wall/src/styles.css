@@ -3341,3 +3341,10 @@ caption {
     opacity: 0.6;
   }
 }
+
+/* A row opened from the floor plan (#equipment-…): marked until something else is chosen. */
+[id^="equipment-"]:target {
+  outline: var(--frame) solid var(--accent);
+  outline-offset: 0.25rem;
+  border-radius: var(--radius);
+}
