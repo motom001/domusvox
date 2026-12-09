@@ -17,10 +17,14 @@ export type IconName =
   | "plug"
   | "motion"
   | "speaker"
-  | "power"
+  | "energy"
   | "warning"
   | "check"
-  | "edit";
+  | "edit"
+  | "switch"
+  | "appliance"
+  | "fusebox"
+  | "power";
 
 const paths: Record<IconName, string> = {
   light:
@@ -57,10 +61,16 @@ const paths: Record<IconName, string> = {
   // A speaker with sound waves (#240).
   speaker:
     "M3 9h4l5-4v14l-5-4H3zm11.5-1.5a6 6 0 0 1 0 9l-1.4-1.4a4 4 0 0 0 0-6.2zm2.8-2.8a10 10 0 0 1 0 14.6l-1.4-1.4a8 8 0 0 0 0-11.8z",
-  // A lightning bolt (#658).
-  power: "M13 2 4 14h6l-1 8 9-12h-6z",
+  // A lightning bolt: a power meter (#658).
+  energy: "M13 2 4 14h6l-1 8 9-12h-6z",
   warning: "M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z",
   check: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
+  switch:
+    "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h10V5zm3 2h4v6h-4z",
+  appliance:
+    "M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v3h12V4zm0 5v11h12V9zm2-4h2v1H8zm4 5.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  fusebox: "M3 3h18v18H3zm2 2v14h14V5zm2 2h2v4H7zm4 0h2v4h-2zm4 0h2v4h-2zM7 14h10v2H7z",
+  power: "M11 2h2v10h-2zm-4.3 3.3 1.4 1.4A6 6 0 1 0 15.9 6.7l1.4-1.4A8 8 0 1 1 6.7 5.3z",
   edit: "M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z",
 };
 

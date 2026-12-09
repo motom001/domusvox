@@ -43,7 +43,7 @@ export const deviceIcons: Record<Device["kind"], IconName> = {
   plug: "plug",
   motion: "motion",
   speaker: "speaker",
-  power: "power",
+  power: "energy",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */

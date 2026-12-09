@@ -3,8 +3,17 @@ name: CI
 # Required checks for code: lint, types, translations, tests, build and an
 # accessibility check of the Hallway View in a real browser (feature F26),
 # plus static analysis of formatting, docs, workflows, Dockerfile and Python.
+#
+# To keep the shared runners free (docs/concept/08-operations-roadmap.md#github-actions):
+# - a new push cancels the run of the previous one,
+# - a pull request that only changes documentation skips the code checks
+#   (they report "skipped", which counts as passed),
+# - the browser check runs once the pull request is ready for review, not on
+#   every push to a draft; marking it ready starts the check. A draft can't be
+#   merged, so nothing reaches main without it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -17,8 +26,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Changed areas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.areas.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-changes.sh
+          sparse-checkout-cone-mode: false
+      - name: Which areas does the change touch?
+        id: areas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            gh api --paginate "repos/${REPO}/pulls/${PR}/files?per_page=100" \
+              --jq '.[] | .filename, (.previous_filename // empty)' > changed.txt
+          else
+            : > changed.txt
+          fi
+          scripts/ci-changes.sh "$EVENT" < changed.txt | tee -a "$GITHUB_OUTPUT"
+
   check:
     name: Lint, types, translations, tests
+    needs: changes
+    # Skips only on an explicit "false": a failed detection runs the check.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,6 +79,10 @@ jobs:
 
   browser:
     name: Build and accessibility check
+    needs: changes
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.code != 'false' &&
+      github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,6 +92,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browser
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
       - run: npx playwright install --with-deps chromium
       - name: Accessibility (axe-core, WCAG 2.2 AA) and use case tests
         run: npm run test:a11y
