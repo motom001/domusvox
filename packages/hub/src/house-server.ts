@@ -3,7 +3,8 @@
  * every app in the home network reads and saves the same house here. A home
  * is named by its id (the homes list, D51); each has a store of its own.
  *
- *   GET    /api/homes                                  the homes on the server, with their newest version
+ *   GET    /api/homes                                  the homes on the server, with their newest version,
+ *                                                      and kept: "disk" or "memory" (no data folder, #685)
  *   PUT    /api/homes/<home>                           { name }: add a home or rename it
  *   DELETE /api/homes/<home>                           take it off the list; its versions stay (#685)
  *   GET    /api/homes/<home>/branches                  the branches, main first
@@ -89,6 +90,7 @@ export async function handleHouseRequest(
   storeFor: (homeId: string) => LayerStore,
   headers: Readonly<Record<string, string>> = {},
   directory: HomeDirectory = memoryDirectory,
+  kept: "disk" | "memory" = "memory",
 ): Promise<boolean> {
   const url = new URL(req.url ?? "/", "http://domusvox");
   if (url.pathname !== "/api/homes" && !url.pathname.startsWith("/api/homes/")) return false;
@@ -104,7 +106,7 @@ export async function handleHouseRequest(
         return { ...home, ...(newest && { newest: { id: newest.id, at: newest.at } }) };
       }),
     );
-    sendJson(res, 200, { homes }, headers);
+    sendJson(res, 200, { homes, kept }, headers);
     return true;
   }
   const rest = url.pathname.slice("/api/homes/".length);

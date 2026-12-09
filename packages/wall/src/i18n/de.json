@@ -3378,5 +3378,6 @@
   "connect.allow": "Erlauben",
   "connect.deny": "Nicht erlauben",
   "connect.back": "Zurück zur App",
-  "connect.gone": "Diese Anfrage ist abgelaufen oder wurde schon beantwortet. Starte das Verbinden in der App neu."
+  "connect.gone": "Diese Anfrage ist abgelaufen oder wurde schon beantwortet. Starte das Verbinden in der App neu.",
+  "homes.serverInMemory": "Der DomusVox-Server hat keinen Datenordner und hält deine Zuhause, Versionen und Einstellungen nur bis zum nächsten Neustart. In Docker einen Ordner auf /data legen (zum Beispiel ./domusvox-data:/data) und den Container neu starten."
 }

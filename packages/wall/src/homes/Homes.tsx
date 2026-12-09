@@ -35,7 +35,9 @@ import {
   serverHouse,
   type ServerHome,
   type ServerVersion,
+  serverKeeps,
 } from "./server-versions.ts";
+import { Result } from "../components/Result.tsx";
 
 const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   setup: "homes.source.setup",
@@ -96,6 +98,8 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
   const [newName, setNewName] = useState("");
   /** Whether this page came from a DomusVox server, which keeps the versions too. */
   const [onServer, setOnServer] = useState(false);
+  /** The server has no data folder: what it keeps is gone after a restart. */
+  const [inMemory, setInMemory] = useState(false);
 
   const setIndex = (next: HomeIndex) => {
     saveHomes(next);
@@ -113,6 +117,7 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
     void serverHomes().then((homes) => {
       if (!live) return;
       setOnServer(homes !== undefined);
+      setInMemory(serverKeeps() === "memory");
       setFromServer(homes ?? []);
     });
     return () => {
@@ -178,6 +183,7 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
           <UpdateNotice t={t} />
           <p>{t("homes.intro")}</p>
           <p class="note">{t(onServer ? "homes.privacyServer" : "homes.privacy")}</p>
+          {inMemory && <Result tone="warn">{t("homes.serverInMemory")}</Result>}
 
           {index.homes.length === 0 ? (
             <p>{t("homes.none")}</p>
