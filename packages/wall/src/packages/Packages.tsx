@@ -13,7 +13,6 @@ import {
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
-import { ColumnDivider, useColumnWidth, type ColumnBounds } from "../components/ColumnDivider.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import { Workspace } from "../components/Workspace.tsx";
 import { currentHome, setPageTitle } from "../homes/store.ts";
@@ -62,9 +61,6 @@ function problemText(problem: InstallProblem, t: Translate): string {
  * asked on request. Installing several packages is all or nothing; removing one
  * leaves its pieces in the house as plain blocks.
  */
-/** Width of the package list in rem; the chosen package takes the rest. */
-const LIST: ColumnBounds = { initial: 20, min: 14, max: 40 };
-
 export function Packages({ initialLanguage }: { readonly initialLanguage: Language }) {
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
@@ -73,7 +69,6 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
   const [busy, setBusy] = useState<Busy | undefined>();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [listWidth, setListWidth] = useColumnWidth("domusvox.packagesListWidth", LIST);
   const [focus, setFocus] = useState<string | undefined>();
   const name = (pkg: { name: Record<string, string> }) => pkg.name[language] ?? pkg.name.en ?? "";
 
@@ -214,113 +209,111 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
         onLanguage={setLanguage}
         homeName={currentHome()?.name ?? null}
       />
-      <Workspace area="workbench" current="packages" t={t}>
-        {/* As in Ablago (#356): the list in a middle column, the chosen package on the right. */}
-        <div class="packages" style={{ "--list-width": `${String(listWidth)}rem` }}>
-          <section class="packages__list" aria-labelledby="packages-title">
-            <h1 id="packages-title">{t("view.packages")}</h1>
-            <UpdateNotice t={t} />
-            {/* DomusVox itself comes first: which version runs here (#687 follow-up). */}
-            <ul class="packages__entries" aria-label="DomusVox">
-              <li>
+      {/* As in Ablago (#356): views, the list and the chosen package in the shared three columns. */}
+      <Workspace
+        area="workbench"
+        current="packages"
+        t={t}
+        columns={{
+          open: focused?.id ?? "domusvox",
+          list: (
+            <section class="packages__list" aria-labelledby="packages-title">
+              <h1 id="packages-title">{t("view.packages")}</h1>
+              <UpdateNotice t={t} />
+              {/* DomusVox itself comes first: which version runs here (#687 follow-up). */}
+              <ul class="packages__entries" aria-label="DomusVox">
+                <li>
+                  <button
+                    type="button"
+                    class={focused ? "entry" : "entry is-on"}
+                    aria-current={focused ? undefined : "true"}
+                    onClick={() => {
+                      setFocus(undefined);
+                    }}
+                  >
+                    <span class="entry__title">DomusVox</span>
+                    <span class="entry__sub">{versionLine(t)}</span>
+                  </button>
+                </li>
+              </ul>
+              <p class="packages__lead">{t("packages.intro")}</p>
+              <p class="packages__buttons">
                 <button
                   type="button"
-                  class={focused ? "entry" : "entry is-on"}
-                  aria-current={focused ? undefined : "true"}
-                  onClick={() => {
-                    setFocus(undefined);
-                  }}
+                  class="secondary"
+                  disabled={busy !== undefined}
+                  onClick={() => void lookUp()}
                 >
-                  <span class="entry__title">DomusVox</span>
-                  <span class="entry__sub">{versionLine(t)}</span>
+                  {t(catalog ? "packages.catalogAgain" : "packages.catalogButton")}
                 </button>
-              </li>
-            </ul>
-            <p class="packages__lead">{t("packages.intro")}</p>
-            <p class="packages__buttons">
-              <button
-                type="button"
-                class="secondary"
-                disabled={busy !== undefined}
-                onClick={() => void lookUp()}
-              >
-                {t(catalog ? "packages.catalogAgain" : "packages.catalogButton")}
-              </button>
-            </p>
-            <Result tone="info">{message}</Result>
-            {error && (
-              <p role="alert" class="alert">
-                {error}
               </p>
-            )}
-            <h2 class="packages__over" id="packages-installed">
-              {t("packages.area.installed")}
-            </h2>
-            {installed === undefined ? (
-              <p class="packages__empty">{t("packages.reading")}</p>
-            ) : installed.length === 0 ? (
-              <p class="packages__empty">{t("packages.none")}</p>
-            ) : (
-              <ul class="packages__entries" aria-labelledby="packages-installed">
-                {entries.filter((e) => e.record).map(line)}
-              </ul>
-            )}
-            <h2 class="packages__over" id="packages-available">
-              {t("packages.area.available")}
-            </h2>
-            {!catalog ? (
-              <p class="packages__empty">{t("packages.catalogHint")}</p>
-            ) : available.length === 0 ? (
-              <p class="packages__empty">{t("packages.allInstalled")}</p>
-            ) : (
-              <ul class="packages__entries" aria-labelledby="packages-available">
-                {entries.filter((e) => !e.record).map(line)}
-              </ul>
-            )}
-          </section>
-
-          <ColumnDivider
-            label={t("workspace.listDivider")}
-            valueText={t("workspace.listWidth", { width: listWidth, max: LIST.max })}
-            hint={t("workspace.listDividerHint")}
-            width={listWidth}
-            bounds={LIST}
-            onWidth={setListWidth}
-          />
-
-          <section class="packages__detail" aria-label={t("packages.detail")}>
-            {focused ? (
-              <Detail
-                entry={focused}
-                t={t}
-                language={language}
-                name={name}
-                users={neededBy(focused.id, current)}
-                update={updates.find((u) => u.id === focused.id)?.to}
-                busy={busy !== undefined}
-                onUpdate={() => void install([focused.id])}
-                onRemove={(record) => void remove(record)}
-              >
-                {plan && <Preview plan={plan} t={t} language={language} name={name} />}
-                {plan && (
-                  <p class="packages__actions">
-                    <button
-                      type="button"
-                      class="primary"
-                      disabled={busy !== undefined || plan.problems.length > 0}
-                      onClick={() => void install([focused.id])}
-                    >
-                      {t("packages.install", { count: plan.steps.length })}
-                    </button>
-                  </p>
-                )}
-              </Detail>
-            ) : (
-              <DomusVox t={t} language={language} />
-            )}
-          </section>
-        </div>
-      </Workspace>
+              <Result tone="info">{message}</Result>
+              {error && (
+                <p role="alert" class="alert">
+                  {error}
+                </p>
+              )}
+              <h2 class="packages__over" id="packages-installed">
+                {t("packages.area.installed")}
+              </h2>
+              {installed === undefined ? (
+                <p class="packages__empty">{t("packages.reading")}</p>
+              ) : installed.length === 0 ? (
+                <p class="packages__empty">{t("packages.none")}</p>
+              ) : (
+                <ul class="packages__entries" aria-labelledby="packages-installed">
+                  {entries.filter((e) => e.record).map(line)}
+                </ul>
+              )}
+              <h2 class="packages__over" id="packages-available">
+                {t("packages.area.available")}
+              </h2>
+              {!catalog ? (
+                <p class="packages__empty">{t("packages.catalogHint")}</p>
+              ) : available.length === 0 ? (
+                <p class="packages__empty">{t("packages.allInstalled")}</p>
+              ) : (
+                <ul class="packages__entries" aria-labelledby="packages-available">
+                  {entries.filter((e) => !e.record).map(line)}
+                </ul>
+              )}
+            </section>
+          ),
+          detail: (
+            <section class="packages__detail" aria-label={t("packages.detail")}>
+              {focused ? (
+                <Detail
+                  entry={focused}
+                  t={t}
+                  language={language}
+                  name={name}
+                  users={neededBy(focused.id, current)}
+                  update={updates.find((u) => u.id === focused.id)?.to}
+                  busy={busy !== undefined}
+                  onUpdate={() => void install([focused.id])}
+                  onRemove={(record) => void remove(record)}
+                >
+                  {plan && <Preview plan={plan} t={t} language={language} name={name} />}
+                  {plan && (
+                    <p class="packages__actions">
+                      <button
+                        type="button"
+                        class="primary"
+                        disabled={busy !== undefined || plan.problems.length > 0}
+                        onClick={() => void install([focused.id])}
+                      >
+                        {t("packages.install", { count: plan.steps.length })}
+                      </button>
+                    </p>
+                  )}
+                </Detail>
+              ) : (
+                <DomusVox t={t} language={language} />
+              )}
+            </section>
+          ),
+        }}
+      />
     </>
   );
 }

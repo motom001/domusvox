@@ -7,6 +7,8 @@ import { mayDo, setsUpFlat, useMe } from "../access.ts";
 import { onMoved, onRefusal, takeMovedNote, type Refusal } from "../homes/server-versions.ts";
 import { Result } from "./Result.tsx";
 import { lockWorkbench, TabletError, unlockWithPin } from "@domusvox/hub";
+import { ThreeColumns, type ThreeColumnsTexts } from "@basis-app/ui";
+import "@basis-app/ui/three-columns.css";
 
 const WIDTH_KEY = "domusvox.viewsWidth";
 /** Width of the views column in rem: the default, the narrowest and the widest. */
@@ -47,7 +49,17 @@ export interface WorkspaceProps {
   readonly sub?: SubViews | undefined;
   /** Starts with the views column folded away (the wall tablet), keeping its width for later. */
   readonly startFolded?: boolean;
-  readonly children: ComponentChildren;
+  /**
+   * A list and the chosen item beside the views: the page then uses the shared three-column frame
+   * of basis-app (as in Ablago), with a grip on both lines. `open` names what is chosen, so a
+   * folded right column opens again when it changes. `children` are not shown then.
+   */
+  readonly columns?: {
+    readonly list: ComponentChildren;
+    readonly detail: ComponentChildren;
+    readonly open?: string | undefined;
+  };
+  readonly children?: ComponentChildren;
 }
 
 /**
@@ -57,7 +69,15 @@ export interface WorkspaceProps {
  * arrow keys; Enter folds the column away and back. The width is remembered on
  * this device. On narrow screens the views are a row above the work area.
  */
-export function Workspace({ area, current, t, sub, startFolded, children }: WorkspaceProps) {
+export function Workspace({
+  area,
+  current,
+  t,
+  sub,
+  startFolded,
+  columns,
+  children,
+}: WorkspaceProps) {
   const [width, setWidth] = useState(() => (startFolded ? 0 : saved().width));
   const [lastOpen, setLastOpen] = useState(() => saved().open);
   const drag = useRef<{ startX: number; startWidth: number } | null>(null);
@@ -86,6 +106,42 @@ export function Workspace({ area, current, t, sub, startFolded, children }: Work
   const toggle = () => {
     setWidth(folded ? lastOpen : 0);
   };
+
+  if (columns && !notPaired && !noSetup) {
+    const texts: ThreeColumnsTexts = {
+      left: t("workspace.views"),
+      right: t("workspace.detail"),
+      fold: t("workspace.fold"),
+      drag: t("workspace.drag"),
+      open: t("workspace.open"),
+      openTitled: t("workspace.openTitled"),
+    };
+    return (
+      <main class="workspace workspace--three">
+        <ThreeColumns
+          place={area}
+          person={access?.person?.id ?? ""}
+          storagePrefix="domusvox"
+          open={columns.open}
+          narrowUpTo={899}
+          texts={texts}
+        >
+          <div class="workspace__side">
+            <ViewsNav area={area} current={current} t={t} sub={sub} />
+          </div>
+          <>
+            {area === "workbench" && access?.unlockedUntil && (
+              <Unlocked t={t} until={access.unlockedUntil} />
+            )}
+            <MovedNote t={t} />
+            {flat && <FlatNote t={t} />}
+            {columns.list}
+          </>
+          {columns.detail}
+        </ThreeColumns>
+      </main>
+    );
+  }
 
   return (
     <main

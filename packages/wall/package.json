@@ -14,6 +14,7 @@
     "journeys": "playwright test -c playwright.journeys.config.ts"
   },
   "dependencies": {
+    "@basis-app/ui": "^0.1.1",
     "@domusvox/core": "0.1.0-dev",
     "@domusvox/demo-house": "0.1.0-dev",
     "@domusvox/facade-photo": "0.1.0-dev",

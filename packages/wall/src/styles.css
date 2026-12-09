@@ -3624,3 +3624,42 @@ button.power__point:focus-visible .power__dot {
   outline-offset: 0.25rem;
   border-radius: var(--radius);
 }
+
+/*
+ * The shared three-column frame of basis-app (ThreeColumns, as in Ablago): views, a list and the
+ * chosen item with a grip on both lines. Its colours come from DomusVox's own values.
+ */
+:root {
+  --ba-surface: var(--surface);
+  --ba-sunken: var(--sink);
+  --ba-ink: var(--text);
+  --ba-muted: var(--muted);
+  --ba-line: var(--line);
+  --ba-line-strong: var(--line-strong);
+  --ba-accent: var(--accent);
+  --ba-accent-soft: var(--accent-soft);
+}
+
+.workspace--three .ba-col--left {
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 900px) {
+  .workspace.workspace--three {
+    display: block;
+  }
+
+  .workspace--three .ba-three {
+    min-height: calc(100dvh - 5rem);
+    margin-bottom: -1rem;
+  }
+
+  .workspace--three .ba-col--left {
+    margin-bottom: 0;
+    padding-right: 0.75rem;
+  }
+
+  .workspace--three .ba-col {
+    max-height: calc(100dvh - 5rem);
+  }
+}
