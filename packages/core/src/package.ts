@@ -937,14 +937,19 @@ export function partPoses(
 }
 
 /**
- * The model, symbol and colours (slot → "#rrggbb") a placed piece shows,
- * from its chosen variant and colour keys. Unknown or missing choices fall
- * back to the defaults, so a house stays drawable when a package changes.
+ * The model, symbol, colours (slot → "#rrggbb") and hidden nodes a placed piece
+ * shows, from its chosen variant, colour keys and optional parts (#203, #237).
+ * Unknown or missing choices fall back to the defaults, so a house stays
+ * drawable when a package changes.
  */
 export function elementLooks(
-  element: Pick<ElementType, "model" | "symbol" | "variants" | "colours">,
-  choice: { readonly variant?: string; readonly colours?: Readonly<Record<string, string>> } = {},
-): { model?: string; symbol?: string; colours: Record<string, string> } {
+  element: Pick<ElementType, "model" | "symbol" | "variants" | "colours" | "optional">,
+  choice: {
+    readonly variant?: string;
+    readonly colours?: Readonly<Record<string, string>>;
+    readonly parts?: Readonly<Record<string, boolean>>;
+  } = {},
+): { model?: string; symbol?: string; colours: Record<string, string>; hidden: string[] } {
   const variant = element.variants?.find((v) => v.key === choice.variant) ?? element.variants?.[0];
   const colours: Record<string, string> = {};
   for (const c of element.colours ?? []) {
@@ -953,7 +958,12 @@ export function elementLooks(
   }
   const model = variant?.model ?? element.model;
   const symbol = variant?.symbol ?? element.symbol;
-  return { ...(model ? { model } : {}), ...(symbol ? { symbol } : {}), colours };
+  const hidden = (element.optional ?? [])
+    .filter(
+      (p) => !(choice.parts && Object.hasOwn(choice.parts, p.node) ? choice.parts[p.node] : p.on),
+    )
+    .map((p) => p.node);
+  return { ...(model ? { model } : {}), ...(symbol ? { symbol } : {}), colours, hidden };
 }
 
 /** Checks a package's elements file (untrusted) and returns its element types. */

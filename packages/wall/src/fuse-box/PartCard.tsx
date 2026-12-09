@@ -182,6 +182,30 @@ export function PartCard({
     ]);
   if (cables.length > 0) values.push([t("fuse.card.cable"), cables.join(", ")]);
   if (circuits.length > 0) values.push([t("fuse.card.circuits"), String(circuits.length)]);
+  if (module.phase) values.push([t("fuse.more.phase"), t(`fuse.more.phase.${module.phase}`)]);
+  const made = [module.manufacturer, module.model].filter(Boolean).join(" ");
+  if (made) values.push([t("fuse.card.made"), made]);
+  if (module.serial) values.push([t("fuse.more.serial"), module.serial]);
+  if (module.location) values.push([t("fuse.card.location"), module.location]);
+  if (module.bus)
+    values.push([
+      t("fuse.bus.title"),
+      [
+        t(`fuse.bus.system.${module.bus.system}`),
+        module.bus.address,
+        module.bus.channels?.length &&
+          t("fuse.card.channels", { count: module.bus.channels.length }),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ]);
+  if (module.tags?.length) values.push([t("fuse.more.tags"), module.tags.join(", ")]);
+  const lastNote = module.notes?.at(-1);
+  if (lastNote)
+    values.push([
+      t("fuse.card.lastNote"),
+      `${new Date(lastNote.date).toLocaleDateString(language)}: ${lastNote.text}`,
+    ]);
 
   const chip = (m: BoardModule) => (
     <li key={m.id}>

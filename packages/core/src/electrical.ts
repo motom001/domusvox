@@ -35,6 +35,17 @@ export const MODULE_KINDS = [
   "terminals",
   "busbar",
   "blank",
+  // Added with #671, after the kinds of common panel maps.
+  "voltage_monitor",
+  "time_switch",
+  "dimmer",
+  "din_socket",
+  "power_supply",
+  "transfer_switch",
+  "ups",
+  "bus_power_supply",
+  "bus_gateway",
+  "input_module",
 ] as const;
 export type ModuleKind = (typeof MODULE_KINDS)[number];
 
@@ -74,6 +85,44 @@ export const CIRCUIT_USES = [
   "other",
 ] as const;
 export type CircuitUse = (typeof CIRCUIT_USES)[number];
+
+/** The phase a single-phase part hangs on, or all three. */
+export const PHASES = ["L1", "L2", "L3", "L123"] as const;
+export type Phase = (typeof PHASES)[number];
+
+/** Bus systems of smart home parts on the rail. */
+export const BUS_SYSTEMS = ["knx", "dali", "modbus", "zigbee", "zwave", "matter", "other"] as const;
+export type BusSystem = (typeof BUS_SYSTEMS)[number];
+
+/** What one channel of a bus part does. */
+export const CHANNEL_FUNCTIONS = ["switch", "dim", "blind", "heating", "climate", "input"] as const;
+export type ChannelFunction = (typeof CHANNEL_FUNCTIONS)[number];
+
+/** Kinds that talk on a bus and so may have a bus address and channels. */
+export const BUS_KINDS: ReadonlySet<string> = new Set([
+  "actuator",
+  "bus_power_supply",
+  "bus_gateway",
+  "input_module",
+]);
+
+/** One channel of a bus part, e.g. output A of a switch actuator. */
+export interface BusChannel {
+  readonly function: ChannelFunction;
+  /** E.g. "A", "1", "K3". */
+  readonly name?: string;
+  /** KNX group address or the like, e.g. "1/2/3". */
+  readonly groupAddress?: string;
+  /** What it switches or reads: ids of furniture (lights, sockets, switches) or devices. */
+  readonly feeds?: readonly string[];
+}
+
+/** A dated note on a part, e.g. "2026-03-01: tripped twice in the storm". */
+export interface PartNote {
+  /** ISO 8601 date, e.g. "2026-03-01". */
+  readonly date: string;
+  readonly text: string;
+}
 
 /** Usual cross-sections in mm² for cables in a house. */
 export const CROSS_SECTIONS = [0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35] as const;
@@ -137,6 +186,25 @@ export interface BoardModule {
   readonly selective?: boolean;
   /** The module upstream in the same or another board, e.g. the RCD in front of a breaker. */
   readonly fedBy?: string;
+  /** The phase it hangs on, in a three-phase house. */
+  readonly phase?: Phase;
+  /** As printed on it, e.g. "ABB", "S201-B16". */
+  readonly manufacturer?: string;
+  readonly model?: string;
+  /** Where it sits when not in this box, e.g. "Meter cabinet in the cellar". */
+  readonly location?: string;
+  /** Words to find it by, e.g. "outside", "PV". */
+  readonly tags?: readonly string[];
+  readonly notes?: readonly PartNote[];
+  /** Meters: the meter number. */
+  readonly serial?: string;
+  /** Bus parts: the bus, the part's own address and its channels. */
+  readonly bus?: {
+    readonly system: BusSystem;
+    /** E.g. the KNX physical address "1.1.12". */
+    readonly address?: string;
+    readonly channels?: readonly BusChannel[];
+  };
 }
 
 /** A cable as written on it: cores × cross-section, e.g. NYM-J 3 × 1.5 mm². */
@@ -245,6 +313,16 @@ export const MODULE_IFC: Record<ModuleKind, { readonly code: string; readonly ty
   terminals: { code: "IfcDiscreteAccessory", type: "USERDEFINED" },
   busbar: { code: "IfcDiscreteAccessory", type: "USERDEFINED" },
   blank: { code: "IfcDiscreteAccessory" },
+  voltage_monitor: { code: "IfcProtectiveDevice", type: "USERDEFINED" },
+  time_switch: { code: "IfcElectricTimeControl", type: "TIMECLOCK" },
+  dimmer: { code: "IfcSwitchingDevice", type: "DIMMERSWITCH" },
+  din_socket: { code: "IfcOutlet", type: "POWEROUTLET" },
+  power_supply: { code: "IfcTransformer", type: "USERDEFINED" },
+  transfer_switch: { code: "IfcSwitchingDevice", type: "SELECTORSWITCH" },
+  ups: { code: "IfcElectricFlowStorageDevice", type: "UPS" },
+  bus_power_supply: { code: "IfcTransformer", type: "USERDEFINED" },
+  bus_gateway: { code: "IfcCommunicationsAppliance", type: "GATEWAY" },
+  input_module: { code: "IfcController", type: "USERDEFINED" },
 };
 
 /** Kinds that protect a circuit, so a circuit may name them. */
@@ -286,6 +364,20 @@ export function usualWidth(kind: ModuleKind, poles?: number): number {
     case "terminals":
       return 6;
     case "busbar":
+      return 4;
+    case "voltage_monitor":
+      return p >= 3 ? 4 : 2;
+    case "time_switch":
+    case "dimmer":
+    case "bus_gateway":
+    case "input_module":
+      return 2;
+    case "din_socket":
+      return 3;
+    case "power_supply":
+    case "transfer_switch":
+    case "ups":
+    case "bus_power_supply":
       return 4;
     default:
       return 1;
@@ -940,6 +1032,56 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       problem(`${path}.selective must be true or false`);
     if (m.fedBy !== undefined && (!moduleById.has(m.fedBy) || m.fedBy === m.id))
       problem(`${path}.fedBy must name another module`);
+    if (m.phase !== undefined && !(PHASES as readonly unknown[]).includes(m.phase))
+      problem(`${path}.phase must be one of ${PHASES.join(", ")}`);
+    for (const key of ["manufacturer", "model", "location", "serial"] as const)
+      if (m[key] !== undefined && typeof m[key] !== "string")
+        problem(`${path}.${key} must be text`);
+    if (
+      m.tags !== undefined &&
+      (!Array.isArray(m.tags) || !m.tags.every((x) => typeof x === "string" && x.trim() !== ""))
+    )
+      problem(`${path}.tags must be a list of words`);
+    if (m.notes !== undefined) {
+      if (!Array.isArray(m.notes)) problem(`${path}.notes must be a list`);
+      else
+        m.notes.forEach((n: unknown, j) => {
+          if (
+            !isObj(n) ||
+            typeof n.date !== "string" ||
+            !/^\d{4}-\d{2}-\d{2}/.test(n.date) ||
+            typeof n.text !== "string"
+          )
+            problem(`${path}.notes[${String(j)}] needs a date (YYYY-MM-DD) and a text`);
+        });
+    }
+    if (m.bus !== undefined) {
+      const bus = m.bus;
+      if (!isObj(bus) || !(BUS_SYSTEMS as readonly unknown[]).includes(bus.system))
+        problem(`${path}.bus.system must be one of ${BUS_SYSTEMS.join(", ")}`);
+      else {
+        if (bus.address !== undefined && typeof bus.address !== "string")
+          problem(`${path}.bus.address must be text`);
+        if (bus.channels !== undefined && !Array.isArray(bus.channels))
+          problem(`${path}.bus.channels must be a list`);
+        else
+          (bus.channels ?? []).forEach((ch: unknown, j) => {
+            const at = `${path}.bus.channels[${String(j)}]`;
+            if (!isObj(ch) || !(CHANNEL_FUNCTIONS as readonly unknown[]).includes(ch.function)) {
+              problem(`${at}.function must be one of ${CHANNEL_FUNCTIONS.join(", ")}`);
+              return;
+            }
+            for (const key of ["name", "groupAddress"] as const)
+              if (ch[key] !== undefined && typeof ch[key] !== "string")
+                problem(`${at}.${key} must be text`);
+            if (
+              ch.feeds !== undefined &&
+              (!Array.isArray(ch.feeds) || !ch.feeds.every((x) => typeof x === "string"))
+            )
+              problem(`${at}.feeds must be a list of ids`);
+          });
+      }
+    }
   });
 
   circuits.forEach((c, i) => {

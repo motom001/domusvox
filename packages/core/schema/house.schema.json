@@ -629,6 +629,17 @@
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_]{0,39}$"
                 }
+              },
+              "parts": {
+                "description": "Optional: optional parts of the element switched on or off, node to on, e.g. {\"backrest\": false} (#237).",
+                "type": "object",
+                "maxProperties": 8,
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                }
               }
             }
           }
@@ -673,7 +684,8 @@
                   "plug",
                   "speaker",
                   "motion",
-                  "power"
+                  "power",
+                  "other"
                 ]
               },
               "attachedTo": {
@@ -937,7 +949,17 @@
                   "other",
                   "terminals",
                   "busbar",
-                  "blank"
+                  "blank",
+                  "voltage_monitor",
+                  "time_switch",
+                  "dimmer",
+                  "din_socket",
+                  "power_supply",
+                  "transfer_switch",
+                  "ups",
+                  "bus_power_supply",
+                  "bus_gateway",
+                  "input_module"
                 ]
               },
               "label": {
@@ -974,6 +996,94 @@
               "fedBy": {
                 "description": "The module upstream, e.g. the RCD in front of a breaker.",
                 "type": "string"
+              },
+              "phase": {
+                "description": "The phase it hangs on in a three-phase house; L123 for all three.",
+                "enum": ["L1", "L2", "L3", "L123"]
+              },
+              "manufacturer": {
+                "description": "As printed on it, e.g. ABB.",
+                "type": "string"
+              },
+              "model": {
+                "description": "As printed on it, e.g. S201-B16.",
+                "type": "string"
+              },
+              "location": {
+                "description": "Where it sits when not in this box, e.g. the meter cabinet in the cellar.",
+                "type": "string"
+              },
+              "tags": {
+                "description": "Words to find it by.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "notes": {
+                "description": "Dated notes on the part.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["date", "text"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "serial": {
+                "description": "Meters: the meter number.",
+                "type": "string"
+              },
+              "bus": {
+                "description": "Bus parts: the bus, the part's own address and its channels.",
+                "type": "object",
+                "required": ["system"],
+                "additionalProperties": false,
+                "properties": {
+                  "system": {
+                    "enum": ["knx", "dali", "modbus", "zigbee", "zwave", "matter", "other"]
+                  },
+                  "address": {
+                    "description": "E.g. the KNX physical address 1.1.12.",
+                    "type": "string"
+                  },
+                  "channels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["function"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "function": {
+                          "enum": ["switch", "dim", "blind", "heating", "climate", "input"]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "groupAddress": {
+                          "description": "E.g. the KNX group address 1/2/3.",
+                          "type": "string"
+                        },
+                        "feeds": {
+                          "description": "Ids of furniture or devices it switches or reads.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }

@@ -18,6 +18,7 @@ export type IconName =
   | "motion"
   | "speaker"
   | "energy"
+  | "device"
   | "warning"
   | "check"
   | "edit"
@@ -27,6 +28,9 @@ export type IconName =
   | "power";
 
 const paths: Record<IconName, string> = {
+  // A neutral box with a small light: a device of a kind DomusVox does not know yet (#194).
+  device:
+    "M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zm6 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z",
   light:
     "M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z",
   window: "M4 3h16v18H4zm2 2v6h5V5zm7 0v6h5V5zm-7 8v6h5v-6zm7 0v6h5v-6z",

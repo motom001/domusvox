@@ -28,6 +28,7 @@ import {
   switchLink,
   upstreamOf,
   usualWidth,
+  MODULE_IFC,
   type BoardModule,
   type LineNode,
 } from "./electrical.ts";
@@ -527,5 +528,50 @@ describe("the fuse box as an IFCX layer (#440)", () => {
     );
     const kept = ifcxToHouse([l.built], h);
     expect(kept.electrical).toEqual(h.electrical);
+  });
+});
+
+describe("more kinds and fields of a part (#671)", () => {
+  const withPart = (extra: Record<string, unknown>): unknown => {
+    const h = house();
+    const e = electricalOf(h);
+    const first = e.modules[0];
+    if (!first) throw new Error("no module");
+    return { ...h, electrical: { ...e, modules: [{ ...first, ...extra }, ...e.modules.slice(1)] } };
+  };
+
+  it("keeps phase, maker, place, tags, notes, meter number and bus", () => {
+    const extra = {
+      phase: "L2",
+      manufacturer: "Example",
+      model: "X-16",
+      location: "Meter cabinet in the cellar",
+      tags: ["outside"],
+      notes: [{ date: "2026-03-01", text: "Tripped twice in the storm" }],
+      serial: "1EXA0000000000",
+      bus: {
+        system: "knx",
+        address: "1.1.12",
+        channels: [{ function: "switch", name: "A", groupAddress: "1/2/3", feeds: [] }],
+      },
+    };
+    const parsed = parseHouse(withPart(extra));
+    expect(electricalOf(parsed).modules[0]).toMatchObject(extra);
+  });
+
+  it("says what is wrong", () => {
+    expect(() => parseHouse(withPart({ phase: "L4" }))).toThrow(/phase/);
+    expect(() => parseHouse(withPart({ notes: [{ date: "soon", text: "x" }] }))).toThrow(/notes/);
+    expect(() => parseHouse(withPart({ bus: { system: "can" } }))).toThrow(/bus.system/);
+    expect(() =>
+      parseHouse(withPart({ bus: { system: "knx", channels: [{ function: "fly" }] } })),
+    ).toThrow(/function/);
+  });
+
+  it("gives the new kinds a usual width and an IFC class", () => {
+    expect(usualWidth("din_socket")).toBe(3);
+    expect(usualWidth("ups")).toBe(4);
+    expect(usualWidth("voltage_monitor", 3)).toBe(4);
+    expect(MODULE_IFC.ups).toEqual({ code: "IfcElectricFlowStorageDevice", type: "UPS" });
   });
 });

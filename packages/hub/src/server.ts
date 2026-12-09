@@ -21,6 +21,7 @@ import type {
   HubStatus,
   SourceDevice,
   SourceInfo,
+  SourceLocation,
   SourcePlace,
   SourceProblem,
 } from "./messages.ts";
@@ -32,6 +33,8 @@ export interface SourceStatus {
   readonly devices: readonly SourceDevice[];
   /** Floors and rooms as the system keeps them (#366). */
   readonly places?: readonly SourcePlace[] | undefined;
+  /** Where the system says the house is (#366); kept out of status(), see location(). */
+  readonly location?: SourceLocation | undefined;
 }
 
 export interface Source {
@@ -152,6 +155,15 @@ export class DeviceHub {
       ),
       ...(places.length > 0 ? { places } : {}),
     };
+  }
+
+  /**
+   * Where a system of this home says the house is (#366), for the Workbench to
+   * suggest the address. Never part of status(), which every tablet sees.
+   */
+  location(id: string, home?: string): SourceLocation | undefined {
+    const entry = this.sources.get(hubKey(id, home)) ?? this.sources.get(hubKey(id, undefined));
+    return entry?.source.status().location;
   }
 
   subscribe(listener: HubListener): () => void {

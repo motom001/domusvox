@@ -159,6 +159,11 @@ export interface Furniture {
   /** Optional: chosen colour per slot of that element, slot → option key, e.g. { front: "oak" }. */
   readonly colours?: Readonly<Record<string, string>>;
   /**
+   * Optional: optional parts switched on or off against the element's default,
+   * node → on, e.g. { backrest: false } for a stool without its backrest (#237).
+   */
+  readonly parts?: Readonly<Record<string, boolean>>;
+  /**
    * Optional: tilt in degrees, 0 to 90 (#262). A turn about the piece's width
    * axis at its lower front edge, raising its back edge, e.g. a solar module on
    * a stand. The footprint stays the untilted one. The front is the side from
@@ -299,6 +304,9 @@ export const DEVICE_KINDS = [
   "speaker",
   "motion",
   "power",
+  // A device of a kind DomusVox does not know yet (#194): shown with a neutral
+  // icon and, where the system says, on or off; never a button.
+  "other",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 

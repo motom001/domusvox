@@ -47,7 +47,7 @@ import {
 import { ChoiceList } from "../components/ChoiceList.tsx";
 import { floorKindsOf, gablesOf, RoofFloors, roofOf } from "./RoofFloors.tsx";
 import { AdvancedSources } from "./AdvancedSources.tsx";
-import { FoundSmartHome } from "./FoundSmartHome.tsx";
+import { SmartHomeFirst } from "./SmartHomeFirst.tsx";
 import { BuildingMap } from "./BuildingMap.tsx";
 import {
   ParcelChoices,
@@ -837,8 +837,23 @@ export function Setup({ initialLanguage }: { initialLanguage: Language }) {
               )}
             </h2>
 
-            {/* Smart home first, when the server finds one in the home network (#366). */}
-            {state.step === "address" && state.scratch === undefined && <FoundSmartHome t={t} />}
+            {/* Smart home first (#366): connect it, or take the address from its location. */}
+            {state.step === "address" && state.scratch === undefined && (
+              <SmartHomeFirst
+                t={t}
+                lookUp={(location) => {
+                  const osm = sources.find((source) => source.reverse !== undefined);
+                  return osm?.reverse
+                    ? osm.reverse(location, { language })
+                    : Promise.resolve(undefined);
+                }}
+                onChoose={(match) => {
+                  // The suggested address stands in the field, so it is plain what was taken.
+                  setQuery(match.label);
+                  void findBuildings(match, false);
+                }}
+              />
+            )}
             {state.step === "address" && (
               <AddressStep
                 t={t}

@@ -90,6 +90,7 @@ export const KIND_KEY: Record<BridgedDevice["kind"], MessageKey> = {
   motion: "smart.kind.motion",
   speaker: "smart.kind.speaker",
   power: "smart.kind.power",
+  other: "smart.kind.other",
 };
 
 /**

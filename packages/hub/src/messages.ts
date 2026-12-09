@@ -51,6 +51,16 @@ export interface SourcePlace {
   readonly parent?: string;
 }
 
+/**
+ * Where a system says the house is (#366): its own location setting, as
+ * latitude and longitude. Only the Workbench sees it (GET /api/sources), to
+ * suggest the address; the views' status never carries it.
+ */
+export interface SourceLocation {
+  readonly lat: number;
+  readonly lon: number;
+}
+
 /** One device as the core hands it to the views: with the system it comes from. */
 export interface HubDevice extends SourceDevice {
   /** Id of the integration, e.g. "homey". */

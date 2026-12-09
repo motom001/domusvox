@@ -120,7 +120,8 @@ export function kindOf(state: HaState): DeviceKind | undefined {
     case "cover":
       if (deviceClass === "garage" || deviceClass === "gate") return "gate";
       if (deviceClass === "door") return "door";
-      return SHUTTERS.has(deviceClass) ? "shutter" : undefined;
+      // Awnings and other covers DomusVox has no word for yet show neutrally (#194).
+      return SHUTTERS.has(deviceClass) ? "shutter" : "other";
     case "binary_sensor":
       // Smoke, CO, gas, heat and water leak alarms (#244).
       if (Object.hasOwn(HA_ALARMS, deviceClass)) return "alarm";
@@ -151,8 +152,16 @@ export function kindOf(state: HaState): DeviceKind | undefined {
       // Smart plugs (#230); other switches are often settings of a device and stay out.
       return deviceClass === "outlet" ? "plug" : undefined;
     case "media_player":
-      // Speakers (#240); televisions and receivers stay out.
-      return deviceClass === "speaker" || deviceClass === "" ? "speaker" : undefined;
+      // Speakers (#240); televisions and receivers show with a neutral icon (#194).
+      return deviceClass === "speaker" || deviceClass === "" ? "speaker" : "other";
+    case "vacuum":
+    case "lawn_mower":
+    case "humidifier":
+    case "water_heater":
+    case "siren":
+      // Whole devices DomusVox does not know yet still show up, with a neutral icon (#194).
+      // Sensors and switches stay out: Home Assistant has many per device.
+      return "other";
     case "climate":
       // Thermostat heads and room thermostats (#479).
       return "thermostat";
@@ -325,6 +334,10 @@ export function stateOf(state: HaState, kind: DeviceKind, now = Date.now()): Dev
         ...(typeof level === "number" && { volume: clampPercent(level * 100) }),
       };
     }
+    case "other":
+      // Only shown; on or off where Home Assistant says so (#194).
+      if (s === "unavailable" || s === "unknown") return unavailable;
+      return s === "on" || s === "off" ? { kind: "other", on: s === "on" } : { kind: "other" };
     case "power": {
       // As Home Assistant counts it (#658); the fuse box says when that is the other way round.
       const watts = wattsOf(state);

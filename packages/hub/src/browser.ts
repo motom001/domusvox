@@ -11,7 +11,13 @@ import type {
   Integration,
   StatesListener,
 } from "@domusvox/core";
-import type { CommandAccepted, CommandFailed, HubDevice, HubStatus } from "./messages.ts";
+import type {
+  CommandAccepted,
+  CommandFailed,
+  HubDevice,
+  HubStatus,
+  SourceLocation,
+} from "./messages.ts";
 
 /** Minimal EventSource, so tests can pass a fake one. */
 export interface EventSourceLike {
@@ -219,6 +225,8 @@ export interface SourceSetupView {
   };
   /** Other homes this kind of system is set up for (#47), by id. */
   readonly elsewhere?: readonly string[];
+  /** Where the connected system says the house is (#366): to suggest the address. */
+  readonly location?: SourceLocation;
 }
 
 interface FetchOptions {
@@ -331,4 +339,19 @@ export async function findSmartHomes(options: FetchOptions = {}): Promise<FoundS
   } catch {
     return [];
   }
+}
+
+/** A connected smart home system that knows where the house is (#366). */
+export interface SmartHomeLocation {
+  /** The system's name, as people know it: "Homey". */
+  readonly name: string;
+  readonly location: SourceLocation;
+}
+
+/** The first connected system with a location, to suggest the address from. */
+export function smartHomeLocation(
+  setups: readonly SourceSetupView[] | undefined,
+): SmartHomeLocation | undefined {
+  const setup = setups?.find((s) => s.status?.connected && s.location);
+  return setup?.location ? { name: setup.name, location: setup.location } : undefined;
 }

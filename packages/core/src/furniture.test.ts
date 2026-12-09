@@ -100,4 +100,12 @@ describe("chosen variant and colours of a piece (#203)", () => {
     expect(problems).toContain("variant must be a variant key");
     expect(problems).toContain("colours must map colour slots");
   });
+
+  it("keeps optional parts switched on or off (#237) and names broken ones", () => {
+    const h = piece({ parts: { backrest: false } });
+    expect(houseProblems(h)).toEqual([]);
+    expect(parseHouse(h).apartment.furniture?.[0]?.parts).toEqual({ backrest: false });
+    const problems = houseProblems(piece({ parts: { backrest: "off" } })).join("\n");
+    expect(problems).toContain("parts must map optional parts to on or off");
+  });
 });
