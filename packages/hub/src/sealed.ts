@@ -8,7 +8,8 @@
  *
  * - DOMUSVOX_SECRET_KEY: a passphrase of at least 16 characters, or
  * - DOMUSVOX_SECRET_KEY_FILE: a file with the key; DomusVox creates it with a
- *   random key the first time. The container sets it to /keys/secret.key.
+ *   random key the first time. In the container it is /keys/secret.key when
+ *   nothing else is set.
  *
  * A restore on another machine needs the data folder and the same key (the
  * passphrase or the key file). Files written before #582 are plain; they are
@@ -122,13 +123,16 @@ export function keyFromPassphrase(passphrase: string): Buffer {
  */
 export async function loadSecretKey(
   env: Readonly<Record<string, string | undefined>>,
+  /** The key file when DOMUSVOX_SECRET_KEY_FILE is not set, e.g. the container's /keys/secret.key. */
+  defaultFile?: string,
 ): Promise<LoadedSecretKey> {
   const passphrase = env.DOMUSVOX_SECRET_KEY?.trim();
   if (passphrase) {
     if (passphrase.length < MIN_PASSPHRASE) return { source: { from: "none", reason: "short" } };
     return { key: keyFromPassphrase(passphrase), source: { from: "env" } };
   }
-  const named = env.DOMUSVOX_SECRET_KEY_FILE?.trim();
+  const given = env.DOMUSVOX_SECRET_KEY_FILE?.trim();
+  const named = given !== undefined && given !== "" ? given : defaultFile;
   if (!named) return { source: { from: "none", reason: "no-file" } };
   const file = resolve(named);
   try {

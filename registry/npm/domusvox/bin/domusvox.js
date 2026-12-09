@@ -25,7 +25,7 @@
 // to pair a device that may set up again; it is printed anyway while no such device exists.
 // AI assistants (#497): an AI of your choice reads the house and suggests changes through the
 // MCP server at /mcp, with a key created in the Workbench (docs/guides/ai-assistant.md).
-import { createReadStream, readFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { createServer, request as httpRequest } from "node:http";
@@ -148,7 +148,11 @@ function forwardToPlan(req, res) {
 // Keys and passwords in the data folder are encrypted at rest (#582), with DOMUSVOX_SECRET_KEY
 // or the key file DOMUSVOX_SECRET_KEY_FILE; the key never lies in the data folder.
 if (values.data) {
-  const secretKey = await loadSecretKey(process.env);
+  // In the container the key lies in its own folder /keys, next to /data.
+  const secretKey = await loadSecretKey(
+    process.env,
+    existsSync("/keys") ? "/keys/secret.key" : undefined,
+  );
   useSecretKey(secretKey.key);
   console.log(secretKeyMessage(secretKey.source));
 }

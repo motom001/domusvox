@@ -90,7 +90,7 @@ describe("secrets in the data folder (#582)", () => {
     const first = await loadSecretKey({ DOMUSVOX_SECRET_KEY_FILE: file });
     expect(first.source).toEqual({ from: "file", file, created: true });
     expect((await stat(file)).mode & 0o777).toBe(0o600);
-    const again = await loadSecretKey({ DOMUSVOX_SECRET_KEY_FILE: file });
+    const again = await loadSecretKey({}, file);
     expect(again.source).toEqual({ from: "file", file, created: false });
     expect(again.key?.equals(first.key ?? Buffer.alloc(0))).toBe(true);
   });
