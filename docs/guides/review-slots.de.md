@@ -19,7 +19,7 @@
 | --- | --- |
 | 0–10 | Gemergte und offene Pull Requests durchgehen. Nur die Bilder unter **Changed** im Klickpfad-Kommentar ansehen. Abhaken, was passt. |
 | 10–15 | Wartende Entscheidungen beantworten. Ein Satz im Issue reicht. |
-| 15–20 | Optional: DomusVox auf dem NAS (`:next`, nachts aktualisiert) und am Flur-Tablet öffnen und eine Sache ausprobieren, die Bilder nicht zeigen können (Berührung, Tempo, Ton). |
+| 15–20 | Optional: DomusVox auf dem NAS (`:next`, nach jedem Merge aktualisiert) und am Flur-Tablet öffnen und eine Sache ausprobieren, die Bilder nicht zeigen können (Berührung, Tempo, Ton). |
 
 Was falsch aussieht, kommt als Kommentar in den Pull Request oder als neues Issue. Behoben wird nach dem Termin, nicht währenddessen.
 

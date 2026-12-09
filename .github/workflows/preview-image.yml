@@ -8,7 +8,7 @@ name: Preview image
 #
 # To keep the shared runners free, the image is built only for pull requests
 # with the label "preview" (add it when you want to try the change; adding it
-# starts the build). After the merge every change is in :next anyway.
+# starts the build). After the merge every change is in :next within minutes (main-image.yml).
 #
 # Pull requests from forks and from Dependabot get no image: their token may
 # not write packages, and an image built from someone else's branch should not
