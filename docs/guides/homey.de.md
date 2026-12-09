@@ -11,6 +11,7 @@ Der API-Schlüssel bleibt auf dem Gerät, auf dem DomusVox läuft (zum Beispiel 
 3. Erlaube nur, was DomusVox braucht:
     - **Geräte ansehen** und **Geräte steuern**
     - **Zonen ansehen**
+    - wahlweise **Standort ansehen**: DomusVox schlägt dir dann beim Einrichten die Adresse aus Homeys Standort vor
 4. Kopiere den Schlüssel. Homey zeigt ihn nur einmal.
 
 ## 2. Homeys Adresse finden
@@ -124,3 +125,4 @@ nicht ausprobiert.
 - DomusVox spricht nur mit Homey und mit den Browsern in deinem Heimnetz. Leite seinen Port im Internet-Router nicht weiter.
 - Wer in deinem Heimnetz DomusVox öffnen kann, kann die gezeigten Lichter schalten, wie mit der Homey-App auf einem gemeinsamen Tablet. Benutzerkonten kommen später.
 - Geräte- und Zonennamen gehen an das Flur-Tablet, damit es sie anzeigen kann. DomusVox speichert sie nicht, und sie verlassen dein Heimnetz nie.
+- Homeys Standort bleibt auf dem DomusVox-Server und erscheint nur in der Werkbank. Erst wenn du **Adresse vorschlagen** tippst, geht die Position an OpenStreetMap (Nominatim), um die Adresse nachzuschlagen; übernommen wird nichts, bevor du sie bestätigst.

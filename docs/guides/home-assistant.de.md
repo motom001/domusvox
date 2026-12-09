@@ -119,3 +119,4 @@ Kamera an derselben Tür, sonst die einzige Kamera im Raum.
 - DomusVox spricht nur mit Home Assistant und mit den Browsern in deinem Heimnetz. Gib seinen Port im Internet-Router nicht frei.
 - Jede Person in deinem Heimnetz, die DomusVox öffnen kann, kann die angezeigten Lampen schalten. Benutzerkonten kommen später.
 - Namen von Etagen, Bereichen und Geräten gehen ans Flur-Tablet, damit es sie zeigen kann. Sie verlassen dein Heimnetz nie.
+- Der Standort des Zuhauses in Home Assistant (Einstellungen → System → Allgemein) bleibt auf dem DomusVox-Server und erscheint nur in der Werkbank. Erst wenn du **Adresse vorschlagen** tippst, geht die Position an OpenStreetMap (Nominatim), um die Adresse nachzuschlagen; übernommen wird nichts, bevor du sie bestätigst.

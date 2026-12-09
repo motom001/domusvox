@@ -11,6 +11,7 @@ The API key stays on the device that runs DomusVox (your NAS, say). The hallway 
 3. Allow only what DomusVox needs:
     - **View devices** and **Control devices**
     - **View zones**
+    - optionally **View location**: DomusVox then suggests your address from Homey's location when you set up your home
 4. Copy the key. Homey shows it only once.
 
 ## 2. Find Homey's address
@@ -123,3 +124,4 @@ is there?** shows it. Not yet tried with a real doorbell in Homey.
 - DomusVox only talks to Homey and to the browsers in your home network. Do not forward its port on your internet router.
 - Anyone in your home network who can open DomusVox can switch the lights it shows, as with the Homey app on a shared tablet. User accounts come later.
 - Device and zone names go to the hallway tablet so it can show them. They are not stored by DomusVox and never leave your home network.
+- Homey's location stays on the DomusVox server and is shown only in the Workbench. Only when you tap **Suggest the address** does the position go to OpenStreetMap (Nominatim) to look up the address; nothing is taken over until you confirm it.

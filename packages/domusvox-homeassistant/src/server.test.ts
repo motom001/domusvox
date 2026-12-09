@@ -81,6 +81,11 @@ function fakeHomeAssistant(options: { token?: string; floors?: boolean } = {}) {
           ok(states);
           return;
         }
+        case "get_config": {
+          // A made-up spot (the fictional town hall of the OSM fixtures), never a real home.
+          ok({ location_name: "Somewhere", latitude: 51.0466, longitude: 13.7424 });
+          return;
+        }
         case "config/area_registry/list": {
           ok(registryJson.areas);
           return;
@@ -246,6 +251,8 @@ describe("the bridge", () => {
     const status = bridge.status();
     expect(status.devices).toHaveLength(10);
     expect(status.places?.map((p) => p.name)).toContain("Upper floor");
+    // Where the home is, from the core config, to suggest the address (#366).
+    expect(status.location).toEqual({ lat: 51.0466, lon: 13.7424 });
     expect(ha.current()?.url).toBe("ws://ha.test:8123/api/websocket");
 
     // A change in Home Assistant arrives without asking.

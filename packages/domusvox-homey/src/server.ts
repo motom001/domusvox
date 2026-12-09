@@ -20,7 +20,7 @@
  */
 import { readFileSync } from "node:fs";
 import type { Command } from "@domusvox/core";
-import type { Source, SourceStatus } from "@domusvox/hub/server";
+import { locationFrom, type Source, type SourceStatus } from "@domusvox/hub/server";
 import type { SourceKind } from "@domusvox/hub/settings";
 import { HomeyRealtime, type CapabilityChange, type WebSocketLike } from "./realtime.ts";
 import {
@@ -158,6 +158,21 @@ export class HomeyClient {
     return Object.values(asRecord(await this.request("zones/zone/"))).filter(isHomeyZone);
   }
 
+  /**
+   * Where Homey says the home is (#366), to suggest the address. Undefined if
+   * the key may not read it or Homey has none set.
+   */
+  async location(): Promise<SourceStatus["location"]> {
+    try {
+      const option = asRecord(await this.request("geolocation/option/location"));
+      // Homey wraps an option's value in { value }; take it bare too.
+      const value = asRecord("value" in option ? option.value : option);
+      return locationFrom(value.latitude, value.longitude);
+    } catch {
+      return undefined;
+    }
+  }
+
   async setCapability(deviceId: string, capability: string, value: boolean | number) {
     await this.request(
       `devices/device/${encodeURIComponent(deviceId)}/capability/${encodeURIComponent(capability)}`,
@@ -219,6 +234,8 @@ export class HomeyBridge implements Source {
   private wantSoon = false;
   private homeyDevices = new Map<string, HomeyDevice>();
   private zones = new Map<string, HomeyZone>();
+  /** Where Homey says the home is (#366); read with the zones. */
+  private location: SourceStatus["location"];
   private zonesReadAt = 0;
   /** When each device was last read on its own (after a command). */
   private readonly lookedAt = new Map<string, number>();
@@ -349,6 +366,7 @@ export class HomeyBridge implements Source {
       connected: true,
       devices: bridge(this.homeyDevices.values(), this.zones),
       places: placesOf(this.zones),
+      ...(this.location ? { location: this.location } : {}),
     });
   }
 
@@ -358,6 +376,7 @@ export class HomeyBridge implements Source {
     try {
       if (Date.now() - this.zonesReadAt > 5 * 60_000 || this.zones.size === 0) {
         this.zones = new Map((await this.client.zones()).map((z) => [z.id, z]));
+        this.location = await this.client.location();
         this.zonesReadAt = Date.now();
       }
       const read = new Map((await this.client.devices()).map((d) => [d.id, d]));
@@ -379,6 +398,7 @@ export class HomeyBridge implements Source {
         // Known devices stay, but nobody can say how they are now.
         devices: this.current.devices.map((d) => ({ ...d, state: { kind: "unavailable" } })),
         places: this.current.places,
+        ...(this.current.location ? { location: this.current.location } : {}),
       });
     }
   }

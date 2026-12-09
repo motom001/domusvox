@@ -21,9 +21,20 @@ import type {
   HubStatus,
   SourceDevice,
   SourceInfo,
+  SourceLocation,
   SourcePlace,
   SourceProblem,
 } from "./messages.ts";
+
+/** A location as a system gives it, if it is one: numbers in range, not 0/0 (unset). */
+export function locationFrom(lat: unknown, lon: unknown): SourceLocation | undefined {
+  const a = typeof lat === "string" ? Number.parseFloat(lat) : lat;
+  const o = typeof lon === "string" ? Number.parseFloat(lon) : lon;
+  if (typeof a !== "number" || typeof o !== "number") return undefined;
+  if (!Number.isFinite(a) || !Number.isFinite(o)) return undefined;
+  if (Math.abs(a) > 90 || Math.abs(o) > 180 || (a === 0 && o === 0)) return undefined;
+  return { lat: a, lon: o };
+}
 
 /** What an integration's server side offers the hub. */
 export interface SourceStatus {
@@ -32,6 +43,8 @@ export interface SourceStatus {
   readonly devices: readonly SourceDevice[];
   /** Floors and rooms as the system keeps them (#366). */
   readonly places?: readonly SourcePlace[] | undefined;
+  /** Where the system says the house is (#366); kept out of status(), see location(). */
+  readonly location?: SourceLocation | undefined;
 }
 
 export interface Source {
@@ -144,6 +157,15 @@ export class DeviceHub {
       devices: devices.sort((a, b) => a.id.localeCompare(b.id)),
       ...(places.length > 0 ? { places } : {}),
     };
+  }
+
+  /**
+   * Where a system of this home says the house is (#366), for the Workbench to
+   * suggest the address. Never part of status(), which every tablet sees.
+   */
+  location(id: string, home?: string): SourceLocation | undefined {
+    const entry = this.sources.get(hubKey(id, home)) ?? this.sources.get(hubKey(id, undefined));
+    return entry?.source.status().location;
   }
 
   subscribe(listener: HubListener): () => void {
