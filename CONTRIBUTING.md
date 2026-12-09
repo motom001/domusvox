@@ -35,6 +35,24 @@ No real addresses, names, photos, floor plans, scans, device IDs or tokens, not 
 
 `npm run check` runs what the CI runs for code: ESLint (strict TypeScript, security and accessibility rules), Prettier, markdownlint, type check, translations and tests. `npm run format` fixes the formatting. Python scripts are checked with [Ruff](https://docs.astral.sh/ruff/) (`ruff check . && ruff format --check .`).
 
+## Second look by Copilot
+
+GitHub Copilot can review a pull request as a second reviewer. Its instructions are in [.github/copilot-instructions.md](.github/copilot-instructions.md). Each review costs AI credits and runs on GitHub Actions, so it is requested only where a mistake would be expensive, not for every pull request:
+
+- large changes (roughly 400 changed lines or more),
+- file formats, stored data and migrations,
+- security, sign-in, tokens and input from other programs,
+- releases and workflows in `.github/`.
+
+Request it on the pull request page (*Reviewers → Copilot*) or with the API:
+
+```text
+gh api -X POST repos/<owner>/<repo>/pulls/<number>/requested_reviewers \
+  -f 'reviewers[]=copilot-pull-request-reviewer[bot]'
+```
+
+Before merging, read every Copilot comment. Apply the ones that are right, answer the others in one line why not, and resolve the thread; open review threads block the merge. A Copilot review never replaces green CI, and a missing Copilot review does not block a merge.
+
 ## Texts and languages
 
 Every text in the Hallway View comes from a message file in [packages/wall/src/i18n](packages/wall/src/i18n): `en.json` is the source, `de.json` must always be complete. In components, write `t("key")` instead of text; `npm run check:i18n` fails on hard-coded text and on missing or broken translations. Use plain words from the [glossary](docs/guides/glossary.md).

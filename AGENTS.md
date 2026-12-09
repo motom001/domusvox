@@ -2,6 +2,8 @@
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first: personas, tests, translations, Conventional Commits.
 
+Before you merge your own pull request, read the Copilot review if there is one, apply the comments that are right and resolve every thread (see [Second look by Copilot](CONTRIBUTING.md#second-look-by-copilot)).
+
 ## Usability rules for every screen
 
 Every page of the Workbench and of Home follows the rules in [Guidelines → Screens, forms and tables](docs/concept/07-guidelines.md#screens-forms-and-tables). In short:
