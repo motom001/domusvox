@@ -8,10 +8,11 @@ DomusVox shows your fuse box as it hangs on the wall and tells you which breaker
 
 Open **Workbench → Fuse box**. DomusVox asks:
 
-- **Fuse box in the floor plan**: if you drew the box in the floor plan (**Electrical → Fuse box**) and gave it a name there, pick it here. Name and room are taken over.
+- **Fuse box in the floor plan**: if you drew the box in the floor plan (**Electrical → Fuse box**) and gave it a name there, pick it here. Name and room then come from the plan, so the form no longer asks for them.
+- **Name**, **Floor** and **Room**: only for a box that is not in the plan. Pick the floor first, then the room on it.
 - **Rows**: how many rows of parts are in the box.
 - **Places per row**: how many narrow places (module widths, "TE") fit in one row. Usual boxes have 12, wide ones 18 or 24. Rows may differ: untick "All rows have the same number of places".
-- **Labels**: how the sticker counts. *Counted through* gives F1, F2, … across all rows (the letter can be changed, e.g. Q). *Row and place* gives 1.1, 1.2, … 2.1. *Only what I type* leaves labels to you.
+- **Labels**: how the sticker counts, picked from a list. *Counted through* gives F1, F2, … across all rows (the letter can be changed, e.g. Q). *Row and place* gives 1.1, 1.2, … 2.1. *Only what I type* leaves labels to you.
 
 A second box (meter cabinet, sub-board in the cellar) is added with **Add another box**.
 

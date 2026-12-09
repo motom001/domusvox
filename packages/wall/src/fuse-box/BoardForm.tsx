@@ -8,13 +8,14 @@ import {
   localize,
   modulesOn,
   newElectricalId,
+  roomArea,
   type DistributionBoard,
   type House,
   type LabelScheme,
 } from "@domusvox/core";
 import { useState } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
-import { planBoxes } from "./parts.ts";
+import { planBoxes, type PlanBox } from "./parts.ts";
 
 export interface BoardFormProps {
   readonly house: House;
@@ -71,14 +72,52 @@ export function BoardForm({
   const first = electricalOf(house).boards.length === 0;
   const [name, setName] = useState(board ? localize(board.name, language) : t("fuse.defaultName"));
   const [roomId, setRoomId] = useState(board?.roomId ?? "");
+  /*
+   * The room is picked in steps, floor first: a flat list repeats
+   * names like "Room 1" or "Hallway" from floor to floor. The house is the
+   * one that is open, so it needs no step of its own.
+   */
+  const floors = [...house.building.floors]
+    .sort((a, b) => a.level - b.level)
+    .filter((floor) => house.apartment.rooms.some((r) => r.floorId === floor.id));
+  const floorOfRoom = (id: string) => house.apartment.rooms.find((r) => r.id === id)?.floorId;
+  const [floorId, setFloorId] = useState(
+    () => floorOfRoom(roomId) ?? (floors.length === 1 ? (floors[0]?.id ?? "") : ""),
+  );
+  const shownFloor = floorOfRoom(roomId) ?? floorId;
+  const roomsOnFloor = house.apartment.rooms
+    .filter((r) => r.floorId === shownFloor)
+    .map((room) => ({ room, label: localize(room.name, language) }))
+    .sort((a, b) => a.label.localeCompare(b.label, language));
+  /** A name that comes twice on one floor gets its size, so both can be told apart. */
+  const roomLabel = (id: string, label: string) => {
+    const twins = roomsOnFloor.filter((r) => r.label === label);
+    if (twins.length < 2) return label;
+    const room = twins.find((r) => r.room.id === id)?.room;
+    return room
+      ? `${label} · ${t("fuse.roomSize", { area: roomArea(room).toLocaleString(language, { maximumFractionDigits: 1 }) })}`
+      : label;
+  };
   const boxes = planBoxes(house, language);
   const [attachedTo, setAttachedTo] = useState(board?.attachedTo ?? "");
+  const boxLabel = (box: PlanBox) =>
+    box.name
+      ? box.roomName
+        ? `${box.name} · ${box.roomName}`
+        : box.name
+      : t("fuse.planBoxIn", { room: box.roomName || t("fuse.roomUnknown") });
+  /*
+   * A box drawn in the plan already has its name and its room there, so the
+   * form does not ask for them again; they follow the plan.
+   */
+  const planBox = boxes.find((b) => b.id === attachedTo);
   /** Ties the board to a box drawn in the plan: its room, and its name unless one was typed. */
   const pickBox = (id: string) => {
     setAttachedTo(id);
     const box = boxes.find((b) => b.id === id);
     if (!box) return;
     setRoomId(box.roomId);
+    setFloorId(floorOfRoom(box.roomId) ?? "");
     const before = boxes.find((b) => b.id === attachedTo)?.name;
     const typed = name.trim() && name.trim() !== t("fuse.defaultName") && name.trim() !== before;
     if (box.name && !typed) setName(box.name);
@@ -138,7 +177,11 @@ export function BoardForm({
       class="fuse-box__form"
       onSubmit={(event) => {
         event.preventDefault();
-        const trimmed = name.trim() || t("fuse.defaultName");
+        const trimmed = planBox
+          ? (planBox.name ??
+            t("fuse.planBoxIn", { room: planBox.roomName || t("fuse.roomUnknown") }))
+          : name.trim() || t("fuse.defaultName");
+        const room = planBox ? planBox.roomId : roomId;
         onSave(
           {
             id: board?.id ?? newElectricalId(house, "board"),
@@ -146,7 +189,7 @@ export function BoardForm({
               board && localize(board.name, language) === trimmed
                 ? board.name
                 : { [language]: trimmed },
-            ...(roomId && { roomId }),
+            ...(room && { roomId: room }),
             ...(attachedTo && { attachedTo }),
             ...(board?.fedBy && { fedBy: board.fedBy }),
             rows: rows.map((r) =>
@@ -177,47 +220,67 @@ export function BoardForm({
             <option value="">{t("fuse.planBoxNone")}</option>
             {boxes.map((box) => (
               <option key={box.id} value={box.id}>
-                {box.name
-                  ? box.roomName
-                    ? `${box.name} · ${box.roomName}`
-                    : box.name
-                  : t("fuse.planBoxIn", { room: box.roomName || t("fuse.roomUnknown") })}
+                {boxLabel(box)}
               </option>
             ))}
           </select>
+          {planBox && <span class="form-hint">{t("fuse.planBoxFollows")}</span>}
         </label>
       ) : (
         <p class="fuse-box__hint">{t("fuse.planBoxHint")}</p>
       )}
 
-      <div class="form-grid">
-        <label class="form-field">
-          {t("fuse.boardName")}
-          <input
-            value={name}
-            onInput={(e) => {
-              setName(e.currentTarget.value);
-            }}
-          />
-        </label>
+      {!planBox && (
+        <div class="form-grid">
+          <label class="form-field">
+            {t("fuse.boardName")}
+            <input
+              value={name}
+              onInput={(e) => {
+                setName(e.currentTarget.value);
+              }}
+            />
+          </label>
 
-        <label class="form-field">
-          {t("fuse.room")}
-          <select
-            value={roomId}
-            onChange={(e) => {
-              setRoomId(e.currentTarget.value);
-            }}
-          >
-            <option value="">{t("fuse.roomUnknown")}</option>
-            {house.apartment.rooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {localize(room.name, language)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+          {floors.length > 1 && (
+            <label class="form-field">
+              {t("fuse.floor")}
+              <select
+                value={shownFloor}
+                onChange={(e) => {
+                  setFloorId(e.currentTarget.value);
+                  setRoomId("");
+                }}
+              >
+                <option value="">{t("fuse.roomUnknown")}</option>
+                {floors.map((floor) => (
+                  <option key={floor.id} value={floor.id}>
+                    {localize(floor.name, language)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label class="form-field">
+            {t("fuse.room")}
+            <select
+              value={roomId}
+              disabled={!shownFloor}
+              onChange={(e) => {
+                setRoomId(e.currentTarget.value);
+              }}
+            >
+              <option value="">{shownFloor ? t("fuse.roomUnknown") : t("fuse.floorFirst")}</option>
+              {roomsOnFloor.map(({ room, label }) => (
+                <option key={room.id} value={room.id}>
+                  {roomLabel(room.id, label)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
 
       {/* The size of the box: short numbers side by side, each hint right under its field. */}
       <div class="form-grid form-grid--short">
@@ -294,23 +357,25 @@ export function BoardForm({
         {t("fuse.sameWidth")}
       </label>
 
-      <fieldset class="form-field">
-        <legend>{t("fuse.labels")}</legend>
-        {LABEL_SCHEMES.map((s) => (
-          <label key={s} class="form-choice">
-            <input
-              type="radio"
-              name="scheme"
-              checked={scheme === s}
-              onChange={() => {
-                setScheme(s);
-              }}
-            />
-            {t(`fuse.scheme.${s}`, { prefix: prefix || "F" })}
-          </label>
-        ))}
+      {/* How the parts are named: one list, so long examples never drift away from their dot. */}
+      <div class="form-grid">
+        <label class="form-field form-field--wide">
+          {t("fuse.labels")}
+          <select
+            value={scheme}
+            onChange={(e) => {
+              setScheme(e.currentTarget.value as LabelScheme);
+            }}
+          >
+            {LABEL_SCHEMES.map((s) => (
+              <option key={s} value={s}>
+                {t(`fuse.scheme.${s}`, { prefix: prefix || "F" })}
+              </option>
+            ))}
+          </select>
+        </label>
         {(scheme === "continuous" || scheme === "rcd") && (
-          <label class="fuse-box__inline">
+          <label class="form-field">
             {t("fuse.prefix")}
             <input
               class="form-short"
@@ -323,7 +388,7 @@ export function BoardForm({
             />
           </label>
         )}
-      </fieldset>
+      </div>
 
       {lost > 0 && (
         <p class="fuse-box__warn" role="status">

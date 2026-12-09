@@ -95,6 +95,10 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     ).toBeVisible();
     await page.getByLabel("Room").selectOption("hallway");
     await page.getByRole("spinbutton", { name: "Rows" }).fill("2");
+    // How the parts are labelled is one list, not a group of dots.
+    await expect(page.getByRole("combobox", { name: "How are the parts labelled?" })).toHaveValue(
+      "continuous",
+    );
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Create fuse box" }).click();
     await expect(page.getByRole("group", { name: "Row 2, 12 places" })).toBeVisible();
@@ -255,7 +259,7 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page.goto("./fuse-box.html");
     await page.getByRole("spinbutton", { name: "Fields side by side" }).fill("2");
     await page.getByRole("spinbutton", { name: "Rows per field" }).fill("1");
-    await page.getByLabel(/^Per RCD/).check();
+    await page.getByRole("combobox", { name: "How are the parts labelled?" }).selectOption("rcd");
     await page.getByRole("button", { name: "Create fuse box" }).click();
     const right = page.getByRole("group", { name: "Field 2" });
     await expect(right.getByRole("group", { name: "Row 1, 12 places" })).toBeVisible();
@@ -312,13 +316,15 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     await page
       .getByLabel("Fuse box in the floor plan")
       .selectOption({ label: "Verteiler Flur · Hallway" });
-    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Verteiler Flur");
-    await expect(page.getByLabel("Room")).toHaveValue("hallway");
+    // Name and room come from the plan, so the form does not ask for them again.
+    await expect(page.getByText("Name and room come from the floor plan.")).toBeVisible();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Room", exact: true })).toHaveCount(0);
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Create fuse box" }).click();
+    await expect(page.getByRole("heading", { name: "Verteiler Flur" })).toBeVisible();
     await page.getByRole("button", { name: "Change box" }).click();
     await expect(page.getByLabel("Fuse box in the floor plan")).toHaveValue("op-box");
-    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Verteiler Flur");
   });
 
   test("tells where to draw the box when the plan has none (#456)", async ({ page }) => {
