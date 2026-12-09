@@ -19,6 +19,7 @@ import {
   ButtonRow,
   Card,
   ColumnHead,
+  Disclosure,
   EntryList,
   Facts,
   ListEntry,
@@ -33,17 +34,26 @@ import type { PackageRecord } from "./archive.ts";
 import { acceptBundled, declineBundled, DOMUSVOX_VERSION, installBundled } from "./bundled.ts";
 import { BUILD, builtAt, channelOf, shortCommit } from "./version.ts";
 import {
+  BundleError,
+  bundlePlan,
+  fromBundle,
+  makeBundle,
+  readBundleFile,
+} from "./offline-bundle.ts";
+import {
   asInstalled,
   fetchCatalog,
   installAll,
   InstallError,
   installFailure,
+  fetchBytes,
   listInstalled,
   removePackage,
 } from "./store.ts";
 
 type Busy =
   | { readonly kind: "catalog" }
+  | { readonly kind: "bundle" }
   | { readonly kind: "install"; readonly done: number; readonly total: number }
   | { readonly kind: "remove"; readonly id: string };
 
@@ -81,6 +91,7 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [focus, setFocus] = useState<string | undefined>();
+  const [expert, setExpert] = useState(false);
   const name = (pkg: { name: Record<string, string> }) => pkg.name[language] ?? pkg.name.en ?? "";
 
   useEffect(() => {
@@ -125,14 +136,25 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
 
   const install = async (ids: readonly string[]) => {
     if (!catalog) return;
-    const todo = planInstall(catalog, ids, current, DOMUSVOX_VERSION);
+    await installPlan(catalog, planInstall(catalog, ids, current, DOMUSVOX_VERSION));
+  };
+
+  const installPlan = async (
+    from: Catalog,
+    todo: InstallPlan,
+    get?: Parameters<typeof installAll>[2],
+  ) => {
     if (todo.problems.length > 0 || todo.steps.length === 0) return;
     setError("");
     try {
-      await installAll(todo.steps, (done, total) => {
-        setBusy({ kind: "install", done, total });
-        setMessage(t("packages.progress", { done, total }));
-      });
+      await installAll(
+        todo.steps,
+        (done, total) => {
+          setBusy({ kind: "install", done, total });
+          setMessage(t("packages.progress", { done, total }));
+        },
+        get,
+      );
       acceptBundled(todo.steps.map((s) => s.package.id));
       setMessage(
         t("packages.installed", {
@@ -145,12 +167,71 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
     } catch (failure) {
       setMessage("");
       const id = failure instanceof InstallError ? failure.packageId : "";
-      const pkg = catalog.packages.find((p) => p.id === id);
+      const pkg = from.packages.find((p) => p.id === id);
       setError(t(installFailure(failure), { name: pkg ? name(pkg) : id }));
     } finally {
       setBusy(undefined);
       await reload();
     }
+  };
+
+  // For a DomusVox without internet (#173): the installed packages in one file, and back.
+  const offlinePlan = catalog
+    ? bundlePlan(
+        catalog,
+        current.filter((p) => catalog.packages.some((c) => c.id === p.id)).map((p) => p.id),
+        DOMUSVOX_VERSION,
+      )
+    : [];
+  const saveBundle = async () => {
+    if (!catalog || offlinePlan.length === 0) return;
+    setBusy({ kind: "bundle" });
+    setError("");
+    try {
+      const bytes = await makeBundle(catalog, offlinePlan, fetchBytes, (done, total) => {
+        setMessage(t("packages.bundle.progress", { done, total }));
+      });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([bytes.slice()], { type: "application/zip" }));
+      link.download = `domusvox-packages-${new Date().toISOString().slice(0, 10)}.zip`;
+      link.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(link.href);
+      }, 10_000);
+      setMessage(t("packages.bundle.saved", { count: offlinePlan.length }));
+    } catch {
+      setMessage("");
+      setError(t("packages.bundle.downloadFailed"));
+    } finally {
+      setBusy(undefined);
+    }
+  };
+  const loadBundle = async (file: File) => {
+    setError("");
+    setMessage("");
+    let bundle;
+    try {
+      bundle = readBundleFile(new Uint8Array(await file.arrayBuffer()));
+    } catch (failure) {
+      const reason = failure instanceof BundleError ? failure.reason : "format";
+      setError(t(`packages.bundle.refused.${reason}`));
+      return;
+    }
+    const todo = fromBundle(bundle.catalog, current, DOMUSVOX_VERSION);
+    if (todo.problems.length > 0) {
+      setError(
+        formatList(
+          language,
+          todo.problems.map((p) => problemText(p, t)),
+        ),
+      );
+      return;
+    }
+    if (todo.steps.length === 0) {
+      setMessage(t("packages.bundle.nothingNew"));
+      return;
+    }
+    await installPlan(bundle.catalog, todo, bundle.get);
   };
 
   const remove = async (record: PackageRecord) => {
@@ -248,6 +329,61 @@ export function Packages({ initialLanguage }: { readonly initialLanguage: Langua
               </ButtonRow>
               {message && <Notice>{message}</Notice>}
               {error && <Notice tone="bad">{error}</Notice>}
+              {/* Expert mode as in Ablago: what most people never need, behind a framed fold. */}
+              <div class="packages__expert">
+                <Disclosure
+                  framed
+                  open={expert}
+                  controls="packages-expert"
+                  hint={t("packages.expertHint")}
+                  onToggle={() => {
+                    setExpert(!expert);
+                  }}
+                >
+                  {t("packages.expert")}
+                </Disclosure>
+                {expert && (
+                  <div id="packages-expert" class="ba-disclosure-body">
+                    <Notice tone="warn">{t("packages.expertWarning")}</Notice>
+                    <h3 class="packages__expert-title">{t("packages.bundle.heading")}</h3>
+                    <p class="packages__expert-text">{t("packages.bundle.text")}</p>
+                    <ButtonRow>
+                      <Button
+                        busy={busy?.kind === "bundle"}
+                        disabled={busy !== undefined || offlinePlan.length === 0}
+                        aria-describedby="packages-bundle-hint"
+                        onClick={() => void saveBundle()}
+                      >
+                        {offlinePlan.length > 0
+                          ? t("packages.bundle.save", { count: offlinePlan.length })
+                          : t("packages.bundle.saveNone")}
+                      </Button>
+                    </ButtonRow>
+                    <p id="packages-bundle-hint" class="form-hint">
+                      {t(catalog ? "packages.bundle.saveHint" : "packages.bundle.needsCatalog")}
+                    </p>
+                    <label class="packages__expert-title" for="packages-bundle-file">
+                      {t("packages.bundle.upload")}
+                    </label>
+                    <input
+                      id="packages-bundle-file"
+                      type="file"
+                      accept=".zip,application/zip"
+                      aria-describedby="packages-upload-hint"
+                      disabled={busy !== undefined}
+                      onChange={(event) => {
+                        const input = event.currentTarget;
+                        const file = input.files?.[0];
+                        input.value = "";
+                        if (file) void loadBundle(file);
+                      }}
+                    />
+                    <p id="packages-upload-hint" class="form-hint">
+                      {t("packages.bundle.uploadHint")}
+                    </p>
+                  </div>
+                )}
+              </div>
               {/* DomusVox itself comes first: which version runs here (#687 follow-up). */}
               <EntryList label="DomusVox">
                 <ListEntry

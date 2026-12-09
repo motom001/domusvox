@@ -1300,6 +1300,31 @@
     "one": "Update all ({count})",
     "other": "Update all ({count})"
   },
+  "packages.expert": "Expert mode",
+  "packages.expertHint": "Packages for a home without internet",
+  "packages.expertWarning": "Only for homes whose DomusVox cannot reach the internet. Every package is still checked against its checksum before it is installed.",
+  "packages.bundle.heading": "Without internet",
+  "packages.bundle.text": "On a device with internet, save the packages installed here in one file. On the DomusVox without internet, upload that file here.",
+  "packages.bundle.save": {
+    "one": "Save {count} package for a home without internet",
+    "other": "Save {count} packages for a home without internet"
+  },
+  "packages.bundle.saveNone": "Save packages for a home without internet",
+  "packages.bundle.saveHint": "With what they need, in the newest versions that fit this DomusVox.",
+  "packages.bundle.needsCatalog": "First look for packages, so DomusVox knows the newest versions.",
+  "packages.bundle.progress": "Fetching {done} of {total} …",
+  "packages.bundle.saved": {
+    "one": "{count} package saved in the file.",
+    "other": "{count} packages saved in the file."
+  },
+  "packages.bundle.downloadFailed": "The packages could not be fetched. Check the internet connection and try again.",
+  "packages.bundle.upload": "Upload a package file",
+  "packages.bundle.uploadHint": "A file saved here as above. Each device without internet needs it uploaded once.",
+  "packages.bundle.nothingNew": "Everything in the file is already installed.",
+  "packages.bundle.refused.size": "The file is too large.",
+  "packages.bundle.refused.format": "This is not a package file saved by DomusVox.",
+  "packages.bundle.refused.catalog": "The list of packages in the file cannot be read.",
+  "packages.bundle.refused.source": "The file holds packages from another catalogue. For now only the DomusVox catalogue is allowed.",
   "packages.fact.installed": "Installed",
   "packages.fact.inCatalog": "In the catalogue",
   "packages.remove": "Remove {name}",

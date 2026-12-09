@@ -75,7 +75,7 @@ export function asInstalled(records: readonly PackageRecord[]): InstalledPackage
 
 export type FetchBytes = (url: string) => Promise<Uint8Array>;
 
-const fetchBytes: FetchBytes = async (url) => {
+export const fetchBytes: FetchBytes = async (url) => {
   const response = await fetch(url, { credentials: "omit" });
   if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
   return new Uint8Array(await response.arrayBuffer());
