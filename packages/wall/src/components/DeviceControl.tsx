@@ -1,6 +1,7 @@
 import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
 import type { ComponentChildren } from "preact";
 import {
+  formatLitres,
   formatPower,
   formatTemperature,
   formatWatts,
@@ -102,8 +103,13 @@ export function stateLabel(
     }
     case "soil":
       return t("device.soil", { percent: Math.round(state.percent) });
-    case "valve":
-      return state.open ? t("device.open") : t("device.closed");
+    case "valve": {
+      const word = state.open ? t("device.open") : t("device.closed");
+      // A watering controller also says how much water went through (#242).
+      return state.litres === undefined
+        ? word
+        : t("device.valveLitres", { state: word, litres: formatLitres(language, state.litres) });
+    }
     case "speaker":
       if (!state.playing) return t("device.paused");
       return state.title ? t("device.playingTitle", { title: state.title }) : t("device.playing");

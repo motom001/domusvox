@@ -170,6 +170,7 @@
   "device.onWatts": "An, {watts}",
   "device.off": "Aus",
   "device.open": "Offen",
+  "device.valveLitres": "{state}, {litres} verbraucht",
   "device.playing": "Spielt",
   "device.playingTitle": "Spielt: {title}",
   "device.paused": "Still",

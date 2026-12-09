@@ -100,7 +100,7 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | `alarm_motion` | Motion sensor: movement or none, shown only. A sensor that measures temperature too shows twice: temperature and motion |
 | Class `fan` with `onoff` (speed from `fan_speed` or `dim`) | Fan, switchable |
 | Sensor with `measure_moisture` | Soil moisture in % |
-| Class `sprinkler` or `watervalve` with `onoff` | Watering valve: open or closed (shown only, not switched) |
+| Class `sprinkler` or `watervalve` with `onoff` | Watering valve: open or closed (shown only, not switched); with `meter_water` also the litres that went through |
 | Class camera | Camera (the live picture comes later) |
 | Any other device | Other device with a neutral icon: on or off if it has `onoff`, shown only |
 

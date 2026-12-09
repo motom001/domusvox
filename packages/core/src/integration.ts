@@ -94,6 +94,8 @@ export type DeviceState =
       readonly percent?: number;
       /** Seconds until it closes by itself, if the valve says. */
       readonly remaining?: number;
+      /** Water that went through, in litres, if a watering controller counts it (#242). */
+      readonly litres?: number;
     }
   | {
       readonly kind: "doorbell";

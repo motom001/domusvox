@@ -258,7 +258,16 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
     }
     case "valve": {
       const open = value(device, "onoff");
-      return typeof open === "boolean" ? { kind: "valve", open } : unavailable;
+      if (typeof open !== "boolean") return unavailable;
+      // A watering controller counts the water that went through, in cubic metres (#242).
+      const cubic = value(device, "meter_water");
+      return {
+        kind: "valve",
+        open,
+        ...(typeof cubic === "number" && Number.isFinite(cubic) && cubic >= 0
+          ? { litres: Math.round(cubic * 1000) }
+          : {}),
+      };
     }
     case "alarm": {
       const found = ALARM_CAPABILITIES.filter(([c]) => device.capabilities.includes(c));

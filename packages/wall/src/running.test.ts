@@ -46,4 +46,13 @@ describe("appliances that run (#226)", () => {
     expect(stateLabel({ kind: "plug", on: true, watts: 1830 }, "de", t)).toBe("An, 1.830\u00a0W");
     expect(stateLabel({ kind: "plug", on: false, watts: 0 }, "de", t)).toBe("Aus");
   });
+
+  it("say how much water a watering controller let through (#242)", () => {
+    const t = createTranslator("de");
+    expect(stateLabel({ kind: "valve", open: true, litres: 1250 }, "de", t)).toMatch(
+      /^Offen, 1\.250\sl verbraucht$/u,
+    );
+    expect(stateLabel({ kind: "other", on: true }, "de", t)).toBe("An");
+    expect(stateLabel({ kind: "other" }, "de", t)).toBe("Nur angezeigt, Art noch unbekannt");
+  });
 });
