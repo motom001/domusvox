@@ -27,6 +27,8 @@ export const KIND_GROUPS = [
   "surge",
   "meter",
   "control",
+  "supply",
+  "bus",
   "terminals",
   "other",
 ] as const;
@@ -44,12 +46,22 @@ const GROUP_OF: Record<ModuleKind, KindGroup | undefined> = {
   impulse_relay: "control",
   staircase_timer: "control",
   contactor: "control",
-  actuator: "control",
-  transformer: "control",
+  actuator: "bus",
+  transformer: "supply",
   terminals: "terminals",
   busbar: "terminals",
   other: "other",
   blank: undefined,
+  voltage_monitor: "surge",
+  time_switch: "control",
+  dimmer: "control",
+  din_socket: "supply",
+  power_supply: "supply",
+  transfer_switch: "supply",
+  ups: "supply",
+  bus_power_supply: "bus",
+  bus_gateway: "bus",
+  input_module: "bus",
 };
 
 /** The family of a kind; a blank cover belongs to none. */
@@ -62,10 +74,18 @@ export type Spot =
   | { readonly type: "part"; readonly id: string }
   | { readonly type: "group"; readonly group: KindGroup }
   | { readonly type: "problems" }
-  | { readonly type: "room"; readonly roomId: string };
+  | { readonly type: "room"; readonly roomId: string }
+  | { readonly type: "tag"; readonly tag: string };
 
 export const sameSpot = (a: Spot | undefined, b: Spot | undefined): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/** The tags given to the parts of a board, in alphabetical order. */
+export function tagsOn(house: House, boardId: string): string[] {
+  return [...new Set(modulesOn(house, boardId).flatMap((m) => m.tags ?? []))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+}
 
 /** Every part that hangs on `id`, directly or further down, in any board. */
 export function below(house: House, id: string): BoardModule[] {
@@ -94,6 +114,8 @@ export function litBy(house: House, boardId: string, spot: Spot | undefined): Se
   if (spot.type === "part") return belongsTo(house, spot.id);
   if (spot.type === "group")
     return new Set(modules.filter((m) => kindGroup(m.kind) === spot.group).map((m) => m.id));
+  if (spot.type === "tag")
+    return new Set(modules.filter((m) => m.tags?.includes(spot.tag)).map((m) => m.id));
   if (spot.type === "room")
     return new Set(
       modules
