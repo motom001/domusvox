@@ -2,6 +2,7 @@ import {
   cableText,
   circuitsOf,
   electricalOf,
+  linePhasesOf,
   localize,
   moduleLabel,
   terminalRangeText,
@@ -210,7 +211,8 @@ export function PartCard({
   });
   if (landing.length > 0) values.push([t("fuse.landsOn"), landing.join(", ")]);
   if (circuits.length > 0) values.push([t("fuse.card.circuits"), String(circuits.length)]);
-  if (module.phase) values.push([t("fuse.more.phase"), t(`fuse.more.phase.${module.phase}`)]);
+  const phases = linePhasesOf(house, module);
+  if (phases) values.push([t("fuse.more.phase"), phases.phases.join(", ")]);
   const made = [module.manufacturer, module.model].filter(Boolean).join(" ");
   if (made) values.push([t("fuse.card.made"), made]);
   if (module.serial) values.push([t("fuse.more.serial"), module.serial]);

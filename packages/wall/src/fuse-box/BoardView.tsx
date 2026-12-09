@@ -1,6 +1,7 @@
 import { Fragment } from "preact";
 import {
   fieldOf,
+  linePhasesOf,
   localize,
   moduleLabel,
   modulesOn,
@@ -14,6 +15,7 @@ import { partProblems } from "./checks.ts";
 import { kindName, ratingText } from "./texts.ts";
 import { kindGroup, stepTarget } from "./group.ts";
 import type { DragPreview } from "./useRailDrag.ts";
+import { PhaseTag, isThreePhase } from "./PhaseFields.tsx";
 
 /** What waits to be placed with the next tap on a free place: a new module or one being moved. */
 export type Armed =
@@ -73,6 +75,8 @@ export function BoardView(props: BoardViewProps) {
         ? moduleLabel(house, dragged) || kindName(dragged.kind, t)
         : "";
 
+  // In a three-phase house each single- or two-phase part shows its phase.
+  const showPhases = isThreePhase(house);
   const fieldCount = Math.max(...board.rows.map((_, r) => fieldOf(board, r))) + 1;
   /** The rows of one field, as indices into board.rows, top to bottom. */
   const rowsOf = (field: number) =>
@@ -151,6 +155,7 @@ export function BoardView(props: BoardViewProps) {
                 const label = moduleLabel(house, m);
                 const rating = ratingText(m);
                 const isDragged = dragged?.id === m.id;
+                const phases = showPhases ? linePhasesOf(house, m) : undefined;
                 return (
                   <button
                     key={m.id}
@@ -215,6 +220,7 @@ export function BoardView(props: BoardViewProps) {
                       </span>
                     )}
                     <span class="fuse-box__lever" aria-hidden="true" />
+                    {phases && phases.phases.length < 3 && <PhaseTag phases={phases.phases} />}
                     {m.kind === "distribution_block" && (
                       // One block per pole, the main line in at the top, the outlets below.
                       <span class="fuse-box__poles" aria-hidden="true">

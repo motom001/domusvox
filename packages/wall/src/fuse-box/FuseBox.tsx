@@ -645,6 +645,9 @@ export function FuseBox({
                         onChange={(next) => {
                           save(putModule(house, next));
                         }}
+                        onBoard={(next) => {
+                          save(putBoard(house, next));
+                        }}
                         onMove={() => {
                           setArmed({ type: "move", moduleId: chosen.id });
                           setMessage(

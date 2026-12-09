@@ -3,6 +3,7 @@ import {
   linePlan,
   liveFlow,
   localize,
+  linePhasesOf,
   moduleLabel,
   simulateDay,
   simulationSetup,
@@ -186,13 +187,17 @@ export function SingleLineDiagram({
     }
     const m = part.module;
     const label = moduleLabel(house, m);
+    const phaseText = (x: typeof m) => {
+      const known = linePhasesOf(house, x);
+      return known && known.phases.length < 3 ? known.phases.join("/") : "";
+    };
     const name = m.name ? localize(m.name, language) : groupText(part.node);
     // The kind in full where it fits, else its short sign (FI, LS …).
     const long = [label, kindName(m.kind, t)].filter(Boolean).join(" · ");
     const short = [label, t(`fuse.short.${m.kind}` as MessageKey)].filter(Boolean).join(" · ");
     return {
       title: long.length <= 21 ? long : short,
-      detail: [ratingText(m), name].filter(Boolean).join(" · "),
+      detail: [ratingText(m), phaseText(m), name].filter(Boolean).join(" · "),
       colour: kindGroup(m.kind) ?? "other",
     };
   };

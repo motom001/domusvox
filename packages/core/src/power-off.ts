@@ -9,8 +9,15 @@
  * that names no other feed, as it does in the box. A point in the plan is
  * without power when every breaker that feeds it is without power; points
  * without a known breaker are never counted.
+ *
+ * A whole phase can fail too (a blown main fuse, a loose wire): `off` then
+ * holds "phase:L2". Every part on that phase goes dark, a single-phase
+ * breaker as well as a three-phase one (its load does not run on two phases);
+ * a main switch, RCD or distribution block that passes all three phases on
+ * stays, and so do the parts behind it on the other phases.
  */
-import { breakersFor, electricalOf, type BoardModule } from "./electrical.ts";
+import { breakersFor, electricalOf, type BoardModule, type ModuleKind } from "./electrical.ts";
+import { linePhasesOf, type LinePhase } from "./phases.ts";
 import type { House } from "./model.ts";
 
 /** The module in front of another, by the "fed by" chain or the board's main switch. */
@@ -24,6 +31,20 @@ function feedOf(house: House, module: BoardModule): string | undefined {
   return e.boards.find((b) => b.id === module.boardId)?.fedBy;
 }
 
+/** The key in `off` for a failed phase. */
+export const phaseOff = (phase: LinePhase): string => `phase:${phase}`;
+
+/** Parts that pass all three phases on, so one failed phase does not take them out. */
+const PASS_ON: ReadonlySet<ModuleKind> = new Set(["main_switch", "rcd", "distribution_block"]);
+
+/** Whether a part goes dark when the phases in `lost` fail. */
+function lostPhase(house: House, module: BoardModule, lost: ReadonlySet<string>): boolean {
+  if (lost.size === 0) return false;
+  const known = linePhasesOf(house, module);
+  if (!known?.phases.some((p) => lost.has(p))) return false;
+  return !(known.phases.length === 3 && PASS_ON.has(module.kind));
+}
+
 /**
  * The modules without power when `off` are switched off: those and every
  * module behind them, in this and in sub-boards.
@@ -31,11 +52,14 @@ function feedOf(house: House, module: BoardModule): string | undefined {
 export function deadModules(house: House, off: ReadonlySet<string>): Set<string> {
   const dead = new Set<string>();
   if (off.size === 0) return dead;
+  const lost = new Set(
+    [...off].filter((k) => k.startsWith("phase:")).map((k) => k.slice("phase:".length)),
+  );
   for (const module of electricalOf(house).modules) {
     const seen = new Set<string>();
     let current: BoardModule | undefined = module;
     while (current && !seen.has(current.id)) {
-      if (off.has(current.id)) {
+      if (off.has(current.id) || lostPhase(house, current, lost)) {
         dead.add(module.id);
         break;
       }

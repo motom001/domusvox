@@ -1,5 +1,7 @@
 import {
+  LINE_PHASES,
   electricalOf,
+  phaseOff,
   moduleLabel,
   modulesOn,
   type BoardModule,
@@ -11,6 +13,7 @@ import { Icon, type IconName } from "../components/Icon.tsx";
 import type { Translate } from "../i18n/index.ts";
 import { countByKind, type PointKind, type PowerPoint } from "./points.ts";
 import type { Route } from "@domusvox/core";
+import { isThreePhase } from "../fuse-box/PhaseFields.tsx";
 
 const ICON: Record<PointKind, IconName> = {
   socket: "plug",
@@ -198,14 +201,42 @@ export function PowerPanel(props: {
       {simulate ? (
         <>
           <p class="power-panel__status" role="status">
-            {offModules.length === 0
+            {offModules.length === 0 && !LINE_PHASES.some((p) => off.has(phaseOff(p)))
               ? t("power.allLive")
               : t("power.status", {
                   n: deadCount,
-                  off: offModules.map((m) => moduleLabel(house, m)).join(", "),
+                  off: [
+                    ...LINE_PHASES.filter((p) => off.has(phaseOff(p))).map((p) =>
+                      t("power.phaseOff", { phase: p }),
+                    ),
+                    ...offModules.map((m) => moduleLabel(house, m)),
+                  ].join(", "),
                 })}
           </p>
           <p class="power-panel__hint">{t("power.hint")}</p>
+          {isThreePhase(house) && (
+            <div class="power-panel__modules" role="group" aria-label={t("power.phases")}>
+              {LINE_PHASES.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  class="power-panel__module"
+                  aria-pressed={off.has(phaseOff(p))}
+                  onClick={() => {
+                    props.onModule(phaseOff(p));
+                  }}
+                >
+                  <span>{p}</span>{" "}
+                  <span class="power-panel__mark">
+                    {t(off.has(phaseOff(p)) ? "power.off" : "power.on")}
+                  </span>
+                  <span class="visually-hidden">
+                    {t(off.has(phaseOff(p)) ? "power.switchOn" : "power.switchOff")}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
           <div class="power-panel__modules" role="group" aria-label={t("power.breakers")}>
             {modules.map((m) => {
               const label = moduleLabel(house, m);

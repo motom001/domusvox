@@ -90,7 +90,7 @@ export const CIRCUIT_USES = [
 export type CircuitUse = (typeof CIRCUIT_USES)[number];
 
 /** The phase a single-phase part hangs on, or all three. */
-export const PHASES = ["L1", "L2", "L3", "L123"] as const;
+export const PHASES = ["L1", "L2", "L3", "L123", "L1L2", "L2L3", "L1L3"] as const;
 export type Phase = (typeof PHASES)[number];
 
 /** Bus systems of smart home parts on the rail. */
@@ -146,6 +146,11 @@ export interface BoardRow {
    * cabinets have two or three fields side by side; missing means 0.
    */
   readonly field?: number;
+  /**
+   * A three-phase comb busbar (Phasenschiene) along the row and the phase of
+   * its first pin at the left: the breakers on it take L1, L2, L3 in turn.
+   */
+  readonly phaseBusbar?: "L1" | "L2" | "L3";
 }
 
 export interface DistributionBoard {
@@ -1024,6 +1029,12 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       b.rows.forEach((r, j) => {
         if (!isObj(r) || !isInt(r.modules, 1, MAX_ROW_MODULES))
           problem(`${path}.rows[${String(j)}].modules must be 1 to ${String(MAX_ROW_MODULES)}`);
+        if (
+          isObj(r) &&
+          r.phaseBusbar !== undefined &&
+          !["L1", "L2", "L3"].includes(r.phaseBusbar as string)
+        )
+          problem(`${path}.rows[${String(j)}].phaseBusbar must be L1, L2 or L3`);
         if (isObj(r) && r.field !== undefined && !isInt(r.field, 0, MAX_FIELDS - 1))
           problem(`${path}.rows[${String(j)}].field must be 0 to ${String(MAX_FIELDS - 1)}`);
       });

@@ -866,6 +866,10 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 3
+                    },
+                    "phaseBusbar": {
+                      "description": "A three-phase comb busbar along the row and the phase of its first pin; the breakers on it take L1, L2, L3 in turn.",
+                      "enum": ["L1", "L2", "L3"]
                     }
                   }
                 }
@@ -1019,8 +1023,8 @@
                 "type": "string"
               },
               "phase": {
-                "description": "The phase it hangs on in a three-phase house; L123 for all three.",
-                "enum": ["L1", "L2", "L3", "L123"]
+                "description": "The phase it hangs on in a three-phase house; L123 for all three, L1L2 and the like for two.",
+                "enum": ["L1", "L2", "L3", "L123", "L1L2", "L2L3", "L1L3"]
               },
               "manufacturer": {
                 "description": "As printed on it, e.g. ABB.",
