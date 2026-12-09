@@ -115,6 +115,11 @@ export type DeviceState =
       readonly percent?: number;
     }
   | {
+      readonly kind: "other";
+      /** On or off, if the system says; a device of an unknown kind only shows it (#194). */
+      readonly on?: boolean;
+    }
+  | {
       readonly kind: "unavailable";
       /**
        * Set when the whole smart home system cannot be reached (its name, e.g. "Homey"),

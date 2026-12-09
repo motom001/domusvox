@@ -44,6 +44,7 @@ export const deviceIcons: Record<Device["kind"], IconName> = {
   motion: "motion",
   speaker: "speaker",
   power: "energy",
+  other: "device",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -116,6 +117,10 @@ export function stateLabel(
     case "lock":
       if (state.jammed) return t("device.jammed");
       return state.locked ? t("device.locked") : t("device.unlocked");
+    case "other":
+      // A kind DomusVox does not know yet (#194): on or off if it says, else that it only shows.
+      if (state.on === undefined) return t("device.otherKind");
+      return state.on ? t("device.on") : t("device.off");
     case "power": {
       const watts = `${state.watts < 0 ? "−" : ""}${formatPower(language, state.watts)}`;
       return state.percent === undefined
@@ -152,6 +157,7 @@ export function DeviceControl(props: DeviceControlProps) {
     (state?.kind === "fan" && state.on) ||
     (state?.kind === "plug" && state.on) ||
     (state?.kind === "motion" && state.detected) ||
+    (state?.kind === "other" && state.on === true) ||
     (state?.kind === "valve" && state.open) ||
     (state?.kind === "speaker" && state.playing) ||
     (state?.kind === "lock" && !state.locked) ||

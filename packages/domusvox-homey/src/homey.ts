@@ -117,13 +117,19 @@ function nameSays(name: string): "door" | "gate" | undefined {
 }
 
 /**
- * What a Homey device is in DomusVox terms, or undefined if DomusVox does not
- * show it (yet). Contact sensors are windows unless the name says door or gate;
+ * What a Homey device is in DomusVox terms: "other" for a kind DomusVox does
+ * not know yet, undefined for DomusVox's own devices and ones that report
+ * nothing. Contact sensors are windows unless the name says door or gate;
  * the person can correct that later.
  */
 export function kindOf(device: HomeyDevice): DeviceKind | undefined {
   // DomusVox's own results in Homey (#535) would else come back as a second device.
   if (isOwnHomeyDevice(device)) return undefined;
+  // A device of a kind DomusVox does not know still shows up, with a neutral icon (#194).
+  return knownKind(device) ?? (device.capabilities.length > 0 ? "other" : undefined);
+}
+
+function knownKind(device: HomeyDevice): DeviceKind | undefined {
   const cls = device.virtualClass ?? device.class;
   const has = (capability: string) => device.capabilities.includes(capability);
   if (cls === "camera") return "camera";
@@ -292,6 +298,11 @@ export function stateOf(device: HomeyDevice, kind: DeviceKind): DeviceState {
       // Doorbell apps in Homey raise alarm_generic for a moment when someone rings.
       const ringing = value(device, "alarm_generic");
       return { kind: "doorbell", ringing: ringing === true };
+    }
+    case "other": {
+      // Only shown; on or off if the device says (#194).
+      const on = value(device, "onoff");
+      return typeof on === "boolean" ? { kind: "other", on } : { kind: "other" };
     }
     case "power": {
       // Watts as Homey's app counts them (#658); the fuse box says when that is the other way round.

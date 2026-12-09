@@ -299,6 +299,9 @@ export const DEVICE_KINDS = [
   "speaker",
   "motion",
   "power",
+  // A device of a kind DomusVox does not know yet (#194): shown with a neutral
+  // icon and, where the system says, on or off; never a button.
+  "other",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 

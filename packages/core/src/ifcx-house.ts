@@ -296,6 +296,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   speaker: "IfcAudioVisualAppliance",
   // A grid meter, solar inverter or battery's measurement (#658).
   power: "IfcFlowMeter",
+  // A device of a kind DomusVox does not know yet (#194).
+  other: "IfcDistributionControlElement",
 };
 
 const node = (

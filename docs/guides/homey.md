@@ -102,6 +102,7 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 | Sensor with `measure_moisture` | Soil moisture in % |
 | Class `sprinkler` or `watervalve` with `onoff` | Watering valve: open or closed (shown only, not switched) |
 | Class camera | Camera (the live picture comes later) |
+| Any other device | Other device with a neutral icon: on or off if it has `onoff`, shown only |
 
 When Homey does not answer, every device shows as "not answering", never as a guessed state, and DomusVox keeps trying by itself.
 

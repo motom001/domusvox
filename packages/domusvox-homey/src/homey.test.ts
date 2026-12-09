@@ -62,6 +62,23 @@ describe("Homey devices in DomusVox terms", () => {
     expect(kindOf(byName("Washing machine plug"))).toBe("plug");
   });
 
+  it("shows devices of a kind it does not know, neutrally (#194)", () => {
+    const light = byName("Kitchen light");
+    const vacuum = { ...light, class: "vacuumcleaner", capabilities: ["onoff", "measure_battery"] };
+    expect(kindOf(vacuum)).toBe("other");
+    expect(stateOf({ ...vacuum, capabilitiesObj: { onoff: { value: true } } }, "other")).toEqual({
+      kind: "other",
+      on: true,
+    });
+    expect(
+      stateOf({ ...vacuum, capabilities: ["measure_battery"], capabilitiesObj: {} }, "other"),
+    ).toEqual({
+      kind: "other",
+    });
+    // A device that reports nothing stays out.
+    expect(kindOf({ ...light, class: "other", capabilities: [] })).toBeUndefined();
+  });
+
   it("leaves out the DomusVox app's own devices (#535)", () => {
     const light = byName("Kitchen light");
     expect(kindOf({ ...light, driverId: "homey:app:de.domusvox:room" })).toBeUndefined();
