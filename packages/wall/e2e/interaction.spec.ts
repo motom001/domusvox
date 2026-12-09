@@ -133,7 +133,7 @@ test.describe("Same frame on every page (D49)", () => {
       "Customise the Workbench",
     ]);
     // Grouped: the home, what connects it to other systems, the settings.
-    await expect(views.locator(".views__topic")).toHaveText([
+    await expect(views.locator(".ba-sidenav__title")).toHaveText([
       "Your home",
       "Connected systems",
       "Settings",

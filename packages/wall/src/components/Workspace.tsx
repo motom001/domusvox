@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Translate } from "../i18n/index.ts";
-import { FLAT_VIEWS, ViewsNav, type Area, type ViewId } from "./AppHeader.tsx";
+import { FLAT_VIEWS, ViewsNav, WorkbenchNav, type Area, type ViewId } from "./AppHeader.tsx";
 import type { SubViews } from "./subviews.ts";
 import { mayDo, setsUpFlat, useMe } from "../access.ts";
 import { onMoved, onRefusal, takeMovedNote, type Refusal } from "../homes/server-versions.ts";
@@ -128,7 +128,11 @@ export function Workspace({
           texts={texts}
         >
           <div class="workspace__side">
-            <ViewsNav area={area} current={current} t={t} sub={sub} />
+            {area === "workbench" ? (
+              <WorkbenchNav current={current} t={t} sub={sub} />
+            ) : (
+              <ViewsNav area={area} current={current} t={t} sub={sub} />
+            )}
           </div>
           <>
             {area === "workbench" && access?.unlockedUntil && (
@@ -150,7 +154,11 @@ export function Workspace({
       style={{ "--views-width": `${String(width)}rem` }}
     >
       <div class="workspace__side">
-        <ViewsNav area={area} current={current} t={t} sub={sub} />
+        {area === "workbench" ? (
+          <WorkbenchNav current={current} t={t} sub={sub} />
+        ) : (
+          <ViewsNav area={area} current={current} t={t} sub={sub} />
+        )}
       </div>
       {/* A focusable separator is the WAI-ARIA window splitter, an interactive widget. */}
       {/* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}

@@ -80,6 +80,12 @@
   "nav.group.settings": "Einstellungen",
   "nav.subviews": "Unterpunkte von {view}",
   "nav.later": "noch nicht erreicht",
+  "nav.search": "Bereich suchen …",
+  "nav.nothing": "Kein Bereich passt.",
+  "nav.hidden": {
+    "one": "{count} Bereich ausgeblendet",
+    "other": "{count} Bereiche ausgeblendet"
+  },
   "status.heading": "Zustand des Zuhauses",
   "favourites.title": "Meine Favoriten",
   "favourites.toggle": "Favorit",

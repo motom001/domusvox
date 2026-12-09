@@ -80,6 +80,12 @@
   "nav.group.settings": "Settings",
   "nav.subviews": "Parts of {view}",
   "nav.later": "not reached yet",
+  "nav.search": "Search areas …",
+  "nav.nothing": "No area fits.",
+  "nav.hidden": {
+    "one": "{count} area hidden",
+    "other": "{count} areas hidden"
+  },
   "status.heading": "State of the home",
   "favourites.title": "My favourites",
   "favourites.toggle": "Favourite",
