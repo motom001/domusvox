@@ -19,7 +19,9 @@ import {
   pruneElectrical,
   putBoard,
   putCircuit,
+  parseTerminalRange,
   putModule,
+  terminalRangeText,
   removeBoard,
   removeModule,
   setSwitchLights,
@@ -128,6 +130,36 @@ describe("the fuse box (#440)", () => {
     expect(label(h, "x-b")).toBe("X2");
     expect(label(h, "pe")).toBe("");
     expect(label(h, "rcd-2")).toBe("F7");
+  });
+
+  it("reads terminal ranges such as 1-3 and drops a landing with its strip", () => {
+    expect(parseTerminalRange("1-3")).toEqual({ from: 1, to: 3 });
+    expect(parseTerminalRange(" 4 ")).toEqual({ from: 4 });
+    expect(parseTerminalRange("2–2")).toEqual({ from: 2 });
+    expect(parseTerminalRange("3-1")).toBeUndefined();
+    expect(parseTerminalRange("0")).toBeUndefined();
+    expect(parseTerminalRange("a")).toBeUndefined();
+    expect(terminalRangeText({ from: 1, to: 3 })).toBe("1-3");
+    let h = putModule(house(), {
+      id: "x5",
+      boardId: board,
+      row: 0,
+      slot: 8,
+      width: 3,
+      kind: "terminals",
+    });
+    const e = electricalOf(h);
+    h = {
+      ...h,
+      electrical: {
+        ...e,
+        circuits: e.circuits.map((c, i) =>
+          i === 0 ? { ...c, terminals: { strip: "x5", from: 1, to: 3 } } : c,
+        ),
+      },
+    };
+    expect(() => parseHouse(h)).not.toThrow();
+    expect(electricalOf(removeModule(h, "x5")).circuits.some((c) => c.terminals)).toBe(false);
   });
 
   it("gives the distribution block no F number and counts on without it", () => {

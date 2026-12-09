@@ -7,11 +7,14 @@ import {
   circuitsOf,
   electricalOf,
   localize,
+  moduleLabel,
   newElectricalId,
+  parseTerminalRange,
   putCircuit,
   removeCircuit,
   setSwitchLights,
   switchLink,
+  terminalRangeText,
   type BoardModule,
   type Cable,
   type Circuit,
@@ -73,6 +76,91 @@ export function PartChooser({
       onPick={onPick}
       onRemove={onRemove}
     />
+  );
+}
+
+/**
+ * Where the wire from the breaker lands in the box (#708 follow-up): a
+ * terminal strip and its terminals, e.g. X5 and 1-3. Offered only when the
+ * house has a terminal strip.
+ */
+function TerminalFields({
+  house,
+  circuit,
+  language,
+  t,
+  onChange,
+}: {
+  readonly house: House;
+  readonly circuit: Circuit;
+  readonly language: Language;
+  readonly t: Translate;
+  readonly onChange: (circuit: Circuit) => void;
+}) {
+  const strips = electricalOf(house).modules.filter((m) => m.kind === "terminals");
+  const current = circuit.terminals;
+  const [range, setRange] = useState(current ? terminalRangeText(current) : "");
+  const [wrong, setWrong] = useState(false);
+  if (strips.length === 0) return null;
+  const hintId = `${circuit.id}-terminals-hint`;
+  const stripText = (id: string) => {
+    const m = strips.find((s) => s.id === id);
+    if (!m) return "";
+    return [moduleLabel(house, m), m.name ? localize(m.name, language) : ""]
+      .filter(Boolean)
+      .join(" · ");
+  };
+  return (
+    <fieldset class="fuse-box__cable">
+      <legend>{t("fuse.landsOn")}</legend>
+      <label class="fuse-box__field">
+        {t("fuse.landsOnStrip")}
+        <select
+          value={current?.strip ?? ""}
+          onChange={(e) => {
+            const strip = e.currentTarget.value;
+            const rest = without(circuit, ["terminals"]);
+            const parsed = parseTerminalRange(range) ?? { from: 1 };
+            onChange(strip ? { ...rest, terminals: { strip, ...parsed } } : rest);
+            if (strip) setRange(terminalRangeText(parsed));
+            setWrong(false);
+          }}
+        >
+          <option value="">{t("fuse.unknown")}</option>
+          {strips.map((s) => (
+            <option key={s.id} value={s.id}>
+              {stripText(s.id) || t("fuse.kind.terminals")}
+            </option>
+          ))}
+        </select>
+      </label>
+      {current && (
+        <label class="fuse-box__field">
+          {t("fuse.landsOnTerminals")}
+          <input
+            value={range}
+            inputMode="numeric"
+            placeholder="1-3"
+            aria-invalid={wrong}
+            aria-describedby={hintId}
+            onInput={(e) => {
+              setRange(e.currentTarget.value);
+            }}
+            onChange={(e) => {
+              const parsed = parseTerminalRange(e.currentTarget.value);
+              setWrong(parsed === undefined);
+              if (parsed) {
+                onChange({ ...circuit, terminals: { strip: current.strip, ...parsed } });
+                setRange(terminalRangeText(parsed));
+              }
+            }}
+          />
+          <span id={hintId} class="form-hint">
+            {wrong ? t("fuse.landsOnWrong") : t("fuse.landsOnHint")}
+          </span>
+        </label>
+      )}
+    </fieldset>
   );
 }
 
@@ -356,6 +444,7 @@ export function CircuitsPanel({
               set(cable ? { ...rest, cable } : rest);
             }}
           />
+          <TerminalFields house={house} circuit={c} language={language} t={t} onChange={set} />
           <LoadCheck
             circuit={c}
             language={language}

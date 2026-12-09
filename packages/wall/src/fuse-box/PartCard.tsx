@@ -4,6 +4,7 @@ import {
   electricalOf,
   localize,
   moduleLabel,
+  terminalRangeText,
   roomOutline,
   roomsOnFloor,
   upstreamOf,
@@ -174,6 +175,20 @@ export function PartCard({
     values.push([t("fuse.crossSection"), t("fuse.mm2", { value: module.crossSection })]);
   if (module.clamps && module.clamps.length > 0)
     values.push([t("fuse.clamps"), module.clamps.join(" ")]);
+  // On a terminal strip: which breaker lands on which terminals, e.g. "1-3 F5 Herd".
+  if (module.kind === "terminals") {
+    const all = electricalOf(house);
+    for (const c of all.circuits) {
+      if (c.terminals?.strip !== module.id) continue;
+      const breaker = all.modules.find((m) => m.id === c.protectedBy);
+      values.push([
+        `${moduleLabel(house, module)}:${terminalRangeText(c.terminals)}`,
+        [breaker ? moduleLabel(house, breaker) : "", localize(c.name, language)]
+          .filter(Boolean)
+          .join(" "),
+      ]);
+    }
+  }
   if (module.outlets !== undefined) values.push([t("fuse.outlets"), String(module.outlets)]);
   if (module.residualCurrent !== undefined)
     values.push([
@@ -186,6 +201,14 @@ export function PartCard({
         .join(" · "),
     ]);
   if (cables.length > 0) values.push([t("fuse.card.cable"), cables.join(", ")]);
+  // Where the wires from this breaker land in the box, e.g. "X5:1-3".
+  const landing = circuitsOf(house, module.id).flatMap((c) => {
+    const range = c.terminals;
+    if (!range) return [];
+    const strip = electricalOf(house).modules.find((m) => m.id === range.strip);
+    return strip ? [`${moduleLabel(house, strip)}:${terminalRangeText(range)}`] : [];
+  });
+  if (landing.length > 0) values.push([t("fuse.landsOn"), landing.join(", ")]);
   if (circuits.length > 0) values.push([t("fuse.card.circuits"), String(circuits.length)]);
   if (module.phase) values.push([t("fuse.more.phase"), t(`fuse.more.phase.${module.phase}`)]);
   const made = [module.manufacturer, module.model].filter(Boolean).join(" ");

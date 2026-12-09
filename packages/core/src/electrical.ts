@@ -253,6 +253,34 @@ export interface Circuit {
   readonly dcDetection6mA?: boolean;
   /** What it feeds: ids of rooms, furniture (sockets, lights, switches, appliances) or devices. */
   readonly feeds: readonly string[];
+  /**
+   * Where its wire from the breaker lands inside the box: a terminal strip and
+   * its terminals, counted from 1, e.g. X5 terminals 1 to 3 ("X5:1-3").
+   */
+  readonly terminals?: TerminalRange;
+}
+
+/** Terminals on a strip, from `from` to `to` (or just `from`), counted from 1 on the left. */
+export interface TerminalRange {
+  /** The terminal strip (a module of kind "terminals"). */
+  readonly strip: string;
+  readonly from: number;
+  readonly to?: number;
+}
+
+/** "1-3" or "4" as a range of terminals; undefined when it is not one. */
+export function parseTerminalRange(text: string): { from: number; to?: number } | undefined {
+  const parts = text.split(/[-–]/).map((p) => p.trim());
+  if (parts.length > 2 || !parts.every((p) => /^\d{1,2}$/.test(p))) return undefined;
+  const from = Number(parts[0]);
+  const to = parts.length === 2 ? Number(parts[1]) : undefined;
+  if (from < 1 || (to !== undefined && to < from)) return undefined;
+  return to === undefined || to === from ? { from } : { from, to };
+}
+
+/** "1-3" or "4". */
+export function terminalRangeText(range: { readonly from: number; readonly to?: number }): string {
+  return range.to === undefined ? String(range.from) : `${String(range.from)}-${String(range.to)}`;
 }
 
 /** A switch and the lights it switches. */
@@ -622,9 +650,11 @@ export function removeModule(house: House, moduleId: string): House {
     modules: e.modules
       .filter((m) => m.id !== moduleId)
       .map((m) => (m.fedBy === moduleId ? (dropKey(m, "fedBy") as BoardModule) : m)),
-    circuits: e.circuits.map((c) =>
-      c.protectedBy === moduleId ? (dropKey(c, "protectedBy") as Circuit) : c,
-    ),
+    circuits: e.circuits.map((c) => {
+      let next = c.protectedBy === moduleId ? (dropKey(c, "protectedBy") as Circuit) : c;
+      if (next.terminals?.strip === moduleId) next = dropKey(next, "terminals");
+      return next;
+    }),
     boards: e.boards.map((b) =>
       b.fedBy === moduleId ? (dropKey(b, "fedBy") as DistributionBoard) : b,
     ),
@@ -1136,6 +1166,17 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
         if (typeof id !== "string") problem(`${path}.feeds[${String(j)}] must be an id`);
       });
     if (c.cable !== undefined) checkCable(c.cable, `${path}.cable`);
+    if (c.terminals !== undefined) {
+      const r = c.terminals as unknown;
+      if (
+        !isObj(r) ||
+        typeof r.strip !== "string" ||
+        moduleById.get(r.strip)?.kind !== "terminals" ||
+        !isInt(r.from, 1, 99) ||
+        (r.to !== undefined && !isInt(r.to, r.from as number, 99))
+      )
+        problem(`${path}.terminals needs a terminal strip and terminals from 1, e.g. 1 to 3`);
+    }
     if (c.load !== undefined && !isPositive(c.load))
       problem(`${path}.load must be a positive number of watts`);
     if (c.use !== undefined && !(CIRCUIT_USES as readonly unknown[]).includes(c.use))
