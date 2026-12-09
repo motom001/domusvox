@@ -40,6 +40,8 @@ To show your own devices, connect DomusVox to your Homey Pro: [Connect Homey Pro
 docker compose pull && docker compose up -d
 ```
 
+**Workbench → Versions and packages** shows which version runs, its channel and when it was built, so you can see whether the update arrived.
+
 Use a fixed version such as `ghcr.io/motom001/domusvox:0.3.0` in the file if you want to decide yourself when to update. Every release lists its changes on [GitHub](https://github.com/motom001/domusvox/releases) and can be verified with `gh attestation verify`.
 
 ### Update by itself every night
