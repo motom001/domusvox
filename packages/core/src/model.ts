@@ -9,6 +9,7 @@
  * Coordinates are in metres, measured from the top left corner of a floor
  * as seen on the floor plan (x to the right, y downwards).
  */
+import type { HouseContact } from "./contacts.ts";
 import type { WallLayer } from "./wall-buildup.ts";
 import type { Electrical } from "./electrical.ts";
 import type { Network } from "./network.ts";
@@ -395,6 +396,11 @@ export interface House {
    * network … A new home has none; hiding a topic switches nothing off.
    */
   readonly topics?: readonly string[];
+  /**
+   * Who to call (#666): contacts from the person's directory in a role of
+   * this home, each with a copy of name and number for the box sticker.
+   */
+  readonly contacts?: readonly HouseContact[];
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */
