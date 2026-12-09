@@ -208,6 +208,10 @@ jobs:
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+        env:
+          # Shown in Workbench → Versions and packages; empty on pull requests.
+          DOMUSVOX_RELEASE: ${{ needs.release-info.outputs.version }}
+          DOMUSVOX_CHANNEL: ${{ needs.release-info.outputs.channel }}
       - run: node scripts/build-packages.mjs
       - name: Pre-release version (next)
         if: needs.release-info.outputs.channel == 'next'
@@ -355,6 +359,11 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Shown in Workbench → Versions and packages.
+          build-args: |
+            DOMUSVOX_RELEASE=${{ needs.release-info.outputs.version }}
+            DOMUSVOX_CHANNEL=${{ needs.release-info.outputs.channel }}
+            DOMUSVOX_BUILT=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
           # BuildKit attaches its own SBOM and provenance to the image as well.
           sbom: true
           provenance: mode=max
