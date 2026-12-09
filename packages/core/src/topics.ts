@@ -66,7 +66,7 @@ export const BUILT_IN_TOPICS: readonly Topic[] = [
     trades: ["electrical"],
     lineKinds: ["electrical", "conduit"],
     catalogCategories: ["electrical", "lighting"],
-    views: ["fuse-box"],
+    views: ["fuse-box", "electrical-checks"],
     barControls: [],
   },
   {

@@ -1,0 +1,241 @@
+/* Checks of the fuse box: counts, load of the house, findings, load per circuit, how it is checked. */
+.checks {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 64rem;
+}
+
+.checks h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.checks__card {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.checks__counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks__count {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  color: var(--muted);
+}
+
+.checks__count strong {
+  display: block;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.checks__count--error strong {
+  color: var(--bad-text);
+}
+
+.checks__count--warning strong {
+  color: var(--attention-text);
+}
+
+.checks__count--hint strong {
+  color: var(--accent);
+}
+
+.checks__supply-head,
+.checks__findings-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.checks__figure {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.checks__bar {
+  height: 0.45rem;
+  margin: 0.35rem 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+
+.checks__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ok-text);
+}
+
+.checks__bar--warning span {
+  background: var(--attention-text);
+}
+
+.checks__bar--error span {
+  background: var(--bad-text);
+}
+
+.checks__findings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks__finding {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+}
+
+.checks__finding p {
+  margin: 0.15rem 0 0;
+}
+
+.checks__finding--error {
+  background: var(--bad-bg);
+  border-color: var(--bad-text);
+}
+
+.checks__finding--warning {
+  background: var(--attention-bg);
+  border-color: var(--attention-text);
+}
+
+.checks__finding--hint {
+  background: var(--accent-soft);
+}
+
+.checks__finding-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-weight: 700;
+}
+
+.checks__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.checks__finding--error .checks__mark {
+  background: var(--bad-text);
+  color: #ffffff;
+}
+
+.checks__finding--warning .checks__mark {
+  background: var(--attention-text);
+  color: #ffffff;
+}
+
+.checks__chip {
+  display: inline-block;
+  padding: 0 0.45rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--room);
+  text-decoration: none;
+}
+
+.checks__chip:hover,
+.checks__chip:focus-visible {
+  border-color: var(--accent);
+}
+
+.checks__circuit {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.checks__loads {
+  display: grid;
+  margin: 0;
+  padding: 0 1rem;
+  list-style: none;
+}
+
+.checks__load {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.checks__load:first-child {
+  border-top: 0;
+}
+
+.checks__load-main {
+  min-width: 0;
+}
+
+.checks__how {
+  display: grid;
+  padding: 0 1rem;
+}
+
+.checks__how details {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.checks__how details:first-child {
+  border-top: 0;
+}
+
+.checks__how summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.checks__how p {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+}
+
+.checks__disclaimer {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+@media (width < 34rem) {
+  .checks__counts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.checks__load .checks__chip {
+  justify-self: start;
+}

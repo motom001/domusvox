@@ -279,6 +279,16 @@ export function ModuleDetails({
                 ))}
               </select>
             </label>
+            <label class="form-choice">
+              <input
+                type="checkbox"
+                checked={module.selective === true}
+                onChange={(e) => {
+                  set("selective", e.currentTarget.checked ? true : undefined);
+                }}
+              />
+              {t("fuse.selective")}
+            </label>
           </>
         )}
         {module.kind !== "blank" && (upstream.length > 0 || module.fedBy) && (

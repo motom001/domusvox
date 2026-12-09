@@ -135,6 +135,10 @@ export function BoardForm({
   );
   const [scheme, setScheme] = useState<LabelScheme>(board?.labels.scheme ?? "continuous");
   const [prefix, setPrefix] = useState(board?.labels.prefix ?? "F");
+  // The house connection in front of the first board (main fuse), for the checks.
+  const [mainFuse, setMainFuse] = useState(board?.supply ? String(board.supply.mainFuse) : "");
+  const [supplyPhases, setSupplyPhases] = useState<1 | 3>(board?.supply?.phases ?? 3);
+  const fuseAmps = Number(mainFuse.replace(",", "."));
   const [sameWidth, setSameWidth] = useState(rows.every((r) => r.modules === rows[0]?.modules));
 
   /** Earlier row index → new index; undefined where the row is gone. */
@@ -192,6 +196,9 @@ export function BoardForm({
             ...(room && { roomId: room }),
             ...(attachedTo && { attachedTo }),
             ...(board?.fedBy && { fedBy: board.fedBy }),
+            ...(!board?.fedBy &&
+              Number.isFinite(fuseAmps) &&
+              fuseAmps > 0 && { supply: { mainFuse: fuseAmps, phases: supplyPhases } }),
             rows: rows.map((r) =>
               fields > 1 ? { modules: r.modules, field: r.field } : { modules: r.modules },
             ),
@@ -389,6 +396,40 @@ export function BoardForm({
           </label>
         )}
       </div>
+
+      {!board?.fedBy && (
+        <fieldset class="form-grid">
+          <legend>{t("fuse.supply")}</legend>
+          <label class="form-field">
+            {t("fuse.mainFuse")}
+            <input
+              class="form-short"
+              inputMode="numeric"
+              size={4}
+              value={mainFuse}
+              aria-describedby="fuse-supply-hint"
+              onInput={(e) => {
+                setMainFuse(e.currentTarget.value);
+              }}
+            />
+          </label>
+          <label class="form-field">
+            {t("fuse.supplyPhases")}
+            <select
+              value={String(supplyPhases)}
+              onChange={(e) => {
+                setSupplyPhases(e.currentTarget.value === "1" ? 1 : 3);
+              }}
+            >
+              <option value="3">{t("fuse.threePhase")}</option>
+              <option value="1">{t("fuse.singlePhase")}</option>
+            </select>
+          </label>
+          <p class="form-hint" id="fuse-supply-hint">
+            {t("fuse.supplyHint")}
+          </p>
+        </fieldset>
+      )}
 
       {lost > 0 && (
         <p class="fuse-box__warn" role="status">
