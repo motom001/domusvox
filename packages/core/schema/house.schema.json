@@ -672,7 +672,8 @@
                   "alarm",
                   "plug",
                   "speaker",
-                  "motion"
+                  "motion",
+                  "power"
                 ]
               },
               "attachedTo": {
@@ -1104,6 +1105,57 @@
                     "enum": ["A1", "B2", "C", "E"]
                   }
                 }
+              }
+            }
+          }
+        },
+        "sources": {
+          "description": "The grid connection, solar systems and home batteries (#658), with the smart home devices that measure them. Signs: grid positive when drawn, solar positive when producing, battery positive when discharging.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "enum": ["grid", "solar", "battery"]
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "connectedTo": {
+                "description": "The module it is connected through.",
+                "type": "string"
+              },
+              "peakPower": {
+                "description": "Solar: watts peak.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "capacity": {
+                "description": "Battery: usable watt-hours.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "maxPower": {
+                "description": "Battery: most watts it charges or discharges with.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "measuredBy": {
+                "description": "The device (kind power) that measures it.",
+                "type": "string"
+              },
+              "chargeBy": {
+                "description": "Battery: the device that says how full it is.",
+                "type": "string"
+              },
+              "reversed": {
+                "description": "The device counts the other way round.",
+                "type": "boolean"
               }
             }
           }

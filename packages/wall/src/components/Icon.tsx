@@ -17,6 +17,7 @@ export type IconName =
   | "plug"
   | "motion"
   | "speaker"
+  | "energy"
   | "warning"
   | "check"
   | "edit"
@@ -60,6 +61,8 @@ const paths: Record<IconName, string> = {
   // A speaker with sound waves (#240).
   speaker:
     "M3 9h4l5-4v14l-5-4H3zm11.5-1.5a6 6 0 0 1 0 9l-1.4-1.4a4 4 0 0 0 0-6.2zm2.8-2.8a10 10 0 0 1 0 14.6l-1.4-1.4a8 8 0 0 0 0-11.8z",
+  // A lightning bolt: a power meter (#658).
+  energy: "M13 2 4 14h6l-1 8 9-12h-6z",
   warning: "M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z",
   check: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
   switch:

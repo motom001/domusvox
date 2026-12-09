@@ -76,6 +76,13 @@ export function formatWatts(language: Language, watts: number): string {
   return `${new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(watts)}\u00a0W`;
 }
 
+/** Power for people: watts below 1 kW, else kilowatts with one decimal (#658). */
+export function formatPower(language: Language, watts: number): string {
+  const abs = Math.abs(watts);
+  if (abs < 1000) return formatWatts(language, abs);
+  return `${new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(abs / 1000)}\u00a0kW`;
+}
+
 export function formatTemperature(language: Language, celsius: number): string {
   return new Intl.NumberFormat(language, {
     style: "unit",

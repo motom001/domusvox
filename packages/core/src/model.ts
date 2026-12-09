@@ -276,6 +276,8 @@ export interface Opening {
  * Alarms (#244) are smoke, carbon monoxide, gas, heat and water leak alarms on
  * their alarm object: quiet or sounding, and whether the battery is low.
  * Speakers (#240) play music or speak, on the speaker placed as furniture.
+ * Power meters (#658) measure watts: the grid meter, a solar inverter, a home
+ * battery; the fuse box's single-line diagram shows which way power flows.
  */
 export const DEVICE_KINDS = [
   "light",
@@ -296,6 +298,7 @@ export const DEVICE_KINDS = [
   "plug",
   "speaker",
   "motion",
+  "power",
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 

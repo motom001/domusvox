@@ -294,6 +294,8 @@ const DEVICE_CLASS: Record<DeviceKind, string> = {
   motion: "IfcSensor",
   // Speakers that play music or speak (#240).
   speaker: "IfcAudioVisualAppliance",
+  // A grid meter, solar inverter or battery's measurement (#658).
+  power: "IfcFlowMeter",
 };
 
 const node = (
@@ -519,6 +521,32 @@ function electricalNodes(house: House, building: string): IfcxNode[] {
         "bsi::ifc::prop::Name": localize(circuit.name, "en"),
         "domusvox::electrical": { part: "circuit", predefinedType: "ELECTRICAL", value: circuit },
         ...(fed.length > 0 && { "domusvox::feeds": fed }),
+      }),
+    );
+  }
+  // The grid connection, solar systems and batteries (#658), fed into the module they join.
+  const SOURCE_CLASS = {
+    grid: undefined,
+    solar: { code: "IfcSolarDevice", type: "SOLARPANEL" },
+    battery: { code: "IfcElectricFlowStorageDevice", type: "BATTERY" },
+  } as const;
+  for (const source of e.sources ?? []) {
+    const path = ifcxPath("source", source.id);
+    const joins = source.connectedTo && moduleIds.has(source.connectedTo);
+    const at = joins ? e.modules.find((m) => m.id === source.connectedTo) : undefined;
+    addChild(at ? ifcxPath("board", at.boardId) : building, childName("Source", source.id), path);
+    const ifc = SOURCE_CLASS[source.kind];
+    nodes.push(
+      node(path, {
+        ...(ifc && ifcClass(ifc.code)),
+        "domusvox::id": source.id,
+        ...(source.name && { "bsi::ifc::prop::Name": localize(source.name, "en") }),
+        "domusvox::electrical": {
+          part: "source",
+          ...(ifc && { predefinedType: ifc.type }),
+          value: source,
+        },
+        ...(at && { "domusvox::feeds": [ifcxPath("module", at.id)] }),
       }),
     );
   }

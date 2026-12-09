@@ -23,6 +23,7 @@ import type {
   Circuit,
   DistributionBoard,
   Electrical,
+  PowerSource,
   SwitchLink,
 } from "./electrical.ts";
 import type { Network, NetworkDevice, NetworkLink } from "./network.ts";
@@ -180,6 +181,7 @@ const DEVICE_KINDS: readonly DeviceKind[] = [
   "plug",
   "speaker",
   "motion",
+  "power",
 ];
 const DOOR_HEIGHT = 2.0;
 const WINDOW_SILL = 0.9;
@@ -514,6 +516,7 @@ function electricalPart(
   const modules: BoardModule[] = [];
   const circuits: Circuit[] = [];
   const controls: SwitchLink[] = [];
+  const sources: PowerSource[] = [];
   const seen = new Set<string>();
   const walk = (node: ComposedNode) => {
     const part = node.attributes["domusvox::electrical"];
@@ -524,11 +527,12 @@ function electricalPart(
       else if (part.part === "module") modules.push(value as unknown as BoardModule);
       else if (part.part === "circuit") circuits.push(value as unknown as Circuit);
       else if (part.part === "controls") controls.push(value as unknown as SwitchLink);
+      else if (part.part === "source") sources.push(value as unknown as PowerSource);
     }
     for (const child of node.children.values()) walk(child);
   };
   if (project) walk(project);
-  if (boards.length + modules.length + circuits.length + controls.length === 0) {
+  if (boards.length + modules.length + circuits.length + controls.length + sources.length === 0) {
     return base?.electrical ? { electrical: base.electrical } : {};
   }
   const b = base?.electrical;
@@ -540,6 +544,7 @@ function electricalPart(
       modules: byOrder(modules, b?.modules),
       circuits: byOrder(circuits, b?.circuits),
       ...(controls.length > 0 && { controls }),
+      ...(sources.length > 0 && { sources: byOrder(sources, b?.sources) }),
     },
   };
 }

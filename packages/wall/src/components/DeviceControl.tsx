@@ -1,6 +1,12 @@
 import { localize, openness, type Command, type Device, type DeviceState } from "@domusvox/core";
 import type { ComponentChildren } from "preact";
-import { formatTemperature, formatWatts, type Language, type Translate } from "../i18n/index.ts";
+import {
+  formatPower,
+  formatTemperature,
+  formatWatts,
+  type Language,
+  type Translate,
+} from "../i18n/index.ts";
 import { useContext, useState } from "preact/hooks";
 import { useMaySwitch } from "../access.ts";
 import { CameraView, PictureContext } from "./CameraView.tsx";
@@ -37,6 +43,7 @@ export const deviceIcons: Record<Device["kind"], IconName> = {
   plug: "plug",
   motion: "motion",
   speaker: "speaker",
+  power: "energy",
 };
 
 /** A camera's live picture the browser can open itself; rtsp needs a player app. */
@@ -109,6 +116,12 @@ export function stateLabel(
     case "lock":
       if (state.jammed) return t("device.jammed");
       return state.locked ? t("device.locked") : t("device.unlocked");
+    case "power": {
+      const watts = `${state.watts < 0 ? "−" : ""}${formatPower(language, state.watts)}`;
+      return state.percent === undefined
+        ? watts
+        : t("device.powerCharge", { watts, percent: Math.round(state.percent) });
+    }
   }
 }
 

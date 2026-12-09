@@ -214,9 +214,13 @@ test.describe("Fuse box in the Workbench (#440)", () => {
     const info = page.getByRole("region", { name: /^F1, Circuit breaker/ });
     await expect(info.getByText("Socket 1 · Kitchen")).toBeVisible();
     await expect(page.getByRole("button", { name: "Print labels" })).toBeVisible();
-    // The documents for the electrician follow from the box (#568).
+    // The single-line diagram (#658) and the documents for the electrician follow from the box (#568).
+    await expect(
+      page.getByRole("region", { name: "Single-line diagram with power flow" }),
+    ).toBeVisible();
+    // At Home the diagram is only shown; grid, solar and battery are entered in the Workbench.
+    await expect(page.getByText("Enter grid, solar and battery")).toHaveCount(0);
     const docs = page.getByRole("region", { name: "Documents for the electrician" });
-    await expect(docs.getByRole("heading", { name: "Single-line diagram" })).toBeVisible();
     await expect(
       docs
         .getByRole("table", { name: "Cable list" })
@@ -372,5 +376,42 @@ test.describe("Fuse box in the Workbench (#440)", () => {
   test("tells where to draw the box when the plan has none (#456)", async ({ page }) => {
     await page.goto("./fuse-box.html");
     await expect(page.getByText(/draw the fuse box in the floor plan/)).toBeVisible();
+  });
+
+  test("draws the single-line diagram and lets the power flow from solar and battery (#658)", async ({
+    page,
+  }) => {
+    await page.goto("./fuse-box.html");
+    await page.getByRole("button", { name: "Create fuse box" }).click();
+    const parts = page.getByRole("group", { name: "Parts to drag in" });
+    await parts.getByRole("button", { name: "Main switch" }).click();
+    await page.getByRole("button", { name: "Row 1, place 1, free" }).click();
+    await parts.getByRole("button", { name: "Residual current device" }).click();
+    await page.getByRole("button", { name: "Row 1, place 5, free" }).click();
+
+    const diagram = page.getByRole("region", { name: "Single-line diagram with power flow" });
+    await expect(diagram).toBeVisible();
+    // Without solar, battery or meter the house draws from the grid, simulated and said so.
+    await expect(diagram.getByText(/^From the grid/)).toBeVisible();
+    await expect(diagram.getByText(/^Simulated:/)).toBeVisible();
+
+    await diagram.getByText("Enter grid, solar and battery").click();
+    await diagram.getByRole("button", { name: "Add solar system" }).click();
+    await diagram.getByLabel("Peak power (kWp)").fill("8");
+    await diagram.getByLabel("Peak power (kWp)").press("Tab");
+    await diagram.getByRole("button", { name: "Add battery" }).click();
+    await diagram.getByLabel("Capacity (kWh)").fill("10");
+    await diagram.getByLabel("Capacity (kWh)").press("Tab");
+    // At night the battery or the grid feeds the house, at noon the sun does.
+    await diagram.getByRole("slider", { name: "Time" }).fill("120");
+    await expect(diagram.getByText("Solar 0 W")).toBeVisible();
+    await diagram.getByRole("slider", { name: "Time" }).fill("765");
+    await expect(diagram.getByText(/^Solar \d/)).toBeVisible();
+    await expect(diagram.getByText(/^Battery (charging|discharging|idle)/)).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    // It stays after a reload.
+    await page.reload();
+    await expect(diagram.getByText(/^Battery (charging|discharging|idle)/)).toBeVisible();
   });
 });

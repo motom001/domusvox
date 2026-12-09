@@ -46,7 +46,11 @@ At **Home → Fuse box** the box is only shown: tap a part to see what it switch
 
 Before you change a lamp, tap the room on the plan: **Switch off safely** names the breaker for the room and for each socket, light and appliance in it, and where it sits ("row 2, number 4 from the left"; with several fields also the field). A light switch or a smart switch never counts as off.
 
-**Documents for the electrician** follow from what you entered, with nothing to type twice: a single-line diagram (feed, RCDs, breakers, circuits with their cables), the cable list and the parts list. They print with the labels.
+The **single-line diagram with power flow** is drawn from what you entered: the grid through meter and main switch onto the busbar, the RCDs with their breakers and circuits behind it. Its dashes run the way the power flows, thicker and faster with more power; arrows say the direction where motion is turned off.
+
+Under **Enter grid, solar and battery** add the grid connection, a solar system (kWp; left empty, the solar modules in the floor plan add up) and a battery (kWh, kW), each with the breaker it hangs on. Choose a power meter from the smart home for each, and the diagram shows the real values: where the sun's power goes, whether the battery charges or discharges, and whether the house draws from the grid or feeds in. Home Assistant power sensors whose name says grid, solar, PV, inverter or battery count as power meters, in Homey solar panels, batteries and meter readers. Signs: the grid positive when drawing, solar positive when producing, the battery positive when discharging; tick "The meter counts the other way round" for a device that counts the other way. Without meters the diagram simulates a clear day where the house stands and a usual household, and says so; move the time or play the day.
+
+**Documents for the electrician** follow from what you entered, with nothing to type twice: the cable list and the parts list. They print with the labels and the diagram.
 
 When several devices behind one breaker stop answering at once while Homey or Home Assistant itself is reachable, the status line says so in one line: "Circuit breaker F6 in the Hallway board may have tripped: 4 devices do not answer in …". If everything behind an RCD is silent, it names the RCD. One silent device is never blamed on a breaker.
 
