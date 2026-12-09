@@ -629,6 +629,17 @@
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_]{0,39}$"
                 }
+              },
+              "parts": {
+                "description": "Optional: optional parts of the element switched on or off, node to on, e.g. {\"backrest\": false} (#237).",
+                "type": "object",
+                "maxProperties": 8,
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                }
               }
             }
           }

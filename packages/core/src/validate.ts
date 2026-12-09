@@ -324,6 +324,20 @@ export function parseHouse(input: unknown): House {
         problem(`${path}.colours must map colour slots to colour keys, e.g. { "front": "oak" }`);
       }
       if (
+        item.parts !== undefined &&
+        !(
+          item.parts !== null &&
+          typeof item.parts === "object" &&
+          !Array.isArray(item.parts) &&
+          Object.keys(item.parts).length <= 8 &&
+          Object.entries(item.parts).every(
+            ([node, on]) => /^[a-z][a-z0-9_]{0,39}$/.test(node) && typeof on === "boolean",
+          )
+        )
+      ) {
+        problem(`${path}.parts must map optional parts to on or off, e.g. { "backrest": false }`);
+      }
+      if (
         item.name !== undefined &&
         (typeof item.name !== "string" || item.name.length === 0 || item.name.length > 80)
       ) {
