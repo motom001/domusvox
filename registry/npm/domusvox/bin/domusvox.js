@@ -128,6 +128,9 @@ if (values.openplan3d) {
         HOST: "127.0.0.1",
         PORT: String(OPENPLAN3D_PORT),
         BODY_SIZE_LIMIT: "0",
+        // openPlan3D's embed mode (embed v1) is on only for the origins named here; "self" is
+        // DomusVox itself, which serves the editor under /plan/.
+        PUBLIC_EMBED_ALLOWED_ORIGINS: "self",
       },
       stdio: ["ignore", "inherit", "inherit"],
     });

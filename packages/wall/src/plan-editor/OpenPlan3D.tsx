@@ -38,6 +38,7 @@ import {
   type EditorExtras,
   type PlotPhoto,
   editorFurnitureIds,
+  onlyEmbeddedPictures,
   withHouseNames,
   type EditorRoom,
   type OpenPlan,
@@ -70,6 +71,8 @@ const ADDRESS_KEY = "domusvox.openplan3d.origin";
 const PROJECT_KEY = "domusvox.openplan3d.project";
 /** Where the container serves openPlan3D (bin/domusvox.js --openplan3d). */
 const EMBED_PATH = "/plan/editor?embed=1";
+/** How long the plan waits for the aerial photo before it opens without it. */
+const PICTURE_WAIT_MS = 5000;
 /**
  * The id openPlan3D keeps the open home under (#214). Always the same for a
  * home, so its version history (the clock) holds the earlier states even after
@@ -169,11 +172,20 @@ function keep(kept: KeptProject): void {
   }
 }
 
+/**
+ * What openPlan3D sends (embed mode v1, motom001/openPlan3D#311): `ready`, `loaded` (with the
+ * project it made of a `plan`), `changed` and `done` (the project, numbered by `revision`), `error`
+ * (a `load` it refused, by `code`), and the fork's `control` and `open`.
+ */
 interface EditorMessage {
   type: "openplan3d";
   version: number;
-  kind: "ready" | "changed" | "done" | "control" | "open";
+  kind: "ready" | "loaded" | "changed" | "done" | "error" | "control" | "open";
   project?: unknown;
+  /** Counts the saves since the last `load`, from 1: a lower one than before arrived late. */
+  revision?: unknown;
+  /** With `error`: why the `load` was refused, such as `invalid-project`. */
+  code?: unknown;
   /** With `control` (#609): which bar choice, and what was chosen; with `open`, the link tapped. */
   id?: unknown;
   value?: unknown;
@@ -355,26 +367,26 @@ export function viewLoad(
       ...(resume
         ? {
             // The plot as the editor shows it, with the parcels' outline as its boundary.
-            project: onFloor(
-              withPlot(withoutOldOutlines(resume.project), house, turnPlan(unturned, turn), {
-                boundary: plotBoundary(house, turn),
-                language,
-              }),
-              story,
+            project: onlyEmbeddedPictures(
+              onFloor(
+                withPlot(withoutOldOutlines(resume.project), house, turnPlan(unturned, turn), {
+                  boundary: plotBoundary(house, turn),
+                  language,
+                }),
+                story,
+              ),
             ),
           }
         : {
-            roomPlan: { ...turnPlan(unturned, turn), story },
+            plan: { ...turnPlan(unturned, turn), story },
             north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
           }),
       // Its own id: looking must not fill the editor's version history.
       id: `${embedProjectId()}-view`.slice(0, 64),
       name: localize(house.building.name, language),
-      language,
-      theme: isDark() ? "dark" : "light",
+      settings: editorSettings(language),
       look: hostLook(),
       ...editorVoice(language),
-      wallMeasure: "edge",
       done: false,
     },
   };
@@ -387,6 +399,18 @@ export function viewLoad(
 function plotBoundary(house: House, turn: PlanTurn | undefined) {
   const outline = parcelOutline(parcelRings(house));
   return outline ? turnPoints(outline, turn) : undefined;
+}
+
+/**
+ * Language, theme and how walls are measured, as openPlan3D's embed mode v1 takes them
+ * (`settings` in `load`): walls, doors and windows face to face, as with a tape measure inside.
+ */
+function editorSettings(language: string): {
+  language: string;
+  theme: "dark" | "light";
+  wallMeasure: "edge";
+} {
+  return { language, theme: isDark() ? "dark" : "light", wallMeasure: "edge" };
 }
 
 /**
@@ -732,15 +756,19 @@ function EmbeddedOpenPlan({
     const boundary = plotBoundary(start.current, turn);
     // The roof as the house knows it, on the top floor (fork #230).
     const roof = editorRoof(start.current);
-    // The aerial photo of the plot under its own level (#552), embedded as a picture
-    // once it is fetched, so it travels with the project; until then by its address.
+    // The aerial photo of the plot under its own level (#552), embedded as a picture, so it
+    // travels with the project. openPlan3D takes pictures inside the plan only (embed v1): the
+    // plan waits a moment for it, and goes without it when the map service does not hand it over.
     const aerial = start.current.building.site?.aerial;
-    let photoHref = aerial?.url;
-    if (aerial) {
-      void embeddedPicture(aerial.url).then((href) => {
-        if (href) photoHref = href;
-      });
-    }
+    let photoHref: string | undefined;
+    const pictureReady: Promise<unknown> = aerial
+      ? Promise.race([
+          embeddedPicture(aerial.url).then((href) => {
+            photoHref = href;
+          }),
+          new Promise((resolve) => setTimeout(resolve, PICTURE_WAIT_MS)),
+        ])
+      : Promise.resolve();
     const photo = (): PlotPhoto | undefined => {
       if (!aerial || !photoHref) return undefined;
       const { box } = aerial;
@@ -757,10 +785,12 @@ function EmbeddedOpenPlan({
     };
     // The plot and the lines the house keeps (#555), put into openPlan3D's project.
     const onPlot = (project: unknown) =>
-      withProjectRoutes(
-        withPlot(project, start.current, handed, { boundary, language, roof, aerial: photo() }),
-        start.current,
-        turn,
+      onlyEmbeddedPictures(
+        withProjectRoutes(
+          withPlot(project, start.current, handed, { boundary, language, roof, aerial: photo() }),
+          start.current,
+          turn,
+        ),
       );
     const hasPlot =
       (start.current.building.site?.plot?.length ?? 0) > 0 ||
@@ -804,19 +834,17 @@ function EmbeddedOpenPlan({
         },
       );
     let baseline: string | undefined;
+    let lastRevision = 0;
     const loadMessage = () => ({
       type: "openplan3d",
       version: 1,
       kind: "load",
       id: embedProjectId(),
       name: localize(house.building.name, language),
-      language,
-      theme: isDark() ? "dark" : "light",
+      settings: editorSettings(language),
       // DomusVox's own colours, so the editor looks like part of it (#356).
       look: hostLook(),
       ...editorVoice(language),
-      // Walls, doors and windows measured face to face, as with a tape measure inside.
-      wallMeasure: "edge",
       // The way back is DomusVox's own button above.
       done: false,
       // What a drawn line can carry: circuits and switches from the fuse box (#464).
@@ -878,7 +906,7 @@ function EmbeddedOpenPlan({
                 project: onPlot(onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0)),
               }
             : {
-                roomPlan: handed,
+                plan: handed,
                 // Where north is once the plan is laid straight (degrees clockwise from up).
                 north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
               }),
@@ -909,34 +937,45 @@ function EmbeddedOpenPlan({
         return;
       }
       if (message.kind === "ready") {
-        // The packages' furniture goes with the plan, so the plan waits for it (a moment).
-        void catalogReady.then(() => {
+        // The packages' furniture and the aerial photo go with the plan, so it waits (a moment).
+        void Promise.all([catalogReady, pictureReady]).then(() => {
           if (!closed) opened(target);
         });
         return;
       }
-      if (plotPending) {
-        // openPlan3D read the plan; now the same project again, with the plot around the house.
-        plotPending = false;
-        project.current = message.project;
-        target.postMessage(
-          {
-            ...loadMessage(),
-            project: onPlot(message.project),
-            ...(templates ? { start: "templates" } : {}),
-          },
-          window.location.origin,
+      if (message.kind === "error") {
+        // openPlan3D refused a message; what it showed stays as it was.
+        console.warn(
+          `openPlan3D refused a message: ${typeof message.code === "string" ? message.code : "unknown"}`,
         );
-        sendShow(target);
         return;
+      }
+      if (message.kind === "loaded") {
+        // Every load starts the editor's revisions anew.
+        lastRevision = 0;
+        if (plotPending && message.project !== undefined) {
+          // openPlan3D read the plan; now the same project again, with the plot around the house.
+          plotPending = false;
+          project.current = message.project;
+          target.postMessage(
+            {
+              ...loadMessage(),
+              project: onPlot(message.project),
+              ...(templates ? { start: "templates" } : {}),
+            },
+            window.location.origin,
+          );
+          sendShow(target);
+        }
+        return;
+      }
+      // "changed" or "done": a newer state of the plan than the one taken last.
+      if (typeof message.revision === "number") {
+        if (message.revision <= lastRevision) return;
+        lastRevision = message.revision;
       }
       if (message.project !== undefined) project.current = message.project;
-      // The first save only stores what was handed over; nothing to take yet.
       const text = JSON.stringify(message.project);
-      if (baseline === undefined) {
-        baseline = text;
-        return;
-      }
       if (text === baseline) return;
       baseline = text;
       try {
