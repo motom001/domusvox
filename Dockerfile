@@ -7,7 +7,7 @@
 
 # --- Build stage: runs on the build machine's own platform, output is platform-neutral ---
 # The openPlan3D commit inside the image, see the openplan3d stage below.
-ARG OPENPLAN3D_COMMIT=058daa2d824602cf911e612ce20b0be448412113
+ARG OPENPLAN3D_COMMIT=eabdfb7b76337e880af68ec308e4a13b132d3f66
 
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
 WORKDIR /src
@@ -39,7 +39,7 @@ ADD --keep-git-dir=false https://github.com/motom001/openPlan3D.git#${OPENPLAN3D
 # No Firebase, no analytics, served under /plan; then only what its server needs at run time.
 RUN NPM_CONFIG_INCLUDE=dev npm ci --no-audit --no-fund --ignore-scripts \
  && npx svelte-kit sync \
- && NODE_ENV=production OPENPLAN3D_BASE_PATH=/plan PUBLIC_ENABLE_ANALYTICS=false npm run build \
+ && NODE_ENV=production OPENPLAN3D_BASE_PATH=/plan PUBLIC_ENABLE_ANALYTICS=false PUBLIC_EMBED_ALLOWED_ORIGINS=self npm run build \
  && rm -rf node_modules \
  && npm ci --omit=dev --no-audit --no-fund --ignore-scripts \
  && mkdir /out && cp -r build node_modules package.json LICENSE /out/
