@@ -101,6 +101,8 @@ export interface ModuleDetailsProps {
   readonly onStep?: (dRow: number, dSlot: number) => void;
   readonly onBlankRight?: () => void;
   readonly onAddRight?: () => void;
+  /** A copy with all values, right beside it. */
+  readonly onDuplicate?: () => void;
   /** Changes the board, e.g. the comb busbar of a row. */
   readonly onBoard?: (board: DistributionBoard) => void;
 }
@@ -142,6 +144,7 @@ export function ModuleDetails({
   onStep,
   onBlankRight,
   onAddRight,
+  onDuplicate,
   onBoard,
 }: ModuleDetailsProps) {
   const counted = moduleLabel(house, withValue(module, "label", undefined));
@@ -204,6 +207,11 @@ export function ModuleDetails({
           {onBlankRight && module.kind !== "blank" && (
             <button type="button" onClick={onBlankRight}>
               {t("fuse.tool.blank")}
+            </button>
+          )}
+          {onDuplicate && module.kind !== "blank" && (
+            <button type="button" onClick={onDuplicate}>
+              {t("fuse.tool.duplicate")}
             </button>
           )}
           {onAddRight && (

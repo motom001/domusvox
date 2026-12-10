@@ -2,7 +2,6 @@ import {
   refreshContacts,
   PROTECTIVE_KINDS,
   activeHome,
-  firstFreeSlot,
   cableText,
   circuitsOf,
   electricalOf,
@@ -38,7 +37,7 @@ import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 import { BoardForm } from "./BoardForm.tsx";
 import { AddPicker } from "./AddPicker.tsx";
 import { LitBox } from "./BoardOverview.tsx";
-import { freeFrom, stepTarget } from "./group.ts";
+import { copyBeside, freeFrom, stepTarget } from "./group.ts";
 import { BoardList } from "./BoardList.tsx";
 import { BoardView, type Armed } from "./BoardView.tsx";
 import { ModuleDetails, canHangOn, withValue } from "./ModuleDetails.tsx";
@@ -285,19 +284,20 @@ export function FuseBox({
       setArmed({ type: "move", moduleId: id });
       setMessage(t("fuse.pickPlace", { what: moduleText(house, module, t, language) }));
     } else if (action === "duplicate") {
-      const at = firstFreeSlot(house, board.id, module.width);
-      if (!at) {
+      const copy = copyBeside(house, board, module, newElectricalId(house, "module"));
+      if (!copy) {
         setMessage(t("fuse.noRoom", { count: module.width }));
         return;
       }
-      const copy = {
-        ...withValue(module, "label", undefined),
-        ...at,
-        id: newElectricalId(house, "module"),
-      };
       save(putModule(house, copy));
       choose(copy.id);
-      setMessage(t("fuse.placed", { what: kindName(module.kind, t), row: at.row + 1 }));
+      setMessage(
+        t("fuse.copied", {
+          what: moduleText(house, module, t, language),
+          row: copy.row + 1,
+          slot: copy.slot + 1,
+        }),
+      );
     } else if (action === "assign") {
       setSelected(id);
       setArmed(undefined);
@@ -675,6 +675,9 @@ export function FuseBox({
                             { type: "kind", kind: "blank" },
                           );
                           setSelected(chosen.id);
+                        }}
+                        onDuplicate={() => {
+                          act(chosen.id, "duplicate");
                         }}
                         onAddRight={() => {
                           const slot = chosen.slot + chosen.width;
