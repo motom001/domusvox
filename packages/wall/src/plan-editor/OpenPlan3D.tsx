@@ -38,6 +38,7 @@ import {
   type EditorExtras,
   type PlotPhoto,
   editorFurnitureIds,
+  asJson,
   onlyEmbeddedPictures,
   withHouseNames,
   type EditorRoom,
@@ -360,7 +361,7 @@ export function viewLoad(
   const turn = resume ? resume.turn : straighteningTurn(unturned);
   return {
     turn,
-    load: {
+    load: asJson({
       type: "openplan3d",
       version: 1,
       kind: "load",
@@ -388,7 +389,7 @@ export function viewLoad(
       look: hostLook(),
       ...editorVoice(language),
       done: false,
-    },
+    }),
   };
 }
 
@@ -899,7 +900,7 @@ function EmbeddedOpenPlan({
     /** The plan into openPlan3D once it said it is ready. */
     const opened = (target: Window) => {
       target.postMessage(
-        {
+        asJson({
           ...loadMessage(),
           ...(resume
             ? {
@@ -912,7 +913,7 @@ function EmbeddedOpenPlan({
               }),
           // Templates once the plot is in too, so they are not offered twice.
           ...(templates && !plotPending ? { start: "templates" } : {}),
-        },
+        }),
         window.location.origin,
       );
       // The outline of the house, the parcels and what sticks out, drawn over the plan.
@@ -958,11 +959,11 @@ function EmbeddedOpenPlan({
           plotPending = false;
           project.current = message.project;
           target.postMessage(
-            {
+            asJson({
               ...loadMessage(),
               project: onPlot(message.project),
               ...(templates ? { start: "templates" } : {}),
-            },
+            }),
             window.location.origin,
           );
           sendShow(target);

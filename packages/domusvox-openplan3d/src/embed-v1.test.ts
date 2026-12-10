@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onlyEmbeddedPictures } from "./embed-v1.ts";
+import { asJson, onlyEmbeddedPictures } from "./embed-v1.ts";
 
 describe("pictures for openPlan3D's embed mode v1", () => {
   const picture = "data:image/png;base64,iVBORw0KGgo=";
@@ -37,5 +37,15 @@ describe("pictures for openPlan3D's embed mode v1", () => {
   it("passes anything that is no project through", () => {
     expect(onlyEmbeddedPictures(null)).toBeNull();
     expect(onlyEmbeddedPictures("plan")).toBe("plan");
+  });
+});
+
+describe("asJson", () => {
+  it("gives an object used twice its own copy in each place", () => {
+    const confidence = { level: "measured" };
+    const plan = { walls: [{ confidence }, { confidence }] };
+    const sent = asJson(plan);
+    expect(sent).toEqual(plan);
+    expect(sent.walls[0]?.confidence).not.toBe(sent.walls[1]?.confidence);
   });
 });

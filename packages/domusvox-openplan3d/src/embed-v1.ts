@@ -43,3 +43,12 @@ export function onlyEmbeddedPictures(project: unknown): unknown {
       : {}),
   };
 }
+
+/**
+ * A message as plain JSON data: embed v1 refuses a `load` in which one object is used twice
+ * (the house shares, say, one measurement confidence between walls), as JSON cannot carry that.
+ * Sending a copy through JSON gives each place its own object; nothing else changes.
+ */
+export function asJson<T>(message: T): T {
+  return JSON.parse(JSON.stringify(message)) as T;
+}

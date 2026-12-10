@@ -488,17 +488,19 @@ test.describe("Floor plan editor (#139)", () => {
   });
 
   test("opens openPlan3D in the work area and takes every save over (#187)", async ({ page }) => {
-    // Stands in for openPlan3D under /plan/: says it is ready; on "load" it
-    // saves what it got, and the button saves an edit, as the embed mode does.
+    // Stands in for openPlan3D under /plan/ (embed v1): says it is ready; on "load" it answers
+    // "loaded" (with the project a plan became), and the button saves an edit as "changed".
     const fake = `<!doctype html><title>openPlan3D</title><button>Save an edit</button><output></output><script>
-      const say = (project) => parent.postMessage(
-        { type: "openplan3d", version: 1, kind: "changed", project }, location.origin);
+      let revision = 0;
       addEventListener("message", (e) => {
         if (e.data?.kind !== "load") return;
-        const plan = e.data.project ?? e.data.roomPlan;
+        const plan = e.data.project ?? e.data.plan;
         document.querySelector("output").textContent = "walls=" + (plan.walls?.length ?? 0);
-        say(plan);
-        document.querySelector("button").onclick = () => say({ ...plan, edited: true });
+        revision = 0;
+        parent.postMessage({ type: "openplan3d", version: 1, kind: "loaded",
+          ...(e.data.plan ? { project: plan } : {}) }, location.origin);
+        document.querySelector("button").onclick = () => parent.postMessage({ type: "openplan3d",
+          version: 1, kind: "changed", revision: ++revision, project: { ...plan, edited: true } }, location.origin);
       });
       parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
     </script>`;
@@ -648,11 +650,11 @@ test.describe("Floor plan editor (#139)", () => {
     const fake = `<!doctype html><title>openPlan3D</title><output></output><script>
       addEventListener("message", (e) => {
         if (e.data?.kind !== "load") return;
-        if (e.data.roomPlan) {
+        if (e.data.plan) {
           const floor = { id: "f", name: "Ground floor", level: 0, walls: [], rooms: [], doors: [],
             windows: [], furniture: [], stairs: [], columns: [], guides: [], measurements: [],
             annotations: [], textAnnotations: [], groups: [] };
-          parent.postMessage({ type: "openplan3d", version: 1, kind: "changed",
+          parent.postMessage({ type: "openplan3d", version: 1, kind: "loaded",
             project: { id: "p", name: "Test", activeFloorId: "f", floors: [floor] } }, location.origin);
           return;
         }
