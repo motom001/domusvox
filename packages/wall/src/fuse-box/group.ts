@@ -2,6 +2,7 @@ import {
   circuitsOf,
   electricalOf,
   fieldOf,
+  firstFreeSlot,
   fits,
   modulesOn,
   upstreamOf,
@@ -220,4 +221,41 @@ export function freeFrom(
       .map((m) => m.slot),
   );
   return Math.max(0, next - slot);
+}
+
+/**
+ * A copy of a part with all its values, for many breakers of the same kind:
+ * right beside the original when there is room, else on the first free place
+ * of the board. What belongs to the one device stays behind: its own label
+ * (so the counting goes on), meter number, notes, bus address and the group
+ * addresses and points of its channels. Undefined when the board is full.
+ */
+export function copyBeside(
+  house: House,
+  board: DistributionBoard,
+  module: BoardModule,
+  id: string,
+): BoardModule | undefined {
+  const beside = { row: module.row, slot: module.slot + module.width };
+  const at = fits(house, board.id, { ...beside, width: module.width })
+    ? beside
+    : firstFreeSlot(house, board.id, module.width);
+  if (!at) return undefined;
+  const own = new Set(["label", "notes", "serial", "bus"]);
+  const rest = Object.fromEntries(Object.entries(module).filter(([k]) => !own.has(k)));
+  const copy = { ...rest, ...at, id } as BoardModule;
+  const bus = module.bus;
+  if (!bus) return copy;
+  return {
+    ...copy,
+    bus: {
+      system: bus.system,
+      ...(bus.channels && {
+        channels: bus.channels.map((c) => ({
+          function: c.function,
+          ...(c.name !== undefined && { name: c.name }),
+        })),
+      }),
+    },
+  };
 }

@@ -3134,7 +3134,6 @@
   "fuse.short.distribution_block": "Dist",
   "fuse.hint.distribution_block": "Grey terminal blocks with large screws, one per phase (L1, L2, L3). The thick main line comes in at the top, several wires leave below towards the RCDs.",
   "fuse.does.distribution_block": "Spreads the main line behind the main switch over the RCDs and breakers.",
-  "fuse.crossSection": "Cross-section",
   "fuse.outlets": "Outlets per pole",
   "fuse.outletsHint": "How many wires can leave per phase, e.g. 4.",
   "fuse.clamps": "Terminals",
@@ -3379,5 +3378,7 @@
   "connect.deny": "Do not allow",
   "connect.back": "Back to the app",
   "connect.gone": "This request has expired or was answered already. Start connecting again in the app.",
-  "homes.serverInMemory": "The DomusVox server has no data folder, so it keeps your homes, versions and settings only until it restarts. In Docker, map a folder to /data (for example ./domusvox-data:/data) and start the container again."
+  "homes.serverInMemory": "The DomusVox server has no data folder, so it keeps your homes, versions and settings only until it restarts. In Docker, map a folder to /data (for example ./domusvox-data:/data) and start the container again.",
+  "fuse.tool.duplicate": "Duplicate",
+  "fuse.copied": "{what} is copied with its values to row {row}, place {slot}."
 }

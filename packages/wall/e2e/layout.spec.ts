@@ -303,3 +303,20 @@ test("a bus actuator gets its bus, channels and tags, and a tag picks out its pa
   await filter.selectOption({ label: "outside" });
   await expect(page.locator(".fuse-box__module--lit")).toHaveCount(1);
 });
+
+test("a part is copied with its values right beside it", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("./fuse-box.html");
+  await page.getByRole("button", { name: "Row 3, place 7, free: add a part" }).click();
+  await page
+    .getByRole("dialog", { name: "What goes here?" })
+    .getByRole("button", { name: /^Circuit breaker/u })
+    .click();
+  const part = page.getByRole("complementary", { name: "Chosen part" });
+  await part.getByLabel("Rated current (A)").fill("16");
+  await part.getByLabel("Rated current (A)").press("Tab");
+  await part.getByRole("button", { name: "Duplicate" }).click();
+  await expect(page.getByText(/is copied with its values to row 3, place 8\./u)).toBeVisible();
+  await expect(part.getByText("Row 3, place 8 from the left")).toBeVisible();
+  await expect(part.locator(".part-card__values")).toContainText("16 A");
+});
