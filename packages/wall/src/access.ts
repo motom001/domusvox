@@ -59,3 +59,10 @@ export const MaySwitchContext = createContext(true);
 export function useMaySwitch(): boolean {
   return useContext(MaySwitchContext);
 }
+
+/** False on a tablet that may not set up: a locked door shows its state only (#236). */
+export const MayUnlockContext = createContext(true);
+
+export function useMayUnlock(): boolean {
+  return useContext(MayUnlockContext);
+}

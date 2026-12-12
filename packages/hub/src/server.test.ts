@@ -10,6 +10,7 @@ import {
   onePerDevice,
   parseCommand,
   sendPicture,
+  unlocksDoor,
   type Source,
   type SourceStatus,
 } from "./server.ts";
@@ -371,5 +372,35 @@ describe("/healthz (#583)", () => {
     const hub = new DeviceHub();
     hub.add(fakeSource());
     expect(healthText(hub.status().sources)).toBe("ok\nHomey: up");
+  });
+});
+
+describe("unlocking a door (#236)", () => {
+  it("is turn_off on a lock; locking and lamps are not", () => {
+    const hub = new DeviceHub();
+    const homey = fakeSource();
+    hub.add(homey);
+    homey.set({
+      connected: true,
+      devices: [
+        {
+          id: "homey-lock",
+          name: "Front door",
+          kind: "lock",
+          zones: ["Hallway"],
+          state: { kind: "lock", locked: true },
+        },
+        {
+          id: "homey-lamp",
+          name: "Lamp",
+          kind: "light",
+          zones: ["Kitchen"],
+          state: { kind: "light", on: true },
+        },
+      ],
+    });
+    expect(unlocksDoor(hub, { deviceId: "homey-lock", action: "turn_off" })).toBe(true);
+    expect(unlocksDoor(hub, { deviceId: "homey-lock", action: "turn_on" })).toBe(false);
+    expect(unlocksDoor(hub, { deviceId: "homey-lamp", action: "turn_off" })).toBe(false);
   });
 });
