@@ -9,7 +9,9 @@ import { applyOpenPlan, houseToOpenPlan, SITE_ID } from "./convert.ts";
 import { exampleHomes } from "./examples.ts";
 import { SITE_PREFIX, withPlotLevel } from "./plot-level.ts";
 
-const house = exampleHomes().find((h) => h.key === "family-house")?.house as House;
+const found = exampleHomes().find((h) => h.key === "family-house");
+if (!found) throw new Error("the family house is missing");
+const house: House = found.house;
 const plot = new Set(house.building.floors.filter(isPlotFloor).map((f) => f.id));
 const areas = house.apartment.rooms.filter((r) => plot.has(r.floorId));
 const pieces = (house.apartment.furniture ?? []).filter((f) =>
