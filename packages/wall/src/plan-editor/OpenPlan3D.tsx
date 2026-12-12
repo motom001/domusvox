@@ -1316,6 +1316,20 @@ function EmbeddedOpenPlan({
             else overhangs.current.delete(roomId);
             onLoad(withOverhangs(house, overhangs.current), "");
           }}
+          onRegion={(region) => {
+            const site = house.building.site;
+            if (!site) return;
+            const rest = Object.fromEntries(
+              Object.entries(site).filter(([key]) => key !== "region"),
+            ) as unknown as typeof site;
+            onLoad(
+              {
+                ...house,
+                building: { ...house.building, site: region ? { ...rest, region } : rest },
+              },
+              "",
+            );
+          }}
           onFitOuterWalls={(next, said) => {
             onLoad(next, said);
             // openPlan3D gets the house again, with the walls in place.

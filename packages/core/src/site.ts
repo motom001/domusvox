@@ -78,6 +78,11 @@ export interface SiteAerial {
 
 export interface Site {
   /**
+   * The state the house lies in, as ISO 3166-2 (e.g. "DE-SN"), for the
+   * building code its hints name (#780). Only the state, never the address.
+   */
+  readonly region?: string;
+  /**
    * The position of the building, rounded to about 100 m (three decimals),
    * enough for sun and weather but not enough to find the address.
    */
@@ -321,6 +326,12 @@ export function siteProblems(site: unknown, path = "building.site"): string[] {
     if (rounded.lat !== location.lat || rounded.lon !== location.lon) {
       problems.push(`${path}.location must be rounded to three decimals`);
     }
+  }
+  if (
+    site.region !== undefined &&
+    (typeof site.region !== "string" || !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(site.region))
+  ) {
+    problems.push(`${path}.region must be an ISO 3166-2 code such as DE-SN`);
   }
   for (const key of ["height", "levels"]) {
     const value = site[key];

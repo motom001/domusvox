@@ -59,6 +59,11 @@
           "type": "object",
           "required": ["outline", "sources"],
           "properties": {
+            "region": {
+              "description": "The state the house lies in, ISO 3166-2 (e.g. DE-SN), for the building code its hints name.",
+              "type": "string",
+              "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
+            },
             "location": {
               "description": "Position rounded to three decimals (about 100 m).",
               "type": "object",
