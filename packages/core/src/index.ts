@@ -54,6 +54,8 @@ export * from "./network-sync.ts";
 export * from "./network-hints.ts";
 export * from "./pipes.ts";
 export * from "./routes.ts";
+export * from "./route-plan.ts";
+export * from "./equip-lines.ts";
 export * from "./heating.ts";
 export * from "./heating-balance.ts";
 export * from "./loop-pressure.ts";
