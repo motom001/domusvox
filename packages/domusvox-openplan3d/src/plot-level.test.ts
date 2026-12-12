@@ -72,6 +72,7 @@ describe("the plot on openPlan3D's plot level", () => {
 
   it("keeps the plot when the plan comes back from the editor", () => {
     const back = applyOpenPlan(house, houseToOpenPlan(house, { language: "de" }), {
+      newName: (n) => `Raum ${String(n)}`,
       language: "de",
       keepPlace: true,
     }).house;
