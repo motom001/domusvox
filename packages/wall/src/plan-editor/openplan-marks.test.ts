@@ -109,8 +109,8 @@ describe("escape routes layer (#759)", () => {
     ]);
     expect(marks.map((m) => [m.id, m.level])).toEqual([
       ["escape-bedroom", 1],
+      ["escape-stairs-stair-hallway", 0],
       ["escape-childrens-room", 1],
-      ["escape-stairs-ground-floor", 0],
     ]);
   });
 
@@ -215,9 +215,9 @@ describe("reach of help (#769, #770, #771)", () => {
     const overlay = reachOverlay(withOne, "extinguisher", undefined, words);
     const ground = overlay.grids.find((g) => g.floor === 0);
     expect(ground?.cells.some((c) => c === "#1b7a3a73")).toBe(true);
-    // No stairs in the demo house: upstairs cannot be reached, so it is all "farther".
+    // Up the hallway stair the upper floor is reached in time too.
     const upper = overlay.grids.find((g) => g.floor === 1);
-    expect(new Set(upper?.cells.filter((c) => c !== null))).toEqual(new Set(["#c6282838"]));
+    expect(new Set(upper?.cells.filter((c) => c !== null))).toEqual(new Set(["#1b7a3a73"]));
     expect(overlay.labels.some((l) => l.floor === 0 && /^\d+ s$/.test(l.text))).toBe(true);
   });
 });

@@ -105,5 +105,14 @@ export function turnPlan(plan: OpenPlan, turn: PlanTurn | undefined): OpenPlan {
     if (blocks) next[key] = blocks.map(surface);
   }
   if (plan.sections) next.sections = plan.sections.map(section);
+  // The stairs' centres turn with the plan, and each stair turns by the same angle.
+  if (Array.isArray(plan.stairs)) {
+    next.stairs = plan.stairs.map((s: Readonly<Record<string, unknown>>) => {
+      const c = Array.isArray(s.center) ? [...(s.center as number[])] : [0, 0, 0];
+      [c[0], c[2]] = point(c[0] ?? 0, c[2] ?? 0);
+      const rotation = typeof s.rotation === "number" ? s.rotation : 0;
+      return { ...s, center: c, rotation: round(rotation + (turn.angle * 180) / Math.PI) };
+    });
+  }
   return next;
 }
