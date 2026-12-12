@@ -115,7 +115,7 @@ export function routesFromProject(
 }
 
 /** A route as openPlan3D's service line, in cm on the plan laid straight by `turn`. */
-function lineOf(route: Route, turn: PlanTurn | undefined): Rec {
+export function lineOf(route: Route, turn: PlanTurn | undefined): Rec {
   const cm = (m: number) => Math.round(m * 1000) / 10;
   const points = turnPoints(
     route.points.map((p) => [p.x, p.y] as const),
