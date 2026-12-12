@@ -1,0 +1,12 @@
+{
+  "id": "ben-floor-plan",
+  "persona": "Ben",
+  "title": "draws the floor plan in openPlan3D",
+  "shots": [
+    {
+      "file": "ben-floor-plan/01.png",
+      "caption": "Stopped here: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+    }
+  ],
+  "failed": "After \"start\": \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+}

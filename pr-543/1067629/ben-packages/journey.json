@@ -1,0 +1,11 @@
+{
+  "id": "ben-packages",
+  "persona": "Ben",
+  "title": "looks for a package",
+  "shots": [
+    {
+      "file": "ben-packages/01.png",
+      "caption": "Packages"
+    }
+  ]
+}

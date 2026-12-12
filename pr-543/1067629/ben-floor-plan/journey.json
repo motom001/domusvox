@@ -1,0 +1,15 @@
+{
+  "id": "ben-floor-plan",
+  "persona": "Ben",
+  "title": "draws the floor plan in openPlan3D",
+  "shots": [
+    {
+      "file": "ben-floor-plan/01.png",
+      "caption": "openPlan3D inside DomusVox"
+    },
+    {
+      "file": "ben-floor-plan/02.png",
+      "caption": "The drawn floor in 3D"
+    }
+  ]
+}

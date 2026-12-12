@@ -1,0 +1,19 @@
+{
+  "id": "mara-phone",
+  "persona": "Mara",
+  "title": "looks at her home on the phone",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "shots": [
+    {
+      "file": "mara-phone/01.png",
+      "caption": "Hallway View on the phone"
+    },
+    {
+      "file": "mara-phone/02.png",
+      "caption": "Workbench on the phone"
+    }
+  ]
+}
