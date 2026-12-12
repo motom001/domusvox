@@ -244,7 +244,7 @@ export function detectPlanFile(bytes: Uint8Array, fileName = ""): DetectedPlan |
     return source ? { format: "ifc", source } : { format: "ifc" };
   }
   // DXF: pairs of group code and value, starting with "0" and "SECTION".
-  if (/^0\s*\r?\n\s*SECTION\b/.test(trimmed) || /^999\s*\r?\n/.test(trimmed))
+  if (/^0[ \t]*\r?\n[ \t]*SECTION\b/.test(trimmed) || /^999[ \t]*\r?\n/.test(trimmed))
     return { format: "dxf" };
   if (trimmed.startsWith("{")) {
     try {
