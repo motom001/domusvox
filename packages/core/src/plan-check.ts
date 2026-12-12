@@ -74,6 +74,9 @@ function shape(house: House, id: string): string {
     return `o:${opening.kind}:${cm(opening.start.x)},${cm(opening.start.y)};${cm(opening.end.x)},${cm(opening.end.y)}:${opening.roomIds.join(",")}`;
   const item = (house.apartment.furniture ?? []).find((f) => f.id === id);
   if (item) return `f:${JSON.stringify(item)}`;
+  const route = (house.routes ?? []).find((r) => r.id === id);
+  if (route)
+    return `l:${cm(route.height)}:${route.run ?? ""}:${route.points.map((p) => `${cm(p.x)},${cm(p.y)}`).join(";")}`;
   const wall = (house.apartment.walls ?? []).find((w) => w.id === id);
   if (wall)
     return `w:${cm(wall.start.x)},${cm(wall.start.y)};${cm(wall.end.x)},${cm(wall.end.y)}:${cm(wall.thickness ?? 0)}`;
@@ -215,6 +218,8 @@ export interface CheckScope {
   readonly socketsDrawn: number;
   /** Rooms the heating check looked at (#788); missing while the house knows no heating yet. */
   readonly heated?: number;
+  /** Cables and pipes drawn (#786): each held by a wall, a ceiling or a floor. */
+  readonly lines: number;
   /** Rooms without a room type: the smoke alarm and socket checks cannot judge them. */
   readonly untyped: readonly string[];
 }
@@ -237,6 +242,7 @@ export function checkScope(house: House, options: CheckOptions = {}): CheckScope
       : {}),
     socketsDrawn: counted.reduce((sum, r) => sum + r.sockets, 0),
     ...(heatingKnown(house) ? { heated: rooms.length } : {}),
+    lines: (house.routes ?? []).filter((r) => on(r.floorId)).length,
     untyped: rooms.filter((r) => r.use === undefined).map((r) => r.id),
   };
 }

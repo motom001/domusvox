@@ -69,6 +69,22 @@ export function checkText(
       piece: pieceWhat(piece, t),
       room: name(piece.roomId),
     });
+  if (check.code.startsWith("route-")) {
+    // A line where nothing holds it (#786): the line, the room it runs in, the opening it crosses.
+    const route = (house.routes ?? []).find((r) => r.id === id);
+    const crossed = (house.apartment.openings ?? []).find((o) => check.ids.includes(o.id));
+    return t(`check.${check.code}` as MessageKey, {
+      floor: floor ? localize(floor.name, language) : check.floorId,
+      line: route ? t(`report.line.${route.kind}` as MessageKey) : "",
+      room: name(check.ids[1] ?? ""),
+      height: metres(route?.height),
+      opening: crossed
+        ? t(`check.opening.${crossed.kind}` as MessageKey, {
+            rooms: crossed.roomIds.map((r) => name(r)).join(" – "),
+          })
+        : "",
+    });
+  }
   if (piece && check.code.startsWith("drain-")) {
     // Fall of the waste water (#753): the device, its room, the way and the numbers.
     const number = (n: number | undefined, digits: number) =>
@@ -98,6 +114,13 @@ export function checkText(
   });
 }
 
+/** How sure a finding is, or the profile that asks for it: a word over the finding and on the plan. */
+export function levelLabel(t: Translate, check: PlanCheck): string {
+  return check.hint?.profile
+    ? t(`check.profile.${check.hint.profile}` as MessageKey)
+    : t(`check.level.${check.level}` as MessageKey);
+}
+
 /** The building code of the state the house lies in, or the state building code in general (#780). */
 export function buildingCodeName(t: Translate, region: string | undefined): string {
   return isGermanState(region)
@@ -112,6 +135,24 @@ export function checkPlace(house: House, check: PlanCheck): readonly Point[] | u
   if (room) return roomOutline(room);
   const piece = (house.apartment.furniture ?? []).find((f) => f.id === id);
   if (piece) return piece.footprint;
+  // A line (#786): the box round it, a little wider.
+  const route = (house.routes ?? []).find((r) => r.id === id);
+  if (route) {
+    const xs = route.points.map((p) => p.x);
+    const ys = route.points.map((p) => p.y);
+    const [x0, x1, y0, y1] = [
+      Math.min(...xs) - OPENING_BAND,
+      Math.max(...xs) + OPENING_BAND,
+      Math.min(...ys) - OPENING_BAND,
+      Math.max(...ys) + OPENING_BAND,
+    ];
+    return [
+      { x: x0, y: y0 },
+      { x: x1, y: y0 },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ];
+  }
   // An opening, or a wall (#780), as a band along it.
   const o =
     (house.apartment.openings ?? []).find((x) => x.id === id) ??
@@ -378,6 +419,7 @@ export function PlanCheckPanel({
                   ? t("check.scope.heated", { count: scope.heated })
                   : t("check.scope.heatingUnknown")}
               </li>
+              {scope.lines > 0 && <li>{t("check.scope.lines", { count: scope.lines })}</li>}
               {barrierFree && <li>{t("check.scope.barrierFree")}</li>}
               {workplace && <li>{t("check.scope.workplace")}</li>}
               {scope.sockets !== undefined && (
@@ -405,10 +447,7 @@ export function PlanCheckPanel({
                 return (
                   <li key={check.key} class={`plancheck__item plancheck__item--${check.level}`}>
                     <span class="plancheck__level">
-                      {check.hint?.profile
-                        ? t(`check.profile.${check.hint.profile}` as MessageKey)
-                        : t(`check.level.${check.level}` as MessageKey)}{" "}
-                      · {floorName(check.floorId)}
+                      {levelLabel(t, check)} · {floorName(check.floorId)}
                     </span>
                     <span class="plancheck__text">{checkText(t, language, house, check)}</span>
                     {check.code === "outer-walls-off" && (

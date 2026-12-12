@@ -30,6 +30,7 @@ import { heatingOf, heatOfRoom } from "./heating.ts";
 import { houseRegion, SMOKE_ALARM_USES, smokeAlarmRule } from "./building-code.ts";
 import { outerWallsOff } from "./plan-edit.ts";
 import { plotChecks } from "./plot-checks.ts";
+import { roomAt, routeChecks, type RouteFinding } from "./route-plan.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
@@ -53,6 +54,7 @@ export type PlanHintCode =
   | "room-unheated"
   | "plot-area-unreachable"
   | "plot-piece-unreachable"
+  | RouteFinding["code"]
   | DrainCode;
 
 export interface PlanHint {
@@ -721,6 +723,30 @@ function roomsWithoutHeat(house: House): PlanHint[] {
 }
 
 /** All plan hints of a house, floor by floor. */
+/**
+ * Cables and pipes where nothing holds them (#786): across a door or a window,
+ * in the air beside or above a wall that is not there or not that high (over
+ * a balcony's parapet), in a ceiling or a floor outside every room. The line
+ * first, then the room it runs in, then the opening it crosses.
+ */
+function linesHeldNowhere(house: House): PlanHint[] {
+  const routes = new Map((house.routes ?? []).map((r) => [r.id, r]));
+  return routeChecks(house).map((f) => {
+    const route = routes.get(f.routeId);
+    const a = route?.points[0];
+    const b = route?.points[1] ?? a;
+    const room =
+      a && b ? roomAt(house, f.floorId, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) : undefined;
+    return {
+      code: f.code,
+      level: "error",
+      floorId: f.floorId,
+      ids: [f.routeId, ...(room ? [room.id] : []), ...(f.openingId ? [f.openingId] : [])],
+      ...(route ? { value: route.height } : {}),
+    };
+  });
+}
+
 export function planHints(
   house: House,
   options: { readonly profiles?: readonly PlanProfile[] } = {},
@@ -749,6 +775,7 @@ export function planHints(
   }
   hints.push(...floorsWithoutWayOut(house), ...roomsWithoutHeat(house));
   hints.push(...fewSockets(house, profiles));
+  hints.push(...linesHeldNowhere(house));
   // Fall of the waste water (#753): the fixture first, so the list shows it; value is the fall ratio,
   // the length or the drop as the code says.
   for (const d of drainChecks(house))
