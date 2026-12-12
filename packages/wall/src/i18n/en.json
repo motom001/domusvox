@@ -1039,8 +1039,6 @@
   "edit.openPlanRoomGoneSeen": "Got it",
   "edit.openPlanParcel": "Parcel",
   "edit.openPlanPlotLevel": "Plot",
-  "edit.outerWalls": "Align outer walls",
-  "edit.outerWallsHint": "The house outline is the outer face of the house. The outer walls get their outer side on the outline; inner walls that meet them grow along. The thickness is easiest to measure at a window reveal.",
   "edit.outerWallsThickness": "Thickness of the outer walls in cm",
   "edit.outerWallsApply": "Align",
   "edit.saidOuterWalls": "{count} outer walls now have their outer side on the house outline, {thickness} cm thick. Undo brings back where they were.",
@@ -3503,6 +3501,33 @@
   "check.profile.barrier-free": "Barrier-free",
   "check.profile.outlets": "Sockets",
   "check.sockets-few.outlets": "{floor}: “{room}” has {value} sockets; RAL-RG 678 asks for at least {limit} for a room of this kind and size.",
+  "check.scopeTitle": "What was checked",
+  "check.scope.rooms": {
+    "one": "{count} room: reachable through a door, carried by the floor below",
+    "other": "{count} rooms: reachable through a door, carried by the floor below"
+  },
+  "check.scope.openings": {
+    "one": "{count} door, window or passage: distance to the wall corner",
+    "other": "{count} doors, windows and passages: distance to the wall corner"
+  },
+  "check.scope.hallways": {
+    "one": "{count} hallway: width and free passage",
+    "other": "{count} hallways: width and free passage"
+  },
+  "check.scope.sleeping": {
+    "one": "{count} bedroom: smoke alarm there and in the hallways out",
+    "other": "{count} bedrooms: smoke alarm there and in the hallways out"
+  },
+  "check.scope.barrierFree": "Hallways and doors also wide enough for a wheelchair (DIN 18040-2)",
+  "check.scope.workplace": "Hallways and doors also as escape routes of a workplace (ASR A2.3)",
+  "check.scope.sockets": {
+    "one": "{count} room: sockets after RAL-RG 678 ({drawn} drawn)",
+    "other": "{count} rooms: sockets after RAL-RG 678 ({drawn} drawn)"
+  },
+  "check.scope.untyped": {
+    "one": "{count} room has no room type, so smoke alarms and sockets are not checked there: {rooms}. Choose it in the list of rooms beside the plan.",
+    "other": "{count} rooms have no room type, so smoke alarms and sockets are not checked there: {rooms}. Choose it in the list of rooms beside the plan."
+  },
   "edit.openPlanEscapes": "Escape routes",
   "edit.openPlanEscapeNarrow": "only {value} m",
   "edit.openPlanEscapeNoAlarm": "No smoke alarm",
@@ -3525,6 +3550,10 @@
   "check.hallway-passage.workplace": "{floor}: in the hallway “{room}” the furniture leaves {value} m to walk through. At a workplace an escape route needs {limit} m (ASR A2.3).",
   "check.door-narrow.workplace": "{floor}: {opening} is {value} m wide. At a workplace doors on an escape route need {limit} m (ASR A2.3).",
   "check.rescue-window-missing": "{floor}: “{room}” is above the ground floor and has no window the fire brigade can rescue through: at least 0.90 × 1.20 m clear opening, sill at most 1.20 m (MBO § 37). Without a second staircase this window is the second escape route. Enter the window's height and sill, or choose “Meant so” if there is a second staircase.",
+  "check.outer-walls-off": {
+    "one": "{floor}: {count} outer wall does not stand with its outer face on the house outline. The outline is the outer edge of the house; inner walls meeting it grow along when you align. The thickness is easiest to measure at a window reveal.",
+    "other": "{floor}: {count} outer walls do not stand with their outer face on the house outline. The outline is the outer edge of the house; inner walls meeting them grow along when you align. The thickness is easiest to measure at a window reveal."
+  },
   "hint.opening-at-wall-joint": "Where two walls meet",
   "hint.room-unreachable": "No door into it",
   "hint.hallway-narrow": "Narrow hallway",

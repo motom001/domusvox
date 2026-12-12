@@ -1039,8 +1039,6 @@
   "edit.openPlanRoomGoneSeen": "Verstanden",
   "edit.openPlanParcel": "Flurstück",
   "edit.openPlanPlotLevel": "Grundstück",
-  "edit.outerWalls": "Außenwände ausrichten",
-  "edit.outerWallsHint": "Der Hausumriss ist die Außenkante des Hauses. Die Außenwände kommen mit ihrer Außenseite auf den Umriss, Innenwände, die an sie stoßen, wachsen mit. Die Dicke misst du am einfachsten an einer Fensterlaibung.",
   "edit.outerWallsThickness": "Dicke der Außenwände in cm",
   "edit.outerWallsApply": "Ausrichten",
   "edit.saidOuterWalls": "{count} Außenwände stehen jetzt mit der Außenseite auf dem Hausumriss, {thickness} cm dick. Rückgängig holt die alte Lage zurück.",
@@ -3503,6 +3501,33 @@
   "check.profile.barrier-free": "Barrierefrei",
   "check.profile.outlets": "Steckdosen",
   "check.sockets-few.outlets": "{floor}: „{room}“ hat {value} Steckdosen; RAL-RG 678 sieht für einen Raum dieser Art und Größe mindestens {limit} vor.",
+  "check.scopeTitle": "Was geprüft wurde",
+  "check.scope.rooms": {
+    "one": "{count} Raum: durch eine Tür erreichbar, vom Geschoss darunter getragen",
+    "other": "{count} Räume: durch eine Tür erreichbar, vom Geschoss darunter getragen"
+  },
+  "check.scope.openings": {
+    "one": "{count} Tür, Fenster oder Durchgang: Abstand zur Wandecke",
+    "other": "{count} Türen, Fenster und Durchgänge: Abstand zur Wandecke"
+  },
+  "check.scope.hallways": {
+    "one": "{count} Flur: Breite und freier Durchgang",
+    "other": "{count} Flure: Breite und freier Durchgang"
+  },
+  "check.scope.sleeping": {
+    "one": "{count} Schlafraum: Rauchwarnmelder dort und in den Fluren nach draußen",
+    "other": "{count} Schlafräume: Rauchwarnmelder dort und in den Fluren nach draußen"
+  },
+  "check.scope.barrierFree": "Flure und Türen auch breit genug für einen Rollstuhl (DIN 18040-2)",
+  "check.scope.workplace": "Flure und Türen auch als Rettungsweg einer Arbeitsstätte (ASR A2.3)",
+  "check.scope.sockets": {
+    "one": "{count} Raum: Steckdosen nach RAL-RG 678 ({drawn} gezeichnet)",
+    "other": "{count} Räume: Steckdosen nach RAL-RG 678 ({drawn} gezeichnet)"
+  },
+  "check.scope.untyped": {
+    "one": "{count} Raum hat keine Raumart, darum prüfe ich dort weder Rauchwarnmelder noch Steckdosen: {rooms}. Wähl sie in der Raumliste neben dem Grundriss.",
+    "other": "{count} Räume haben keine Raumart, darum prüfe ich dort weder Rauchwarnmelder noch Steckdosen: {rooms}. Wähl sie in der Raumliste neben dem Grundriss."
+  },
   "edit.openPlanEscapes": "Rettungswege",
   "edit.openPlanEscapeNarrow": "nur {value} m",
   "edit.openPlanEscapeNoAlarm": "Kein Rauchmelder",
@@ -3525,6 +3550,10 @@
   "check.hallway-passage.workplace": "{floor}: Im Flur „{room}“ lassen die Möbel {value} m zum Durchgehen. In einer Arbeitsstätte braucht ein Rettungsweg {limit} m (ASR A2.3).",
   "check.door-narrow.workplace": "{floor}: {opening} ist {value} m breit. In einer Arbeitsstätte brauchen Türen im Rettungsweg {limit} m (ASR A2.3).",
   "check.rescue-window-missing": "{floor}: „{room}“ liegt über dem Erdgeschoss und hat kein Fenster, über das die Feuerwehr retten kann: lichte Öffnung mindestens 0,90 × 1,20 m, Brüstung höchstens 1,20 m (MBO § 37). Ohne zweite Treppe ist dieses Fenster der zweite Rettungsweg. Trag Höhe und Brüstung des Fensters ein, oder wähle „So gewollt“, wenn es eine zweite Treppe gibt.",
+  "check.outer-walls-off": {
+    "one": "{floor}: {count} Außenwand steht nicht mit ihrer Außenseite auf dem Hausumriss. Der Umriss ist die Außenkante des Hauses; Innenwände, die an sie stoßen, wachsen beim Ausrichten mit. Die Dicke misst du am einfachsten an einer Fensterlaibung.",
+    "other": "{floor}: {count} Außenwände stehen nicht mit ihrer Außenseite auf dem Hausumriss. Der Umriss ist die Außenkante des Hauses; Innenwände, die an sie stoßen, wachsen beim Ausrichten mit. Die Dicke misst du am einfachsten an einer Fensterlaibung."
+  },
   "hint.opening-at-wall-joint": "Wo zwei Wände treffen",
   "hint.room-unreachable": "Keine Tür hinein",
   "hint.hallway-narrow": "Schmaler Flur",

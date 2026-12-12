@@ -642,25 +642,20 @@
 }
 
 /* The outer walls with their outer face on the house outline, as thick as they are. */
-.openplan__outer summary {
-  cursor: pointer;
-}
-
-.openplan__outer form {
+.plancheck__outer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  max-width: 40rem;
   margin-top: 0.35rem;
 }
 
-.openplan__outer form p {
+.plancheck__outer p {
   flex: 1 1 100%;
   margin: 0;
 }
 
-.openplan__outer label {
+.plancheck__outer label {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -1037,4 +1032,19 @@ html.openplan-open {
   height: 1rem;
   border: 1px solid var(--line);
   border-radius: 0.2rem;
+}
+
+/* What the plan check looked at (#780). */
+.plancheck__covered summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.plancheck__covered ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.plancheck__untyped {
+  margin: 0.5rem 0 0;
 }

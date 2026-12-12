@@ -40,6 +40,7 @@ import {
   wallLength,
   wallsFromOutline,
   fitOuterWalls,
+  outerWallsOff,
   wallsFromRooms,
 } from "./plan-edit.ts";
 import { parseHouse } from "./validate.ts";
@@ -381,6 +382,16 @@ describe("outer walls on the house outline", () => {
       .filter((w) => w.locked)
       .flatMap((w) => [w.start.x, w.end.x]);
     expect(Math.min(...xs)).toBeCloseTo(0.24);
+  });
+
+  it("finds outer walls off the outline until they are aligned (#780)", () => {
+    const drawn = centred();
+    // Split where the inner wall meets them: six pieces, all with their centre line on the outline.
+    expect(outerWallsOff(drawn, "eg", outline)).toHaveLength(6);
+    const fitted = fitOuterWalls(drawn, "eg", outline, 0.3).house;
+    expect(outerWallsOff(fitted, "eg", outline)).toEqual([]);
+    // Without an outline there is nothing to say.
+    expect(outerWallsOff(drawn, "eg", [])).toEqual([]);
   });
 });
 

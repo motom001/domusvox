@@ -17,6 +17,8 @@ import { roomOutline, type House, type Opening, type Point, type Room } from "./
 import { pointInPolygon } from "./site.ts";
 import { houseReport } from "./house-report.ts";
 import { roomsAt } from "./walking.ts";
+import { outerRing } from "./onboarding.ts";
+import { outerWallsOff } from "./plan-edit.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
@@ -34,6 +36,7 @@ export type PlanHintCode =
   | "smoke-alarm-missing"
   | "sockets-few"
   | "rescue-window-missing"
+  | "outer-walls-off"
   | DrainCode;
 
 export interface PlanHint {
@@ -433,7 +436,7 @@ function unsupported(house: House, floorId: string, rooms: readonly Room[]): Pla
 }
 
 /** Rooms people sleep in: they and the hallways out of them need a smoke alarm. */
-const SLEEPING: ReadonlySet<string> = new Set(["bedroom", "children"]);
+export const SLEEPING: ReadonlySet<string> = new Set(["bedroom", "children"]);
 
 /** Furniture that is a smoke alarm: the plan symbol from openPlan3D or a package element. */
 export function isSmokeAlarm(item: {
@@ -522,13 +525,12 @@ function missingRescueWindows(house: House, floorId: string, rooms: readonly Roo
 
 /**
  * Profile "outlets" (#755): rooms with fewer sockets than RAL-RG 678 asks for
- * at one star. Only once sockets are drawn somewhere, so a plan without any
- * electrics yet says nothing.
+ * at one star. Switched on, it speaks also when no socket is drawn yet: a
+ * plan without sockets has too few everywhere (#780).
  */
 function fewSockets(house: House, profiles: readonly PlanProfile[]): PlanHint[] {
   if (!profiles.includes("outlets")) return [];
   const report = houseReport(house);
-  if (report.outlets.sockets === 0) return [];
   return report.floors.flatMap((floor) =>
     floor.rooms
       .filter((r) => r.socketsWanted !== undefined && r.sockets < r.socketsWanted)
@@ -542,6 +544,17 @@ function fewSockets(house: House, profiles: readonly PlanProfile[]): PlanHint[] 
         limit: r.socketsWanted ?? 0,
       })),
   );
+}
+
+/**
+ * Outer walls whose outer face is not on the house outline (#780): one hint
+ * per floor, about all of them, to put right in one go.
+ */
+function offOutline(house: House, floorId: string): PlanHint[] {
+  const ids = outerWallsOff(house, floorId, outerRing(house, floorId));
+  return ids.length > 0
+    ? [{ code: "outer-walls-off", level: "unusual", floorId, ids, value: ids.length }]
+    : [];
 }
 
 /** All plan hints of a house, floor by floor. */
@@ -561,6 +574,7 @@ export function planHints(
       ...unsupported(house, floor.id, rooms),
       ...missingSmokeAlarms(house, floor.id, rooms),
       ...missingRescueWindows(house, floor.id, rooms),
+      ...offOutline(house, floor.id),
     );
   }
   hints.push(...fewSockets(house, profiles));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Furniture, House, Room } from "./model.ts";
 import { houseReport, socketsWanted } from "./house-report.ts";
+import { checkScope } from "./plan-check.ts";
 import { planHints } from "./plan-rules.ts";
 
 const room = (
@@ -97,13 +98,43 @@ describe("house in numbers (#755)", () => {
     expect(socketsWanted("other", 10)).toBeUndefined();
   });
 
-  it("hints at few sockets only in the profile and once sockets are drawn", () => {
+  it("hints at few sockets only in the profile, also when none is drawn (#780)", () => {
     const few = (h: House, on: boolean) =>
       planHints(h, { profiles: on ? ["outlets"] : [] }).filter((x) => x.code === "sockets-few");
     expect(few(house([living], [socket("s1", "living")]), false)).toEqual([]);
-    expect(few(house([living]), true)).toEqual([]);
+    expect(few(house([living]), true)).toEqual([
+      expect.objectContaining({ ids: ["living"], value: 0, limit: 4, profile: "outlets" }),
+    ]);
     expect(few(house([living], [socket("s1", "living")]), true)).toEqual([
       expect.objectContaining({ ids: ["living"], value: 1, limit: 4, profile: "outlets" }),
     ]);
+  });
+
+  it("says what the check looked at and what it could not judge (#780)", () => {
+    const bed = room("bed", "eg", 5, 3, 4, "bedroom");
+    const loose: Room = {
+      id: "loose",
+      floorId: "eg",
+      name: "Loose",
+      area: { x: 8, y: 0, width: 2, depth: 2 },
+    };
+    const h = house([living, bed, loose, cellar], [socket("s1", "living")]);
+    expect(checkScope(h)).toEqual({
+      rooms: 4,
+      openings: 1,
+      hallways: 0,
+      sleeping: 1,
+      socketsDrawn: 1,
+      untyped: ["loose"],
+    });
+    expect(checkScope(h, { floorId: "cellar", profiles: ["outlets"] })).toEqual({
+      rooms: 1,
+      openings: 0,
+      hallways: 0,
+      sleeping: 0,
+      sockets: 1,
+      socketsDrawn: 0,
+      untyped: [],
+    });
   });
 });
