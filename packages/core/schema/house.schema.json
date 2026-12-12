@@ -347,6 +347,44 @@
         "outsideWallLayers": {
           "description": "Layers of the outside walls without their own (#570).",
           "$ref": "#/$defs/wallLayers"
+        },
+        "stairs": {
+          "description": "The stairs between the floors (#772): the walking line from foot to head.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "floorId", "toFloorId", "foot", "head", "run"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "floorId": {
+                "description": "The floor its foot stands on.",
+                "$ref": "#/$defs/id"
+              },
+              "toFloorId": {
+                "description": "The floor it leads up to.",
+                "$ref": "#/$defs/id"
+              },
+              "foot": {
+                "$ref": "#/$defs/point"
+              },
+              "head": {
+                "$ref": "#/$defs/point"
+              },
+              "run": {
+                "description": "Length of the walking line on the plan in metres, landings included.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
         }
       }
     },

@@ -1016,6 +1016,7 @@ export function houseToIfcx(
         ...(house.building.outsideWallLayers && {
           "domusvox::outsideWallLayers": house.building.outsideWallLayers,
         }),
+        ...(house.building.stairs && { "domusvox::stairs": house.building.stairs }),
       },
       storeys,
     ),

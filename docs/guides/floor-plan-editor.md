@@ -9,6 +9,17 @@ Room scans are rarely perfect: a wall a little off, a corner that does not meet,
 - Without your own home, it shows the demo house. You can try everything; nothing is saved.
 - A floor without walls offers **Walls around the rooms** (from drawn or scanned rooms) and **Walls along the house outline** (from public map data).
 
+## Bring your plan from another planner
+
+Started your home in Sweet Home 3D, Floorplanner, magicplan, Planner 5D, RoomSketcher or another planner? Choose **Bring your plan** under **How do you want to start?**, or open `plan-import.html`.
+
+- **Where did you start?** lists the programs. Choosing one is optional: it says how to get the file out of that program, and whether that program charges for the export.
+- Drop the file or ZIP. DomusVox recognises it by its content, not by its name, and says what it is.
+- A home from Sweet Home 3D (`.sh3d`, saved by version 5.3 or newer) and a file from 3D Floorplan are read right there: you see what comes over and what stays behind, and take it over as a new version. From Sweet Home 3D come the levels as floors, walls with thickness and height, rooms with their names, doors and windows in their walls, and furniture as blocks of its size in its room. Curved walls come over straight; lights, labels, dimension lines and the background image stay behind.
+- An openPlan3D plan, a room scan or a picture of the plan leads to the page that reads it.
+- A Floorplanner project, an IFC building model and CAD drawings (DXF, DWG) are recognised but not read yet. Until then, draw the rooms over a screenshot or PDF of the plan.
+- The file is read in this browser. Nothing is uploaded.
+
 ## Simple view and more tools
 
 At first the editor shows only what most people need: draw and divide rooms, put in doors and windows, undo, zoom. **More tools** adds drawing single walls, snapping, angles, lengths, finding rooms from walls and walls by numbers; the choice is kept in this browser.
@@ -97,7 +108,7 @@ With a waste water riser drawn (in the editor: line tool, **Riser**, with the he
 
 **In numbers** shows the house as numbers beside the plan: the floor area of all rooms, an estimated living area, and per floor a table of the rooms with floor and wall area (for paint, tiles, wallpaper), sockets, network sockets and switches; **Show** finds the room in the plan. The lengths of drawn lines are added up per kind. With **Also check sockets (RAL-RG 678, one star)** the check names rooms with fewer sockets than that guideline asks for.
 
-**Escape routes** above the editor switches on a layer like an escape plan: from every bedroom and children's room a green dashed line with an arrow leads through the doors and hallways to the way out; upstairs it ends where the stairs arrive, and on the ground floor a line leads on from there through the front door. Where furniture leaves less than 0.80 m it shows in red with the width. Rooms people sleep in above the ground floor also need a window the fire brigade can rescue through (at least 0.90 × 1.20 m clear opening, sill at most 1.20 m, MBO § 37); the check names rooms without one. With **Also check as a workplace (ASR A2.3, up to 5 people)** the routes start in every lounge room, and hallways need 0.90 m and doors 0.80 m.
+**Escape routes** above the editor switches on a layer like an escape plan: from every bedroom and children's room a green dashed line with an arrow leads through the doors and hallways to the way out; upstairs it leads to the top of the stairs drawn in the plan, and on the ground floor a line leads on from their foot through the front door (without stairs drawn, it ends in the upstairs hallway). DomusVox times every way through the house at walking pace, over the stairs too; a floor with two stairs down has its second escape route and needs no rescue window. Where furniture leaves less than 0.80 m it shows in red with the width. Rooms people sleep in above the ground floor also need a window the fire brigade can rescue through (at least 0.90 × 1.20 m clear opening, sill at most 1.20 m, MBO § 37); the check names rooms without one. With **Also check as a workplace (ASR A2.3, up to 5 people)** the routes start in every lounge room, and hallways need 0.90 m and doors 0.80 m.
 
 ## Measure with a laser
 

@@ -9,6 +9,17 @@ Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht tri
 - Ohne eigenes Zuhause zeigt er das Musterhaus. Du kannst alles ausprobieren; nichts wird gespeichert.
 - Ein Geschoss ohne Wände bietet **Wänden um die Räume** (aus gezeichneten oder gescannten Räumen) und **Wänden entlang des Hausumrisses** (aus öffentlichen Kartendaten) an.
 
+## Plan aus einem anderen Planer mitbringen
+
+Du hast dein Zuhause in Sweet Home 3D, Floorplanner, magicplan, Planner 5D, RoomSketcher oder einem anderen Planer angefangen? Wähle unter **Wie willst du anfangen?** **Plan mitbringen**, oder öffne `plan-import.html`.
+
+- **Wo hast du angefangen?** listet die Programme. Die Wahl ist freiwillig: Sie zeigt, wie du die Datei aus dem Programm bekommst und ob das Programm für den Export Geld verlangt.
+- Lege die Datei oder ZIP ab. DomusVox erkennt sie am Inhalt, nicht am Namen, und sagt, was sie ist.
+- Ein Zuhause aus Sweet Home 3D (`.sh3d`, gespeichert ab Version 5.3) und eine Datei aus 3D Floorplan werden gleich dort gelesen: Du siehst, was mitkommt und was zurückbleibt, und übernimmst sie als neue Version. Aus Sweet Home 3D kommen die Ebenen als Geschosse, Wände mit Dicke und Höhe, Räume mit ihren Namen, Türen und Fenster in ihren Wänden und Möbel als Blöcke ihrer Größe in ihrem Raum. Gebogene Wände kommen gerade an; Leuchten, Beschriftungen, Maßlinien und das Hintergrundbild bleiben zurück.
+- Ein Plan aus openPlan3D, ein Raumscan oder ein Bild des Plans führt zu der Seite, die ihn liest.
+- Ein Floorplanner-Projekt, ein IFC-Gebäudemodell und CAD-Zeichnungen (DXF, DWG) werden erkannt, aber noch nicht gelesen. Bis dahin zeichnest du die Räume über einem Screenshot oder PDF des Plans nach.
+- Die Datei wird in diesem Browser gelesen. Nichts wird hochgeladen.
+
 ## Einfache Ansicht und mehr Werkzeuge
 
 Zuerst zeigt der Editor nur, was die meisten brauchen: Räume aufziehen und teilen, Türen und Fenster einsetzen, rückgängig machen, zoomen. **Mehr Werkzeuge** holt einzelne Wände, Einrasten, Winkel, Längen, Räume aus Wänden finden und Wände mit Zahlen dazu; die Wahl bleibt in diesem Browser gespeichert.
@@ -97,7 +108,7 @@ Ist eine Abwasser-Steigleitung gezeichnet (im Editor: Leitungswerkzeug, **Steigl
 
 **In Zahlen** zeigt das Haus als Zahlen neben dem Plan: die Grundfläche aller Räume, eine geschätzte Wohnfläche und je Geschoss eine Tabelle der Räume mit Boden- und Wandfläche (für Farbe, Fliesen, Tapete), Steckdosen, Netzwerkdosen und Schaltern; **Zeigen** findet den Raum im Plan. Die Längen gezeichneter Leitungen werden je Art zusammengezählt. Mit **Auch Steckdosen prüfen (RAL-RG 678, ein Stern)** nennt die Prüfung Räume mit weniger Steckdosen, als diese Richtlinie vorsieht.
 
-**Rettungswege** über dem Editor schaltet eine Ebene wie auf einem Fluchtplan ein: Von jedem Schlaf- und Kinderzimmer führt eine grüne, gestrichelte Linie mit Pfeil durch Türen und Flure nach draußen; im Obergeschoss endet sie, wo die Treppe ankommt, und im Erdgeschoss führt eine Linie von dort durch die Haustür weiter. Wo Möbel weniger als 0,80 m lassen, steht die Breite rot daneben. Räume zum Schlafen über dem Erdgeschoss brauchen außerdem ein Fenster, über das die Feuerwehr retten kann (lichte Öffnung mindestens 0,90 × 1,20 m, Brüstung höchstens 1,20 m, MBO § 37); die Prüfung nennt Räume ohne ein solches. Mit **Auch als Arbeitsstätte prüfen (ASR A2.3, bis 5 Personen)** beginnen die Wege in jedem Aufenthaltsraum, und Flure brauchen 0,90 m, Türen 0,80 m.
+**Rettungswege** über dem Editor schaltet eine Ebene wie auf einem Fluchtplan ein: Von jedem Schlaf- und Kinderzimmer führt eine grüne, gestrichelte Linie mit Pfeil durch Türen und Flure nach draußen; im Obergeschoss führt sie zum oberen Ende der im Plan gezeichneten Treppe, und im Erdgeschoss führt eine Linie von ihrem Fuß durch die Haustür weiter (ohne gezeichnete Treppe endet sie im Flur oben). DomusVox rechnet jeden Weg durchs Haus in Gehzeit, auch über die Treppe; ein Geschoss mit zwei Treppen nach unten hat seinen zweiten Rettungsweg und braucht kein Rettungsfenster. Wo Möbel weniger als 0,80 m lassen, steht die Breite rot daneben. Räume zum Schlafen über dem Erdgeschoss brauchen außerdem ein Fenster, über das die Feuerwehr retten kann (lichte Öffnung mindestens 0,90 × 1,20 m, Brüstung höchstens 1,20 m, MBO § 37); die Prüfung nennt Räume ohne ein solches. Mit **Auch als Arbeitsstätte prüfen (ASR A2.3, bis 5 Personen)** beginnen die Wege in jedem Aufenthaltsraum, und Flure brauchen 0,90 m, Türen 0,80 m.
 
 ## Mit dem Laser messen
 

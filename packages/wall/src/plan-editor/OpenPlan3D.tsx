@@ -46,6 +46,8 @@ import {
   withPlot,
   editorRoof,
   roofFromProject,
+  stairsFromProject,
+  withStairs,
   routesFromProject,
   withProjectRoutes,
   withProjectRisers,
@@ -1030,7 +1032,11 @@ function EmbeddedOpenPlan({
       const result = {
         ...applied,
         house: withRisers(
-          withRoutes(shaped, routesFromProject(project, shaped, turn)),
+          withStairs(
+            withRoutes(shaped, routesFromProject(project, shaped, turn)),
+            // The stairs, for walking from floor to floor (#772).
+            stairsFromProject(project, shaped, turn),
+          ),
           risersFromProject(project, shaped, turn),
         ),
       };

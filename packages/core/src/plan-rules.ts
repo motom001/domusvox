@@ -16,6 +16,7 @@ import { drainChecks, type DrainCode } from "./drain-fall.ts";
 import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
 import { pointInPolygon } from "./site.ts";
 import { houseReport } from "./house-report.ts";
+import { roomsAt } from "./walking.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
@@ -167,6 +168,13 @@ function unreachable(house: House, floorId: string, rooms: readonly Room[]): Pla
     for (const o of passages) if (o.roomIds.length === 1 && o.roomIds[0]) enter(o.roomIds[0]);
   } else {
     for (const room of rooms) if (room.use === "hallway") enter(room.id);
+    // Where a stair arrives or starts (#772) is a way in too.
+    for (const s of house.building.stairs ?? []) {
+      if (s.toFloorId === floorId)
+        for (const id of roomsAt(house, { floorId, point: s.head })) enter(id);
+      if (s.floorId === floorId)
+        for (const id of roomsAt(house, { floorId, point: s.foot })) enter(id);
+    }
   }
   if (reached.size === 0) return []; // no way in known: nothing to say yet
   while (queue.length > 0) {
@@ -477,14 +485,16 @@ function missingSmokeAlarms(house: House, floorId: string, rooms: readonly Room[
  * Rooms people sleep in above the ground floor without a window the fire
  * brigade can reach them through (#759). Every floor needs two escape routes;
  * in a house the second is usually a window reached by ladder (SächsBO § 33
- * (1–2), MBO § 37 (5)). Stairs are not in the model yet, so a second stair
- * cannot be told apart; the hint can be kept as meant. Only what is known
+ * (1–2), MBO § 37 (5)). A floor with two stairs drawn down from it (#772)
+ * has its second way already; the hint can also be kept as meant. Only what is known
  * counts against a window: one wide enough whose height or sill is not
  * entered yet is taken to do.
  */
 function missingRescueWindows(house: House, floorId: string, rooms: readonly Room[]): PlanHint[] {
   const level = house.building.floors.find((f) => f.id === floorId)?.level ?? 0;
   if (level < 1) return [];
+  const down = (house.building.stairs ?? []).filter((s) => s.toFloorId === floorId);
+  if (down.length >= 2) return [];
   const windows = (house.apartment.openings ?? []).filter(
     (o) => o.floorId === floorId && o.kind === "window",
   );

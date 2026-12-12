@@ -67,7 +67,7 @@ Devices go into rooms the same way as with Homey: a lamp in the area "Kitchen" g
 If you drew your house in 3D Floorplan, the floor planner for Home Assistant, you can bring it along instead of drawing it again:
 
 1. In 3D Floorplan, export the house (the same JSON format its import reads, `schemaVersion` 1).
-2. In DomusVox, open **Workbench → Floor plan**. Under **How do you want to start?** choose **Bring a plan from 3D Floorplan**, or open `plan-import.html` directly.
+2. In DomusVox, open **Workbench → Floor plan**. Under **How do you want to start?** choose **Bring your plan**, or open `plan-import.html` directly.
 3. Choose the file. DomusVox reads it in the browser and shows what comes over (floors, rooms, doors, windows, devices), a drawing of each floor, and what stays behind and why.
 4. **Take over the plan**. It becomes a new version of the open home: its name and address stay, and the plan before stays in the versions.
 
