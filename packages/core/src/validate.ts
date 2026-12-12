@@ -26,6 +26,7 @@ import { networkProblems } from "./network.ts";
 import { zoneProblems } from "./zones.ts";
 import { PIPE_TRADES, pipeProblems } from "./pipes.ts";
 import { routeProblems } from "./routes.ts";
+import { riserProblems } from "./risers.ts";
 import { heatingProblems } from "./heating.ts";
 import { isElementRef } from "./package.ts";
 import { MEASURE_ORIGINS, isMeasureOrigin } from "./measure-origin.ts";
@@ -511,6 +512,10 @@ export function parseHouse(input: unknown): House {
 
   if (input.routes !== undefined) {
     routeProblems(input.routes, floorIds, ids).forEach(problem);
+  }
+
+  if (input.risers !== undefined) {
+    riserProblems(input.risers, floorIds, ids).forEach(problem);
   }
 
   if (input.topics !== undefined) {

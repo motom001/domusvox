@@ -13,6 +13,7 @@ import { floorsTopDown } from "../components/subviews.ts";
 import { roomNames } from "../room-words.ts";
 import { findingText } from "../setup/Findings.tsx";
 import { HouseReportView } from "./HouseReport.tsx";
+import { pieceWhat } from "../pipes/parts.ts";
 
 /** Findings DomusVox can fix by itself. */
 export const FIXABLE: ReadonlySet<string> = new Set(["smoke-alarm-missing"]);
@@ -36,6 +37,25 @@ export function checkText(
   const id = check.ids[0];
   const opening = (house.apartment.openings ?? []).find((o) => o.id === id);
   const rooms = opening ? opening.roomIds.map((r) => name(r)).join(" – ") : "";
+  const piece = (house.apartment.furniture ?? []).find((f) => f.id === id);
+  if (piece && check.code.startsWith("drain-")) {
+    // Fall of the waste water (#753): the device, its room, the way and the numbers.
+    const number = (n: number | undefined, digits: number) =>
+      (n ?? 0).toLocaleString(language, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
+    const percent = check.code === "drain-fall-low";
+    return t(`check.${check.code}` as MessageKey, {
+      floor: floor ? localize(floor.name, language) : check.floorId,
+      piece: pieceWhat(piece, t),
+      room: name(piece.roomId),
+      length: number(hint?.length, 1),
+      way: t(hint?.estimated ? "check.drainEstimated" : "check.drainDrawn"),
+      value: percent ? number((hint?.value ?? 0) * 100, 1) : number(hint?.value, 2),
+      limit: percent ? number((hint?.limit ?? 0) * 100, 1) : number(hint?.limit, 2),
+    });
+  }
   return t(`check.${check.code}${hint?.profile ? `.${hint.profile}` : ""}` as MessageKey, {
     floor: floor ? localize(floor.name, language) : check.floorId,
     room: name(id),
@@ -51,6 +71,8 @@ export function checkPlace(house: House, check: PlanCheck): readonly Point[] | u
   const id = check.ids[0];
   const room = house.apartment.rooms.find((r) => r.id === id);
   if (room) return roomOutline(room);
+  const piece = (house.apartment.furniture ?? []).find((f) => f.id === id);
+  if (piece) return piece.footprint;
   const o = (house.apartment.openings ?? []).find((x) => x.id === id);
   if (!o) return undefined;
   const length = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y) || 1;

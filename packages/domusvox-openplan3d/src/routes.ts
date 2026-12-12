@@ -6,11 +6,13 @@
  */
 import {
   ROUTE_KINDS,
+  ROUTE_MEDIA,
   ROUTE_RUNS,
   type House,
   type Point,
   type Route,
   type RouteKind,
+  type RouteMedium,
   type RouteRun,
 } from "@domusvox/core";
 import { reverseTurn, turnPoints, type PlanTurn } from "./rotate.ts";
@@ -25,7 +27,7 @@ const mm = (n: number) => Math.round(n * 1000) / 1000;
 const tenthMm = (n: number) => Math.round(n * 10000) / 10000;
 
 /** The floors of openPlan3D's project that belong to the house, not to the plot or a shed. */
-function houseFloors(project: Rec): Rec[] {
+export function houseFloors(project: Rec): Rec[] {
   const buildings = list(project.buildings).map((b) => b.id);
   const house = buildings[0];
   const site = isRec(project.site) ? project.site.id : undefined;
@@ -58,6 +60,10 @@ function routeOf(line: Rec, floorId: string, turn: PlanTurn | undefined): Route 
   const run = (ROUTE_RUNS as readonly unknown[]).includes(line.run)
     ? (line.run as RouteRun)
     : undefined;
+  const medium =
+    kind === "water" && (ROUTE_MEDIA as readonly unknown[]).includes(line.medium)
+      ? (line.medium as RouteMedium)
+      : undefined;
   const junctions = marks(line.junctions, points.length);
   const breaks = marks(line.breaks, points.length);
   const content = text(line.content);
@@ -70,6 +76,7 @@ function routeOf(line: Rec, floorId: string, turn: PlanTurn | undefined): Route 
     points,
     height: mm(isNum(line.height) ? line.height / 100 : 0),
     ...(run && { run }),
+    ...(medium && { medium }),
     ...(isNum(line.diameter) && line.diameter > 0 && { diameter: tenthMm(line.diameter / 100) }),
     ...(content !== undefined && { content }),
     ...(note !== undefined && { note }),
@@ -120,6 +127,7 @@ function lineOf(route: Route, turn: PlanTurn | undefined): Rec {
     points,
     height: cm(route.height),
     ...(route.run && { run: route.run }),
+    ...(route.medium && { medium: route.medium }),
     ...(route.diameter !== undefined && { diameter: Math.round(route.diameter * 10000) / 100 }),
     ...(route.content !== undefined && { content: route.content }),
     ...(route.note !== undefined && { note: route.note }),

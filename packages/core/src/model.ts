@@ -16,6 +16,7 @@ import type { Network } from "./network.ts";
 import type { Zone } from "./zones.ts";
 import type { PipeSystem } from "./pipes.ts";
 import type { Route } from "./routes.ts";
+import type { Riser } from "./risers.ts";
 import type { Heating } from "./heating.ts";
 import type { MemoryEntry } from "./memory.ts";
 import type { Provenance } from "./measure-origin.ts";
@@ -172,6 +173,12 @@ export interface Furniture {
   readonly tilt?: number;
   /** Optional: what a solar module delivers and how it is mounted (#262). */
   readonly solar?: SolarModule;
+  /**
+   * Optional: height of the drain outlet (trap) above the floor in metres, for
+   * a sink, toilet, shower, bathtub or washing machine (#753). Missing means
+   * the usual height of its kind (DRAIN_FIXTURES).
+   */
+  readonly drainHeight?: number;
 }
 
 /** How a solar module is mounted (#262). */
@@ -424,6 +431,11 @@ export interface House {
    * carries (the route stage of #464).
    */
   readonly routes?: readonly Route[];
+  /**
+   * Upright pipes and ducts through the floors (openPlan3D fork #340), such
+   * as a waste water stack, with where lines join them on each floor.
+   */
+  readonly risers?: readonly Riser[];
   /**
    * The heating (#477, #478): heat sources, circuits, manifolds with their
    * outlets and the underfloor, wall and ceiling heating of rooms.

@@ -678,6 +678,10 @@
                 "additionalProperties": {
                   "type": "boolean"
                 }
+              },
+              "drainHeight": {
+                "description": "Height of the drain outlet (trap) above the floor in metres (#753); missing means the usual height of its kind.",
+                "type": "number"
               }
             }
           }
@@ -1836,6 +1840,10 @@
           "run": {
             "enum": ["wall", "floor", "ceiling", "ground", "surface"]
           },
+          "medium": {
+            "description": "For water lines: cold, hot or waste water.",
+            "enum": ["cold", "hot", "waste"]
+          },
           "diameter": {
             "type": "number",
             "exclusiveMinimum": 0
@@ -1871,6 +1879,66 @@
         }
       }
     },
+    "risers": {
+      "description": "Upright pipes and ducts through the floors (openPlan3D fork #340), e.g. a waste water stack: where it stands in metres, its lowest and highest floor, and per floor the height in metres where lines join it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "position", "fromFloorId", "toFloorId"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "electrical",
+              "water",
+              "heating",
+              "gas",
+              "air",
+              "ventilation",
+              "conduit",
+              "network",
+              "other"
+            ]
+          },
+          "medium": {
+            "enum": ["cold", "hot", "waste"]
+          },
+          "position": {
+            "type": "object",
+            "required": ["x", "y"],
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            }
+          },
+          "fromFloorId": {
+            "type": "string"
+          },
+          "toFloorId": {
+            "type": "string"
+          },
+          "diameter": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "outlets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
     "topics": {
       "description": "Topics switched on for everyone in this home (D65): electrical, water, heating, gas, network, workshop and topics from packages. Hiding a topic switches nothing off.",
       "type": "array",
@@ -1888,9 +1956,17 @@
         "required": ["key", "at"],
         "additionalProperties": false,
         "properties": {
-          "key": { "type": "string", "maxLength": 300 },
-          "at": { "type": "string", "maxLength": 40 },
-          "on": { "type": "string" }
+          "key": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "on": {
+            "type": "string"
+          }
         }
       }
     },

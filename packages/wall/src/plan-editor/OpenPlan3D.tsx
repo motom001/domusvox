@@ -22,6 +22,7 @@ import {
   openRing,
   roomOutline,
   withRoutes,
+  withRisers,
   type Finding,
   type House,
   type LocalizedName,
@@ -53,6 +54,8 @@ import {
   withStairs,
   routesFromProject,
   withProjectRoutes,
+  withProjectRisers,
+  risersFromProject,
   type EditorExtras,
   type PlotPhoto,
   editorFurnitureIds,
@@ -371,6 +374,9 @@ const HINT_TEXT: Readonly<Record<string, MessageKey>> = {
   "room-unsupported": "hint.room-unsupported",
   "smoke-alarm-missing": "hint.smoke-alarm-missing",
   "rescue-window-missing": "hint.rescue-window-missing",
+  "drain-fall-low": "hint.drain-fall-low",
+  "drain-long": "hint.drain-long",
+  "drain-drop-high": "hint.drain-drop-high",
 };
 
 /**
@@ -983,8 +989,12 @@ function EmbeddedOpenPlan({
     // The plot and the lines the house keeps (#555), put into openPlan3D's project.
     const onPlot = (project: unknown) =>
       onlyEmbeddedPictures(
-        withProjectRoutes(
-          withPlot(project, start.current, handed, { boundary, language, roof, aerial: photo() }),
+        withProjectRisers(
+          withProjectRoutes(
+            withPlot(project, start.current, handed, { boundary, language, roof, aerial: photo() }),
+            start.current,
+            turn,
+          ),
           start.current,
           turn,
         ),
@@ -994,7 +1004,8 @@ function EmbeddedOpenPlan({
       boundary !== undefined ||
       roof !== undefined ||
       aerial !== undefined;
-    const hasRoutes = (start.current.routes?.length ?? 0) > 0;
+    const hasRoutes =
+      (start.current.routes?.length ?? 0) > 0 || (start.current.risers?.length ?? 0) > 0;
     // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
     let plotPending = !resume && (hasPlot || hasRoutes);
     // The furniture of the installed packages, offered inside openPlan3D (#200). Its models
@@ -1070,10 +1081,13 @@ function EmbeddedOpenPlan({
       // The drawn lines, turned back into the house's coordinates (#555).
       const result = {
         ...applied,
-        house: withStairs(
-          withRoutes(shaped, routesFromProject(project, shaped, turn)),
-          // The stairs, for walking from floor to floor (#772).
-          stairsFromProject(project, shaped, turn),
+        house: withRisers(
+          withStairs(
+            withRoutes(shaped, routesFromProject(project, shaped, turn)),
+            // The stairs, for walking from floor to floor (#772).
+            stairsFromProject(project, shaped, turn),
+          ),
+          risersFromProject(project, shaped, turn),
         ),
       };
       keep({

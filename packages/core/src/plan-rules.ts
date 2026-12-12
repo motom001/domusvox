@@ -12,6 +12,7 @@
  * templates, so none of them ships with such a mistake again. The editor
  * side of these hints is motom001/openPlan3D#201.
  */
+import { drainChecks, type DrainCode } from "./drain-fall.ts";
 import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
 import { pointInPolygon } from "./site.ts";
 import { houseReport } from "./house-report.ts";
@@ -32,7 +33,8 @@ export type PlanHintCode =
   | "hallway-passage"
   | "smoke-alarm-missing"
   | "sockets-few"
-  | "rescue-window-missing";
+  | "rescue-window-missing"
+  | DrainCode;
 
 export interface PlanHint {
   readonly code: PlanHintCode;
@@ -46,6 +48,9 @@ export interface PlanHint {
   readonly value?: number;
   /** The value the rule asks for, in metres. */
   readonly limit?: number;
+  /** Drain checks (#753): length of the way to the riser in metres, and whether it is estimated. */
+  readonly length?: number;
+  readonly estimated?: boolean;
 }
 
 /** Clear wall an opening keeps from a wall that meets its wall, in metres. */
@@ -559,5 +564,18 @@ export function planHints(
     );
   }
   hints.push(...fewSockets(house, profiles));
+  // Fall of the waste water (#753): the fixture first, so the list shows it; value is the fall ratio,
+  // the length or the drop as the code says.
+  for (const d of drainChecks(house))
+    hints.push({
+      code: d.code,
+      level: d.level,
+      floorId: d.floorId,
+      ids: [d.fixtureId, d.riserId, ...(d.routeId ? [d.routeId] : [])],
+      value: d.value,
+      limit: d.limit,
+      length: d.length,
+      estimated: d.estimated,
+    });
   return hints;
 }
