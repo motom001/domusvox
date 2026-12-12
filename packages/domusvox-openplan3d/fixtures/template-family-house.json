@@ -581,7 +581,7 @@
             "x": 560,
             "y": 702
           },
-          "rotation": 0,
+          "rotation": 180,
           "width": 220,
           "depth": 300,
           "riserCount": 15,
@@ -1796,7 +1796,7 @@
             "x": 560,
             "y": 702
           },
-          "rotation": 0,
+          "rotation": 180,
           "width": 220,
           "depth": 300,
           "riserCount": 16,
@@ -2064,7 +2064,7 @@
           },
           "end": {
             "x": 450,
-            "y": 530
+            "y": 552
           },
           "thickness": 10,
           "height": 100,
@@ -2076,11 +2076,11 @@
           "id": "9bsgcwpn",
           "start": {
             "x": 450,
-            "y": 530
+            "y": 552
           },
           "end": {
             "x": 670,
-            "y": 530
+            "y": 552
           },
           "thickness": 10,
           "height": 100,
@@ -2182,6 +2182,15 @@
           "type": "single",
           "swingDirection": "right",
           "flipSide": true
+        },
+        {
+          "id": "railgap1",
+          "wallId": "9bsgcwpn",
+          "position": 0.2727,
+          "width": 90,
+          "height": 100,
+          "type": "opening",
+          "swingDirection": "left"
         }
       ],
       "windows": [
@@ -2977,6 +2986,20 @@
           "position": {
             "x": 905,
             "y": 572
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "smokestair",
+          "catalogId": "sym_smoke",
+          "position": {
+            "x": 560,
+            "y": 711
           },
           "rotation": 0,
           "scale": {

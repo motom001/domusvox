@@ -27,6 +27,7 @@ import {
   type House,
   type LocalizedName,
   type Point,
+  isPlotFloor,
 } from "@domusvox/core";
 import {
   applyOpenPlan,
@@ -48,6 +49,7 @@ import {
   trimChar,
   withEditorExtras,
   withPlot,
+  withPlotLevel,
   editorRoof,
   roofFromProject,
   stairsFromProject,
@@ -80,6 +82,7 @@ import { editorCatalog, packageColourKey, type EditorCatalogEntry } from "./edit
 import { listInstalled } from "../packages/store.ts";
 import { openPlanDoc } from "../shared-docs.ts";
 import { sha256 } from "../packages/archive.ts";
+import { keptNotes, movedNotes, withNotes } from "./kept-notes.ts";
 import {
   bandOfChoice,
   coverageOverlay,
@@ -543,10 +546,15 @@ export function viewLoad(
             // The plot as the editor shows it, with the parcels' outline as its boundary.
             project: onlyEmbeddedPictures(
               onFloor(
-                withPlot(withoutOldOutlines(resume.project), house, turnPlan(unturned, turn), {
-                  boundary: plotBoundary(house, turn),
-                  language,
-                }),
+                withPlotLevel(
+                  withPlot(withoutOldOutlines(resume.project), house, turnPlan(unturned, turn), {
+                    boundary: plotBoundary(house, turn),
+                    language,
+                  }),
+                  house,
+                  turn,
+                  { language },
+                ),
                 story,
               ),
             ),
@@ -573,6 +581,12 @@ export function viewLoad(
 function plotBoundary(house: House, turn: PlanTurn | undefined) {
   const outline = parcelOutline(parcelRings(house));
   return outline ? turnPoints(outline, turn) : undefined;
+}
+
+/** The lines in the ground of the plot round the house (#793), which the editor does not hand back. */
+function plotRoutes(house: House) {
+  const plots = new Set(house.building.floors.filter(isPlotFloor).map((f) => f.id));
+  return (house.routes ?? []).filter((r) => plots.has(r.floorId));
 }
 
 /**
@@ -997,7 +1011,17 @@ function EmbeddedOpenPlan({
       onlyEmbeddedPictures(
         withProjectRisers(
           withProjectRoutes(
-            withPlot(project, start.current, handed, { boundary, language, roof, aerial: photo() }),
+            withPlotLevel(
+              withPlot(project, start.current, handed, {
+                boundary,
+                language,
+                roof,
+                aerial: photo(),
+              }),
+              start.current,
+              turn,
+              { language },
+            ),
             start.current,
             turn,
           ),
@@ -1009,11 +1033,14 @@ function EmbeddedOpenPlan({
       (start.current.building.site?.plot?.length ?? 0) > 0 ||
       boundary !== undefined ||
       roof !== undefined ||
-      aerial !== undefined;
+      aerial !== undefined ||
+      start.current.building.floors.some(isPlotFloor);
     const hasRoutes =
       (start.current.routes?.length ?? 0) > 0 || (start.current.risers?.length ?? 0) > 0;
     // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
-    let plotPending = !resume && (hasPlot || hasRoutes);
+    // Measurements, dimension lines and notes drawn before the house changed elsewhere come along.
+    const notes = !resume && kept ? movedNotes(keptNotes(kept.project), kept.turn, turn) : [];
+    let plotPending = !resume && (hasPlot || hasRoutes || notes.length > 0);
     // The furniture of the installed packages, offered inside openPlan3D (#200). Its models
     // go over as blob: addresses of this page, which end when the layer closes.
     const modelUrls: string[] = [];
@@ -1089,7 +1116,11 @@ function EmbeddedOpenPlan({
         ...applied,
         house: withRisers(
           withStairs(
-            withRoutes(shaped, routesFromProject(project, shaped, turn)),
+            withRoutes(shaped, [
+              ...routesFromProject(project, shaped, turn),
+              // The lines in the plot's ground stay as DomusVox keeps them (#793).
+              ...plotRoutes(shaped),
+            ]),
             // The stairs, for walking from floor to floor (#772).
             stairsFromProject(project, shaped, turn),
           ),
@@ -1186,11 +1217,11 @@ function EmbeddedOpenPlan({
         if (plotPending && message.project !== undefined) {
           // openPlan3D read the plan; now the same project again, with the plot around the house.
           plotPending = false;
-          project.current = message.project;
+          project.current = withNotes(message.project, notes);
           target.postMessage(
             asJson({
               ...loadMessage(),
-              project: onPlot(message.project),
+              project: onPlot(project.current),
               ...(templates ? { start: "templates" } : {}),
             }),
             window.location.origin,

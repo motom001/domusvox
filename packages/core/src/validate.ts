@@ -1,6 +1,7 @@
 import { wallLayerProblems } from "./wall-buildup.ts";
 import {
   DEVICE_KINDS,
+  DOOR_LEAVES,
   FLOOR_KINDS,
   HOUSE_SCHEMA,
   OPENING_KINDS,
@@ -329,6 +330,12 @@ export function parseHouse(input: unknown): House {
       if (opening.hinge !== undefined && opening.hinge !== "start" && opening.hinge !== "end") {
         problem(`${path}.hinge must be "start" or "end"`);
       }
+      if (
+        opening.leaf !== undefined &&
+        !(DOOR_LEAVES as readonly unknown[]).includes(opening.leaf)
+      ) {
+        problem(`${path}.leaf must be one of ${DOOR_LEAVES.join(", ")}`);
+      }
       if (opening.swing !== undefined && opening.swing !== "left" && opening.swing !== "right") {
         problem(`${path}.swing must be "left" or "right"`);
       }
@@ -351,6 +358,12 @@ export function parseHouse(input: unknown): House {
       }
       if (!isFiniteNumber(item.height) || item.height <= 0) {
         problem(`${path}.height must be a number > 0 in metres`);
+      }
+      if (
+        item.catalogId !== undefined &&
+        (typeof item.catalogId !== "string" || !/^[a-z][a-z0-9_]{0,59}$/.test(item.catalogId))
+      ) {
+        problem(`${path}.catalogId must be a catalogue id like "dining_chair"`);
       }
       if (item.element !== undefined && !isElementRef(item.element)) {
         problem(`${path}.element must name a package element as "package:key", e.g. "basis:sofa"`);
