@@ -359,6 +359,12 @@ export function parseHouse(input: unknown): House {
       if (!isFiniteNumber(item.height) || item.height <= 0) {
         problem(`${path}.height must be a number > 0 in metres`);
       }
+      if (
+        item.catalogId !== undefined &&
+        (typeof item.catalogId !== "string" || !/^[a-z][a-z0-9_]{0,59}$/.test(item.catalogId))
+      ) {
+        problem(`${path}.catalogId must be a catalogue id like "dining_chair"`);
+      }
       if (item.element !== undefined && !isElementRef(item.element)) {
         problem(`${path}.element must name a package element as "package:key", e.g. "basis:sofa"`);
       }

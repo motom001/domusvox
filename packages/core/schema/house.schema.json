@@ -661,6 +661,11 @@
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9_]{1,39}(\\.[a-z][a-z0-9_]{0,19})?:[a-z][a-z0-9_]{0,59}$"
               },
+              "catalogId": {
+                "description": "Optional: the catalogue id of the piece in the plan editor it was drawn in, e.g. openPlan3D's \"dining_chair\"; it goes back unchanged.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
               "variant": {
                 "description": "Optional: the chosen variant of the element, e.g. \"mirror\" fronts.",
                 "type": "string",

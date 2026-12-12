@@ -266,6 +266,12 @@ export interface Furniture {
    * package it is still drawn as a block.
    */
   readonly element?: string;
+  /**
+   * Optional: the catalogue id of the piece in the plan editor it was drawn in, e.g. openPlan3D's
+   * "dining_chair" (#796). It goes back unchanged, so the editor shows the same piece again
+   * instead of one guessed from the category.
+   */
+  readonly catalogId?: string;
   /** Optional: the chosen variant of that element, e.g. "mirror" fronts (#203). */
   readonly variant?: string;
   /** Optional: chosen colour per slot of that element, slot → option key, e.g. { front: "oak" }. */

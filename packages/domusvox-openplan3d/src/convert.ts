@@ -683,9 +683,16 @@ const CATALOG_FOR_CATEGORY: Readonly<Record<string, (width: number, use?: string
  * piece the category stands for; otherwise the category as it is.
  */
 export function catalogIdFor(
-  f: Pick<Furniture, "category" | "element" | "footprint">,
+  f: Pick<Furniture, "category" | "element" | "footprint" | "catalogId">,
   use?: string,
 ): string {
+  // The piece it came from openPlan3D as, while it is still that element: nothing to guess.
+  if (
+    f.catalogId &&
+    inOpenPlanCatalog(f.catalogId) &&
+    (f.element === undefined || [f.element, undefined].includes(elementForCatalogId(f.catalogId)))
+  )
+    return f.catalogId;
   const viaElement = catalogIdForElement(f.element);
   if (viaElement) return viaElement;
   const snake = f.category.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -1932,6 +1939,10 @@ export function applyOpenPlan(
         ? { elevation: roundCm(placed.y - size(s, 1, 0.8) / 2) }
         : {}),
       ...(element ? { element } : {}),
+      // openPlan3D's own id, so it goes back as the same piece (#796).
+      ...(!hosted && inOpenPlanCatalog(Object.keys(s.category)[0] ?? "")
+        ? { catalogId: Object.keys(s.category)[0] }
+        : {}),
       ...(hosted?.variant ? { variant: hosted.variant } : {}),
       ...(hosted && s.parts && Object.keys(s.parts).length > 0 ? { parts: { ...s.parts } } : {}),
       ...colourKeys(hosted?.element, s.slotColors, options.colourKey),
