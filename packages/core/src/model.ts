@@ -63,12 +63,25 @@ export interface Floor {
   readonly kind?: FloorKind;
   /** The slab under this floor (the ceiling of the one below); guessed as concrete if missing. */
   readonly slabMaterial?: SlabMaterial;
+  /**
+   * Height of its floor surface above the ground outside, in metres; below
+   * zero for a basement. Missing: not known, the ground floor at ground level.
+   */
+  readonly elevation?: number;
 }
 
 /** Whether people live on a floor: not in a basement, an unused attic or the top loft. */
 export function isLivingFloor(floor: Floor): boolean {
   const kind = floor.kind ?? (floor.level < 0 ? "basement" : "full");
   return kind === "full" || kind === "attic";
+}
+
+/** A usual storey, floor to floor, in metres: where a floor lies when its elevation is not known. */
+export const USUAL_STOREY = 2.8;
+
+/** Height of a floor's surface above the ground outside, in metres (see Floor.elevation). */
+export function floorElevation(floor: Floor): number {
+  return floor.elevation ?? floor.level * USUAL_STOREY;
 }
 
 /** Floors that sit inside the roof. */
@@ -365,6 +378,24 @@ export interface Stair {
   readonly run: number;
   /** Clear width, in metres. */
   readonly width?: number;
+  /**
+   * How it lies on the plan, as a plan editor draws it: its shape, the middle
+   * of its footprint, its turn in degrees and its depth in metres, mirrored or
+   * not. Missing: a straight flight from foot to head.
+   */
+  readonly layout?: StairLayout;
+}
+
+/** The shapes a stair takes on the plan. */
+export const STAIR_SHAPES = ["straight", "l-shaped", "u-shaped", "winder", "spiral"] as const;
+export type StairShape = (typeof STAIR_SHAPES)[number];
+
+export interface StairLayout {
+  readonly shape: StairShape;
+  readonly center: Point;
+  readonly rotation: number;
+  readonly depth: number;
+  readonly flipped?: boolean;
 }
 
 export interface House {

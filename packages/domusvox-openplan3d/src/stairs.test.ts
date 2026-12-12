@@ -78,6 +78,32 @@ describe("stairs from openPlan3D (#772)", () => {
     expect(of({ stairType: "spiral" })).toMatchObject({ run: 3.5, foot: { x: 2, y: 1 } });
   });
 
+  it("keeps how a turning stair lies, and hands it back to openPlan3D as drawn", () => {
+    const u = stair({ stairType: "u-shaped", width: 220, rotation: 90, flipped: true });
+    const [taken] = stairsFromProject({ floors: [{ level: 0, stairs: [u] }] }, house, undefined);
+    expect(taken?.layout).toEqual({
+      shape: "u-shaped",
+      center: { x: 2, y: 1 },
+      rotation: 90,
+      depth: 3,
+      flipped: true,
+    });
+    const back = stairsToHandoff(withStairs(house, taken ? [taken] : []));
+    expect(back).toEqual([
+      {
+        identifier: "stair-s1",
+        story: 0,
+        center: [2, 0, 1],
+        rotation: 90,
+        width: 2.2,
+        depth: 3,
+        stairType: "u-shaped",
+        direction: "up",
+        flipped: true,
+      },
+    ]);
+  });
+
   it("puts the stairs into the house and takes them out again", () => {
     const stairs = stairsFromProject(
       { floors: [{ level: 0, stairs: [stair({})] }] },
