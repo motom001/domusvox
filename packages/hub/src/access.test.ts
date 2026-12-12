@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { accessGate, handleTabletRequest, neededRole, whoIs } from "./access.ts";
+import { accessGate, handleTabletRequest, mayUnlock, neededRole, whoIs } from "./access.ts";
 import { TabletRegistry } from "./tablets.ts";
 
 let server: Server | undefined;
@@ -174,5 +174,15 @@ describe("access to the DomusVox server", () => {
     const res = await fetch(`${base}/api/pair`, json({ code: "ABCDEFGH" }));
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ reason: "unknown" });
+  });
+});
+
+describe("who may unlock a door (#236)", () => {
+  it("only a tablet that may set up, or anyone while no tablet is paired", () => {
+    expect(mayUnlock({ open: true, role: "setup" })).toBe(true);
+    expect(mayUnlock({ open: false, role: "setup" })).toBe(true);
+    expect(mayUnlock({ open: false, role: "switch" })).toBe(false);
+    expect(mayUnlock({ open: false, role: "view" })).toBe(false);
+    expect(mayUnlock({ open: false, role: undefined })).toBe(false);
   });
 });

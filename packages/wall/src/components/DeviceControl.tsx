@@ -9,7 +9,7 @@ import {
   type Translate,
 } from "../i18n/index.ts";
 import { useContext, useState } from "preact/hooks";
-import { useMaySwitch } from "../access.ts";
+import { useMaySwitch, useMayUnlock } from "../access.ts";
 import { CameraView, PictureContext } from "./CameraView.tsx";
 import { PendingContext } from "../use-commands.ts";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -158,6 +158,7 @@ export function DeviceControl(props: DeviceControlProps) {
   const pending = useContext(PendingContext).has(device.id);
   // A tablet that may only view (#414) shows the state, without a switch that does nothing.
   const maySwitch = useMaySwitch();
+  const mayUnlock = useMayUnlock();
   const label = pending ? t("device.switching") : stateLabel(state, language, t);
   const active =
     (state?.kind === "light" && state.on) ||
@@ -256,7 +257,8 @@ export function DeviceControl(props: DeviceControlProps) {
     );
   }
 
-  if (state?.kind === "lock" && maySwitch) {
+  // A locked door on a tablet that may not set up shows its state only (#236).
+  if (state?.kind === "lock" && maySwitch && (mayUnlock || !state.locked)) {
     return (
       <LockControl
         device={device}

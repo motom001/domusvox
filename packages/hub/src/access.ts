@@ -204,6 +204,11 @@ export function savesOwnFlat(method: string, url: string, requester: Requester):
  * Answers a request the requester may not make (401 without a tablet, 403
  * with too small a role) and returns true; returns false if it may go on.
  */
+/** Whether this requester may unlock a door (#236): only with the role "setup". */
+export function mayUnlock(requester: Requester): boolean {
+  return requester.open || allows(requester.role, "setup");
+}
+
 export function accessGate(
   req: IncomingMessage,
   res: ServerResponse,
