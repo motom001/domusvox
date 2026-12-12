@@ -8,6 +8,10 @@ import {
   checkResult,
   equipHouse,
   escapeRoutes,
+  REACH_KINDS,
+  reachSources,
+  smokeAlarmRooms,
+  unguardedLegs,
   PASSAGE_MIN,
   WORKPLACE,
   reopenFinding,
@@ -80,6 +84,13 @@ import {
   overlayWords,
   type RadioChoice,
 } from "./coverage-overlay.ts";
+import {
+  REACH_COLOUR,
+  REACH_FAR,
+  REACH_LEGEND,
+  reachOverlay,
+  type ReachChoice,
+} from "./reach-overlay.ts";
 
 const ADDRESS_KEY = "domusvox.openplan3d.origin";
 /** openPlan3D's own project, kept so furniture and materials are there again next time (#195). */
@@ -408,8 +419,31 @@ export function escapeMarks(
     n.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const marks: PlanMark[] = [];
   const narrowSeen = new Set<string>();
+  const unguardedSeen = new Set<string>();
+  const guarded = smokeAlarmRooms(house);
   for (const route of escapeRoutes(house, { workplace })) {
     const floor = level.get(route.floorId) ?? 0;
+    // Stretches through rooms without a smoke alarm (#770), in red with one line why.
+    for (const leg of unguardedLegs(house, route, guarded)) {
+      const first = !unguardedSeen.has(leg.roomId);
+      unguardedSeen.add(leg.roomId);
+      marks.push({
+        id: `escape-alarm-${route.id}-${String(marks.length)}`
+          .replace(/[^A-Za-z0-9_-]/g, "_")
+          .slice(0, 64),
+        level: floor,
+        points: turnPoints(
+          [
+            [leg.from.x, leg.from.y],
+            [leg.to.x, leg.to.y],
+          ],
+          turn,
+        ),
+        closed: false,
+        tone: "problem",
+        ...(first ? { label: t("edit.openPlanEscapeNoAlarm") } : {}),
+      });
+    }
     marks.push({
       id: `escape-${route.id}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64),
       level: floor,
@@ -762,6 +796,8 @@ function EmbeddedOpenPlan({
   const [checking, setChecking] = useState(false);
   // The layer "Escape routes" (#759), off until switched on; and the workplace profile it follows.
   const [escapes, setEscapes] = useState(false);
+  // The layer "Reach" (#769, #770, #771): how far to walk to the nearest extinguisher and others.
+  const [reach, setReach] = useState<ReachChoice>("off");
   const [workplace, setWorkplace] = useState(false);
   // The house as it is now and openPlan3D's project as last seen: they name the drawn pieces.
   const latest = useRef(house);
@@ -827,7 +863,21 @@ function EmbeddedOpenPlan({
   >(undefined);
   useEffect(() => {
     const band = bandOfChoice(radio);
-    if (!editor.current || (!band && !coverageSent.current)) return;
+    if (!editor.current || (!band && reach === "off" && !coverageSent.current)) return;
+    // One overlay at a time: the reach of help, once chosen, before the radio coverage.
+    if (reach !== "off") {
+      coverageSent.current = true;
+      editor.current.postMessage(
+        reachOverlay(house, reach, turnRef.current, {
+          room: (seconds) =>
+            seconds === undefined
+              ? t("edit.openPlanReachNone")
+              : t("edit.openPlanReachSeconds", { seconds: String(Math.round(seconds)) }),
+        }),
+        window.location.origin,
+      );
+      return;
+    }
     coverageSent.current = band !== undefined;
     if (!band) {
       coverageBefore.current = undefined;
@@ -849,7 +899,7 @@ function EmbeddedOpenPlan({
     // The first picture for a choice is the "before"; one without any sender is no before.
     if (!before && levels.size > 0) coverageBefore.current = { radio, levels };
     editor.current.postMessage(overlay, window.location.origin);
-  }, [house, radio]);
+  }, [house, radio, reach]);
   const place = useOverWorkArea(root);
   // Rooms the last saves took out, named with their devices (#195).
   const [gone, setGone] = useState("");
@@ -1188,6 +1238,7 @@ function EmbeddedOpenPlan({
         >
           {t("edit.openPlanEscapes")}
         </button>
+        <ReachChoiceView t={t} house={house} reach={reach} onReach={setReach} />
         {radio !== "off" && <p class="openplan__estimate">{t("edit.openPlanCoverage")}</p>}
         {gone && (
           <p class="openplan__gone" role="status">
@@ -1366,6 +1417,66 @@ function OuterWalls({
         </button>
       </form>
     </details>
+  );
+}
+
+/**
+ * The choice of the layer "Reach" and, while it is on, its legend: the rings
+ * in seconds of walking, and a word when the plan has none of the kind yet.
+ */
+function ReachChoiceView({
+  t,
+  house,
+  reach,
+  onReach,
+}: {
+  t: Translate;
+  house: House;
+  reach: ReachChoice;
+  onReach: (choice: ReachChoice) => void;
+}) {
+  const none = reach !== "off" && reachSources(house, reach).length === 0;
+  return (
+    <div class="openplan__reach">
+      <label>
+        {t("edit.openPlanReach")}{" "}
+        <select
+          value={reach}
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            onReach(
+              (REACH_KINDS as readonly string[]).includes(value) ? (value as ReachChoice) : "off",
+            );
+          }}
+        >
+          <option value="off">{t("edit.openPlanReachOff")}</option>
+          {REACH_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {t(`edit.openPlanReachKind.${kind}` as MessageKey)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {reach !== "off" &&
+        (none ? (
+          <p class="openplan__reach-none">
+            {t(`edit.openPlanReachMissing.${reach}` as MessageKey)}
+          </p>
+        ) : (
+          <ul class="openplan__legend" aria-label={t("edit.openPlanReachLegend")}>
+            {REACH_LEGEND.map((limit, i) => (
+              <li key={limit}>
+                <span class="openplan__swatch" style={{ background: REACH_COLOUR[i] }} />
+                {t("edit.openPlanReachUpTo", { seconds: String(limit) })}
+              </li>
+            ))}
+            <li>
+              <span class="openplan__swatch" style={{ background: REACH_FAR }} />
+              {t("edit.openPlanReachFarther")}
+            </li>
+          </ul>
+        ))}
+    </div>
   );
 }
 

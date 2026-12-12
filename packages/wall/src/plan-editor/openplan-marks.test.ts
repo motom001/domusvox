@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkPlausibility, HOUSE_SCHEMA, type House } from "@domusvox/core";
 import { createTranslator } from "../i18n/index.ts";
 import { createDemoHouse } from "@domusvox/demo-house";
+import { reachOverlay } from "./reach-overlay.ts";
 import { escapeMarks, hintMarks, onFloor, planMarks, withoutOldOutlines } from "./OpenPlan3D.tsx";
 
 /** Made up: a 10 x 8 m house, the upper floor's bedroom 0.8 m beyond its east side. */
@@ -97,8 +98,15 @@ describe("escape routes layer (#759)", () => {
   const t = createTranslator("en");
 
   it("leads from the demo house's bedrooms to the stairs and on through the front door", () => {
-    const marks = escapeMarks(createDemoHouse(), undefined, false, t, "en");
-    expect(marks.every((m) => m.tone === "escape" && !m.closed)).toBe(true);
+    const all = escapeMarks(createDemoHouse(), undefined, false, t, "en");
+    const marks = all.filter((m) => m.tone === "escape");
+    expect(marks.every((m) => !m.closed)).toBe(true);
+    // The hallway downstairs has no smoke alarm: that stretch is red, named once (#770).
+    const red = all.filter((m) => m.tone === "problem");
+    expect(red.length).toBeGreaterThan(0);
+    expect(red.filter((m) => m.label).map((m) => [m.label, m.level])).toEqual([
+      ["No smoke alarm", 0],
+    ]);
     expect(marks.map((m) => [m.id, m.level])).toEqual([
       ["escape-bedroom", 1],
       ["escape-childrens-room", 1],
@@ -139,7 +147,7 @@ describe("escape routes layer (#759)", () => {
       },
     };
     const red = escapeMarks(narrowed, undefined, false, t, "en").filter(
-      (m) => m.tone === "problem",
+      (m) => m.tone === "problem" && m.id.startsWith("escape-narrow"),
     );
     expect(red).toMatchObject([{ id: "escape-narrow-landing", level: 1, label: "only 0.50 m" }]);
   });
@@ -165,5 +173,51 @@ describe("calm hints while drawing (openPlan3D #201)", () => {
       // One point only, so an editor without hints drops it.
       expect(hint.points).toHaveLength(1);
     }
+  });
+});
+
+describe("reach of help (#769, #770, #771)", () => {
+  const words = {
+    room: (s: number | undefined) => (s === undefined ? "none" : `${String(Math.round(s))} s`),
+  };
+
+  it("paints nothing while the house has none of the kind", () => {
+    expect(reachOverlay(createDemoHouse(), "extinguisher", undefined, words).grids).toEqual([]);
+  });
+
+  it("rings a fire extinguisher in the hallway, lighter further away", () => {
+    const house = createDemoHouse();
+    const hall = house.apartment.rooms.find((r) => r.id === "hallway");
+    if (!hall) throw new Error("no hallway");
+    const { x, y } = hall.area;
+    const withOne = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        furniture: [
+          ...(house.apartment.furniture ?? []),
+          {
+            id: "extinguisher",
+            roomId: "hallway",
+            category: "other",
+            element: "safety:fire_extinguisher",
+            footprint: [
+              { x: x + 0.1, y: y + 0.1 },
+              { x: x + 0.3, y: y + 0.1 },
+              { x: x + 0.3, y: y + 0.3 },
+              { x: x + 0.1, y: y + 0.3 },
+            ],
+            height: 0.6,
+          },
+        ],
+      },
+    };
+    const overlay = reachOverlay(withOne, "extinguisher", undefined, words);
+    const ground = overlay.grids.find((g) => g.floor === 0);
+    expect(ground?.cells.some((c) => c === "#1b7a3a73")).toBe(true);
+    // No stairs in the demo house: upstairs cannot be reached, so it is all "farther".
+    const upper = overlay.grids.find((g) => g.floor === 1);
+    expect(new Set(upper?.cells.filter((c) => c !== null))).toEqual(new Set(["#c6282838"]));
+    expect(overlay.labels.some((l) => l.floor === 0 && /^\d+ s$/.test(l.text))).toBe(true);
   });
 });
