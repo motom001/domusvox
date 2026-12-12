@@ -47,6 +47,25 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(heading).not.toHaveText(`${before} walls`);
   });
 
+  test("warns that changes to the example are lost and keeps them as the own house", async ({
+    page,
+  }) => {
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: "Walls around the rooms" }).click();
+    const first = page.locator(".editor__list button").first();
+    await first.click();
+    await first.press("ArrowDown");
+    await expect(page.getByText("You changed the example house.")).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    await page.getByRole("button", { name: "Keep as my house" }).click();
+    await expect(page.getByText("Every change is saved in this browser right away.")).toBeVisible();
+    // Opened again, the editor shows the kept house, not the example.
+    await page.reload();
+    await expect(page.getByText("Every change is saved in this browser right away.")).toBeVisible();
+    await expect(page.getByText("This is the example house.")).toHaveCount(0);
+  });
+
   test("moves a wall by keyboard and gives it an exact length", async ({ page }) => {
     await page.goto("./plan-editor.html");
     await page.getByRole("button", { name: "Walls around the rooms" }).click();
