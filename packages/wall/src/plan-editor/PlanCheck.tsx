@@ -80,6 +80,8 @@ export function PlanCheckPanel({
   onFix,
   onShowRoom,
   onClose,
+  workplace,
+  onWorkplace,
 }: {
   house: House;
   language: Language;
@@ -94,6 +96,9 @@ export function PlanCheckPanel({
   /** Shows a room in the plan, from the house in numbers. */
   onShowRoom: (roomId: string) => void;
   onClose: () => void;
+  /** Profile "workplace" (#759): kept by the editor, as the escape routes follow it too. */
+  workplace: boolean;
+  onWorkplace: (on: boolean) => void;
 }) {
   const [floorId, setFloorId] = useState("");
   const [barrierFree, setBarrierFree] = useState(false);
@@ -101,6 +106,7 @@ export function PlanCheckPanel({
   const [view, setView] = useState<"check" | "report">("check");
   const profiles: PlanProfile[] = [
     ...(barrierFree ? (["barrier-free"] as const) : []),
+    ...(workplace ? (["workplace"] as const) : []),
     ...(outlets ? (["outlets"] as const) : []),
   ];
   const result = checkResult(house, { ...(floorId ? { floorId } : {}), profiles });
@@ -175,6 +181,16 @@ export function PlanCheckPanel({
                 }}
               />
               {t("check.barrierFree")}
+            </label>
+            <label class="form-choice">
+              <input
+                type="checkbox"
+                checked={workplace}
+                onChange={(event) => {
+                  onWorkplace(event.currentTarget.checked);
+                }}
+              />
+              {t("check.workplace")}
             </label>
             <label class="form-choice">
               <input

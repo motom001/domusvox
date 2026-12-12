@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { checkPlausibility, HOUSE_SCHEMA, type House } from "@domusvox/core";
 import { createTranslator } from "../i18n/index.ts";
-import { onFloor, planMarks, withoutOldOutlines } from "./OpenPlan3D.tsx";
+import { createDemoHouse } from "@domusvox/demo-house";
+import { escapeMarks, onFloor, planMarks, withoutOldOutlines } from "./OpenPlan3D.tsx";
 
 /** Made up: a 10 x 8 m house, the upper floor's bedroom 0.8 m beyond its east side. */
 const house: House = {
@@ -89,5 +90,57 @@ describe("opening openPlan3D on the home's floor (#298)", () => {
     expect(onFloor(project, 1)).toEqual({ ...project, activeFloorId: "f" });
     expect(onFloor(project, 4)).toBe(project);
     expect(onFloor(null, 1)).toBeNull();
+  });
+});
+
+describe("escape routes layer (#759)", () => {
+  const t = createTranslator("en");
+
+  it("leads from the demo house's bedrooms to the stairs and on through the front door", () => {
+    const marks = escapeMarks(createDemoHouse(), undefined, false, t, "en");
+    expect(marks.every((m) => m.tone === "escape" && !m.closed)).toBe(true);
+    expect(marks.map((m) => [m.id, m.level])).toEqual([
+      ["escape-bedroom", 1],
+      ["escape-childrens-room", 1],
+      ["escape-stairs-ground-floor", 0],
+    ]);
+  });
+
+  it("marks in red where furniture narrows the way", () => {
+    const house = createDemoHouse();
+    const hall = house.apartment.rooms.find((r) => r.id === "landing");
+    expect(hall).toBeDefined();
+    if (!hall) return;
+    const { x, y, width, depth } = hall.area;
+    const horizontal = width >= depth;
+    // A cupboard along the landing that leaves 0.5 m.
+    const deep = (horizontal ? depth : width) - 0.5;
+    const footprint = horizontal
+      ? [
+          { x: x + 0.1, y },
+          { x: x + width - 0.1, y },
+          { x: x + width - 0.1, y: y + deep },
+          { x: x + 0.1, y: y + deep },
+        ]
+      : [
+          { x, y: y + 0.1 },
+          { x: x + deep, y: y + 0.1 },
+          { x: x + deep, y: y + depth - 0.1 },
+          { x, y: y + depth - 0.1 },
+        ];
+    const narrowed = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        furniture: [
+          ...(house.apartment.furniture ?? []),
+          { id: "cupboard", roomId: "landing", category: "wardrobe", footprint, height: 2 },
+        ],
+      },
+    };
+    const red = escapeMarks(narrowed, undefined, false, t, "en").filter(
+      (m) => m.tone === "problem",
+    );
+    expect(red).toMatchObject([{ id: "escape-narrow-landing", level: 1, label: "only 0.50 m" }]);
   });
 });

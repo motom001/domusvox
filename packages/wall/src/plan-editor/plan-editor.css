@@ -993,3 +993,13 @@ html.openplan-open {
   text-transform: none;
   color: var(--text);
 }
+
+/* The layer "Escape routes" (#759): a switch that says when it is on, with a tick. */
+.openplan__layer[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.openplan__layer[aria-pressed="true"]::before {
+  content: "✓ ";
+}

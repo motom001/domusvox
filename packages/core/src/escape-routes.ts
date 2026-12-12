@@ -1,0 +1,245 @@
+/**
+ * Escape routes (#759): the shortest way from each room people sleep in
+ * through doors and hallways to the way out, drawn in the plan like on an
+ * escape plan.
+ *
+ * On the ground floor (level 0) a route ends at a door to the outside. On
+ * other floors it ends in the hallway or landing, where the stairs arrive
+ * (until stairs are part of the model), and the ground floor gets a route on
+ * from its hallway to the outside. The narrowest spot that furniture leaves
+ * in a hallway on the way (#757) goes with the route.
+ *
+ * Built on the same door graph as the rule `room-unreachable`. Rooms are
+ * crossed in a straight line from door to door, so a route is a sketch of the
+ * way, not a measured walking line.
+ */
+import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
+import { hallwayPassage } from "./plan-rules.ts";
+
+/** Uses of rooms people sleep in: every one gets an escape route. */
+export const SLEEPING_USES: readonly string[] = ["bedroom", "children"];
+/** Uses that are not lounge rooms (Aufenthaltsräume): no route of their own at a workplace. */
+const NOT_LOUNGE: ReadonlySet<string> = new Set([
+  "hallway",
+  "bathroom",
+  "toilet",
+  "storage",
+  "laundry",
+]);
+/** How far the arrow points out past the front door, in metres. */
+const OUTSIDE = 0.6;
+
+export interface EscapeRoute {
+  /** `<roomId>`, or `stairs-<floorId>` for the ground floor's way on from the stairs. */
+  readonly id: string;
+  readonly floorId: string;
+  /** The room it starts in (the hallway where the stairs arrive, for a way on from the stairs). */
+  readonly roomId: string;
+  /** Where it ends: a door to the outside, or the hallway where the stairs arrive. */
+  readonly to: "outside" | "stairs";
+  /** From the middle of the room through the middle of each door, in metres on the plan. */
+  readonly points: readonly Point[];
+  /** Length of the line, in metres. */
+  readonly length: number;
+  /** The narrowest spot furniture leaves in a hallway on the way, if it narrows the way. */
+  readonly narrow?: {
+    readonly roomId: string;
+    readonly width: number;
+    readonly across: readonly [Point, Point];
+  };
+}
+
+export interface EscapeRouteOptions {
+  /** `workplace`: a route from every lounge room (ASR A2.3), not only from bedrooms. */
+  readonly workplace?: boolean;
+}
+
+const mid = (o: Opening): Point => ({ x: (o.start.x + o.end.x) / 2, y: (o.start.y + o.end.y) / 2 });
+const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
+
+/** The middle of a room: of its outline's corners, or of its box. */
+function centre(room: Room): Point {
+  const outline = roomOutline(room);
+  if (outline.length < 3) {
+    return { x: room.area.x + room.area.width / 2, y: room.area.y + room.area.depth / 2 };
+  }
+  const x = outline.reduce((s, p) => s + p.x, 0) / outline.length;
+  const y = outline.reduce((s, p) => s + p.y, 0) / outline.length;
+  return { x, y };
+}
+
+/** A point a little outside the door, away from the room it leads out of. */
+function outside(door: Opening, room: Room | undefined): Point {
+  const m = mid(door);
+  const l = dist(door.start, door.end) || 1;
+  let nx = -(door.end.y - door.start.y) / l;
+  let ny = (door.end.x - door.start.x) / l;
+  if (room) {
+    const c = centre(room);
+    if ((c.x - m.x) * nx + (c.y - m.y) * ny > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+  }
+  return { x: m.x + nx * OUTSIDE, y: m.y + ny * OUTSIDE };
+}
+
+/**
+ * The shortest way from a room through the doors of its floor, door middle to
+ * door middle, to where `end` says it is out. Undefined when there is none.
+ */
+function shortest(
+  start: Room,
+  doors: readonly Opening[],
+  end: (door: Opening, into: string | undefined) => Point | undefined,
+): { points: Point[]; rooms: string[] } | undefined {
+  const from = centre(start);
+  // Dijkstra over the doors; few enough per floor for a plain scan.
+  const cost = new Map<string, number>();
+  const back = new Map<string, string | undefined>();
+  const done = new Set<string>();
+  for (const d of doors) {
+    if (d.roomIds.includes(start.id)) {
+      cost.set(d.id, dist(from, mid(d)));
+      back.set(d.id, undefined);
+    }
+  }
+  /** The room a door leads into from the room the way came through. */
+  const into = (d: Opening, came: string) => d.roomIds.find((r) => r !== came);
+  const cameFrom = new Map<string, string>(); // door id -> room the way was in before it
+  for (const d of doors) if (d.roomIds.includes(start.id)) cameFrom.set(d.id, start.id);
+  let best: { total: number; door: string; tail: Point } | undefined;
+  for (;;) {
+    let next: Opening | undefined;
+    for (const d of doors) {
+      const c = cost.get(d.id);
+      if (c === undefined || done.has(d.id)) continue;
+      if (!next || c < (cost.get(next.id) ?? Infinity)) next = d;
+    }
+    if (!next) break;
+    const here = cost.get(next.id) ?? 0;
+    if (best && here >= best.total) break;
+    done.add(next.id);
+    const room = into(next, cameFrom.get(next.id) ?? start.id);
+    const tail = end(next, room);
+    if (tail) {
+      const total = here + dist(mid(next), tail);
+      if (!best || total < best.total) best = { total, door: next.id, tail };
+      continue;
+    }
+    if (!room) continue;
+    for (const d of doors) {
+      if (done.has(d.id) || !d.roomIds.includes(room)) continue;
+      const c = here + dist(mid(next), mid(d));
+      if (c < (cost.get(d.id) ?? Infinity)) {
+        cost.set(d.id, c);
+        back.set(d.id, next.id);
+        cameFrom.set(d.id, room);
+      }
+    }
+  }
+  if (!best) return undefined;
+  const byId = new Map(doors.map((d) => [d.id, d]));
+  const chain: Opening[] = [];
+  for (let id: string | undefined = best.door; id; id = back.get(id)) {
+    const d = byId.get(id);
+    if (d) chain.unshift(d);
+  }
+  const rooms = [start.id];
+  for (const d of chain) {
+    const r = into(d, rooms[rooms.length - 1] ?? start.id);
+    if (r) rooms.push(r);
+  }
+  return { points: [from, ...chain.map(mid), best.tail], rooms };
+}
+
+function lineLength(points: readonly Point[]): number {
+  let l = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (a && b) l += dist(a, b);
+  }
+  return l;
+}
+
+/** The narrowest spot furniture leaves in the hallways the way goes through. */
+function narrowest(house: House, rooms: readonly Room[], ids: readonly string[]) {
+  let out: EscapeRoute["narrow"];
+  for (const id of ids) {
+    const room = rooms.find((r) => r.id === id);
+    if (room?.use !== "hallway") continue;
+    const passage = hallwayPassage(house, room);
+    if (!passage?.across) continue;
+    // Only where furniture narrows the way, not a narrow hallway as built.
+    if (passage.width >= Math.min(room.area.width, room.area.depth) - 0.01) continue;
+    if (!out || passage.width < out.width) {
+      out = { roomId: id, width: Math.round(passage.width * 100) / 100, across: passage.across };
+    }
+  }
+  return out;
+}
+
+/** The escape routes of a house, floor by floor from the top. */
+export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): EscapeRoute[] {
+  const routes: EscapeRoute[] = [];
+  const floors = [...house.building.floors].sort((a, b) => b.level - a.level);
+  const ground = floors.find((f) => f.level === 0);
+  let upstairs = false;
+  const wanted = (r: Room) =>
+    r.use !== undefined &&
+    (SLEEPING_USES.includes(r.use) || (options.workplace === true && !NOT_LOUNGE.has(r.use)));
+  const route = (
+    floorId: string,
+    start: Room,
+    id: string,
+    rooms: readonly Room[],
+    doors: readonly Opening[],
+    toOutside: boolean,
+  ): EscapeRoute | undefined => {
+    const byId = new Map(rooms.map((r) => [r.id, r]));
+    const found = toOutside
+      ? shortest(start, doors, (d) =>
+          d.roomIds.length === 1 ? outside(d, byId.get(d.roomIds[0] ?? "")) : undefined,
+        )
+      : shortest(start, doors, (_d, into) => {
+          const room = into ? byId.get(into) : undefined;
+          return room?.use === "hallway" ? centre(room) : undefined;
+        });
+    if (!found) return undefined;
+    const narrow = narrowest(house, rooms, found.rooms);
+    return {
+      id,
+      floorId,
+      roomId: start.id,
+      to: toOutside ? "outside" : "stairs",
+      points: found.points,
+      length: Math.round(lineLength(found.points) * 100) / 100,
+      ...(narrow ? { narrow } : {}),
+    };
+  };
+  for (const floor of floors) {
+    const rooms = house.apartment.rooms.filter((r) => r.floorId === floor.id);
+    const doors = (house.apartment.openings ?? []).filter(
+      (o) => o.floorId === floor.id && o.kind !== "window",
+    );
+    const onGround = floor.level === 0;
+    for (const room of rooms.filter(wanted)) {
+      const r = route(floor.id, room, room.id, rooms, doors, onGround);
+      if (r) {
+        routes.push(r);
+        if (!onGround) upstairs = true;
+      }
+    }
+    // From where the stairs arrive on the ground floor on to the outside.
+    if (onGround && upstairs && ground) {
+      const ways = rooms
+        .filter((r) => r.use === "hallway")
+        .map((h) => route(floor.id, h, `stairs-${floor.id}`, rooms, doors, true))
+        .filter((r): r is EscapeRoute => r !== undefined)
+        .sort((a, b) => a.length - b.length);
+      if (ways[0]) routes.push(ways[0]);
+    }
+  }
+  return routes;
+}
