@@ -13,13 +13,21 @@
  * side of these hints is motom001/openPlan3D#201.
  */
 import { drainChecks, type DrainCode } from "./drain-fall.ts";
-import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
+import {
+  isPlotFloor,
+  roomOutline,
+  type House,
+  type Opening,
+  type Point,
+  type Room,
+} from "./model.ts";
 import { pointInPolygon } from "./site.ts";
 import { houseReport } from "./house-report.ts";
 import { roomsAt } from "./walking.ts";
 import { outerRing } from "./onboarding.ts";
 import { houseRegion, SMOKE_ALARM_USES, smokeAlarmRule } from "./building-code.ts";
 import { outerWallsOff } from "./plan-edit.ts";
+import { plotChecks } from "./plot-checks.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
@@ -38,6 +46,8 @@ export type PlanHintCode =
   | "sockets-few"
   | "rescue-window-missing"
   | "outer-walls-off"
+  | "plot-area-unreachable"
+  | "plot-piece-unreachable"
   | DrainCode;
 
 export interface PlanHint {
@@ -579,6 +589,12 @@ export function planHints(
   const hints: PlanHint[] = [];
   for (const floor of house.building.floors) {
     const rooms = house.apartment.rooms.filter((r) => r.floorId === floor.id);
+    if (isPlotFloor(floor)) {
+      // The plot: can a person get everywhere in the garden?
+      for (const f of plotChecks(house, floor.id))
+        hints.push({ code: f.code, level: "error", floorId: floor.id, ids: [f.id] });
+      continue;
+    }
     hints.push(
       ...openingsAtJoints(house, floor.id, rooms),
       ...unreachable(house, floor.id, rooms),

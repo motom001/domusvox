@@ -7,7 +7,7 @@
  * In IFC 4.3 a riser is an IfcPipeSegment (or IfcDuctSegment) standing
  * upright through the storeys it spans.
  */
-import type { House, Point } from "./model.ts";
+import { buildingFloors, type House, type Point } from "./model.ts";
 import { ROUTE_KINDS, ROUTE_MEDIA, type RouteKind, type RouteMedium } from "./routes.ts";
 
 export interface Riser {
@@ -27,9 +27,9 @@ export interface Riser {
   readonly outlets?: Readonly<Record<string, number>>;
 }
 
-/** The floors a riser passes, from the lowest up, by level. */
+/** The storeys a riser passes, from the lowest up, by level (never the plot round the house). */
 export function riserFloorIds(house: House, riser: Riser): string[] {
-  const floors = [...house.building.floors].sort((a, b) => a.level - b.level);
+  const floors = buildingFloors(house).sort((a, b) => a.level - b.level);
   const from = floors.find((f) => f.id === riser.fromFloorId)?.level;
   const to = floors.find((f) => f.id === riser.toFloorId)?.level ?? from;
   if (from === undefined || to === undefined) return [];

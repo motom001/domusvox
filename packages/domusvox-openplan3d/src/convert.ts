@@ -26,6 +26,7 @@ import {
   SLAB_MATERIALS,
   SOLAR_MOUNTINGS,
   WALL_MATERIALS,
+  withoutPlot,
 } from "@domusvox/core";
 import {
   catalogIdForElement,
@@ -263,6 +264,13 @@ const USE_LABEL: Readonly<Record<RoomUse, string>> = {
   laundry: "laundryRoom",
   storage: "closet",
   other: "unidentified",
+  // The areas of the plot have no room kind in RoomPlan.
+  garden: "unidentified",
+  terrace: "unidentified",
+  path: "unidentified",
+  driveway: "unidentified",
+  carport: "unidentified",
+  planting: "unidentified",
 };
 
 /**
@@ -360,7 +368,8 @@ export function houseToOpenPlan(
 ): OpenPlan {
   const language = options.language ?? "en";
   // Rooms without walls (the demo house) still show as rooms with walls.
-  const house = withRoomWalls(given);
+  // The plot round the house is not a storey: openPlan3D shows it later (#786).
+  const house = withRoomWalls(withoutPlot(given));
   const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
   const story = (floorId: string) => level.get(floorId) ?? 0;
   const walls = house.apartment.walls ?? [];

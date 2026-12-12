@@ -16,6 +16,7 @@ import {
   networkHints,
   networkOf,
   parseHouse,
+  plotChecks,
   routeChecks,
   pipesOf,
   planChecks,
@@ -159,4 +160,61 @@ it("the family house has a raised ground floor and cellar windows in the strip a
   );
   expect(windows.length).toBeGreaterThan(0);
   for (const w of windows) expect((w.sillHeight ?? 0) + (w.height ?? 0)).toBeLessThanOrEqual(2.4);
+});
+
+it("the family house has its plot: carport, wallboxes, pool, garden water and paths everywhere", () => {
+  const house = exampleHomes().find((h) => h.key === "family-house")?.house;
+  if (!house) throw new Error("the family house is missing");
+  const plot = house.building.floors.find((f) => f.kind === "plot");
+  expect(plot?.id).toBe("plot");
+  expect(plotChecks(house, "plot")).toEqual([]);
+  const e = house.electrical;
+  if (!e) throw new Error("no fuse box");
+  const rcdOf = (circuitId: string) => {
+    const breaker = e.modules.find(
+      (m) => m.id === e.circuits.find((c) => c.id === circuitId)?.protectedBy,
+    );
+    return breaker?.fedBy;
+  };
+  // The garden behind an RCD of its own, nothing of the house behind it.
+  const outside = e.circuits.filter((c) => c.outdoor);
+  expect(outside.length).toBe(5);
+  for (const c of outside) expect(c.cable?.type).toBe("NYY-J");
+  const garden = outside.filter((c) => c.use !== "wallbox").map((c) => rcdOf(c.id));
+  expect(new Set(garden).size).toBe(1);
+  const inside = e.circuits.filter((c) => !c.outdoor).map((c) => rcdOf(c.id));
+  expect(inside).not.toContain(garden[0]);
+  // Two wallboxes, each on 5 × 6 mm² behind a residual current device of its own.
+  const boxes = e.circuits.filter((c) => c.use === "wallbox");
+  expect(
+    boxes.map((c) => c.cable && `${String(c.cable.cores)}x${String(c.cable.crossSection)}`),
+  ).toEqual(["5x6", "5x6"]);
+  for (const c of boxes) {
+    const rcd = rcdOf(c.id);
+    expect(e.circuits.filter((x) => rcdOf(x.id) === rcd)).toHaveLength(1);
+  }
+  // Every cable to the garden lies in the ground, and says what it is.
+  const ground = (house.routes ?? []).filter(
+    (r) => r.floorId === "plot" && r.kind === "electrical",
+  );
+  expect(ground.length).toBe(5);
+  for (const r of ground) {
+    expect(r.run).toBe("ground");
+    expect(r.height).toBeLessThanOrEqual(-0.6);
+    expect(r.content).toMatch(/NYY-J/);
+  }
+  // Garden water through its own meter, to the tap at the carport and the fountain.
+  const water = pipesOf(house, "water");
+  const meter = water.fittings.find((f) => f.id === "water-meter-garden");
+  expect(meter?.attachedTo).toBe("garden-water-meter");
+  expect(
+    water.pipes
+      .filter((p) => p.from === meter?.id)
+      .map((p) => p.to)
+      .sort(),
+  ).toEqual(["garden-tap-carport", "stone-fountain"]);
+  // Up to the raised front door (0.7 m) over steps of at most 19 cm (DIN 18065).
+  const steps = house.apartment.furniture?.find((f) => f.id === "entrance-steps");
+  expect(steps?.variant).toBe("steps_4");
+  expect((steps?.height ?? 0) / 4).toBeLessThanOrEqual(0.19);
 });

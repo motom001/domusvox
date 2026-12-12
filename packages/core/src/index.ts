@@ -74,3 +74,4 @@ export * from "./flat-save.ts";
 export * from "./zones.ts";
 export * from "./plan-import.ts";
 export * from "./equip.ts";
+export * from "./plot-checks.ts";

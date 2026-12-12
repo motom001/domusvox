@@ -34,6 +34,7 @@ import {
   type Point,
   type RoofShape,
   type Site,
+  withoutPlot,
 } from "@domusvox/core";
 
 /** Height of one storey from floor to floor, if the model does not say otherwise. */
@@ -327,7 +328,9 @@ function floorsBottomUp(house: House): Floor[] {
 }
 
 /** Turns the house model and the current device states into what the 3D preview draws. */
-export function buildHouseScene(house: House, states: DeviceStates): HouseScene {
+export function buildHouseScene(given: House, states: DeviceStates): HouseScene {
+  // The storeys only: the plot round the house is not drawn in 3D yet (#786).
+  const house = withoutPlot(given);
   const floors = floorsBottomUp(house).map((floor) => ({
     id: floor.id,
     level: floor.level,

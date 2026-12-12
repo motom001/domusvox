@@ -113,6 +113,36 @@
   --tint: #8a60c0;
 }
 
+/* The areas of the plot: no walls round them, so a stronger tint and a thin edge. */
+.editor__room--garden,
+.editor__room--terrace,
+.editor__room--path,
+.editor__room--driveway,
+.editor__room--carport,
+.editor__room--planting {
+  fill: color-mix(in srgb, var(--tint) 35%, var(--room));
+  stroke: color-mix(in srgb, var(--tint) 60%, var(--room));
+  stroke-width: 0.03;
+}
+
+.editor__room--garden {
+  --tint: #5aa040;
+}
+
+.editor__room--planting {
+  --tint: #2f6e2a;
+}
+
+.editor__room--terrace {
+  --tint: #b08050;
+}
+
+.editor__room--path,
+.editor__room--driveway,
+.editor__room--carport {
+  --tint: #8a8a8a;
+}
+
 .editor__room--selected {
   fill: color-mix(in srgb, var(--select-bg) 70%, var(--room));
 }

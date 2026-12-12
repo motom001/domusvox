@@ -256,6 +256,13 @@ export interface Circuit {
   readonly outdoor?: boolean;
   /** A wallbox: it detects DC fault currents of 6 mA itself, so an RCD type A is enough in front. */
   readonly dcDetection6mA?: boolean;
+  /** A wallbox the grid operator has been told about, or has agreed to (NAV § 19). */
+  readonly gridNotified?: boolean;
+  /**
+   * A wallbox under a load management with the other wallboxes: together they
+   * draw no more than the largest of them alone.
+   */
+  readonly loadManaged?: boolean;
   /** What it feeds: ids of rooms, furniture (sockets, lights, switches, appliances) or devices. */
   readonly feeds: readonly string[];
   /**
@@ -1192,7 +1199,7 @@ export function electricalProblems(input: unknown, parts: ReadonlySet<unknown>):
       problem(`${path}.load must be a positive number of watts`);
     if (c.use !== undefined && !(CIRCUIT_USES as readonly unknown[]).includes(c.use))
       problem(`${path}.use must be one of ${CIRCUIT_USES.join(", ")}`);
-    for (const key of ["outdoor", "dcDetection6mA"] as const)
+    for (const key of ["outdoor", "dcDetection6mA", "gridNotified", "loadManaged"] as const)
       if (c[key] !== undefined && typeof c[key] !== "boolean")
         problem(`${path}.${key} must be true or false`);
   });

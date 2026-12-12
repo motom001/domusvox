@@ -13,7 +13,14 @@
  * crossed in a straight line from door to door, so a route is a sketch of the
  * way, not a measured walking line.
  */
-import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
+import {
+  buildingFloors,
+  roomOutline,
+  type House,
+  type Opening,
+  type Point,
+  type Room,
+} from "./model.ts";
 import { hallwayPassage, smokeAlarmRooms } from "./plan-rules.ts";
 import { roomsAt, walkGraph, WALK_SPEED, type WalkGraph, type WalkNode } from "./walking.ts";
 
@@ -191,7 +198,11 @@ function acrossFloors(
   graph: WalkGraph,
   start: Room,
 ): { lines: { floorId: string; points: Point[]; rooms: string[]; via?: string }[] } | undefined {
-  const ground = new Set(house.building.floors.filter((f) => f.level === 0).map((f) => f.id));
+  const ground = new Set(
+    buildingFloors(house)
+      .filter((f) => f.level === 0)
+      .map((f) => f.id),
+  );
   const from = centre(start);
   const { seconds, back } = graph.run({ floorId: start.floorId, point: from });
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -236,7 +247,8 @@ function acrossFloors(
 /** The escape routes of a house, floor by floor from the top. */
 export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): EscapeRoute[] {
   const routes: EscapeRoute[] = [];
-  const floors = [...house.building.floors].sort((a, b) => b.level - a.level);
+  // The plot around the house has no rooms to lead out of: it is the outside.
+  const floors = buildingFloors(house).sort((a, b) => b.level - a.level);
   const ground = floors.find((f) => f.level === 0);
   let upstairs = false;
   const wanted = (r: Room) =>

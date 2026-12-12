@@ -42,4 +42,10 @@ export const USE_KEY: Record<RoomUse, MessageKey> = {
   laundry: "edit.use.laundry",
   storage: "edit.use.storage",
   other: "edit.use.other",
+  garden: "edit.use.garden",
+  terrace: "edit.use.terrace",
+  path: "edit.use.path",
+  driveway: "edit.use.driveway",
+  carport: "edit.use.carport",
+  planting: "edit.use.planting",
 };
