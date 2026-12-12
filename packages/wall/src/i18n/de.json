@@ -929,7 +929,7 @@
   "import.source.smarthome": "Home Assistant oder Homey",
   "import.source.architect": "Pläne vom Architekten",
   "import.source.picture": "Ein Foto oder PDF des Plans",
-  "import.how.sweethome3d": "Speichere dein Zuhause in Sweet Home 3D. Die .sh3d-Datei ist alles, was DomusVox braucht.",
+  "import.how.sweethome3d": "Speichere dein Zuhause in Sweet Home 3D (Version 5.3 oder neuer). Die .sh3d-Datei ist alles, was DomusVox braucht: Geschosse, Wände, Räume, Türen, Fenster und Möbel kommen mit.",
   "import.how.floorplanner": "Öffne in der Projektübersicht das Menü des Projekts, wähle „Quick Export“ und lass „FML“ eingeschaltet. Floorplanner schickt dir einen Link zu einer ZIP per E-Mail. Ohne zu bezahlen, geht ein Screenshot des Plans als Bild zum Nachzeichnen.",
   "import.how.magicplan": "Öffne das Projekt und exportiere es als IFC oder als USDZ, das auch die Möbel enthält. Ein PDF des Plans geht als Bild zum Nachzeichnen.",
   "import.how.planner5d": "Wähle Teilen, dann „Export to CAD“ und DXF. Das ist eine 2D-Zeichnung. Ohne sie geht ein Screenshot der 2D-Ansicht als Bild zum Nachzeichnen.",
@@ -969,6 +969,19 @@
     "other": "{count} Räume, kleiner als ein halber Quadratmeter oder ohne brauchbaren Umriss ({names})."
   },
   "import.left.walls": "Von Hand gezeichnete Wände in {names}. DomusVox macht die Wände stattdessen aus den Räumen.",
+  "import.left.light": {
+    "one": "Eine Leuchte ({names}). Lampen kommen mit dem Smart Home dazu.",
+    "other": "{count} Leuchten ({names}). Lampen kommen mit dem Smart Home dazu."
+  },
+  "import.left.curve": {
+    "one": "Eine gebogene Wand. DomusVox zeichnet sie gerade; biege sie im Grundriss wieder.",
+    "other": "{count} gebogene Wände. DomusVox zeichnet sie gerade; biege sie im Grundriss wieder."
+  },
+  "import.left.drawing": {
+    "one": "Eine Beschriftung oder Maßlinie. DomusVox misst selbst.",
+    "other": "{count} Beschriftungen, Maßlinien und gezeichnete Linien. DomusVox misst selbst."
+  },
+  "import.left.background": "Das Hintergrundbild. Lade es im Grundriss, wenn du es noch brauchst.",
   "import.preview": "Vorschau",
   "import.takeHeading": "Übernehmen",
   "import.replaces": "Das ersetzt den Grundriss von „{name}“. Name und Adresse bleiben, und der bisherige Plan bleibt in den Versionen, du kannst also zu ihm zurück.",
@@ -980,6 +993,10 @@
   "import.error.noFloors": "In der Datei sind keine Geschosse.",
   "import.error.noRooms": "In der Datei sind keine Räume, die DomusVox lesen kann.",
   "import.error.newer": "Die Datei stammt aus einem neueren 3D Floorplan, als DomusVox kennt. Sag uns bitte Bescheid, damit DomusVox es lernt.",
+  "import.error.notSh3d": "Das ist keine Datei aus Sweet Home 3D. Speichere das Zuhause in Sweet Home 3D und wähle die .sh3d-Datei.",
+  "import.error.tooOld": "Diese Datei hat ein Sweet Home 3D vor Version 5.3 gespeichert, das kann DomusVox nicht lesen. Öffne sie in einem aktuellen Sweet Home 3D, speichere sie neu und wähle sie hier.",
+  "import.error.broken": "Die Datei ist beschädigt und lässt sich nicht lesen. Speichere sie im Programm, aus dem sie kommt, noch einmal.",
+  "import.error.empty": "Die Datei hat weder Wände noch Räume.",
   "edit.demoNote": "Das ist das Musterhaus. Probier alles aus; Änderungen bleiben auf dieser Seite und werden nicht gespeichert.",
   "edit.savedNote": "Jede Änderung wird sofort in diesem Browser gespeichert. „Rückgängig“ nimmt sie zurück.",
   "edit.demoChanged": "Du hast das Musterhaus geändert. Diese Änderungen gehen verloren, sobald du die Seite verlässt.",

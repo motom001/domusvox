@@ -7,9 +7,9 @@ import {
   type DetectedPlan,
   type House,
   type PlanFormat,
+  type PlanImportResult,
   type PlanSource,
 } from "@domusvox/core";
-import type { Floorplan3dResult, LeftOutKind, ReadError } from "@domusvox/floorplan3d";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { AppHeader } from "../components/AppHeader.tsx";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
@@ -24,15 +24,21 @@ import {
 } from "../i18n/index.ts";
 import { loadOwnHouse, loadSetup, saveSetup } from "../setup/state.ts";
 
-const ERROR_KEY: Record<ReadError, MessageKey> = {
+/** Why a file could not be read, per reader. */
+const ERROR_KEY: Readonly<Record<string, MessageKey>> = {
   "not-json": "import.error.notJson",
   "no-building": "import.error.noBuilding",
   "no-floors": "import.error.noFloors",
   "no-rooms": "import.error.noRooms",
   "newer-version": "import.error.newer",
+  "not-sh3d": "import.error.notSh3d",
+  "too-old": "import.error.tooOld",
+  broken: "import.error.broken",
+  empty: "import.error.empty",
 };
 
-const LEFT_OUT_KEY: Record<LeftOutKind, MessageKey> = {
+/** What a reader leaves out, by kind. */
+const LEFT_OUT_KEY: Readonly<Record<string, MessageKey>> = {
   plot: "import.left.plot",
   roof: "import.left.roof",
   stairs: "import.left.stairs",
@@ -41,9 +47,25 @@ const LEFT_OUT_KEY: Record<LeftOutKind, MessageKey> = {
   opening: "import.left.opening",
   room: "import.left.room",
   walls: "import.left.walls",
+  light: "import.left.light",
+  curve: "import.left.curve",
+  drawing: "import.left.drawing",
+  background: "import.left.background",
 };
 
-type Ok = Extract<Floorplan3dResult, { ok: true }>;
+/** What a reader answers; 3D Floorplan also says whether the file named its version. */
+type ReadResult = PlanImportResult & { readonly unversioned?: boolean };
+
+/** The readers DomusVox has, each loaded only when such a file is dropped. */
+const READERS: Partial<
+  Record<PlanFormat, (bytes: Uint8Array, name: string) => Promise<ReadResult>>
+> = {
+  floorplan3d: async (bytes) =>
+    (await import("@domusvox/floorplan3d")).readFloorplan3d(new TextDecoder().decode(bytes)),
+  sh3d: async (bytes, name) => (await import("@domusvox/sweethome3d")).readSweetHome3d(bytes, name),
+};
+
+type Ok = Extract<ReadResult, { ok: true }>;
 
 const MARGIN = 0.5;
 const pts = (points: readonly { x: number; y: number }[]) =>
@@ -62,7 +84,7 @@ const ELSEWHERE_PAGE: Record<Elsewhere | "smarthome", string> = {
 
 /**
  * What happens to a recognised file: read right here, read on another page,
- * or recognised but not read yet (#743 Sweet Home 3D, #744 Floorplanner,
+ * or recognised but not read yet (#744 Floorplanner,
  * #41 IFC and DXF).
  */
 const WAY: Record<PlanFormat, "here" | Elsewhere | "planned"> = {
@@ -72,7 +94,7 @@ const WAY: Record<PlanFormat, "here" | Elsewhere | "planned"> = {
   gltf: "scan",
   image: "picture",
   pdf: "picture",
-  sh3d: "planned",
+  sh3d: "here",
   fml: "planned",
   ifc: "planned",
   dxf: "planned",
@@ -89,7 +111,7 @@ type Outcome =
   | {
       readonly kind: "recognised";
       readonly detected: DetectedPlan;
-      readonly result?: Floorplan3dResult;
+      readonly result?: ReadResult;
     };
 
 /**
@@ -133,12 +155,11 @@ export function PlanImport({ initialLanguage }: { initialLanguage: Language }) {
       setOutcome({ kind: "recognised", detected });
       return;
     }
-    // Loaded on demand: the reader is only needed for such a file.
-    const { readFloorplan3d } = await import("@domusvox/floorplan3d");
+    const reader = READERS[detected.format];
     setOutcome({
       kind: "recognised",
       detected,
-      result: readFloorplan3d(new TextDecoder().decode(bytes)),
+      ...(reader ? { result: await reader(bytes, file.name) } : {}),
     });
   }
 
@@ -257,14 +278,19 @@ export function PlanImport({ initialLanguage }: { initialLanguage: Language }) {
                   <>
                     <h3>{t("import.leftOut")}</h3>
                     <ul>
-                      {result.leftOut.map((item) => (
-                        <li key={item.kind}>
-                          {t(LEFT_OUT_KEY[item.kind], {
-                            count: item.count,
-                            names: formatList(language, [...item.names]),
-                          })}
-                        </li>
-                      ))}
+                      {result.leftOut.flatMap((item) => {
+                        const key = LEFT_OUT_KEY[item.kind];
+                        return key
+                          ? [
+                              <li key={item.kind}>
+                                {t(key, {
+                                  count: item.count,
+                                  names: formatList(language, [...item.names]),
+                                })}
+                              </li>,
+                            ]
+                          : [];
+                      })}
                     </ul>
                   </>
                 )}
@@ -307,7 +333,7 @@ function Recognised({
   t: Translate;
   file: string;
   detected: DetectedPlan;
-  result: Floorplan3dResult | undefined;
+  result: ReadResult | undefined;
 }) {
   const format = t(`import.format.${detected.format}` as const);
   const way = WAY[detected.format];
@@ -331,7 +357,9 @@ function Recognised({
           </a>
         </p>
       )}
-      {result && !result.ok && <p class="scan__error">{t(ERROR_KEY[result.error])}</p>}
+      {result && !result.ok && (
+        <p class="scan__error">{t(ERROR_KEY[result.error] ?? "import.error.broken")}</p>
+      )}
       {result?.ok && (
         <p>
           {t("import.found", {
