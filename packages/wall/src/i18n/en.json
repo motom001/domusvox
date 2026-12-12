@@ -1318,6 +1318,7 @@
   "homes.changeOne": "Change {name}",
   "homes.rename": "Rename",
   "homes.renamed": "Renamed to {name}.",
+  "homes.delete": "Delete",
   "homes.remove": "Delete {name}",
   "homes.removed": "{name} is deleted.",
   "homes.undo": "Undo",

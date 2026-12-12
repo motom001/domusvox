@@ -95,7 +95,7 @@ test.describe("Homes (#214, #215)", () => {
 
     // Deleted for good: gone after the next visit as well.
     await page.goto("./homes.html");
-    await page.getByRole("button", { name: "Change Office building" }).click();
+    // Deleting is right in the row, beside Open and Change.
     await page.getByRole("button", { name: "Delete Office building" }).click();
     await page.reload();
     await expect(page.getByRole("row", { name: /Office building/ })).toHaveCount(0);

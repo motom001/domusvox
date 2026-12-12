@@ -371,6 +371,14 @@ function HomeRow(props: HomeRowProps) {
           >
             {t("homes.change")}
           </button>
+          {/* Right in the row, so it is found; "Undo" in the message brings the home back. */}
+          <button
+            type="button"
+            aria-label={t("homes.remove", { name: home.name })}
+            onClick={props.onRemove}
+          >
+            {t("homes.delete")}
+          </button>
         </td>
       </tr>
       {changing && (
@@ -384,7 +392,7 @@ function HomeRow(props: HomeRowProps) {
   );
 }
 
-function HomeActions({ home, t, language, onRename, onRemove, onRestored }: HomeRowProps) {
+function HomeActions({ home, t, language, onRename, onRestored }: HomeRowProps) {
   const [name, setName] = useState(home.name);
   const [versions, setVersions] = useState<readonly VersionInfo[] | undefined>();
   const [busy, setBusy] = useState<number | undefined>();
@@ -562,12 +570,6 @@ function HomeActions({ home, t, language, onRename, onRemove, onRestored }: Home
         </p>
         <p class="note">{t("homes.versionsHint")}</p>
       </details>
-
-      <p class="homes__remove">
-        <button type="button" onClick={onRemove}>
-          {t("homes.remove", { name: home.name })}
-        </button>
-      </p>
     </div>
   );
 }
