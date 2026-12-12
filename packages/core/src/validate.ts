@@ -1,6 +1,7 @@
 import { wallLayerProblems } from "./wall-buildup.ts";
 import {
   DEVICE_KINDS,
+  DOOR_LEAVES,
   FLOOR_KINDS,
   HOUSE_SCHEMA,
   OPENING_KINDS,
@@ -328,6 +329,12 @@ export function parseHouse(input: unknown): House {
       }
       if (opening.hinge !== undefined && opening.hinge !== "start" && opening.hinge !== "end") {
         problem(`${path}.hinge must be "start" or "end"`);
+      }
+      if (
+        opening.leaf !== undefined &&
+        !(DOOR_LEAVES as readonly unknown[]).includes(opening.leaf)
+      ) {
+        problem(`${path}.leaf must be one of ${DOOR_LEAVES.join(", ")}`);
       }
       if (opening.swing !== undefined && opening.swing !== "left" && opening.swing !== "right") {
         problem(`${path}.swing must be "left" or "right"`);

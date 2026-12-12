@@ -612,6 +612,10 @@
                 "description": "Doors and windows: the side the leaf opens to, looking from start to end.",
                 "enum": ["left", "right"]
               },
+              "leaf": {
+                "description": "Doors: how it opens; one leaf if missing. A wide terrace door slides or has two leaves.",
+                "enum": ["single", "double", "sliding", "french", "pocket", "bifold", "garage"]
+              },
               "provenance": {
                 "$ref": "#/$defs/provenance"
               }

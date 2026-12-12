@@ -532,7 +532,7 @@ describe("package furniture placed inside openPlan3D (#200)", () => {
     for (const id of [undefined, 42, "sideboard", "a:b:c:d", "a:b c"]) {
       const piece = wardrobeOf(id);
       expect(piece?.element).toBeUndefined();
-      expect(piece?.category).toBe("custom");
+      expect(piece?.category).toBe("customModel");
     }
   });
 

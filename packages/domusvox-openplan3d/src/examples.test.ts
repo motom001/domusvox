@@ -20,12 +20,36 @@ import {
   plotChecks,
   routeChecks,
   pipesOf,
+  stairLandingProblems,
+  withoutPlot,
   planChecks,
   unguardedLegs,
+  HOUSE_SCHEMA,
+  type Furniture,
   type House,
 } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
+import {
+  applyOpenPlan,
+  catalogIdFor,
+  editorRoof,
+  houseToOpenPlan,
+  inOpenPlanCatalog,
+  kneeWallOf,
+  withRoomWalls,
+} from "./convert.ts";
+import { elementForCatalogId } from "./elements.ts";
 import { exampleHomes } from "./examples.ts";
+
+/** What a piece is: its package element, else the one its openPlan3D piece stands for, else its category. */
+const kindOf = (f: Furniture) => f.element ?? elementForCatalogId(catalogIdFor(f)) ?? f.category;
+
+/** How often each kind of piece stands in the house. */
+function kinds(house: House): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const f of house.apartment.furniture ?? []) out[kindOf(f)] = (out[kindOf(f)] ?? 0) + 1;
+  return out;
+}
 
 /** Every finding of every check, as short lines, so a failure says what was found. */
 function findings(house: House): string[] {
@@ -127,6 +151,65 @@ describe.each(exampleHomes().map((h) => ({ key: h.key, house: h.house })))(
         (o) => o.kind === "window" && (floors.get(o.floorId) ?? 0) + (o.sillHeight ?? 0.9) < 0,
       );
       expect(under.map((o) => o.id)).toEqual([]);
+    });
+
+    it("arrives in openPlan3D without an unrecognised piece (#796)", () => {
+      // A piece openPlan3D has no catalogue entry for shows as a grey box; with its name at least.
+      const unknown = (houseToOpenPlan(house, { language: "de" }).objects ?? [])
+        .filter((o) => !inOpenPlanCatalog(Object.keys(o.category)[0] ?? "") && !o.name)
+        .map((o) => Object.keys(o.category)[0]);
+      expect(unknown).toEqual([]);
+    });
+
+    it("keeps every piece and how each door opens through openPlan3D and back (#796)", () => {
+      const empty: House = {
+        schema: HOUSE_SCHEMA,
+        building: { name: house.building.name, floors: [] },
+        apartment: { rooms: [], walls: [], openings: [] },
+        household: { devices: [] },
+      };
+      const back = applyOpenPlan(empty, houseToOpenPlan(house, { language: "de" }), {
+        newName: (n) => ({ en: `Room ${String(n)}`, de: `Raum ${String(n)}` }),
+        language: "de",
+      }).house;
+      expect(kinds(back)).toEqual(kinds(withoutPlot(house)));
+      const raised = (h: House) =>
+        (h.apartment.furniture ?? [])
+          .flatMap((f) => (f.elevation ? [`${kindOf(f)} ${String(f.elevation)}`] : []))
+          .sort();
+      expect(raised(back)).toEqual(raised(withoutPlot(house)));
+      const leaves = (h: House) =>
+        (h.apartment.openings ?? []).flatMap((o) =>
+          o.kind === "door" ? [o.leaf ?? "single"] : [],
+        );
+      expect(leaves(back).sort()).toEqual(leaves(house).sort());
+    });
+
+    it("has no swinging door wider than 1.1 m on one leaf (#796)", () => {
+      const wide = (house.apartment.openings ?? []).filter(
+        (o) =>
+          o.kind === "door" &&
+          (o.leaf ?? "single") === "single" &&
+          Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y) > 1.1,
+      );
+      expect(wide.map((o) => o.id)).toEqual([]);
+    });
+
+    it("leaves room to step on and off every stair (#796)", () => {
+      expect(stairLandingProblems(withRoomWalls(house))).toEqual([]);
+    });
+
+    it("has no bed and WC in one room (#796)", () => {
+      const mixed = house.apartment.rooms.filter((r) => {
+        const here = (house.apartment.furniture ?? []).filter((f) => f.roomId === r.id);
+        return here.some((f) => f.category === "bed") && here.some((f) => f.category === "toilet");
+      });
+      expect(mixed.map((r) => r.id)).toEqual([]);
+    });
+
+    it("rests its roof on the knee walls of its attic (#796)", () => {
+      const knee = kneeWallOf(house);
+      expect(editorRoof(house)?.eaveHeight).toBe(knee);
     });
 
     it("leads every bedroom out, over stairs where it is upstairs", () => {

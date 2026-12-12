@@ -336,7 +336,8 @@
           "x": 0,
           "y": 3.5
         },
-        "height": 2.1
+        "height": 2.1,
+        "leaf": "sliding"
       },
       {
         "id": "hallway-living-room-door",
