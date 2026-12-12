@@ -18,6 +18,7 @@ import { pointInPolygon } from "./site.ts";
 import { houseReport } from "./house-report.ts";
 import { roomsAt } from "./walking.ts";
 import { outerRing } from "./onboarding.ts";
+import { houseRegion, SMOKE_ALARM_USES, smokeAlarmRule } from "./building-code.ts";
 import { outerWallsOff } from "./plan-edit.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
@@ -435,8 +436,8 @@ function unsupported(house: House, floorId: string, rooms: readonly Room[]): Pla
   return hints;
 }
 
-/** Rooms people sleep in: they and the hallways out of them need a smoke alarm. */
-export const SLEEPING: ReadonlySet<string> = new Set(["bedroom", "children"]);
+/** Rooms people sleep in: they and the hallways out of them need a smoke alarm in most states. */
+export const SLEEPING: ReadonlySet<string> = SMOKE_ALARM_USES.sleeping;
 
 /** Furniture that is a smoke alarm: the plan symbol from openPlan3D or a package element. */
 export function isSmokeAlarm(item: {
@@ -450,7 +451,8 @@ export function isSmokeAlarm(item: {
  * Bedrooms, children's rooms and the hallways that lead out of them without a
  * smoke alarm (#758). Required by every state building code, e.g. SächsBO
  * § 47 (4): rooms people sleep in and the hallways leading to them, each at
- * least one; installed and kept to DIN 14676-1. A smoke alarm drawn in the
+ * least one; Berlin and Brandenburg every habitable room but the kitchen (#780).
+ * Installed and kept to DIN 14676-1. A smoke alarm drawn in the
  * plan or an alarm device in the room counts.
  */
 /** The rooms with a smoke alarm: drawn in the plan, or an alarm device in the room. */
@@ -467,7 +469,8 @@ function missingSmokeAlarms(house: House, floorId: string, rooms: readonly Room[
   const passages = (house.apartment.openings ?? []).filter(
     (o) => o.floorId === floorId && o.kind !== "window",
   );
-  const need: Room[] = rooms.filter((r) => r.use && SLEEPING.has(r.use));
+  const uses = SMOKE_ALARM_USES[smokeAlarmRule(houseRegion(house))];
+  const need: Room[] = rooms.filter((r) => r.use && uses.has(r.use));
   // The hallways out of them: one door away, and on through further hallways.
   const queue = need.map((r) => r.id);
   const seen = new Set(queue);

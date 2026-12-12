@@ -151,4 +151,38 @@ describe("smoke alarms (#758)", () => {
     ]);
     expect(parseHouse(h)).toBeTruthy();
   });
+
+  it("asks for one in every habitable room but the kitchen in Berlin and Brandenburg (#780)", () => {
+    const living = room("living", "eg", 0, 3.5, 4, 3, "living");
+    const kitchen = room("kitchen", "eg", 4, 0, 3, 3.5, "kitchen");
+    const plain = house(
+      [hall, living, kitchen],
+      [
+        front,
+        door("d1", ["hall", "living"], 1, 3.5, 2, 3.5),
+        door("d2", ["hall", "kitchen"], 4, 0.3, 4, 1.2),
+      ],
+    );
+    const inState = (region: string): House => ({
+      ...plain,
+      building: {
+        ...plain.building,
+        site: {
+          outline: [
+            { x: 0, y: 0 },
+            { x: 8, y: 0 },
+            { x: 8, y: 8 },
+          ],
+          sources: [],
+          region,
+        },
+      },
+    });
+    expect(codes(plain)).toEqual([]);
+    expect(codes(inState("DE-SN"))).toEqual([]);
+    expect(codes(inState("DE-BE")).sort()).toEqual(["hall", "living"]);
+    expect(codes(inState("DE-BB")).sort()).toEqual(["hall", "living"]);
+    expect(parseHouse(inState("DE-BE"))).toBeTruthy();
+    expect(() => parseHouse(inState("Saxony"))).toThrow(/ISO 3166-2/);
+  });
 });

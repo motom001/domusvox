@@ -1915,6 +1915,8 @@ function chosenCandidate(state: SetupState, candidate: BuildingCandidate): Build
 
 /** The house as chosen on the map, or as described from scratch (#78). */
 function chosenSite(state: SetupState, aerial?: AerialSource): Site | undefined {
+  // Only the state, for the building code the plan check names (#780); never the address.
+  const region = state.place?.region;
   const chosen = state.buildings?.find((b) => b.candidate.id === state.chosenId);
   const site = state.scratch
     ? siteFromScratch({ ...state.scratch, levels: state.levels ?? 1 })
@@ -1925,11 +1927,12 @@ function chosenSite(state: SetupState, aerial?: AerialSource): Site | undefined 
         })
       : undefined;
   const streets = state.streetSides;
-  if (!site?.facades || !streets) return site;
+  const placed = site && region && !state.scratch ? { ...site, region } : site;
+  if (!placed?.facades || !streets) return placed;
   // The person knows best which side faces the street.
   return {
-    ...site,
-    facades: site.facades.map((f) =>
+    ...placed,
+    facades: placed.facades.map((f) =>
       f.kind === "shared" ? f : { ...f, kind: streets.includes(f.index) ? "street" : "other" },
     ),
   };

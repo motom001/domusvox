@@ -10,13 +10,8 @@
 import { roomOutline, type AcceptedFinding, type House } from "./model.ts";
 import { checkPlausibility, type Finding } from "./plausibility.ts";
 import { houseReport } from "./house-report.ts";
-import {
-  planHints,
-  SLEEPING,
-  type HintLevel,
-  type PlanHint,
-  type PlanProfile,
-} from "./plan-rules.ts";
+import { houseRegion, SMOKE_ALARM_USES, smokeAlarmRule } from "./building-code.ts";
+import { planHints, type HintLevel, type PlanHint, type PlanProfile } from "./plan-rules.ts";
 
 export interface PlanCheck {
   /** Stable name of the finding: what it is and where, the same on every check. */
@@ -206,7 +201,7 @@ export interface CheckScope {
   /** Doors, windows and passages. */
   readonly openings: number;
   readonly hallways: number;
-  /** Rooms where someone sleeps: they and the hallways out of them need a smoke alarm. */
+  /** Rooms that need a smoke alarm in the house's state (where someone sleeps, mostly), hallways aside. */
   readonly sleeping: number;
   /** Rooms the socket profile counted against RAL-RG 678; only with that profile on. */
   readonly sockets?: number;
@@ -226,7 +221,9 @@ export function checkScope(house: House, options: CheckOptions = {}): CheckScope
     rooms: rooms.length,
     openings: (house.apartment.openings ?? []).filter((o) => on(o.floorId)).length,
     hallways: rooms.filter((r) => r.use === "hallway").length,
-    sleeping: rooms.filter((r) => r.use !== undefined && SLEEPING.has(r.use)).length,
+    sleeping: rooms.filter(
+      (r) => r.use !== undefined && SMOKE_ALARM_USES[smokeAlarmRule(houseRegion(house))].has(r.use),
+    ).length,
     ...(options.profiles?.includes("outlets")
       ? { sockets: counted.filter((r) => r.socketsWanted !== undefined).length }
       : {}),

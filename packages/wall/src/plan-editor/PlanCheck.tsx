@@ -2,8 +2,12 @@ import {
   checkResult,
   checkScope,
   fitOuterWalls,
+  GERMAN_STATES,
+  houseRegion,
+  isGermanState,
   NEW_WALL_THICKNESS,
   outerRing,
+  smokeAlarmRule,
   localize,
   roomOutline,
   type House,
@@ -42,6 +46,18 @@ export function checkText(
   const opening = (house.apartment.openings ?? []).find((o) => o.id === id);
   const rooms = opening ? opening.roomIds.map((r) => name(r)).join(" – ") : "";
   const piece = (house.apartment.furniture ?? []).find((f) => f.id === id);
+  if (check.code === "smoke-alarm-missing")
+    // The rooms and the code of the house's state (#780).
+    return t(
+      smokeAlarmRule(houseRegion(house)) === "habitable"
+        ? "check.smoke-alarm-missing.habitable"
+        : "check.smoke-alarm-missing",
+      {
+        floor: floor ? localize(floor.name, language) : check.floorId,
+        room: name(id),
+        code: buildingCodeName(t, houseRegion(house)),
+      },
+    );
   if (check.code === "outer-walls-off")
     return t("check.outer-walls-off", {
       floor: floor ? localize(floor.name, language) : check.floorId,
@@ -74,6 +90,13 @@ export function checkText(
     limit: check.code === "sockets-few" ? String(hint?.limit ?? 0) : metres(hint?.limit),
     share: String(Math.round((hint?.value ?? 0) * 100)),
   });
+}
+
+/** The building code of the state the house lies in, or the state building code in general (#780). */
+export function buildingCodeName(t: Translate, region: string | undefined): string {
+  return isGermanState(region)
+    ? t(`buildingCode.${region}` as MessageKey)
+    : t("buildingCode.general");
 }
 
 /** Where a finding lies on the plan, in metres: the room's outline or a band around the opening. */
@@ -171,6 +194,7 @@ export function PlanCheckPanel({
   onOverhang,
   onFix,
   onFitOuterWalls,
+  onRegion,
   onShowRoom,
   onClose,
   workplace,
@@ -188,6 +212,8 @@ export function PlanCheckPanel({
   onFix: (check: PlanCheck) => void;
   /** Puts the outer walls of a floor on the house outline (#780). */
   onFitOuterWalls: (house: House, said: string) => void;
+  /** Keeps the state the house lies in on its site, for the building code the hints name (#780). */
+  onRegion: (region: string | undefined) => void;
   /** Shows a room in the plan, from the house in numbers. */
   onShowRoom: (roomId: string) => void;
   onClose: () => void;
@@ -269,6 +295,27 @@ export function PlanCheckPanel({
                 ))}
               </select>
             </label>
+            {house.building.site && (
+              <label>
+                {t("check.region")}{" "}
+                <select
+                  value={houseRegion(house) ?? ""}
+                  onChange={(event) => {
+                    onRegion(event.currentTarget.value || undefined);
+                  }}
+                >
+                  <option value="">{t("check.regionUnknown")}</option>
+                  {GERMAN_STATES.map((code) => (
+                    <option key={code} value={code}>
+                      {t(`region.${code}` as MessageKey)}
+                    </option>
+                  ))}
+                  {houseRegion(house) !== undefined && !isGermanState(houseRegion(house)) && (
+                    <option value={houseRegion(house)}>{houseRegion(house)}</option>
+                  )}
+                </select>
+              </label>
+            )}
             <label class="form-choice">
               <input
                 type="checkbox"
@@ -312,7 +359,14 @@ export function PlanCheckPanel({
               <li>{t("check.scope.rooms", { count: scope.rooms })}</li>
               <li>{t("check.scope.openings", { count: scope.openings })}</li>
               <li>{t("check.scope.hallways", { count: scope.hallways })}</li>
-              <li>{t("check.scope.sleeping", { count: scope.sleeping })}</li>
+              <li>
+                {t(
+                  smokeAlarmRule(houseRegion(house)) === "habitable"
+                    ? "check.scope.habitable"
+                    : "check.scope.sleeping",
+                  { count: scope.sleeping },
+                )}
+              </li>
               {barrierFree && <li>{t("check.scope.barrierFree")}</li>}
               {workplace && <li>{t("check.scope.workplace")}</li>}
               {scope.sockets !== undefined && (
