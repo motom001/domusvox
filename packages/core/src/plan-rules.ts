@@ -433,7 +433,7 @@ function unsupported(house: House, floorId: string, rooms: readonly Room[]): Pla
 }
 
 /** Rooms people sleep in: they and the hallways out of them need a smoke alarm. */
-const SLEEPING: ReadonlySet<string> = new Set(["bedroom", "children"]);
+export const SLEEPING: ReadonlySet<string> = new Set(["bedroom", "children"]);
 
 /** Furniture that is a smoke alarm: the plan symbol from openPlan3D or a package element. */
 export function isSmokeAlarm(item: {
@@ -522,13 +522,12 @@ function missingRescueWindows(house: House, floorId: string, rooms: readonly Roo
 
 /**
  * Profile "outlets" (#755): rooms with fewer sockets than RAL-RG 678 asks for
- * at one star. Only once sockets are drawn somewhere, so a plan without any
- * electrics yet says nothing.
+ * at one star. Switched on, it speaks also when no socket is drawn yet: a
+ * plan without sockets has too few everywhere (#780).
  */
 function fewSockets(house: House, profiles: readonly PlanProfile[]): PlanHint[] {
   if (!profiles.includes("outlets")) return [];
   const report = houseReport(house);
-  if (report.outlets.sockets === 0) return [];
   return report.floors.flatMap((floor) =>
     floor.rooms
       .filter((r) => r.socketsWanted !== undefined && r.sockets < r.socketsWanted)

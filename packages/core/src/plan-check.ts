@@ -9,7 +9,14 @@
  */
 import { roomOutline, type AcceptedFinding, type House } from "./model.ts";
 import { checkPlausibility, type Finding } from "./plausibility.ts";
-import { planHints, type HintLevel, type PlanHint, type PlanProfile } from "./plan-rules.ts";
+import { houseReport } from "./house-report.ts";
+import {
+  planHints,
+  SLEEPING,
+  type HintLevel,
+  type PlanHint,
+  type PlanProfile,
+} from "./plan-rules.ts";
 
 export interface PlanCheck {
   /** Stable name of the finding: what it is and where, the same on every check. */
@@ -187,5 +194,40 @@ export function addSmokeAlarm(house: House, roomId: string): House {
         },
       ],
     },
+  };
+}
+
+/** What the plan check looked at (#780), so an empty result says what was checked. */
+export interface CheckScope {
+  readonly rooms: number;
+  /** Doors, windows and passages. */
+  readonly openings: number;
+  readonly hallways: number;
+  /** Rooms where someone sleeps: they and the hallways out of them need a smoke alarm. */
+  readonly sleeping: number;
+  /** Rooms the socket profile counted against RAL-RG 678; only with that profile on. */
+  readonly sockets?: number;
+  /** Sockets drawn in the rooms checked. */
+  readonly socketsDrawn: number;
+  /** Rooms without a room type: the smoke alarm and socket checks cannot judge them. */
+  readonly untyped: readonly string[];
+}
+
+/** What the plan check covers on one floor or all, with the profiles given. */
+export function checkScope(house: House, options: CheckOptions = {}): CheckScope {
+  const on = (floorId: string) => options.floorId === undefined || floorId === options.floorId;
+  const rooms = house.apartment.rooms.filter((r) => on(r.floorId));
+  const report = houseReport(house);
+  const counted = report.floors.flatMap((f) => f.rooms).filter((r) => on(r.floorId));
+  return {
+    rooms: rooms.length,
+    openings: (house.apartment.openings ?? []).filter((o) => on(o.floorId)).length,
+    hallways: rooms.filter((r) => r.use === "hallway").length,
+    sleeping: rooms.filter((r) => r.use !== undefined && SLEEPING.has(r.use)).length,
+    ...(options.profiles?.includes("outlets")
+      ? { sockets: counted.filter((r) => r.socketsWanted !== undefined).length }
+      : {}),
+    socketsDrawn: counted.reduce((sum, r) => sum + r.sockets, 0),
+    untyped: rooms.filter((r) => r.use === undefined).map((r) => r.id),
   };
 }

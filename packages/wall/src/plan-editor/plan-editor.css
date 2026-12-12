@@ -1038,3 +1038,18 @@ html.openplan-open {
   border: 1px solid var(--line);
   border-radius: 0.2rem;
 }
+
+/* What the plan check looked at (#780). */
+.plancheck__covered summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.plancheck__covered ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.plancheck__untyped {
+  margin: 0.5rem 0 0;
+}

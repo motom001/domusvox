@@ -644,6 +644,91 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(editor.locator(".openplan__attention")).toHaveText("2 things to look at");
   });
 
+  test("says what the check looked at and finds missing sockets (#780)", async ({ page }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: "<!doctype html><title>openPlan3D</title><p>Editor</p>",
+      }),
+    );
+    // A hallway and a living room, no socket anywhere, and a store room without a room type.
+    await page.addInitScript(() => {
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: {
+          rooms: [
+            {
+              id: "hall",
+              floorId: "ground",
+              name: "Hallway",
+              use: "hallway",
+              area: { x: 0, y: 0, width: 4, depth: 1.5 },
+            },
+            {
+              id: "living",
+              floorId: "ground",
+              name: "Living room",
+              use: "living",
+              area: { x: 0, y: 1.5, width: 4, depth: 4 },
+            },
+            {
+              id: "store",
+              floorId: "ground",
+              name: "Store room",
+              area: { x: 4, y: 0, width: 2, depth: 1.5 },
+            },
+          ],
+          openings: [
+            {
+              id: "front",
+              floorId: "ground",
+              kind: "door",
+              roomIds: ["hall"],
+              start: { x: 1, y: 0 },
+              end: { x: 2, y: 0 },
+            },
+            {
+              id: "in",
+              floorId: "ground",
+              kind: "door",
+              roomIds: ["hall", "living"],
+              start: { x: 1, y: 1.5 },
+              end: { x: 2, y: 1.5 },
+            },
+            {
+              id: "side",
+              floorId: "ground",
+              kind: "door",
+              roomIds: ["hall", "store"],
+              start: { x: 4, y: 0.3 },
+              end: { x: 4, y: 1.2 },
+            },
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    const editor = page.getByRole("region", { name: "Floor plan", exact: true });
+    await editor.getByRole("button", { name: "Check the floor plan" }).click();
+    const check = page.getByRole("complementary", { name: "Check the floor plan" });
+    // Nothing to do: the check says what it looked at, and what it could not judge.
+    await expect(check.getByRole("status")).toContainText("Nothing to look at");
+    await expect(check.getByText("3 rooms: reachable through a door")).toBeVisible();
+    await expect(check.getByText("1 hallway: width and free passage")).toBeVisible();
+    await expect(check.getByText("1 room has no room type")).toContainText("Store room");
+    // With the socket check on, a house without any socket gets hints.
+    await check.getByLabel("Also check sockets").check();
+    await expect(check.getByRole("status")).toHaveText("2 things to look at");
+    await expect(
+      check.locator(".plancheck__list > li").filter({ hasText: "Living room" }),
+    ).toContainText("has 0 sockets");
+    await expectNoA11yViolations(page);
+  });
+
   test("puts a smoke alarm in a bedroom that has none (#758)", async ({ page }) => {
     await page.route("**/plan/editor?embed=1", (route) =>
       route.fulfill({

@@ -3497,6 +3497,33 @@
   "check.profile.barrier-free": "Barrier-free",
   "check.profile.outlets": "Sockets",
   "check.sockets-few.outlets": "{floor}: “{room}” has {value} sockets; RAL-RG 678 asks for at least {limit} for a room of this kind and size.",
+  "check.scopeTitle": "What was checked",
+  "check.scope.rooms": {
+    "one": "{count} room: reachable through a door, carried by the floor below",
+    "other": "{count} rooms: reachable through a door, carried by the floor below"
+  },
+  "check.scope.openings": {
+    "one": "{count} door, window or passage: distance to the wall corner",
+    "other": "{count} doors, windows and passages: distance to the wall corner"
+  },
+  "check.scope.hallways": {
+    "one": "{count} hallway: width and free passage",
+    "other": "{count} hallways: width and free passage"
+  },
+  "check.scope.sleeping": {
+    "one": "{count} bedroom: smoke alarm there and in the hallways out",
+    "other": "{count} bedrooms: smoke alarm there and in the hallways out"
+  },
+  "check.scope.barrierFree": "Hallways and doors also wide enough for a wheelchair (DIN 18040-2)",
+  "check.scope.workplace": "Hallways and doors also as escape routes of a workplace (ASR A2.3)",
+  "check.scope.sockets": {
+    "one": "{count} room: sockets after RAL-RG 678 ({drawn} drawn)",
+    "other": "{count} rooms: sockets after RAL-RG 678 ({drawn} drawn)"
+  },
+  "check.scope.untyped": {
+    "one": "{count} room has no room type, so smoke alarms and sockets are not checked there: {rooms}. Choose it in the list of rooms beside the plan.",
+    "other": "{count} rooms have no room type, so smoke alarms and sockets are not checked there: {rooms}. Choose it in the list of rooms beside the plan."
+  },
   "edit.openPlanEscapes": "Escape routes",
   "edit.openPlanEscapeNarrow": "only {value} m",
   "edit.openPlanEscapeNoAlarm": "No smoke alarm",

@@ -1,5 +1,6 @@
 import {
   checkResult,
+  checkScope,
   localize,
   roomOutline,
   type House,
@@ -60,8 +61,9 @@ export function checkText(
     floor: floor ? localize(floor.name, language) : check.floorId,
     room: name(id),
     opening: opening ? t(`check.opening.${opening.kind}` as MessageKey, { rooms }) : "",
-    value: metres(hint?.value),
-    limit: metres(hint?.limit),
+    // Sockets are counted, not measured (#780).
+    value: check.code === "sockets-few" ? String(hint?.value ?? 0) : metres(hint?.value),
+    limit: check.code === "sockets-few" ? String(hint?.limit ?? 0) : metres(hint?.limit),
     share: String(Math.round((hint?.value ?? 0) * 100)),
   });
 }
@@ -131,7 +133,9 @@ export function PlanCheckPanel({
     ...(workplace ? (["workplace"] as const) : []),
     ...(outlets ? (["outlets"] as const) : []),
   ];
-  const result = checkResult(house, { ...(floorId ? { floorId } : {}), profiles });
+  const options = { ...(floorId ? { floorId } : {}), profiles };
+  const result = checkResult(house, options);
+  const scope = checkScope(house, options);
   const floors = floorsTopDown(house);
   const floorName = (id: string) => {
     const floor = floors.find((f) => f.id === id);
@@ -230,6 +234,34 @@ export function PlanCheckPanel({
               ? t("check.none")
               : t("check.count", { count: result.open.length })}
           </p>
+          {/* What was looked at (#780): open when there is nothing to do, so "all fine" says on what. */}
+          <details class="plancheck__covered" open={result.open.length === 0}>
+            <summary>{t("check.scopeTitle")}</summary>
+            <ul>
+              <li>{t("check.scope.rooms", { count: scope.rooms })}</li>
+              <li>{t("check.scope.openings", { count: scope.openings })}</li>
+              <li>{t("check.scope.hallways", { count: scope.hallways })}</li>
+              <li>{t("check.scope.sleeping", { count: scope.sleeping })}</li>
+              {barrierFree && <li>{t("check.scope.barrierFree")}</li>}
+              {workplace && <li>{t("check.scope.workplace")}</li>}
+              {scope.sockets !== undefined && (
+                <li>
+                  {t("check.scope.sockets", {
+                    count: scope.sockets,
+                    drawn: String(scope.socketsDrawn),
+                  })}
+                </li>
+              )}
+            </ul>
+          </details>
+          {scope.untyped.length > 0 && (
+            <p class="plancheck__untyped">
+              {t("check.scope.untyped", {
+                count: scope.untyped.length,
+                rooms: scope.untyped.map((id) => name(id)).join(", "),
+              })}
+            </p>
+          )}
           {result.open.length > 0 && (
             <ul class="plancheck__list">
               {result.open.map((check) => {
