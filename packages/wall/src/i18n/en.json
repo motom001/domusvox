@@ -929,7 +929,7 @@
   "import.source.smarthome": "Home Assistant or Homey",
   "import.source.architect": "Plans from the architect",
   "import.source.picture": "A photo or PDF of the plan",
-  "import.how.sweethome3d": "Save your home in Sweet Home 3D. The .sh3d file is all DomusVox needs.",
+  "import.how.sweethome3d": "Save your home in Sweet Home 3D (version 5.3 or newer). The .sh3d file is all DomusVox needs: floors, walls, rooms, doors, windows and furniture come over.",
   "import.how.floorplanner": "In the project overview, open the menu of the project, choose “Quick Export” and keep “FML” switched on. Floorplanner e-mails you a link to a ZIP. Without paying, a screenshot of the plan works as a picture to draw over.",
   "import.how.magicplan": "Open the project and export it as IFC, or as USDZ, which also carries the furniture. A PDF of the plan works as a picture to draw over.",
   "import.how.planner5d": "Choose Share, then “Export to CAD” and DXF. It is a 2D drawing. Without it, a screenshot of the 2D view works as a picture to draw over.",
@@ -969,6 +969,19 @@
     "other": "{count} rooms smaller than half a square metre or without a usable outline ({names})."
   },
   "import.left.walls": "Walls drawn by hand on {names}. DomusVox makes the walls from the rooms instead.",
+  "import.left.light": {
+    "one": "One light ({names}). Lamps come in with the smart home.",
+    "other": "{count} lights ({names}). Lamps come in with the smart home."
+  },
+  "import.left.curve": {
+    "one": "One curved wall. DomusVox draws it straight; bend it again in the floor plan.",
+    "other": "{count} curved walls. DomusVox draws them straight; bend them again in the floor plan."
+  },
+  "import.left.drawing": {
+    "one": "One label or dimension line. DomusVox measures by itself.",
+    "other": "{count} labels, dimension lines and drawn lines. DomusVox measures by itself."
+  },
+  "import.left.background": "The background image. Load it in the floor plan if you still need it.",
   "import.preview": "Preview",
   "import.takeHeading": "Take it over",
   "import.replaces": "This replaces the floor plan of “{name}”. Its name and its address stay, and the plan so far stays in the versions, so you can go back to it.",
@@ -980,6 +993,10 @@
   "import.error.noFloors": "The file has no floors in it.",
   "import.error.noRooms": "The file has no rooms DomusVox can read.",
   "import.error.newer": "The file was made by a newer 3D Floorplan than DomusVox knows. Please tell us, so DomusVox learns it.",
+  "import.error.notSh3d": "This is not a Sweet Home 3D file. Save the home in Sweet Home 3D and choose the .sh3d file.",
+  "import.error.tooOld": "This file was saved by a Sweet Home 3D older than version 5.3, which DomusVox cannot read. Open it in a current Sweet Home 3D, save it again and choose it here.",
+  "import.error.broken": "The file is damaged and cannot be read. Save it again in the program it comes from.",
+  "import.error.empty": "The file has neither walls nor rooms.",
   "edit.demoNote": "This is the example house. Try everything; changes stay on this page and are not saved.",
   "edit.savedNote": "Every change is saved in this browser right away. Undo takes it back.",
   "edit.demoChanged": "You changed the example house. These changes are lost when you leave the page.",

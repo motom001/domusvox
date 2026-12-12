@@ -7,6 +7,14 @@ const smallHouse = new URL(
   import.meta.url,
 ).pathname;
 
+// Made-up homes in Sweet Home 3D's format (see their README).
+const twoRooms = new URL("../../domusvox-sweethome3d/src/fixtures/two-rooms.sh3d", import.meta.url)
+  .pathname;
+const oldVersion = new URL(
+  "../../domusvox-sweethome3d/src/fixtures/old-version.sh3d",
+  import.meta.url,
+).pathname;
+
 async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -61,58 +69,46 @@ test.describe("Bring your plan (#742)", () => {
     );
   });
 
-  test("knows a Sweet Home 3D file it cannot read yet, in German", async ({ page }) => {
+  test("reads a Sweet Home 3D home, in German (#743)", async ({ page }) => {
     await page.goto("./plan-import.html");
     await page.locator("summary", { hasText: "Display" }).click();
     await page.getByRole("button", { name: "Deutsch" }).click();
     await page.keyboard.press("Escape");
-    // An empty ZIP with only the name Home.xml in it is enough to be recognised.
-    const name = Buffer.from("Home.xml");
-    const local = Buffer.concat([
-      Buffer.from([0x50, 0x4b, 0x03, 0x04, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      Buffer.alloc(12),
-      Buffer.from([name.length, 0, 0, 0]),
-      name,
-    ]);
-    const central = Buffer.concat([
-      Buffer.from([0x50, 0x4b, 0x01, 0x02, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      Buffer.alloc(12),
-      Buffer.from([name.length, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      name,
-    ]);
-    const end = Buffer.from([
-      0x50,
-      0x4b,
-      0x05,
-      0x06,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0,
-      1,
-      0,
-      central.length,
-      0,
-      0,
-      0,
-      local.length,
-      0,
-      0,
-      0,
-      0,
-      0,
-    ]);
-    await page.getByLabel("Datei oder ZIP aus deinem Programm").setInputFiles({
-      name: "wohnung.sh3d",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.concat([local, central, end]),
-    });
-    await expect(page.getByRole("status")).toContainText(
-      "wohnung.sh3d: ein Zuhause aus Sweet Home 3D.",
+    await page.getByLabel("Datei oder ZIP aus deinem Programm").setInputFiles(twoRooms);
+    const status = page.getByRole("status");
+    await expect(status).toContainText("two-rooms.sh3d: ein Zuhause aus Sweet Home 3D.");
+    await expect(status).toContainText("Geschosse 2, Räume 3");
+    await expect(page.getByText(/^Ground floor: Räume 2 · Türen 2 · Fenster 1/)).toBeVisible();
+    await expect(page.getByText(/^Eine gebogene Wand/)).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Plan übernehmen" }).click();
+    await expect(status).toContainText("Der Plan ist übernommen.");
+    // The home is kept in this browser, under the key of the open home.
+    const saved = await page.evaluate(() =>
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith("domusvox.setup"))
+        .map((key) => localStorage.getItem(key) ?? "")
+        .join("\n"),
     );
-    await expect(page.getByText(/kann sie aber noch nicht lesen/)).toBeVisible();
+    expect(saved).toContain("Bedroom & study");
+    expect(saved).toContain('"category":"bed"');
+  });
+
+  test("explains a Sweet Home 3D file that is too old", async ({ page }) => {
+    await page.goto("./plan-import.html");
+    await page.getByLabel("File or ZIP from your program").setInputFiles(oldVersion);
+    await expect(page.getByRole("status")).toContainText("older than version 5.3");
+  });
+
+  test("knows an IFC file it cannot read yet", async ({ page }) => {
+    await page.goto("./plan-import.html");
+    await page.getByLabel("File or ZIP from your program").setInputFiles({
+      name: "house.ifc",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("ISO-10303-21;\nHEADER;\n"),
+    });
+    await expect(page.getByRole("status")).toContainText("house.ifc: a building model (IFC).");
+    await expect(page.getByText(/cannot read it yet/)).toBeVisible();
   });
 
   test("says so when it does not know a file", async ({ page }) => {
