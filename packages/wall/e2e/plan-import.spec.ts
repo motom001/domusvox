@@ -1,0 +1,127 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// A made-up house in 3D Floorplan's format. Never use a real plan here.
+const smallHouse = new URL(
+  "../../domusvox-floorplan3d/src/fixtures/small-house.json",
+  import.meta.url,
+).pathname;
+
+async function expectNoA11yViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+}
+
+test.describe("Bring your plan (#742)", () => {
+  test.use({ locale: "en-GB" });
+
+  test("says how to get the file out of the program you started in", async ({ page }) => {
+    await page.goto("./plan-import.html");
+    await expect(page.getByRole("heading", { level: 1, name: "Bring your plan" })).toBeVisible();
+    await page.getByRole("button", { name: "Floorplanner" }).click();
+    await expect(page.getByRole("button", { name: "Floorplanner" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByText(/choose “Quick Export”/)).toBeVisible();
+    await expect(page.getByText("This program charges for this export.")).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
+  test("recognises a 3D Floorplan file and reads it right here", async ({ page }) => {
+    const uploads: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET") uploads.push(request.url());
+    });
+    await page.goto("./plan-import.html");
+    await page.getByLabel("File or ZIP from your program").setInputFiles(smallHouse);
+    const status = page.getByRole("status");
+    await expect(status).toContainText("small-house.json: a 3D Floorplan file.");
+    await expect(page.getByRole("button", { name: "Take over the plan" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "3D Floorplan for Home Assistant" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expectNoA11yViolations(page);
+    expect(uploads).toEqual([]);
+  });
+
+  test("sends a picture of the plan to the floor plan to draw over", async ({ page }) => {
+    await page.goto("./plan-import.html");
+    await page.getByLabel("File or ZIP from your program").setInputFiles({
+      name: "plan.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.7\n"),
+    });
+    await expect(page.getByRole("status")).toContainText("plan.pdf: a PDF.");
+    await expect(page.getByRole("link", { name: "Open the floor plan" })).toHaveAttribute(
+      "href",
+      "./plan-editor.html",
+    );
+  });
+
+  test("knows a Sweet Home 3D file it cannot read yet, in German", async ({ page }) => {
+    await page.goto("./plan-import.html");
+    await page.locator("summary", { hasText: "Display" }).click();
+    await page.getByRole("button", { name: "Deutsch" }).click();
+    await page.keyboard.press("Escape");
+    // An empty ZIP with only the name Home.xml in it is enough to be recognised.
+    const name = Buffer.from("Home.xml");
+    const local = Buffer.concat([
+      Buffer.from([0x50, 0x4b, 0x03, 0x04, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      Buffer.alloc(12),
+      Buffer.from([name.length, 0, 0, 0]),
+      name,
+    ]);
+    const central = Buffer.concat([
+      Buffer.from([0x50, 0x4b, 0x01, 0x02, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      Buffer.alloc(12),
+      Buffer.from([name.length, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      name,
+    ]);
+    const end = Buffer.from([
+      0x50,
+      0x4b,
+      0x05,
+      0x06,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      central.length,
+      0,
+      0,
+      0,
+      local.length,
+      0,
+      0,
+      0,
+      0,
+      0,
+    ]);
+    await page.getByLabel("Datei oder ZIP aus deinem Programm").setInputFiles({
+      name: "wohnung.sh3d",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.concat([local, central, end]),
+    });
+    await expect(page.getByRole("status")).toContainText(
+      "wohnung.sh3d: ein Zuhause aus Sweet Home 3D.",
+    );
+    await expect(page.getByText(/kann sie aber noch nicht lesen/)).toBeVisible();
+  });
+
+  test("says so when it does not know a file", async ({ page }) => {
+    await page.goto("./plan-import.html");
+    await page.getByLabel("File or ZIP from your program").setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("just some words"),
+    });
+    await expect(page.getByRole("status")).toContainText("DomusVox does not know this file.");
+  });
+});
