@@ -3416,5 +3416,8 @@
   "check.door-narrow.barrier-free": "{floor}: {opening} is {value} m wide. For a wheelchair, {limit} m of clear width are needed.",
   "check.room-unsupported": "{floor}: under “{room}” there is hardly anything on the floor below (only {share} % lies over a room). If it is a balcony or a part built out, choose “Meant so”. Otherwise it is probably on the wrong floor.",
   "check.hallway-passage": "{floor}: in the hallway “{room}” the furniture leaves only {value} m to walk through. Fire brigade and paramedics with a stretcher need at least {limit} m. Inside a home this is a recommendation, not a rule.",
-  "check.hallway-passage.barrier-free": "{floor}: in the hallway “{room}” the furniture leaves {value} m to walk through. For a wheelchair, {limit} m of free space are needed."
+  "check.hallway-passage.barrier-free": "{floor}: in the hallway “{room}” the furniture leaves {value} m to walk through. For a wheelchair, {limit} m of free space are needed.",
+  "check.smoke-alarm-missing": "{floor}: “{room}” has no smoke alarm yet. Rooms people sleep in and the hallways out of them need one each (state building code, e.g. SächsBO § 47).",
+  "check.fix.smoke-alarm-missing": "Put one in",
+  "check.saidSmokeAlarm": "A smoke alarm is now in the middle of the room, on the ceiling. Move it where it fits; Undo takes it out again."
 }

@@ -27,7 +27,8 @@ export type PlanHintCode =
   | "hallway-narrow"
   | "door-narrow"
   | "room-unsupported"
-  | "hallway-passage";
+  | "hallway-passage"
+  | "smoke-alarm-missing";
 
 export interface PlanHint {
   readonly code: PlanHintCode;
@@ -360,6 +361,55 @@ function unsupported(house: House, floorId: string, rooms: readonly Room[]): Pla
   return hints;
 }
 
+/** Rooms people sleep in: they and the hallways out of them need a smoke alarm. */
+const SLEEPING: ReadonlySet<string> = new Set(["bedroom", "children"]);
+
+/** Furniture that is a smoke alarm: the plan symbol from openPlan3D or a package element. */
+export function isSmokeAlarm(item: {
+  readonly category: string;
+  readonly element?: string;
+}): boolean {
+  return item.category === "smokeAlarm" || item.element === "electrical:smoke_alarm";
+}
+
+/**
+ * Bedrooms, children's rooms and the hallways that lead out of them without a
+ * smoke alarm (#758). Required by every state building code, e.g. SächsBO
+ * § 47 (4): rooms people sleep in and the hallways leading to them, each at
+ * least one; installed and kept to DIN 14676-1. A smoke alarm drawn in the
+ * plan or an alarm device in the room counts.
+ */
+function missingSmokeAlarms(house: House, floorId: string, rooms: readonly Room[]): PlanHint[] {
+  const has = new Set<string>();
+  for (const f of house.apartment.furniture ?? []) if (isSmokeAlarm(f)) has.add(f.roomId);
+  for (const d of house.household.devices) if (d.kind === "alarm") has.add(d.roomId);
+  const byId = new Map(rooms.map((r) => [r.id, r]));
+  const passages = (house.apartment.openings ?? []).filter(
+    (o) => o.floorId === floorId && o.kind !== "window",
+  );
+  const need: Room[] = rooms.filter((r) => r.use && SLEEPING.has(r.use));
+  // The hallways out of them: one door away, and on through further hallways.
+  const queue = need.map((r) => r.id);
+  const seen = new Set(queue);
+  while (queue.length > 0) {
+    const id = queue.shift();
+    for (const o of passages) {
+      if (!id || !o.roomIds.includes(id)) continue;
+      for (const other of o.roomIds) {
+        const room = byId.get(other);
+        if (room?.use === "hallway" && !seen.has(other)) {
+          seen.add(other);
+          need.push(room);
+          queue.push(other);
+        }
+      }
+    }
+  }
+  return need
+    .filter((r) => !has.has(r.id))
+    .map((r) => ({ code: "smoke-alarm-missing", level: "unusual", floorId, ids: [r.id] }));
+}
+
 /** All plan hints of a house, floor by floor. */
 export function planHints(
   house: House,
@@ -375,6 +425,7 @@ export function planHints(
       ...narrowHallways(house, floor.id, rooms, profiles),
       ...narrowDoors(house, floor.id, profiles),
       ...unsupported(house, floor.id, rooms),
+      ...missingSmokeAlarms(house, floor.id, rooms),
     );
   }
   return hints;

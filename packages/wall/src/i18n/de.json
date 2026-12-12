@@ -3416,5 +3416,8 @@
   "check.door-narrow.barrier-free": "{floor}: {opening} ist {value} m breit. Für einen Rollstuhl braucht es {limit} m lichte Breite.",
   "check.room-unsupported": "{floor}: Unter „{room}“ liegt im Geschoss darunter kaum etwas (nur {share} % über einem Raum). Ist es ein Balkon oder ein Anbau, wähl „So gewollt“. Sonst liegt er wohl im falschen Geschoss.",
   "check.hallway-passage": "{floor}: Im Flur „{room}“ lassen die Möbel nur {value} m zum Durchgehen frei. Feuerwehr und Rettungsdienst mit Trage brauchen mindestens {limit} m. In der eigenen Wohnung ist das eine Empfehlung, keine Vorschrift.",
-  "check.hallway-passage.barrier-free": "{floor}: Im Flur „{room}“ lassen die Möbel {value} m zum Durchgehen frei. Für einen Rollstuhl braucht es {limit} m Bewegungsfläche."
+  "check.hallway-passage.barrier-free": "{floor}: Im Flur „{room}“ lassen die Möbel {value} m zum Durchgehen frei. Für einen Rollstuhl braucht es {limit} m Bewegungsfläche.",
+  "check.smoke-alarm-missing": "{floor}: In „{room}“ ist noch kein Rauchwarnmelder. Räume, in denen jemand schläft, und die Flure von dort nach draußen brauchen je einen (Landesbauordnung, z. B. SächsBO § 47).",
+  "check.fix.smoke-alarm-missing": "Einen setzen",
+  "check.saidSmokeAlarm": "Ein Rauchwarnmelder sitzt jetzt in der Raummitte an der Decke. Verschieb ihn, wohin er passt; Rückgängig nimmt ihn wieder heraus."
 }

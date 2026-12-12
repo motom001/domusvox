@@ -3,6 +3,7 @@ import { shownHere } from "../topics.ts";
 import { isDark } from "../settings.ts";
 import {
   acceptFinding,
+  addSmokeAlarm,
   checkPlausibility,
   checkResult,
   equipHouse,
@@ -1134,6 +1135,13 @@ function EmbeddedOpenPlan({
             if (on) overhangs.current.add(roomId);
             else overhangs.current.delete(roomId);
             onLoad(withOverhangs(house, overhangs.current), "");
+          }}
+          onFix={(check) => {
+            const roomId = check.ids[0];
+            if (check.code !== "smoke-alarm-missing" || !roomId) return;
+            onLoad(addSmokeAlarm(house, roomId), t("check.saidSmokeAlarm"));
+            // openPlan3D gets the house again, with the alarm in it.
+            onReload();
           }}
           onClose={() => {
             setChecking(false);

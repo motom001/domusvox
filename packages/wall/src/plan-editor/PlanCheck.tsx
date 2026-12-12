@@ -13,6 +13,9 @@ import { floorsTopDown } from "../components/subviews.ts";
 import { roomNames } from "../room-words.ts";
 import { findingText } from "../setup/Findings.tsx";
 
+/** Findings DomusVox can fix by itself. */
+export const FIXABLE: ReadonlySet<string> = new Set(["smoke-alarm-missing"]);
+
 /** Half the width of the band drawn around an opening to show it, in metres. */
 const OPENING_BAND = 0.15;
 
@@ -73,6 +76,7 @@ export function PlanCheckPanel({
   onAccept,
   onReopen,
   onOverhang,
+  onFix,
   onClose,
 }: {
   house: House;
@@ -83,6 +87,8 @@ export function PlanCheckPanel({
   onReopen: (key: string) => void;
   /** A room sticking out of the house is built out on purpose (an oriel): kept on the room. */
   onOverhang: (roomId: string, overhang: boolean) => void;
+  /** Fixes what can be fixed by itself, e.g. puts a smoke alarm in the room (#758). */
+  onFix: (check: PlanCheck) => void;
   onClose: () => void;
 }) {
   const [floorId, setFloorId] = useState("");
@@ -158,6 +164,16 @@ export function PlanCheckPanel({
                       }}
                     >
                       {t("edit.openPlanShow")}
+                    </button>
+                  )}
+                  {FIXABLE.has(check.code) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onFix(check);
+                      }}
+                    >
+                      {t(`check.fix.${check.code}` as MessageKey)}
                     </button>
                   )}
                   {check.level !== "error" && (

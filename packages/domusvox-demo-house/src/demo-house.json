@@ -1089,6 +1089,81 @@
         ],
         "height": 1.2,
         "element": "building_services:towel_radiator"
+      },
+      {
+        "id": "smoke-alarm-bedroom",
+        "roomId": "bedroom",
+        "category": "smokeAlarm",
+        "element": "electrical:smoke_alarm",
+        "footprint": [
+          {
+            "x": 2.425,
+            "y": 2.425
+          },
+          {
+            "x": 2.575,
+            "y": 2.425
+          },
+          {
+            "x": 2.575,
+            "y": 2.575
+          },
+          {
+            "x": 2.425,
+            "y": 2.575
+          }
+        ],
+        "height": 0.05
+      },
+      {
+        "id": "smoke-alarm-childrens-room",
+        "roomId": "childrens-room",
+        "category": "smokeAlarm",
+        "element": "electrical:smoke_alarm",
+        "footprint": [
+          {
+            "x": 7.425,
+            "y": 2.425
+          },
+          {
+            "x": 7.575,
+            "y": 2.425
+          },
+          {
+            "x": 7.575,
+            "y": 2.575
+          },
+          {
+            "x": 7.425,
+            "y": 2.575
+          }
+        ],
+        "height": 0.05
+      },
+      {
+        "id": "smoke-alarm-landing",
+        "roomId": "landing",
+        "category": "smokeAlarm",
+        "element": "electrical:smoke_alarm",
+        "footprint": [
+          {
+            "x": 4.925,
+            "y": 6.425
+          },
+          {
+            "x": 5.075,
+            "y": 6.425
+          },
+          {
+            "x": 5.075,
+            "y": 6.575
+          },
+          {
+            "x": 4.925,
+            "y": 6.575
+          }
+        ],
+        "height": 0.05
       }
     ]
   },

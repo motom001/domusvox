@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { House, Opening, Room } from "./model.ts";
-import { planHints } from "./plan-rules.ts";
+import { planHints as allHints } from "./plan-rules.ts";
+
+// Smoke alarms have their own tests (plan-check.test.ts); these rooms carry none.
+const planHints = (...args: Parameters<typeof allHints>) =>
+  allHints(...args).filter((h) => h.code !== "smoke-alarm-missing");
 
 const room = (
   id: string,
@@ -158,13 +162,13 @@ describe("plan rules", () => {
       const rug = { ...cupboard("rug", 0.5, 1.4), height: 0.01 };
       expect(withFurniture([rug])).toEqual([]);
       const oneDoor = planHints({
-        ...house([long], [ends[0] as Opening]),
+        ...house([long], [ends[0]!]),
         apartment: {
           rooms: [long],
-          openings: [ends[0] as Opening],
+          openings: [ends[0]!],
           furniture: [cupboard("c", 3, 1.2)],
         },
-      } as House);
+      });
       expect(oneDoor.filter((h) => h.code === "hallway-passage")).toEqual([]);
     });
   });
