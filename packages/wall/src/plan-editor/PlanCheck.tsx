@@ -12,6 +12,7 @@ import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { floorsTopDown } from "../components/subviews.ts";
 import { roomNames } from "../room-words.ts";
 import { findingText } from "../setup/Findings.tsx";
+import { HouseReportView } from "./HouseReport.tsx";
 
 /** Findings DomusVox can fix by itself. */
 export const FIXABLE: ReadonlySet<string> = new Set(["smoke-alarm-missing"]);
@@ -77,6 +78,7 @@ export function PlanCheckPanel({
   onReopen,
   onOverhang,
   onFix,
+  onShowRoom,
   onClose,
 }: {
   house: House;
@@ -89,11 +91,18 @@ export function PlanCheckPanel({
   onOverhang: (roomId: string, overhang: boolean) => void;
   /** Fixes what can be fixed by itself, e.g. puts a smoke alarm in the room (#758). */
   onFix: (check: PlanCheck) => void;
+  /** Shows a room in the plan, from the house in numbers. */
+  onShowRoom: (roomId: string) => void;
   onClose: () => void;
 }) {
   const [floorId, setFloorId] = useState("");
   const [barrierFree, setBarrierFree] = useState(false);
-  const profiles: PlanProfile[] = barrierFree ? ["barrier-free"] : [];
+  const [outlets, setOutlets] = useState(false);
+  const [view, setView] = useState<"check" | "report">("check");
+  const profiles: PlanProfile[] = [
+    ...(barrierFree ? (["barrier-free"] as const) : []),
+    ...(outlets ? (["outlets"] as const) : []),
+  ];
   const result = checkResult(house, { ...(floorId ? { floorId } : {}), profiles });
   const floors = floorsTopDown(house);
   const floorName = (id: string) => {
@@ -105,132 +114,177 @@ export function PlanCheckPanel({
     (r) => r.overhang && (!floorId || r.floorId === floorId),
   );
   return (
-    <aside class="plancheck" aria-labelledby="plancheck-title">
+    <aside
+      class={view === "report" ? "plancheck plancheck--wide" : "plancheck"}
+      aria-labelledby="plancheck-title"
+    >
       <header class="plancheck__head">
         <h3 id="plancheck-title">{t("check.title")}</h3>
         <button type="button" onClick={onClose}>
           {t("check.close")}
         </button>
       </header>
-      <div class="plancheck__scope">
-        <label>
-          {t("check.floor")}{" "}
-          <select
-            value={floorId}
-            onChange={(event) => {
-              setFloorId(event.currentTarget.value);
-            }}
-          >
-            <option value="">{t("check.allFloors")}</option>
-            {floors.map((f) => (
-              <option key={f.id} value={f.id}>
-                {localize(f.name, language)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label class="form-choice">
-          <input
-            type="checkbox"
-            checked={barrierFree}
-            onChange={(event) => {
-              setBarrierFree(event.currentTarget.checked);
-            }}
-          />
-          {t("check.barrierFree")}
-        </label>
+      {/* Two views of the same house: what to look at, and the house in numbers (#755). */}
+      <div class="plancheck__views" role="group" aria-label={t("check.views")}>
+        <button
+          type="button"
+          aria-pressed={view === "check"}
+          onClick={() => {
+            setView("check");
+          }}
+        >
+          {t("check.viewCheck")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === "report"}
+          onClick={() => {
+            setView("report");
+          }}
+        >
+          {t("check.viewReport")}
+        </button>
       </div>
-      <p class="plancheck__summary" role="status">
-        {result.open.length === 0
-          ? t("check.none")
-          : t("check.count", { count: result.open.length })}
-      </p>
-      {result.open.length > 0 && (
-        <ul class="plancheck__list">
-          {result.open.map((check) => {
-            const roomId = check.code === "room-outside" ? check.ids[0] : undefined;
-            return (
-              <li key={check.key} class={`plancheck__item plancheck__item--${check.level}`}>
-                <span class="plancheck__level">
-                  {t(`check.level.${check.level}` as MessageKey)} · {floorName(check.floorId)}
-                </span>
-                <span class="plancheck__text">{checkText(t, language, house, check)}</span>
-                <span class="openplan__finding-actions">
-                  {check.ids.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onShow(check);
-                      }}
-                    >
-                      {t("edit.openPlanShow")}
-                    </button>
-                  )}
-                  {FIXABLE.has(check.code) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onFix(check);
-                      }}
-                    >
-                      {t(`check.fix.${check.code}` as MessageKey)}
-                    </button>
-                  )}
-                  {check.level !== "error" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (roomId) onOverhang(roomId, true);
-                        else onAccept(check);
-                      }}
-                    >
-                      {t("check.accept")}
-                    </button>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {(result.accepted.length > 0 || builtOut.length > 0) && (
-        <section class="plancheck__accepted" aria-labelledby="plancheck-accepted">
-          <h4 id="plancheck-accepted">{t("check.accepted")}</h4>
-          <ul class="plancheck__list">
-            {result.accepted.map((check) => (
-              <li key={check.key} class="plancheck__item">
-                <span class="plancheck__level">{floorName(check.floorId)}</span>
-                <span class="plancheck__text">{checkText(t, language, house, check)}</span>
-                <span class="openplan__finding-actions">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onReopen(check.key);
-                    }}
-                  >
-                    {t("check.again")}
-                  </button>
-                </span>
-              </li>
-            ))}
-            {builtOut.map((room) => (
-              <li key={room.id} class="plancheck__item">
-                <span class="plancheck__level">{floorName(room.floorId)}</span>
-                <span class="plancheck__text">{t("check.builtOut", { room: name(room.id) })}</span>
-                <span class="openplan__finding-actions">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOverhang(room.id, false);
-                    }}
-                  >
-                    {t("check.again")}
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {view === "report" ? (
+        <HouseReportView house={house} language={language} t={t} onShow={onShowRoom} />
+      ) : (
+        <>
+          <div class="plancheck__scope">
+            <label>
+              {t("check.floor")}{" "}
+              <select
+                value={floorId}
+                onChange={(event) => {
+                  setFloorId(event.currentTarget.value);
+                }}
+              >
+                <option value="">{t("check.allFloors")}</option>
+                {floors.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {localize(f.name, language)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label class="form-choice">
+              <input
+                type="checkbox"
+                checked={barrierFree}
+                onChange={(event) => {
+                  setBarrierFree(event.currentTarget.checked);
+                }}
+              />
+              {t("check.barrierFree")}
+            </label>
+            <label class="form-choice">
+              <input
+                type="checkbox"
+                checked={outlets}
+                onChange={(event) => {
+                  setOutlets(event.currentTarget.checked);
+                }}
+              />
+              {t("check.outlets")}
+            </label>
+          </div>
+          <p class="plancheck__summary" role="status">
+            {result.open.length === 0
+              ? t("check.none")
+              : t("check.count", { count: result.open.length })}
+          </p>
+          {result.open.length > 0 && (
+            <ul class="plancheck__list">
+              {result.open.map((check) => {
+                const roomId = check.code === "room-outside" ? check.ids[0] : undefined;
+                return (
+                  <li key={check.key} class={`plancheck__item plancheck__item--${check.level}`}>
+                    <span class="plancheck__level">
+                      {check.hint?.profile
+                        ? t(`check.profile.${check.hint.profile}` as MessageKey)
+                        : t(`check.level.${check.level}` as MessageKey)}{" "}
+                      · {floorName(check.floorId)}
+                    </span>
+                    <span class="plancheck__text">{checkText(t, language, house, check)}</span>
+                    <span class="openplan__finding-actions">
+                      {check.ids.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onShow(check);
+                          }}
+                        >
+                          {t("edit.openPlanShow")}
+                        </button>
+                      )}
+                      {FIXABLE.has(check.code) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onFix(check);
+                          }}
+                        >
+                          {t(`check.fix.${check.code}` as MessageKey)}
+                        </button>
+                      )}
+                      {check.level !== "error" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (roomId) onOverhang(roomId, true);
+                            else onAccept(check);
+                          }}
+                        >
+                          {t("check.accept")}
+                        </button>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {(result.accepted.length > 0 || builtOut.length > 0) && (
+            <section class="plancheck__accepted" aria-labelledby="plancheck-accepted">
+              <h4 id="plancheck-accepted">{t("check.accepted")}</h4>
+              <ul class="plancheck__list">
+                {result.accepted.map((check) => (
+                  <li key={check.key} class="plancheck__item">
+                    <span class="plancheck__level">{floorName(check.floorId)}</span>
+                    <span class="plancheck__text">{checkText(t, language, house, check)}</span>
+                    <span class="openplan__finding-actions">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onReopen(check.key);
+                        }}
+                      >
+                        {t("check.again")}
+                      </button>
+                    </span>
+                  </li>
+                ))}
+                {builtOut.map((room) => (
+                  <li key={room.id} class="plancheck__item">
+                    <span class="plancheck__level">{floorName(room.floorId)}</span>
+                    <span class="plancheck__text">
+                      {t("check.builtOut", { room: name(room.id) })}
+                    </span>
+                    <span class="openplan__finding-actions">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOverhang(room.id, false);
+                        }}
+                      >
+                        {t("check.again")}
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </aside>
   );

@@ -708,6 +708,33 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(editor.locator(".openplan__attention")).toHaveText("1 thing to look at");
   });
 
+  test("shows the house in numbers beside the plan (#755)", async ({ page }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: "<!doctype html><title>openPlan3D</title><p>Editor</p>",
+      }),
+    );
+    await page.goto("./plan-editor.html");
+    const editor = page.getByRole("region", { name: "Floor plan", exact: true });
+    await editor.getByRole("button", { name: "Check the floor plan" }).click();
+    const panel = page.getByRole("complementary", { name: "Check the floor plan" });
+    await panel.getByRole("button", { name: "In numbers" }).click();
+    await expect(panel.getByRole("button", { name: "In numbers" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // The demo house: two floors of 80 m².
+    await expect(panel.getByText("160.0 m²").first()).toBeVisible();
+    const upper = panel.locator("details").filter({ hasText: "Upper floor" });
+    await expect(upper.getByRole("row")).toHaveCount(6);
+    // Sorting by floor area puts the smallest room first.
+    await upper.getByRole("button", { name: /^Floor/ }).click();
+    await expect(upper.getByRole("row").nth(1).getByRole("rowheader")).toHaveText(/Bathroom|Study/);
+    await expectNoA11yViolations(page);
+  });
+
   test("opens the menus of the header bar over openPlan3D", async ({ page }) => {
     await page.route("**/plan/editor?embed=1", (route) =>
       route.fulfill({

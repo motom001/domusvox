@@ -1143,6 +1143,23 @@ function EmbeddedOpenPlan({
             // openPlan3D gets the house again, with the alarm in it.
             onReload();
           }}
+          onShowRoom={(roomId) => {
+            const room = house.apartment.rooms.find((r) => r.id === roomId);
+            const floor = house.building.floors.find((f) => f.id === room?.floorId);
+            if (!room || !floor) return;
+            const id = `report-${roomId}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64);
+            sendMarks(id, {
+              id,
+              level: floor.level,
+              points: turnPoints(
+                openRing(roomOutline(room)).map((p) => [p.x, p.y] as const),
+                turnRef.current,
+              ),
+              closed: true,
+              tone: "frame",
+              label: localize(room.name, language),
+            });
+          }}
           onClose={() => {
             setChecking(false);
           }}

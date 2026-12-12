@@ -14,11 +14,12 @@
  */
 import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
 import { pointInPolygon } from "./site.ts";
+import { houseReport } from "./house-report.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
 /** Profiles a person can switch on; each adds stricter values. */
-export const PLAN_PROFILES = ["barrier-free"] as const;
+export const PLAN_PROFILES = ["barrier-free", "outlets"] as const;
 export type PlanProfile = (typeof PLAN_PROFILES)[number];
 
 export type PlanHintCode =
@@ -28,7 +29,8 @@ export type PlanHintCode =
   | "door-narrow"
   | "room-unsupported"
   | "hallway-passage"
-  | "smoke-alarm-missing";
+  | "smoke-alarm-missing"
+  | "sockets-few";
 
 export interface PlanHint {
   readonly code: PlanHintCode;
@@ -410,6 +412,30 @@ function missingSmokeAlarms(house: House, floorId: string, rooms: readonly Room[
     .map((r) => ({ code: "smoke-alarm-missing", level: "unusual", floorId, ids: [r.id] }));
 }
 
+/**
+ * Profile "outlets" (#755): rooms with fewer sockets than RAL-RG 678 asks for
+ * at one star. Only once sockets are drawn somewhere, so a plan without any
+ * electrics yet says nothing.
+ */
+function fewSockets(house: House, profiles: readonly PlanProfile[]): PlanHint[] {
+  if (!profiles.includes("outlets")) return [];
+  const report = houseReport(house);
+  if (report.outlets.sockets === 0) return [];
+  return report.floors.flatMap((floor) =>
+    floor.rooms
+      .filter((r) => r.socketsWanted !== undefined && r.sockets < r.socketsWanted)
+      .map((r) => ({
+        code: "sockets-few" as const,
+        level: "profile" as const,
+        profile: "outlets" as const,
+        floorId: r.floorId,
+        ids: [r.roomId],
+        value: r.sockets,
+        limit: r.socketsWanted ?? 0,
+      })),
+  );
+}
+
 /** All plan hints of a house, floor by floor. */
 export function planHints(
   house: House,
@@ -428,5 +454,6 @@ export function planHints(
       ...missingSmokeAlarms(house, floor.id, rooms),
     );
   }
+  hints.push(...fewSockets(house, profiles));
   return hints;
 }
