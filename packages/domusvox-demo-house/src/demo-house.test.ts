@@ -87,6 +87,46 @@ describe("demo house", () => {
   });
 });
 
+describe("demo furniture (found while testing 0.5.0-next)", () => {
+  it("keeps every door free on both sides, as far as the door is wide", () => {
+    const house = createDemoHouse();
+    const floorOf = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
+    const blocked: string[] = [];
+    for (const piece of house.apartment.furniture ?? []) {
+      const xs = piece.footprint.map((p) => p.x);
+      const ys = piece.footprint.map((p) => p.y);
+      for (const door of house.apartment.openings ?? []) {
+        if (door.kind !== "door" || door.floorId !== floorOf.get(piece.roomId)) continue;
+        const width = Math.hypot(door.end.x - door.start.x, door.end.y - door.start.y);
+        const upright = door.start.x === door.end.x;
+        const zone = upright
+          ? [
+              door.start.x - width,
+              door.start.x + width,
+              Math.min(door.start.y, door.end.y),
+              Math.max(door.start.y, door.end.y),
+            ]
+          : [
+              Math.min(door.start.x, door.end.x),
+              Math.max(door.start.x, door.end.x),
+              door.start.y - width,
+              door.start.y + width,
+            ];
+        const [x0, x1, y0, y1] = zone as [number, number, number, number];
+        if (
+          Math.min(...xs) < x1 &&
+          Math.max(...xs) > x0 &&
+          Math.min(...ys) < y1 &&
+          Math.max(...ys) > y0
+        ) {
+          blocked.push(`${piece.id} blocks ${door.id}`);
+        }
+      }
+    }
+    expect(blocked).toEqual([]);
+  });
+});
+
 describe("demo bathroom fan (#483)", () => {
   it("dries the humid bathroom while the fan runs", async () => {
     vi.useFakeTimers();
