@@ -876,6 +876,7 @@
   "view.planEditHint": "Rooms, doors, windows, furniture",
   "edit.title": "Edit the floor plan",
   "edit.otherWays": "Other ways to the floor plan:",
+  "edit.otherWaysScan": "Floor plan from a phone scan (LiDAR)",
   "edit.start.title": "How do you want to start?",
   "edit.start.note": "Every way ends in the same floor plan. You can change and add to it at any time.",
   "edit.start.draw": "Draw the rooms",
