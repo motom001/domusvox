@@ -76,6 +76,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:i18n
       - run: npm test
+      - name: openPlan3D pin is a commit of embed-mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check-openplan3d-pin.sh
 
   browser:
     name: Build and accessibility check
