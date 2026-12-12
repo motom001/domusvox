@@ -1,6 +1,13 @@
 import { summarize } from "@domusvox/core";
 import { describe, expect, it, vi } from "vitest";
-import { createDemoHouse, DEMO_DAY, DemoIntegration, playDemoDay } from "./index.ts";
+import {
+  createDemoHouse,
+  DEMO_DAY,
+  DEMO_MOMENTS,
+  DemoIntegration,
+  playDemoDay,
+  startDemo,
+} from "./index.ts";
 
 describe("demo house", () => {
   it("is a valid house with two floors and a state for every device", () => {
@@ -164,6 +171,52 @@ describe("demo day", () => {
       expect(listener).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
+    }
+  });
+});
+
+describe("demo links (#730)", () => {
+  it("only uses devices of the demo house, with fitting states", () => {
+    const states = new DemoIntegration(createDemoHouse()).states();
+    for (const [name, events] of Object.entries(DEMO_MOMENTS)) {
+      for (const event of events) {
+        expect(states.get(event.deviceId)?.kind, `${name}: ${event.deviceId}`).toBe(
+          event.state.kind,
+        );
+      }
+    }
+  });
+
+  it("opens with the front door ringing and keeps the house still", () => {
+    const integration = new DemoIntegration(createDemoHouse());
+    vi.useFakeTimers();
+    try {
+      startDemo(integration, "doorbell", { intervalMs: 1000 });
+      const after = new Map(integration.states());
+      expect(after.get("front-door-bell")).toEqual({ kind: "doorbell", ringing: true });
+      vi.advanceTimersByTime(10_000);
+      expect(new Map(integration.states())).toEqual(after);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("plays the demo day without a known moment", () => {
+    for (const demo of [null, "toString", "something"]) {
+      const integration = new DemoIntegration(createDemoHouse());
+      vi.useFakeTimers();
+      try {
+        const stop = startDemo(integration, demo, { intervalMs: 1000 });
+        vi.advanceTimersByTime(1000);
+        expect(integration.states().get("bathroom-window"), String(demo)).toEqual({
+          kind: "contact",
+          open: true,
+          tilted: true,
+        });
+        stop();
+      } finally {
+        vi.useRealTimers();
+      }
     }
   });
 });

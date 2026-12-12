@@ -1,5 +1,5 @@
 import type { DeviceStates, House } from "@domusvox/core";
-import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
+import { createDemoHouse, DemoIntegration, startDemo } from "@domusvox/demo-house";
 import { render } from "preact";
 import { applyDisplay, loadSettings } from "../settings.ts";
 import { UnreadableHome } from "../components/UnreadableHome.tsx";
@@ -25,10 +25,11 @@ const wall = isWallMode();
 if (wall) document.documentElement.classList.add("wall");
 if (isInstalledApp() || wall) keepScreenOn();
 
-// The demo house, living as in the Hallway View; "?demo=still" keeps it still.
+// The demo house, living as in the Hallway View; "?demo=still" keeps it still,
+// "?demo=doorbell" lets the front door ring (#730).
 const demoHouse = createDemoHouse();
 const demo = new DemoIntegration(demoHouse);
-if (new URLSearchParams(window.location.search).get("demo") !== "still") playDemoDay(demo);
+startDemo(demo, new URLSearchParams(window.location.search).get("demo"));
 
 const choices: HouseChoice[] = [];
 
