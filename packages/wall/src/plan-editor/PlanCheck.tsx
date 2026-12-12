@@ -1,6 +1,9 @@
 import {
   checkResult,
   checkScope,
+  fitOuterWalls,
+  NEW_WALL_THICKNESS,
+  outerRing,
   localize,
   roomOutline,
   type House,
@@ -39,6 +42,11 @@ export function checkText(
   const opening = (house.apartment.openings ?? []).find((o) => o.id === id);
   const rooms = opening ? opening.roomIds.map((r) => name(r)).join(" – ") : "";
   const piece = (house.apartment.furniture ?? []).find((f) => f.id === id);
+  if (check.code === "outer-walls-off")
+    return t("check.outer-walls-off", {
+      floor: floor ? localize(floor.name, language) : check.floorId,
+      count: check.ids.length,
+    });
   if (piece && check.code.startsWith("drain-")) {
     // Fall of the waste water (#753): the device, its room, the way and the numbers.
     const number = (n: number | undefined, digits: number) =>
@@ -75,7 +83,10 @@ export function checkPlace(house: House, check: PlanCheck): readonly Point[] | u
   if (room) return roomOutline(room);
   const piece = (house.apartment.furniture ?? []).find((f) => f.id === id);
   if (piece) return piece.footprint;
-  const o = (house.apartment.openings ?? []).find((x) => x.id === id);
+  // An opening, or a wall (#780), as a band along it.
+  const o =
+    (house.apartment.openings ?? []).find((x) => x.id === id) ??
+    (house.apartment.walls ?? []).find((x) => x.id === id);
   if (!o) return undefined;
   const length = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y) || 1;
   const nx = (-(o.end.y - o.start.y) / length) * OPENING_BAND;
@@ -86,6 +97,63 @@ export function checkPlace(house: House, check: PlanCheck): readonly Point[] | u
     { x: o.end.x - nx, y: o.end.y - ny },
     { x: o.start.x - nx, y: o.start.y - ny },
   ];
+}
+
+/**
+ * Puts the outer walls of a floor with their outer face on the house outline
+ * (#780), as thick as they really are: rooms along them come out as measured
+ * inside. Offered on the finding "outer-walls-off".
+ */
+function OuterWallsFix({
+  house,
+  floorId,
+  t,
+  onFit,
+}: {
+  house: House;
+  floorId: string;
+  t: Translate;
+  onFit: (house: House, said: string) => void;
+}) {
+  const locked = (house.apartment.walls ?? []).filter((w) => w.locked && w.floorId === floorId);
+  const [cm, setCm] = useState(() =>
+    String(Math.round((locked[0]?.thickness ?? NEW_WALL_THICKNESS) * 100)),
+  );
+  const value = Number(cm.replace(",", "."));
+  const ok = Number.isFinite(value) && value >= 5 && value <= 150;
+  return (
+    <form
+      class="plancheck__outer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!ok) return;
+        const result = fitOuterWalls(house, floorId, outerRing(house, floorId), value / 100);
+        onFit(
+          result.house,
+          result.walls > 0
+            ? t("edit.saidOuterWalls", { count: result.walls, thickness: Math.round(value) })
+            : t("edit.saidOuterWallsNone"),
+        );
+      }}
+    >
+      <label>
+        {t("edit.outerWallsThickness")}
+        <input
+          type="text"
+          inputMode="decimal"
+          size={4}
+          value={cm}
+          aria-invalid={!ok}
+          onInput={(event) => {
+            setCm(event.currentTarget.value);
+          }}
+        />
+      </label>
+      <button type="submit" disabled={!ok}>
+        {t("edit.outerWallsApply")}
+      </button>
+    </form>
+  );
 }
 
 /**
@@ -102,6 +170,7 @@ export function PlanCheckPanel({
   onReopen,
   onOverhang,
   onFix,
+  onFitOuterWalls,
   onShowRoom,
   onClose,
   workplace,
@@ -117,6 +186,8 @@ export function PlanCheckPanel({
   onOverhang: (roomId: string, overhang: boolean) => void;
   /** Fixes what can be fixed by itself, e.g. puts a smoke alarm in the room (#758). */
   onFix: (check: PlanCheck) => void;
+  /** Puts the outer walls of a floor on the house outline (#780). */
+  onFitOuterWalls: (house: House, said: string) => void;
   /** Shows a room in the plan, from the house in numbers. */
   onShowRoom: (roomId: string) => void;
   onClose: () => void;
@@ -275,6 +346,14 @@ export function PlanCheckPanel({
                       · {floorName(check.floorId)}
                     </span>
                     <span class="plancheck__text">{checkText(t, language, house, check)}</span>
+                    {check.code === "outer-walls-off" && (
+                      <OuterWallsFix
+                        house={house}
+                        floorId={check.floorId}
+                        t={t}
+                        onFit={onFitOuterWalls}
+                      />
+                    )}
                     <span class="openplan__finding-actions">
                       {check.ids.length > 0 && (
                         <button

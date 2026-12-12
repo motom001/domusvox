@@ -729,6 +729,81 @@ test.describe("Floor plan editor (#139)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("aligns outer walls drawn centred on the outline from the check (#780)", async ({
+    page,
+  }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: "<!doctype html><title>openPlan3D</title><p>Editor</p>",
+      }),
+    );
+    // An 8 m × 6 m house whose outer walls stand with their centre line on the outline.
+    await page.addInitScript(() => {
+      const outline = [
+        { x: 0, y: 0 },
+        { x: 8, y: 0 },
+        { x: 8, y: 6 },
+        { x: 0, y: 6 },
+      ];
+      const walls = outline.map((a, i) => ({
+        id: `outer-${String(i)}`,
+        floorId: "ground",
+        roomIds: ["living"],
+        start: a,
+        end: outline[(i + 1) % 4],
+        thickness: 0.3,
+        locked: true,
+      }));
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: {
+          name: "Test",
+          floors: [{ id: "ground", level: 0, name: "Ground floor" }],
+          site: { outline, sources: [] },
+        },
+        apartment: {
+          rooms: [
+            {
+              id: "living",
+              floorId: "ground",
+              name: "Living room",
+              use: "living",
+              area: { x: 0, y: 0, width: 8, depth: 6 },
+            },
+          ],
+          walls,
+          openings: [
+            {
+              id: "front",
+              floorId: "ground",
+              kind: "door",
+              wallId: "outer-0",
+              roomIds: ["living"],
+              start: { x: 3, y: 0 },
+              end: { x: 4, y: 0 },
+            },
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    const editor = page.getByRole("region", { name: "Floor plan", exact: true });
+    await editor.getByRole("button", { name: "Check the floor plan" }).click();
+    const check = page.getByRole("complementary", { name: "Check the floor plan" });
+    const finding = check
+      .locator(".plancheck__list > li")
+      .filter({ hasText: "outer walls do not stand with their outer face" });
+    await expect(finding).toContainText("4 outer walls");
+    await expect(finding.getByLabel("Thickness of the outer walls in cm")).toHaveValue("30");
+    await expectNoA11yViolations(page);
+    await finding.getByRole("button", { name: "Align" }).click();
+    await expect(finding).toHaveCount(0);
+  });
+
   test("puts a smoke alarm in a bedroom that has none (#758)", async ({ page }) => {
     await page.route("**/plan/editor?embed=1", (route) =>
       route.fulfill({

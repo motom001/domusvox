@@ -73,6 +73,9 @@ function shape(house: House, id: string): string {
     return `o:${opening.kind}:${cm(opening.start.x)},${cm(opening.start.y)};${cm(opening.end.x)},${cm(opening.end.y)}:${opening.roomIds.join(",")}`;
   const item = (house.apartment.furniture ?? []).find((f) => f.id === id);
   if (item) return `f:${JSON.stringify(item)}`;
+  const wall = (house.apartment.walls ?? []).find((w) => w.id === id);
+  if (wall)
+    return `w:${cm(wall.start.x)},${cm(wall.start.y)};${cm(wall.end.x)},${cm(wall.end.y)}:${cm(wall.thickness ?? 0)}`;
   return `?:${id}`;
 }
 

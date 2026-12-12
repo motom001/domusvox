@@ -17,6 +17,8 @@ import { roomOutline, type House, type Opening, type Point, type Room } from "./
 import { pointInPolygon } from "./site.ts";
 import { houseReport } from "./house-report.ts";
 import { roomsAt } from "./walking.ts";
+import { outerRing } from "./onboarding.ts";
+import { outerWallsOff } from "./plan-edit.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
@@ -34,6 +36,7 @@ export type PlanHintCode =
   | "smoke-alarm-missing"
   | "sockets-few"
   | "rescue-window-missing"
+  | "outer-walls-off"
   | DrainCode;
 
 export interface PlanHint {
@@ -543,6 +546,17 @@ function fewSockets(house: House, profiles: readonly PlanProfile[]): PlanHint[] 
   );
 }
 
+/**
+ * Outer walls whose outer face is not on the house outline (#780): one hint
+ * per floor, about all of them, to put right in one go.
+ */
+function offOutline(house: House, floorId: string): PlanHint[] {
+  const ids = outerWallsOff(house, floorId, outerRing(house, floorId));
+  return ids.length > 0
+    ? [{ code: "outer-walls-off", level: "unusual", floorId, ids, value: ids.length }]
+    : [];
+}
+
 /** All plan hints of a house, floor by floor. */
 export function planHints(
   house: House,
@@ -560,6 +574,7 @@ export function planHints(
       ...unsupported(house, floor.id, rooms),
       ...missingSmokeAlarms(house, floor.id, rooms),
       ...missingRescueWindows(house, floor.id, rooms),
+      ...offOutline(house, floor.id),
     );
   }
   hints.push(...fewSockets(house, profiles));

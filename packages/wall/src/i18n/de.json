@@ -1034,8 +1034,6 @@
   "edit.openPlanRoomGoneSeen": "Verstanden",
   "edit.openPlanParcel": "Flurstück",
   "edit.openPlanPlotLevel": "Grundstück",
-  "edit.outerWalls": "Außenwände ausrichten",
-  "edit.outerWallsHint": "Der Hausumriss ist die Außenkante des Hauses. Die Außenwände kommen mit ihrer Außenseite auf den Umriss, Innenwände, die an sie stoßen, wachsen mit. Die Dicke misst du am einfachsten an einer Fensterlaibung.",
   "edit.outerWallsThickness": "Dicke der Außenwände in cm",
   "edit.outerWallsApply": "Ausrichten",
   "edit.saidOuterWalls": "{count} Außenwände stehen jetzt mit der Außenseite auf dem Hausumriss, {thickness} cm dick. Rückgängig holt die alte Lage zurück.",
@@ -3546,6 +3544,10 @@
   "check.hallway-passage.workplace": "{floor}: Im Flur „{room}“ lassen die Möbel {value} m zum Durchgehen. In einer Arbeitsstätte braucht ein Rettungsweg {limit} m (ASR A2.3).",
   "check.door-narrow.workplace": "{floor}: {opening} ist {value} m breit. In einer Arbeitsstätte brauchen Türen im Rettungsweg {limit} m (ASR A2.3).",
   "check.rescue-window-missing": "{floor}: „{room}“ liegt über dem Erdgeschoss und hat kein Fenster, über das die Feuerwehr retten kann: lichte Öffnung mindestens 0,90 × 1,20 m, Brüstung höchstens 1,20 m (MBO § 37). Ohne zweite Treppe ist dieses Fenster der zweite Rettungsweg. Trag Höhe und Brüstung des Fensters ein, oder wähle „So gewollt“, wenn es eine zweite Treppe gibt.",
+  "check.outer-walls-off": {
+    "one": "{floor}: {count} Außenwand steht nicht mit ihrer Außenseite auf dem Hausumriss. Der Umriss ist die Außenkante des Hauses; Innenwände, die an sie stoßen, wachsen beim Ausrichten mit. Die Dicke misst du am einfachsten an einer Fensterlaibung.",
+    "other": "{floor}: {count} Außenwände stehen nicht mit ihrer Außenseite auf dem Hausumriss. Der Umriss ist die Außenkante des Hauses; Innenwände, die an sie stoßen, wachsen beim Ausrichten mit. Die Dicke misst du am einfachsten an einer Fensterlaibung."
+  },
   "hint.opening-at-wall-joint": "Wo zwei Wände treffen",
   "hint.room-unreachable": "Keine Tür hinein",
   "hint.hallway-narrow": "Schmaler Flur",

@@ -726,6 +726,59 @@ export function wallsFromOutline(
 }
 
 /**
+ * The side of the outline a wall runs along: parallel and within a metre.
+ * `gap` is how far the wall's centre line lies from that side, in metres.
+ */
+function outlineSide(w: Wall, ring: readonly Point[]): { i: number; gap: number } | undefined {
+  const n = ring.length;
+  const length = wallLength(w);
+  if (length === 0) return undefined;
+  const d = { x: (w.end.x - w.start.x) / length, y: (w.end.y - w.start.y) / length };
+  const mid = { x: (w.start.x + w.end.x) / 2, y: (w.start.y + w.end.y) / 2 };
+  let best: { i: number; gap: number } | undefined;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i] ?? mid;
+    const b = ring[(i + 1) % n] ?? mid;
+    const side = distance(a, b);
+    if (side === 0) continue;
+    const e = { x: (b.x - a.x) / side, y: (b.y - a.y) / side };
+    if (Math.abs(d.x * e.y - d.y * e.x) > 0.02) continue;
+    const along = (mid.x - a.x) * e.x + (mid.y - a.y) * e.y;
+    if (along < -0.5 || along > side + 0.5) continue;
+    const gap = Math.abs((mid.x - a.x) * e.y - (mid.y - a.y) * e.x);
+    if (gap <= 1 && (!best || gap < best.gap)) best = { i, gap };
+  }
+  return best;
+}
+
+/** How far an outer wall's outer face may lie off the outline before the plan check says so, in metres. */
+export const OUTER_FACE_TOLERANCE = 0.02;
+
+/**
+ * The outer walls of a floor (#780) whose outer face does not lie on the
+ * outline: drawn with their centre line on it, say, or inside or outside of
+ * it. `fitOuterWalls` puts them right.
+ */
+export function outerWallsOff(house: House, floorId: string, ring: readonly Point[]): string[] {
+  if (ring.length < 3) return [];
+  return floorWalls(house, floorId)
+    .filter((w) => {
+      if (!w.locked) return false;
+      const side = outlineSide(w, ring);
+      if (!side) return false;
+      const centre = pointInPolygon(
+        { x: (w.start.x + w.end.x) / 2, y: (w.start.y + w.end.y) / 2 },
+        ring,
+      );
+      // Inside, the centre line lies half a wall in; outside, the wall stands beyond the outline.
+      const half = (w.thickness ?? NEW_WALL_THICKNESS) / 2;
+      const off = centre ? Math.abs(side.gap - half) : side.gap + half;
+      return off > OUTER_FACE_TOLERANCE;
+    })
+    .map((w) => w.id);
+}
+
+/**
  * Puts the outer walls of a floor (the locked walls along the house outline)
  * inside the outline with their outer face on it, `thickness` metres thick.
  * Inner walls that meet them are carried along, so they still meet them.
@@ -744,27 +797,7 @@ export function fitOuterWalls(
   const inner = insetRing(ring, thickness / 2);
   const n = ring.length;
   const walls = floorWalls(house, floorId);
-  /** The side of the outline a wall runs along: parallel and within a metre. */
-  const sideOf = (w: Wall): number | undefined => {
-    const length = wallLength(w);
-    if (length === 0) return undefined;
-    const d = { x: (w.end.x - w.start.x) / length, y: (w.end.y - w.start.y) / length };
-    const mid = { x: (w.start.x + w.end.x) / 2, y: (w.start.y + w.end.y) / 2 };
-    let best: { i: number; gap: number } | undefined;
-    for (let i = 0; i < n; i++) {
-      const a = ring[i] ?? mid;
-      const b = ring[(i + 1) % n] ?? mid;
-      const side = distance(a, b);
-      if (side === 0) continue;
-      const e = { x: (b.x - a.x) / side, y: (b.y - a.y) / side };
-      if (Math.abs(d.x * e.y - d.y * e.x) > 0.02) continue;
-      const along = (mid.x - a.x) * e.x + (mid.y - a.y) * e.y;
-      if (along < -0.5 || along > side + 0.5) continue;
-      const gap = Math.abs((mid.x - a.x) * e.y - (mid.y - a.y) * e.x);
-      if (gap <= 1 && (!best || gap < best.gap)) best = { i, gap };
-    }
-    return best?.i;
-  };
+  const sideOf = (w: Wall) => outlineSide(w, ring)?.i;
   const outer = new Map<string, number>();
   for (const w of walls) {
     if (!w.locked) continue;
