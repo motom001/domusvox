@@ -89,6 +89,10 @@ Without the container, for example in the demo on the website, openPlan3D opens 
 
 To bring it back, export it in openPlan3D as JSON or as a project ZIP and choose that file with **Bring back from openPlan3D**. On the floors in the file, its walls, doors, windows and furniture replace those here, and the rooms are found again: a room that stays where it was keeps its name and devices, and names given in openPlan3D come along. Undo takes it all back. **Where openPlan3D runs** takes the address of an openPlan3D hosted at home.
 
+## Check the floor plan
+
+Above the editor DomusVox says how many things are still worth a look. **Check the floor plan** opens the list beside the plan: for all floors or one, optionally also for barrier-free living (DIN 18040-2). Each finding says where it is, what does not fit and what to do; **Show** takes you to the spot. What is right as it is, such as a balcony with nothing under it, you confirm once with **Meant so**. It moves down to **Accepted** and stays quiet until something changes at that spot; **Check again** brings it back. A probable mistake, such as a room without a door, cannot be confirmed.
+
 ## Measure with a laser
 
 Lengths in the floor plan can come straight from a Bluetooth laser meter: the floor plan reads the measurement into the length you are editing. To measure a whole floor wall by wall, choose **Measure with a laser** under **How do you want to start?**; laserlog does the measuring and hands the floor back. The earlier walk through the home with its own **Measure rooms** is gone (#591).

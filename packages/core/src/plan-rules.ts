@@ -13,6 +13,7 @@
  * side of these hints is motom001/openPlan3D#201.
  */
 import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
+import { pointInPolygon } from "./site.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
@@ -21,7 +22,11 @@ export const PLAN_PROFILES = ["barrier-free"] as const;
 export type PlanProfile = (typeof PLAN_PROFILES)[number];
 
 export type PlanHintCode =
-  "opening-at-wall-joint" | "room-unreachable" | "hallway-narrow" | "door-narrow";
+  | "opening-at-wall-joint"
+  | "room-unreachable"
+  | "hallway-narrow"
+  | "door-narrow"
+  | "room-unsupported";
 
 export interface PlanHint {
   readonly code: PlanHintCode;
@@ -176,6 +181,58 @@ function narrowDoors(house: House, floorId: string, profiles: readonly PlanProfi
     }));
 }
 
+/**
+ * Below this share of its floor lying over a room of the floor beneath, a
+ * room counts as carried by nothing (a balcony or a part built out).
+ */
+export const SUPPORTED_SHARE = 0.5;
+
+/**
+ * A room on an upper floor with nothing under it on the floor below (#752):
+ * a balcony or an oriel can be meant, a room drawn on the wrong floor not.
+ * Rooms already confirmed as built out (`overhang`) and floors whose floor
+ * below has no rooms yet say nothing.
+ */
+function unsupported(house: House, floorId: string, rooms: readonly Room[]): PlanHint[] {
+  const floors = house.building.floors;
+  const level = floors.find((f) => f.id === floorId)?.level ?? 0;
+  if (level <= 0) return [];
+  const below = floors.filter((f) => f.level < level).sort((a, b) => b.level - a.level)[0];
+  if (!below) return [];
+  const under = house.apartment.rooms.filter((r) => r.floorId === below.id).map(roomOutline);
+  if (under.length === 0) return [];
+  const hints: PlanHint[] = [];
+  for (const room of rooms) {
+    if (room.overhang) continue;
+    const outline = roomOutline(room);
+    const { x, y, width, depth } = room.area;
+    let inside = 0;
+    let carried = 0;
+    const steps = 12;
+    for (let i = 0; i < steps; i++) {
+      for (let j = 0; j < steps; j++) {
+        const p = { x: x + ((i + 0.5) * width) / steps, y: y + ((j + 0.5) * depth) / steps };
+        if (!pointInPolygon(p, outline)) continue;
+        inside++;
+        if (under.some((u) => pointInPolygon(p, u))) carried++;
+      }
+    }
+    if (inside === 0) continue;
+    const share = carried / inside;
+    if (share < SUPPORTED_SHARE) {
+      hints.push({
+        code: "room-unsupported",
+        level: "unusual",
+        floorId,
+        ids: [room.id],
+        value: Math.round(share * 100) / 100,
+        limit: SUPPORTED_SHARE,
+      });
+    }
+  }
+  return hints;
+}
+
 /** All plan hints of a house, floor by floor. */
 export function planHints(
   house: House,
@@ -190,6 +247,7 @@ export function planHints(
       ...unreachable(house, floor.id, rooms),
       ...narrowHallways(floor.id, rooms, profiles),
       ...narrowDoors(house, floor.id, profiles),
+      ...unsupported(house, floor.id, rooms),
     );
   }
   return hints;

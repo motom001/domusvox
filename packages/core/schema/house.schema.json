@@ -1842,6 +1842,20 @@
       },
       "uniqueItems": true
     },
+    "acceptedFindings": {
+      "description": "Findings of the plan check accepted as meant (#752); each stays quiet while its place looks as it did when accepted.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "maxLength": 300 },
+          "at": { "type": "string", "maxLength": 40 },
+          "on": { "type": "string" }
+        }
+      }
+    },
     "zones": {
       "description": "Flats and other zones (#499, IfcZone): rooms grouped into a flat, also across floors, and what several flats share. A room is in at most one flat or shared zone; zones of kind other may overlap them. Missing: the house is one zone.",
       "type": "array",

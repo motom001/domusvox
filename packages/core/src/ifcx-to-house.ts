@@ -486,6 +486,7 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
     ...routesPart(project, base, byOrder),
     ...heatingPart(project, base, byOrder),
     ...optional("topics", base?.topics),
+    ...optional("acceptedFindings", base?.acceptedFindings),
   };
 }
 
