@@ -9,6 +9,7 @@ import {
   DOMUSVOX_SCHEMAS,
   IFCX_STANDARD_SCHEMAS,
   compose,
+  checkResult,
   houseToIfcx,
   planHints,
   requirementFindings,
@@ -31,7 +32,8 @@ describe("the sample house", () => {
   });
 
   it("is barrier-free enough to be a good example", () => {
-    expect(planHints(house, { profiles: ["barrier-free"] })).toEqual([]);
+    // What the house accepts as meant (its unheated laundry and landing, #788) is no finding.
+    expect(checkResult(house, { profiles: ["barrier-free"] }).open).toEqual([]);
   });
 
   it("passes the schema of every IFCX attribute", () => {

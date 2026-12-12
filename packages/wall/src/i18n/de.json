@@ -3579,6 +3579,11 @@
     "one": "{count} Aufenthaltsraum außer der Küche: Rauchwarnmelder dort und in den Fluren nach draußen",
     "other": "{count} Aufenthaltsräume außer der Küche: Rauchwarnmelder dort und in den Fluren nach draußen"
   },
+  "check.scope.heated": {
+    "one": "{count} Raum: eigene Heizung",
+    "other": "{count} Räume: eigene Heizung"
+  },
+  "check.scope.heatingUnknown": "Heizung: noch nichts eingetragen, darum nicht geprüft",
   "check.scope.barrierFree": "Flure und Türen auch breit genug für einen Rollstuhl (DIN 18040-2)",
   "check.scope.workplace": "Flure und Türen auch als Rettungsweg einer Arbeitsstätte (ASR A2.3)",
   "check.scope.sockets": {
@@ -3615,6 +3620,9 @@
     "one": "{floor}: {count} Außenwand steht nicht mit ihrer Außenseite auf dem Hausumriss. Der Umriss ist die Außenkante des Hauses; Innenwände, die an sie stoßen, wachsen beim Ausrichten mit. Die Dicke misst du am einfachsten an einer Fensterlaibung.",
     "other": "{floor}: {count} Außenwände stehen nicht mit ihrer Außenseite auf dem Hausumriss. Der Umriss ist die Außenkante des Hauses; Innenwände, die an sie stoßen, wachsen beim Ausrichten mit. Die Dicke misst du am einfachsten an einer Fensterlaibung."
   },
+  "check.floor-no-way-out": "{floor}: Aus keinem Raum dieses Geschosses kommt man ins Freie: keine Tür nach draußen und keine Treppe zu einem Geschoss mit einer. Zeichne die Treppe ein (in openPlan3D unter Bauen) oder eine Außentür. Führt nur eine Bodenleiter hinauf, wähl „So gewollt“.",
+  "check.window-below-ground": "{floor}: {opening} liegt mit der Unterkante {value} m unter dem Gelände. Ohne Lichtschacht kommt dort kaum Licht herein, und hinaus kommt man auch nicht. Setz es höher, oder wähl „So gewollt“, wenn ein Lichtschacht davor ist.",
+  "check.room-unheated": "{floor}: „{room}“ hat keine eigene Heizung: keine Fußbodenheizung, keinen angeschlossenen Heizkörper und keinen Ofen. Braucht der Raum keine, etwa ein Abstellraum oder ein Balkon, wähl „So gewollt“.",
   "hint.opening-at-wall-joint": "Wo zwei Wände treffen",
   "hint.room-unreachable": "Keine Tür hinein",
   "hint.hallway-narrow": "Schmaler Flur",

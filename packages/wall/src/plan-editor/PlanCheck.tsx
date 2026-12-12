@@ -373,6 +373,11 @@ export function PlanCheckPanel({
                   { count: scope.sleeping },
                 )}
               </li>
+              <li>
+                {scope.heated !== undefined
+                  ? t("check.scope.heated", { count: scope.heated })
+                  : t("check.scope.heatingUnknown")}
+              </li>
               {barrierFree && <li>{t("check.scope.barrierFree")}</li>}
               {workplace && <li>{t("check.scope.workplace")}</li>}
               {scope.sockets !== undefined && (

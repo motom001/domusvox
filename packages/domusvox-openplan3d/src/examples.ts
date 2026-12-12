@@ -8,7 +8,10 @@
  */
 import {
   HOUSE_SCHEMA,
+  acceptFinding,
   equipHouse,
+  localize,
+  planChecks,
   floorElevation,
   roomOutline,
   shiftOntoPlan,
@@ -427,5 +430,27 @@ export function exampleHomes(): ExampleHome[] {
     },
   ];
   // equipHouse leaves an equipped house as it is: the family house is equipped already.
-  return homes.map((h) => ({ ...h, house: equipHouse(h.house) }));
+  return homes.map((h) => ({ ...h, house: unheatedAsMeant(equipHouse(h.house)) }));
+}
+
+/** Rooms that need no heating: outside (a balcony), or kept cool (#788). */
+const COOL = /balkon|balcony|terrass|loggia|veranda|carport|garage/i;
+
+/**
+ * Rooms without heating where none is needed, accepted as meant (#788), as a
+ * planner would: store rooms and the outside rooms (the demo house accepts its
+ * unheated laundry and landing itself). Every other room has heating.
+ */
+function unheatedAsMeant(house: House): House {
+  const meant = new Set(
+    house.apartment.rooms
+      .filter(
+        (r) =>
+          r.use === "storage" || COOL.test(`${localize(r.name, "de")} ${localize(r.name, "en")}`),
+      )
+      .map((r) => r.id),
+  );
+  return planChecks(house)
+    .filter((c) => c.code === "room-unheated" && meant.has(c.ids[0] ?? ""))
+    .reduce((next, check) => acceptFinding(next, check, "2026-01-01"), house);
 }
