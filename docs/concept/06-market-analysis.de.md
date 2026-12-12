@@ -15,6 +15,30 @@ Stand der Recherche: 30.11.2026.
 
 Ein 3D-Haus in Home Assistant gibt es inzwischen mindestens vierzehnmal, fünf davon mit eingebautem Editor und alle erst seit Herbst 2026. Damit zu konkurrieren lohnt nicht. Frei ist dagegen ein Zwilling, der im Flur in drei Sekunden sagt, ob man gehen kann, das Wissen über das Haus speichert und für alle Mitbewohner ohne Einweisung funktioniert. Datenschutz und nachprüfbare Qualität bietet bisher niemand. Scannen und Planen übernehmen Apps wie Polycam, RoomPlan-Apps oder Sweet Home 3D; wir importieren deren Ergebnis und bauen beides nicht nach. Name des Projekts: **DomusVox** (D32); die früheren Namensideen stehen am Ende dieser Seite.
 
+### Nachtrag vom 12.12.2026
+
+Zwölf Tage nach der Analyse bewegt sich das Feld weiter schnell. An der Positionierung ändert sich nichts; einige Details lohnen sich zu übernehmen.
+
+**Bekannte Projekte**
+
+| Projekt | Seit der Analyse | Für uns interessant |
+| --- | --- | --- |
+| [NeonPlan 3D](https://github.com/Mastershort/neonplan3d/releases) | 3.x auf 4.2 | 3D-Ansicht in einem eigenen Fenster für einen zweiten Bildschirm; der Verlassen-Check zählt nur Türen und Fenster nach draußen; Sollwert-Sensoren zählen nicht mehr als Raumtemperatur; Saugroboter reinigen pro Raum; eigenes Forum mit Abstimmung über Ideen; bezahlte Erweiterungen lassen sich vorher ausprobieren |
+| [NextFloor](https://github.com/therealMRBK/NextFloor/releases) | 0.16 auf 0.39 | Luftströme von Lüftern und Klimageräten in 3D, Schimmelrisiko als Heatmap, Doppeltippen und Halten pro Möbel, eigene glTF-Modelle, genaue Wandwinkel und Hilfslinien im Editor |
+| [Diorama](https://github.com/CarlesRojas/ha-diorama/releases) | 1.8 auf 1.12 | Performance-Release mit gemessenen Zahlen auf gedrosselter CPU (Tippen neben eine Lampe von etwa 1 s auf 39 ms); „zweimal tippen“ pro Gerät; alle Etagen übereinander; Kacheln reagieren sofort und springen zurück, wenn das Gerät nicht antwortet |
+
+**Neu im Blick**
+
+| Projekt | Art | Was auffällt |
+| --- | --- | --- |
+| [Sweet Home](https://community.home-assistant.io/t/sweet-home-your-home-as-an-interactive-3d-dashboard-builds-itself-from-your-areas/1035402) | HACS-Karte, seit Nov. 2026 | Baut ohne Konfiguration ein Haus aus den Bereichen; Liste „braucht Aufmerksamkeit“ (nicht erreichbare Geräte, schwache Batterien, Updates); Online/Offline-Zeitleiste je Gerät; Zigbee-Netz über dem Haus; nur ansehen, mit PIN zum Freischalten |
+| [Hauser](https://community.home-assistant.io/t/a-room-first-home-assistant-frontend-for-the-rest-of-the-household/1020977) | Selbst gehostete Oberfläche, seit Aug. 2026 | „Home Assistant für den, der es betreibt, Hauser für die, die darin wohnen“: Räume zuerst, Layouts für Wandtablet und Handy, Einrichtungsassistent aus den Bereichen. Am nächsten an unserem Persona-Ansatz, aber ohne Grundriss |
+| [Glow Floorplan Card](https://community.home-assistant.io/t/glow-floorplan-card-a-2d-3d-floor-plan-lit-by-your-real-lamps-turn-zoom-real-sunlight/1037232) | HACS-Karte | 2D/3D-Plan, beleuchtet von den echten Lampen und dem Sonnenlicht; nicht im Detail geprüft |
+| [Device Floorplan](https://community.home-assistant.io/t/device-floorplan-a-visual-floorplan-editor-and-live-dashboard-card-without-yaml-public-beta/1031497) | HACS-Karte, öffentliche Beta | Grundriss-Editor ohne YAML; nicht im Detail geprüft |
+| [RoomSketcher](https://www.roomsketcher.com/news-category/product-updates/) | Planungswerkzeug (Web, Apps), kommerziell | KI-Umwandlung gescannter oder fotografierter Pläne in bearbeitbare Grundrisse, über 170 Elektrosymbole, Render-Stile per Texteingabe, Zeichnen im Browser. Ein Planungswerkzeug, keine Konkurrenz; siehe Planungs-Clients unten |
+
+Was daraus folgt: Geräte, die ausfallen oder deren Batterie schwach wird, gehören in den Status, eine offene Innentür soll niemanden aufhalten, wichtige Geräte können vor dem Schalten nachfragen, und das Erkennen von Räumen auf einem Planfoto würde das Onboarding verkürzen. Diese Ideen stehen jetzt als Issues im Backlog.
+
 ### Die zwei Ausgangsbeispiele
 
 Beide sind kostenlose MIT-Projekte für Home Assistant, erst seit Herbst 2026 öffentlich und zeigen, dass „3D-Haus im eigenen Editor zeichnen“ gerade zum Standard wird.
@@ -209,6 +233,7 @@ Diese Apps erfassen oder planen das Haus, zeigen aber keine Live-Zustände. Sie 
 | [magicplan](https://magicplan.app/) | LiDAR-Skizze oder manuell mit Laser | PDF-Berichte, Share-Link; 3D-Formate nicht genannt | 2 Projekte gratis, dann pro Projekt | Cloud-Login nötig | Ungeeignet: auf Schadenssanierung ausgerichtet |
 | [Planner 5D](https://planner5d.com/de/mobile/ios) | Zeichnen, KI-Erkennung hochgeladener Pläne | Renderings; CAD-Export nur Professional, Formate unklar ([Preise](https://planner5d.com/de/pricing)) | Gratis eingeschränkt; Premium ab 60 $/Jahr | Konto und Cloud Pflicht | Nur Inspiration: Export zu unklar |
 | [Sweet Home 3D](https://www.sweethome3d.com/features/) | Zeichnen, Grundriss-Bild als Vorlage | OBJ, PDF, SVG, Bilder | Kostenlos, GPL v2 | Offline, kein Konto | Bevorzugter Import für gezeichnete Pläne, viele HA-Karten nutzen ihn schon |
+| [RoomSketcher](https://www.roomsketcher.com/features/) | Zeichnen im Browser oder in der App, KI-Umwandlung gescannter oder fotografierter Pläne | Bilder, PDF; 3D-Formate nicht genannt | Gratis eingeschränkt, Pro und Team im Abo | Konto und Cloud Pflicht | Nur Inspiration: Planerkennung als Vorbild für unser Onboarding, kein Import |
 
 Empfehlung: zwei Importwege unterstützen, RoomPlan/USDZ für gescannte Räume und Sweet Home 3D bzw. glTF für gezeichnete Pläne. Beide funktionieren ohne Cloud-Konto und passen zum Datenschutz-Ziel. Polycam-Scans lassen sich gratis als glTF übernehmen, liegen aber auf fremden Servern; das sollte das Handbuch klar sagen.
 
