@@ -27,9 +27,19 @@ Für beide gibt es einen fertigen Client, der Koppeln und Abo übernimmt:
 | Home Assistant | [domusvox-clients-homeassistant](https://github.com/motom001/domusvox-clients-homeassistant) | HACS, als benutzerdefiniertes Repository vom Typ *Integration* |
 | Homey (Pro und Self-Hosted Server) | App `de.domusvox` in [domusvox-clients](https://github.com/motom001/domusvox-clients/tree/main/homey) | vorerst `homey app install`, später App Store |
 
-In beiden gibst du die Adresse von DomusVox und den Code aus der Werkbank ein (siehe unten, Schritt 1). In Home Assistant wird jeder Raum ein Gerät in seinem Bereich; in Homey fügst du erst das Haus und dann die gewünschten Räume hinzu. Nimm für Home Assistant entweder die Integration oder MQTT, nicht beides, sonst erscheint jeder Wert doppelt.
+Beide finden DomusVox von selbst und warten, bis du sie in der Werkbank einlässt (siehe unten); sonst gibst du die Adresse von DomusVox und einen Code aus der Werkbank ein. In Home Assistant wird jeder Raum ein Gerät in seinem Bereich; in Homey fügst du erst das Haus und dann die gewünschten Räume hinzu. Nimm für Home Assistant entweder die Integration oder MQTT, nicht beides, sonst erscheint jeder Wert doppelt.
 
-## Zentrale koppeln
+## Von selbst gefunden
+
+DomusVox meldet sich im Heimnetz per mDNS als `_domusvox._tcp` (TXT: `version`, `id`). Wenn du ein Gerät hinzufügst, schlagen Homey und Home Assistant das gefundene DomusVox vor, du tippst also weder Adresse noch Code:
+
+1. Die Zentrale fragt einmal: `POST /api/pair/hub/request` mit `{ "name": "Homey Pro" }`. Die Antwort ist `{ id, token, expires }` und gilt 10 Minuten. Derselbe Name von derselben Adresse ersetzt die frühere Anfrage; höchstens 5 warten gleichzeitig.
+2. Die Werkbank zeigt sie unter **Tablets → An die Hausautomation weitergeben → Wartet auf Verbindung**. Wer einrichten darf, wählt *Lesen* oder *Lesen und handeln* und lässt sie ein oder weist sie ab.
+3. Die Zentrale fragt mit ihrem Token nach: `POST /api/pair/hub/request/<id>` mit `{ "token": "…" }`. 202 solange sie wartet, 201 mit `{ tablet, key }` sobald sie eingelassen ist (der Schlüssel kommt einmal), 403 wenn sie abgewiesen wurde, 410 wenn die Zeit abgelaufen ist.
+
+Die Ankündigung lässt sich mit `DOMUSVOX_MDNS=off` abschalten und läuft nie, solange DomusVox nur auf der Loopback-Adresse lauscht. In Docker braucht sie das Netz des Hosts (`network_mode: host`, siehe `deploy/docker-compose.yml`); sonst nimm den Code unten.
+
+## Zentrale mit Code koppeln
 
 Eine Zentrale koppelt sich wie ein Flur-Tablet und bekommt dieselben Rechte: ihre Rolle und, sobald Wohnungen eingerichtet sind, ihre Wohnungen.
 

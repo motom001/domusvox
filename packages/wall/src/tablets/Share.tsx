@@ -1,11 +1,15 @@
 import { EXPORT_GROUPS, type ExportEntry, type ExportGroup } from "@domusvox/core";
 import {
+  approveRequest,
   cancelPairing,
   createPairing,
+  denyRequest,
+  pairingRequests,
   setShareSettings,
   sharedNow,
   shareSettings,
   type Pairing,
+  type PairingRequest,
 } from "@domusvox/hub";
 import { useEffect, useState } from "preact/hooks";
 import { currentHome } from "../homes/store.ts";
@@ -28,6 +32,111 @@ const GROUP_HINT: Record<ExportGroup, MessageKey> = {
 
 /** "ABCD-EFGH": easier to read aloud and to type into Home Assistant or Homey. */
 const shown = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
+
+/** How often the Workbench looks for hubs that wait to be let in. */
+const REQUESTS_MS = 4000;
+
+/**
+ * Hubs that found DomusVox by themselves (mDNS) and ask to be let in (#749):
+ * whoever sets up chooses what each may do, or turns it away.
+ */
+function Requests({ t }: { readonly t: Translate }) {
+  const [requests, setRequests] = useState<readonly PairingRequest[]>([]);
+  const [roles, setRoles] = useState<Readonly<Record<string, "view" | "switch">>>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    let gone = false;
+    const ask = () => {
+      pairingRequests({ base: "." })
+        .then((found) => {
+          if (!gone) setRequests(found);
+        })
+        .catch(() => undefined);
+    };
+    ask();
+    const timer = window.setInterval(ask, REQUESTS_MS);
+    return () => {
+      gone = true;
+      window.clearInterval(timer);
+    };
+  }, [round]);
+
+  if (requests.length === 0) {
+    return message ? (
+      <p role="status" class="result result--info">
+        {message}
+      </p>
+    ) : null;
+  }
+  const answered = (text: string) => {
+    setMessage(text);
+    setRound((r) => r + 1);
+  };
+  return (
+    <div class="tablets__requests">
+      <h3>{t("share.requestsTitle")}</h3>
+      <p>{t("share.requestsIntro")}</p>
+      {requests.map((request) => {
+        const role = roles[request.id] ?? "view";
+        return (
+          <fieldset key={request.id} class="tablets__roles">
+            <legend>{t("share.requestFrom", { name: request.name, from: request.from })}</legend>
+            {(["view", "switch"] as const).map((r) => (
+              <label key={r} class="form-choice">
+                <input
+                  type="radio"
+                  name={`request-${request.id}`}
+                  checked={role === r}
+                  onChange={() => {
+                    setRoles({ ...roles, [request.id]: r });
+                  }}
+                />
+                <span>
+                  <strong>{t(r === "view" ? "share.mayView" : "share.mayAct")}</strong>{" "}
+                  {t(r === "view" ? "share.mayViewHint" : "share.mayActHint")}
+                </span>
+              </label>
+            ))}
+            <button
+              type="button"
+              class="primary"
+              onClick={() => {
+                approveRequest(request.id, role, currentHome()?.id, { base: "." })
+                  .then(() => {
+                    answered(t("share.approved", { name: request.name }));
+                  })
+                  .catch(() => {
+                    answered(t("tablets.failed"));
+                  });
+              }}
+            >
+              {t("share.approve")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                denyRequest(request.id, { base: "." })
+                  .then(() => {
+                    answered(t("share.denied", { name: request.name }));
+                  })
+                  .catch(() => {
+                    answered(t("tablets.failed"));
+                  });
+              }}
+            >
+              {t("share.deny")}
+            </button>
+          </fieldset>
+        );
+      })}
+      <p role="status" class={message ? "result result--info" : "visually-hidden"}>
+        {message}
+      </p>
+    </div>
+  );
+}
 
 /**
  * Sharing with the smart home (#534, epic #540): what goes to Home Assistant,
@@ -101,7 +210,10 @@ export function Share({ t }: { readonly t: Translate }) {
         {message}
       </p>
 
+      <Requests t={t} />
+
       <h3>{t("share.pairTitle")}</h3>
+      <p class="note">{t("share.pairByCode")}</p>
       {!pairing && (
         <form
           class="tablets__form"

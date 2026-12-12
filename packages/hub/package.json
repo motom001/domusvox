@@ -16,6 +16,7 @@
     "./kiosk": "./src/kiosk.ts",
     "./pin": "./src/pin.ts",
     "./discover": "./src/discover.ts",
+    "./announce": "./src/announce.ts",
     "./layer-store": "./src/sqlite-layer-store.ts",
     "./ablago": "./src/ablago.ts",
     "./photos": "./src/photos.ts",

@@ -12,6 +12,10 @@ services:
     restart: unless-stopped
     ports:
       - "8080:8080"
+    # So that Homey and Home Assistant find DomusVox by itself when a device
+    # is added (mDNS), it needs the network of the NAS: replace "ports" above
+    # with the line below. Without it, enter the address by hand.
+    # network_mode: host
     environment:
       TZ: Europe/Berlin
       # Homey Pro (optional, docs/guides/homey.md): its address in the home

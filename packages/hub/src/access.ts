@@ -4,7 +4,14 @@
  *   GET    /api/me                  { open, role, tablet? }: what this browser may do
  *   POST   /api/pair                { code, start? }: pairs this browser, sets its key as cookie
  *   POST   /api/pair/hub            { code, home? }: pairs a smart home hub, its key in the answer (#533)
+ *   POST   /api/pair/hub/request    { name }: a hub asks to be let in, no code (#749);
+ *                                   answers { id, token, expires }
+ *   POST   /api/pair/hub/request/<id>  { token }: what became of it: 202 pending,
+ *                                   201 { tablet, key } once, 403 denied, 410 expired
  *   GET    /api/tablets             the paired tablets                       (set up)
+ *   GET    /api/tablets/requests    hubs that wait to be let in              (set up)
+ *   POST   /api/tablets/requests/<id>  { role, home? }: lets a hub in       (set up)
+ *   DELETE /api/tablets/requests/<id>  turns a hub away                    (set up)
  *   POST   /api/tablets/pairings    { name, role, kind?, home? }: a code for a new tablet or hub (set up)
  *                                   home: the home it will belong to, needed unless it sets up
  *   DELETE /api/tablets/pairings/<code>  drops a code that was not used     (set up)
@@ -151,6 +158,10 @@ function whoIsTablet(tablet: TabletInfo | undefined, open: boolean): Requester {
 export function neededRole(method: string, url: string): Role | undefined {
   const path = url.split("?")[0] ?? "/";
   if (path === "/api/me" || path === "/api/pair" || path === "/api/pair/hub") return undefined;
+  // A hub that asks to be let in has no key yet; someone who sets up answers (#749).
+  if (path === "/api/pair/hub/request" || path.startsWith("/api/pair/hub/request/")) {
+    return undefined;
+  }
   // Signing in is how one gets a role; the routes check the session themselves (#683).
   if (path === "/api/auth" || path.startsWith("/api/auth/")) return undefined;
   // What DomusVox works out, for Home Assistant, Homey and MQTT (#533).
@@ -369,6 +380,43 @@ export async function handleTabletRequest(
     return true;
   }
 
+  if (path === "/api/pair/hub/request") {
+    if (method !== "POST") return notAllowed(res, headers);
+    const data = (await readJson(req)) as { name?: unknown } | undefined;
+    const name = cleanName(data?.name);
+    if (!name) {
+      sendJson(res, 400, { error: "A hub needs a name." }, headers);
+      return true;
+    }
+    const request = registry.requestPairing(name, req.socket.remoteAddress ?? "");
+    if (!request) {
+      sendJson(
+        res,
+        429,
+        { error: "Too many hubs are waiting. Answer them in the Workbench first.", reason: "busy" },
+        headers,
+      );
+      return true;
+    }
+    sendJson(res, 202, request, headers);
+    return true;
+  }
+
+  const asked = /^\/api\/pair\/hub\/request\/([\w-]{1,64})$/u.exec(path);
+  if (asked?.[1]) {
+    if (method !== "POST") return notAllowed(res, headers);
+    const data = (await readJson(req)) as { token?: unknown } | undefined;
+    const token = typeof data?.token === "string" && data.token.length <= 100 ? data.token : "";
+    const answer = registry.requestState(asked[1], token);
+    if (answer.state === "approved") {
+      sendJson(res, 201, { state: answer.state, tablet: answer.tablet, key: answer.key }, headers);
+    } else {
+      const status = { pending: 202, denied: 403, expired: 410, unknown: 404 }[answer.state];
+      sendJson(res, status, { state: answer.state }, headers);
+    }
+    return true;
+  }
+
   if (path !== "/api/tablets" && !path.startsWith("/api/tablets/")) return false;
 
   // A tablet of one home looks after the tablets of that home only.
@@ -382,7 +430,51 @@ export async function handleTabletRequest(
     sendJson(res, 200, { tablets, kept: registry.keptOn() }, headers);
     return true;
   }
+  if (path === "/api/tablets/requests") {
+    if (method !== "GET") return notAllowed(res, headers);
+    sendJson(res, 200, { requests: registry.pendingRequests() }, headers);
+    return true;
+  }
   if (!sameOrigin(req)) return foreign(res, headers);
+
+  const request = /^\/api\/tablets\/requests\/([\w-]{1,64})$/u.exec(path);
+  if (request?.[1]) {
+    try {
+      if (method === "DELETE") {
+        registry.denyRequest(request[1]);
+        res.writeHead(204, headers).end();
+        return true;
+      }
+      if (method !== "POST") return notAllowed(res, headers);
+      const data = (await readJson(req)) as { role?: unknown; home?: unknown } | undefined;
+      const home = data?.home === undefined ? fence : parseHome(data.home);
+      // A hub reads, or also acts like a tablet that may switch; it never sets up.
+      if (!isRole(data?.role) || data.role === "setup" || (data.home !== undefined && !home)) {
+        sendJson(res, 400, { error: "Choose what the hub may do." }, headers);
+        return true;
+      }
+      if (fence !== undefined && home !== fence) return otherHome(res, headers);
+      if (home === undefined) {
+        sendJson(
+          res,
+          400,
+          { error: "Choose the home the hub belongs to.", reason: "homeNeeded" },
+          headers,
+        );
+        return true;
+      }
+      sendJson(
+        res,
+        201,
+        { tablet: await registry.approveRequest(request[1], data.role, home) },
+        headers,
+      );
+    } catch (error) {
+      if ((error as Error).message !== "unknown") throw error;
+      sendJson(res, 404, { error: "This request is no longer waiting." }, headers);
+    }
+    return true;
+  }
 
   if (path === "/api/tablets/pairings" && method === "POST") {
     const data = (await readJson(req)) as
