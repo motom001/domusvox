@@ -1158,6 +1158,31 @@
         "height": 0.05
       },
       {
+        "id": "smoke-alarm-hallway",
+        "roomId": "hallway",
+        "category": "smokeAlarm",
+        "element": "electrical:smoke_alarm",
+        "footprint": [
+          {
+            "x": 1.425,
+            "y": 6.225
+          },
+          {
+            "x": 1.575,
+            "y": 6.225
+          },
+          {
+            "x": 1.575,
+            "y": 6.375
+          },
+          {
+            "x": 1.425,
+            "y": 6.375
+          }
+        ],
+        "height": 0.05
+      },
+      {
         "id": "smoke-alarm-landing",
         "roomId": "landing",
         "category": "smokeAlarm",
@@ -1818,8 +1843,8 @@
         "boardId": "hallway-board",
         "row": 2,
         "slot": 5,
-        "width": 1,
-        "kind": "mcb",
+        "width": 2,
+        "kind": "afdd",
         "name": {
           "en": "Lights upper floor",
           "de": "Licht Obergeschoss"
@@ -1843,7 +1868,7 @@
           "crossSection": 2.5,
           "type": "NYM-J"
         },
-        "load": 3000,
+        "load": 2500,
         "use": "sockets",
         "feeds": ["kitchen"]
       },

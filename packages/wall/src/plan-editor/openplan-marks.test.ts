@@ -101,12 +101,8 @@ describe("escape routes layer (#759)", () => {
     const all = escapeMarks(createDemoHouse(), undefined, false, t, "en");
     const marks = all.filter((m) => m.tone === "escape");
     expect(marks.every((m) => !m.closed)).toBe(true);
-    // The hallway downstairs has no smoke alarm: that stretch is red, named once (#770).
-    const red = all.filter((m) => m.tone === "problem");
-    expect(red.length).toBeGreaterThan(0);
-    expect(red.filter((m) => m.label).map((m) => [m.label, m.level])).toEqual([
-      ["No smoke alarm", 0],
-    ]);
+    // Every room on the way has a smoke alarm, the hallway downstairs too: nothing is red (#770).
+    expect(all.filter((m) => m.tone === "problem")).toEqual([]);
     expect(marks.map((m) => [m.id, m.level])).toEqual([
       ["escape-bedroom", 1],
       ["escape-stairs-stair-hallway", 0],

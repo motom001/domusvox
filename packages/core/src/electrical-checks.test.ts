@@ -60,7 +60,7 @@ describe("electrical checks", () => {
     const checks = electricalChecks(house());
     const passed = checks.passed.map((p) => p.rule);
     expect(passed).toEqual(expect.arrayContaining(["rcdRequired", "rcdBathroom", "surge"]));
-    expect(passed).not.toContain("circuitLoad");
+    expect(passed).toContain("circuitLoad");
     expect(checks.passed.find((p) => p.rule === "noProtection")?.count).toBe(5);
   });
 
