@@ -585,6 +585,17 @@ test.describe("Floor plan editor (#139)", () => {
             { id: "ground", level: 0, name: "Ground floor" },
             { id: "upper", level: 1, name: "Upper floor" },
           ],
+          // The stair up to the landing, so the upper floor leads outside (#788).
+          stairs: [
+            {
+              id: "stair",
+              floorId: "ground",
+              toFloorId: "upper",
+              foot: { x: 1, y: 2.7 },
+              head: { x: 3, y: 2.7 },
+              run: 3,
+            },
+          ],
         },
         apartment: {
           rooms: [

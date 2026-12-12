@@ -3600,6 +3600,8 @@
     "one": "{floor}: {count} outer wall does not stand with its outer face on the house outline. The outline is the outer edge of the house; inner walls meeting it grow along when you align. The thickness is easiest to measure at a window reveal.",
     "other": "{floor}: {count} outer walls do not stand with their outer face on the house outline. The outline is the outer edge of the house; inner walls meeting them grow along when you align. The thickness is easiest to measure at a window reveal."
   },
+  "check.floor-no-way-out": "{floor}: No room on this floor leads outside: no door out and no stair to a floor that has one. Draw the stair (in openPlan3D under Build) or a door out. If only a loft ladder leads up, choose “Meant so”.",
+  "check.window-below-ground": "{floor}: {opening} has its lower edge {value} m below the ground. Without a light well hardly any light comes in, and nobody gets out. Set it higher, or choose “Meant so” if a light well is in front.",
   "hint.opening-at-wall-joint": "Where two walls meet",
   "hint.room-unreachable": "No door into it",
   "hint.hallway-narrow": "Narrow hallway",

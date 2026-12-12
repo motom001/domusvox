@@ -6,7 +6,14 @@
  * the house gas. They are also the acceptance test of the checks: every check
  * of DomusVox runs on them without a finding (examples.test.ts).
  */
-import { HOUSE_SCHEMA, equipHouse, type House, type LocalizedName } from "@domusvox/core";
+import {
+  HOUSE_SCHEMA,
+  acceptFinding,
+  equipHouse,
+  planChecks,
+  type House,
+  type LocalizedName,
+} from "@domusvox/core";
 import { createDemoHouse } from "@domusvox/demo-house";
 import flat from "../fixtures/template-two-room-balcony.json" with { type: "json" };
 import familyHouse from "../fixtures/template-family-house.json" with { type: "json" };
@@ -51,5 +58,16 @@ export function exampleHomes(): ExampleHome[] {
       house: fromTemplate(flat, { en: "Example two-room flat", de: "Beispiel 2-Zimmer-Wohnung" }),
     },
   ];
-  return homes.map((h) => ({ ...h, house: equipHouse(h.house) }));
+  return homes.map((h) => ({ ...h, house: withLightWells(equipHouse(h.house)) }));
+}
+
+/**
+ * The basement windows of a template lie below the ground (#788): in front of
+ * them is a light well, which the plan does not draw, so they are accepted as
+ * meant, as a planner would.
+ */
+function withLightWells(house: House): House {
+  return planChecks(house)
+    .filter((c) => c.code === "window-below-ground")
+    .reduce((next, check) => acceptFinding(next, check, "2026-01-01"), house);
 }

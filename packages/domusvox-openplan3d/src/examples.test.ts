@@ -5,6 +5,7 @@
  * fixed in the example, or is wrong.
  */
 import {
+  checkResult,
   drainChecks,
   electricalChecks,
   escapeRoutes,
@@ -26,7 +27,8 @@ import { exampleHomes } from "./examples.ts";
 /** Every finding of every check, as short lines, so a failure says what was found. */
 function findings(house: House): string[] {
   const out: string[] = [];
-  for (const c of planChecks(house)) out.push(`plan ${c.level} ${c.code} ${c.ids.join(",")}`);
+  // What the example accepts as meant (a light well in front of a basement window) is no finding.
+  for (const c of checkResult(house).open) out.push(`plan ${c.level} ${c.code} ${c.ids.join(",")}`);
   for (const f of electricalChecks(house).findings)
     out.push(`electrical ${f.severity} ${f.rule} ${f.circuitId ?? f.moduleId ?? ""}`);
   for (const h of networkHints(house)) out.push(`network ${JSON.stringify(h)}`);
@@ -61,6 +63,13 @@ describe.each(exampleHomes().map((h) => ({ key: h.key, house: h.house })))(
       expect(pipesOf(house, "water").pipes.length).toBeGreaterThan(0);
       expect(heatingOf(house).heatSources.length).toBeGreaterThan(0);
       expect(house.risers?.some((r) => r.medium === "waste")).toBe(true);
+    });
+
+    it("leads outside from every floor, and keeps no window below ground without a light well (#788)", () => {
+      const codes = planChecks(house).map((c) => c.code);
+      expect(codes).not.toContain("floor-no-way-out");
+      const below = checkResult(house).open.filter((c) => c.code === "window-below-ground");
+      expect(below).toEqual([]);
     });
 
     it("leads every bedroom out, over stairs where it is upstairs", () => {

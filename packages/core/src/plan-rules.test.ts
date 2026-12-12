@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { House, Opening, Room } from "./model.ts";
 import { planHints as allHints } from "./plan-rules.ts";
 
-// Smoke alarms have their own tests (plan-check.test.ts); these rooms carry none.
+// Smoke alarms and the way out of a floor have their own tests (plan-check.test.ts);
+// these rooms carry no alarms, and upper floors here have no stair.
 const planHints = (...args: Parameters<typeof allHints>) =>
   allHints(...args).filter(
-    (h) => h.code !== "smoke-alarm-missing" && h.code !== "rescue-window-missing",
+    (h) =>
+      h.code !== "smoke-alarm-missing" &&
+      h.code !== "rescue-window-missing" &&
+      h.code !== "floor-no-way-out",
   );
 
 const room = (

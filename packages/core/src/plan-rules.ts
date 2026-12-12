@@ -38,6 +38,8 @@ export type PlanHintCode =
   | "sockets-few"
   | "rescue-window-missing"
   | "outer-walls-off"
+  | "floor-no-way-out"
+  | "window-below-ground"
   | DrainCode;
 
 export interface PlanHint {
@@ -570,6 +572,113 @@ function offOutline(house: House, floorId: string): PlanHint[] {
     : [];
 }
 
+/** A wall's height when none is entered, and the slab between two floors, in metres. */
+const WALL_HEIGHT = 2.5;
+export const SLAB = 0.2;
+/** Sill of a window when none is entered, in metres. */
+const SILL = 0.9;
+
+/**
+ * Where each floor's floor lies against the ground, in metres (#788): the
+ * ground floor at 0, the floors below it as deep as the storeys between,
+ * each its highest wall plus a slab, as openPlan3D stacks them.
+ */
+export function floorBases(house: House): Map<string, number> {
+  const storey = (floorId: string) => {
+    const walls = (house.apartment.walls ?? []).filter((w) => w.floorId === floorId);
+    const height =
+      walls.length > 0 ? Math.max(...walls.map((w) => w.height ?? WALL_HEIGHT)) : WALL_HEIGHT;
+    return height + SLAB;
+  };
+  const floors = [...house.building.floors].sort((a, b) => a.level - b.level);
+  const bases = new Map<string, number>();
+  let up = 0;
+  for (const f of floors.filter((x) => x.level >= 0)) {
+    bases.set(f.id, up);
+    up += storey(f.id);
+  }
+  let down = 0;
+  for (const f of floors.filter((x) => x.level < 0).reverse()) {
+    down -= storey(f.id);
+    bases.set(f.id, down);
+  }
+  return bases;
+}
+
+/**
+ * Windows whose lower edge lies below the ground (#788), as in a basement:
+ * without a light well no light comes in, and nobody gets out. One there in
+ * front is "Meant so".
+ */
+function windowsBelowGround(house: House, floorId: string): PlanHint[] {
+  const base = floorBases(house).get(floorId) ?? 0;
+  if (base >= 0) return [];
+  return (house.apartment.openings ?? [])
+    .filter((o) => o.floorId === floorId && o.kind === "window")
+    .flatMap((o) => {
+      const bottom = base + (o.sillHeight ?? SILL);
+      return bottom < -0.005
+        ? [
+            {
+              code: "window-below-ground" as const,
+              level: "unusual" as const,
+              floorId,
+              ids: [o.id],
+              value: Math.round(-bottom * 100) / 100,
+            },
+          ]
+        : [];
+    });
+}
+
+/**
+ * Floors none of whose rooms lead outside (#788): no door out on the floor
+ * and no stair to a floor that has one. Ways out are doors with a room on one
+ * side only, on the ground floor or below, or on any floor of a flat (its
+ * entrance from the stairwell). Floors nobody uses (an unused attic) are left
+ * out. A ladder to the loft that is not drawn is "Meant so".
+ */
+function floorsWithoutWayOut(house: House): PlanHint[] {
+  const floors = house.building.floors.filter(
+    (f) => f.kind !== "attic-unused" && f.kind !== "top-loft",
+  );
+  const levelOf = new Map(house.building.floors.map((f) => [f.id, f.level]));
+  const flat = house.apartment.floorIds !== undefined;
+  const rooms = house.apartment.rooms.filter((r) => floors.some((f) => f.id === r.floorId));
+  if (rooms.length === 0) return [];
+  const passages = (house.apartment.openings ?? []).filter((o) => o.kind !== "window");
+  const reached = new Set<string>();
+  const queue: string[] = [];
+  const enter = (id: string | undefined) => {
+    if (id && !reached.has(id)) {
+      reached.add(id);
+      queue.push(id);
+    }
+  };
+  for (const o of passages)
+    if (o.kind === "door" && o.roomIds.length === 1 && (flat || (levelOf.get(o.floorId) ?? 0) <= 0))
+      enter(o.roomIds[0]);
+  const stairs = house.building.stairs ?? [];
+  while (queue.length > 0) {
+    const id = queue.shift();
+    if (!id) continue;
+    for (const o of passages)
+      if (o.roomIds.includes(id)) for (const other of o.roomIds) enter(other);
+    for (const s of stairs) {
+      const foot = roomsAt(house, { floorId: s.floorId, point: s.foot });
+      const head = roomsAt(house, { floorId: s.toFloorId, point: s.head });
+      if (foot.includes(id)) head.forEach(enter);
+      if (head.includes(id)) foot.forEach(enter);
+    }
+  }
+  return floors
+    .filter((f) => {
+      const on = rooms.filter((r) => r.floorId === f.id);
+      return on.length > 0 && !on.some((r) => reached.has(r.id));
+    })
+    .map((f) => ({ code: "floor-no-way-out", level: "unusual", floorId: f.id, ids: [] }));
+}
+
 /** All plan hints of a house, floor by floor. */
 export function planHints(
   house: House,
@@ -588,8 +697,10 @@ export function planHints(
       ...missingSmokeAlarms(house, floor.id, rooms),
       ...missingRescueWindows(house, floor.id, rooms),
       ...offOutline(house, floor.id),
+      ...windowsBelowGround(house, floor.id),
     );
   }
+  hints.push(...floorsWithoutWayOut(house));
   hints.push(...fewSockets(house, profiles));
   // Fall of the waste water (#753): the fixture first, so the list shows it; value is the fall ratio,
   // the length or the drop as the code says.
