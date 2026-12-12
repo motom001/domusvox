@@ -82,6 +82,7 @@ import { editorCatalog, packageColourKey, type EditorCatalogEntry } from "./edit
 import { listInstalled } from "../packages/store.ts";
 import { openPlanDoc } from "../shared-docs.ts";
 import { sha256 } from "../packages/archive.ts";
+import { keptNotes, movedNotes, withNotes } from "./kept-notes.ts";
 import {
   bandOfChoice,
   coverageOverlay,
@@ -1033,7 +1034,9 @@ function EmbeddedOpenPlan({
     const hasRoutes =
       (start.current.routes?.length ?? 0) > 0 || (start.current.risers?.length ?? 0) > 0;
     // A plan handed over as such comes back as openPlan3D's project once; then the plot joins it.
-    let plotPending = !resume && (hasPlot || hasRoutes);
+    // Measurements, dimension lines and notes drawn before the house changed elsewhere come along.
+    const notes = !resume && kept ? movedNotes(keptNotes(kept.project), kept.turn, turn) : [];
+    let plotPending = !resume && (hasPlot || hasRoutes || notes.length > 0);
     // The furniture of the installed packages, offered inside openPlan3D (#200). Its models
     // go over as blob: addresses of this page, which end when the layer closes.
     const modelUrls: string[] = [];
@@ -1210,11 +1213,11 @@ function EmbeddedOpenPlan({
         if (plotPending && message.project !== undefined) {
           // openPlan3D read the plan; now the same project again, with the plot around the house.
           plotPending = false;
-          project.current = message.project;
+          project.current = withNotes(message.project, notes);
           target.postMessage(
             asJson({
               ...loadMessage(),
-              project: onPlot(message.project),
+              project: onPlot(project.current),
               ...(templates ? { start: "templates" } : {}),
             }),
             window.location.origin,
