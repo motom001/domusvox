@@ -193,9 +193,7 @@ function withPlot(house: House): House {
       "planting",
       [-0.15, -4, 4.5, -0.15],
     ),
-    area("plot-garden-west", "Side garden", "Seitengarten", "garden", [-5, -4, -0.15, 8.85], {
-      slope: { rise: 0.3, towards: 0 },
-    }),
+    area("plot-garden-west", "Side garden", "Seitengarten", "garden", [-5, -4, -0.15, 8.85]),
     area(
       "plot-garden-east",
       "Garden behind the carport",
