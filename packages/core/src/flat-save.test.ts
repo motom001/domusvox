@@ -92,7 +92,10 @@ describe("setting up a flat from its own tablet", () => {
     if (!result.ok) return;
     const all = result.house.apartment.furniture ?? [];
     expect(all.some((f) => f.id === "kitchen-table")).toBe(false);
-    expect(all.find((f) => f.id === "living-room-sofa")?.footprint[0]?.x).toBeCloseTo(1);
+    const before = whole.apartment.furniture?.find((f) => f.id === "living-room-sofa");
+    expect(all.find((f) => f.id === "living-room-sofa")?.footprint[0]?.x).toBeCloseTo(
+      (before?.footprint[0]?.x ?? 0) + 0.5,
+    );
     expect(all.length).toBe((whole.apartment.furniture ?? []).length - 1);
   });
 
