@@ -35,6 +35,10 @@ import {
   type DistributionBoard,
   type Phase,
 } from "./electrical.ts";
+import { DRAIN_FIXTURE_CATEGORIES } from "./drain-fall.ts";
+import { heatingOf, type HeatSource, type Manifold, type HeatingSurface } from "./heating.ts";
+import { pipesOf, type Fitting, type Pipe, type PipeSystem } from "./pipes.ts";
+import type { Riser } from "./risers.ts";
 import {
   PLACED_NETWORK_ELEMENTS,
   placedDeviceId,
@@ -253,6 +257,20 @@ function usedIds(house: House): Set<string> {
     ...e.circuits.map((c) => c.id),
     ...storedNetworkOf(house).devices.map((d) => d.id),
     ...storedNetworkOf(house).links.map((l) => l.id),
+    ...(["water", "gas"] as const).flatMap((t) => {
+      const p = pipesOf(house, t);
+      return [...p.fittings.map((f) => f.id), ...p.pipes.map((x) => x.id)];
+    }),
+    ...(() => {
+      const h = heatingOf(house);
+      return [
+        ...h.heatSources.map((x) => x.id),
+        ...h.circuits.map((x) => x.id),
+        ...h.manifolds.map((x) => x.id),
+        ...h.surfaces.map((x) => x.id),
+      ];
+    })(),
+    ...(house.risers ?? []).map((r) => r.id),
   ]);
 }
 
@@ -264,6 +282,8 @@ interface PlannedCircuit {
   readonly rated: number;
   readonly crossSection: number;
   readonly poles: 1 | 3;
+  /** Feeds a room people sleep in: an arc fault detection device instead of a plain breaker. */
+  readonly afdd?: boolean;
 }
 
 /** The circuits the home needs, in the order they go on the board. */
@@ -356,7 +376,18 @@ function plannedCircuits(house: House): PlannedCircuit[] {
     const own = OWN_CIRCUIT[piece.element];
     if (own) circuits.push({ ...own, feeds: [piece.id], rated: 16, crossSection: 2.5, poles: 1 });
   }
-  return circuits;
+  // DIN VDE 0100-420 recommends arc fault detection where people sleep.
+  const sleepRooms = new Set(
+    house.apartment.rooms
+      .filter((r) => r.use === "bedroom" || r.use === "children")
+      .map((r) => r.id),
+  );
+  const roomOf = new Map(furniture.map((f) => [f.id, f.roomId]));
+  return circuits.map((c) =>
+    c.poles === 1 && c.feeds.some((id) => sleepRooms.has(roomOf.get(id) ?? ""))
+      ? { ...c, afdd: true }
+      : c,
+  );
 }
 
 /** The fuse box and its circuits, for a house without a board. */
@@ -424,7 +455,8 @@ function withBoard(house: House, used: Set<string>): House {
     modules.push(rcd);
     let slot = 4;
     for (const c of group) {
-      if (slot + c.poles > ROW) {
+      const width = c.afdd ? 2 : c.poles;
+      if (slot + width > ROW) {
         row++;
         slot = 0;
       }
@@ -433,8 +465,8 @@ function withBoard(house: House, used: Set<string>): House {
         boardId,
         row,
         slot,
-        width: c.poles,
-        kind: "mcb",
+        width,
+        kind: c.afdd ? "afdd" : "mcb",
         name: c.name,
         ratedCurrent: c.rated,
         characteristic: "B",
@@ -443,7 +475,7 @@ function withBoard(house: House, used: Set<string>): House {
         phase: c.poles === 1 ? (phases[next++ % 3] ?? "L1") : "L123",
       };
       modules.push(breaker);
-      slot += c.poles;
+      slot += width;
       circuits.push({
         id: uniqueId(used, "circuit"),
         name: c.name,
@@ -547,7 +579,370 @@ function withNetworkDevices(house: House, used: Set<string>): House {
 export function equipHouse(house: House): House {
   const used = usedIds(house);
   let next = house;
-  if (electricalOf(house).boards.length === 0) next = withBoard(next, used);
+  if (heatingOf(next).heatSources.length === 0) next = withHeatingPlant(next, used);
+  if (electricalOf(next).boards.length === 0) next = withBoard(next, used);
   if (!hasNetwork(next)) next = withNetworkDevices(next, used);
+  if (pipesOf(next, "water").fittings.length === 0) next = withWater(next, used);
+  if (!(next.risers ?? []).some((r) => r.kind === "water" && r.medium === "waste"))
+    next = withWasteRisers(next, used);
   return next;
+}
+
+// --- Water, gas, heating and waste (#2 of the template equipment) ---
+
+/** Pieces that draw water, by furniture category; the first ones get hot water too. */
+const HOT_AND_COLD: ReadonlySet<string> = new Set(["sink", "shower", "bathtub"]);
+const COLD_ONLY: ReadonlySet<string> = new Set(["toilet", "dishwasher", "washerDryer"]);
+/** Rooms heated by the floor; storage, cellar and outdoor spaces stay unheated. */
+const HEATED: ReadonlySet<string> = new Set([
+  "living",
+  "dining",
+  "kitchen",
+  "bedroom",
+  "children",
+  "office",
+  "bathroom",
+  "toilet",
+  "hallway",
+  "laundry",
+]);
+/** Underfloor loop: pipe per square metre at 15 cm spacing, and floor per loop at most. */
+const PIPE_PER_SQM = 6.7;
+const SQM_PER_LOOP = 12;
+/** Heat load used to size the boiler, W/m² of heated floor (a house from 2002 to 2015). */
+const LOAD_PER_SQM = 60;
+/** Where a waste stack takes the pipes of a floor: just under the finished floor, in metres. */
+const STACK_OUTLET = -0.1;
+/** A device's drain reaches a stack this far along the walls at most, in metres (DIN EN 12056-2). */
+const STACK_REACH = 3.8;
+
+const lowestFloor = (house: House): string | undefined =>
+  [...house.building.floors]
+    .filter((f) => house.apartment.rooms.some((r) => r.floorId === f.id))
+    .sort((a, b) => a.level - b.level)[0]?.id;
+
+/** The room the house connections come in: a utility or technical room on the lowest floor, else the fuse box room. */
+function supplyRoom(house: House): Room | undefined {
+  const low = lowestFloor(house);
+  const rooms = house.apartment.rooms.filter((r) => r.floorId === low);
+  const plant = rooms
+    .filter((r) => useOf(r) === "laundry")
+    .sort((a, b) => areaOf(b) - areaOf(a))[0];
+  if (plant) return plant;
+  const floorId = entranceFloor(house);
+  return floorId ? serviceRoom(house, floorId) : undefined;
+}
+
+function heatedRooms(house: House): Room[] {
+  return house.apartment.rooms.filter((r) => r.use !== undefined && HEATED.has(r.use));
+}
+
+/**
+ * Heating: in a house a gas condensing boiler in the utility or technical room
+ * with its gas connection, in a flat the district heating station; an
+ * underfloor heating circuit, one manifold per floor in the hall, and one loop
+ * per 12 m² of every heated room.
+ */
+function withHeatingPlant(house: House, used: Set<string>): House {
+  const rooms = heatedRooms(house);
+  const plant = supplyRoom(house);
+  if (rooms.length === 0 || !plant) return house;
+  const whole = isWholeHouse(house);
+  const area = rooms.reduce((sum, r) => sum + areaOf(r), 0);
+  const power = Math.max(5, Math.ceil((area * LOAD_PER_SQM) / 1000));
+  const furniture: Furniture[] = [...(house.apartment.furniture ?? [])];
+  const openingsOn = (floorId: string) =>
+    (house.apartment.openings ?? []).filter((o) => o.floorId === floorId);
+
+  const sourceId = uniqueId(used, whole ? "gas-boiler" : "district-heating");
+  let attachedTo: string | undefined;
+  if (whole) {
+    const taken = furniture.filter((f) => f.roomId === plant.id);
+    const spot = onWall(
+      plant,
+      openingsOn(plant.floorId),
+      0.45,
+      0.35,
+      taken[0] && centre(taken[0].footprint),
+    );
+    if (spot) {
+      attachedTo = uniqueId(used, "boiler");
+      furniture.push({
+        id: attachedTo,
+        roomId: plant.id,
+        category: "storage",
+        name: "Gas-Brennwerttherme",
+        footprint: spot,
+        height: 0.75,
+        element: "building_services:gas_boiler",
+      });
+    }
+  }
+  const source: HeatSource = whole
+    ? {
+        id: sourceId,
+        name: { en: "Gas condensing boiler", de: "Gas-Brennwerttherme" },
+        kind: "gas_boiler",
+        roomId: plant.id,
+        ...(attachedTo ? { attachedTo } : {}),
+        combustionAir: "outside",
+        power,
+      }
+    : {
+        id: sourceId,
+        name: { en: "District heating station", de: "Fernwärme-Wohnungsstation" },
+        kind: "district_heating",
+        roomId: plant.id,
+        power,
+      };
+  const circuitId = uniqueId(used, "heating-underfloor");
+  const surfaces: HeatingSurface[] = [];
+  const manifolds: Manifold[] = [];
+  const floors = [...house.building.floors].sort((a, b) => a.level - b.level);
+  for (const floor of floors) {
+    const here = rooms.filter((r) => r.floorId === floor.id);
+    if (here.length === 0) continue;
+    const hall =
+      here.filter((r) => useOf(r) === "hallway").sort((a, b) => areaOf(b) - areaOf(a))[0] ??
+      [...here].sort((a, b) => areaOf(b) - areaOf(a))[0];
+    if (!hall) continue;
+    const at = middleOf(hall);
+    const outlets: { number: number; feeds: string; length: number }[] = [];
+    for (const room of here) {
+      const surfaceId = uniqueId(used, `surface-${room.id}`);
+      surfaces.push({ id: surfaceId, roomId: room.id, kind: "floor", spacing: 15 });
+      const a = areaOf(room);
+      const loops = Math.max(1, Math.ceil(a / SQM_PER_LOOP));
+      const c = middleOf(room);
+      const lead = 2 * (Math.abs(c.x - at.x) + Math.abs(c.y - at.y));
+      for (let i = 0; i < loops; i++)
+        outlets.push({
+          number: outlets.length + 1,
+          feeds: surfaceId,
+          length: Math.round((a / loops) * PIPE_PER_SQM + lead),
+        });
+    }
+    const spot = onWall(hall, openingsOn(floor.id), 0.6, 0.12);
+    const placedId = spot ? uniqueId(used, "manifold-box") : undefined;
+    if (spot && placedId)
+      furniture.push({
+        id: placedId,
+        roomId: hall.id,
+        category: "storage",
+        footprint: spot,
+        height: 0.75,
+        element: "building_services:underfloor_manifold",
+      });
+    manifolds.push({
+      id: uniqueId(used, `manifold-${floor.id}`),
+      name: {
+        en: `Manifold ${nameIn(floor.name, "en")}`.trim(),
+        de: `Heizkreisverteiler ${nameIn(floor.name, "de")}`.trim(),
+      },
+      circuitId,
+      roomId: hall.id,
+      ...(placedId ? { attachedTo: placedId } : {}),
+      outlets,
+    });
+  }
+  const h = heatingOf(house);
+  let next: House = {
+    ...house,
+    apartment: { ...house.apartment, furniture },
+    heating: {
+      ...h,
+      heatSources: [...h.heatSources, source],
+      circuits: [
+        ...h.circuits,
+        {
+          id: circuitId,
+          name: { en: "Underfloor heating", de: "Fußbodenheizung" },
+          heatSourceId: sourceId,
+          type: "mixed",
+          flowTemperature: 35,
+          returnTemperature: 28,
+        },
+      ],
+      manifolds: [...h.manifolds, ...manifolds],
+      surfaces: [...h.surfaces, ...surfaces],
+    },
+  };
+  if (whole) next = withGas(next, used, plant, attachedTo ?? sourceId);
+  return next;
+}
+
+/** Gas: house entry with its main cock, meter and the pipe to the boiler. */
+function withGas(house: House, used: Set<string>, room: Room, boiler: string): House {
+  const g = pipesOf(house, "gas");
+  if (g.fittings.length > 0) return house;
+  const fitting = (id: string, role: Fitting["role"], en: string, de: string): Fitting => ({
+    id: uniqueId(used, id),
+    role,
+    name: { en, de },
+    roomId: room.id,
+  });
+  const entry = fitting("gas-entry", "entry", "Gas house connection", "Gas-Hausanschluss");
+  const main = fitting("gas-main", "shutoff", "Main gas cock", "Hauptabsperreinrichtung Gas");
+  const meter = fitting("gas-meter", "meter", "Gas meter", "Gaszähler");
+  const cock = fitting("gas-cock-boiler", "shutoff", "Gas cock boiler", "Gashahn Therme");
+  const pipe = (from: string, to: string): Pipe => ({
+    id: uniqueId(used, "gas-pipe"),
+    from,
+    to,
+    material: "steel",
+  });
+  const system: PipeSystem = {
+    fittings: [...g.fittings, entry, main, meter, cock],
+    pipes: [
+      ...g.pipes,
+      pipe(entry.id, main.id),
+      pipe(main.id, meter.id),
+      pipe(meter.id, cock.id),
+      pipe(cock.id, boiler),
+    ],
+  };
+  return { ...house, gas: system };
+}
+
+/**
+ * Drinking water: house connection, meter, main stopcock, filter and pressure
+ * reducer in the supply room, a shut-off valve for every floor with taps, the
+ * hot water from the tank placed in the plan (else a water heater), and a
+ * cold and where needed a hot pipe to every piece that draws water.
+ */
+function withWater(house: House, used: Set<string>): House {
+  const furniture = house.apartment.furniture ?? [];
+  const takers = furniture.filter((f) => HOT_AND_COLD.has(f.category) || COLD_ONLY.has(f.category));
+  const room = supplyRoom(house);
+  if (takers.length === 0 || !room) return house;
+  const fitting = (
+    id: string,
+    role: Fitting["role"],
+    name: LocalizedName,
+    roomId = room.id,
+    attachedTo?: string,
+  ): Fitting => ({
+    id: uniqueId(used, id),
+    role,
+    name,
+    roomId,
+    ...(attachedTo ? { attachedTo } : {}),
+  });
+  const entry = fitting("water-entry", "entry", { en: "House connection", de: "Hausanschluss" });
+  const meter = fitting("water-meter", "meter", { en: "Water meter", de: "Wasserzähler" });
+  const main = fitting("water-main", "shutoff", { en: "Main stopcock", de: "Hauptabsperrventil" });
+  const filter = fitting("water-filter", "filter", { en: "Filter", de: "Filter" });
+  const reducer = fitting("water-reducer", "pressure_reducer", {
+    en: "Pressure reducer",
+    de: "Druckminderer",
+  });
+  const tank = furniture.find((f) => f.element === "building_services:hot_water_tank");
+  const heater = fitting(
+    "water-heater",
+    "water_heater",
+    tank
+      ? { en: "Hot water tank", de: "Warmwasserspeicher" }
+      : { en: "Water heater", de: "Warmwasserbereiter" },
+    tank?.roomId ?? room.id,
+    tank?.id,
+  );
+  const fittings: Fitting[] = [entry, meter, main, filter, reducer, heater];
+  const pipes: Pipe[] = [];
+  const pipe = (from: string, to: string, medium: NonNullable<Pipe["medium"]>) =>
+    pipes.push({ id: uniqueId(used, "water-pipe"), from, to, medium, material: "multilayer" });
+  pipe(entry.id, meter.id, "cold");
+  pipe(meter.id, main.id, "cold");
+  pipe(main.id, filter.id, "cold");
+  pipe(filter.id, reducer.id, "cold");
+  pipe(reducer.id, heater.id, "cold");
+  const roomFloor = new Map(house.apartment.rooms.map((r) => [r.id, r.floorId]));
+  const floors = [...house.building.floors].sort((a, b) => a.level - b.level);
+  for (const floor of floors) {
+    const here = takers.filter((f) => roomFloor.get(f.roomId) === floor.id);
+    if (here.length === 0) continue;
+    const valve = fitting(`water-valve-${floor.id}`, "shutoff", {
+      en: `Valve ${nameIn(floor.name, "en")}`.trim(),
+      de: `Ventil ${nameIn(floor.name, "de")}`.trim(),
+    });
+    fittings.push(valve);
+    pipe(reducer.id, valve.id, "cold");
+    for (const piece of here) {
+      pipe(valve.id, piece.id, "cold");
+      if (HOT_AND_COLD.has(piece.category)) pipe(heater.id, piece.id, "hot");
+    }
+  }
+  return { ...house, water: { fittings, pipes } };
+}
+
+/**
+ * Waste water stacks: each device with a drain reaches a stack within the
+ * longest unventilated pipe along the walls. A stack stands at the wall
+ * nearest to the devices it serves and runs from the lowest floor up to the
+ * highest floor it serves; the floor pipes join it just under the floor.
+ */
+function withWasteRisers(house: House, used: Set<string>): House {
+  const drains = (house.apartment.furniture ?? []).filter((f) =>
+    (DRAIN_FIXTURE_CATEGORIES as readonly string[]).includes(f.category),
+  );
+  const low = lowestFloor(house);
+  if (drains.length === 0 || !low) return house;
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, r]));
+  const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
+  const byLevel = [...drains].sort(
+    (a, b) =>
+      (level.get(rooms.get(b.roomId)?.floorId ?? "") ?? 0) -
+      (level.get(rooms.get(a.roomId)?.floorId ?? "") ?? 0),
+  );
+  const stacks: { position: Point; top: string }[] = [];
+  const reach = (p: Point, q: Point) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
+  for (const piece of byLevel) {
+    const room = rooms.get(piece.roomId);
+    if (!room) continue;
+    const at = centre(piece.footprint);
+    if (stacks.some((s) => reach(s.position, at) <= STACK_REACH)) continue;
+    // At the wall of the room nearest to the device, a little inside.
+    const outline = roomOutline(room);
+    let best: Point = at;
+    let bestDistance = Infinity;
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i] ?? ORIGIN;
+      const b = outline[(i + 1) % outline.length] ?? ORIGIN;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len2 = dx * dx + dy * dy;
+      const t =
+        len2 === 0
+          ? 0
+          : Math.max(0.05, Math.min(0.95, ((at.x - a.x) * dx + (at.y - a.y) * dy) / len2));
+      const foot = { x: a.x + t * dx, y: a.y + t * dy };
+      const d = Math.hypot(foot.x - at.x, foot.y - at.y);
+      if (d < bestDistance) {
+        bestDistance = d;
+        const len = Math.sqrt(len2) || 1;
+        let n = { x: -dy / len, y: dx / len };
+        if (!inside({ x: foot.x + n.x * 0.05, y: foot.y + n.y * 0.05 }, outline))
+          n = { x: -n.x, y: -n.y };
+        best = {
+          x: Math.round((foot.x + n.x * 0.08) * 1000) / 1000,
+          y: Math.round((foot.y + n.y * 0.08) * 1000) / 1000,
+        };
+      }
+    }
+    stacks.push({ position: best, top: room.floorId });
+  }
+  const floorIds = [...house.building.floors].sort((a, b) => a.level - b.level).map((f) => f.id);
+  const risers: Riser[] = stacks.map((s) => {
+    const span = floorIds.slice(floorIds.indexOf(low), floorIds.indexOf(s.top) + 1);
+    return {
+      id: uniqueId(used, "waste-stack"),
+      kind: "water",
+      medium: "waste",
+      position: s.position,
+      fromFloorId: low,
+      toFloorId: s.top,
+      diameter: 0.11,
+      outlets: Object.fromEntries(span.map((f) => [f, STACK_OUTLET])),
+    };
+  });
+  return { ...house, risers: [...(house.risers ?? []), ...risers] };
 }

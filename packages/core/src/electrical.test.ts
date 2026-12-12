@@ -125,7 +125,7 @@ describe("the fuse box (#440)", () => {
       kind: "terminals",
     });
     h = putModule(h, { id: "pe", boardId: board, row: 2, slot: 8, width: 4, kind: "busbar" });
-    h = putModule(h, { id: "x-b", boardId: board, row: 2, slot: 6, width: 2, kind: "terminals" });
+    h = putModule(h, { id: "x-b", boardId: board, row: 2, slot: 7, width: 1, kind: "terminals" });
     expect(label(h, "x-a")).toBe("X1");
     expect(label(h, "x-b")).toBe("X2");
     expect(label(h, "pe")).toBe("");

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { House } from "@domusvox/core";
-import { stairsFromProject, withStairs } from "./stairs.ts";
+import { houseToOpenPlan } from "./convert.ts";
+import { turnPlan } from "./rotate.ts";
+import { stairsFromProject, stairsToHandoff, withStairs } from "./stairs.ts";
 
 const house = {
   schema: "domusvox.house/0.1",
@@ -86,5 +88,62 @@ describe("stairs from openPlan3D (#772)", () => {
     expect(withOne.building.stairs).toHaveLength(1);
     expect(withStairs(withOne, []).building).not.toHaveProperty("stairs");
     expect(withStairs(house, [])).toBe(house);
+  });
+});
+
+describe("stairs into openPlan3D's handoff file", () => {
+  const withStair = withStairs(house, [
+    {
+      id: "stair-hall",
+      floorId: "ground",
+      toFloorId: "upper",
+      foot: { x: 2, y: 7.5 },
+      head: { x: 5, y: 7.5 },
+      run: 3,
+      width: 1,
+    },
+  ]);
+
+  it("go up from the floor of their foot, centred on the walking line", () => {
+    expect(stairsToHandoff(withStair)).toEqual([
+      {
+        identifier: "stair-hall",
+        story: 0,
+        center: [3.5, 0, 7.5],
+        rotation: 90,
+        width: 1,
+        depth: 3,
+        stairType: "straight",
+        direction: "up",
+      },
+    ]);
+  });
+
+  it("come back as the same walking line", () => {
+    // The handed-over stair as openPlan3D keeps it: cm, centre and turn as sent.
+    const project = {
+      floors: [
+        {
+          level: 0,
+          stairs: [
+            stair({
+              id: "stair-hall",
+              position: { x: 350, y: 750 },
+              rotation: 90,
+            }),
+          ],
+        },
+        { level: 1, stairs: [] },
+      ],
+    };
+    expect(stairsFromProject(project, withStair, undefined)).toEqual(withStair.building.stairs);
+  });
+
+  it("are in the handoff of a house that has them, and turn with the plan", () => {
+    const plan = houseToOpenPlan(withStair);
+    expect(plan.stairs).toHaveLength(1);
+    const turned = turnPlan(plan, { angle: Math.PI / 2, pivot: { x: 0, y: 0 } });
+    expect(turned.stairs).toMatchObject([{ center: [-7.5, 0, 3.5], rotation: 180 }]);
+    expect(houseToOpenPlan(house).stairs).toBeUndefined();
   });
 });

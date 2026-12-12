@@ -7,7 +7,8 @@
   "author": "DomusVox contributors",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./examples": "./src/examples.ts"
   },
   "repository": {
     "type": "git",
@@ -15,9 +16,7 @@
     "directory": "packages/domusvox-openplan3d"
   },
   "dependencies": {
-    "@domusvox/core": "0.1.0-dev"
-  },
-  "devDependencies": {
+    "@domusvox/core": "0.1.0-dev",
     "@domusvox/demo-house": "0.1.0-dev"
   }
 }

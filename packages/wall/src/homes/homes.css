@@ -108,3 +108,15 @@
 .homes__error {
   color: var(--attention-text, inherit);
 }
+
+.homes__examples {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin-top: 1.5rem;
+}
+
+.homes__examples h2,
+.homes__examples .note {
+  margin: 0;
+}

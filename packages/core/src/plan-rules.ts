@@ -71,6 +71,12 @@ export const HALLWAY_MIN = 0.9;
 export const PASSAGE_MIN = 0.8;
 /** Furniture lower than this (a rug, a symbol in the plan) does not narrow a passage, in metres. */
 const PASSAGE_FLOOR = 0.1;
+/** Parts on the wall or ceiling (sockets, switches, lamps, alarms, access points) leave the floor free. */
+const OFF_THE_FLOOR = (element: string | undefined): boolean =>
+  element !== undefined &&
+  (element.startsWith("electrical:") ||
+    element === "basis:ceiling_lamp" ||
+    element === "building_services:wifi_access_point");
 /**
  * Values of the barrier-free profile, in metres: 1.20 m of free space in
  * hallways and 0.90 m clear door width, as commonly cited from DIN 18040-2
@@ -264,7 +270,11 @@ export function hallwayPassage(
     }
   | undefined {
   const items = (house.apartment.furniture ?? []).filter(
-    (f) => f.roomId === room.id && f.height >= PASSAGE_FLOOR && f.footprint.length >= 3,
+    (f) =>
+      f.roomId === room.id &&
+      f.height >= PASSAGE_FLOOR &&
+      f.footprint.length >= 3 &&
+      !OFF_THE_FLOOR(f.element),
   );
   if (items.length === 0) return undefined;
   const doors = (house.apartment.openings ?? []).filter(

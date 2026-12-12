@@ -34,6 +34,7 @@ import {
   elementForHostId,
 } from "./elements.ts";
 import { OPENPLAN3D_SIZES } from "./catalog-sizes.ts";
+import { stairsToHandoff } from "./stairs.ts";
 
 /**
  * Identifiers of the walls of further buildings on the plot (a garage, a shed):
@@ -531,6 +532,8 @@ export function houseToOpenPlan(
     objects,
     floors: [],
     sections,
+    // The stairs between the floors (#772), so an upper floor shows its way down.
+    ...(house.building.stairs?.length ? { stairs: stairsToHandoff(house) } : {}),
     stories: [...house.building.floors]
       .sort((a, b) => a.level - b.level)
       .map((f) => ({

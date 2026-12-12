@@ -1,6 +1,7 @@
 import {
   activeHome,
   addHome,
+  localize,
   adoptHome,
   openHome,
   removeHome,
@@ -78,7 +79,9 @@ function now(): string {
 type Notice =
   | { readonly kind: "removed"; readonly home: HomeEntry }
   | { readonly kind: "renamed"; readonly home: HomeEntry }
-  | { readonly kind: "opened"; readonly home: HomeEntry };
+  | { readonly kind: "opened"; readonly home: HomeEntry }
+  | { readonly kind: "examples"; readonly count: number }
+  | { readonly kind: "examplesFailed" };
 
 /**
  * The homes in this browser (#214): add, rename, open, delete with undo, and
@@ -153,6 +156,35 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
     document.documentElement.lang = language;
     setPageTitle(t("homes.title"), openName);
   }, [language, t, openName]);
+
+  const [loadingExamples, setLoadingExamples] = useState(false);
+  /**
+   * Adds the example homes, each fully planned (power, network, water, heating,
+   * gas), as homes of their own. The open home stays open.
+   */
+  const loadExamples = async () => {
+    setLoadingExamples(true);
+    setNotice(undefined);
+    try {
+      const { exampleHomes } = await import("@domusvox/openplan3d/examples");
+      let next = index;
+      const added: HomeEntry[] = [];
+      for (const example of exampleHomes()) {
+        const result = addHome(next, localize(example.name, language), now());
+        next = result.index;
+        added.push(result.home);
+        const content: HomeSnapshot = { step: "done", example: false, house: example.house };
+        localStorage.setItem(setupKey(result.home.id), JSON.stringify(content));
+        await versionStore().save(result.home.id, content, { source: "import" });
+      }
+      setIndex(index.active ? { ...next, active: index.active } : next);
+      setNotice({ kind: "examples", count: added.length });
+    } catch {
+      setNotice({ kind: "examplesFailed" });
+    } finally {
+      setLoadingExamples(false);
+    }
+  };
 
   const add = (event: Event) => {
     event.preventDefault();
@@ -263,6 +295,8 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
               </>
             )}
             {notice?.kind === "renamed" && t("homes.renamed", { name: notice.home.name })}
+            {notice?.kind === "examples" && t("homes.examplesAdded", { count: notice.count })}
+            {notice?.kind === "examplesFailed" && t("homes.examplesFailed")}
             {notice?.kind === "opened" && (
               <>
                 {t("homes.opened", { name: notice.home.name })}{" "}
@@ -305,6 +339,20 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
               </p>
             </section>
           )}
+
+          <section class="homes__examples" aria-labelledby="homes-examples">
+            <h2 id="homes-examples">{t("homes.examples")}</h2>
+            <p class="note">{t("homes.examplesHint")}</p>
+            <button
+              type="button"
+              disabled={loadingExamples}
+              onClick={() => {
+                void loadExamples();
+              }}
+            >
+              {t(loadingExamples ? "homes.examplesLoading" : "homes.examplesLoad")}
+            </button>
+          </section>
 
           <form class="homes__new" onSubmit={add}>
             <h2>{t("homes.add")}</h2>

@@ -226,9 +226,9 @@ test("the fuse box is looked at or changed, and grows with a + per row and a new
   await modes.getByRole("button", { name: "Edit" }).click();
 
   // The + after the last part of row 3 asks what goes there.
-  await page.getByRole("button", { name: "Row 3, place 7, free: add a part" }).click();
+  await page.getByRole("button", { name: "Row 3, place 8, free: add a part" }).click();
   const picker = page.getByRole("dialog", { name: "What goes here?" });
-  await expect(picker).toContainText("Row 3, 6 free places");
+  await expect(picker).toContainText("Row 3, 5 free places");
   await picker.getByRole("button", { name: /^Circuit breaker/u }).click();
   await expect(picker).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^F10 Circuit breaker/u })).toBeVisible();
@@ -236,10 +236,10 @@ test("the fuse box is looked at or changed, and grows with a + per row and a new
   // Beside the chosen part: a step to the right, and "Add to the right".
   const part = page.getByRole("complementary", { name: "Chosen part" });
   await part.getByRole("button", { name: "One place to the right" }).click();
-  await expect(part.getByText("Row 3, place 8 from the left")).toBeVisible();
+  await expect(part.getByText("Row 3, place 9 from the left")).toBeVisible();
   await part.getByRole("button", { name: "Add to the right" }).click();
   await expect(page.getByRole("dialog", { name: "What goes here?" })).toContainText(
-    "Row 3, 4 free places",
+    "Row 3, 3 free places",
   );
   await page.keyboard.press("Escape");
 
@@ -276,7 +276,7 @@ test("a bus actuator gets its bus, channels and tags, and a tag picks out its pa
 }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto("./fuse-box.html");
-  await page.getByRole("button", { name: "Row 3, place 7, free: add a part" }).click();
+  await page.getByRole("button", { name: "Row 3, place 8, free: add a part" }).click();
   const picker = page.getByRole("dialog", { name: "What goes here?" });
   await expect(picker.getByRole("heading", { name: "Smart home bus" })).toBeVisible();
   await picker.getByRole("button", { name: /^Actuator/u }).click();
@@ -308,7 +308,7 @@ test("a bus actuator gets its bus, channels and tags, and a tag picks out its pa
 test("a part is copied with its values right beside it", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto("./fuse-box.html");
-  await page.getByRole("button", { name: "Row 3, place 7, free: add a part" }).click();
+  await page.getByRole("button", { name: "Row 3, place 8, free: add a part" }).click();
   await page
     .getByRole("dialog", { name: "What goes here?" })
     .getByRole("button", { name: /^Circuit breaker/u })
@@ -317,7 +317,7 @@ test("a part is copied with its values right beside it", async ({ page }) => {
   await part.getByLabel("Rated current (A)").fill("16");
   await part.getByLabel("Rated current (A)").press("Tab");
   await part.getByRole("button", { name: "Duplicate" }).click();
-  await expect(page.getByText(/is copied with its values to row 3, place 8\./u)).toBeVisible();
-  await expect(part.getByText("Row 3, place 8 from the left")).toBeVisible();
+  await expect(page.getByText(/is copied with its values to row 3, place 9\./u)).toBeVisible();
+  await expect(part.getByText("Row 3, place 9 from the left")).toBeVisible();
   await expect(part.locator(".part-card__values")).toContainText("16 A");
 });

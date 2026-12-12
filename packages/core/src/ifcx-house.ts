@@ -181,6 +181,8 @@ export const DOMUSVOX_SCHEMAS: IfcxSchemas = {
   "domusvox::zone": object({ kind: S("String"), value: S("Object") }),
   /** IfcRelAssignsToGroup: the spaces a zone groups. */
   "domusvox::groups": { value: list(S("String")) },
+  /** The stairs between the floors, as walking lines (#772). */
+  "domusvox::stairs": { value: list(S("Object")) },
   /** Brick "controls": the lights a switch switches. */
   "domusvox::controls": { value: list(S("String")) },
   "domusvox::origin": object({

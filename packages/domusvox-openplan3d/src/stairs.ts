@@ -84,7 +84,9 @@ function idOf(raw: string): string {
     .toLowerCase()
     .split(/[^a-z0-9]/)
     .filter((part) => part !== "");
-  return `stair-${parts.join("-") || "x"}`;
+  const id = parts.join("-") || "x";
+  // A stair DomusVox handed over already carries its house id; it comes back unchanged.
+  return id.startsWith("stair-") ? id : `stair-${id}`;
 }
 
 /**
@@ -160,4 +162,34 @@ export function withStairs(house: House, stairs: readonly Stair[]): House {
   };
   delete building.stairs;
   return { ...house, building };
+}
+
+/**
+ * The house's stairs for openPlan3D's handoff file (its top-level `stairs`),
+ * each a straight flight along its walking line, on the floor of its foot,
+ * going up. Metres, like the rest of the file. The inverse of
+ * {@link stairsFromProject} for a straight stair.
+ */
+export function stairsToHandoff(house: House): Rec[] {
+  const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
+  const out: Rec[] = [];
+  for (const s of house.building.stairs ?? []) {
+    const story = level.get(s.floorId);
+    const dx = s.head.x - s.foot.x;
+    const dy = s.head.y - s.foot.y;
+    const length = Math.hypot(dx, dy);
+    if (story === undefined || length <= 0) continue;
+    out.push({
+      identifier: s.id,
+      story,
+      center: [mm((s.foot.x + s.head.x) / 2), 0, mm((s.foot.y + s.head.y) / 2)],
+      // The flight climbs along its own -y; a turn of a lays that onto (sin a, -cos a).
+      rotation: mm((Math.atan2(dx / length, -dy / length) * 180) / Math.PI),
+      width: s.width ?? 1,
+      depth: mm(Math.max(length, s.run)),
+      stairType: "straight",
+      direction: "up",
+    });
+  }
+  return out;
 }
