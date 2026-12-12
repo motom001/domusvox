@@ -3,6 +3,7 @@ import { shownHere } from "../topics.ts";
 import { isDark } from "../settings.ts";
 import {
   checkPlausibility,
+  equipHouse,
   localize,
   openRing,
   roomOutline,
@@ -501,6 +502,11 @@ function useOverWorkArea(root: { current: HTMLElement | null }): { top: number; 
  * Nothing drawn yet: no rooms, and no walls but the locked outer walls the setup draws
  * along the measured outline.
  */
+/** A plan from a template: it brings sockets, which a plan drawn by hand starts without. */
+export function fromTemplate(house: House): boolean {
+  return (house.apartment.furniture ?? []).some((f) => f.element === "electrical:socket");
+}
+
 export function nothingDrawn(house: House): boolean {
   return (
     house.apartment.rooms.length === 0 &&
@@ -891,11 +897,18 @@ function EmbeddedOpenPlan({
             }
           : {}),
       });
+      // A plan taken from a template on an empty house gets its fuse box, circuits
+      // and network (router, in a house an access point per floor). Each save starts
+      // from the same empty house again, and equipHouse adds the same parts each time.
+      const equipped =
+        templates && nothingDrawn(start.current) && fromTemplate(result.house)
+          ? equipHouse(result.house)
+          : result.house;
       // A room that is gone is named, with its devices and where they are now (#195).
-      const gone = goneRooms(latest.current, result.house, t, language);
+      const gone = goneRooms(latest.current, equipped, t, language);
       if (gone) setGone(gone);
       // Quietly, as it is drawn, unless a room is gone.
-      onLoad(result.house, gone);
+      onLoad(equipped, gone);
     };
     /** The plan into openPlan3D once it said it is ready. */
     const opened = (target: Window) => {

@@ -62,3 +62,4 @@ export * from "./topics.ts";
 // Flats and other zones (#499), and setting up a flat from its own tablet (#506).
 export * from "./flat-save.ts";
 export * from "./zones.ts";
+export * from "./equip.ts";
