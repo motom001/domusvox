@@ -5,7 +5,7 @@
  * head and length, in metres in the house's own coordinates, enough to walk
  * from floor to floor. How the stair looks stays in openPlan3D's project.
  */
-import type { House, Point, Stair } from "@domusvox/core";
+import { STAIR_SHAPES, type House, type Point, type Stair, type StairShape } from "@domusvox/core";
 import { reverseTurn, turnPoints, type PlanTurn } from "./rotate.ts";
 
 type Rec = Readonly<Record<string, unknown>>;
@@ -130,6 +130,8 @@ export function stairsFromProject(
         x: mm(x),
         y: mm(y),
       }));
+      const [middle] = turnPoints([[px / 100, py / 100]], turn && reverseTurn(turn));
+      const centre: Point = { x: mm(middle?.[0] ?? px / 100), y: mm(middle?.[1] ?? py / 100) };
       const start = back[0];
       const end = back[back.length - 1];
       if (!start || !end) continue;
@@ -147,6 +149,19 @@ export function stairsFromProject(
         head: down ? start : end,
         run: mm(run),
         width: mm(w / 100),
+        ...(type === "straight"
+          ? {}
+          : {
+              layout: {
+                shape: (STAIR_SHAPES as readonly string[]).includes(type)
+                  ? (type as StairShape)
+                  : "straight",
+                center: centre,
+                rotation: mm(num(s.rotation, 0) - ((turn?.angle ?? 0) * 180) / Math.PI),
+                depth: mm(d / 100),
+                ...(mirrored ? { flipped: true } : {}),
+              },
+            }),
       });
     }
   }
@@ -175,10 +190,26 @@ export function stairsToHandoff(house: House): Rec[] {
   const out: Rec[] = [];
   for (const s of house.building.stairs ?? []) {
     const story = level.get(s.floorId);
+    if (story === undefined) continue;
+    // A stair taken from the editor with its shape goes back as it was drawn.
+    if (s.layout) {
+      out.push({
+        identifier: s.id,
+        story,
+        center: [s.layout.center.x, 0, s.layout.center.y],
+        rotation: s.layout.rotation,
+        width: s.width ?? 1,
+        depth: s.layout.depth,
+        stairType: s.layout.shape === "winder" ? "l-shaped" : s.layout.shape,
+        direction: "up",
+        ...(s.layout.flipped ? { flipped: true } : {}),
+      });
+      continue;
+    }
     const dx = s.head.x - s.foot.x;
     const dy = s.head.y - s.foot.y;
     const length = Math.hypot(dx, dy);
-    if (story === undefined || length <= 0) continue;
+    if (length <= 0) continue;
     out.push({
       identifier: s.id,
       story,

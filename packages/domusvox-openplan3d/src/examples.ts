@@ -10,7 +10,11 @@ import {
   HOUSE_SCHEMA,
   acceptFinding,
   equipHouse,
+  localize,
   planChecks,
+  floorElevation,
+  roomOutline,
+  type FloorKind,
   type House,
   type LocalizedName,
 } from "@domusvox/core";
@@ -42,15 +46,100 @@ function fromTemplate(project: unknown, name: LocalizedName): House {
   return { ...house, building: { ...house.building, name } };
 }
 
+/**
+ * A house standing on its own gets its outline and a gabled roof, as a house
+ * taken from the map would; the outline runs round the outer face of the walls
+ * of the floors above ground. A floor named in `kinds` gets that kind, such as
+ * the attic under the roof.
+ */
+function withRoof(house: House, kinds: Readonly<Record<string, FloorKind>> = {}): House {
+  const above = new Set(house.building.floors.filter((f) => f.level >= 0).map((f) => f.id));
+  const points = house.apartment.rooms
+    .filter((r) => above.has(r.floorId))
+    .flatMap((r) => roomOutline(r));
+  for (const w of house.apartment.walls ?? []) {
+    if (!above.has(w.floorId)) continue;
+    const half = (w.thickness ?? 0) / 2;
+    for (const p of [w.start, w.end])
+      points.push({ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y + half });
+  }
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const r = (n: number) => Math.round(n * 100) / 100;
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(
+    r,
+  );
+  return {
+    ...house,
+    building: {
+      ...house.building,
+      floors: house.building.floors.map((f) => {
+        const kind = kinds[f.id];
+        return kind ? { ...f, kind } : f;
+      }),
+      site: {
+        outline: [
+          { x: x0 ?? 0, y: y0 ?? 0 },
+          { x: x1 ?? 0, y: y0 ?? 0 },
+          { x: x1 ?? 0, y: y1 ?? 0 },
+          { x: x0 ?? 0, y: y1 ?? 0 },
+        ],
+        levels: above.size,
+        roof: "gabled",
+        roofPitch: 40,
+        roofOverhang: 0.4,
+        roofColor: "#8a4b3c",
+        roofProvenance: { origin: "estimated" },
+        sources: [],
+      },
+    },
+  };
+}
+
+/**
+ * A raised ground floor ("Hochparterre"): the house stands `by` metres higher
+ * out of the ground, so the basement reaches out of it by a strip and its
+ * windows sit in that strip, just under its ceiling, above the ground.
+ */
+function raised(house: House, by: number): House {
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  const floors = house.building.floors.map((f) => ({ ...f, elevation: r(floorElevation(f) + by) }));
+  const elevation = new Map(floors.map((f) => [f.id, f.elevation]));
+  const openings = (house.apartment.openings ?? []).map((o) => {
+    const floor = elevation.get(o.floorId) ?? 0;
+    if (o.kind !== "window" || floor >= 0) return o;
+    // From just above the ground up to just under the ceiling.
+    const sill = r(CELLAR_WINDOW_CLEARANCE - floor);
+    return { ...o, sillHeight: sill, height: r(CELLAR_CEILING - CELLAR_WINDOW_LINTEL - sill) };
+  });
+  return {
+    ...house,
+    building: { ...house.building, floors },
+    apartment: { ...house.apartment, openings },
+  };
+}
+
+/** How far a cellar window's bottom stays above the ground, in metres. */
+const CELLAR_WINDOW_CLEARANCE = 0.05;
+/** Clear height of the basement, and the lintel left over a cellar window, in metres. */
+const CELLAR_CEILING = 2.4;
+const CELLAR_WINDOW_LINTEL = 0.05;
+
 /** The example homes, each a complete house. */
 export function exampleHomes(): ExampleHome[] {
   const demo = createDemoHouse();
   const homes: ExampleHome[] = [
-    { key: "demo-house", name: demo.building.name, house: demo },
+    { key: "demo-house", name: demo.building.name, house: withRoof(demo) },
     {
       key: "family-house",
       name: { en: "Example family house", de: "Beispiel Familienhaus" },
-      house: fromTemplate(familyHouse, { en: "Example family house", de: "Beispiel Familienhaus" }),
+      house: withRoof(
+        raised(
+          fromTemplate(familyHouse, { en: "Example family house", de: "Beispiel Familienhaus" }),
+          0.7,
+        ),
+        { "level-1": "attic" },
+      ),
     },
     {
       key: "two-room-flat",
@@ -58,16 +147,31 @@ export function exampleHomes(): ExampleHome[] {
       house: fromTemplate(flat, { en: "Example two-room flat", de: "Beispiel 2-Zimmer-Wohnung" }),
     },
   ];
-  return homes.map((h) => ({ ...h, house: withLightWells(equipHouse(h.house)) }));
+  return homes.map((h) => ({ ...h, house: unheatedAsMeant(equipHouse(h.house)) }));
 }
 
+/** Rooms that need no heating: outside (a balcony), or kept cool (#788). */
+const COOL = /balkon|balcony|terrass|loggia|veranda|carport|garage/i;
+/** The demo house leaves its laundry and the upper landing unheated, as many houses of its age do. */
+const UNHEATED_IN_DEMO: ReadonlySet<string> = new Set(["laundry", "landing"]);
+
 /**
- * The basement windows of a template lie below the ground (#788): in front of
- * them is a light well, which the plan does not draw, so they are accepted as
- * meant, as a planner would.
+ * Rooms without heating where none is needed, accepted as meant (#788), as a
+ * planner would: store rooms, the outside rooms, and the demo house's laundry
+ * and landing. Every other room has heating, which the plan check sees to.
  */
-function withLightWells(house: House): House {
+function unheatedAsMeant(house: House): House {
+  const meant = new Set(
+    house.apartment.rooms
+      .filter(
+        (r) =>
+          r.use === "storage" ||
+          UNHEATED_IN_DEMO.has(r.id) ||
+          COOL.test(`${localize(r.name, "de")} ${localize(r.name, "en")}`),
+      )
+      .map((r) => r.id),
+  );
   return planChecks(house)
-    .filter((c) => c.code === "window-below-ground")
+    .filter((c) => c.code === "room-unheated" && meant.has(c.ids[0] ?? ""))
     .reduce((next, check) => acceptFinding(next, check, "2026-01-01"), house);
 }

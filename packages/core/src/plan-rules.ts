@@ -581,8 +581,9 @@ export const SLAB = 0.2;
 const SILL = 0.9;
 
 /**
- * Where each floor's floor lies against the ground, in metres (#788): the
- * ground floor at 0, the floors below it as deep as the storeys between,
+ * Where each floor's floor lies against the ground, in metres (#788): its
+ * elevation where the house knows it (a raised ground floor, #789), else the
+ * ground floor at 0 and the floors below it as deep as the storeys between,
  * each its highest wall plus a slab, as openPlan3D stacks them.
  */
 export function floorBases(house: House): Map<string, number> {
@@ -604,6 +605,8 @@ export function floorBases(house: House): Map<string, number> {
     down -= storey(f.id);
     bases.set(f.id, down);
   }
+  // Where the house says how high a floor lies (#789), that counts.
+  for (const f of floors) if (f.elevation !== undefined) bases.set(f.id, f.elevation);
   return bases;
 }
 

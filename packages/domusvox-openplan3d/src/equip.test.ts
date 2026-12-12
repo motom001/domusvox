@@ -76,8 +76,9 @@ describe.each([
         ? [Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(c.x - b.x, c.y - b.y)].sort()
         : [];
     };
+    // A socket is a flat plate on its wall: 8 cm wide, 2 cm deep, as openPlan3D sizes it.
     const socket = furniture.find((f) => f.element === "electrical:socket");
-    expect(socket && side(socket).map((n) => Math.round(n * 100))).toEqual([15, 15]);
+    expect(socket && side(socket).map((n) => Math.round(n * 100))).toEqual([2, 8]);
     const stove = furniture.find((f) => f.element === "basis:stove");
     expect(stove && side(stove).map((n) => Math.round(n * 100))).toEqual([60, 60]);
   });

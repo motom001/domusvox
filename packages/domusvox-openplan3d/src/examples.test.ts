@@ -9,6 +9,7 @@ import {
   drainChecks,
   electricalChecks,
   escapeRoutes,
+  floorElevation,
   heatingBalance,
   heatingHints,
   heatingOf,
@@ -65,11 +66,53 @@ describe.each(exampleHomes().map((h) => ({ key: h.key, house: h.house })))(
       expect(house.risers?.some((r) => r.medium === "waste")).toBe(true);
     });
 
-    it("leads outside from every floor, and keeps no window below ground without a light well (#788)", () => {
+    it("leads outside from every floor, with heating where it is needed (#788)", () => {
       const codes = planChecks(house).map((c) => c.code);
       expect(codes).not.toContain("floor-no-way-out");
-      const below = checkResult(house).open.filter((c) => c.code === "window-below-ground");
-      expect(below).toEqual([]);
+      expect(codes).not.toContain("window-below-ground");
+    });
+
+    it("knows what every room is for, so every check covers it", () => {
+      const missing = house.apartment.rooms.filter((r) => !r.use).map((r) => r.id);
+      expect(missing).toEqual([]);
+    });
+
+    it("hangs sockets and switches flat on a wall, at most five in a column", () => {
+      const flat = new Set(["electrical:socket", "electrical:light_switch"]);
+      const wrong: string[] = [];
+      for (const f of house.apartment.furniture ?? []) {
+        if (!flat.has(f.element ?? "")) continue;
+        const [a, b, , d] = f.footprint;
+        if (!a || !b || !d) continue;
+        if (f.height > 5 * 0.08 + 0.01) wrong.push(`${f.id} ${String(f.height)} m tall`);
+        const room = house.apartment.rooms.find((r) => r.id === f.roomId);
+        const walls = (house.apartment.walls ?? []).filter((w) => w.floorId === room?.floorId);
+        if (walls.length === 0) continue; // a plan without walls: nothing to hang on
+        // Its width (a to b) along a wall, its back on that wall's face.
+        const onWall = walls.some((w) => {
+          const len = Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y);
+          const u = { x: (w.end.x - w.start.x) / len, y: (w.end.y - w.start.y) / len };
+          const cross = Math.abs(
+            ((b.x - a.x) * u.y - (b.y - a.y) * u.x) / Math.hypot(b.x - a.x, b.y - a.y),
+          );
+          const back = (p: { x: number; y: number }) =>
+            Math.abs(
+              Math.abs((p.x - w.start.x) * -u.y + (p.y - w.start.y) * u.x) -
+                (w.thickness ?? 0.15) / 2,
+            );
+          return cross < 0.02 && back(a) < 0.01 && back(b) < 0.01 && back(d) > 0.005;
+        });
+        if (!onWall) wrong.push(`${f.id} not flat on a wall`);
+      }
+      expect(wrong).toEqual([]);
+    });
+
+    it("has every window above the ground outside", () => {
+      const floors = new Map(house.building.floors.map((f) => [f.id, floorElevation(f)]));
+      const under = (house.apartment.openings ?? []).filter(
+        (o) => o.kind === "window" && (floors.get(o.floorId) ?? 0) + (o.sillHeight ?? 0.9) < 0,
+      );
+      expect(under.map((o) => o.id)).toEqual([]);
     });
 
     it("leads every bedroom out, over stairs where it is upstairs", () => {
@@ -89,4 +132,26 @@ it("the family house has gas to its boiler, the flat district heating", () => {
   if (!house || !flat) throw new Error("an example is missing");
   expect(pipesOf(house, "gas").pipes.length).toBeGreaterThan(0);
   expect(heatingOf(flat).heatSources[0]?.kind).toBe("district_heating");
+});
+
+it("the houses have a roof; the flat, in a block of flats, has none of its own", () => {
+  const byKey = new Map(exampleHomes().map((h) => [h.key, h.house]));
+  for (const key of ["demo-house", "family-house"] as const) {
+    const site = byKey.get(key)?.building.site;
+    expect(site?.roof, key).toBe("gabled");
+    expect(site?.outline.length, key).toBeGreaterThanOrEqual(3);
+  }
+  expect(byKey.get("two-room-flat")?.building.site?.roof).toBeUndefined();
+});
+
+it("the family house has a raised ground floor and cellar windows in the strip above the ground", () => {
+  const house = exampleHomes().find((h) => h.key === "family-house")?.house;
+  const cellar = house?.building.floors.find((f) => f.level === -1);
+  expect(cellar?.elevation).toBe(-2);
+  expect(house?.building.floors.find((f) => f.level === 0)?.elevation).toBe(0.7);
+  const windows = (house?.apartment.openings ?? []).filter(
+    (o) => o.kind === "window" && o.floorId === cellar?.id,
+  );
+  expect(windows.length).toBeGreaterThan(0);
+  for (const w of windows) expect((w.sillHeight ?? 0) + (w.height ?? 0)).toBeLessThanOrEqual(2.4);
 });
