@@ -16,6 +16,7 @@ import {
   networkHints,
   networkOf,
   parseHouse,
+  routeChecks,
   pipesOf,
   planChecks,
   unguardedLegs,
@@ -33,6 +34,7 @@ function findings(house: House): string[] {
   for (const h of networkHints(house)) out.push(`network ${JSON.stringify(h)}`);
   for (const h of heatingHints(house)) out.push(`heating ${h.kind} ${h.id}`);
   for (const d of drainChecks(house)) out.push(`drain ${d.code} ${d.fixtureId}`);
+  for (const r of routeChecks(house)) out.push(`line ${r.code} ${r.routeId} ${r.openingId ?? ""}`);
   for (const r of escapeRoutes(house))
     for (const leg of unguardedLegs(house, r)) out.push(`escape unguarded ${r.id} ${leg.roomId}`);
   const balance = heatingBalance(house);
@@ -62,6 +64,17 @@ describe.each(exampleHomes().map((h) => ({ key: h.key, house: h.house })))(
       expect(pipesOf(house, "water").pipes.length).toBeGreaterThan(0);
       expect(heatingOf(house).heatSources.length).toBeGreaterThan(0);
       expect(house.risers?.some((r) => r.medium === "waste")).toBe(true);
+    });
+
+    it("shows where its cables and pipes run, with what each cable is", () => {
+      const routes = house.routes ?? [];
+      for (const kind of ["electrical", "water"] as const)
+        expect(
+          routes.some((r) => r.kind === kind),
+          kind,
+        ).toBe(true);
+      const cables = routes.filter((r) => r.kind === "electrical");
+      expect(cables.every((r) => r.content?.includes("mm²") && r.connection)).toBe(true);
     });
 
     it("knows what every room is for, so every check covers it", () => {
