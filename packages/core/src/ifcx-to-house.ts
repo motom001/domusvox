@@ -54,6 +54,7 @@ import {
   type Point,
   type Room,
   type RoomUse,
+  type Stair,
   type Wall,
 } from "./model.ts";
 
@@ -464,6 +465,12 @@ export function ifcxToHouse(layers: readonly IfcxFile[], given?: House): House {
         Array.isArray(building?.attributes["domusvox::outsideWallLayers"])
           ? (building.attributes["domusvox::outsideWallLayers"] as Wall["layers"])
           : base?.building.outsideWallLayers,
+      ),
+      ...optional(
+        "stairs",
+        Array.isArray(building?.attributes["domusvox::stairs"])
+          ? (building.attributes["domusvox::stairs"] as unknown as readonly Stair[])
+          : base?.building.stairs,
       ),
     },
     apartment: {

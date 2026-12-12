@@ -340,6 +340,26 @@ export interface Device {
   readonly stream?: string;
 }
 
+/**
+ * A stair between two floors (#772): its walking line from the foot on the
+ * lower floor to the head on the floor it leads to, in metres on the plan.
+ * Enough to walk the house across floors; how it looks stays in openPlan3D.
+ */
+export interface Stair {
+  readonly id: string;
+  /** The floor its foot stands on. */
+  readonly floorId: string;
+  /** The floor it leads up to. */
+  readonly toFloorId: string;
+  /** Where the walking line starts at the bottom and ends at the top. */
+  readonly foot: Point;
+  readonly head: Point;
+  /** Length of the walking line on the plan, in metres, landings included. */
+  readonly run: number;
+  /** Clear width, in metres. */
+  readonly width?: number;
+}
+
 export interface House {
   readonly schema: typeof HOUSE_SCHEMA;
   readonly building: {
@@ -351,6 +371,8 @@ export interface House {
     readonly built?: number;
     /** Layers of the outside walls from inside to outside, for walls without their own (#570). */
     readonly outsideWallLayers?: readonly WallLayer[];
+    /** The stairs between the floors (#772), as drawn in openPlan3D. */
+    readonly stairs?: readonly Stair[];
   };
   readonly apartment: {
     /** The floors this home spans; all floors of the building if missing (a whole house). */

@@ -15,6 +15,7 @@
  */
 import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
 import { hallwayPassage } from "./plan-rules.ts";
+import { walkGraph, WALK_SPEED, type WalkGraph, type WalkNode } from "./walking.ts";
 
 /** Uses of rooms people sleep in: every one gets an escape route. */
 export const SLEEPING_USES: readonly string[] = ["bedroom", "children"];
@@ -180,6 +181,58 @@ function narrowest(house: House, rooms: readonly Room[], ids: readonly string[])
   return out;
 }
 
+/**
+ * The way out from a room over the stairs drawn in the house (#772): the
+ * fastest way to a door to the outside on the ground floor, cut into one line
+ * per floor at each stair. Undefined when no door to the outside is reached.
+ */
+function acrossFloors(
+  house: House,
+  graph: WalkGraph,
+  start: Room,
+): { lines: { floorId: string; points: Point[]; rooms: string[]; via?: string }[] } | undefined {
+  const ground = new Set(house.building.floors.filter((f) => f.level === 0).map((f) => f.id));
+  const from = centre(start);
+  const { seconds, back } = graph.run({ floorId: start.floorId, point: from });
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, r]));
+  const doors = new Map((house.apartment.openings ?? []).map((o) => [o.id, o]));
+  let best: { node: WalkNode; total: number; tail: Point } | undefined;
+  for (const n of graph.nodes) {
+    const t = seconds.get(n.id);
+    if (t === undefined || n.of.kind !== "door" || !ground.has(n.floorId)) continue;
+    const door = doors.get(n.of.id);
+    if (door?.roomIds.length !== 1) continue;
+    const tail = outside(door, rooms.get(door.roomIds[0] ?? ""));
+    const total = t + dist(n.point, tail) / WALK_SPEED;
+    if (!best || total < best.total) best = { node: n, total, tail };
+  }
+  if (!best) return undefined;
+  const chain: WalkNode[] = [];
+  for (let id: string | undefined = best.node.id; id; id = back.get(id)) {
+    const n = byId.get(id);
+    if (n) chain.unshift(n);
+  }
+  const lines: { floorId: string; points: Point[]; rooms: string[]; via?: string }[] = [
+    { floorId: start.floorId, points: [from], rooms: [start.id] },
+  ];
+  let prev: WalkNode | undefined;
+  for (const n of chain) {
+    const line = lines[lines.length - 1];
+    if (!line) break;
+    // The two ends of one stair: the line on this floor ends, the next starts at the other end.
+    if (prev?.of.kind === "stair" && n.of.kind === "stair" && prev.of.id === n.of.id) {
+      lines.push({ floorId: n.floorId, points: [n.point], rooms: [...n.rooms], via: n.of.id });
+    } else {
+      line.points.push(n.point);
+      if (prev) for (const r of n.rooms) if (prev.rooms.includes(r)) line.rooms.push(r);
+    }
+    prev = n;
+  }
+  lines[lines.length - 1]?.points.push(best.tail);
+  return { lines };
+}
+
 /** The escape routes of a house, floor by floor from the top. */
 export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): EscapeRoute[] {
   const routes: EscapeRoute[] = [];
@@ -218,6 +271,14 @@ export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): Es
       ...(narrow ? { narrow } : {}),
     };
   };
+  // With stairs drawn, the way goes over them to the front door (#772).
+  const graph = (house.building.stairs ?? []).length > 0 ? walkGraph(house) : undefined;
+  const seen = new Set<string>();
+  const add = (r: EscapeRoute) => {
+    if (seen.has(r.id)) return;
+    seen.add(r.id);
+    routes.push(r);
+  };
   for (const floor of floors) {
     const rooms = house.apartment.rooms.filter((r) => r.floorId === floor.id);
     const doors = (house.apartment.openings ?? []).filter(
@@ -225,9 +286,26 @@ export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): Es
     );
     const onGround = floor.level === 0;
     for (const room of rooms.filter(wanted)) {
+      const over = graph && !onGround ? acrossFloors(house, graph, room) : undefined;
+      if (over) {
+        over.lines.forEach((line, i) => {
+          const all = house.apartment.rooms.filter((r) => r.floorId === line.floorId);
+          const narrow = narrowest(house, all, line.rooms);
+          add({
+            id: line.via ? `stairs-${line.via}` : room.id,
+            floorId: line.floorId,
+            roomId: line.via ? (line.rooms[0] ?? room.id) : room.id,
+            to: i === over.lines.length - 1 ? "outside" : "stairs",
+            points: line.points,
+            length: Math.round(lineLength(line.points) * 100) / 100,
+            ...(narrow ? { narrow } : {}),
+          });
+        });
+        continue;
+      }
       const r = route(floor.id, room, room.id, rooms, doors, onGround);
       if (r) {
-        routes.push(r);
+        add(r);
         if (!onGround) upstairs = true;
       }
     }
@@ -238,7 +316,7 @@ export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): Es
         .map((h) => route(floor.id, h, `stairs-${floor.id}`, rooms, doors, true))
         .filter((r): r is EscapeRoute => r !== undefined)
         .sort((a, b) => a.length - b.length);
-      if (ways[0]) routes.push(ways[0]);
+      if (ways[0]) add(ways[0]);
     }
   }
   return routes;
