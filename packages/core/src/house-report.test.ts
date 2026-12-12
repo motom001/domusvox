@@ -9,7 +9,7 @@ const room = (
   x: number,
   w: number,
   d: number,
-  use: Room["use"],
+  use: NonNullable<Room["use"]>,
 ): Room => ({
   id,
   floorId,
