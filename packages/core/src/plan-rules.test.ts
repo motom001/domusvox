@@ -99,4 +99,73 @@ describe("plan rules", () => {
       planHints(house(rooms, openings), { profiles: ["barrier-free"] }).map((h) => h.ids),
     ).toEqual([["d"]]);
   });
+
+  describe("free passage through a hallway (#757)", () => {
+    // A hallway 4 m long and 1.4 m wide, a door at each end.
+    const long = room("long", 0, 0, 4, 1.4, "hallway");
+    const ends = [door("a", ["long"], 0, 0.2, 0, 1.2), door("b", ["long", "bed"], 4, 0.2, 4, 1.2)];
+    const cupboard = (id: string, x: number, depth: number) => ({
+      id,
+      roomId: "long",
+      category: "storage",
+      footprint: [
+        { x, y: 0 },
+        { x: x + 1, y: 0 },
+        { x: x + 1, y: depth },
+        { x, y: depth },
+      ],
+      height: 2,
+    });
+    const withFurniture = (items: unknown[], profiles: "barrier-free"[] = []) =>
+      planHints(
+        {
+          ...house([long, bed], ends),
+          apartment: { rooms: [long, bed], openings: ends, furniture: items },
+        } as House,
+        { profiles },
+      ).filter((h) => h.code.startsWith("hallway"));
+
+    it("finds three cupboards that leave 60 cm", () => {
+      const hints = withFurniture([
+        cupboard("c1", 0.5, 0.8),
+        cupboard("c2", 1.5, 0.8),
+        cupboard("c3", 2.5, 0.8),
+      ]);
+      expect(hints).toEqual([
+        expect.objectContaining({
+          code: "hallway-passage",
+          level: "unusual",
+          ids: ["long", "c1"],
+          value: 0.6,
+          limit: 0.8,
+        }),
+      ]);
+    });
+
+    it("lets 90 cm pass, but not for barrier-free", () => {
+      expect(withFurniture([cupboard("c1", 1, 0.5)])).toEqual([]);
+      expect(withFurniture([cupboard("c1", 1, 0.5)], ["barrier-free"])).toEqual([
+        expect.objectContaining({
+          code: "hallway-passage",
+          level: "profile",
+          value: 0.9,
+          limit: 1.2,
+        }),
+      ]);
+    });
+
+    it("ignores a rug and a cupboard at a dead end", () => {
+      const rug = { ...cupboard("rug", 0.5, 1.4), height: 0.01 };
+      expect(withFurniture([rug])).toEqual([]);
+      const oneDoor = planHints({
+        ...house([long], [ends[0] as Opening]),
+        apartment: {
+          rooms: [long],
+          openings: [ends[0] as Opening],
+          furniture: [cupboard("c", 3, 1.2)],
+        },
+      } as House);
+      expect(oneDoor.filter((h) => h.code === "hallway-passage")).toEqual([]);
+    });
+  });
 });
