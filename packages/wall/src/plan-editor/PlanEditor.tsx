@@ -22,6 +22,7 @@ import {
   type RoomUse,
   deleteWall,
   floorsTopDown,
+  isPlotFloor,
   localize,
   moveCorner,
   moveWall,
@@ -298,6 +299,8 @@ export function PlanEditor({
   const svg = useRef<SVGSVGElement>(null);
   const shown = preview ?? house;
   const floor = floors.find((f) => f.id === floorId) ?? floors[0];
+  // The plot round the house: areas without walls, so no offer to draw walls round them.
+  const plot = floor ? isPlotFloor(floor) : false;
   const walls = floor ? wallsOnFloor(shown, floor.id) : [];
   const rooms = floor ? roomsOnFloor(shown, floor.id) : [];
   const outline = house.building.site?.outline ?? [];
@@ -1338,7 +1341,7 @@ export function PlanEditor({
             </div>
           )}
 
-          {walls.length === 0 && (rooms.length > 0 || outline.length > 2) && (
+          {walls.length === 0 && !plot && (rooms.length > 0 || outline.length > 2) && (
             <div class="editor__start">
               <p>{t("edit.empty")}</p>
               {rooms.length > 0 && (

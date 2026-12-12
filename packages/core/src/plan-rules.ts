@@ -13,7 +13,15 @@
  * side of these hints is motom001/openPlan3D#201.
  */
 import { drainChecks, type DrainCode } from "./drain-fall.ts";
-import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
+import {
+  buildingFloors,
+  isPlotFloor,
+  roomOutline,
+  type House,
+  type Opening,
+  type Point,
+  type Room,
+} from "./model.ts";
 import { pointInPolygon } from "./site.ts";
 import { houseReport } from "./house-report.ts";
 import { roomsAt } from "./walking.ts";
@@ -21,6 +29,7 @@ import { outerRing } from "./onboarding.ts";
 import { heatingOf, heatOfRoom } from "./heating.ts";
 import { houseRegion, SMOKE_ALARM_USES, smokeAlarmRule } from "./building-code.ts";
 import { outerWallsOff } from "./plan-edit.ts";
+import { plotChecks } from "./plot-checks.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
@@ -42,6 +51,8 @@ export type PlanHintCode =
   | "floor-no-way-out"
   | "window-below-ground"
   | "room-unheated"
+  | "plot-area-unreachable"
+  | "plot-piece-unreachable"
   | DrainCode;
 
 export interface PlanHint {
@@ -593,7 +604,8 @@ export function floorBases(house: House): Map<string, number> {
       walls.length > 0 ? Math.max(...walls.map((w) => w.height ?? WALL_HEIGHT)) : WALL_HEIGHT;
     return height + SLAB;
   };
-  const floors = [...house.building.floors].sort((a, b) => a.level - b.level);
+  // The plot around the house (#794) is no storey: it lies on the ground.
+  const floors = buildingFloors(house).sort((a, b) => a.level - b.level);
   const bases = new Map<string, number>();
   let up = 0;
   for (const f of floors.filter((x) => x.level >= 0)) {
@@ -644,7 +656,7 @@ function windowsBelowGround(house: House, floorId: string): PlanHint[] {
  * out. A ladder to the loft that is not drawn is "Meant so".
  */
 function floorsWithoutWayOut(house: House): PlanHint[] {
-  const floors = house.building.floors.filter(
+  const floors = buildingFloors(house).filter(
     (f) => f.kind !== "attic-unused" && f.kind !== "top-loft",
   );
   const levelOf = new Map(house.building.floors.map((f) => [f.id, f.level]));
@@ -700,7 +712,7 @@ function roomsWithoutHeat(house: House): PlanHint[] {
   if (!heatingKnown(house)) return [];
   const unused = new Set(
     house.building.floors
-      .filter((f) => f.kind === "attic-unused" || f.kind === "top-loft")
+      .filter((f) => f.kind === "attic-unused" || f.kind === "top-loft" || isPlotFloor(f))
       .map((f) => f.id),
   );
   return house.apartment.rooms
@@ -717,6 +729,12 @@ export function planHints(
   const hints: PlanHint[] = [];
   for (const floor of house.building.floors) {
     const rooms = house.apartment.rooms.filter((r) => r.floorId === floor.id);
+    if (isPlotFloor(floor)) {
+      // The plot: can a person get everywhere in the garden?
+      for (const f of plotChecks(house, floor.id))
+        hints.push({ code: f.code, level: "error", floorId: floor.id, ids: [f.id] });
+      continue;
+    }
     hints.push(
       ...openingsAtJoints(house, floor.id, rooms),
       ...unreachable(house, floor.id, rooms),

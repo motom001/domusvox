@@ -63,6 +63,12 @@ export function checkText(
       floor: floor ? localize(floor.name, language) : check.floorId,
       count: check.ids.length,
     });
+  if (piece && check.code === "plot-piece-unreachable")
+    return t("check.plot-piece-unreachable", {
+      floor: floor ? localize(floor.name, language) : check.floorId,
+      piece: pieceWhat(piece, t),
+      room: name(piece.roomId),
+    });
   if (piece && check.code.startsWith("drain-")) {
     // Fall of the waste water (#753): the device, its room, the way and the numbers.
     const number = (n: number | undefined, digits: number) =>

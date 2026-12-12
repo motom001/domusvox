@@ -6,7 +6,14 @@
  */
 
 import { extentArea, extentOutline } from "./extent.ts";
-import { roomOutline, roomsOnFloor, type House, type Point, type Room } from "./model.ts";
+import {
+  isPlotFloor,
+  roomOutline,
+  roomsOnFloor,
+  type House,
+  type Point,
+  type Room,
+} from "./model.ts";
 import {
   compassOf,
   distanceToPolygon,
@@ -188,7 +195,10 @@ export function checkPlausibility(house: House): Finding[] {
   // The apartment's part of the floor, whose outside sides the rooms should fill.
   const ownPart = extent ? extentOutline(site.outline, extent) : site.outline;
   const own = house.apartment.floorIds;
-  const floors = house.building.floors.filter((f) => !own || own.includes(f.id));
+  // The plot lies round the house, not inside its outline.
+  const floors = house.building.floors.filter(
+    (f) => !isPlotFloor(f) && (!own || own.includes(f.id)),
+  );
   const findings: Finding[] = [];
 
   for (const floor of floors) {

@@ -21,6 +21,7 @@ import {
   type GeoPoint,
   type House,
   type Integration,
+  buildingFloors,
 } from "@domusvox/core";
 import { PendingContext, useCommands } from "../use-commands.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -429,7 +430,7 @@ export function House3D({
   };
 
   if (!choice || !house || !scene) return null;
-  const floorsBottomUp = [...house.building.floors].sort((a, b) => a.level - b.level);
+  const floorsBottomUp = buildingFloors(house).sort((a, b) => a.level - b.level);
   const sunny = sunnyRooms(house, states, sun).map((id) => {
     const room = house.apartment.rooms.find((r) => r.id === id);
     return room ? localize(room.name, language) : id;
