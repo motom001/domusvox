@@ -77,11 +77,15 @@ const lengthOf = (points: readonly (readonly [number, number])[]) =>
   }, 0);
 
 /** An id the house accepts: lowercase letters, digits and dashes. */
-const idOf = (raw: string) =>
-  `stair-${raw
+function idOf(raw: string): string {
+  // Cut first and split without a regular expression, so a long id cannot slow the save down.
+  const parts = raw
+    .slice(0, 58)
     .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "")}`.slice(0, 64);
+    .split(/[^a-z0-9]/)
+    .filter((part) => part !== "");
+  return `stair-${parts.join("-") || "x"}`;
+}
 
 /**
  * The stairs of openPlan3D's project as stairs of the house, on the house's
