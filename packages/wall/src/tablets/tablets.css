@@ -22,7 +22,8 @@
   margin-bottom: 0.25rem;
 }
 
-.tablets__form .tablets__role {
+.tablets__form .tablets__role,
+.tablets__request .tablets__role {
   display: flex;
   gap: 0.5rem;
   align-items: baseline;
@@ -88,4 +89,17 @@
   display: flex;
   gap: 0.5rem;
   align-items: center;
+}
+
+/* A hub that waits to be let in (#749): its rights, then the two answers beside each other. */
+.tablets__request {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.tablets__request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

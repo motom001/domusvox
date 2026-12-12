@@ -81,54 +81,58 @@ function Requests({ t }: { readonly t: Translate }) {
       {requests.map((request) => {
         const role = roles[request.id] ?? "view";
         return (
-          <fieldset key={request.id} class="tablets__roles">
-            <legend>{t("share.requestFrom", { name: request.name, from: request.from })}</legend>
-            {(["view", "switch"] as const).map((r) => (
-              <label key={r} class="form-choice">
-                <input
-                  type="radio"
-                  name={`request-${request.id}`}
-                  checked={role === r}
-                  onChange={() => {
-                    setRoles({ ...roles, [request.id]: r });
-                  }}
-                />
-                <span>
-                  <strong>{t(r === "view" ? "share.mayView" : "share.mayAct")}</strong>{" "}
-                  {t(r === "view" ? "share.mayViewHint" : "share.mayActHint")}
-                </span>
-              </label>
-            ))}
-            <button
-              type="button"
-              class="primary"
-              onClick={() => {
-                approveRequest(request.id, role, currentHome()?.id, { base: "." })
-                  .then(() => {
-                    answered(t("share.approved", { name: request.name }));
-                  })
-                  .catch(() => {
-                    answered(t("tablets.failed"));
-                  });
-              }}
-            >
-              {t("share.approve")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                denyRequest(request.id, { base: "." })
-                  .then(() => {
-                    answered(t("share.denied", { name: request.name }));
-                  })
-                  .catch(() => {
-                    answered(t("tablets.failed"));
-                  });
-              }}
-            >
-              {t("share.deny")}
-            </button>
-          </fieldset>
+          <div key={request.id} class="tablets__request">
+            <fieldset class="tablets__roles">
+              <legend>{t("share.requestFrom", { name: request.name, from: request.from })}</legend>
+              {(["view", "switch"] as const).map((r) => (
+                <label key={r} class="tablets__role">
+                  <input
+                    type="radio"
+                    name={`request-${request.id}`}
+                    checked={role === r}
+                    onChange={() => {
+                      setRoles({ ...roles, [request.id]: r });
+                    }}
+                  />
+                  <span>
+                    <strong>{t(r === "view" ? "share.mayView" : "share.mayAct")}</strong>{" "}
+                    {t(r === "view" ? "share.mayViewHint" : "share.mayActHint")}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <div class="tablets__request-actions">
+              <button
+                type="button"
+                class="primary"
+                onClick={() => {
+                  approveRequest(request.id, role, currentHome()?.id, { base: "." })
+                    .then(() => {
+                      answered(t("share.approved", { name: request.name }));
+                    })
+                    .catch(() => {
+                      answered(t("tablets.failed"));
+                    });
+                }}
+              >
+                {t("share.approve")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  denyRequest(request.id, { base: "." })
+                    .then(() => {
+                      answered(t("share.denied", { name: request.name }));
+                    })
+                    .catch(() => {
+                      answered(t("tablets.failed"));
+                    });
+                }}
+              >
+                {t("share.deny")}
+              </button>
+            </div>
+          </div>
         );
       })}
       <p role="status" class={message ? "result result--info" : "visually-hidden"}>
