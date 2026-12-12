@@ -49,8 +49,8 @@ type PieceWord =
   | "oven"
   | "fireplace";
 
-/** What a piece of furniture is, readable: its own name, else a word for its kind. */
-function pieceWhat(f: { name?: string; element?: string; category: string }, t: Translate) {
+/** What a piece of furniture is, readable: its own name, else a word for its kind (also for drain findings, #753). */
+export function pieceWhat(f: { name?: string; element?: string; category: string }, t: Translate) {
   if (f.name) return f.name;
   const what = `${f.element ?? ""} ${f.category}`;
   const word = PIECE_WORDS.find(([pattern]) => pattern.test(what))?.[1];

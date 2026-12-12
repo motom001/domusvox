@@ -3466,5 +3466,13 @@
   "report.actions": "Actions",
   "report.socketsOf": "{count} of {wanted}",
   "report.fewer": "(fewer)",
-  "report.showRoom": "Show “{room}” in the plan"
+  "report.showRoom": "Show “{room}” in the plan",
+  "check.drain-fall-low": "{floor}: {piece} in “{room}”: {length} m {way} to the waste water riser, {value} % fall. That is too little; at least {limit} % are needed (DIN EN 12056-2 with DIN 1986-100). Move the riser closer, connect the device higher or use a lifting unit.",
+  "check.drain-long": "{floor}: {piece} in “{room}”: {length} m {way} to the waste water riser. Without a vent a connection pipe may be at most {limit} m long (DIN EN 12056-2 with DIN 1986-100). Move the riser closer or have a plumber plan a vent or a larger pipe.",
+  "check.drain-drop-high": "{floor}: {piece} in “{room}”: the drain lies {value} m above where the riser takes it. Without a vent the drop may be at most {limit} m (DIN EN 12056-2 with DIN 1986-100). Connect the riser higher or have a plumber plan a vent.",
+  "check.drainEstimated": "along the walls (estimated, no line drawn)",
+  "check.drainDrawn": "along the drawn line",
+  "hint.drain-fall-low": "Little fall to the drain",
+  "hint.drain-long": "Long way to the riser",
+  "hint.drain-drop-high": "Deep drop to the riser"
 }

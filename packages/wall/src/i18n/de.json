@@ -3466,5 +3466,13 @@
   "report.actions": "Aktionen",
   "report.socketsOf": "{count} von {wanted}",
   "report.fewer": "(weniger)",
-  "report.showRoom": "„{room}“ im Plan zeigen"
+  "report.showRoom": "„{room}“ im Plan zeigen",
+  "check.drain-fall-low": "{floor}: {piece} in „{room}“: {length} m {way} bis zur Abwasser-Steigleitung, {value} % Gefälle. Das ist zu wenig; nötig sind mindestens {limit} % (DIN EN 12056-2 mit DIN 1986-100). Steigleitung näher, Anschluss höher oder Hebeanlage.",
+  "check.drain-long": "{floor}: {piece} in „{room}“: {length} m {way} bis zur Abwasser-Steigleitung. Ohne Lüftung darf eine Anschlussleitung höchstens {limit} m lang sein (DIN EN 12056-2 mit DIN 1986-100). Steigleitung näher oder Lüftung bzw. größeres Rohr vom Installateur planen lassen.",
+  "check.drain-drop-high": "{floor}: {piece} in „{room}“: Der Ablauf liegt {value} m über dem Anschluss an der Steigleitung. Ohne Lüftung sind höchstens {limit} m Höhenunterschied erlaubt (DIN EN 12056-2 mit DIN 1986-100). Steigleitung höher anschließen oder Lüftung vom Installateur planen lassen.",
+  "check.drainEstimated": "entlang der Wände (geschätzt, keine Leitung gezeichnet)",
+  "check.drainDrawn": "entlang der gezeichneten Leitung",
+  "hint.drain-fall-low": "Wenig Gefälle zum Abwasser",
+  "hint.drain-long": "Weit bis zur Steigleitung",
+  "hint.drain-drop-high": "Tiefer Absturz zur Steigleitung"
 }

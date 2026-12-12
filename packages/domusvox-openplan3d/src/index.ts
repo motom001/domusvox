@@ -12,4 +12,5 @@ export * from "./names.ts";
 export * from "./laserlog.ts";
 export * from "./rotate.ts";
 export * from "./routes.ts";
+export * from "./risers.ts";
 export * from "./zip.ts";

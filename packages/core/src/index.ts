@@ -29,6 +29,8 @@ export * from "./ifcx-to-house.ts";
 export * from "./measure-origin.ts";
 export * from "./plan-rules.ts";
 export * from "./plan-check.ts";
+export * from "./risers.ts";
+export * from "./drain-fall.ts";
 export * from "./house-report.ts";
 export * from "./escape-routes.ts";
 export * from "./ifcx-requirements.ts";

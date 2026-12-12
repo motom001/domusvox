@@ -32,6 +32,10 @@ export type RouteKind = (typeof ROUTE_KINDS)[number];
 export const ROUTE_RUNS = ["wall", "floor", "ceiling", "ground", "surface"] as const;
 export type RouteRun = (typeof ROUTE_RUNS)[number];
 
+/** What a water line carries (openPlan3D fork #340): cold or hot drinking water, or waste water. */
+export const ROUTE_MEDIA = ["cold", "hot", "waste"] as const;
+export type RouteMedium = (typeof ROUTE_MEDIA)[number];
+
 /** The trade each kind belongs to; compressed air and empty conduits count as other. */
 export const ROUTE_TRADE: Record<RouteKind, Trade> = {
   electrical: "electrical",
@@ -67,6 +71,8 @@ export interface Route {
   /** Height above the floor surface in metres; below zero under the floor or in the ground. */
   readonly height: number;
   readonly run?: RouteRun;
+  /** For water lines: cold, hot or waste water. */
+  readonly medium?: RouteMedium;
   /** Outer diameter in metres; missing means the usual size of the kind. */
   readonly diameter?: number;
   /** What runs through it, e.g. "speaker cable" in a conduit, or "empty". */
@@ -146,6 +152,8 @@ export function routeProblems(
     if (!isNum(r.height)) problem(`${path}.height must be a number`);
     if (r.run !== undefined && !(ROUTE_RUNS as readonly unknown[]).includes(r.run))
       problem(`${path}.run must be one of ${ROUTE_RUNS.join(", ")}`);
+    if (r.medium !== undefined && !(ROUTE_MEDIA as readonly unknown[]).includes(r.medium))
+      problem(`${path}.medium must be one of ${ROUTE_MEDIA.join(", ")}`);
     if (r.diameter !== undefined && !(isNum(r.diameter) && r.diameter > 0))
       problem(`${path}.diameter must be above zero`);
     for (const key of ["content", "note", "connection"] as const) {

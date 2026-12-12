@@ -1,5 +1,6 @@
 import type { House } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
+import { risersFromProject, withProjectRisers } from "./risers.ts";
 import { routesFromProject, withProjectRoutes } from "./routes.ts";
 import type { PlanTurn } from "./rotate.ts";
 
@@ -118,5 +119,53 @@ describe("service lines between openPlan3D and the house (#555)", () => {
     expect(back.floors[1]?.serviceLines?.map((l) => l.id)).toEqual(["line-1"]);
     expect(back.floors[2]?.serviceLines?.map((l) => l.id)).toEqual(["shed-line"]);
     expect(back.floors[3]?.serviceLines?.map((l) => l.id)).toEqual(["p"]);
+  });
+});
+
+describe("risers and water media between openPlan3D and the house (#753)", () => {
+  const riser = {
+    id: "stack",
+    kind: "water",
+    medium: "waste",
+    position: { x: 50, y: 20 },
+    toFloorId: "f1",
+    diameter: 11,
+    outlets: { f0: 28, nowhere: 5 },
+  };
+  const withRiser = () => {
+    const p = project();
+    return {
+      ...p,
+      floors: p.floors.map((f) =>
+        f.id === "f0"
+          ? { ...f, risers: [riser], serviceLines: [{ ...line, kind: "water", medium: "waste" }] }
+          : f,
+      ),
+    };
+  };
+
+  it("keep the medium of a water line and the risers in metres on the house's floors", () => {
+    expect(routesFromProject(withRiser(), house, undefined)[0]).toMatchObject({ medium: "waste" });
+    expect(risersFromProject(withRiser(), house, undefined)).toEqual([
+      {
+        id: "stack",
+        kind: "water",
+        medium: "waste",
+        position: { x: 0.5, y: 0.2 },
+        fromFloorId: "eg",
+        toFloorId: "og",
+        diameter: 0.11,
+        outlets: { eg: 0.28 },
+      },
+    ]);
+  });
+
+  it("come back into the editor on their lowest floor", () => {
+    const kept = { ...house, risers: risersFromProject(withRiser(), house, undefined) };
+    const back = withProjectRisers(project(), kept, undefined) as {
+      floors: { risers?: unknown }[];
+    };
+    expect(back.floors[0]?.risers).toEqual([{ ...riser, outlets: { f0: 28 } }]);
+    expect(back.floors[1]?.risers).toBeUndefined();
   });
 });
