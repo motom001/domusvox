@@ -1,5 +1,8 @@
 import {
+  DOOR_LEAVES,
   MIN_ROOM_CLEAR_AREA,
+  buildingFloors,
+  isRoofFloor,
   localize,
   openRing,
   pointInPolygon,
@@ -8,6 +11,7 @@ import {
   roomOutline,
   roomsFromWalls,
   roofShapeOf,
+  type DoorLeaf,
   type Floor,
   type Furniture,
   type House,
@@ -33,6 +37,7 @@ import {
   categoryForElement,
   elementForCatalogId,
   elementForHostId,
+  hostIdForElement,
 } from "./elements.ts";
 import { OPENPLAN3D_SIZES } from "./catalog-sizes.ts";
 import { stairsToHandoff } from "./stairs.ts";
@@ -448,7 +453,7 @@ export function houseToOpenPlan(
         doors.push({
           ...block,
           category: { door: { isOpen: false } },
-          style: "single",
+          style: o.leaf ?? "single",
           hingeLeft: (o.hinge ?? "start") === "start",
           // Our "right" opens towards (-dy, dx), openPlan3D's inward side.
           opensInward: o.swing === "right",
@@ -469,18 +474,22 @@ export function houseToOpenPlan(
       x: f.footprint.reduce((s, p) => s + p.x, 0) / 4,
       y: f.footprint.reduce((s, p) => s + p.y, 0) / 4,
     };
-    const t = along(a, b, f.height / 2);
+    // Raised above the floor when it says so (a meter on the wall); else openPlan3D's usual height.
+    const t = along(a, b, (f.elevation ?? 0) + f.height / 2);
+    const id = catalogIdFor(f, room.use);
     t[12] = round(middle.x);
     t[14] = round(middle.y);
     objects.push({
       ...base,
       identifier: uuidFor(`object:${f.id}`),
       // A piece openPlan3D knows by its own id comes back as itself, e.g. a radiator.
-      category: { [catalogIdForElement(f.element) ?? f.category]: {} },
+      category: { [id]: {} },
       dimensions: [round(width), f.height, round(depth)],
       transform: t,
       story: story(room.floorId),
       parentIdentifier: null,
+      // Which element it is goes along, so it comes back as itself, not as a guess (#796).
+      ...(f.element ? { element: hostIdForElement(f.element, f.variant) } : {}),
       ...objectExtras(tiltOf(f.tilt), f.solar, f.name, drainOf(f.drainHeight)),
     });
   }
@@ -621,6 +630,12 @@ function labelFor(name: string): string {
 const realName = (name: unknown): string =>
   typeof name === "string" && !PLACEHOLDER.test(name.trim()) ? name.trim() : "";
 
+/** A door's way of opening from openPlan3D's door type; nothing for a plain single leaf. */
+function leafOf(type: unknown): { leaf?: DoorLeaf } {
+  const leaf = (DOOR_LEAVES as readonly unknown[]).includes(type) ? (type as DoorLeaf) : undefined;
+  return leaf && leaf !== "single" ? { leaf } : {};
+}
+
 /** Our furniture category for one of openPlan3D's catalogue ids ("bed_queen", "fridge"). */
 export function categoryFor(id: string): string {
   // An element of ours names it best: "sym_outlet" is a socket, not a "sym".
@@ -631,11 +646,67 @@ export function categoryFor(id: string): string {
   if (/(^|_)gate(_|$)/.test(id)) return "gate";
   // "security_camera" is a camera a device can sit on, not "security".
   if (/(^|_)camera(_|$)/.test(id)) return "camera";
-  const word = id.split(/[^A-Za-z0-9]/)[0] ?? "";
+  // Beds and sinks of every size are a bed and a sink to our checks; the drawing size tells them apart.
+  const family = /^(bed|sink)_/.exec(id)?.[1];
+  if (family) return family;
+  // The whole id, so it finds its way back: "dining_chair" and "dining_table" stay two things (#796).
   const known: Readonly<Record<string, string>> = { fridge: "refrigerator", tv: "television" };
-  const category = known[word] ?? word;
+  const category = known[id] ?? id.replace(/[_-]([a-z0-9])/g, (_, c: string) => c.toUpperCase());
   return /^[a-z][A-Za-z0-9]*$/.test(category) ? category : "storage";
 }
+
+/**
+ * Categories DomusVox once kept as the first word of openPlan3D's id ("dining" for a dining
+ * table and its chairs), RoomPlan's own words and our words for openPlan3D's pieces: the
+ * piece openPlan3D shows for them. The width (m) tells a chair from a table.
+ */
+const CATALOG_FOR_CATEGORY: Readonly<Record<string, (width: number, use?: string) => string>> = {
+  refrigerator: () => "fridge",
+  washerDryer: () => "washer_dryer",
+  sink: (_, use) => (use === "kitchen" ? "sink_k" : "sink_b"),
+  bed: (width) => (width > 1.4 ? "bed_queen" : "bed_twin"),
+  plant: () => "potted_plant",
+  dining: (width) => (width < 0.8 ? "dining_chair" : "dining_table"),
+  patio: (width) => (width < 0.8 ? "patio_chair" : "patio_table"),
+  coffee: () => "coffee_table",
+  side: () => "side_table",
+  floor: () => "floor_plant",
+  potted: () => "potted_plant",
+  office: () => "office_chair",
+  bar: () => "bar_stool",
+  tv: () => "tv_stand",
+};
+
+/**
+ * openPlan3D's catalogue id for a piece, so it arrives as itself and not as an unknown
+ * block (#796): the element's own piece, its category in openPlan3D's spelling, or a
+ * piece the category stands for; otherwise the category as it is.
+ */
+export function catalogIdFor(
+  f: Pick<Furniture, "category" | "element" | "footprint" | "catalogId">,
+  use?: string,
+): string {
+  // The piece it came from openPlan3D as, while it is still that element: nothing to guess.
+  if (
+    f.catalogId &&
+    inOpenPlanCatalog(f.catalogId) &&
+    (f.element === undefined || [f.element, undefined].includes(elementForCatalogId(f.catalogId)))
+  )
+    return f.catalogId;
+  const viaElement = catalogIdForElement(f.element);
+  if (viaElement) return viaElement;
+  const snake = f.category.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+  if (Object.hasOwn(OPENPLAN3D_SIZES, snake)) return snake;
+  const [a, b] = f.footprint;
+  const width = a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+  const pick = Object.hasOwn(CATALOG_FOR_CATEGORY, f.category)
+    ? CATALOG_FOR_CATEGORY[f.category]
+    : undefined;
+  return pick ? pick(width, use) : f.category;
+}
+
+/** Whether openPlan3D knows a catalogue id as one of its own pieces. */
+export const inOpenPlanCatalog = (id: string): boolean => Object.hasOwn(OPENPLAN3D_SIZES, id);
 
 type Rec = Readonly<Record<string, unknown>>;
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -675,6 +746,8 @@ interface NativeFloor {
     sill?: number;
     hingeLeft?: boolean;
     opensInward?: boolean;
+    /** Doors: how it opens, openPlan3D's door type (#796). */
+    leaf?: DoorLeaf;
   }[];
   readonly rooms: readonly {
     name: string;
@@ -787,7 +860,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         doors.push({
           ...block,
           category: { door: { isOpen: false } },
-          style: "single",
+          style: o.leaf ?? "single",
           ...(o.hingeLeft === undefined ? {} : { hingeLeft: o.hingeLeft }),
           ...(o.opensInward === undefined ? {} : { opensInward: o.opensInward }),
         });
@@ -902,6 +975,7 @@ function fromPlanFile(plan: Rec): OpenPlan {
             ...(typeof o.sillHeight === "number" ? { sill: o.sillHeight } : {}),
             ...(typeof o.hingeLeft === "boolean" ? { hingeLeft: o.hingeLeft } : {}),
             ...(typeof o.opensInward === "boolean" ? { opensInward: o.opensInward } : {}),
+            ...leafOf(o.type),
           })),
         rooms: on(list(plan.rooms), level).map((r) => ({
           name: str(r.name),
@@ -978,6 +1052,7 @@ function fromWebProject(project: Rec): OpenPlan {
             // Hinged on the right seen from the wall's start is our hinge at its start.
             hingeLeft: d.swingDirection !== "left",
             opensInward: d.flipSide !== true,
+            ...leafOf(d.type),
           })),
           ...list(floor.windows).map((w) => ({
             id: str(w.id),
@@ -1387,8 +1462,24 @@ export function editorRoof(house: House): Rec | undefined {
     }),
     overhang: Math.round((site.roofOverhang ?? USUAL_OVERHANG) * 100),
     ...(site.roofColor && { color: site.roofColor }),
+    ...(kneeWallOf(house) !== undefined && { eaveHeight: kneeWallOf(house) }),
     provenance: site.roofProvenance ?? { origin: "estimated" },
   };
+}
+
+/**
+ * How high the knee walls of a floor in the roof are, in cm: where the eaves rest on them, so
+ * the roof does not float on the highest inner wall (#796). The outer walls are the thickest;
+ * the lowest of them is a knee wall. Undefined when the top floor is not in the roof.
+ */
+export function kneeWallOf(house: House): number | undefined {
+  const top = [...buildingFloors(house)].sort((a, b) => b.level - a.level)[0];
+  if (!top || !isRoofFloor(top)) return undefined;
+  const walls = (house.apartment.walls ?? []).filter((w) => w.floorId === top.id);
+  const thickest = Math.max(0, ...walls.map((w) => w.thickness ?? 0));
+  const outer = walls.filter((w) => (w.thickness ?? 0) >= thickest - 0.005 && w.height);
+  if (thickest === 0 || outer.length === 0) return undefined;
+  return Math.round(Math.min(...outer.map((w) => w.height ?? WALL_HEIGHT)) * 100);
 }
 
 /** Puts the roof on the top floor of the house with walls, unless one of its floors has one. */
@@ -1679,6 +1770,7 @@ export function applyOpenPlan(
           ? {
               hinge: (s.hingeLeft ?? true) !== reversed ? ("start" as const) : ("end" as const),
               swing: (s.opensInward ?? false) !== reversed ? ("right" as const) : ("left" as const),
+              ...leafOf(s.style),
             }
           : {}),
       };
@@ -1842,7 +1934,15 @@ export function applyOpenPlan(
       footprint: [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)],
       // A flat plan symbol (no height) is a few centimetres, not a piece of furniture.
       height: s.dimensions[1] === 0 ? SYMBOL_HEIGHT : size(s, 1, 0.8),
+      // Raised above the floor, as a meter on the wall: the height comes back too (#796).
+      ...(plan.openplanPrepared === true && placed.y - size(s, 1, 0.8) / 2 > 0.05
+        ? { elevation: roundCm(placed.y - size(s, 1, 0.8) / 2) }
+        : {}),
       ...(element ? { element } : {}),
+      // openPlan3D's own id, so it goes back as the same piece (#796).
+      ...(!hosted && inOpenPlanCatalog(Object.keys(s.category)[0] ?? "")
+        ? { catalogId: Object.keys(s.category)[0] }
+        : {}),
       ...(hosted?.variant ? { variant: hosted.variant } : {}),
       ...(hosted && s.parts && Object.keys(s.parts).length > 0 ? { parts: { ...s.parts } } : {}),
       ...colourKeys(hosted?.element, s.slotColors, options.colourKey),

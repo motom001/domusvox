@@ -266,6 +266,12 @@ export interface Furniture {
    * package it is still drawn as a block.
    */
   readonly element?: string;
+  /**
+   * Optional: the catalogue id of the piece in the plan editor it was drawn in, e.g. openPlan3D's
+   * "dining_chair" (#796). It goes back unchanged, so the editor shows the same piece again
+   * instead of one guessed from the category.
+   */
+  readonly catalogId?: string;
   /** Optional: the chosen variant of that element, e.g. "mirror" fronts (#203). */
   readonly variant?: string;
   /** Optional: chosen colour per slot of that element, slot → option key, e.g. { front: "oak" }. */
@@ -359,6 +365,18 @@ export const OPENING_KINDS = ["door", "window", "opening"] as const;
 /** A building part in a wall. Sensors on it are devices of kind "window" or "door". */
 export type OpeningKind = (typeof OPENING_KINDS)[number];
 
+/** How a door opens: one leaf, two leaves, sliding and the like (#796); one leaf if missing. */
+export const DOOR_LEAVES = [
+  "single",
+  "double",
+  "sliding",
+  "french",
+  "pocket",
+  "bifold",
+  "garage",
+] as const;
+export type DoorLeaf = (typeof DOOR_LEAVES)[number];
+
 export interface Opening {
   readonly id: string;
   readonly floorId: string;
@@ -376,6 +394,8 @@ export interface Opening {
   readonly hinge?: "start" | "end";
   /** Doors and windows: the side the leaf opens to, looking from start to end; left if missing. */
   readonly swing?: "left" | "right";
+  /** Doors: how it opens; a wide terrace door slides or has two leaves (#796). */
+  readonly leaf?: DoorLeaf;
   /** Where the measurements come from (D59): estimated, map, scan, plan or laser. */
   readonly provenance?: Provenance;
 }

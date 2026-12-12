@@ -612,6 +612,10 @@
                 "description": "Doors and windows: the side the leaf opens to, looking from start to end.",
                 "enum": ["left", "right"]
               },
+              "leaf": {
+                "description": "Doors: how it opens; one leaf if missing. A wide terrace door slides or has two leaves.",
+                "enum": ["single", "double", "sliding", "french", "pocket", "bifold", "garage"]
+              },
               "provenance": {
                 "$ref": "#/$defs/provenance"
               }
@@ -656,6 +660,11 @@
                 "description": "Optional: the element type from a package it shows, as \"package:key\", e.g. \"basis:sofa\". Footprint and height stay the truth, so without the package it is drawn as a block.",
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9_]{1,39}(\\.[a-z][a-z0-9_]{0,19})?:[a-z][a-z0-9_]{0,59}$"
+              },
+              "catalogId": {
+                "description": "Optional: the catalogue id of the piece in the plan editor it was drawn in, e.g. openPlan3D's \"dining_chair\"; it goes back unchanged.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
               },
               "variant": {
                 "description": "Optional: the chosen variant of the element, e.g. \"mirror\" fronts.",

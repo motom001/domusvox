@@ -78,11 +78,14 @@ export const elementForCatalogId = (id: string): string | undefined =>
 /**
  * The catalogue id openPlan3D shows a placed element of our building services and electrics
  * with, so a radiator handed over as a plan comes back as a radiator, not an unknown piece.
- * Its 3D model wins over its 2D symbol; general furniture (basis) keeps its own category.
+ * Its 3D model wins over its 2D symbol; general furniture (basis) keeps its own category, lights aside.
  */
+/** Lights of the basis package: a ceiling lamp hangs at the ceiling in openPlan3D, not on the floor (#796). */
+const LIT: ReadonlySet<string> = new Set(["basis:ceiling_lamp"]);
+
 const CATALOG_FOR_ELEMENT: ReadonlyMap<string, string> = new Map(
   Object.entries(OPENPLAN3D_ELEMENTS)
-    .filter(([, element]) => /^(building_services|electrical):/.test(element))
+    .filter(([, element]) => /^(building_services|electrical):/.test(element) || LIT.has(element))
     .sort(([a], [b]) => Number(!a.startsWith("sym_")) - Number(!b.startsWith("sym_")))
     .map(([id, element]) => [element, id]),
 );
