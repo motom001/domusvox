@@ -103,6 +103,35 @@ export function buildingFloors(house: House): Floor[] {
   return house.building.floors.filter((f) => !isPlotFloor(f));
 }
 
+/**
+ * The house without the plot around it: its floors, areas, the pieces on them
+ * and the lines in its ground left out. For views and exports that show only
+ * the storeys, until they show the plot too.
+ */
+export function withoutPlot(house: House): House {
+  const plot = new Set(house.building.floors.filter(isPlotFloor).map((f) => f.id));
+  if (plot.size === 0) return house;
+  const areas = new Set(house.apartment.rooms.filter((r) => plot.has(r.floorId)).map((r) => r.id));
+  return {
+    ...house,
+    building: { ...house.building, floors: house.building.floors.filter((f) => !plot.has(f.id)) },
+    apartment: {
+      ...house.apartment,
+      rooms: house.apartment.rooms.filter((r) => !areas.has(r.id)),
+      ...(house.apartment.furniture
+        ? { furniture: house.apartment.furniture.filter((f) => !areas.has(f.roomId)) }
+        : {}),
+      ...(house.apartment.walls
+        ? { walls: house.apartment.walls.filter((w) => !plot.has(w.floorId)) }
+        : {}),
+      ...(house.apartment.openings
+        ? { openings: house.apartment.openings.filter((o) => !plot.has(o.floorId)) }
+        : {}),
+    },
+    ...(house.routes ? { routes: house.routes.filter((r) => !plot.has(r.floorId)) } : {}),
+  };
+}
+
 /** Whether a room lies on the plot, outside the house (see isPlotFloor). */
 export function isPlotRoom(house: House, room: Room): boolean {
   const floor = house.building.floors.find((f) => f.id === room.floorId);

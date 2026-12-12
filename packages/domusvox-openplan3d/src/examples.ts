@@ -355,9 +355,11 @@ function withPlot(house: House): House {
       ...house.building,
       floors: [
         ...house.building.floors,
+        // A level number of its own, below the storeys, so it never stands for one;
+        // its elevation says it lies at the ground.
         {
           id: "plot",
-          level: 0,
+          level: Math.min(...house.building.floors.map((f) => f.level)) - 1,
           kind: "plot",
           name: { en: "Plot", de: "Grundstück" },
           elevation: 0,
