@@ -38,6 +38,7 @@ import {
 import {
   PLACED_NETWORK_ELEMENTS,
   placedDeviceId,
+  placedNetworkDevices,
   storedNetworkOf,
   type NetworkLink,
 } from "./network.ts";
@@ -522,19 +523,20 @@ function withNetworkDevices(house: House, used: Set<string>): House {
   }
   // Every access point on a cable from the router, as a house is wired: a LAN socket per floor.
   const kept = storedNetworkOf(house);
-  const links: NetworkLink[] = routerId
-    ? points.map((pointId) => ({
-        id: uniqueId(used, "link"),
-        from: { deviceId: placedDeviceId(routerId) },
-        to: { deviceId: placedDeviceId(pointId) },
-        medium: "cable",
-        poe: true,
-      }))
-    : [];
+  const placed: House = { ...house, apartment: { ...house.apartment, furniture } };
+  if (!routerId || points.length === 0) return placed;
+  // A link needs devices the house keeps: the router and access points as placed, kept.
+  const devices = placedNetworkDevices(placed, kept);
+  const links: NetworkLink[] = points.map((pointId) => ({
+    id: uniqueId(used, "link"),
+    from: { deviceId: placedDeviceId(routerId) },
+    to: { deviceId: placedDeviceId(pointId) },
+    medium: "cable",
+    poe: true,
+  }));
   return {
-    ...house,
-    apartment: { ...house.apartment, furniture },
-    ...(links.length ? { network: { ...kept, links: [...kept.links, ...links] } } : {}),
+    ...placed,
+    network: { devices: [...kept.devices, ...devices], links: [...kept.links, ...links] },
   };
 }
 

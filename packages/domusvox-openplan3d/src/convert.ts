@@ -33,6 +33,7 @@ import {
   elementForCatalogId,
   elementForHostId,
 } from "./elements.ts";
+import { OPENPLAN3D_SIZES } from "./catalog-sizes.ts";
 
 /**
  * Identifiers of the walls of further buildings on the plot (a garage, a shed):
@@ -958,7 +959,10 @@ function fromWebProject(project: Rec): OpenPlan {
             axis: "x" | "y" | "z",
             fallback: number,
           ) =>
-            told ? num(told[key], fallback) : num(f[key], fallback) * Math.abs(num(scale[axis], 1));
+            told
+              ? num(told[key], fallback)
+              : num(f[key], catalogSize(str(f.catalogId), key) ?? fallback) *
+                Math.abs(num(scale[axis], 1));
           return {
             id: str(f.id),
             category: str(f.catalogId),
@@ -1031,6 +1035,12 @@ export function withEditorExtras(project: unknown, extras: EditorExtras): unknow
       }),
     })),
   };
+}
+
+/** A piece's size in openPlan3D's catalogue, in cm. */
+function catalogSize(catalogId: string, key: "width" | "depth" | "height"): number | undefined {
+  const size = Object.hasOwn(OPENPLAN3D_SIZES, catalogId) ? OPENPLAN3D_SIZES[catalogId] : undefined;
+  return size?.[key === "width" ? 0 : key === "depth" ? 1 : 2];
 }
 
 /** Distance from a point to a segment, in the units of both. */

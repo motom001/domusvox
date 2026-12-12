@@ -11,7 +11,8 @@ import {
   isWholeHouse,
   localize,
   networkHints,
-  placedNetworkDevices,
+  parseHouse,
+  networkOf,
   type House,
 } from "@domusvox/core";
 import { describe, expect, it } from "vitest";
@@ -68,6 +69,19 @@ describe.each([
     expect(names).toEqual(ground);
   });
 
+  it("gives every piece its size from openPlan3D's catalogue, not a 50 cm box", () => {
+    const side = (f: (typeof furniture)[number]) => {
+      const [a, b, c] = f.footprint;
+      return a && b && c
+        ? [Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(c.x - b.x, c.y - b.y)].sort()
+        : [];
+    };
+    const socket = furniture.find((f) => f.element === "electrical:socket");
+    expect(socket && side(socket).map((n) => Math.round(n * 100))).toEqual([15, 15]);
+    const stove = furniture.find((f) => f.element === "basis:stove");
+    expect(stove && side(stove).map((n) => Math.round(n * 100))).toEqual([60, 60]);
+  });
+
   it("is told apart as a flat or a house", () => {
     expect(isWholeHouse(plain)).toBe(whole);
   });
@@ -104,7 +118,7 @@ describe.each([
   });
 
   it("gets one router, and in a house an access point on every floor", () => {
-    const devices = placedNetworkDevices(house);
+    const devices = networkOf(house).devices;
     expect(devices.filter((d) => d.role === "router")).toHaveLength(1);
     const points = furniture.filter((f) => f.element === "building_services:wifi_access_point");
     const floors = new Set(house.apartment.rooms.map((r) => r.floorId));
@@ -116,6 +130,10 @@ describe.each([
     } else expect(points).toEqual([]);
     // Each access point hangs on a cable from the router.
     expect(networkHints(house).filter((h) => h.kind === "not_linked")).toEqual([]);
+  });
+
+  it("is a valid house model", () => {
+    expect(() => parseHouse(JSON.parse(JSON.stringify(house)))).not.toThrow();
   });
 
   it("changes nothing the second time", () => {
