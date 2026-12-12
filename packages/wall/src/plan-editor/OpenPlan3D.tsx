@@ -21,6 +21,7 @@ import {
   type Finding,
   type House,
   type LocalizedName,
+  type Point,
 } from "@domusvox/core";
 import {
   applyOpenPlan,
@@ -263,8 +264,10 @@ interface PlanMark {
   readonly level: number;
   readonly points: [number, number][];
   readonly closed: boolean;
-  readonly tone: "frame" | "problem" | "escape";
+  readonly tone: "frame" | "problem" | "escape" | "hint";
   readonly label?: string;
+  /** For hints: red for a probable mistake, amber for something unusual. */
+  readonly severity?: "error" | "unusual";
 }
 
 /** The mark of a room that sticks out of the house. */
@@ -337,6 +340,52 @@ export function planMarks(
     });
   }
   return marks;
+}
+
+/** The middle of the box around some points. */
+function middle(points: readonly Point[]): readonly [number, number] {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+}
+
+/** One short line why, for the plan's own rules; other findings say their level. */
+const HINT_TEXT: Readonly<Record<string, MessageKey>> = {
+  "opening-at-wall-joint": "hint.opening-at-wall-joint",
+  "room-unreachable": "hint.room-unreachable",
+  "hallway-narrow": "hint.hallway-narrow",
+  "hallway-passage": "hint.hallway-passage",
+  "room-unsupported": "hint.room-unsupported",
+  "smoke-alarm-missing": "hint.smoke-alarm-missing",
+  "rescue-window-missing": "hint.rescue-window-missing",
+};
+
+/**
+ * Calm hints while drawing (openPlan3D #201): every finding of the plan check
+ * still open gets a small dot at its spot with one short line why. Rooms that
+ * stick out have their red band already; checks of a profile only show in the
+ * check itself.
+ */
+export function hintMarks(house: House, turn: PlanTurn | undefined, t: Translate): PlanMark[] {
+  const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
+  return checkResult(house).open.flatMap((check): PlanMark[] => {
+    if (check.code === "room-outside" || check.level === "profile") return [];
+    const points = checkPlace(house, check);
+    if (!points || points.length === 0) return [];
+    return [
+      {
+        id: `hint-${check.at}-${check.code}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64),
+        level: level.get(check.floorId) ?? 0,
+        // One point, the middle of the spot: an editor without hints drops it instead of
+        // drawing a line that walls snap to.
+        points: turnPoints([middle(points)], turn),
+        closed: false,
+        tone: "hint",
+        severity: check.level === "error" ? "error" : "unusual",
+        label: t(HINT_TEXT[check.code] ?? (`check.level.${check.level}` as MessageKey)),
+      },
+    ];
+  });
 }
 
 /**
@@ -754,6 +803,7 @@ function EmbeddedOpenPlan({
         kind: "marks",
         marks: [
           ...planMarks(house, findings, turnRef.current, t, language),
+          ...hintMarks(house, turnRef.current, t),
           ...(escapes ? escapeMarks(house, turnRef.current, workplace, t, language) : []),
           ...(extra ? [extra] : []),
         ],

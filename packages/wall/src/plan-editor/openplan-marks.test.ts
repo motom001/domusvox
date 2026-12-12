@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkPlausibility, HOUSE_SCHEMA, type House } from "@domusvox/core";
 import { createTranslator } from "../i18n/index.ts";
 import { createDemoHouse } from "@domusvox/demo-house";
-import { escapeMarks, onFloor, planMarks, withoutOldOutlines } from "./OpenPlan3D.tsx";
+import { escapeMarks, hintMarks, onFloor, planMarks, withoutOldOutlines } from "./OpenPlan3D.tsx";
 
 /** Made up: a 10 x 8 m house, the upper floor's bedroom 0.8 m beyond its east side. */
 const house: House = {
@@ -142,5 +142,28 @@ describe("escape routes layer (#759)", () => {
       (m) => m.tone === "problem",
     );
     expect(red).toMatchObject([{ id: "escape-narrow-landing", level: 1, label: "only 0.50 m" }]);
+  });
+});
+
+describe("calm hints while drawing (openPlan3D #201)", () => {
+  const t = createTranslator("en");
+
+  it("puts a dot with one line why on every open finding, none on a sound house", () => {
+    const house = createDemoHouse();
+    expect(hintMarks(house, undefined, t)).toEqual([]);
+    const without = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        furniture: (house.apartment.furniture ?? []).filter((f) => f.category !== "smokeAlarm"),
+      },
+    };
+    const hints = hintMarks(without, undefined, t);
+    expect(hints.length).toBeGreaterThan(0);
+    for (const hint of hints) {
+      expect(hint).toMatchObject({ tone: "hint", severity: "unusual", label: "No smoke alarm" });
+      // One point only, so an editor without hints drops it.
+      expect(hint.points).toHaveLength(1);
+    }
   });
 });
