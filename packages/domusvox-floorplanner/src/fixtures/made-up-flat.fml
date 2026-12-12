@@ -1,0 +1,480 @@
+{
+ "id": 1,
+ "name": "Made-up flat",
+ "public": false,
+ "floors": [
+  {
+   "id": 10,
+   "name": "Ground floor",
+   "level": 0,
+   "height": 260,
+   "drawing": {
+    "url": "plan.jpg"
+   },
+   "cameras": [],
+   "designs": [
+    {
+     "id": 100,
+     "name": "Furnished",
+     "walls": [
+      {
+       "id": "w1",
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 700,
+        "y": 0
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 20,
+       "balance": 0.5,
+       "openings": [],
+       "decor": {}
+      },
+      {
+       "id": "w2",
+       "a": {
+        "x": 700,
+        "y": 0
+       },
+       "b": {
+        "x": 700,
+        "y": 400
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 20,
+       "balance": 0.5,
+       "openings": [
+        {
+         "refid": "made-up-window",
+         "type": "window",
+         "width": 120,
+         "z": 90,
+         "z_height": 130,
+         "t": 0.5
+        }
+       ],
+       "decor": {}
+      },
+      {
+       "id": "w3",
+       "a": {
+        "x": 700,
+        "y": 400
+       },
+       "b": {
+        "x": 0,
+        "y": 400
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 20,
+       "balance": 0.5,
+       "openings": [
+        {
+         "refid": "made-up-door",
+         "type": "door",
+         "width": 100,
+         "z": 0,
+         "z_height": 210,
+         "t": 0.75,
+         "mirrored": [
+          0,
+          0
+         ]
+        }
+       ],
+       "decor": {}
+      },
+      {
+       "id": "w4",
+       "a": {
+        "x": 0,
+        "y": 400
+       },
+       "b": {
+        "x": 0,
+        "y": 0
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 20,
+       "balance": 0.5,
+       "openings": [],
+       "decor": {}
+      },
+      {
+       "id": "w5",
+       "a": {
+        "x": 400,
+        "y": 0
+       },
+       "b": {
+        "x": 400,
+        "y": 400
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 10,
+       "balance": 0.5,
+       "openings": [
+        {
+         "refid": "made-up-door",
+         "type": "door",
+         "width": 90,
+         "z": 0,
+         "z_height": 205,
+         "t": 0.5,
+         "mirrored": [
+          1,
+          0
+         ]
+        }
+       ],
+       "decor": {}
+      },
+      {
+       "id": "w6",
+       "a": {
+        "x": 0,
+        "y": 500
+       },
+       "b": {
+        "x": 200,
+        "y": 500
+       },
+       "c": {
+        "x": 100,
+        "y": 550
+       },
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 20,
+       "balance": 0.5,
+       "openings": [],
+       "decor": {}
+      }
+     ],
+     "areas": [
+      {
+       "poly": [
+        {
+         "x": 10,
+         "y": 10
+        },
+        {
+         "x": 395,
+         "y": 10
+        },
+        {
+         "x": 395,
+         "y": 390
+        },
+        {
+         "x": 10,
+         "y": 390
+        }
+       ],
+       "name": "Living room",
+       "role": 1,
+       "color": "#fff",
+       "showAreaLabel": true
+      },
+      {
+       "poly": [
+        {
+         "x": 405,
+         "y": 10
+        },
+        {
+         "x": 690,
+         "y": 10
+        },
+        {
+         "x": 690,
+         "y": 390
+        },
+        {
+         "x": 405,
+         "y": 390
+        }
+       ],
+       "customName": "Schlafzimmer",
+       "name": "Bedroom",
+       "role": 2,
+       "color": "#fff"
+      },
+      {
+       "poly": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 5,
+         "y": 0
+        },
+        {
+         "x": 5,
+         "y": 5
+        }
+       ],
+       "name": "Tiny"
+      }
+     ],
+     "items": [
+      {
+       "refid": "made-up-sofa",
+       "x": 200,
+       "y": 300,
+       "z": 0,
+       "width": 200,
+       "height": 90,
+       "z_height": 80,
+       "rotation": 0
+      },
+      {
+       "refid": "made-up-bed",
+       "x": 550,
+       "y": 200,
+       "z": 0,
+       "width": 160,
+       "height": 200,
+       "z_height": 50,
+       "rotation": 90
+      },
+      {
+       "refid": "made-up-lamp",
+       "x": 200,
+       "y": 200,
+       "z": 240,
+       "width": 30,
+       "height": 30,
+       "z_height": 10,
+       "rotation": 0,
+       "light": {
+        "on": true,
+        "color": "#fff",
+        "watt": 40
+       }
+      },
+      {
+       "refid": "made-up-chair",
+       "x": 2000,
+       "y": 2000,
+       "z": 0,
+       "width": 40,
+       "height": 40,
+       "z_height": 90,
+       "rotation": 0
+      }
+     ],
+     "labels": [
+      {
+       "text": "Made-up"
+      }
+     ],
+     "dimensions": [
+      {
+       "a": {
+        "x": 0,
+        "y": -50
+       },
+       "b": {
+        "x": 700,
+        "y": -50
+       }
+      }
+     ],
+     "lines": [],
+     "surfaces": []
+    },
+    {
+     "id": 101,
+     "name": "Empty",
+     "walls": [],
+     "areas": [],
+     "items": []
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "name": "Cellar",
+   "level": -1,
+   "height": 220,
+   "cameras": [],
+   "designs": [
+    {
+     "id": 110,
+     "walls": [
+      {
+       "id": "c1",
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 400,
+        "y": 0
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 30,
+       "balance": 0.5,
+       "openings": [],
+       "decor": {}
+      },
+      {
+       "id": "c2",
+       "a": {
+        "x": 400,
+        "y": 0
+       },
+       "b": {
+        "x": 400,
+        "y": 400
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 30,
+       "balance": 0.5,
+       "openings": [],
+       "decor": {}
+      },
+      {
+       "id": "c3",
+       "a": {
+        "x": 400,
+        "y": 400
+       },
+       "b": {
+        "x": 0,
+        "y": 400
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 30,
+       "balance": 0.5,
+       "openings": [],
+       "decor": {}
+      },
+      {
+       "id": "c4",
+       "a": {
+        "x": 0,
+        "y": 400
+       },
+       "b": {
+        "x": 0,
+        "y": 0
+       },
+       "c": null,
+       "az": {
+        "z": 0,
+        "h": 260
+       },
+       "bz": {
+        "z": 0,
+        "h": 260
+       },
+       "thickness": 30,
+       "balance": 0.5,
+       "openings": [],
+       "decor": {}
+      }
+     ],
+     "areas": [
+      {
+       "poly": [
+        {
+         "x": 15,
+         "y": 15
+        },
+        {
+         "x": 385,
+         "y": 15
+        },
+        {
+         "x": 385,
+         "y": 385
+        },
+        {
+         "x": 15,
+         "y": 385
+        }
+       ]
+      }
+     ],
+     "items": []
+    }
+   ]
+  }
+ ]
+}

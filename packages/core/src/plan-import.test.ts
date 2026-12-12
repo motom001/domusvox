@@ -97,6 +97,13 @@ describe("detectPlanFile", () => {
     });
   });
 
+  it("knows FML wrapped as a project and in its older XML form", () => {
+    const wrapped = { project: { floors: [{ designs: [] }] } };
+    expect(detectPlanFile(text(JSON.stringify(wrapped)))?.format).toBe("fml");
+    expect(detectPlanFile(text("<?xml version='1.0'?><project/>"), "flat.fml")?.format).toBe("fml");
+    expect(detectPlanFile(text("<?xml version='1.0'?><project/>"), "flat.xml")).toBeUndefined();
+  });
+
   it("knows 3D Floorplan and openPlan3D files", () => {
     const fp3d = { schemaVersion: 1, building: { floors: [] } };
     expect(detectPlanFile(text(JSON.stringify(fp3d)))?.format).toBe("floorplan3d");
