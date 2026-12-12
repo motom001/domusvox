@@ -63,12 +63,25 @@ export interface Floor {
   readonly kind?: FloorKind;
   /** The slab under this floor (the ceiling of the one below); guessed as concrete if missing. */
   readonly slabMaterial?: SlabMaterial;
+  /**
+   * Height of its floor surface above the ground outside, in metres; below
+   * zero for a basement. Missing: not known, the ground floor at ground level.
+   */
+  readonly elevation?: number;
 }
 
 /** Whether people live on a floor: not in a basement, an unused attic or the top loft. */
 export function isLivingFloor(floor: Floor): boolean {
   const kind = floor.kind ?? (floor.level < 0 ? "basement" : "full");
   return kind === "full" || kind === "attic";
+}
+
+/** A usual storey, floor to floor, in metres: where a floor lies when its elevation is not known. */
+export const USUAL_STOREY = 2.8;
+
+/** Height of a floor's surface above the ground outside, in metres (see Floor.elevation). */
+export function floorElevation(floor: Floor): number {
+  return floor.elevation ?? floor.level * USUAL_STOREY;
 }
 
 /** Floors that sit inside the roof. */

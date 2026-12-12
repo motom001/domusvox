@@ -216,6 +216,8 @@ export interface OpenPlan {
     readonly name?: string;
     /** What the slab under the storey is built of (fork #238, #258). */
     readonly slabMaterial?: string;
+    /** Height of the storey's floor above the ground outside, in metres. */
+    readonly elevation?: number;
   }[];
   readonly defaults?: {
     readonly ceilingHeight?: number;
@@ -542,6 +544,8 @@ export function houseToOpenPlan(
         index: f.level,
         name: localize(f.name, language),
         ...(f.slabMaterial ? { slabMaterial: f.slabMaterial } : {}),
+        // Where the storey lies above the ground (a raised ground floor, a basement half out of it).
+        ...(f.elevation === undefined ? {} : { elevation: f.elevation }),
       })),
     defaults: {
       ceilingHeight: mostCommon(
@@ -641,6 +645,8 @@ interface NativeFloor {
   readonly level: number;
   readonly name: string;
   readonly slabMaterial?: SlabMaterial | undefined;
+  /** Metres above the ground outside, when the editor says. */
+  readonly elevation?: number | undefined;
   readonly walls: readonly {
     id: string;
     start: Point;
@@ -841,6 +847,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
       index: f.level,
       ...(f.name ? { name: f.name } : {}),
       ...(f.slabMaterial ? { slabMaterial: f.slabMaterial } : {}),
+      ...(f.elevation === undefined ? {} : { elevation: round(f.elevation) }),
     })),
   };
 }
@@ -938,6 +945,10 @@ function fromWebProject(project: Rec): OpenPlan {
         level: num(floor.level),
         name: str(floor.name),
         slabMaterial: slabMaterial(floor.slabMaterial),
+        elevation:
+          typeof floor.elevation === "number" && Number.isFinite(floor.elevation)
+            ? floor.elevation * cm
+            : undefined,
         walls: list(floor.walls).map((w) => ({
           id: str(w.id),
           start: pt(w.start, cm),
@@ -1539,6 +1550,17 @@ export function applyOpenPlan(
     const slab = slabMaterial(plan.stories?.find((s) => s.index === level)?.slabMaterial);
     if (slab && slab !== floor.slabMaterial) {
       floor = { ...floor, slabMaterial: slab };
+      floors[floors.findIndex((f) => f.level === level)] = floor;
+    }
+    // Where it lies above the ground, as the plan says; otherwise ours stays.
+    const elevation = plan.stories?.find((s) => s.index === level)?.elevation;
+    if (
+      typeof elevation === "number" &&
+      Number.isFinite(elevation) &&
+      Math.abs(elevation) <= 300 &&
+      elevation !== floor.elevation
+    ) {
+      floor = { ...floor, elevation: Math.round(elevation * 1000) / 1000 };
       floors[floors.findIndex((f) => f.level === level)] = floor;
     }
     floorOf.set(level, floor.id);

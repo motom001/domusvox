@@ -9,6 +9,7 @@
 import {
   HOUSE_SCHEMA,
   equipHouse,
+  floorElevation,
   roomOutline,
   type FloorKind,
   type House,
@@ -93,21 +94,33 @@ function withRoof(house: House, kinds: Readonly<Record<string, FloorKind>> = {})
 }
 
 /**
- * Without the windows of the floors below ground: they would sit under the
- * ground, and neither the plan nor the house knows light wells yet.
+ * A raised ground floor ("Hochparterre"): the house stands `by` metres higher
+ * out of the ground, so the basement reaches out of it by a strip and its
+ * windows sit in that strip, just under its ceiling, above the ground.
  */
-function withoutCellarWindows(house: House): House {
-  const below = new Set(house.building.floors.filter((f) => f.level < 0).map((f) => f.id));
-  const openings = house.apartment.openings ?? [];
-  if (!openings.some((o) => o.kind === "window" && below.has(o.floorId))) return house;
+function raised(house: House, by: number): House {
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  const floors = house.building.floors.map((f) => ({ ...f, elevation: r(floorElevation(f) + by) }));
+  const elevation = new Map(floors.map((f) => [f.id, f.elevation]));
+  const openings = (house.apartment.openings ?? []).map((o) => {
+    const floor = elevation.get(o.floorId) ?? 0;
+    if (o.kind !== "window" || floor >= 0) return o;
+    // From just above the ground up to just under the ceiling.
+    const sill = r(CELLAR_WINDOW_CLEARANCE - floor);
+    return { ...o, sillHeight: sill, height: r(CELLAR_CEILING - CELLAR_WINDOW_LINTEL - sill) };
+  });
   return {
     ...house,
-    apartment: {
-      ...house.apartment,
-      openings: openings.filter((o) => !(o.kind === "window" && below.has(o.floorId))),
-    },
+    building: { ...house.building, floors },
+    apartment: { ...house.apartment, openings },
   };
 }
+
+/** How far a cellar window's bottom stays above the ground, in metres. */
+const CELLAR_WINDOW_CLEARANCE = 0.05;
+/** Clear height of the basement, and the lintel left over a cellar window, in metres. */
+const CELLAR_CEILING = 2.4;
+const CELLAR_WINDOW_LINTEL = 0.05;
 
 /** The example homes, each a complete house. */
 export function exampleHomes(): ExampleHome[] {
@@ -118,8 +131,9 @@ export function exampleHomes(): ExampleHome[] {
       key: "family-house",
       name: { en: "Example family house", de: "Beispiel Familienhaus" },
       house: withRoof(
-        withoutCellarWindows(
+        raised(
           fromTemplate(familyHouse, { en: "Example family house", de: "Beispiel Familienhaus" }),
+          0.7,
         ),
         { "level-1": "attic" },
       ),

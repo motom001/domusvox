@@ -148,6 +148,12 @@ export function parseHouse(input: unknown): House {
     ) {
       problem(`${path}.slabMaterial must be one of ${SLAB_MATERIALS.join(", ")}`);
     }
+    if (
+      floor.elevation !== undefined &&
+      (!isFiniteNumber(floor.elevation) || Math.abs(floor.elevation) > 300)
+    ) {
+      problem(`${path}.elevation must be metres above the ground, up to 300`);
+    }
   });
   if (floorIds.size === 0) problem("building.floors needs at least one floor");
   if (building.stairs !== undefined) {
