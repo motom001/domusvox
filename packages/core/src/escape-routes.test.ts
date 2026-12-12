@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { Furniture, House, Opening, Room } from "./model.ts";
 import { escapeRoutes } from "./escape-routes.ts";
 import { planHints } from "./plan-rules.ts";
+import { houseToIfcx } from "./ifcx-house.ts";
+import { ifcxToHouse } from "./ifcx-to-house.ts";
+import { parseHouse } from "./validate.ts";
+import { STAIR_SPEED, WALK_SPEED, walkingTime } from "./walking.ts";
 
 const room = (
   id: string,
@@ -186,5 +190,139 @@ describe("workplace profile (#759)", () => {
     expect(passage({ profiles: ["workplace"] })).toMatchObject([
       { level: "profile", profile: "workplace", value: 0.85, limit: 0.9 },
     ]);
+  });
+});
+
+/** The same house with a straight stair along the hallway, up to the landing. */
+const withStair = (house: House): House => ({
+  ...house,
+  building: {
+    ...house.building,
+    stairs: [
+      {
+        id: "st",
+        floorId: "g",
+        toFloorId: "u",
+        foot: { x: 1, y: 0.75 },
+        head: { x: 3.6, y: 0.75 },
+        run: 2.6,
+        width: 1,
+      },
+    ],
+  },
+});
+
+describe("walking across floors (#772)", () => {
+  it("walks from the bedroom down the stair into the living room", () => {
+    const house = withStair(twoFloors());
+    const d = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const level =
+      d([2, 3], [1.45, 1.5]) +
+      d([1.45, 1.5], [3.6, 0.75]) +
+      d([1, 0.75], [1.45, 1.5]) +
+      d([1.45, 1.5], [2, 3]);
+    const time = walkingTime(
+      house,
+      { floorId: "u", point: { x: 2, y: 3 } },
+      { floorId: "g", point: { x: 2, y: 3 } },
+    );
+    expect(time).toBeCloseTo(level / WALK_SPEED + 2.6 / STAIR_SPEED, 6);
+  });
+
+  it("walks straight across one room, and finds no way without a stair", () => {
+    const house = twoFloors();
+    expect(
+      walkingTime(
+        house,
+        { floorId: "g", point: { x: 0.5, y: 2 } },
+        { floorId: "g", point: { x: 3.5, y: 2 } },
+      ),
+    ).toBeCloseTo(3 / WALK_SPEED, 6);
+    expect(
+      walkingTime(
+        house,
+        { floorId: "u", point: { x: 2, y: 3 } },
+        { floorId: "g", point: { x: 2, y: 3 } },
+      ),
+    ).toBeUndefined();
+  });
+
+  it("leads the escape routes down the stair and on through the front door", () => {
+    const routes = escapeRoutes(withStair(twoFloors()));
+    expect(routes.map((r) => [r.id, r.floorId, r.to])).toEqual([
+      ["bed", "u", "stairs"],
+      ["stairs-st", "g", "outside"],
+      ["kid", "u", "stairs"],
+    ]);
+    expect(routes[0]?.points.at(-1)).toEqual({ x: 3.6, y: 0.75 });
+    expect(routes[1]?.points).toEqual([
+      { x: 1, y: 0.75 },
+      { x: 0, y: 0.75 },
+      { x: -0.6, y: 0.75 },
+    ]);
+  });
+
+  it("counts a second stair down as the second way, so no rescue window is asked for", () => {
+    const one = withStair(twoFloors());
+    const stair = one.building.stairs?.[0];
+    if (!stair) throw new Error("no stair");
+    const two = {
+      ...one,
+      building: {
+        ...one.building,
+        stairs: [stair, { ...stair, id: "st2", foot: { x: 3, y: 2 }, head: { x: 6, y: 1 } }],
+      },
+    };
+    const missing = (h: House) =>
+      planHints(h).filter((x) => x.code === "rescue-window-missing").length;
+    expect(missing(one)).toBe(1);
+    expect(missing(two)).toBe(0);
+  });
+
+  it("reaches an upper room where the stair arrives, without a hallway", () => {
+    const house = withStair(twoFloors());
+    const noHall = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        // The landing is no hallway; a hallway elsewhere upstairs leads nowhere.
+        rooms: [
+          ...house.apartment.rooms.map((r) =>
+            r.id === "landing" ? { ...r, use: "other" as const } : r,
+          ),
+          {
+            id: "nook",
+            floorId: "u",
+            name: "Nook",
+            use: "hallway" as const,
+            area: { x: 8, y: 0, width: 1, depth: 1 },
+          },
+        ],
+      },
+    };
+    const unreachable = (h: House) =>
+      planHints(h)
+        .filter((x) => x.code === "room-unreachable")
+        .map((x) => x.ids[0]);
+    expect(unreachable(noHall)).toEqual([]);
+    const building = { ...noHall.building, stairs: [] };
+    expect(unreachable({ ...noHall, building })).toEqual(["landing", "bed", "kid"]);
+  });
+
+  it("keeps stairs through a save and refuses broken ones", () => {
+    const house = withStair(twoFloors());
+    expect(parseHouse(house).building.stairs).toHaveLength(1);
+    const back = ifcxToHouse([houseToIfcx(house, { id: "test" }).built]);
+    expect(back.building.stairs).toEqual(house.building.stairs);
+    const broken = {
+      ...house,
+      building: {
+        ...house.building,
+        stairs: [
+          { id: "st", floorId: "g", toFloorId: "g", foot: { x: 0, y: 0 }, head: {}, run: 0 },
+        ],
+      },
+    };
+    expect(() => parseHouse(broken)).toThrow(/toFloorId|head|run/);
   });
 });

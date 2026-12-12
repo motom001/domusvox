@@ -31,6 +31,7 @@ export * from "./plan-rules.ts";
 export * from "./plan-check.ts";
 export * from "./house-report.ts";
 export * from "./escape-routes.ts";
+export * from "./walking.ts";
 export * from "./ifcx-requirements.ts";
 export * from "./layer-store.ts";
 export * from "./memory.ts";

@@ -45,6 +45,8 @@ import {
   withPlot,
   editorRoof,
   roofFromProject,
+  stairsFromProject,
+  withStairs,
   routesFromProject,
   withProjectRoutes,
   type EditorExtras,
@@ -1018,7 +1020,11 @@ function EmbeddedOpenPlan({
       // The drawn lines, turned back into the house's coordinates (#555).
       const result = {
         ...applied,
-        house: withRoutes(shaped, routesFromProject(project, shaped, turn)),
+        house: withStairs(
+          withRoutes(shaped, routesFromProject(project, shaped, turn)),
+          // The stairs, for walking from floor to floor (#772).
+          stairsFromProject(project, shaped, turn),
+        ),
       };
       keep({
         plan: handover(result.house),

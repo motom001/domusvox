@@ -148,6 +148,26 @@ export function parseHouse(input: unknown): House {
     }
   });
   if (floorIds.size === 0) problem("building.floors needs at least one floor");
+  if (building.stairs !== undefined) {
+    list(building, "stairs", "building.stairs").forEach((stair, i) => {
+      const path = `building.stairs[${i}]`;
+      checkId(stair, path);
+      if (typeof stair.floorId !== "string" || !floorIds.has(stair.floorId))
+        problem(`${path}.floorId must be an existing floor`);
+      if (
+        typeof stair.toFloorId !== "string" ||
+        !floorIds.has(stair.toFloorId) ||
+        stair.toFloorId === stair.floorId
+      )
+        problem(`${path}.toFloorId must be another existing floor`);
+      if (!isPoint(stair.foot)) problem(`${path}.foot must be a point`);
+      if (!isPoint(stair.head)) problem(`${path}.head must be a point`);
+      if (!isFiniteNumber(stair.run) || stair.run <= 0 || stair.run > 100)
+        problem(`${path}.run must be a length up to 100 m`);
+      if (stair.width !== undefined && (!isFiniteNumber(stair.width) || stair.width <= 0))
+        problem(`${path}.width must be a positive length`);
+    });
+  }
 
   const ownFloors = apartment.floorIds;
   if (
