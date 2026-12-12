@@ -757,6 +757,29 @@ test.describe("Floor plan editor (#139)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("shows how far it is to walk to a fire extinguisher (#769)", async ({ page }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: "<!doctype html><title>openPlan3D</title><p>Editor</p>",
+      }),
+    );
+    await page.goto("./plan-editor.html");
+    const editor = page.getByRole("region", { name: "Floor plan", exact: true });
+    const reach = editor.getByRole("combobox", { name: "Reach" });
+    await reach.selectOption("extinguisher");
+    // The demo house has none yet: it says so instead of painting the plan red.
+    await expect(
+      editor.getByText("No fire extinguisher in the plan yet.", { exact: false }),
+    ).toBeVisible();
+    await expectNoA11yViolations(page);
+    await reach.selectOption("off");
+    await expect(
+      editor.getByText("No fire extinguisher in the plan yet.", { exact: false }),
+    ).toBeHidden();
+  });
+
   test("opens the menus of the header bar over openPlan3D", async ({ page }) => {
     await page.route("**/plan/editor?embed=1", (route) =>
       route.fulfill({

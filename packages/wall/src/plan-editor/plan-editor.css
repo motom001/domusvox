@@ -1003,3 +1003,38 @@ html.openplan-open {
 .openplan__layer[aria-pressed="true"]::before {
   content: "✓ ";
 }
+
+/* The layer "Reach" (#769, #770, #771): the choice and, while on, its legend in seconds. */
+.openplan__reach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.openplan__reach p {
+  margin: 0;
+}
+
+.openplan__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.openplan__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.openplan__swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.2rem;
+}

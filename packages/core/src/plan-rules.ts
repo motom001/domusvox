@@ -445,10 +445,16 @@ export function isSmokeAlarm(item: {
  * least one; installed and kept to DIN 14676-1. A smoke alarm drawn in the
  * plan or an alarm device in the room counts.
  */
-function missingSmokeAlarms(house: House, floorId: string, rooms: readonly Room[]): PlanHint[] {
+/** The rooms with a smoke alarm: drawn in the plan, or an alarm device in the room. */
+export function smokeAlarmRooms(house: House): Set<string> {
   const has = new Set<string>();
   for (const f of house.apartment.furniture ?? []) if (isSmokeAlarm(f)) has.add(f.roomId);
   for (const d of house.household.devices) if (d.kind === "alarm") has.add(d.roomId);
+  return has;
+}
+
+function missingSmokeAlarms(house: House, floorId: string, rooms: readonly Room[]): PlanHint[] {
+  const has = smokeAlarmRooms(house);
   const byId = new Map(rooms.map((r) => [r.id, r]));
   const passages = (house.apartment.openings ?? []).filter(
     (o) => o.floorId === floorId && o.kind !== "window",

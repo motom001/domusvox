@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Furniture, House, Opening, Room } from "./model.ts";
-import { escapeRoutes } from "./escape-routes.ts";
+import { escapeRoutes, unguardedLegs } from "./escape-routes.ts";
+import { reachField, reachRing, reachSources } from "./reach.ts";
 import { planHints } from "./plan-rules.ts";
 import { houseToIfcx } from "./ifcx-house.ts";
 import { ifcxToHouse } from "./ifcx-to-house.ts";
@@ -324,5 +325,70 @@ describe("walking across floors (#772)", () => {
       },
     };
     expect(() => parseHouse(broken)).toThrow(/toFloorId|head|run/);
+  });
+});
+
+describe("reach of help, walking (#769, #770, #771)", () => {
+  const extinguisher = (roomId: string, x: number, y: number): Furniture => ({
+    id: `ext-${roomId}`,
+    roomId,
+    category: "other",
+    element: "safety:fire_extinguisher",
+    footprint: [
+      { x, y },
+      { x: x + 0.2, y },
+      { x: x + 0.2, y: y + 0.2 },
+      { x, y: y + 0.2 },
+    ],
+    height: 0.6,
+  });
+
+  it("times the walk to the nearest extinguisher, over the stair, and sorts it into rings", () => {
+    const house = withStair(twoFloors({ furniture: [extinguisher("hall", 1.9, 0.65)] }));
+    const sources = reachSources(house, "extinguisher");
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.point.x).toBeCloseTo(2, 9);
+    expect(sources[0]?.point.y).toBeCloseTo(0.75, 9);
+    const at = reachField(house, sources);
+    // In the same room: straight across.
+    expect(at({ floorId: "g", point: { x: 3.2, y: 0.75 } })).toBeCloseTo(1, 6);
+    // Upstairs in the bedroom: down the stair and along the hall.
+    const bed = at({ floorId: "u", point: { x: 2, y: 3 } });
+    expect(bed).toBeGreaterThan(2.6 / 0.6);
+    expect(reachRing(bed)).toBe(0);
+    expect(reachRing(55)).toBe(2);
+    expect(reachRing(120)).toBeUndefined();
+    // Without the stair there is no way up.
+    expect(
+      reachField(
+        twoFloors({ furniture: [extinguisher("hall", 1.9, 0.65)] }),
+        sources,
+      )({
+        floorId: "u",
+        point: { x: 2, y: 3 },
+      }),
+    ).toBeUndefined();
+  });
+
+  it("finds the stretches of an escape route without a smoke alarm", () => {
+    const alarm = (roomId: string): Furniture => ({
+      id: `alarm-${roomId}`,
+      roomId,
+      category: "smokeAlarm",
+      footprint: [
+        { x: 0.1, y: 0.1 },
+        { x: 0.2, y: 0.1 },
+        { x: 0.2, y: 0.2 },
+      ],
+      height: 0.05,
+    });
+    const house = withStair(twoFloors({ furniture: [alarm("bed"), alarm("landing")] }));
+    const routes = escapeRoutes(house);
+    const upstairs = routes.find((r) => r.id === "bed");
+    const down = routes.find((r) => r.id === "stairs-st");
+    if (!upstairs || !down) throw new Error("no routes");
+    expect(unguardedLegs(house, upstairs)).toEqual([]);
+    // The hallway downstairs has none: the last stretch before the front door.
+    expect(unguardedLegs(house, down).map((l) => l.roomId)).toEqual(["hall"]);
   });
 });

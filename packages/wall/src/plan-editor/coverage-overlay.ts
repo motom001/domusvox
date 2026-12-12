@@ -61,7 +61,7 @@ export interface CoverageOverlay {
 const MAX_GRIDS = 4;
 const MAX_CELLS = 40_000;
 
-const empty = (): CoverageOverlay => ({
+export const emptyOverlay = (): CoverageOverlay => ({
   type: "openplan3d",
   version: 1,
   kind: "overlay",
@@ -70,25 +70,21 @@ const empty = (): CoverageOverlay => ({
 });
 
 /**
- * The coverage of every floor with rooms on one band, in openPlan3D's plan
- * (cm, laid straight). Empty when nothing sends on that band.
+ * A colour grid over every floor with rooms (at most four), in openPlan3D's
+ * plan (cm, laid straight): one cell every `step` metres, coarser on large
+ * floors so all fit openPlan3D's limit, coloured only inside rooms.
  */
-export function coverageOverlay(
+export function floorGrids(
   house: House,
-  band: RadioBand,
   turn: PlanTurn | undefined,
-  words: OverlayWords,
-  before?: ReadonlyMap<string, CoverageLevel>,
-  step = 0.25,
-): { overlay: CoverageOverlay; levels: Map<string, CoverageLevel> } {
-  const levels = new Map<string, CoverageLevel>();
-  const transmitters = transmittersOf(house, band);
-  if (transmitters.length === 0) return { overlay: empty(), levels };
+  step: number,
+  colourOn: (floorId: string) => (point: { x: number; y: number }) => string | null,
+): CoverageOverlay["grids"] {
   const back = turn && reverseTurn(turn);
   const floors = house.building.floors
     .filter((f) => house.apartment.rooms.some((r) => r.floorId === f.id))
     .slice(0, MAX_GRIDS);
-  const out = empty();
+  const grids: CoverageOverlay["grids"] = [];
   for (const floor of floors) {
     const rooms = house.apartment.rooms.filter((r) => r.floorId === floor.id);
     const outlines = rooms.map((r) => roomOutline(r));
@@ -106,7 +102,7 @@ export function coverageOverlay(
     cell = Math.round(cell * 100) / 100;
     const cols = Math.max(1, Math.ceil(width / cell));
     const rows = Math.max(1, Math.ceil(height / cell));
-    const scene = coverageScene(house, floor.id, band);
+    const colour = colourOn(floor.id);
     const cells: (string | null)[] = [];
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
@@ -114,13 +110,9 @@ export function coverageOverlay(
           [number, number],
         ];
         const point = { x, y };
-        cells.push(
-          outlines.some((o) => pointInPolygon(point, o))
-            ? OVERLAY_COLOUR[coverageLevel(smoothSignalAt(scene, transmitters, point), band)]
-            : null,
-        );
+        cells.push(outlines.some((o) => pointInPolygon(point, o)) ? colour(point) : null);
       }
-    out.grids.push({
+    grids.push({
       floor: floor.level,
       origin: { x: Math.round(x0 * 100), y: Math.round(y0 * 100) },
       cell: Math.round(cell * 100),
@@ -128,6 +120,48 @@ export function coverageOverlay(
       rows,
       cells,
     });
+  }
+  return grids;
+}
+
+/**
+ * The coverage of every floor with rooms on one band, in openPlan3D's plan
+ * (cm, laid straight). Empty when nothing sends on that band.
+ */
+export function coverageOverlay(
+  house: House,
+  band: RadioBand,
+  turn: PlanTurn | undefined,
+  words: OverlayWords,
+  before?: ReadonlyMap<string, CoverageLevel>,
+  step = 0.25,
+): { overlay: CoverageOverlay; levels: Map<string, CoverageLevel> } {
+  const levels = new Map<string, CoverageLevel>();
+  const transmitters = transmittersOf(house, band);
+  if (transmitters.length === 0) return { overlay: emptyOverlay(), levels };
+  const out = emptyOverlay();
+  const scenes = new Map<string, ReturnType<typeof coverageScene>>();
+  const sceneOf = (floorId: string) => {
+    let scene = scenes.get(floorId);
+    if (!scene) {
+      scene = coverageScene(house, floorId, band);
+      scenes.set(floorId, scene);
+    }
+    return scene;
+  };
+  out.grids.push(
+    ...floorGrids(house, turn, step, (floorId) => {
+      const scene = sceneOf(floorId);
+      return (point) =>
+        OVERLAY_COLOUR[coverageLevel(smoothSignalAt(scene, transmitters, point), band)];
+    }),
+  );
+  const floors = house.building.floors
+    .filter((f) => house.apartment.rooms.some((r) => r.floorId === f.id))
+    .slice(0, MAX_GRIDS);
+  for (const floor of floors) {
+    const rooms = house.apartment.rooms.filter((r) => r.floorId === floor.id);
+    const scene = sceneOf(floor.id);
     for (const room of roomCoverage(scene, house, transmitters)) {
       const inRoom = rooms.find((r) => r.id === room.roomId);
       if (!inRoom) continue;

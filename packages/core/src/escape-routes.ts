@@ -14,8 +14,8 @@
  * way, not a measured walking line.
  */
 import { roomOutline, type House, type Opening, type Point, type Room } from "./model.ts";
-import { hallwayPassage } from "./plan-rules.ts";
-import { walkGraph, WALK_SPEED, type WalkGraph, type WalkNode } from "./walking.ts";
+import { hallwayPassage, smokeAlarmRooms } from "./plan-rules.ts";
+import { roomsAt, walkGraph, WALK_SPEED, type WalkGraph, type WalkNode } from "./walking.ts";
 
 /** Uses of rooms people sleep in: every one gets an escape route. */
 export const SLEEPING_USES: readonly string[] = ["bedroom", "children"];
@@ -320,4 +320,28 @@ export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): Es
     }
   }
   return routes;
+}
+
+/**
+ * The stretches of an escape route through rooms without a smoke alarm
+ * (#770): smoke there goes unnoticed while people walk into it, often the
+ * last stretch before the front door. The step out of the door is not counted.
+ */
+export function unguardedLegs(
+  house: House,
+  route: Pick<EscapeRoute, "floorId" | "points" | "to">,
+  guarded: ReadonlySet<string> = smokeAlarmRooms(house),
+): { readonly roomId: string; readonly from: Point; readonly to: Point }[] {
+  const out: { roomId: string; from: Point; to: Point }[] = [];
+  // A route out ends a step beyond the front door: that step is outside.
+  const last = route.to === "outside" ? route.points.length - 1 : route.points.length;
+  for (let i = 1; i < last; i++) {
+    const from = route.points[i - 1];
+    const to = route.points[i];
+    if (!from || !to) continue;
+    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    const roomId = roomsAt(house, { floorId: route.floorId, point: mid })[0];
+    if (roomId && !guarded.has(roomId)) out.push({ roomId, from, to });
+  }
+  return out;
 }
