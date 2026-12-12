@@ -15,6 +15,12 @@ const oldVersion = new URL(
   import.meta.url,
 ).pathname;
 
+// A made-up project in Floorplanner's FML format, as "Quick Export" sends it.
+const fmlExport = new URL(
+  "../../domusvox-floorplanner/src/fixtures/made-up-flat-export.zip",
+  import.meta.url,
+).pathname;
+
 async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -92,6 +98,20 @@ test.describe("Bring your plan (#742)", () => {
     );
     expect(saved).toContain("Bedroom & study");
     expect(saved).toContain('"category":"bed"');
+  });
+
+  test("reads a Floorplanner export (#744)", async ({ page }) => {
+    await page.goto("./plan-import.html");
+    await page.getByLabel("File or ZIP from your program").setInputFiles(fmlExport);
+    const status = page.getByRole("status");
+    await expect(status).toContainText("made-up-flat-export.zip: a Floorplanner project (FML).");
+    await expect(page.getByText(/^Ground floor: rooms 2 · doors 2 · windows 1/)).toBeVisible();
+    await expect(page.getByText(/^One more design of a floor \(Empty\)/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Floorplanner" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expectNoA11yViolations(page);
   });
 
   test("explains a Sweet Home 3D file that is too old", async ({ page }) => {

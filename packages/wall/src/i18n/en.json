@@ -982,6 +982,10 @@
     "other": "{count} labels, dimension lines and drawn lines. DomusVox measures by itself."
   },
   "import.left.background": "The background image. Load it in the floor plan if you still need it.",
+  "import.left.design": {
+    "one": "One more design of a floor ({names}). DomusVox takes the first design of each floor.",
+    "other": "{count} more designs ({names}). DomusVox takes the first design of each floor."
+  },
   "import.preview": "Preview",
   "import.takeHeading": "Take it over",
   "import.replaces": "This replaces the floor plan of “{name}”. Its name and its address stay, and the plan so far stays in the versions, so you can go back to it.",
@@ -997,6 +1001,8 @@
   "import.error.tooOld": "This file was saved by a Sweet Home 3D older than version 5.3, which DomusVox cannot read. Open it in a current Sweet Home 3D, save it again and choose it here.",
   "import.error.broken": "The file is damaged and cannot be read. Save it again in the program it comes from.",
   "import.error.empty": "The file has neither walls nor rooms.",
+  "import.error.notFml": "This is not a Floorplanner project. Use “Quick Export” with FML in Floorplanner and choose the ZIP it sends you.",
+  "import.error.fmlXml": "This Floorplanner file uses the older XML form of FML, which DomusVox cannot read yet. Please tell us, so DomusVox learns it.",
   "edit.demoNote": "This is the example house. Try everything; changes stay on this page and are not saved.",
   "edit.savedNote": "Every change is saved in this browser right away. Undo takes it back.",
   "edit.demoChanged": "You changed the example house. These changes are lost when you leave the page.",

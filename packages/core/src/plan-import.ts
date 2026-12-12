@@ -189,6 +189,8 @@ const isObject = (v: unknown): v is Json =>
 /** What a JSON file holds, judged by the shape of its top level. */
 function detectJson(data: unknown): DetectedPlan | undefined {
   if (!isObject(data)) return undefined;
+  // Floorplanner's API wraps the project; its export does not.
+  if (isObject(data.project) && Array.isArray(data.project.floors)) return detectJson(data.project);
   if (isObject(data.building) && Array.isArray(data.building.floors))
     return { format: "floorplan3d", source: "floorplan3d" };
   const floors = Array.isArray(data.floors) ? data.floors.filter(isObject) : [];
@@ -255,5 +257,8 @@ export function detectPlanFile(bytes: Uint8Array, fileName = ""): DetectedPlan |
   }
   if (trimmed.startsWith("<svg") || /^<\?xml[^>]*>\s*<svg/.test(trimmed))
     return { format: "image" };
+  // FML in its older XML form says so only by its name.
+  if (trimmed.startsWith("<") && extension(fileName) === "fml")
+    return { format: "fml", source: "floorplanner" };
   return undefined;
 }

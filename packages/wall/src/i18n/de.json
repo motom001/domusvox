@@ -982,6 +982,10 @@
     "other": "{count} Beschriftungen, Maßlinien und gezeichnete Linien. DomusVox misst selbst."
   },
   "import.left.background": "Das Hintergrundbild. Lade es im Grundriss, wenn du es noch brauchst.",
+  "import.left.design": {
+    "one": "Ein weiterer Entwurf eines Geschosses ({names}). DomusVox nimmt den ersten Entwurf jedes Geschosses.",
+    "other": "{count} weitere Entwürfe ({names}). DomusVox nimmt den ersten Entwurf jedes Geschosses."
+  },
   "import.preview": "Vorschau",
   "import.takeHeading": "Übernehmen",
   "import.replaces": "Das ersetzt den Grundriss von „{name}“. Name und Adresse bleiben, und der bisherige Plan bleibt in den Versionen, du kannst also zu ihm zurück.",
@@ -997,6 +1001,8 @@
   "import.error.tooOld": "Diese Datei hat ein Sweet Home 3D vor Version 5.3 gespeichert, das kann DomusVox nicht lesen. Öffne sie in einem aktuellen Sweet Home 3D, speichere sie neu und wähle sie hier.",
   "import.error.broken": "Die Datei ist beschädigt und lässt sich nicht lesen. Speichere sie im Programm, aus dem sie kommt, noch einmal.",
   "import.error.empty": "Die Datei hat weder Wände noch Räume.",
+  "import.error.notFml": "Das ist kein Floorplanner-Projekt. Nutze in Floorplanner „Quick Export“ mit FML und wähle die ZIP, die du bekommst.",
+  "import.error.fmlXml": "Diese Floorplanner-Datei nutzt die ältere XML-Form von FML, die DomusVox noch nicht lesen kann. Sag uns bitte Bescheid, damit DomusVox sie lernt.",
   "edit.demoNote": "Das ist das Musterhaus. Probier alles aus; Änderungen bleiben auf dieser Seite und werden nicht gespeichert.",
   "edit.savedNote": "Jede Änderung wird sofort in diesem Browser gespeichert. „Rückgängig“ nimmt sie zurück.",
   "edit.demoChanged": "Du hast das Musterhaus geändert. Diese Änderungen gehen verloren, sobald du die Seite verlässt.",
