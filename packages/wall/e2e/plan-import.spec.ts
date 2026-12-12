@@ -21,6 +21,12 @@ const fmlExport = new URL(
   import.meta.url,
 ).pathname;
 
+// A made-up building model in IFC4, with magicplan named as its maker.
+const magicplanIfc = new URL(
+  "../../domusvox-ifc/src/fixtures/made-up-magicplan.ifc",
+  import.meta.url,
+).pathname;
+
 async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -120,14 +126,28 @@ test.describe("Bring your plan (#742)", () => {
     await expect(page.getByRole("status")).toContainText("older than version 5.3");
   });
 
-  test("knows an IFC file it cannot read yet", async ({ page }) => {
+  test("reads an IFC model from magicplan (#41, #745)", async ({ page }) => {
+    await page.goto("./plan-import.html");
+    await page.getByLabel("File or ZIP from your program").setInputFiles(magicplanIfc);
+    const status = page.getByRole("status");
+    await expect(status).toContainText("made-up-magicplan.ifc: a building model (IFC)");
+    await expect(page.getByText(/^Ground floor: rooms 2 · doors 1 · windows 1/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "magicplan" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Take over the plan" }).click();
+    await expect(status).toContainText("The plan is taken over.");
+  });
+
+  test("knows a DXF drawing it cannot read yet", async ({ page }) => {
     await page.goto("./plan-import.html");
     await page.getByLabel("File or ZIP from your program").setInputFiles({
-      name: "house.ifc",
+      name: "plan.dxf",
       mimeType: "application/octet-stream",
-      buffer: Buffer.from("ISO-10303-21;\nHEADER;\n"),
+      buffer: Buffer.from("0\nSECTION\n2\nHEADER\n"),
     });
-    await expect(page.getByRole("status")).toContainText("house.ifc: a building model (IFC).");
     await expect(page.getByText(/cannot read it yet/)).toBeVisible();
   });
 

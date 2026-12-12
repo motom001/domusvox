@@ -37,6 +37,7 @@ const ERROR_KEY: Readonly<Record<string, MessageKey>> = {
   empty: "import.error.empty",
   "not-fml": "import.error.notFml",
   "fml-xml": "import.error.fmlXml",
+  "not-ifc": "import.error.notIfc",
 };
 
 /** What a reader leaves out, by kind. */
@@ -54,6 +55,7 @@ const LEFT_OUT_KEY: Readonly<Record<string, MessageKey>> = {
   drawing: "import.left.drawing",
   background: "import.left.background",
   design: "import.left.design",
+  wall: "import.left.wall",
 };
 
 /** What a reader answers; 3D Floorplan also says whether the file named its version. */
@@ -68,6 +70,7 @@ const READERS: Partial<
   sh3d: async (bytes, name) => (await import("@domusvox/sweethome3d")).readSweetHome3d(bytes, name),
   fml: async (bytes, name) =>
     (await import("@domusvox/floorplanner")).readFloorplanner(bytes, name),
+  ifc: async (bytes, name) => (await import("@domusvox/ifc")).readIfc(bytes, name),
 };
 
 type Ok = Extract<ReadResult, { ok: true }>;
@@ -89,7 +92,7 @@ const ELSEWHERE_PAGE: Record<Elsewhere | "smarthome", string> = {
 
 /**
  * What happens to a recognised file: read right here, read on another page,
- * or recognised but not read yet (#41 IFC and DXF).
+ * or recognised but not read yet (#41 DXF and DWG).
  */
 const WAY: Record<PlanFormat, "here" | Elsewhere | "planned"> = {
   floorplan3d: "here",
@@ -100,7 +103,7 @@ const WAY: Record<PlanFormat, "here" | Elsewhere | "planned"> = {
   pdf: "picture",
   sh3d: "here",
   fml: "here",
-  ifc: "planned",
+  ifc: "here",
   dxf: "planned",
   dwg: "planned",
 };

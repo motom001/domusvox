@@ -17,7 +17,8 @@ Started your home in Sweet Home 3D, Floorplanner, magicplan, Planner 5D, RoomSke
 - Drop the file or ZIP. DomusVox recognises it by its content, not by its name, and says what it is.
 - A home from Sweet Home 3D (`.sh3d`, saved by version 5.3 or newer), a Floorplanner project (the ZIP from **Quick Export** with FML, or the `.fml` file) and a file from 3D Floorplan are read right there: you see what comes over and what stays behind, and take it over as a new version. From Sweet Home 3D come the levels as floors, walls with thickness and height, rooms with their names, doors and windows in their walls, and furniture as blocks of its size in its room. Curved walls come over straight; lights, labels, dimension lines and the background image stay behind. A Floorplanner project brings the same, from the first design of each floor; its furniture comes as plain blocks, because the file does not say what a piece is.
 - An openPlan3D plan, a room scan or a picture of the plan leads to the page that reads it.
-- An IFC building model and CAD drawings (DXF, DWG) are recognised but not read yet. Until then, draw the rooms over a screenshot or PDF of the plan.
+- An IFC building model (`.ifc`, IFC2X3 or IFC4) from the architect or from magicplan is read there too: storeys become floors, spaces become rooms with their names, and walls, doors and windows come with their sizes. Furniture stays behind. A model from magicplan counts as a scan, one from a planning program as a plan.
+- CAD drawings (DXF, DWG) are recognised but not read yet. Until then, draw the rooms over a screenshot or PDF of the plan.
 - The file is read in this browser. Nothing is uploaded.
 
 ## Simple view and more tools

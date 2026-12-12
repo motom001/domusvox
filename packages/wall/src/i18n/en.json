@@ -969,6 +969,10 @@
     "other": "{count} rooms smaller than half a square metre or without a usable outline ({names})."
   },
   "import.left.walls": "Walls drawn by hand on {names}. DomusVox makes the walls from the rooms instead.",
+  "import.left.wall": {
+    "one": "One wall without a shape DomusVox can read ({names}). Draw it again in the floor plan.",
+    "other": "{count} walls without a shape DomusVox can read ({names}). Draw them again in the floor plan."
+  },
   "import.left.light": {
     "one": "One light ({names}). Lamps come in with the smart home.",
     "other": "{count} lights ({names}). Lamps come in with the smart home."
@@ -1003,6 +1007,7 @@
   "import.error.empty": "The file has neither walls nor rooms.",
   "import.error.notFml": "This is not a Floorplanner project. Use “Quick Export” with FML in Floorplanner and choose the ZIP it sends you.",
   "import.error.fmlXml": "This Floorplanner file uses the older XML form of FML, which DomusVox cannot read yet. Please tell us, so DomusVox learns it.",
+  "import.error.notIfc": "This is not an IFC file DomusVox can read. Export the model as IFC (IFC2X3 or IFC4) and choose the .ifc file.",
   "edit.demoNote": "This is the example house. Try everything; changes stay on this page and are not saved.",
   "edit.savedNote": "Every change is saved in this browser right away. Undo takes it back.",
   "edit.demoChanged": "You changed the example house. These changes are lost when you leave the page.",

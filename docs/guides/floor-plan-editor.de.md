@@ -17,7 +17,8 @@ Du hast dein Zuhause in Sweet Home 3D, Floorplanner, magicplan, Planner 5D, Room
 - Lege die Datei oder ZIP ab. DomusVox erkennt sie am Inhalt, nicht am Namen, und sagt, was sie ist.
 - Ein Zuhause aus Sweet Home 3D (`.sh3d`, gespeichert ab Version 5.3), ein Floorplanner-Projekt (die ZIP aus **Quick Export** mit FML oder die `.fml`-Datei) und eine Datei aus 3D Floorplan werden gleich dort gelesen: Du siehst, was mitkommt und was zurückbleibt, und übernimmst sie als neue Version. Aus Sweet Home 3D kommen die Ebenen als Geschosse, Wände mit Dicke und Höhe, Räume mit ihren Namen, Türen und Fenster in ihren Wänden und Möbel als Blöcke ihrer Größe in ihrem Raum. Gebogene Wände kommen gerade an; Leuchten, Beschriftungen, Maßlinien und das Hintergrundbild bleiben zurück. Ein Floorplanner-Projekt bringt dasselbe, aus dem ersten Entwurf jedes Geschosses; seine Möbel kommen als einfache Blöcke, weil die Datei nicht sagt, was ein Stück ist.
 - Ein Plan aus openPlan3D, ein Raumscan oder ein Bild des Plans führt zu der Seite, die ihn liest.
-- Ein IFC-Gebäudemodell und CAD-Zeichnungen (DXF, DWG) werden erkannt, aber noch nicht gelesen. Bis dahin zeichnest du die Räume über einem Screenshot oder PDF des Plans nach.
+- Ein IFC-Gebäudemodell (`.ifc`, IFC2X3 oder IFC4) vom Architekten oder aus magicplan wird dort ebenfalls gelesen: Geschosse werden zu Geschossen, Räume kommen mit ihren Namen, Wände, Türen und Fenster mit ihren Maßen. Möbel bleiben zurück. Ein Modell aus magicplan gilt als Scan, eines aus einem Planungsprogramm als Plan.
+- CAD-Zeichnungen (DXF, DWG) werden erkannt, aber noch nicht gelesen. Bis dahin zeichnest du die Räume über einem Screenshot oder PDF des Plans nach.
 - Die Datei wird in diesem Browser gelesen. Nichts wird hochgeladen.
 
 ## Einfache Ansicht und mehr Werkzeuge
