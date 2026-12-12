@@ -29,6 +29,7 @@ export * from "./ifcx-to-house.ts";
 export * from "./measure-origin.ts";
 export * from "./plan-rules.ts";
 export * from "./plan-check.ts";
+export * from "./house-report.ts";
 export * from "./ifcx-requirements.ts";
 export * from "./layer-store.ts";
 export * from "./memory.ts";

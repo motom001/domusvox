@@ -93,6 +93,8 @@ Zurück kommt er so: in openPlan3D als JSON oder Projekt-ZIP exportieren und die
 
 Über dem Editor sagt DomusVox, wie viele Hinweise noch einen Blick wert sind. **Grundriss prüfen** öffnet die Liste neben dem Plan: für alle Geschosse oder eines, auf Wunsch auch barrierefrei (DIN 18040-2). Jeder Hinweis sagt, wo er ist, was nicht passt und was zu tun ist; **Zeigen** springt an die Stelle. Was so richtig ist, etwa ein Balkon ohne etwas darunter, bestätigst du einmal mit **So gewollt**. Er wandert nach unten zu **Bestätigt** und meldet sich nicht mehr, bis sich an der Stelle etwas ändert; **Wieder prüfen** holt ihn zurück. Ein wahrscheinlicher Fehler, etwa ein Raum ohne Tür, lässt sich nicht bestätigen.
 
+**In Zahlen** zeigt das Haus als Zahlen neben dem Plan: die Grundfläche aller Räume, eine geschätzte Wohnfläche und je Geschoss eine Tabelle der Räume mit Boden- und Wandfläche (für Farbe, Fliesen, Tapete), Steckdosen, Netzwerkdosen und Schaltern; **Zeigen** findet den Raum im Plan. Die Längen gezeichneter Leitungen werden je Art zusammengezählt. Mit **Auch Steckdosen prüfen (RAL-RG 678, ein Stern)** nennt die Prüfung Räume mit weniger Steckdosen, als diese Richtlinie vorsieht.
+
 ## Mit dem Laser messen
 
 Längen im Grundriss können direkt von einem Bluetooth-Laser kommen: Der Grundriss übernimmt die Messung in die Länge, die du gerade bearbeitest. Um ein ganzes Geschoss Wand für Wand zu messen, wähl unter **Wie willst du anfangen?** den Weg **Mit dem Laser messen**; laserlog misst und gibt das Geschoss zurück. Den früheren Rundgang durchs Zuhause mit eigenem **Räume nachmessen** gibt es nicht mehr (#591).

@@ -93,6 +93,8 @@ To bring it back, export it in openPlan3D as JSON or as a project ZIP and choose
 
 Above the editor DomusVox says how many things are still worth a look. **Check the floor plan** opens the list beside the plan: for all floors or one, optionally also for barrier-free living (DIN 18040-2). Each finding says where it is, what does not fit and what to do; **Show** takes you to the spot. What is right as it is, such as a balcony with nothing under it, you confirm once with **Meant so**. It moves down to **Accepted** and stays quiet until something changes at that spot; **Check again** brings it back. A probable mistake, such as a room without a door, cannot be confirmed.
 
+**In numbers** shows the house as numbers beside the plan: the floor area of all rooms, an estimated living area, and per floor a table of the rooms with floor and wall area (for paint, tiles, wallpaper), sockets, network sockets and switches; **Show** finds the room in the plan. The lengths of drawn lines are added up per kind. With **Also check sockets (RAL-RG 678, one star)** the check names rooms with fewer sockets than that guideline asks for.
+
 ## Measure with a laser
 
 Lengths in the floor plan can come straight from a Bluetooth laser meter: the floor plan reads the measurement into the length you are editing. To measure a whole floor wall by wall, choose **Measure with a laser** under **How do you want to start?**; laserlog does the measuring and hands the floor back. The earlier walk through the home with its own **Measure rooms** is gone (#591).

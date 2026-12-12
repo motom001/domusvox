@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { House, Opening, Room } from "./model.ts";
-import { acceptFinding, checkResult, planChecks, reopenFinding } from "./plan-check.ts";
+import {
+  acceptFinding,
+  addSmokeAlarm,
+  checkResult,
+  planChecks,
+  reopenFinding,
+} from "./plan-check.ts";
+import { parseHouse } from "./validate.ts";
 import { planHints } from "./plan-rules.ts";
 
 const room = (
@@ -35,7 +42,7 @@ const door = (
 });
 const house = (rooms: Room[], openings: Opening[] = []): House =>
   ({
-    schema: "https://domusvox.de/schema/house/v1",
+    schema: "domusvox.house/0.1",
     building: {
       name: "Test",
       floors: [
@@ -106,5 +113,42 @@ describe("plan check", () => {
     const again = reopenFinding(acceptFinding(h, check, "2026-12-12"), check.key);
     expect(again.acceptedFindings).toBeUndefined();
     expect(checkResult(again).open).toHaveLength(1);
+  });
+});
+
+describe("smoke alarms (#758)", () => {
+  const bed = room("bed", "eg", 0, 3.5, 4, 3, "bedroom");
+  const kids = room("kids", "eg", 4, 0, 3, 3.5, "children");
+  const doors = [
+    front,
+    door("d1", ["hall", "bed"], 1, 3.5, 2, 3.5),
+    door("d2", ["hall", "kids"], 4, 0.3, 4, 1.2),
+  ];
+  const codes = (h: House) =>
+    planChecks(h)
+      .filter((c) => c.code === "smoke-alarm-missing")
+      .map((c) => c.ids[0]);
+
+  it("asks for one in bedrooms, children's rooms and the hallway out of them", () => {
+    expect(codes(house([hall, bed, kids], doors)).sort()).toEqual(["bed", "hall", "kids"]);
+  });
+
+  it("says nothing for a hallway no bedroom opens onto", () => {
+    expect(codes(house([hall, store], [front]))).toEqual([]);
+  });
+
+  it("is content with one drawn in the plan or an alarm device", () => {
+    let h = house([hall, bed, kids], doors);
+    h = addSmokeAlarm(addSmokeAlarm(h, "bed"), "hall");
+    h = {
+      ...h,
+      household: { devices: [{ id: "a", roomId: "kids", kind: "alarm", name: "Alarm" }] },
+    };
+    expect(codes(h)).toEqual([]);
+    expect(h.apartment.furniture?.map((f) => f.id)).toEqual([
+      "smoke-alarm-bed",
+      "smoke-alarm-hall",
+    ]);
+    expect(parseHouse(h)).toBeTruthy();
   });
 });

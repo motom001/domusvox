@@ -918,3 +918,78 @@ html.openplan-open {
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);
 }
+
+/* Check or the house in numbers (#755): two buttons, the pressed one marked. */
+.plancheck__views {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.plancheck__views button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.housereport {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.housereport__totals {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.housereport__totals dt {
+  font-weight: 600;
+}
+
+.housereport__totals dd {
+  margin: 0;
+}
+
+.housereport__totals .form-hint {
+  display: block;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.housereport__floor summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.housereport__table {
+  width: 100%;
+  margin-top: 0.35rem;
+  border-collapse: collapse;
+}
+
+.housereport__table th,
+.housereport__table td {
+  padding: 0.25rem 0.35rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.housereport__table button {
+  min-height: 1.75rem;
+  padding: 0.1rem 0.5rem;
+}
+
+.housereport__few {
+  color: var(--attention-text);
+}
+
+.plancheck--wide {
+  width: min(48rem, calc(100% - 1rem));
+}
+
+.housereport__table thead th {
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}

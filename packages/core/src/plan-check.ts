@@ -147,3 +147,45 @@ export function reopenFinding(house: House, key: string): House {
   delete without.acceptedFindings;
   return without as House;
 }
+
+/** Side of a smoke alarm drawn in the plan, in metres, and its height. */
+const SMOKE_ALARM_SIZE = 0.15;
+const SMOKE_ALARM_HEIGHT = 0.05;
+
+/**
+ * The house with a smoke alarm in the middle of this room (#758), drawn as
+ * the plan symbol openPlan3D also uses; unchanged if the room is not there.
+ */
+export function addSmokeAlarm(house: House, roomId: string): House {
+  const room = house.apartment.rooms.find((r) => r.id === roomId);
+  if (!room) return house;
+  const furniture = house.apartment.furniture ?? [];
+  const taken = new Set(furniture.map((f) => f.id));
+  let id = `smoke-alarm-${roomId}`;
+  for (let n = 2; taken.has(id); n++) id = `smoke-alarm-${roomId}-${String(n)}`;
+  const cx = room.area.x + room.area.width / 2;
+  const cy = room.area.y + room.area.depth / 2;
+  const h = SMOKE_ALARM_SIZE / 2;
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      furniture: [
+        ...furniture,
+        {
+          id,
+          roomId,
+          category: "smokeAlarm",
+          element: "electrical:smoke_alarm",
+          footprint: [
+            { x: cx - h, y: cy - h },
+            { x: cx + h, y: cy - h },
+            { x: cx + h, y: cy + h },
+            { x: cx - h, y: cy + h },
+          ],
+          height: SMOKE_ALARM_HEIGHT,
+        },
+      ],
+    },
+  };
+}
