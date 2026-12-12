@@ -9,6 +9,17 @@ Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht tri
 - Ohne eigenes Zuhause zeigt er das Musterhaus. Du kannst alles ausprobieren; nichts wird gespeichert.
 - Ein Geschoss ohne Wände bietet **Wänden um die Räume** (aus gezeichneten oder gescannten Räumen) und **Wänden entlang des Hausumrisses** (aus öffentlichen Kartendaten) an.
 
+## Plan aus einem anderen Planer mitbringen
+
+Du hast dein Zuhause in Sweet Home 3D, Floorplanner, magicplan, Planner 5D, RoomSketcher oder einem anderen Planer angefangen? Wähle unter **Wie willst du anfangen?** **Plan mitbringen**, oder öffne `plan-import.html`.
+
+- **Wo hast du angefangen?** listet die Programme. Die Wahl ist freiwillig: Sie zeigt, wie du die Datei aus dem Programm bekommst und ob das Programm für den Export Geld verlangt.
+- Lege die Datei oder ZIP ab. DomusVox erkennt sie am Inhalt, nicht am Namen, und sagt, was sie ist.
+- Eine Datei aus 3D Floorplan wird gleich dort gelesen: Du siehst, was mitkommt und was zurückbleibt, und übernimmst sie als neue Version.
+- Ein Plan aus openPlan3D, ein Raumscan oder ein Bild des Plans führt zu der Seite, die ihn liest.
+- Ein Zuhause aus Sweet Home 3D, ein Floorplanner-Projekt, ein IFC-Gebäudemodell und CAD-Zeichnungen (DXF, DWG) werden erkannt, aber noch nicht gelesen. Bis dahin zeichnest du die Räume über einem Screenshot oder PDF des Plans nach.
+- Die Datei wird in diesem Browser gelesen. Nichts wird hochgeladen.
+
 ## Einfache Ansicht und mehr Werkzeuge
 
 Zuerst zeigt der Editor nur, was die meisten brauchen: Räume aufziehen und teilen, Türen und Fenster einsetzen, rückgängig machen, zoomen. **Mehr Werkzeuge** holt einzelne Wände, Einrasten, Winkel, Längen, Räume aus Wänden finden und Wände mit Zahlen dazu; die Wahl bleibt in diesem Browser gespeichert.

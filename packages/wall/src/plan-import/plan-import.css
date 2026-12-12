@@ -26,3 +26,91 @@
   text-anchor: middle;
   dominant-baseline: middle;
 }
+
+/* Bring your plan (#742): where you started beside the file and what it is. */
+.scan.bring {
+  max-width: 72rem;
+}
+
+.bring__sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* A tile: the whole width of its cell, the chosen one marked by colour and a border. */
+.bring__source {
+  width: 100%;
+  min-height: var(--target);
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bring__source:hover,
+.bring__source:focus-visible {
+  border-color: var(--accent);
+}
+
+.bring__source[aria-pressed="true"] {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+/* One drawing per floor, side by side where there is room. */
+.bring__result .scan__plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 1rem;
+}
+
+.bring__result .scan__plan h2 {
+  grid-column: 1 / -1;
+}
+
+.bring__result .scan__svg {
+  max-height: 24rem;
+}
+
+.bring__how {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.bring__how h3 {
+  margin-top: 0;
+}
+
+.bring__go {
+  display: inline-block;
+}
+
+@media (min-width: 900px) {
+  .bring {
+    display: grid;
+    grid-template-columns: minmax(18rem, 26rem) 1fr;
+    gap: 0 2rem;
+    align-items: start;
+  }
+
+  .bring__header,
+  .bring__intro,
+  .bring__result,
+  .bring > .update-notice {
+    grid-column: 1 / -1;
+  }
+
+  .bring__sources {
+    grid-template-columns: 1fr;
+  }
+}

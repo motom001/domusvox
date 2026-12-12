@@ -84,6 +84,7 @@ const PAGES = [
   "./smart-home.html",
   "./customise.html",
   "./ai.html",
+  "./plan-import.html",
 ];
 
 /** Buttons that open a form on the page, each tried once. */
