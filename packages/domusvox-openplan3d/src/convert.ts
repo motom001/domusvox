@@ -263,6 +263,13 @@ const USE_LABEL: Readonly<Record<RoomUse, string>> = {
   laundry: "laundryRoom",
   storage: "closet",
   other: "unidentified",
+  // The areas of the plot have no room kind in RoomPlan.
+  garden: "unidentified",
+  terrace: "unidentified",
+  path: "unidentified",
+  driveway: "unidentified",
+  carport: "unidentified",
+  planting: "unidentified",
 };
 
 /**

@@ -292,6 +292,7 @@ export function electricalChecks(house: House): ElectricalChecks {
   const loads: CircuitLoad[] = [];
   let totalLoad = 0;
   let estimatedLoad = 0;
+  let managedLoad = 0;
   const behindRcd = new Map<string, number>();
   for (const c of e.circuits) {
     const breaker = c.protectedBy ? byId.get(c.protectedBy) : undefined;
@@ -376,7 +377,9 @@ export function electricalChecks(house: House): ElectricalChecks {
     // Load against the breaker.
     if (c.load) {
       totalLoad += c.load;
-      estimatedLoad += c.load * DIVERSITY[c.use ?? "unknown"];
+      // Wallboxes under one load management count as the largest of them (below).
+      if (c.loadManaged && c.use === "wallbox") managedLoad = Math.max(managedLoad, c.load);
+      else estimatedLoad += c.load * DIVERSITY[c.use ?? "unknown"];
       const current = currentOf(c.load, phases);
       if (rated !== undefined) {
         loads.push({ circuit: c, ...(breaker && { breaker }), phases, current, rated });
@@ -419,12 +422,13 @@ export function electricalChecks(house: House): ElectricalChecks {
           ...at,
           values: { type: nearestRcd?.rcdType ?? "" },
         });
-      add({
-        rule: "wallboxRegister",
-        severity: "hint",
-        ...at,
-        values: { load: c.load ?? 0, consent: (c.load ?? 0) > WALLBOX_CONSENT ? 1 : 0 },
-      });
+      if (!c.gridNotified)
+        add({
+          rule: "wallboxRegister",
+          severity: "hint",
+          ...at,
+          values: { load: c.load ?? 0, consent: (c.load ?? 0) > WALLBOX_CONSENT ? 1 : 0 },
+        });
     }
     if (
       c.use &&
@@ -471,6 +475,7 @@ export function electricalChecks(house: House): ElectricalChecks {
   const protectedCircuits = e.circuits.filter((c) => c.protectedBy).length;
   if (rcds.length === 1 && !e.modules.some((m) => m.kind === "rcbo") && protectedCircuits > 1)
     add({ rule: "singleRcd", severity: "hint", moduleId: rcds[0]?.id ?? "", values: {} });
+  estimatedLoad += managedLoad * DIVERSITY.wallbox;
   const power = supply ? supplyPower(supply) : undefined;
   if (power !== undefined) tried("supplyLoad");
   if (power !== undefined && estimatedLoad > 0.8 * power)

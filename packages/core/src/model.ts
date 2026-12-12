@@ -32,9 +32,18 @@ export type LocalizedName = string | Readonly<Record<string, string>>;
 /**
  * What a floor is: a basement, a full floor, an attic under the roof (lived
  * in or not), or the small top loft in the roof ridge ("Spitzboden"), which is
- * a level of its own but not for living.
+ * a level of its own but not for living. A plot ("Grundstück") is the ground
+ * around the house as a level of its own: its "rooms" are the outside areas
+ * (garden, paths, driveway, carport), with the house standing in them.
  */
-export const FLOOR_KINDS = ["basement", "full", "attic", "attic-unused", "top-loft"] as const;
+export const FLOOR_KINDS = [
+  "basement",
+  "full",
+  "attic",
+  "attic-unused",
+  "top-loft",
+  "plot",
+] as const;
 export type FloorKind = (typeof FLOOR_KINDS)[number];
 
 /** What a wall is built of, as far as it matters for radio and heat (#469). */
@@ -84,6 +93,22 @@ export function floorElevation(floor: Floor): number {
   return floor.elevation ?? floor.level * USUAL_STOREY;
 }
 
+/** Whether a floor is the plot around the house, not a storey of it. */
+export function isPlotFloor(floor: Floor): boolean {
+  return floor.kind === "plot";
+}
+
+/** The storeys of the house, without the plot around it. */
+export function buildingFloors(house: House): Floor[] {
+  return house.building.floors.filter((f) => !isPlotFloor(f));
+}
+
+/** Whether a room lies on the plot, outside the house (see isPlotFloor). */
+export function isPlotRoom(house: House, room: Room): boolean {
+  const floor = house.building.floors.find((f) => f.id === room.floorId);
+  return floor !== undefined && isPlotFloor(floor);
+}
+
 /** Floors that sit inside the roof. */
 export function isRoofFloor(floor: Floor): boolean {
   return floor.kind === "attic" || floor.kind === "attic-unused" || floor.kind === "top-loft";
@@ -118,8 +143,44 @@ export const ROOM_USES = [
   "laundry",
   "storage",
   "other",
+  // The areas of the plot around the house (FloorKind "plot").
+  "garden",
+  "terrace",
+  "path",
+  "driveway",
+  "carport",
+  "planting",
 ] as const;
 export type RoomUse = (typeof ROOM_USES)[number];
+
+/** Uses of the areas outside, on the plot. */
+export const OUTDOOR_USES_OF_ROOMS: ReadonlySet<RoomUse> = new Set([
+  "garden",
+  "terrace",
+  "path",
+  "driveway",
+  "carport",
+  "planting",
+]);
+
+/** Outside areas a person walks on: a lawn, a path, the terrace; not a bed full of shrubs. */
+export const WALKABLE_USES: ReadonlySet<RoomUse> = new Set([
+  "garden",
+  "terrace",
+  "path",
+  "driveway",
+  "carport",
+]);
+
+/**
+ * How the ground of an outside area slopes: it rises by `rise` metres across
+ * the area, towards `towards` degrees on the plan, clockwise from up (0 is
+ * towards the top of the plan, 90 to the right).
+ */
+export interface GroundSlope {
+  readonly rise: number;
+  readonly towards: number;
+}
 
 export interface Room {
   readonly id: string;
@@ -144,6 +205,8 @@ export interface Room {
   readonly overhang?: boolean;
   /** Where the measurements come from (D59): estimated, map, scan, plan or laser. */
   readonly provenance?: Provenance;
+  /** An outside area on a slope (a "Hanggrundstück"): how its ground rises. */
+  readonly slope?: GroundSlope;
 }
 
 /** A wall on the floor plan as its centre line. */
@@ -162,6 +225,12 @@ export interface Furniture {
   readonly footprint: readonly Point[];
   /** Height in metres. */
   readonly height: number;
+  /**
+   * Optional: how high its underside hangs above the floor of its room, in
+   * metres, e.g. a canopy over a raised front door. Missing: the usual height
+   * of its element (a socket at 0.3 m), else on the floor.
+   */
+  readonly elevation?: number;
   /**
    * Optional: the element type from a package it shows, as "package:key", e.g.
    * "basis:sofa" (D50). Footprint and height stay the truth, so without the

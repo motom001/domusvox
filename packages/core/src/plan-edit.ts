@@ -523,7 +523,8 @@ export function squareFloor(house: House, floorId: string, within = 15): House {
 /**
  * Keeps the plan in positive metres, as the house model asks (#178): when a
  * room, wall or opening lies west or north of 0, everything on the plan (all
- * floors, the site, device positions) moves east and south by the same amount.
+ * floors, the site, stairs, lines and risers, device positions) moves east and
+ * south by the same amount.
  * Returns the house and how far it moved (0, 0 if it did not).
  */
 export function shiftOntoPlan(house: House): { house: House; by: Point } {
@@ -556,9 +557,14 @@ export function shiftOntoPlan(house: House): { house: House; by: Point } {
         ...(house.building.site
           ? { site: move(house.building.site) as typeof house.building.site }
           : {}),
+        ...(house.building.stairs
+          ? { stairs: move(house.building.stairs) as typeof house.building.stairs }
+          : {}),
       },
       apartment: move(house.apartment) as House["apartment"],
       household: move(house.household) as House["household"],
+      ...(house.routes ? { routes: move(house.routes) as typeof house.routes } : {}),
+      ...(house.risers ? { risers: move(house.risers) as typeof house.risers } : {}),
     },
     by,
   };
@@ -1784,6 +1790,12 @@ export const TYPICAL_ROOM_SIZE: Readonly<
   laundry: { width: 2, depth: 2 },
   storage: { width: 2, depth: 1.5 },
   other: { width: 3, depth: 3 },
+  garden: { width: 8, depth: 6 },
+  terrace: { width: 5, depth: 3.5 },
+  path: { width: 1.2, depth: 6 },
+  driveway: { width: 3.5, depth: 6 },
+  carport: { width: 3.5, depth: 5.5 },
+  planting: { width: 3, depth: 1.5 },
 };
 
 /** How far a room of a typical size moves to sit on a wall nearby, in metres. */

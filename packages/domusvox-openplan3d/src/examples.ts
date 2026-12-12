@@ -11,9 +11,15 @@ import {
   equipHouse,
   floorElevation,
   roomOutline,
+  shiftOntoPlan,
   type FloorKind,
+  type Furniture,
   type House,
   type LocalizedName,
+  type Point,
+  type Room,
+  type RoomUse,
+  type Route,
 } from "@domusvox/core";
 import { createDemoHouse } from "@domusvox/demo-house";
 import flat from "../fixtures/template-two-room-balcony.json" with { type: "json" };
@@ -122,6 +128,286 @@ const CELLAR_WINDOW_CLEARANCE = 0.05;
 const CELLAR_CEILING = 2.4;
 const CELLAR_WINDOW_LINTEL = 0.05;
 
+/** A rectangle from x0/y0 to x1/y1 as footprint corners, the first two on its back. */
+function box(x0: number, y0: number, x1: number, y1: number): Point[] {
+  return [
+    { x: x0, y: y0 },
+    { x: x1, y: y0 },
+    { x: x1, y: y1 },
+    { x: x0, y: y1 },
+  ];
+}
+
+/** An area of the plot from x0/y0 to x1/y1. */
+function area(
+  id: string,
+  en: string,
+  de: string,
+  use: RoomUse,
+  [x0, y0, x1, y1]: readonly [number, number, number, number],
+  extra: Partial<Room> = {},
+): Room {
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return {
+    id,
+    floorId: "plot",
+    name: { en, de },
+    use,
+    area: { x: x0, y: y0, width: r(x1 - x0), depth: r(y1 - y0) },
+    ...extra,
+  };
+}
+
+/**
+ * The plot of the family house (#786), as a level of its own around the
+ * house: the street in front (bottom of the plan), the garden behind it rising
+ * up the slope. A path with entrance steps and a canopy leads to the raised
+ * front door; a driveway with a gate to the carport with two wallboxes, a tap
+ * and a hose reel on its post; a lamp post at the path. Behind the house the
+ * terrace, the lawn with the pool and its counter-current unit, a pavilion
+ * with light, switch and socket, garden sockets, a stone fountain on the
+ * garden water meter, and a bench with a table. Beds lie in front of and
+ * behind the house; everything else is reached over paths and lawn.
+ * Coordinates as the house's before it moves onto the plan (x, y >= 0).
+ */
+function withPlot(house: House): House {
+  const rooms: Room[] = [
+    area("plot-driveway", "Driveway", "Einfahrt", "driveway", [10.5, 9, 16.5, 15]),
+    area("plot-carport", "Carport", "Carport", "carport", [10.5, 3, 16.5, 9]),
+    area("plot-path", "Path to the door", "Weg zur Haustür", "path", [3, 8.85, 4.6, 15]),
+    area("plot-front-west", "Front garden", "Vorgarten", "garden", [-5, 8.85, 3, 15]),
+    area("plot-bed-front", "Bed at the house", "Beet am Haus", "planting", [4.6, 8.85, 10.5, 11]),
+    area(
+      "plot-front-east",
+      "Lawn at the driveway",
+      "Rasen an der Einfahrt",
+      "garden",
+      [4.6, 11, 10.5, 15],
+    ),
+    area("plot-side-path", "Side path", "Seitenweg", "path", [9.45, -4, 10.5, 8.85]),
+    area("plot-terrace", "Terrace", "Terrasse", "terrace", [4.5, -4, 9.45, -0.15]),
+    area(
+      "plot-bed-back",
+      "Bed behind the house",
+      "Beet hinterm Haus",
+      "planting",
+      [-0.15, -4, 4.5, -0.15],
+    ),
+    area("plot-garden-west", "Side garden", "Seitengarten", "garden", [-5, -4, -0.15, 8.85], {
+      slope: { rise: 0.3, towards: 0 },
+    }),
+    area(
+      "plot-garden-east",
+      "Garden behind the carport",
+      "Garten hinterm Carport",
+      "garden",
+      [10.5, -4, 16.5, 3],
+    ),
+    area("plot-garden", "Garden", "Garten", "garden", [-5, -16, 16.5, -4], {
+      slope: { rise: 1.5, towards: 0 },
+    }),
+  ];
+  const piece = (
+    id: string,
+    roomId: string,
+    category: string,
+    footprint: Point[],
+    height: number,
+    extra: Partial<Furniture> = {},
+  ): Furniture => ({ id, roomId, category, footprint, height, ...extra });
+  const furniture: Furniture[] = [
+    // At the raised front door (0.7 m): four steps of 17.5 cm and a canopy above the door.
+    piece("entrance-steps", "plot-path", "entranceSteps", box(3.1, 8.85, 4.5, 10.05), 0.7, {
+      element: "garden:entrance_steps",
+      variant: "steps_4",
+    }),
+    piece("canopy", "plot-path", "canopy", box(3, 8.85, 4.6, 9.85), 0.4, {
+      element: "garden:canopy",
+      elevation: 2.95,
+    }),
+    piece("garden-gate", "plot-path", "gate", box(3.25, 14.85, 4.35, 14.95), 1.2, {
+      name: "Gartentor",
+    }),
+    piece("lamp-post", "plot-front-east", "lanternPost", box(4.75, 14.2, 5.5, 14.7), 2.2, {
+      element: "garden:lantern_post",
+      variant: "lanterns_1",
+    }),
+    // Driveway and carport for two cars.
+    piece("drive-gate", "plot-driveway", "gate", box(10.8, 14.85, 16.2, 14.95), 1.2, {
+      name: "Einfahrtstor",
+    }),
+    piece("carport-left", "plot-carport", "carport", box(10.6, 3.2, 13.5, 8.8), 2.4, {
+      element: "garden:carport",
+      variant: "posts_3",
+    }),
+    piece("carport-right", "plot-carport", "carport", box(13.5, 3.2, 16.4, 8.8), 2.4, {
+      element: "garden:carport",
+      variant: "posts_3",
+    }),
+    piece("wallbox-1", "plot-carport", "wallbox", box(11.9, 3.2, 12.2, 3.36), 0.4, {
+      element: "solar:wallbox",
+    }),
+    piece("wallbox-2", "plot-carport", "wallbox", box(14.9, 3.2, 15.2, 3.36), 0.4, {
+      element: "solar:wallbox",
+    }),
+    piece("garden-tap-carport", "plot-carport", "gardenTap", box(10.6, 5.55, 10.72, 5.63), 0.15, {
+      name: "Wasseranschluss Carport",
+      elevation: 0.6,
+    }),
+    // On the post beside the tap, its middle about 1 m above the ground.
+    piece(
+      "hose-reel",
+      "plot-carport",
+      "hoseReel",
+      [
+        { x: 10.6, y: 6.25 },
+        { x: 10.6, y: 5.8 },
+        { x: 10.9, y: 5.8 },
+        { x: 10.9, y: 6.25 },
+      ],
+      0.45,
+      { element: "garden:hose_reel", elevation: 0.8 },
+    ),
+    // Behind the house.
+    piece("terrace-table", "plot-terrace", "table", box(6, -2.8, 7.2, -1.6), 0.75, {
+      name: "Terrassentisch",
+    }),
+    piece(
+      "garden-socket-terrace",
+      "plot-terrace",
+      "gardenSocket",
+      box(9.2, -3.9, 9.32, -3.78),
+      0.45,
+      {
+        element: "garden:garden_socket",
+      },
+    ),
+    piece("pool", "plot-garden", "pool", box(9, -12, 14, -9), 0.15, { name: "Pool" }),
+    piece(
+      "counter-current-unit",
+      "plot-garden",
+      "counterCurrentUnit",
+      [
+        { x: 14, y: -10.725 },
+        { x: 14, y: -10.275 },
+        { x: 13.75, y: -10.275 },
+        { x: 13.75, y: -10.725 },
+      ],
+      0.45,
+      { element: "garden:counter_current_unit" },
+    ),
+    piece(
+      "garden-socket-pool",
+      "plot-garden",
+      "gardenSocket",
+      box(8.2, -10.56, 8.32, -10.44),
+      0.45,
+      {
+        element: "garden:garden_socket",
+      },
+    ),
+    piece("pavilion", "plot-garden", "gazebo", box(-4, -13, -1, -10), 2.8, { name: "Pavillon" }),
+    piece("pavilion-light", "plot-garden", "pendantLight", box(-2.7, -11.7, -2.3, -11.3), 0.5, {
+      element: "electrical:pendant_light",
+      elevation: 1.9,
+    }),
+    piece("pavilion-switch", "plot-garden", "lightSwitch", box(-1, -10.18, -0.98, -10.1), 0.08, {
+      element: "electrical:light_switch",
+      elevation: 1.05,
+    }),
+    piece(
+      "garden-socket-pavilion",
+      "plot-garden",
+      "gardenSocket",
+      box(-0.9, -10.6, -0.78, -10.48),
+      0.45,
+      {
+        element: "garden:garden_socket",
+      },
+    ),
+    piece("stone-fountain", "plot-garden", "stoneFountain", box(1, -8, 1.7, -7.25), 1, {
+      element: "garden:stone_fountain",
+    }),
+    piece("garden-bench", "plot-garden", "bench", box(0, -12, 1.5, -11.5), 0.8, {
+      name: "Gartenbank",
+    }),
+    piece("garden-table", "plot-garden", "table", box(0.15, -11.3, 1.35, -10.5), 0.75, {
+      name: "Gartentisch",
+    }),
+    // The garden water meter on the wall of the technical room, beside the house connection.
+    piece(
+      "garden-water-meter",
+      "room-3",
+      "waterMeter",
+      [
+        { x: 2.2, y: 8.7 },
+        { x: 2, y: 8.7 },
+        { x: 2, y: 8.6 },
+        { x: 2.2, y: 8.6 },
+      ],
+      0.13,
+      { element: "building_services:water_meter", name: "Gartenwasserzähler", elevation: 0.5 },
+    ),
+  ];
+  return {
+    ...house,
+    building: {
+      ...house.building,
+      floors: [
+        ...house.building.floors,
+        {
+          id: "plot",
+          level: 0,
+          kind: "plot",
+          name: { en: "Plot", de: "Grundstück" },
+          elevation: 0,
+        },
+      ],
+    },
+    apartment: {
+      ...house.apartment,
+      rooms: [...house.apartment.rooms, ...rooms],
+      furniture: [...(house.apartment.furniture ?? []), ...furniture],
+    },
+  };
+}
+
+/**
+ * A spare conduit through the garden, from the house to the pavilion, for
+ * cables that come later (network, speakers): laid with the others, empty.
+ */
+function withConduit(house: House, by: Point): House {
+  const at = (x: number, y: number) => ({ x: x + by.x, y: y + by.y });
+  const conduit: Route = {
+    id: "conduit-garden",
+    kind: "conduit",
+    floorId: "plot",
+    points: [at(-0.45, 2), at(-2.5, 2), at(-2.5, -10)],
+    height: -0.6,
+    run: "ground",
+    diameter: 0.05,
+    content: "empty, spare for network and speaker cable",
+  };
+  return { ...house, routes: [...(house.routes ?? []), conduit] };
+}
+
+/** Its wallboxes told to the grid operator, as the electrician does when fitting them. */
+function notified(house: House): House {
+  const e = house.electrical;
+  if (!e) return house;
+  const circuits = e.circuits.map((c) => (c.use === "wallbox" ? { ...c, gridNotified: true } : c));
+  return { ...house, electrical: { ...e, circuits } };
+}
+
+/** The family house with its plot, moved onto the plan, then equipped. */
+function familyHome(name: LocalizedName): House {
+  const built = withPlot(
+    withRoof(raised(fromTemplate(familyHouse, name), 0.7), { "level-1": "attic" }),
+  );
+  const { house, by } = shiftOntoPlan(built);
+  return withConduit(notified(equipHouse(house)), by);
+}
+
 /** The example homes, each a complete house. */
 export function exampleHomes(): ExampleHome[] {
   const demo = createDemoHouse();
@@ -130,13 +416,7 @@ export function exampleHomes(): ExampleHome[] {
     {
       key: "family-house",
       name: { en: "Example family house", de: "Beispiel Familienhaus" },
-      house: withRoof(
-        raised(
-          fromTemplate(familyHouse, { en: "Example family house", de: "Beispiel Familienhaus" }),
-          0.7,
-        ),
-        { "level-1": "attic" },
-      ),
+      house: familyHome({ en: "Example family house", de: "Beispiel Familienhaus" }),
     },
     {
       key: "two-room-flat",
@@ -144,5 +424,6 @@ export function exampleHomes(): ExampleHome[] {
       house: fromTemplate(flat, { en: "Example two-room flat", de: "Beispiel 2-Zimmer-Wohnung" }),
     },
   ];
+  // equipHouse leaves an equipped house as it is: the family house is equipped already.
   return homes.map((h) => ({ ...h, house: equipHouse(h.house) }));
 }

@@ -18,8 +18,10 @@
  * Nothing that is there already is touched: a house with a board keeps it,
  * a house with a router or access point keeps its network.
  */
-import { withLines } from "./equip-lines.ts";
+import { OUTDOOR_TAPS, withLines } from "./equip-lines.ts";
 import {
+  buildingFloors,
+  isPlotFloor,
   roomOutline,
   type Furniture,
   type House,
@@ -62,6 +64,13 @@ const LIGHTS: ReadonlySet<string> = new Set([
 ]);
 const SWITCH = "electrical:light_switch";
 
+/** On the plot: what lights it, what has a socket, and what charges a car (#786). */
+const OUTDOOR_LIGHTS: ReadonlySet<string> = new Set([...LIGHTS, "garden:lantern_post", SWITCH]);
+const OUTDOOR_SOCKETS: ReadonlySet<string> = new Set([SOCKET, "garden:garden_socket"]);
+const WALLBOXES: ReadonlySet<string> = new Set(["solar:wallbox", "garden:wallbox"]);
+/** Pool pumps and counter-current units, on three phases. */
+const POOL_PUMPS: ReadonlySet<string> = new Set(["garden:counter_current_unit"]);
+
 /** Appliances on a circuit of their own, with their load in watts. */
 const OWN_CIRCUIT: Readonly<
   Record<string, { name: LocalizedName; load: number; use: CircuitUse }>
@@ -75,6 +84,7 @@ const OWN_CIRCUIT: Readonly<
   "basis:dryer": { name: { en: "Dryer", de: "Trockner" }, load: 2200, use: "other" },
 };
 const COOKER = "basis:stove";
+const WATER_METER = "building_services:water_meter";
 
 /** Circuits behind one residual current device. */
 const PER_RCD = 6;
@@ -141,7 +151,7 @@ function segmentDistance(p: Point, a: Point, b: Point): number {
 
 /** The floor people come in on: the ground floor, else the lowest with rooms. */
 function entranceFloor(house: House): string | undefined {
-  const used = house.building.floors.filter((f) =>
+  const used = buildingFloors(house).filter((f) =>
     house.apartment.rooms.some((r) => r.floorId === f.id),
   );
   return (used.find((f) => f.level === 0) ?? [...used].sort((a, b) => a.level - b.level)[0])?.id;
@@ -285,12 +295,20 @@ interface PlannedCircuit {
   readonly poles: 1 | 3;
   /** Feeds a room people sleep in: an arc fault detection device instead of a plain breaker. */
   readonly afdd?: boolean;
+  /** Runs outside, in the ground: an earth cable, behind the RCD of the outside circuits. */
+  readonly outdoor?: boolean;
+  /** Needs a residual current device of its own, as a wallbox does (DIN VDE 0100-722). */
+  readonly ownRcd?: boolean;
+  /** A wallbox that detects DC fault currents itself, so an RCD type A is enough in front. */
+  readonly dcDetection6mA?: boolean;
+  /** One of several wallboxes that share the power through a load management. */
+  readonly loadManaged?: boolean;
 }
 
 /** The circuits the home needs, in the order they go on the board. */
 function plannedCircuits(house: House): PlannedCircuit[] {
   const furniture = house.apartment.furniture ?? [];
-  const floors = [...house.building.floors].sort((a, b) => a.level - b.level);
+  const floors = buildingFloors(house).sort((a, b) => a.level - b.level);
   const floorName = (id: string): LocalizedName =>
     floors.find((f) => f.id === id)?.name ?? { en: "", de: "" };
   const several =
@@ -362,6 +380,7 @@ function plannedCircuits(house: House): PlannedCircuit[] {
         poles: 1,
       });
   }
+  circuits.push(...outdoorCircuits(house));
   for (const piece of furniture) {
     if (!piece.element) continue;
     if (piece.element === COOKER)
@@ -391,6 +410,82 @@ function plannedCircuits(house: House): PlannedCircuit[] {
   );
 }
 
+/**
+ * The circuits of the plot around the house: its lights with their switches,
+ * its sockets, the pool pump on three phases, and every wallbox on a circuit
+ * and a residual current device of its own. All run as earth cable (NYY-J)
+ * in the ground and sit behind residual current devices of their own, apart
+ * from the house, so a fault in the garden never darkens the house.
+ */
+function outdoorCircuits(house: House): PlannedCircuit[] {
+  const plot = new Set(house.building.floors.filter((f) => isPlotFloor(f)).map((f) => f.id));
+  if (plot.size === 0) return [];
+  const outside = new Set(
+    house.apartment.rooms.filter((r) => plot.has(r.floorId)).map((r) => r.id),
+  );
+  const pieces = (house.apartment.furniture ?? []).filter(
+    (f) => outside.has(f.roomId) && f.element,
+  );
+  const of = (kinds: ReadonlySet<string>) =>
+    pieces.filter((f) => kinds.has(f.element ?? "")).map((f) => f.id);
+  const circuits: PlannedCircuit[] = [];
+  const lights = of(OUTDOOR_LIGHTS);
+  if (lights.length > 0)
+    circuits.push({
+      name: { en: "Outdoor lights", de: "Außenbeleuchtung" },
+      feeds: lights,
+      use: "lights",
+      load: 300,
+      rated: 10,
+      crossSection: 1.5,
+      poles: 1,
+      outdoor: true,
+    });
+  const sockets = of(OUTDOOR_SOCKETS);
+  if (sockets.length > 0)
+    circuits.push({
+      name: { en: "Garden sockets", de: "Gartensteckdosen" },
+      feeds: sockets,
+      use: "sockets",
+      load: 2000,
+      rated: 16,
+      crossSection: 2.5,
+      poles: 1,
+      outdoor: true,
+    });
+  for (const pump of of(POOL_PUMPS))
+    circuits.push({
+      name: { en: "Pool counter-current unit", de: "Pool Gegenstromanlage" },
+      feeds: [pump],
+      use: "other",
+      load: 3000,
+      rated: 16,
+      crossSection: 2.5,
+      poles: 3,
+      outdoor: true,
+    });
+  const boxes = of(WALLBOXES);
+  boxes.forEach((box, i) => {
+    const n = boxes.length > 1 ? ` ${String(i + 1)}` : "";
+    circuits.push({
+      name: { en: `Wallbox${n}`, de: `Wallbox${n}` },
+      feeds: [box],
+      use: "wallbox",
+      // 11 kW on three phases (16 A), on a 20 A breaker; 6 mm² for the long way to the carport.
+      load: 11000,
+      rated: 20,
+      crossSection: 6,
+      poles: 3,
+      outdoor: true,
+      ownRcd: true,
+      dcDetection6mA: true,
+      // Several wallboxes share the house connection through a load management.
+      ...(boxes.length > 1 ? { loadManaged: true } : {}),
+    });
+  });
+  return circuits;
+}
+
 /** The fuse box and its circuits, for a house without a board. */
 function withBoard(house: House, used: Set<string>): House {
   const planned = plannedCircuits(house);
@@ -414,13 +509,28 @@ function withBoard(house: House, used: Set<string>): House {
     });
   }
 
-  // Groups behind residual current devices, at least two.
-  const groups = Math.max(2, Math.ceil(planned.length / PER_RCD));
+  // Groups behind residual current devices, at least two for the house.
+  const inside = planned.filter((c) => !c.outdoor);
+  const groups = Math.max(2, Math.ceil(inside.length / PER_RCD));
   const perGroup: PlannedCircuit[][] = Array.from({ length: groups }, () => []);
   // In order, so the circuits of a floor stay together.
-  const size = Math.ceil(planned.length / groups);
-  planned.forEach((c, i) => perGroup[Math.floor(i / size)]?.push(c));
+  const size = Math.ceil(inside.length / groups);
+  inside.forEach((c, i) => perGroup[Math.floor(i / size)]?.push(c));
+  // The plot behind an RCD of its own, a wallbox each behind one of its own.
+  const outside = planned.filter((c) => c.outdoor && !c.ownRcd);
+  const own = planned.filter((c) => c.ownRcd);
+  const names: (LocalizedName | undefined)[] = perGroup.map(() => undefined);
+  for (let i = 0; i < outside.length; i += PER_RCD) {
+    perGroup.push(outside.slice(i, i + PER_RCD));
+    names.push({ en: "outside", de: "Außen" });
+  }
+  for (const c of own) {
+    perGroup.push([c]);
+    names.push(c.name);
+  }
 
+  // A wallbox wants a stronger house connection: 63 A instead of 35 A.
+  const strong = planned.some((c) => c.use === "wallbox");
   const boardId = uniqueId(used, "board");
   const modules: BoardModule[] = [];
   const circuits: Circuit[] = [];
@@ -447,8 +557,11 @@ function withBoard(house: House, used: Set<string>): House {
       slot: 0,
       width: 4,
       kind: "rcd",
-      name: { en: `RCD ${String(g + 1)}`, de: `FI ${String(g + 1)}` },
-      ratedCurrent: 40,
+      name: names[g]
+        ? { en: `RCD ${nameIn(names[g], "en")}`, de: `FI ${nameIn(names[g], "de")}` }
+        : { en: `RCD ${String(g + 1)}`, de: `FI ${String(g + 1)}` },
+      // Not more than the main fuse can back up: 63 A behind a 63 A connection.
+      ratedCurrent: strong ? 63 : 40,
       poles: 4,
       residualCurrent: 30,
       rcdType: "A",
@@ -481,10 +594,17 @@ function withBoard(house: House, used: Set<string>): House {
         id: uniqueId(used, "circuit"),
         name: c.name,
         protectedBy: breaker.id,
-        cable: { cores: c.poles === 3 ? 5 : 3, crossSection: c.crossSection, type: "NYM-J" },
+        cable: {
+          cores: c.poles === 3 ? 5 : 3,
+          crossSection: c.crossSection,
+          type: c.outdoor ? "NYY-J" : "NYM-J",
+        },
         load: c.load,
         use: c.use,
         feeds: c.feeds,
+        ...(c.outdoor ? { outdoor: true } : {}),
+        ...(c.dcDetection6mA ? { dcDetection6mA: true } : {}),
+        ...(c.loadManaged ? { loadManaged: true } : {}),
       });
     }
     row++;
@@ -496,7 +616,7 @@ function withBoard(house: House, used: Set<string>): House {
     ...(attachedTo ? { attachedTo } : {}),
     rows: Array.from({ length: row }, () => ({ modules: ROW })),
     labels: { scheme: "rcd", prefix: "F" },
-    supply: { mainFuse: 35, phases: 3 },
+    supply: { mainFuse: strong ? 63 : 35, phases: 3 },
   };
   const e = electricalOf(house);
   return {
@@ -534,7 +654,7 @@ function withNetworkDevices(house: House, used: Set<string>): House {
       element: ROUTER_ELEMENT,
     });
   if (isWholeHouse(house)) {
-    for (const floor of house.building.floors) {
+    for (const floor of buildingFloors(house)) {
       const rooms = house.apartment.rooms.filter((r) => r.floorId === floor.id);
       if (rooms.length === 0) continue;
       const halls = rooms
@@ -623,7 +743,7 @@ const STACK_OUTLET = -0.1;
 const STACK_REACH = 3.8;
 
 const lowestFloor = (house: House): string | undefined =>
-  [...house.building.floors]
+  buildingFloors(house)
     .filter((f) => house.apartment.rooms.some((r) => r.floorId === f.id))
     .sort((a, b) => a.level - b.level)[0]?.id;
 
@@ -829,7 +949,10 @@ function withGas(house: House, used: Set<string>, room: Room, boiler: string): H
  */
 function withWater(house: House, used: Set<string>): House {
   const furniture = house.apartment.furniture ?? [];
-  const takers = furniture.filter((f) => HOT_AND_COLD.has(f.category) || COLD_ONLY.has(f.category));
+  const takers = furniture.filter(
+    (f) =>
+      HOT_AND_COLD.has(f.category) || COLD_ONLY.has(f.category) || OUTDOOR_TAPS.has(f.category),
+  );
   const room = supplyRoom(house);
   if (takers.length === 0 || !room) return house;
   const fitting = (
@@ -877,6 +1000,30 @@ function withWater(house: House, used: Set<string>): House {
   for (const floor of floors) {
     const here = takers.filter((f) => roomFloor.get(f.roomId) === floor.id);
     if (here.length === 0) continue;
+    if (isPlotFloor(floor)) {
+      // The garden on a valve of its own, to drain it before the frost, and on a
+      // meter of its own ("Abzugszähler"): water that runs off into the garden
+      // owes no waste water fee. The meter placed in the plan, if there is one.
+      const placed = furniture.find(
+        (f) => f.element === WATER_METER && /garten|garden/i.test(f.name ?? ""),
+      );
+      const valve = fitting("water-valve-garden", "shutoff", {
+        en: "Valve garden, with drain",
+        de: "Ventil Garten mit Entleerung",
+      });
+      const gardenMeter = fitting(
+        "water-meter-garden",
+        "meter",
+        { en: "Garden water meter", de: "Gartenwasserzähler" },
+        placed?.roomId ?? room.id,
+        placed?.id,
+      );
+      fittings.push(valve, gardenMeter);
+      pipe(reducer.id, valve.id, "cold");
+      pipe(valve.id, gardenMeter.id, "cold");
+      for (const piece of here) pipe(gardenMeter.id, piece.id, "cold");
+      continue;
+    }
     const valve = fitting(`water-valve-${floor.id}`, "shutoff", {
       en: `Valve ${nameIn(floor.name, "en")}`.trim(),
       de: `Ventil ${nameIn(floor.name, "de")}`.trim(),
@@ -947,7 +1094,9 @@ function withWasteRisers(house: House, used: Set<string>): House {
     }
     stacks.push({ position: best, top: room.floorId });
   }
-  const floorIds = [...house.building.floors].sort((a, b) => a.level - b.level).map((f) => f.id);
+  const floorIds = buildingFloors(house)
+    .sort((a, b) => a.level - b.level)
+    .map((f) => f.id);
   const risers: Riser[] = stacks.map((s) => {
     const span = floorIds.slice(floorIds.indexOf(low), floorIds.indexOf(s.top) + 1);
     return {

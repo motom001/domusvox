@@ -29,6 +29,12 @@ const FLOOR_NAME: Record<RoomUse, string> = {
   laundry: "Laundry",
   storage: "Storage",
   other: "Other",
+  garden: "Garden",
+  terrace: "Terrace",
+  path: "Path",
+  driveway: "Driveway",
+  carport: "Carport",
+  planting: "Planting",
 };
 
 interface Mesh {

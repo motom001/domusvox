@@ -240,6 +240,20 @@ export function parseHouse(input: unknown): House {
     if (room.use !== undefined && !(ROOM_USES as readonly unknown[]).includes(room.use)) {
       problem(`${path}.use must be one of ${ROOM_USES.join(", ")}`);
     }
+    if (room.slope !== undefined) {
+      const slope: unknown = room.slope;
+      if (
+        !isObject(slope) ||
+        !isFiniteNumber(slope.rise) ||
+        Math.abs(slope.rise) > 50 ||
+        !isFiniteNumber(slope.towards) ||
+        slope.towards < 0 ||
+        slope.towards >= 360
+      )
+        problem(
+          `${path}.slope needs a rise up to 50 m and a direction from 0 to under 360 degrees`,
+        );
+    }
     const outline = room.outline;
     if (
       outline !== undefined &&
@@ -382,6 +396,12 @@ export function parseHouse(input: unknown): House {
         (typeof item.name !== "string" || item.name.length === 0 || item.name.length > 80)
       ) {
         problem(`${path}.name must be text of 1 to 80 characters`);
+      }
+      if (
+        item.elevation !== undefined &&
+        !(isFiniteNumber(item.elevation) && item.elevation >= 0 && item.elevation <= 20)
+      ) {
+        problem(`${path}.elevation must be metres above the floor, from 0 to 20`);
       }
       if (
         item.tilt !== undefined &&

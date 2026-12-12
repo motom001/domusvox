@@ -377,6 +377,8 @@ const HINT_TEXT: Readonly<Record<string, MessageKey>> = {
   "drain-fall-low": "hint.drain-fall-low",
   "drain-long": "hint.drain-long",
   "drain-drop-high": "hint.drain-drop-high",
+  "plot-area-unreachable": "hint.plot-area-unreachable",
+  "plot-piece-unreachable": "hint.plot-piece-unreachable",
 };
 
 /**
