@@ -716,6 +716,9 @@ function EmbeddedOpenPlan({
   const place = useOverWorkArea(root);
   // Rooms the last saves took out, named with their devices (#195).
   const [gone, setGone] = useState("");
+  // The house before the first of those saves: Undo in the plan brings the rooms back,
+  // and the note goes once no room is missing against it any more.
+  const goneSince = useRef<House | null>(null);
 
   useEffect(() => {
     const unturned = houseToOpenPlan(start.current, { language, plot: true });
@@ -905,8 +908,10 @@ function EmbeddedOpenPlan({
           ? equipHouse(result.house)
           : result.house;
       // A room that is gone is named, with its devices and where they are now (#195).
-      const gone = goneRooms(latest.current, equipped, t, language);
-      if (gone) setGone(gone);
+      const since = goneSince.current ?? latest.current;
+      const gone = goneRooms(since, equipped, t, language);
+      goneSince.current = gone ? since : null;
+      setGone(gone);
       // Quietly, as it is drawn, unless a room is gone.
       onLoad(equipped, gone);
     };
@@ -1045,6 +1050,7 @@ function EmbeddedOpenPlan({
               <button
                 type="button"
                 onClick={() => {
+                  goneSince.current = null;
                   setGone("");
                 }}
               >
@@ -1063,7 +1069,7 @@ function EmbeddedOpenPlan({
         />
         {/* Everything drawn is saved as it changes, so there is no "Done". */}
         <p class="openplan__ways">
-          {t("edit.otherWays")} <a href="./scan-check.html">{t("view.scan")}</a>
+          {t("edit.otherWays")} <a href="./scan-check.html">{t("edit.otherWaysScan")}</a>
         </p>
       </div>
       <iframe

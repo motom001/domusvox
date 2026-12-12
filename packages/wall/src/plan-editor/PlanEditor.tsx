@@ -1008,7 +1008,7 @@ export function PlanEditor({
           </p>
           {/* The scan check makes the same floor plan; it is a way in, not a view (#356). */}
           <p class="editor__ways">
-            {t("edit.otherWays")} <a href="./scan-check.html">{t("view.scan")}</a>
+            {t("edit.otherWays")} <a href="./scan-check.html">{t("edit.otherWaysScan")}</a>
           </p>
           <LaserlogBack
             house={house}

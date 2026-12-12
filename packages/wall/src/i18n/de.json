@@ -876,6 +876,7 @@
   "view.planEditHint": "Räume, Türen, Fenster, Möbel",
   "edit.title": "Grundriss bearbeiten",
   "edit.otherWays": "Andere Wege zum Grundriss:",
+  "edit.otherWaysScan": "Grundriss aus einem Handy-Scan (LiDAR)",
   "edit.start.title": "Wie willst du anfangen?",
   "edit.start.note": "Jeder Weg führt zum selben Grundriss. Du kannst ihn danach jederzeit ändern und ergänzen.",
   "edit.start.draw": "Räume zeichnen",
