@@ -6,7 +6,14 @@
  * the house gas. They are also the acceptance test of the checks: every check
  * of DomusVox runs on them without a finding (examples.test.ts).
  */
-import { HOUSE_SCHEMA, equipHouse, type House, type LocalizedName } from "@domusvox/core";
+import {
+  HOUSE_SCHEMA,
+  equipHouse,
+  roomOutline,
+  type FloorKind,
+  type House,
+  type LocalizedName,
+} from "@domusvox/core";
 import { createDemoHouse } from "@domusvox/demo-house";
 import flat from "../fixtures/template-two-room-balcony.json" with { type: "json" };
 import familyHouse from "../fixtures/template-family-house.json" with { type: "json" };
@@ -35,15 +42,87 @@ function fromTemplate(project: unknown, name: LocalizedName): House {
   return { ...house, building: { ...house.building, name } };
 }
 
+/**
+ * A house standing on its own gets its outline and a gabled roof, as a house
+ * taken from the map would; the outline runs round the outer face of the walls
+ * of the floors above ground. A floor named in `kinds` gets that kind, such as
+ * the attic under the roof.
+ */
+function withRoof(house: House, kinds: Readonly<Record<string, FloorKind>> = {}): House {
+  const above = new Set(house.building.floors.filter((f) => f.level >= 0).map((f) => f.id));
+  const points = house.apartment.rooms
+    .filter((r) => above.has(r.floorId))
+    .flatMap((r) => roomOutline(r));
+  for (const w of house.apartment.walls ?? []) {
+    if (!above.has(w.floorId)) continue;
+    const half = (w.thickness ?? 0) / 2;
+    for (const p of [w.start, w.end])
+      points.push({ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y + half });
+  }
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const r = (n: number) => Math.round(n * 100) / 100;
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(
+    r,
+  );
+  return {
+    ...house,
+    building: {
+      ...house.building,
+      floors: house.building.floors.map((f) => {
+        const kind = kinds[f.id];
+        return kind ? { ...f, kind } : f;
+      }),
+      site: {
+        outline: [
+          { x: x0 ?? 0, y: y0 ?? 0 },
+          { x: x1 ?? 0, y: y0 ?? 0 },
+          { x: x1 ?? 0, y: y1 ?? 0 },
+          { x: x0 ?? 0, y: y1 ?? 0 },
+        ],
+        levels: above.size,
+        roof: "gabled",
+        roofPitch: 40,
+        roofOverhang: 0.4,
+        roofColor: "#8a4b3c",
+        roofProvenance: { origin: "estimated" },
+        sources: [],
+      },
+    },
+  };
+}
+
+/**
+ * Without the windows of the floors below ground: they would sit under the
+ * ground, and neither the plan nor the house knows light wells yet.
+ */
+function withoutCellarWindows(house: House): House {
+  const below = new Set(house.building.floors.filter((f) => f.level < 0).map((f) => f.id));
+  const openings = house.apartment.openings ?? [];
+  if (!openings.some((o) => o.kind === "window" && below.has(o.floorId))) return house;
+  return {
+    ...house,
+    apartment: {
+      ...house.apartment,
+      openings: openings.filter((o) => !(o.kind === "window" && below.has(o.floorId))),
+    },
+  };
+}
+
 /** The example homes, each a complete house. */
 export function exampleHomes(): ExampleHome[] {
   const demo = createDemoHouse();
   const homes: ExampleHome[] = [
-    { key: "demo-house", name: demo.building.name, house: demo },
+    { key: "demo-house", name: demo.building.name, house: withRoof(demo) },
     {
       key: "family-house",
       name: { en: "Example family house", de: "Beispiel Familienhaus" },
-      house: fromTemplate(familyHouse, { en: "Example family house", de: "Beispiel Familienhaus" }),
+      house: withRoof(
+        withoutCellarWindows(
+          fromTemplate(familyHouse, { en: "Example family house", de: "Beispiel Familienhaus" }),
+        ),
+        { "level-1": "attic" },
+      ),
     },
     {
       key: "two-room-flat",

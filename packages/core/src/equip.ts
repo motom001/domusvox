@@ -611,6 +611,10 @@ const PIPE_PER_SQM = 6.7;
 const SQM_PER_LOOP = 12;
 /** Heat load used to size the boiler, W/m² of heated floor (a house from 2002 to 2015). */
 const LOAD_PER_SQM = 60;
+/** Sizes in kW gas condensing boilers and district heating stations commonly come in. */
+const PLANT_SIZES = [5, 8, 11, 15, 20, 24, 30, 35, 45, 60];
+/** Heating plus warming drinking water: a quarter more than the rooms alone need. */
+const HOT_WATER_RESERVE = 1.25;
 /** Where a waste stack takes the pipes of a floor: just under the finished floor, in metres. */
 const STACK_OUTLET = -0.1;
 /** A device's drain reaches a stack this far along the walls at most, in metres (DIN EN 12056-2). */
@@ -649,7 +653,9 @@ function withHeatingPlant(house: House, used: Set<string>): House {
   if (rooms.length === 0 || !plant) return house;
   const whole = isWholeHouse(house);
   const area = rooms.reduce((sum, r) => sum + areaOf(r), 0);
-  const power = Math.max(5, Math.ceil((area * LOAD_PER_SQM) / 1000));
+  // The next size boilers and stations come in, with a reserve for hot water.
+  const need = (area * LOAD_PER_SQM * HOT_WATER_RESERVE) / 1000;
+  const power = PLANT_SIZES.find((kw) => kw >= need) ?? Math.ceil(need);
   const furniture: Furniture[] = [...(house.apartment.furniture ?? [])];
   const openingsOn = (floorId: string) =>
     (house.apartment.openings ?? []).filter((o) => o.floorId === floorId);

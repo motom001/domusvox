@@ -279,6 +279,8 @@ const LABEL_USE: Readonly<Record<string, RoomUse>> = {
   laundryRoom: "laundry",
   closet: "storage",
   pantry: "storage",
+  /** Not RoomPlan's: a room of a kind DomusVox knows only as "other" (a hobby room, say). */
+  otherRoom: "other",
 };
 
 /**
@@ -582,14 +584,19 @@ const PLACEHOLDER = /^(?:unidentified|unknown|room|raum|zimmer)? ?\d*$/i;
 const NAME_LABEL: readonly (readonly [RegExp, string])[] = [
   // Before the kitchen: a "Waschküche" is a laundry.
   [/wasch|laundry|utility|hauswirtschaft|\bhwr\b/i, "laundryRoom"],
-  [/abstell|vorrat|speis|lager|kammer|storage|store ?room|pantry|closet/i, "closet"],
+  [/abstell|vorr(a|ä|ae)t|speis|lager|kammer|storage|store ?room|pantry|closet/i, "closet"],
   [/wohn|living|lounge|stube/i, "livingRoom"],
   [/ess(zimmer|raum)|dining/i, "diningRoom"],
   [/k(ü|ue)che|kitchen/i, "kitchen"],
   [/schlaf|bed|kinder|g(ä|ae)ste(zimmer)?$|guest/i, "bedroom"],
   [/arbeit|b(ü|ue)ro|office|study/i, "office"],
   [/bad|bath|wc|toilet|dusche|shower/i, "bathroom"],
-  [/flur|diele|gang|hall|corridor|eingang|entr(y|ance)/i, "hallway"],
+  [/flur|diele|gang|hall|corridor|eingang|entr(y|ance)|vorkeller/i, "hallway"],
+  // Rooms DomusVox knows only as "other": still a room, with its checks.
+  [
+    /hobby|werk(statt|raum)|technik|heiz(ungs)?raum|keller|balkon|balcony|terrass|loggia|sauna|plant room/i,
+    "otherRoom",
+  ],
 ];
 
 function labelFor(name: string): string {
@@ -1697,25 +1704,7 @@ export function applyOpenPlan(
     // then the one closest in size to the area the plan states.
     const own = (section.wallIdentifiers ?? []).flatMap((id) => wallOf.get(id) ?? []);
     if (own.length >= 3) {
-      const enclosed = (r: Room): number => {
-        const ring = roomOutline(r);
-        let hit = 0;
-        let all = 0;
-        ring.forEach((a, i) => {
-          const b = ring[(i + 1) % ring.length] ?? a;
-          for (const t of [0.2, 0.4, 0.6, 0.8]) {
-            const q = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-            all++;
-            if (
-              own.some(
-                (w) => segmentDistance(q, w.start, w.end) <= (w.thickness ?? 0.15) / 2 + 0.05,
-              )
-            )
-              hit++;
-          }
-        });
-        return all ? hit / all : 0;
-      };
+      const enclosed = (r: Room): number => alongWalls(r, own);
       const off = (r: Room) =>
         section.area !== undefined && section.area > 0
           ? Math.abs(roomArea(r) - section.area) / section.area
@@ -1734,9 +1723,20 @@ export function applyOpenPlan(
   const landed = new Set<string>();
   for (const section of plan.sections ?? []) {
     // A chimney or shaft the plan names is no room, and its walls must not hand
-    // its name to the room next to it.
-    if (section.opening || (section.area !== undefined && section.area < MIN_ROOM_CLEAR_AREA))
+    // its name to the room next to it. When its own walls close it all round,
+    // the area they close is the opening a stair comes up through: part of the
+    // way through the house, as the hallway is, and named as the plan names it.
+    if (section.opening) {
+      const room = roomFor(section);
+      const own = (section.wallIdentifiers ?? []).flatMap((id) => wallOf.get(id) ?? []);
+      const name = realName(section.displayName);
+      if (room && alongWalls(room, own) > 0.95 && !landed.has(room.id)) {
+        landed.add(room.id);
+        named.set(room.id, { ...room, ...(name ? { name } : {}), use: "hallway" });
+      }
       continue;
+    }
+    if (section.area !== undefined && section.area < MIN_ROOM_CLEAR_AREA) continue;
     const room = roomFor(section);
     if (!room) continue;
     landed.add(room.id);
@@ -1753,7 +1753,6 @@ export function applyOpenPlan(
       ...(use && !keepUse ? { use } : {}),
     });
   }
-
   // Furniture in the rooms of the plan's floors. A piece keeps its id over
   // every round trip, so that circuits and devices that name it still do.
   const furniture: Furniture[] = [];
@@ -1777,13 +1776,24 @@ export function applyOpenPlan(
   };
   (plan.objects ?? []).forEach((s, i) => {
     const floorId = floorFor(s);
-    const { middle, dir } = place(s);
+    const placed = place(s);
     const room = next.apartment.rooms.find(
-      (r) => r.floorId === floorId && pointInPolygon(middle, roomOutline(r)),
+      (r) => r.floorId === floorId && pointInPolygon(placed.middle, roomOutline(r)),
     );
     if (!room) return;
     const w = size(s, 0, 0.5) / 2;
     const d = size(s, 2, 0.5) / 2;
+    // A socket or switch hangs flat on its wall, its back on the wall, its face to the room.
+    const flat = FLAT_ON_WALL.has(
+      elementForHostId(s.element)?.element ?? elementForCatalogId(Object.keys(s.category)[0] ?? ""),
+    )
+      ? flushOnWall(
+          placed.middle,
+          d,
+          (next.apartment.walls ?? []).filter((wall) => wall.floorId === floorId),
+        )
+      : undefined;
+    const { middle, dir } = flat ?? placed;
     const side = { x: -dir.y, y: dir.x };
     const corner = (a: number, b: number) => ({
       x: roundCm(middle.x + dir.x * a + side.x * b),
@@ -1799,7 +1809,8 @@ export function applyOpenPlan(
         ? categoryForElement(hosted.element)
         : categoryFor(Object.keys(s.category)[0] ?? "storage"),
       footprint: [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)],
-      height: size(s, 1, 0.8),
+      // A flat plan symbol (no height) is a few centimetres, not a piece of furniture.
+      height: s.dimensions[1] === 0 ? SYMBOL_HEIGHT : size(s, 1, 0.8),
       ...(element ? { element } : {}),
       ...(hosted?.variant ? { variant: hosted.variant } : {}),
       ...(hosted && s.parts && Object.keys(s.parts).length > 0 ? { parts: { ...s.parts } } : {}),
@@ -1851,6 +1862,75 @@ export function applyOpenPlan(
  * drawn over the new ones. Their devices move to the room they now stand in,
  * or the one around the old room's middle, or the largest on the floor.
  */
+/** Elements that hang flat on a wall. */
+const FLAT_ON_WALL: ReadonlySet<string | undefined> = new Set([
+  "electrical:socket",
+  "electrical:light_switch",
+  "electrical:network_socket",
+  "electrical:phone_socket",
+]);
+/** How far from a wall's face such an element is still taken to hang on it, in metres. */
+const WALL_REACH = 0.4;
+/** Height of a flat plan symbol with no height of its own, in metres. */
+const SYMBOL_HEIGHT = 0.08;
+
+/**
+ * Where a piece that hangs on a wall sits flush on the nearest wall within
+ * reach: its middle half its depth in front of the wall's face, its width
+ * along the wall and its front (local +y) towards the side it stood on.
+ * Undefined when no wall is near.
+ */
+function flushOnWall(
+  middle: Point,
+  halfDepth: number,
+  walls: readonly Wall[],
+): { middle: Point; dir: Point } | undefined {
+  let best: { middle: Point; dir: Point; gap: number } | undefined;
+  for (const wall of walls) {
+    const dx = wall.end.x - wall.start.x;
+    const dy = wall.end.y - wall.start.y;
+    const length = Math.hypot(dx, dy);
+    if (length === 0) continue;
+    const u = { x: dx / length, y: dy / length };
+    const t = (middle.x - wall.start.x) * u.x + (middle.y - wall.start.y) * u.y;
+    if (t < 0 || t > length) continue;
+    const across = (middle.x - wall.start.x) * -u.y + (middle.y - wall.start.y) * u.x;
+    const half = (wall.thickness ?? 0.15) / 2;
+    const gap = Math.abs(across) - half;
+    if (gap > WALL_REACH || (best && gap >= best.gap)) continue;
+    const sign = across >= 0 ? 1 : -1;
+    const normal = { x: -u.y * sign, y: u.x * sign };
+    const out = half + halfDepth;
+    best = {
+      gap,
+      middle: {
+        x: wall.start.x + u.x * t + normal.x * out,
+        y: wall.start.y + u.y * t + normal.y * out,
+      },
+      // The front (-dir.y, dir.x) is the normal into the room.
+      dir: { x: normal.y, y: -normal.x },
+    };
+  }
+  return best && { middle: best.middle, dir: best.dir };
+}
+
+/** How much of a room's outline runs along the given walls, from 0 to 1. */
+function alongWalls(room: Room, walls: readonly Wall[]): number {
+  const ring = roomOutline(room);
+  let hit = 0;
+  let all = 0;
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length] ?? a;
+    for (const t of [0.2, 0.4, 0.6, 0.8]) {
+      const q = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      all++;
+      if (walls.some((w) => segmentDistance(q, w.start, w.end) <= (w.thickness ?? 0.15) / 2 + 0.05))
+        hit++;
+    }
+  });
+  return all ? hit / all : 0;
+}
+
 function dropStaleRooms(house: House, stale: ReadonlySet<string>): House {
   if (stale.size === 0) return house;
   const gone = house.apartment.rooms.filter((r) => stale.has(r.id));

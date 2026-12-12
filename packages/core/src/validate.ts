@@ -7,6 +7,7 @@ import {
   ROOM_USES,
   SLAB_MATERIALS,
   SOLAR_MOUNTINGS,
+  STAIR_SHAPES,
   WALL_MATERIALS,
   type House,
 } from "./model.ts";
@@ -167,6 +168,18 @@ export function parseHouse(input: unknown): House {
         problem(`${path}.run must be a length up to 100 m`);
       if (stair.width !== undefined && (!isFiniteNumber(stair.width) || stair.width <= 0))
         problem(`${path}.width must be a positive length`);
+      const layout: unknown = stair.layout;
+      if (
+        layout !== undefined &&
+        (!isObject(layout) ||
+          !(STAIR_SHAPES as readonly unknown[]).includes(layout.shape) ||
+          !isPoint(layout.center) ||
+          !isFiniteNumber(layout.rotation) ||
+          !isFiniteNumber(layout.depth) ||
+          layout.depth <= 0 ||
+          (layout.flipped !== undefined && typeof layout.flipped !== "boolean"))
+      )
+        problem(`${path}.layout needs a shape, a centre point, a rotation and a positive depth`);
     });
   }
 

@@ -365,6 +365,24 @@ export interface Stair {
   readonly run: number;
   /** Clear width, in metres. */
   readonly width?: number;
+  /**
+   * How it lies on the plan, as a plan editor draws it: its shape, the middle
+   * of its footprint, its turn in degrees and its depth in metres, mirrored or
+   * not. Missing: a straight flight from foot to head.
+   */
+  readonly layout?: StairLayout;
+}
+
+/** The shapes a stair takes on the plan. */
+export const STAIR_SHAPES = ["straight", "l-shaped", "u-shaped", "winder", "spiral"] as const;
+export type StairShape = (typeof STAIR_SHAPES)[number];
+
+export interface StairLayout {
+  readonly shape: StairShape;
+  readonly center: Point;
+  readonly rotation: number;
+  readonly depth: number;
+  readonly flipped?: boolean;
 }
 
 export interface House {
