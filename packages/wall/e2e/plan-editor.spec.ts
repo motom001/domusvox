@@ -735,6 +735,28 @@ test.describe("Floor plan editor (#139)", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("switches the escape routes on and checks as a workplace (#759)", async ({ page }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: "<!doctype html><title>openPlan3D</title><p>Editor</p>",
+      }),
+    );
+    await page.goto("./plan-editor.html");
+    const editor = page.getByRole("region", { name: "Floor plan", exact: true });
+    const layer = editor.getByRole("button", { name: "Escape routes" });
+    await expect(layer).toHaveAttribute("aria-pressed", "false");
+    await layer.click();
+    await expect(layer).toHaveAttribute("aria-pressed", "true");
+    await editor.getByRole("button", { name: "Check the floor plan" }).click();
+    const panel = page.getByRole("complementary", { name: "Check the floor plan" });
+    const workplace = panel.getByRole("checkbox", { name: /as a workplace/ });
+    await workplace.check();
+    await expect(workplace).toBeChecked();
+    await expectNoA11yViolations(page);
+  });
+
   test("opens the menus of the header bar over openPlan3D", async ({ page }) => {
     await page.route("**/plan/editor?embed=1", (route) =>
       route.fulfill({

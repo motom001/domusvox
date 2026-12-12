@@ -4,7 +4,9 @@ import { planHints as allHints } from "./plan-rules.ts";
 
 // Smoke alarms have their own tests (plan-check.test.ts); these rooms carry none.
 const planHints = (...args: Parameters<typeof allHints>) =>
-  allHints(...args).filter((h) => h.code !== "smoke-alarm-missing");
+  allHints(...args).filter(
+    (h) => h.code !== "smoke-alarm-missing" && h.code !== "rescue-window-missing",
+  );
 
 const room = (
   id: string,

@@ -7,6 +7,9 @@ import {
   checkPlausibility,
   checkResult,
   equipHouse,
+  escapeRoutes,
+  PASSAGE_MIN,
+  WORKPLACE,
   reopenFinding,
   type AcceptedFinding,
   type PlanCheck,
@@ -260,7 +263,7 @@ interface PlanMark {
   readonly level: number;
   readonly points: [number, number][];
   readonly closed: boolean;
-  readonly tone: "frame" | "problem";
+  readonly tone: "frame" | "problem" | "escape";
   readonly label?: string;
 }
 
@@ -332,6 +335,56 @@ export function planMarks(
         rooms: f.rooms.toLocaleString(language, { maximumFractionDigits: 1 }),
       }),
     });
+  }
+  return marks;
+}
+
+/**
+ * The layer "Escape routes" (#759): from every room people sleep in (at a
+ * workplace from every lounge room) over doors and hallways to the way out,
+ * green and dashed with an arrow as on an escape plan, and in red where
+ * furniture leaves less than 0.80 m.
+ */
+export function escapeMarks(
+  house: House,
+  turn: PlanTurn | undefined,
+  workplace: boolean,
+  t: Translate,
+  language: Language,
+): PlanMark[] {
+  const level = new Map(house.building.floors.map((f) => [f.id, f.level]));
+  const metres = (n: number) =>
+    n.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const marks: PlanMark[] = [];
+  const narrowSeen = new Set<string>();
+  for (const route of escapeRoutes(house, { workplace })) {
+    const floor = level.get(route.floorId) ?? 0;
+    marks.push({
+      id: `escape-${route.id}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64),
+      level: floor,
+      points: turnPoints(
+        route.points.map((p) => [p.x, p.y] as const),
+        turn,
+      ),
+      closed: false,
+      tone: "escape",
+    });
+    const narrow = route.narrow;
+    if (narrow && narrow.width < (workplace ? WORKPLACE.hallway : PASSAGE_MIN) - 1e-6) {
+      if (narrowSeen.has(narrow.roomId)) continue;
+      narrowSeen.add(narrow.roomId);
+      marks.push({
+        id: `escape-narrow-${narrow.roomId}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64),
+        level: floor,
+        points: turnPoints(
+          narrow.across.map((p) => [p.x, p.y] as const),
+          turn,
+        ),
+        closed: false,
+        tone: "problem",
+        label: t("edit.openPlanEscapeNarrow", { value: metres(narrow.width) }),
+      });
+    }
   }
   return marks;
 }
@@ -656,6 +709,9 @@ function EmbeddedOpenPlan({
   // Findings accepted as meant (#752): kept through every save from openPlan3D like the overhangs.
   const accepted = useRef(house.acceptedFindings ?? []);
   const [checking, setChecking] = useState(false);
+  // The layer "Escape routes" (#759), off until switched on; and the workplace profile it follows.
+  const [escapes, setEscapes] = useState(false);
+  const [workplace, setWorkplace] = useState(false);
   // The house as it is now and openPlan3D's project as last seen: they name the drawn pieces.
   const latest = useRef(house);
   latest.current = house;
@@ -698,6 +754,7 @@ function EmbeddedOpenPlan({
         kind: "marks",
         marks: [
           ...planMarks(house, findings, turnRef.current, t, language),
+          ...(escapes ? escapeMarks(house, turnRef.current, workplace, t, language) : []),
           ...(extra ? [extra] : []),
         ],
         ...(focus ? { focus } : {}),
@@ -708,7 +765,7 @@ function EmbeddedOpenPlan({
   // The marks follow the house: every save from openPlan3D checks it again.
   useEffect(() => {
     sendMarks();
-  }, [house]);
+  }, [house, escapes, workplace]);
   // The radio choice of the Network topic (#609): the coverage follows the house as it is drawn.
   const [radio, setRadio] = useState<RadioChoice>("off");
   const coverageSent = useRef(false);
@@ -1065,6 +1122,16 @@ function EmbeddedOpenPlan({
             setChecking(!checking);
           }}
         />
+        <button
+          type="button"
+          class="openplan__layer"
+          aria-pressed={escapes}
+          onClick={() => {
+            setEscapes(!escapes);
+          }}
+        >
+          {t("edit.openPlanEscapes")}
+        </button>
         {radio !== "off" && <p class="openplan__estimate">{t("edit.openPlanCoverage")}</p>}
         {gone && (
           <p class="openplan__gone" role="status">
@@ -1163,6 +1230,8 @@ function EmbeddedOpenPlan({
           onClose={() => {
             setChecking(false);
           }}
+          workplace={workplace}
+          onWorkplace={setWorkplace}
         />
       )}
       <iframe

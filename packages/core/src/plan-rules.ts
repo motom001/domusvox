@@ -19,7 +19,7 @@ import { houseReport } from "./house-report.ts";
 export type HintLevel = "error" | "unusual" | "profile";
 
 /** Profiles a person can switch on; each adds stricter values. */
-export const PLAN_PROFILES = ["barrier-free", "outlets"] as const;
+export const PLAN_PROFILES = ["barrier-free", "workplace", "outlets"] as const;
 export type PlanProfile = (typeof PLAN_PROFILES)[number];
 
 export type PlanHintCode =
@@ -30,7 +30,8 @@ export type PlanHintCode =
   | "room-unsupported"
   | "hallway-passage"
   | "smoke-alarm-missing"
-  | "sockets-few";
+  | "sockets-few"
+  | "rescue-window-missing";
 
 export interface PlanHint {
   readonly code: PlanHintCode;
@@ -66,6 +67,33 @@ const PASSAGE_FLOOR = 0.1;
  * for wheelchair use. A hint to look closer, not a check of the standard.
  */
 export const BARRIER_FREE = { hallway: 1.2, door: 0.9 } as const;
+/**
+ * Values of the workplace profile, in metres (#759): escape routes 0.90 m and
+ * doors on them 0.80 m wide for up to five people (ASR A2.3, table 1).
+ */
+export const WORKPLACE = { hallway: 0.9, door: 0.8 } as const;
+/**
+ * A window the fire brigade can rescue through (#759, MBO § 37 (5)): a clear
+ * opening of at least 0.90 × 1.20 m, its sill at most 1.20 m above the floor.
+ * Bavaria asks for 0.60 × 1.00 m; the stricter model value is the hint.
+ */
+export const RESCUE_WINDOW = { width: 0.9, height: 1.2, sill: 1.2 } as const;
+
+/** The stricter of the chosen profiles' values for hallways or doors. */
+function strictest(
+  profiles: readonly PlanProfile[],
+  what: "hallway" | "door",
+): { readonly profile: PlanProfile; readonly limit: number } | undefined {
+  const all = [
+    ...(profiles.includes("barrier-free")
+      ? [{ profile: "barrier-free" as const, limit: BARRIER_FREE[what] }]
+      : []),
+    ...(profiles.includes("workplace")
+      ? [{ profile: "workplace" as const, limit: WORKPLACE[what] }]
+      : []),
+  ];
+  return all.sort((a, b) => b.limit - a.limit)[0];
+}
 
 const length = (o: Pick<Opening, "start" | "end">) =>
   Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y);
@@ -180,20 +208,23 @@ function covers(
   return [Math.min(...parts.map((r) => r[0])), Math.max(...parts.map((r) => r[1]))];
 }
 
-/** The widest gap left in these intervals once the blocks are taken out. */
+/** The widest gap left in these intervals once the blocks are taken out: its width and ends. */
 function widestGap(
   spans: readonly [number, number][],
   blocks: readonly [number, number][],
-): number {
-  let best = 0;
+): { readonly width: number; readonly from: number; readonly to: number } {
+  let best = { width: 0, from: 0, to: 0 };
+  const take = (a: number, b: number) => {
+    if (b - a > best.width) best = { width: b - a, from: a, to: b };
+  };
   for (const [from, to] of spans) {
     let start = from;
     for (const [a, b] of [...blocks].sort((m, n) => m[0] - n[0])) {
       if (b <= start || a >= to) continue;
-      best = Math.max(best, a - start);
+      take(start, a);
       start = Math.max(start, b);
     }
-    best = Math.max(best, to - start);
+    take(start, to);
   }
   return best;
 }
@@ -207,7 +238,14 @@ function widestGap(
 export function hallwayPassage(
   house: House,
   room: Room,
-): { readonly width: number; readonly furnitureId?: string } | undefined {
+):
+  | {
+      readonly width: number;
+      readonly furnitureId?: string;
+      /** Both ends of the narrowest gap, across the hallway. */
+      readonly across?: readonly [Point, Point];
+    }
+  | undefined {
   const items = (house.apartment.furniture ?? []).filter(
     (f) => f.roomId === room.id && f.height >= PASSAGE_FLOOR && f.footprint.length >= 3,
   );
@@ -222,7 +260,7 @@ export function hallwayPassage(
   const centres = doors.map((o) => (horizontal ? o.start.x + o.end.x : o.start.y + o.end.y) / 2);
   const from = Math.min(...centres);
   const to = Math.max(...centres);
-  let narrowest: { width: number; furnitureId?: string } | undefined;
+  let narrowest: { width: number; furnitureId?: string; across?: [Point, Point] } | undefined;
   for (let at = from; at <= to + 1e-9; at += 0.05) {
     const spans = crossing(outline, horizontal, at);
     if (spans.length === 0) continue;
@@ -232,13 +270,18 @@ export function hallwayPassage(
       if (span) blocks.push({ span, id: f.id });
     }
     if (blocks.length === 0) continue;
-    const width = widestGap(
+    const gap = widestGap(
       spans,
       blocks.map((b) => b.span),
     );
-    if (!narrowest || width < narrowest.width - 1e-9) {
+    if (!narrowest || gap.width < narrowest.width - 1e-9) {
       const wide = blocks.reduce((m, b) => (b.span[1] - b.span[0] > m.span[1] - m.span[0] ? b : m));
-      narrowest = { width, furnitureId: wide.id };
+      const point = (q: number): Point => (horizontal ? { x: at, y: q } : { x: q, y: at });
+      narrowest = {
+        width: gap.width,
+        furnitureId: wide.id,
+        across: [point(gap.from), point(gap.to)],
+      };
     }
   }
   return narrowest;
@@ -251,22 +294,34 @@ function narrowHallways(
   profiles: readonly PlanProfile[],
 ): PlanHint[] {
   const hints: PlanHint[] = [];
+  const strict = strictest(profiles, "hallway");
   for (const room of rooms.filter((r) => r.use === "hallway")) {
     const width = Math.min(room.area.width, room.area.depth);
     const passage = hallwayPassage(house, room);
     // Furniture narrows the way through; the room itself is wide enough for the rule below.
     if (passage && passage.width < width - 0.01) {
-      const limit = profiles.includes("barrier-free") ? BARRIER_FREE.hallway : PASSAGE_MIN;
-      if (passage.width < limit - 1e-6) {
-        const profile = passage.width >= PASSAGE_MIN - 1e-6;
+      const ids = passage.furnitureId ? [room.id, passage.furnitureId] : [room.id];
+      const value = Math.round(passage.width * 100) / 100;
+      if (passage.width < PASSAGE_MIN - 1e-6) {
         hints.push({
           code: "hallway-passage",
-          level: profile ? "profile" : "unusual",
-          ...(profile ? { profile: "barrier-free" as const } : {}),
+          level: "unusual",
           floorId,
-          ids: passage.furnitureId ? [room.id, passage.furnitureId] : [room.id],
-          value: Math.round(passage.width * 100) / 100,
-          limit: profile ? BARRIER_FREE.hallway : PASSAGE_MIN,
+          ids,
+          value,
+          limit: PASSAGE_MIN,
+        });
+        continue;
+      }
+      if (strict && passage.width < strict.limit - 1e-6) {
+        hints.push({
+          code: "hallway-passage",
+          level: "profile",
+          profile: strict.profile,
+          floorId,
+          ids,
+          value,
+          limit: strict.limit,
         });
         continue;
       }
@@ -280,15 +335,15 @@ function narrowHallways(
         value: width,
         limit: HALLWAY_MIN,
       });
-    } else if (profiles.includes("barrier-free") && width < BARRIER_FREE.hallway - 1e-6) {
+    } else if (strict && width < strict.limit - 1e-6) {
       hints.push({
         code: "hallway-narrow",
         level: "profile",
-        profile: "barrier-free",
+        profile: strict.profile,
         floorId,
         ids: [room.id],
         value: width,
-        limit: BARRIER_FREE.hallway,
+        limit: strict.limit,
       });
     }
   }
@@ -296,18 +351,19 @@ function narrowHallways(
 }
 
 function narrowDoors(house: House, floorId: string, profiles: readonly PlanProfile[]): PlanHint[] {
-  if (!profiles.includes("barrier-free")) return [];
+  const strict = strictest(profiles, "door");
+  if (!strict) return [];
   return (house.apartment.openings ?? [])
     .filter((o) => o.floorId === floorId && o.kind === "door")
-    .filter((o) => length(o) < BARRIER_FREE.door - 1e-6)
+    .filter((o) => length(o) < strict.limit - 1e-6)
     .map((o) => ({
       code: "door-narrow",
       level: "profile",
-      profile: "barrier-free",
+      profile: strict.profile,
       floorId,
       ids: [o.id],
       value: length(o),
-      limit: BARRIER_FREE.door,
+      limit: strict.limit,
     }));
 }
 
@@ -413,6 +469,37 @@ function missingSmokeAlarms(house: House, floorId: string, rooms: readonly Room[
 }
 
 /**
+ * Rooms people sleep in above the ground floor without a window the fire
+ * brigade can reach them through (#759). Every floor needs two escape routes;
+ * in a house the second is usually a window reached by ladder (SächsBO § 33
+ * (1–2), MBO § 37 (5)). Stairs are not in the model yet, so a second stair
+ * cannot be told apart; the hint can be kept as meant. Only what is known
+ * counts against a window: one wide enough whose height or sill is not
+ * entered yet is taken to do.
+ */
+function missingRescueWindows(house: House, floorId: string, rooms: readonly Room[]): PlanHint[] {
+  const level = house.building.floors.find((f) => f.id === floorId)?.level ?? 0;
+  if (level < 1) return [];
+  const windows = (house.apartment.openings ?? []).filter(
+    (o) => o.floorId === floorId && o.kind === "window",
+  );
+  const fits = (o: Opening) =>
+    length(o) >= RESCUE_WINDOW.width - 1e-6 &&
+    (o.height === undefined || o.height >= RESCUE_WINDOW.height - 1e-6) &&
+    (o.sillHeight === undefined || o.sillHeight <= RESCUE_WINDOW.sill + 1e-6);
+  return rooms
+    .filter((r) => r.use && SLEEPING.has(r.use))
+    .filter((r) => !windows.some((o) => o.roomIds.includes(r.id) && fits(o)))
+    .map((r) => ({
+      code: "rescue-window-missing",
+      level: "unusual",
+      floorId,
+      ids: [r.id],
+      limit: RESCUE_WINDOW.width,
+    }));
+}
+
+/**
  * Profile "outlets" (#755): rooms with fewer sockets than RAL-RG 678 asks for
  * at one star. Only once sockets are drawn somewhere, so a plan without any
  * electrics yet says nothing.
@@ -452,6 +539,7 @@ export function planHints(
       ...narrowDoors(house, floor.id, profiles),
       ...unsupported(house, floor.id, rooms),
       ...missingSmokeAlarms(house, floor.id, rooms),
+      ...missingRescueWindows(house, floor.id, rooms),
     );
   }
   hints.push(...fewSockets(house, profiles));
