@@ -1,0 +1,21 @@
+{
+  "name": "@domusvox/ifc",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DomusVox reads building models in IFC (STEP, IFC2X3 and IFC4) as a floor plan: storeys, spaces, walls, doors and windows, so plans from the architect or a measuring app come over without drawing again. Homes speak human.",
+  "license": "Apache-2.0",
+  "author": "DomusVox contributors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/domusvox.git",
+    "directory": "packages/domusvox-ifc"
+  },
+  "dependencies": {
+    "@domusvox/core": "0.1.0-dev",
+    "@domusvox/homey": "0.1.0-dev"
+  }
+}

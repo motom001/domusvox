@@ -969,6 +969,10 @@
     "other": "{count} Räume, kleiner als ein halber Quadratmeter oder ohne brauchbaren Umriss ({names})."
   },
   "import.left.walls": "Von Hand gezeichnete Wände in {names}. DomusVox macht die Wände stattdessen aus den Räumen.",
+  "import.left.wall": {
+    "one": "Eine Wand ohne Form, die DomusVox lesen kann ({names}). Zeichne sie im Grundriss neu.",
+    "other": "{count} Wände ohne Form, die DomusVox lesen kann ({names}). Zeichne sie im Grundriss neu."
+  },
   "import.left.light": {
     "one": "Eine Leuchte ({names}). Lampen kommen mit dem Smart Home dazu.",
     "other": "{count} Leuchten ({names}). Lampen kommen mit dem Smart Home dazu."
@@ -1003,6 +1007,7 @@
   "import.error.empty": "Die Datei hat weder Wände noch Räume.",
   "import.error.notFml": "Das ist kein Floorplanner-Projekt. Nutze in Floorplanner „Quick Export“ mit FML und wähle die ZIP, die du bekommst.",
   "import.error.fmlXml": "Diese Floorplanner-Datei nutzt die ältere XML-Form von FML, die DomusVox noch nicht lesen kann. Sag uns bitte Bescheid, damit DomusVox sie lernt.",
+  "import.error.notIfc": "Das ist keine IFC-Datei, die DomusVox lesen kann. Exportiere das Modell als IFC (IFC2X3 oder IFC4) und wähle die .ifc-Datei.",
   "edit.demoNote": "Das ist das Musterhaus. Probier alles aus; Änderungen bleiben auf dieser Seite und werden nicht gespeichert.",
   "edit.savedNote": "Jede Änderung wird sofort in diesem Browser gespeichert. „Rückgängig“ nimmt sie zurück.",
   "edit.demoChanged": "Du hast das Musterhaus geändert. Diese Änderungen gehen verloren, sobald du die Seite verlässt.",
