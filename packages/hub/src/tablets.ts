@@ -144,6 +144,28 @@ export type PairResult =
   | { readonly ok: true; readonly tablet: TabletInfo; readonly key: string }
   | { readonly ok: false; readonly reason: "unknown" | "expired" | "blocked" };
 
+/**
+ * A smart home hub that asks to be paired, found DomusVox by itself (mDNS)
+ * and waits for someone who sets up to let it in (#749). No code to type:
+ * the Workbench shows the request, and whoever approves chooses its role
+ * and home. The hub learns the answer by asking with its token.
+ */
+export interface PairingRequest {
+  readonly id: string;
+  readonly name: string;
+  /** The address the request came from, to tell two hubs apart. */
+  readonly from: string;
+  readonly expires: string;
+}
+
+export type RequestState =
+  | { readonly state: "pending" }
+  | { readonly state: "approved"; readonly tablet: TabletInfo; readonly key: string }
+  | { readonly state: "denied" | "expired" | "unknown" };
+
+/** At most this many requests wait at once; more are refused until one is answered. */
+export const MAX_REQUESTS = 5;
+
 export const KEY_PREFIX = "dvx_";
 /** A pairing code is valid this long. */
 export const PAIRING_MS = 10 * 60_000;
@@ -229,6 +251,11 @@ export class TabletRegistry {
   private tablets: StoredTablet[] = [];
   private readonly pairings = new Map<string, Pairing & { readonly until: number }>();
   private wrong: number[] = [];
+  private requests: (PairingRequest & {
+    readonly tokenHash: string;
+    readonly until: number;
+    answer?: { readonly tablet: TabletInfo; readonly key: string } | "denied";
+  })[] = [];
   private readonly written = new Map<string, number>();
   private kept: "disk" | "memory" = "memory";
   private saving: Promise<void> = Promise.resolve();
@@ -357,6 +384,93 @@ export class TabletRegistry {
     return { ok: true, tablet: info(tablet), key };
   }
 
+  /**
+   * A hub asks to be paired. The same name from the same address replaces
+   * its earlier request, so asking again never adds a second one. Undefined
+   * while MAX_REQUESTS others wait.
+   */
+  requestPairing(
+    name: string,
+    from: string,
+  ): (PairingRequest & { readonly token: string }) | undefined {
+    this.dropExpired();
+    this.requests = this.requests.filter(
+      (r) => r.answer !== undefined || r.name !== name || r.from !== from,
+    );
+    if (this.requests.filter((r) => r.answer === undefined).length >= MAX_REQUESTS)
+      return undefined;
+    const token = randomBytes(24).toString("base64url");
+    const until = this.now() + PAIRING_MS;
+    const request = {
+      id: randomUUID(),
+      name,
+      from,
+      expires: new Date(until).toISOString(),
+      tokenHash: hash(token),
+      until,
+    };
+    this.requests = [...this.requests, request];
+    return { id: request.id, name, from, expires: request.expires, token };
+  }
+
+  /** The requests that wait for an answer, oldest first. */
+  pendingRequests(): PairingRequest[] {
+    this.dropExpired();
+    return this.requests
+      .filter((r) => r.answer === undefined)
+      .map(({ id, name, from, expires }) => ({ id, name, from, expires }));
+  }
+
+  /**
+   * Lets a waiting hub in with this role and home; its key waits for the hub
+   * to fetch it, once. Throws "unknown" if the request is gone or answered.
+   */
+  async approveRequest(id: string, role: Role, home?: string): Promise<TabletInfo> {
+    this.dropExpired();
+    const request = this.requests.find((r) => r.id === id && r.answer === undefined);
+    if (!request) throw new Error("unknown");
+    const now = this.now();
+    const key = KEY_PREFIX + randomBytes(32).toString("base64url");
+    const tablet: StoredTablet = {
+      id: randomUUID(),
+      name: request.name,
+      role,
+      kind: "hub",
+      ...(home !== undefined && { home }),
+      start: startIn(home === undefined ? {} : { home }, home),
+      created: new Date(now).toISOString(),
+      keyHash: hash(key),
+    };
+    this.tablets = [...this.tablets, tablet];
+    await this.save();
+    request.answer = { tablet: info(tablet), key };
+    return info(tablet);
+  }
+
+  /** Turns a waiting hub away. Throws "unknown" if the request is gone or answered. */
+  denyRequest(id: string): void {
+    const request = this.requests.find((r) => r.id === id && r.answer === undefined);
+    if (!request) throw new Error("unknown");
+    request.answer = "denied";
+  }
+
+  /**
+   * What became of a request, asked by the hub with its token. The key is
+   * handed out once; after that, and after a "denied", the request is gone.
+   */
+  requestState(id: string, token: string): RequestState {
+    const request = this.requests.find((r) => r.id === id);
+    if (!request || !sameText(request.tokenHash, hash(token))) return { state: "unknown" };
+    if (request.answer === undefined && request.until < this.now()) {
+      this.requests = this.requests.filter((r) => r !== request);
+      return { state: "expired" };
+    }
+    if (request.answer === undefined) return { state: "pending" };
+    this.requests = this.requests.filter((r) => r !== request);
+    if (request.answer === "denied") return { state: "denied" };
+    return { state: "approved", ...request.answer };
+  }
+
   /** The tablet with this key, or undefined. Notes when it was last seen. */
   authenticate(key: string | undefined): TabletInfo | undefined {
     if (!key?.startsWith(KEY_PREFIX)) return undefined;
@@ -445,6 +559,10 @@ export class TabletRegistry {
   private dropExpired(): void {
     const now = this.now();
     for (const [code, p] of this.pairings) if (p.until < now) this.pairings.delete(code);
+    // An approved key waits as long again for the hub to fetch it.
+    this.requests = this.requests.filter(
+      (r) => r.until > now || (r.answer !== undefined && r.until + PAIRING_MS > now),
+    );
   }
 
   /** Writes the file through a temporary file, one write after the other. */

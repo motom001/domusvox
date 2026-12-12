@@ -27,9 +27,19 @@ Both have a ready-made client that pairs and subscribes for you:
 | Home Assistant | [domusvox-clients-homeassistant](https://github.com/motom001/domusvox-clients-homeassistant) | HACS, as a custom repository of type *Integration* |
 | Homey (Pro and Self-Hosted Server) | app `de.domusvox` in [domusvox-clients](https://github.com/motom001/domusvox-clients/tree/main/homey) | `homey app install` for now, App Store later |
 
-In both, enter DomusVox's address and the code from the Workbench (see step 1 below). In Home Assistant each room becomes a device in its area; in Homey you add the house first, then the rooms you want. For Home Assistant use either the integration or MQTT, not both, or every value shows twice.
+Both find DomusVox by themselves and wait until you let them in from the Workbench (see below); otherwise enter DomusVox's address and a code from the Workbench. In Home Assistant each room becomes a device in its area; in Homey you add the house first, then the rooms you want. For Home Assistant use either the integration or MQTT, not both, or every value shows twice.
 
-## Pair a hub
+## Found by itself
+
+DomusVox announces itself in the home network over mDNS as `_domusvox._tcp` (TXT: `version`, `id`). When you add a device, Homey and Home Assistant offer the DomusVox they found, so you type neither an address nor a code:
+
+1. The hub asks once: `POST /api/pair/hub/request` with `{ "name": "Homey Pro" }`. The answer is `{ id, token, expires }`, valid for 10 minutes. The same name from the same address replaces its earlier request; at most 5 wait at once.
+2. The Workbench shows it under **Tablets → Share with the smart home → Waiting to connect**. Whoever sets up chooses *Read* or *Read and act* and lets it in, or turns it away.
+3. The hub asks with its token: `POST /api/pair/hub/request/<id>` with `{ "token": "…" }`. 202 while it waits, 201 with `{ tablet, key }` once it is let in (the key comes once), 403 if it was turned away, 410 when the time ran out.
+
+The announcement stops with `DOMUSVOX_MDNS=off`, and never runs while DomusVox listens on the loopback address only. In Docker it needs the network of the host (`network_mode: host`, see `deploy/docker-compose.yml`); without it, use the code below.
+
+## Pair a hub with a code
 
 A hub pairs like a hallway tablet and gets the same rights: its role, and its flats once flats are set up.
 

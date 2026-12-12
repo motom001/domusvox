@@ -65,7 +65,7 @@ interface DnsRecord {
 }
 
 /** A name at `offset`, following compression pointers; `end` is where the name ends in place. */
-function readName(message: Buffer, offset: number): { name: string; end: number } {
+export function readName(message: Buffer, offset: number): { name: string; end: number } {
   const labels: string[] = [];
   let at = offset;
   let end = -1;

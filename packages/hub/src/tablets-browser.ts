@@ -191,6 +191,45 @@ export async function changeTablet(
   return answer.tablet;
 }
 
+/** A hub that found DomusVox by itself and waits to be let in (#749). */
+export interface PairingRequest {
+  readonly id: string;
+  readonly name: string;
+  readonly from: string;
+  readonly expires: string;
+}
+
+export async function pairingRequests(
+  options: FetchOptions = {},
+): Promise<readonly PairingRequest[]> {
+  const answer = await send<{ requests: PairingRequest[] }>(
+    "/api/tablets/requests",
+    { method: "GET" },
+    options,
+  );
+  return answer?.requests ?? [];
+}
+
+/** Lets a waiting hub in: it may view, or also switch, in this home. */
+export async function approveRequest(
+  id: string,
+  role: "view" | "switch",
+  home: string | undefined,
+  options: FetchOptions = {},
+): Promise<TabletInfo> {
+  const answer = await send<{ tablet: TabletInfo }>(
+    `/api/tablets/requests/${encodeURIComponent(id)}`,
+    { method: "POST", body: JSON.stringify({ role, ...(home !== undefined && { home }) }) },
+    options,
+  );
+  if (!answer) throw new TabletError(500, undefined);
+  return answer.tablet;
+}
+
+export async function denyRequest(id: string, options: FetchOptions = {}): Promise<void> {
+  await send(`/api/tablets/requests/${encodeURIComponent(id)}`, { method: "DELETE" }, options);
+}
+
 /** Removes a tablet; its key stops working at once. */
 export async function removeTablet(id: string, options: FetchOptions = {}): Promise<void> {
   await send(`/api/tablets/${encodeURIComponent(id)}`, { method: "DELETE" }, options);

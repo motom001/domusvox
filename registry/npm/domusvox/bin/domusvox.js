@@ -80,6 +80,7 @@ import {
   zigbee2MqttSourceKind,
 } from "../lib/mqtt/zigbee2mqtt-bridge.js";
 import { handleDiscoverRequest } from "../lib/hub/discover.js";
+import { announce, defaultNames, lanAddresses } from "../lib/hub/announce.js";
 import { ClimateHistory, MemoryLayerStore } from "../lib/core/index.js";
 import { handleOverpassRequest, OverpassCache } from "../lib/osm/cache-server.js";
 
@@ -561,6 +562,10 @@ const server = createServer(async (req, res) => {
   else createReadStream(file).pipe(res);
 });
 
+/** Answers mDNS questions once the server listens; stopped with the server. */
+let announcer;
+const isLoopback = (host) => host === "localhost" || host === "::1" || host.startsWith("127.");
+
 server.listen(port, values.host, () => {
   const shown = values.host === "0.0.0.0" || values.host === "::" ? "localhost" : values.host;
   console.log(`DomusVox Wall with the demo house: http://${shown}:${port}/`);
@@ -620,11 +625,25 @@ server.listen(port, values.host, () => {
       `Tablets: setup code ${code} (once, until ${expires}). Open /pair.html on the device that should set up DomusVox.`,
     );
   }
+  // Homey and Home Assistant find DomusVox by itself when a device is added (mDNS).
+  if (!isLoopback(values.host) && process.env.DOMUSVOX_MDNS !== "off") {
+    const { instance, host, id } = defaultNames();
+    announcer = announce(
+      { instance, host, port, addresses: lanAddresses(), txt: { version, id } },
+      (error) => {
+        console.log(
+          `mDNS: DomusVox cannot announce itself (${error.message}); enter its address by hand.`,
+        );
+      },
+    );
+    console.log(`mDNS: announced as "${instance}", so Homey and Home Assistant find it.`);
+  }
   console.log("Press Ctrl+C to stop.");
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
+    void announcer?.stop();
     planServer?.kill(signal);
     hub.stop();
     mqtt?.stop();
