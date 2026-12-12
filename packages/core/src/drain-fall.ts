@@ -45,6 +45,7 @@ export const DRAIN_FIXTURE_CATEGORIES = [
   "shower",
   "bathtub",
   "washerDryer",
+  "washer",
   "dishwasher",
 ] as const;
 export type DrainFixtureCategory = (typeof DRAIN_FIXTURE_CATEGORIES)[number];
@@ -61,6 +62,7 @@ export const DRAIN_FIXTURES: Record<DrainFixtureCategory, { readonly height: num
   shower: { height: 0 },
   bathtub: { height: 0.05 },
   washerDryer: { height: 0.6 },
+  washer: { height: 0.6 },
   dishwasher: { height: 0.5 },
 };
 

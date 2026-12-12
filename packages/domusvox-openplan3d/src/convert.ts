@@ -83,6 +83,8 @@ export interface OpenPlanSurface {
   readonly attributes?: Readonly<Record<string, unknown>>;
   /** Objects: the name someone gave the piece, e.g. "Verteiler Flur" (fork #234). */
   readonly name?: string;
+  /** Objects with a drain: height of its outlet above the floor in metres (#753); missing means the usual one. */
+  readonly drainHeight?: number;
   /**
    * Objects: the package element it was placed from in openPlan3D, "package:key" or
    * "package:key:variant" (its `hostId`, #200).
@@ -136,11 +138,26 @@ function colourKeys(
   return Object.keys(out).length > 0 ? { colours: out } : {};
 }
 
-function objectData(s: OpenPlanSurface): Pick<Furniture, "tilt" | "solar" | "name"> {
+function objectData(
+  s: OpenPlanSurface,
+): Pick<Furniture, "tilt" | "solar" | "name" | "drainHeight"> {
   const tilt = tiltOf(s.tilt);
   const solar = solarModuleOf(s.attributes?.[SOLAR_ATTRIBUTE]);
   const name = nameOf(s.name);
-  return { ...(tilt ? { tilt } : {}), ...(solar ? { solar } : {}), ...(name ? { name } : {}) };
+  const drainHeight = drainOf(s.drainHeight);
+  return {
+    ...(tilt ? { tilt } : {}),
+    ...(solar ? { solar } : {}),
+    ...(name ? { name } : {}),
+    ...(drainHeight !== undefined ? { drainHeight } : {}),
+  };
+}
+
+/** A drain height in metres from 0 to 2, or nothing for none or a value out of range (#753). */
+function drainOf(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 2
+    ? Math.round(value * 1000) / 1000
+    : undefined;
 }
 
 /** A piece's name as we keep it: trimmed, at most 80 characters, or nothing. */
@@ -149,11 +166,17 @@ function nameOf(value: unknown): string | undefined {
 }
 
 /** What an object carries beside its block: its tilt, a solar module's data and its name. */
-function objectExtras(tilt: number | undefined, solar: SolarModule | undefined, name?: string) {
+function objectExtras(
+  tilt: number | undefined,
+  solar: SolarModule | undefined,
+  name?: string,
+  drainHeight?: number,
+) {
   return {
     ...(tilt ? { tilt } : {}),
     ...(solar ? { attributes: { [SOLAR_ATTRIBUTE]: solar } } : {}),
     ...(name ? { name } : {}),
+    ...(drainHeight !== undefined ? { drainHeight } : {}),
   };
 }
 
@@ -444,7 +467,7 @@ export function houseToOpenPlan(
       transform: t,
       story: story(room.floorId),
       parentIdentifier: null,
-      ...objectExtras(tiltOf(f.tilt), f.solar, f.name),
+      ...objectExtras(tiltOf(f.tilt), f.solar, f.name, drainOf(f.drainHeight)),
     });
   }
 
@@ -648,6 +671,8 @@ interface NativeFloor {
     tilt?: number | undefined;
     solar?: SolarModule | undefined;
     name?: string | undefined;
+    /** Height of its drain above the floor in metres (#753). */
+    drainHeight?: number | undefined;
     /** The package element it was placed from, as openPlan3D's `hostId` (#200). */
     element?: string | undefined;
     parts?: Record<string, boolean> | undefined;
@@ -784,7 +809,7 @@ function fromNative(floors: readonly NativeFloor[]): OpenPlan {
         transform: t,
         story,
         parentIdentifier: null,
-        ...objectExtras(f.tilt, f.solar, f.name),
+        ...objectExtras(f.tilt, f.solar, f.name, f.drainHeight),
         ...(f.element ? { element: f.element } : {}),
         ...(f.parts ? { parts: f.parts } : {}),
         ...(f.slotColors ? { slotColors: f.slotColors } : {}),
@@ -976,6 +1001,10 @@ function fromWebProject(project: Rec): OpenPlan {
               isRec(kept[str(f.id)]) ? (kept[str(f.id)] as Rec)[SOLAR_ATTRIBUTE] : undefined,
             ),
             name: nameOf(f.name),
+            // openPlan3D keeps the drain height in cm (#753).
+            drainHeight: drainOf(
+              typeof f.drainHeight === "number" ? f.drainHeight * cm : undefined,
+            ),
             // Placed from DomusVox's own objects (#200): which package element it is.
             element: hostedElement(f.hostId, looks.get(str(f.customModelId))),
             parts: choices(f.parts, (v): v is boolean => typeof v === "boolean"),

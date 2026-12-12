@@ -1,4 +1,11 @@
-import { HOUSE_SCHEMA, parseHouse, placedNetworkDevices, type House } from "@domusvox/core";
+import {
+  DRAIN_FIXTURES,
+  HOUSE_SCHEMA,
+  drainHeight,
+  parseHouse,
+  placedNetworkDevices,
+  type House,
+} from "@domusvox/core";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { PLOT_PREFIX, applyOpenPlan, categoryFor, houseToOpenPlan } from "./convert.ts";
@@ -388,6 +395,57 @@ describe("tilt and solar data through openPlan3D (#262)", () => {
       attributes: { domusvoxSolar: { peakPower: 430, mounting: "stand" } },
     });
     expect(objects.filter((o) => o.attributes)).toHaveLength(1);
+  });
+});
+
+describe("the drain height and kind of a sink through openPlan3D (#753)", () => {
+  /** The web project with a bathroom sink whose drain was set to 60 cm, and a washing machine. */
+  function withSink() {
+    const project = webProject();
+    const floor = project.floors[0]!;
+    const piece = (id: string, catalogId: string, extra: object = {}) => ({
+      id,
+      catalogId,
+      position: { x: 20, y: 30 },
+      rotation: 0,
+      scale: { x: 1, y: 1, z: 1 },
+      width: 60,
+      depth: 45,
+      height: 85,
+      ...extra,
+    });
+    return {
+      ...project,
+      floors: [
+        {
+          ...floor,
+          furniture: [
+            ...floor.furniture,
+            piece("s1", "sink_b", { drainHeight: 60 }),
+            piece("m1", "washer", { drainHeight: 500 }),
+          ],
+        },
+      ],
+    };
+  }
+
+  it("reads the drain height in metres and knows sink and washing machine", () => {
+    const furniture = applyOpenPlan(empty, withSink(), { newName }).house.apartment.furniture ?? [];
+    const sink = furniture.find((f) => f.id === "op-s1");
+    const washer = furniture.find((f) => f.id === "op-m1");
+    expect(sink).toMatchObject({ category: "sink", drainHeight: 0.6 });
+    expect(drainHeight(sink!)).toBe(0.6);
+    // Out of range is left out; the usual height of a washing machine applies.
+    expect(washer?.drainHeight).toBeUndefined();
+    expect(drainHeight(washer!)).toBe(DRAIN_FIXTURES.washer.height);
+  });
+
+  it("sends it back to openPlan3D with the object, in metres", () => {
+    const house = applyOpenPlan(empty, withSink(), { newName }).house;
+    const objects = houseToOpenPlan(house).objects ?? [];
+    expect(objects.filter((o) => o.drainHeight !== undefined).map((o) => o.drainHeight)).toEqual([
+      0.6,
+    ]);
   });
 });
 
