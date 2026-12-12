@@ -152,22 +152,18 @@ export function exampleHomes(): ExampleHome[] {
 
 /** Rooms that need no heating: outside (a balcony), or kept cool (#788). */
 const COOL = /balkon|balcony|terrass|loggia|veranda|carport|garage/i;
-/** The demo house leaves its laundry and the upper landing unheated, as many houses of its age do. */
-const UNHEATED_IN_DEMO: ReadonlySet<string> = new Set(["laundry", "landing"]);
 
 /**
  * Rooms without heating where none is needed, accepted as meant (#788), as a
- * planner would: store rooms, the outside rooms, and the demo house's laundry
- * and landing. Every other room has heating, which the plan check sees to.
+ * planner would: store rooms and the outside rooms (the demo house accepts its
+ * unheated laundry and landing itself). Every other room has heating.
  */
 function unheatedAsMeant(house: House): House {
   const meant = new Set(
     house.apartment.rooms
       .filter(
         (r) =>
-          r.use === "storage" ||
-          UNHEATED_IN_DEMO.has(r.id) ||
-          COOL.test(`${localize(r.name, "de")} ${localize(r.name, "en")}`),
+          r.use === "storage" || COOL.test(`${localize(r.name, "de")} ${localize(r.name, "en")}`),
       )
       .map((r) => r.id),
   );

@@ -2326,5 +2326,17 @@
     "design": {
       "standard": "1995_2001"
     }
-  }
+  },
+  "acceptedFindings": [
+    {
+      "key": "room-unheated:upper-floor:landing:",
+      "at": "baa05600",
+      "on": "2026-12-12"
+    },
+    {
+      "key": "room-unheated:ground-floor:laundry:",
+      "at": "88a95276",
+      "on": "2026-12-12"
+    }
+  ]
 }
