@@ -12,6 +12,16 @@
   color: var(--text);
 }
 
+/* Changes to the example house that are not saved yet. */
+.editor__note--warn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  background: var(--attention-bg);
+  color: var(--attention-text);
+}
+
 .editor__tools {
   margin: 0.75rem 0;
   align-items: center;

@@ -156,9 +156,11 @@ const SNAP_KEY: Record<Snap["kind"], MessageKey | undefined> = {
 export function PlanEditor({
   initialLanguage,
   house: initialHouse,
-  source,
+  source: initialSource,
   onSave,
 }: PlanEditorProps) {
+  /** The example becomes the person's own house once they choose to keep their changes. */
+  const [source, setSource] = useState(initialSource);
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
   const [history, setHistory] = useState<History<House>>(() => startHistory(initialHouse));
@@ -245,6 +247,24 @@ export function PlanEditor({
     if (source === "mine") onSave(house, changedIn.current);
     changedIn.current = "editor";
   }, [house, source, onSave]);
+
+  /** Changes to the example that would be lost when the page closes. */
+  const demoChanged = source === "demo" && house !== initialHouse;
+  useEffect(() => {
+    if (!demoChanged) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [demoChanged]);
+  /** Keeps the changed example as the person's own house, saved from now on with every step. */
+  const keepDemo = () => {
+    setSource("mine");
+    onSave(house, changedIn.current);
+  };
 
   // Ctrl+Z / Ctrl+Y anywhere on the page, Escape stops drawing.
   useEffect(() => {
@@ -1003,9 +1023,18 @@ export function PlanEditor({
         <div class="editor">
           <UpdateNotice t={t} />
           <h1>{t("edit.title")}</h1>
-          <p class={source === "demo" ? "editor__note" : "editor__note"}>
-            {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
-          </p>
+          {demoChanged ? (
+            <div class="editor__note editor__note--warn">
+              <span>{t("edit.demoChanged")}</span>
+              <button type="button" class="primary" onClick={keepDemo}>
+                {t("edit.demoKeep")}
+              </button>
+            </div>
+          ) : (
+            <p class="editor__note">
+              {source === "demo" ? t("edit.demoNote") : t("edit.savedNote")}
+            </p>
+          )}
           {/* The scan check makes the same floor plan; it is a way in, not a view (#356). */}
           <p class="editor__ways">
             {t("edit.otherWays")} <a href="./scan-check.html">{t("edit.otherWaysScan")}</a>
