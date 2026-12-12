@@ -67,7 +67,7 @@ Geräte kommen wie bei Homey in die Räume: Eine Lampe im Bereich „Küche“ k
 Hast du dein Haus in 3D Floorplan gezeichnet, dem Grundriss-Planer für Home Assistant, bringst du es mit, statt es neu zu zeichnen:
 
 1. Exportiere das Haus in 3D Floorplan (dasselbe JSON-Format, das sein Import liest, `schemaVersion` 1).
-2. Öffne in DomusVox **Werkbank → Grundriss**. Unter **Wie willst du anfangen?** wähle **Plan aus 3D Floorplan mitbringen**, oder öffne direkt `plan-import.html`.
+2. Öffne in DomusVox **Werkbank → Grundriss**. Unter **Wie willst du anfangen?** wähle **Plan mitbringen**, oder öffne direkt `plan-import.html`.
 3. Wähle die Datei. DomusVox liest sie im Browser und zeigt, was mitkommt (Geschosse, Räume, Türen, Fenster, Geräte), eine Zeichnung je Geschoss und was zurückbleibt und warum.
 4. **Plan übernehmen**. Er wird eine neue Version des geöffneten Zuhauses: Name und Adresse bleiben, und der bisherige Plan bleibt in den Versionen.
 

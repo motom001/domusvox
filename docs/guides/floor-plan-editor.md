@@ -9,6 +9,17 @@ Room scans are rarely perfect: a wall a little off, a corner that does not meet,
 - Without your own home, it shows the demo house. You can try everything; nothing is saved.
 - A floor without walls offers **Walls around the rooms** (from drawn or scanned rooms) and **Walls along the house outline** (from public map data).
 
+## Bring your plan from another planner
+
+Started your home in Sweet Home 3D, Floorplanner, magicplan, Planner 5D, RoomSketcher or another planner? Choose **Bring your plan** under **How do you want to start?**, or open `plan-import.html`.
+
+- **Where did you start?** lists the programs. Choosing one is optional: it says how to get the file out of that program, and whether that program charges for the export.
+- Drop the file or ZIP. DomusVox recognises it by its content, not by its name, and says what it is.
+- A file from 3D Floorplan is read right there: you see what comes over and what stays behind, and take it over as a new version.
+- An openPlan3D plan, a room scan or a picture of the plan leads to the page that reads it.
+- A Sweet Home 3D home, a Floorplanner project, an IFC building model and CAD drawings (DXF, DWG) are recognised but not read yet. Until then, draw the rooms over a screenshot or PDF of the plan.
+- The file is read in this browser. Nothing is uploaded.
+
 ## Simple view and more tools
 
 At first the editor shows only what most people need: draw and divide rooms, put in doors and windows, undo, zoom. **More tools** adds drawing single walls, snapping, angles, lengths, finding rooms from walls and walls by numbers; the choice is kept in this browser.
