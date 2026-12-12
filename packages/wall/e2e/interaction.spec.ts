@@ -74,7 +74,7 @@ test.describe("Header bar (D49)", () => {
       .getByRole("navigation", { name: "Views" })
       .getByRole("link", { name: "Floor plan" })
       .click();
-    await page.getByRole("link", { name: "Check a room scan" }).click();
+    await page.getByRole("link", { name: "Floor plan from a phone scan (LiDAR)" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Check a room scan" })).toBeVisible();
     await areas.getByRole("link", { name: "Home" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Hallway View" })).toBeVisible();
