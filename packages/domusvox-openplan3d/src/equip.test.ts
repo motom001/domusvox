@@ -10,6 +10,7 @@ import {
   equipHouse,
   isWholeHouse,
   localize,
+  networkHints,
   placedNetworkDevices,
   type House,
 } from "@domusvox/core";
@@ -33,13 +34,39 @@ const roomName = (house: House, id: string | undefined) =>
   localize(house.apartment.rooms.find((r) => r.id === id)?.name ?? "", "de");
 
 describe.each([
-  { name: "the two-room flat", project: flat, whole: false },
-  { name: "the family house", project: familyHouse, whole: true },
-])("$name, taken over from its template", ({ project, whole }) => {
+  {
+    name: "the two-room flat",
+    project: flat,
+    whole: false,
+    ground: ["Bad", "Balkon", "Flur", "Küche", "Schlafzimmer", "Wohnzimmer"],
+  },
+  {
+    name: "the family house",
+    project: familyHouse,
+    whole: true,
+    ground: [
+      "Abstellraum",
+      "Diele",
+      "Gäste-WC",
+      "Hauswirtschaftsraum",
+      "Küche",
+      "Wohn- und Esszimmer",
+    ],
+  },
+])("$name, taken over from its template", ({ project, whole, ground }) => {
   const plain = takeOver(project);
   const house = equipHouse(plain);
   const furniture = house.apartment.furniture ?? [];
   const e = electricalOf(house);
+
+  it("names every room as the template does, without a point inside from the editor", () => {
+    const floor = plain.building.floors.find((f) => f.level === 0);
+    const names = plain.apartment.rooms
+      .filter((r) => r.floorId === floor?.id)
+      .map((r) => localize(r.name, "de"))
+      .sort();
+    expect(names).toEqual(ground);
+  });
 
   it("is told apart as a flat or a house", () => {
     expect(isWholeHouse(plain)).toBe(whole);
@@ -49,7 +76,7 @@ describe.each([
     expect(e.boards).toHaveLength(1);
     const box = furniture.filter((f) => f.element === "building_services:fuse_box");
     expect(box).toHaveLength(1);
-    expect(roomName(house, box[0]?.roomId)).toMatch(/Flur|Diele|Hauswirtschaftsraum/);
+    expect(roomName(house, box[0]?.roomId)).toBe(whole ? "Hauswirtschaftsraum" : "Flur");
     const floor = house.building.floors.find(
       (f) => f.id === house.apartment.rooms.find((r) => r.id === box[0]?.roomId)?.floorId,
     );
@@ -87,6 +114,8 @@ describe.each([
       );
       expect([...floors].filter((f) => !covered.has(f))).toEqual([]);
     } else expect(points).toEqual([]);
+    // Each access point hangs on a cable from the router.
+    expect(networkHints(house).filter((h) => h.kind === "not_linked")).toEqual([]);
   });
 
   it("changes nothing the second time", () => {

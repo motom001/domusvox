@@ -4,6 +4,7 @@ import {
   openRing,
   pointInPolygon,
   reattachSensors,
+  roomArea,
   roomOutline,
   roomsFromWalls,
   roofShapeOf,
@@ -1032,6 +1033,15 @@ export function withEditorExtras(project: unknown, extras: EditorExtras): unknow
   };
 }
 
+/** Distance from a point to a segment, in the units of both. */
+function segmentDistance(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
 /** The house among the buildings of openPlan3D's project, when DomusVox names it. */
 export const HOUSE_BUILDING = "domusvox-house";
 /** The plot in openPlan3D's project. */
@@ -1639,9 +1649,47 @@ export function applyOpenPlan(
     // A point the plan states lies inside its room: trust it over the walls, which are
     // often long and run past several rooms.
     if (section.inside && around) return around;
+    // Without such a point, the room the section's walls enclose is it: the middle of a
+    // room's walls can lie in the room next door, and a long wall votes for every room
+    // along it. Rooms whose outline runs along those walls all the way round come first,
+    // then the one closest in size to the area the plan states.
+    const own = (section.wallIdentifiers ?? []).flatMap((id) => wallOf.get(id) ?? []);
+    if (own.length >= 3) {
+      const enclosed = (r: Room): number => {
+        const ring = roomOutline(r);
+        let hit = 0;
+        let all = 0;
+        ring.forEach((a, i) => {
+          const b = ring[(i + 1) % ring.length] ?? a;
+          for (const t of [0.2, 0.4, 0.6, 0.8]) {
+            const q = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+            all++;
+            if (
+              own.some(
+                (w) => segmentDistance(q, w.start, w.end) <= (w.thickness ?? 0.15) / 2 + 0.05,
+              )
+            )
+              hit++;
+          }
+        });
+        return all ? hit / all : 0;
+      };
+      const off = (r: Room) =>
+        section.area !== undefined && section.area > 0
+          ? Math.abs(roomArea(r) - section.area) / section.area
+          : 0;
+      const ranked = onFloor
+        .map((r) => ({ r, share: enclosed(r), off: off(r) }))
+        .filter((c) => c.share > 0.95)
+        .sort((a, b) => a.off - b.off);
+      const free = ranked.find((c) => !landed.has(c.r.id)) ?? ranked[0];
+      if (free) return free.r;
+    }
     if (voted.length === 1) return voted[0];
     return around && (voted.length === 0 || voted.includes(around)) ? around : voted[0];
   };
+  /** Rooms a section of this plan already landed in: twins of the same size go to different rooms. */
+  const landed = new Set<string>();
   for (const section of plan.sections ?? []) {
     // A chimney or shaft the plan names is no room, and its walls must not hand
     // its name to the room next to it.
@@ -1649,6 +1697,7 @@ export function applyOpenPlan(
       continue;
     const room = roomFor(section);
     if (!room) continue;
+    landed.add(room.id);
     const name = realName(section.displayName);
     const label = section.label in LABEL_USE ? section.label : name ? labelFor(name) : "";
     const use = LABEL_USE[label];

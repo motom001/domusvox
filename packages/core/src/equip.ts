@@ -12,7 +12,8 @@
  *   are at least two, so one fault never darkens the whole home.
  * - The network: a router beside the fuse box. A house (more than one floor,
  *   or a garage) gets an access point on the ceiling of every floor, in the
- *   hall, or else in the middle of the floor's largest room.
+ *   hall, or else in the middle of the floor's largest room, each on a cable
+ *   from the router with power over it.
  *
  * Nothing that is there already is touched: a house with a board keeps it,
  * a house with a router or access point keeps its network.
@@ -34,7 +35,12 @@ import {
   type DistributionBoard,
   type Phase,
 } from "./electrical.ts";
-import { PLACED_NETWORK_ELEMENTS, storedNetworkOf } from "./network.ts";
+import {
+  PLACED_NETWORK_ELEMENTS,
+  placedDeviceId,
+  storedNetworkOf,
+  type NetworkLink,
+} from "./network.ts";
 
 export const FUSE_BOX_ELEMENT = "building_services:fuse_box";
 const ROUTER_ELEMENT = "building_services:router";
@@ -245,6 +251,7 @@ function usedIds(house: House): Set<string> {
     ...e.modules.map((m) => m.id),
     ...e.circuits.map((c) => c.id),
     ...storedNetworkOf(house).devices.map((d) => d.id),
+    ...storedNetworkOf(house).links.map((l) => l.id),
   ]);
 }
 
@@ -480,9 +487,11 @@ function withNetworkDevices(house: House, used: Set<string>): House {
   const openings = (house.apartment.openings ?? []).filter((o) => o.floorId === floorId);
   const box = furniture.find((f) => f.element === FUSE_BOX_ELEMENT && f.roomId === room.id);
   const footprint = onWall(room, openings, 0.25, 0.08, box && centre(box.footprint));
-  if (footprint)
+  const routerId = footprint ? uniqueId(used, "router") : undefined;
+  const points: string[] = [];
+  if (footprint && routerId)
     furniture.push({
-      id: uniqueId(used, "router"),
+      id: routerId,
       roomId: room.id,
       category: "storage",
       name: "Router",
@@ -499,8 +508,10 @@ function withNetworkDevices(house: House, used: Set<string>): House {
         .sort((a, b) => areaOf(b) - areaOf(a));
       const where = halls[0] ?? [...rooms].sort((a, b) => areaOf(b) - areaOf(a))[0];
       if (!where) continue;
+      const pointId = uniqueId(used, "access-point");
+      points.push(pointId);
       furniture.push({
-        id: uniqueId(used, "access-point"),
+        id: pointId,
         roomId: where.id,
         category: "storage",
         footprint: square(middleOf(where), 0.2),
@@ -509,7 +520,22 @@ function withNetworkDevices(house: House, used: Set<string>): House {
       });
     }
   }
-  return { ...house, apartment: { ...house.apartment, furniture } };
+  // Every access point on a cable from the router, as a house is wired: a LAN socket per floor.
+  const kept = storedNetworkOf(house);
+  const links: NetworkLink[] = routerId
+    ? points.map((pointId) => ({
+        id: uniqueId(used, "link"),
+        from: { deviceId: placedDeviceId(routerId) },
+        to: { deviceId: placedDeviceId(pointId) },
+        medium: "cable",
+        poe: true,
+      }))
+    : [];
+  return {
+    ...house,
+    apartment: { ...house.apartment, furniture },
+    ...(links.length ? { network: { ...kept, links: [...kept.links, ...links] } } : {}),
+  };
 }
 
 /**
