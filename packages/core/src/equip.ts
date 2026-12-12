@@ -18,6 +18,7 @@
  * Nothing that is there already is touched: a house with a board keeps it,
  * a house with a router or access point keeps its network.
  */
+import { withLines } from "./equip-lines.ts";
 import {
   roomOutline,
   type Furniture,
@@ -585,7 +586,8 @@ export function equipHouse(house: House): House {
   if (pipesOf(next, "water").fittings.length === 0) next = withWater(next, used);
   if (!(next.risers ?? []).some((r) => r.kind === "water" && r.medium === "waste"))
     next = withWasteRisers(next, used);
-  return next;
+  // Where its cables and pipes run, along the walls and up the risers (#786).
+  return withLines(next);
 }
 
 // --- Water, gas, heating and waste (#2 of the template equipment) ---
@@ -593,7 +595,7 @@ export function equipHouse(house: House): House {
 /** Pieces that draw water, by furniture category; the first ones get hot water too. */
 const HOT_AND_COLD: ReadonlySet<string> = new Set(["sink", "shower", "bathtub"]);
 const COLD_ONLY: ReadonlySet<string> = new Set(["toilet", "dishwasher", "washerDryer"]);
-/** Rooms heated by the floor; storage, cellar and outdoor spaces stay unheated. */
+/** Rooms heated by the floor; storage and outdoor spaces stay unheated. */
 const HEATED: ReadonlySet<string> = new Set([
   "living",
   "dining",
@@ -637,8 +639,17 @@ function supplyRoom(house: House): Room | undefined {
   return floorId ? serviceRoom(house, floorId) : undefined;
 }
 
+/** Rooms of use "other" that are outside and stay unheated: a balcony, a terrace, a loggia. */
+const OUTSIDE = /balkon|balcony|terrass|loggia|veranda|carport|garage/i;
+
 function heatedRooms(house: House): Room[] {
-  return house.apartment.rooms.filter((r) => r.use !== undefined && HEATED.has(r.use));
+  return house.apartment.rooms.filter(
+    (r) =>
+      r.use !== undefined &&
+      (HEATED.has(r.use) ||
+        // A hobby or technical room is lived and worked in: heated too.
+        (r.use === "other" && !OUTSIDE.test(nameIn(r.name, "de") + " " + nameIn(r.name, "en")))),
+  );
 }
 
 /**
