@@ -2,8 +2,14 @@ import { editorTopics, type CoverageLevel } from "@domusvox/core";
 import { shownHere } from "../topics.ts";
 import { isDark } from "../settings.ts";
 import {
+  acceptFinding,
   checkPlausibility,
+  checkResult,
   equipHouse,
+  reopenFinding,
+  type AcceptedFinding,
+  type PlanCheck,
+  type Room,
   localize,
   openRing,
   roomOutline,
@@ -50,7 +56,7 @@ import { fitOuterWalls, outerRing, wallsFromRooms } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { editorConnections } from "./connection-labels.ts";
 import { currentHome } from "../homes/store.ts";
-import { findingTexts } from "../setup/Findings.tsx";
+import { checkPlace, PlanCheckPanel } from "./PlanCheck.tsx";
 import { floorsTopDown } from "../components/subviews.ts";
 import { useLaserlogLink } from "./Laserlog.tsx";
 import { roomNames } from "../room-words.ts";
@@ -331,14 +337,29 @@ export function planMarks(
 
 /** The house with these rooms marked as built out on purpose (an oriel, say). */
 function withOverhangs(house: House, roomIds: ReadonlySet<string>): House {
-  if (roomIds.size === 0) return house;
+  if (roomIds.size === 0 && !house.apartment.rooms.some((r) => r.overhang)) return house;
   return {
     ...house,
     apartment: {
       ...house.apartment,
-      rooms: house.apartment.rooms.map((r) => (roomIds.has(r.id) ? { ...r, overhang: true } : r)),
+      rooms: house.apartment.rooms.map((r) => {
+        if (roomIds.has(r.id)) return r.overhang ? r : { ...r, overhang: true };
+        if (!r.overhang) return r;
+        const rest: { -readonly [K in keyof Room]?: Room[K] } = { ...r };
+        delete rest.overhang;
+        return rest as Room;
+      }),
     },
   };
+}
+
+/** The house with the findings accepted as meant (#752), kept through every save from openPlan3D. */
+function withAccepted(house: House, accepted: readonly AcceptedFinding[]): House {
+  if (accepted.length > 0) return { ...house, acceptedFindings: accepted };
+  if (!house.acceptedFindings) return house;
+  const rest: { -readonly [K in keyof House]?: House[K] } = { ...house };
+  delete rest.acceptedFindings;
+  return rest as House;
 }
 
 /**
@@ -631,6 +652,9 @@ function EmbeddedOpenPlan({
     new Set(house.apartment.rooms.filter((r) => r.overhang).map((r) => r.id)),
   );
   const findings = checkPlausibility(house);
+  // Findings accepted as meant (#752): kept through every save from openPlan3D like the overhangs.
+  const accepted = useRef(house.acceptedFindings ?? []);
+  const [checking, setChecking] = useState(false);
   // The house as it is now and openPlan3D's project as last seen: they name the drawn pieces.
   const latest = useRef(house);
   latest.current = house;
@@ -665,13 +689,16 @@ function EmbeddedOpenPlan({
     );
   };
   useEffect(sendLinks, [house]);
-  const sendMarks = (focus?: string) => {
+  const sendMarks = (focus?: string, extra?: PlanMark) => {
     editor.current?.postMessage(
       {
         type: "openplan3d",
         version: 1,
         kind: "marks",
-        marks: planMarks(house, findings, turnRef.current, t, language),
+        marks: [
+          ...planMarks(house, findings, turnRef.current, t, language),
+          ...(extra ? [extra] : []),
+        ],
         ...(focus ? { focus } : {}),
       },
       window.location.origin,
@@ -876,7 +903,7 @@ function EmbeddedOpenPlan({
         ...(colourKey ? { colourKey } : {}),
       });
       const shaped = roofFromProject(
-        withOverhangs(applied.house, overhangs.current),
+        withAccepted(withOverhangs(applied.house, overhangs.current), accepted.current),
         project,
         roof,
       );
@@ -1029,17 +1056,12 @@ function EmbeddedOpenPlan({
         </h2>
         <LiveFindings
           t={t}
-          language={language}
           house={house}
-          findings={findings}
           // "Everything fits" next to a room that is gone reads as a contradiction.
           quiet={gone !== ""}
-          onShow={(roomId) => {
-            sendMarks(roomMark(roomId));
-          }}
-          onOverhang={(roomId) => {
-            overhangs.current.add(roomId);
-            onLoad(withOverhangs(house, overhangs.current), "");
+          checking={checking}
+          onCheck={() => {
+            setChecking(!checking);
           }}
         />
         {radio !== "off" && <p class="openplan__estimate">{t("edit.openPlanCoverage")}</p>}
@@ -1072,6 +1094,52 @@ function EmbeddedOpenPlan({
           {t("edit.otherWays")} <a href="./scan-check.html">{t("edit.otherWaysScan")}</a>
         </p>
       </div>
+      {checking && (
+        <PlanCheckPanel
+          house={house}
+          language={language}
+          t={t}
+          onShow={(check) => {
+            if (check.code === "room-outside" && check.ids[0]) {
+              sendMarks(roomMark(check.ids[0]));
+              return;
+            }
+            const points = checkPlace(house, check);
+            const floor = house.building.floors.find((f) => f.id === check.floorId);
+            if (!points || !floor) return;
+            const id = `check-${check.at}`;
+            sendMarks(id, {
+              id,
+              level: floor.level,
+              points: turnPoints(
+                openRing(points).map((p) => [p.x, p.y] as const),
+                turnRef.current,
+              ),
+              closed: true,
+              tone: "problem",
+              label: t(`check.level.${check.level}` as MessageKey),
+            });
+          }}
+          onAccept={(check: PlanCheck) => {
+            const next = acceptFinding(house, check, new Date().toISOString().slice(0, 10));
+            accepted.current = next.acceptedFindings ?? [];
+            onLoad(next, "");
+          }}
+          onReopen={(key) => {
+            const next = reopenFinding(house, key);
+            accepted.current = next.acceptedFindings ?? [];
+            onLoad(next, "");
+          }}
+          onOverhang={(roomId, on) => {
+            if (on) overhangs.current.add(roomId);
+            else overhangs.current.delete(roomId);
+            onLoad(withOverhangs(house, overhangs.current), "");
+          }}
+          onClose={() => {
+            setChecking(false);
+          }}
+        />
+      )}
       <iframe
         ref={frame}
         class="openplan__frame"
@@ -1152,77 +1220,34 @@ function OuterWalls({
 }
 
 /**
- * While drawing in openPlan3D: does everything fit together? The same hints as
- * in the floor plan frame (#63), checked again with every save that comes back.
+ * While drawing in openPlan3D: does everything fit together? Counts the
+ * findings of the plan check still to look at (#752), checked again with
+ * every save that comes back, and opens the check with its list.
  */
 function LiveFindings({
   t,
-  language,
   house,
-  findings,
   quiet,
-  onShow,
-  onOverhang,
+  checking,
+  onCheck,
 }: {
   t: Translate;
-  language: Language;
   house: House;
-  findings: readonly Finding[];
   quiet: boolean;
-  onShow: (roomId: string) => void;
-  onOverhang: (roomId: string) => void;
+  checking: boolean;
+  onCheck: () => void;
 }) {
-  // The same sentences as in the floor plan frame, in the same order as the findings.
-  const texts = findingTexts(t, language, house);
-  const name = roomNames(house, language, t);
-  const number = (n: number) => n.toLocaleString(language, { maximumFractionDigits: 1 });
+  const open = checkResult(house).open.length;
   return (
     <div class="openplan__findings" aria-live="polite">
-      {findings.length === 0 ? (
+      {open === 0 ? (
         !quiet && <p class="openplan__fits">{t("edit.openPlanFits")}</p>
       ) : (
-        <details>
-          <summary>{t("edit.openPlanFindings", { count: findings.length })}</summary>
-          <ul>
-            {findings.map((f, i) => {
-              const roomId = f.code === "room-outside" ? f.roomId : undefined;
-              if (!roomId) return <li key={i}>{texts[i]}</li>;
-              const floor = house.building.floors.find((x) => x.id === f.floorId);
-              const room = name(roomId);
-              return (
-                <li key={i}>
-                  {t("edit.openPlanRoomOutside", {
-                    floor: floor ? localize(floor.name, language) : f.floorId,
-                    room,
-                    rooms: number(f.rooms),
-                    facing: f.facing ? t(`compass.${f.facing}` as MessageKey) : "",
-                  })}{" "}
-                  <span class="openplan__finding-actions">
-                    <button
-                      type="button"
-                      aria-label={t("edit.openPlanShowRoom", { room })}
-                      onClick={() => {
-                        onShow(roomId);
-                      }}
-                    >
-                      {t("edit.openPlanShow")}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t("edit.openPlanOverhangRoom", { room })}
-                      onClick={() => {
-                        onOverhang(roomId);
-                      }}
-                    >
-                      {t("edit.openPlanOverhang")}
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
+        <p class="openplan__attention">{t("check.count", { count: open })}</p>
       )}
+      <button type="button" aria-expanded={checking} onClick={onCheck}>
+        {t("check.open")}
+      </button>
     </div>
   );
 }

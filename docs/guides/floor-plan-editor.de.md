@@ -89,6 +89,10 @@ Ohne den Container, zum Beispiel in der Demo auf der Website, öffnet sich openP
 
 Zurück kommt er so: in openPlan3D als JSON oder Projekt-ZIP exportieren und die Datei bei **Aus openPlan3D zurückholen** wählen. In den Geschossen in der Datei ersetzen ihre Wände, Türen, Fenster und Möbel die hiesigen, und die Räume werden neu gefunden: Ein Raum, der bleibt, wo er war, behält Namen und Geräte, und Namen aus openPlan3D kommen mit. Rückgängig nimmt alles zurück. Unter **Wo openPlan3D läuft** trägst du die Adresse eines openPlan3D ein, das du zu Hause betreibst.
 
+## Grundriss prüfen
+
+Über dem Editor sagt DomusVox, wie viele Hinweise noch einen Blick wert sind. **Grundriss prüfen** öffnet die Liste neben dem Plan: für alle Geschosse oder eines, auf Wunsch auch barrierefrei (DIN 18040-2). Jeder Hinweis sagt, wo er ist, was nicht passt und was zu tun ist; **Zeigen** springt an die Stelle. Was so richtig ist, etwa ein Balkon ohne etwas darunter, bestätigst du einmal mit **So gewollt**. Er wandert nach unten zu **Bestätigt** und meldet sich nicht mehr, bis sich an der Stelle etwas ändert; **Wieder prüfen** holt ihn zurück. Ein wahrscheinlicher Fehler, etwa ein Raum ohne Tür, lässt sich nicht bestätigen.
+
 ## Mit dem Laser messen
 
 Längen im Grundriss können direkt von einem Bluetooth-Laser kommen: Der Grundriss übernimmt die Messung in die Länge, die du gerade bearbeitest. Um ein ganzes Geschoss Wand für Wand zu messen, wähl unter **Wie willst du anfangen?** den Weg **Mit dem Laser messen**; laserlog misst und gibt das Geschoss zurück. Den früheren Rundgang durchs Zuhause mit eigenem **Räume nachmessen** gibt es nicht mehr (#591).

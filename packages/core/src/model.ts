@@ -417,6 +417,21 @@ export interface House {
    * this home, each with a copy of name and number for the box sticker.
    */
   readonly contacts?: readonly HouseContact[];
+  /**
+   * Findings of the plan check accepted as meant (#752). Each stays quiet
+   * while the place it is about looks as it did when it was accepted.
+   */
+  readonly acceptedFindings?: readonly AcceptedFinding[];
+}
+
+/** A finding of the plan check the person said is meant so (#752). */
+export interface AcceptedFinding {
+  /** Which finding: what it is and where (`PlanCheck.key`). */
+  readonly key: string;
+  /** Fingerprint of its place when accepted (`PlanCheck.at`). */
+  readonly at: string;
+  /** Day it was accepted, ISO 8601. */
+  readonly on?: string;
 }
 
 /** Returns the name in the requested language, falling back to English, then to any name. */

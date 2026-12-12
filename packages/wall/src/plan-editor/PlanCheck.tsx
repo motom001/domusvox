@@ -1,0 +1,221 @@
+import {
+  checkResult,
+  localize,
+  roomOutline,
+  type House,
+  type PlanCheck,
+  type PlanProfile,
+  type Point,
+} from "@domusvox/core";
+import { useState } from "preact/hooks";
+import type { Language, MessageKey, Translate } from "../i18n/index.ts";
+import { floorsTopDown } from "../components/subviews.ts";
+import { roomNames } from "../room-words.ts";
+import { findingText } from "../setup/Findings.tsx";
+
+/** Half the width of the band drawn around an opening to show it, in metres. */
+const OPENING_BAND = 0.15;
+
+/** One finding of the plan check as a plain sentence with its numbers (#752). */
+export function checkText(
+  t: Translate,
+  language: Language,
+  house: House,
+  check: PlanCheck,
+): string {
+  if (check.finding) return findingText(t, language, house, check.finding);
+  const hint = check.hint;
+  const name = roomNames(house, language, t);
+  const floor = house.building.floors.find((f) => f.id === check.floorId);
+  const metres = (n: number | undefined) =>
+    (n ?? 0).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const id = check.ids[0];
+  const opening = (house.apartment.openings ?? []).find((o) => o.id === id);
+  const rooms = opening ? opening.roomIds.map((r) => name(r)).join(" – ") : "";
+  return t(`check.${check.code}${hint?.profile ? `.${hint.profile}` : ""}` as MessageKey, {
+    floor: floor ? localize(floor.name, language) : check.floorId,
+    room: name(id),
+    opening: opening ? t(`check.opening.${opening.kind}` as MessageKey, { rooms }) : "",
+    value: metres(hint?.value),
+    limit: metres(hint?.limit),
+    share: String(Math.round((hint?.value ?? 0) * 100)),
+  });
+}
+
+/** Where a finding lies on the plan, in metres: the room's outline or a band around the opening. */
+export function checkPlace(house: House, check: PlanCheck): readonly Point[] | undefined {
+  const id = check.ids[0];
+  const room = house.apartment.rooms.find((r) => r.id === id);
+  if (room) return roomOutline(room);
+  const o = (house.apartment.openings ?? []).find((x) => x.id === id);
+  if (!o) return undefined;
+  const length = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y) || 1;
+  const nx = (-(o.end.y - o.start.y) / length) * OPENING_BAND;
+  const ny = ((o.end.x - o.start.x) / length) * OPENING_BAND;
+  return [
+    { x: o.start.x + nx, y: o.start.y + ny },
+    { x: o.end.x + nx, y: o.end.y + ny },
+    { x: o.end.x - nx, y: o.end.y - ny },
+    { x: o.start.x - nx, y: o.start.y - ny },
+  ];
+}
+
+/**
+ * The plan check on request (#752): this floor or all, every finding with
+ * where it is and what to do, "Meant so" for what is right as it is, and
+ * the accepted ones below with "Check again".
+ */
+export function PlanCheckPanel({
+  house,
+  language,
+  t,
+  onShow,
+  onAccept,
+  onReopen,
+  onOverhang,
+  onClose,
+}: {
+  house: House;
+  language: Language;
+  t: Translate;
+  onShow: (check: PlanCheck) => void;
+  onAccept: (check: PlanCheck) => void;
+  onReopen: (key: string) => void;
+  /** A room sticking out of the house is built out on purpose (an oriel): kept on the room. */
+  onOverhang: (roomId: string, overhang: boolean) => void;
+  onClose: () => void;
+}) {
+  const [floorId, setFloorId] = useState("");
+  const [barrierFree, setBarrierFree] = useState(false);
+  const profiles: PlanProfile[] = barrierFree ? ["barrier-free"] : [];
+  const result = checkResult(house, { ...(floorId ? { floorId } : {}), profiles });
+  const floors = floorsTopDown(house);
+  const floorName = (id: string) => {
+    const floor = floors.find((f) => f.id === id);
+    return floor ? localize(floor.name, language) : id;
+  };
+  const name = roomNames(house, language, t);
+  const builtOut = house.apartment.rooms.filter(
+    (r) => r.overhang && (!floorId || r.floorId === floorId),
+  );
+  return (
+    <aside class="plancheck" aria-labelledby="plancheck-title">
+      <header class="plancheck__head">
+        <h3 id="plancheck-title">{t("check.title")}</h3>
+        <button type="button" onClick={onClose}>
+          {t("check.close")}
+        </button>
+      </header>
+      <div class="plancheck__scope">
+        <label>
+          {t("check.floor")}{" "}
+          <select
+            value={floorId}
+            onChange={(event) => {
+              setFloorId(event.currentTarget.value);
+            }}
+          >
+            <option value="">{t("check.allFloors")}</option>
+            {floors.map((f) => (
+              <option key={f.id} value={f.id}>
+                {localize(f.name, language)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label class="form-choice">
+          <input
+            type="checkbox"
+            checked={barrierFree}
+            onChange={(event) => {
+              setBarrierFree(event.currentTarget.checked);
+            }}
+          />
+          {t("check.barrierFree")}
+        </label>
+      </div>
+      <p class="plancheck__summary" role="status">
+        {result.open.length === 0
+          ? t("check.none")
+          : t("check.count", { count: result.open.length })}
+      </p>
+      {result.open.length > 0 && (
+        <ul class="plancheck__list">
+          {result.open.map((check) => {
+            const roomId = check.code === "room-outside" ? check.ids[0] : undefined;
+            return (
+              <li key={check.key} class={`plancheck__item plancheck__item--${check.level}`}>
+                <span class="plancheck__level">
+                  {t(`check.level.${check.level}` as MessageKey)} · {floorName(check.floorId)}
+                </span>
+                <span class="plancheck__text">{checkText(t, language, house, check)}</span>
+                <span class="openplan__finding-actions">
+                  {check.ids.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onShow(check);
+                      }}
+                    >
+                      {t("edit.openPlanShow")}
+                    </button>
+                  )}
+                  {check.level !== "error" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (roomId) onOverhang(roomId, true);
+                        else onAccept(check);
+                      }}
+                    >
+                      {t("check.accept")}
+                    </button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {(result.accepted.length > 0 || builtOut.length > 0) && (
+        <section class="plancheck__accepted" aria-labelledby="plancheck-accepted">
+          <h4 id="plancheck-accepted">{t("check.accepted")}</h4>
+          <ul class="plancheck__list">
+            {result.accepted.map((check) => (
+              <li key={check.key} class="plancheck__item">
+                <span class="plancheck__level">{floorName(check.floorId)}</span>
+                <span class="plancheck__text">{checkText(t, language, house, check)}</span>
+                <span class="openplan__finding-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onReopen(check.key);
+                    }}
+                  >
+                    {t("check.again")}
+                  </button>
+                </span>
+              </li>
+            ))}
+            {builtOut.map((room) => (
+              <li key={room.id} class="plancheck__item">
+                <span class="plancheck__level">{floorName(room.floorId)}</span>
+                <span class="plancheck__text">{t("check.builtOut", { room: name(room.id) })}</span>
+                <span class="openplan__finding-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOverhang(room.id, false);
+                    }}
+                  >
+                    {t("check.again")}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </aside>
+  );
+}

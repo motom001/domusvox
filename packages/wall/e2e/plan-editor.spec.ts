@@ -550,6 +550,100 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(page.frameLocator("iframe").locator("output")).toHaveText("walls=32");
   });
 
+  test("checks the floor plan on request and keeps what is meant so (#752)", async ({ page }) => {
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: "<!doctype html><title>openPlan3D</title><p>Editor</p>",
+      }),
+    );
+    // A hallway with the front door and a store room without a door; upstairs a balcony
+    // with nothing under it.
+    await page.addInitScript(() => {
+      const room = (
+        id: string,
+        floorId: string,
+        name: string,
+        x: number,
+        y: number,
+        w: number,
+        d: number,
+        use?: string,
+      ) => ({
+        id,
+        floorId,
+        name,
+        area: { x, y, width: w, depth: d },
+        ...(use ? { use } : {}),
+      });
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: {
+          name: "Test",
+          floors: [
+            { id: "ground", level: 0, name: "Ground floor" },
+            { id: "upper", level: 1, name: "Upper floor" },
+          ],
+        },
+        apartment: {
+          rooms: [
+            room("hall", "ground", "Hallway", 0, 2, 4, 1.5, "hallway"),
+            room("store", "ground", "Store room", 0, 3.5, 4, 3),
+            room("landing", "upper", "Landing", 0, 2, 4, 1.5, "hallway"),
+            room("balcony", "upper", "Balcony", 0, 0, 4, 2),
+          ],
+          openings: [
+            {
+              id: "front",
+              floorId: "ground",
+              kind: "door",
+              roomIds: ["hall"],
+              start: { x: 0, y: 2.3 },
+              end: { x: 0, y: 3.2 },
+            },
+            {
+              id: "out",
+              floorId: "upper",
+              kind: "door",
+              roomIds: ["landing", "balcony"],
+              start: { x: 1, y: 2 },
+              end: { x: 2, y: 2 },
+            },
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    const editor = page.getByRole("region", { name: "Floor plan", exact: true });
+    await expect(editor.getByText("2 things to look at")).toBeVisible();
+    await editor.getByRole("button", { name: "Check the floor plan" }).click();
+    const check = page.getByRole("complementary", { name: "Check the floor plan" });
+    await expect(check.getByRole("listitem")).toHaveCount(2);
+    // Errors first; a probable mistake cannot be waved through.
+    const unreachable = check.getByRole("listitem").first();
+    await expect(unreachable).toContainText("“Store room” cannot be reached through a door");
+    await expect(unreachable.getByRole("button", { name: "Meant so" })).toHaveCount(0);
+    // The balcony is meant: it moves down to the accepted ones and stays quiet at the top.
+    const balcony = check.getByRole("listitem").filter({ hasText: "Balcony" });
+    await expect(balcony).toContainText("Unusual · Upper floor");
+    await balcony.getByRole("button", { name: "Meant so" }).click();
+    const accepted = check.getByRole("region", { name: "Accepted as meant" });
+    await expect(accepted.getByRole("listitem")).toHaveCount(1);
+    await expect(editor.locator(".openplan__attention")).toHaveText("1 thing to look at");
+    await expectNoA11yViolations(page);
+    // Only this floor.
+    await check.getByLabel("Floor").selectOption({ label: "Ground floor" });
+    await expect(check.getByRole("list").first().getByRole("listitem")).toHaveCount(1);
+    await expect(accepted).toHaveCount(0);
+    await check.getByLabel("Floor").selectOption({ label: "All floors" });
+    // Check again brings it back.
+    await accepted.getByRole("button", { name: "Check again" }).click();
+    await expect(editor.locator(".openplan__attention")).toHaveText("2 things to look at");
+  });
+
   test("opens the menus of the header bar over openPlan3D", async ({ page }) => {
     await page.route("**/plan/editor?embed=1", (route) =>
       route.fulfill({

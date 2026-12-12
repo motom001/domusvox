@@ -502,6 +502,23 @@ export function parseHouse(input: unknown): House {
     }
   }
 
+  if (input.acceptedFindings !== undefined) {
+    if (
+      !Array.isArray(input.acceptedFindings) ||
+      !input.acceptedFindings.every(
+        (a: unknown) =>
+          isObject(a) &&
+          typeof a.key === "string" &&
+          a.key.length <= 300 &&
+          typeof a.at === "string" &&
+          a.at.length <= 40 &&
+          (a.on === undefined || typeof a.on === "string"),
+      )
+    ) {
+      problem("acceptedFindings must be a list of { key, at, on? }");
+    }
+  }
+
   if (input.contacts !== undefined) {
     if (!Array.isArray(input.contacts)) problem("contacts must be a list");
     else

@@ -815,3 +815,106 @@ html.openplan-open {
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+/* "Can be better": how many findings of the plan check are still open (#752). */
+.openplan__attention {
+  margin: 0;
+  font-weight: 600;
+  color: var(--attention-text);
+}
+
+.openplan__findings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.openplan__findings > button {
+  min-height: 2rem;
+  padding: 0.15rem 0.7rem;
+}
+
+/* The plan check (#752): a panel over the right edge of the editor, so the plan stays in view. */
+.plancheck {
+  position: absolute;
+  top: 3.25rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(28rem, calc(100% - 1rem));
+  padding: 0.75rem 1rem;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1.5rem var(--shadow-soft);
+}
+
+.plancheck__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.plancheck__head h3,
+.plancheck__accepted h4,
+.plancheck__summary {
+  margin: 0;
+}
+
+.plancheck__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.plancheck__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plancheck__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 0.35rem;
+}
+
+.plancheck__item--error {
+  border-left-color: var(--bad-text);
+}
+
+.plancheck__item--unusual {
+  border-left-color: var(--attention-text);
+}
+
+.plancheck__level {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.plancheck__item .openplan__finding-actions {
+  margin-left: 0;
+}
+
+.plancheck__accepted {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
