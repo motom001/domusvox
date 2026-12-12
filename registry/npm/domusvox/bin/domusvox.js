@@ -51,7 +51,7 @@ import { fritzboxReaderFromEnv } from "../lib/fritzbox/server.js";
 import { omadaReaderFromEnv } from "../lib/omada/server.js";
 import { unifiReaderFromEnv } from "../lib/unifi/server.js";
 import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
-import { accessGate, fenceOf, handleTabletRequest, whoIs } from "../lib/hub/access.js";
+import { accessGate, fenceOf, handleTabletRequest, mayUnlock, whoIs } from "../lib/hub/access.js";
 import { TabletRegistry } from "../lib/hub/tablets.js";
 import { PersonRegistry } from "../lib/hub/persons.js";
 import { handleAuthRequest, handlePersonRequest } from "../lib/hub/auth.js";
@@ -505,7 +505,8 @@ const server = createServer(async (req, res) => {
     return;
   if (await handleExportRequest(req, res, exportSources, requester, headers, exportSettings))
     return;
-  if (await handleHubRequest(req, res, hub, headers)) return;
+  // Unlocking a door needs a tablet that may set up (#236).
+  if (await handleHubRequest(req, res, hub, headers, mayUnlock(requester))) return;
   if (await handleSourcesRequest(req, res, sourceSettings, headers)) return;
   if (await handleAblagoRequest(req, res, ablago, headers)) return;
   if (await handleNetworkRequest(req, res, networkReaders, headers, networkHomes)) return;

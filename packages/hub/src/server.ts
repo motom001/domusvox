@@ -341,11 +341,25 @@ export function parseCommand(data: unknown): Command | undefined {
 }
 
 /** Answers the requests under /api/devices. Returns false for every other path. */
+/**
+ * True for a command that unlocks a door (#236): turn_off on a lock. Only a
+ * tablet that may set up may do it; locking stays with "switch".
+ */
+export function unlocksDoor(hub: DeviceHub, command: Command): boolean {
+  if (command.action !== "turn_off") return false;
+  const device = hub
+    .status()
+    .devices.find((d) => d.id === command.deviceId || d.aliases?.includes(command.deviceId));
+  return device?.kind === "lock";
+}
+
 export async function handleHubRequest(
   req: IncomingMessage,
   res: ServerResponse,
   hub: DeviceHub,
   headers: Readonly<Record<string, string>> = {},
+  /** Whether this requester may unlock doors (role "setup"); see unlocksDoor. */
+  mayUnlock = true,
 ): Promise<boolean> {
   const path = (req.url ?? "/").split("?")[0];
   if (path !== "/api/devices" && !path?.startsWith("/api/devices/")) return false;
@@ -392,6 +406,10 @@ export async function handleHubRequest(
     const command = parseCommand(await readJson(req));
     if (!command) {
       sendJson(res, 400, { error: "Not a command DomusVox understands." }, headers);
+      return true;
+    }
+    if (!mayUnlock && unlocksDoor(hub, command)) {
+      sendJson(res, 403, { error: "Only a tablet that may set up can unlock a door." }, headers);
       return true;
     }
     const id = hub.execute(command);

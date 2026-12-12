@@ -32,7 +32,7 @@ import {
   type NewVersion,
 } from "@domusvox/core";
 import { HOUSE_BODY_LIMIT, parseVersion } from "./house-server.ts";
-import type { Requester } from "./access.ts";
+import { mayUnlock, type Requester } from "./access.ts";
 import type { HomeDirectory } from "./home-directory.ts";
 import type { HubStatus } from "./messages.ts";
 import {
@@ -41,6 +41,7 @@ import {
   sameOrigin,
   sendJson,
   sendPicture,
+  unlocksDoor,
   type DeviceHub,
 } from "./server.ts";
 import type { TabletScope } from "./tablets.ts";
@@ -326,6 +327,11 @@ export async function handleScopedRequest(
       return true;
     }
     if (!(await guard.rights(scope)).switch.has(command.deviceId)) {
+      refuse();
+      return true;
+    }
+    // Unlocking a door needs "setup" for the whole house (#236).
+    if (!mayUnlock(requester) && unlocksDoor(hub, command)) {
       refuse();
       return true;
     }
