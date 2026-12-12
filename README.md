@@ -17,7 +17,7 @@ npm install
 npm start
 ```
 
-Then open the address shown in the terminal (usually <http://localhost:5173>) on a computer or tablet, or open the [online demo](https://app.domusvox.de/) without installing anything. The demo house is fictional and lives on its own: windows open and close, lights go on and off. Tap a light or shutter to switch it, and change language, text size and contrast at the top. Add `?demo=still` to the address for a house that only changes when you tap.
+Then open the address shown in the terminal (usually <http://localhost:5173>) on a computer or tablet, or open the [online demo](https://app.domusvox.de/) without installing anything. The demo house is fictional and lives on its own: windows open and close, lights go on and off. Tap a light or shutter to switch it, and change language, text size and contrast at the top. Add `?demo=still` to the address for a house that only changes when you tap, or `?demo=doorbell` (front door) or `?demo=gate` (garden gate) to start with a ringing bell. The [demo overview](https://www.domusvox.de/demo/) has a link for every view.
 
 ## Repository layout
 

@@ -71,3 +71,33 @@ export function playDemoDay(
     clearInterval(timer);
   };
 }
+
+/**
+ * Moments a demo link opens with (#730): "?demo=doorbell" shows the house still, with the
+ * front door ringing; "?demo=gate" with the garden gate ringing. "?demo=still" is the house
+ * as it starts. Each moment keeps the house still, so a shared link shows what it promises.
+ */
+export const DEMO_MOMENTS: Readonly<Record<string, readonly DemoEvent[]>> = {
+  still: [],
+  doorbell: [{ deviceId: "front-door-bell", state: { kind: "doorbell", ringing: true } }],
+  gate: [{ deviceId: "garden-gate-bell", state: { kind: "doorbell", ringing: true } }],
+};
+
+/**
+ * Starts the demo house as the link asks: a known moment from `?demo=` is set and the house
+ * stays still; without one (or with an unknown one) the demo day plays. Returns a function
+ * that stops it.
+ */
+export function startDemo(
+  integration: DemoIntegration,
+  demo: string | null,
+  options: ScenarioOptions = {},
+): () => void {
+  const moment =
+    demo !== null && Object.hasOwn(DEMO_MOMENTS, demo) ? DEMO_MOMENTS[demo] : undefined;
+  if (!moment) return playDemoDay(integration, options);
+  for (const event of moment) {
+    if (integration.states().has(event.deviceId)) integration.set(event.deviceId, event.state);
+  }
+  return () => undefined;
+}

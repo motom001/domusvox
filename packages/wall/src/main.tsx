@@ -1,5 +1,5 @@
 import type { DeviceStates, House } from "@domusvox/core";
-import { createDemoHouse, DemoIntegration, playDemoDay } from "@domusvox/demo-house";
+import { createDemoHouse, DemoIntegration, startDemo } from "@domusvox/demo-house";
 import { render } from "preact";
 import { App, type Home } from "./App.tsx";
 import { installBundled } from "./packages/bundled.ts";
@@ -21,10 +21,9 @@ const house = createDemoHouse();
 const integration = new DemoIntegration(house);
 
 // The demo house lives: every few seconds something happens, as in a real
-// home. "?demo=still" keeps it still, e.g. for tests and screenshots.
-if (new URLSearchParams(window.location.search).get("demo") !== "still") {
-  playDemoDay(integration);
-}
+// home. "?demo=still" keeps it still, e.g. for tests and screenshots; links of
+// the demo overview open a moment, such as "?demo=doorbell" (#730).
+startDemo(integration, new URLSearchParams(window.location.search).get("demo"));
 
 const wall = isWallMode();
 if (wall) document.documentElement.classList.add("wall");
