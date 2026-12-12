@@ -253,3 +253,25 @@ describe("a way out of every floor and windows above ground (#788)", () => {
     ]);
   });
 });
+
+describe("heating in every room (#788)", () => {
+  const unheated = (h: House) =>
+    planHints(h)
+      .filter((x) => x.code === "room-unheated")
+      .map((x) => x.ids[0]);
+
+  it("says nothing while the house knows no heating, then names rooms without any", () => {
+    const plain = house([hall, store], [front]);
+    expect(unheated(plain)).toEqual([]);
+    const heated = {
+      ...plain,
+      heating: {
+        heatSources: [{ id: "boiler", name: "Boiler", kind: "gas_boiler" }],
+        circuits: [],
+        manifolds: [],
+        surfaces: [{ id: "floor-hall", roomId: "hall", kind: "floor" }],
+      },
+    } as unknown as House;
+    expect(unheated(heated)).toEqual(["store"]);
+  });
+});

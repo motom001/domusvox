@@ -3564,6 +3564,11 @@
     "one": "{count} habitable room except the kitchen: smoke alarm there and in the hallways out",
     "other": "{count} habitable rooms except the kitchen: smoke alarm there and in the hallways out"
   },
+  "check.scope.heated": {
+    "one": "{count} room: heating of its own",
+    "other": "{count} rooms: heating of their own"
+  },
+  "check.scope.heatingUnknown": "Heating: nothing entered yet, so not checked",
   "check.scope.barrierFree": "Hallways and doors also wide enough for a wheelchair (DIN 18040-2)",
   "check.scope.workplace": "Hallways and doors also as escape routes of a workplace (ASR A2.3)",
   "check.scope.sockets": {
@@ -3602,6 +3607,7 @@
   },
   "check.floor-no-way-out": "{floor}: No room on this floor leads outside: no door out and no stair to a floor that has one. Draw the stair (in openPlan3D under Build) or a door out. If only a loft ladder leads up, choose “Meant so”.",
   "check.window-below-ground": "{floor}: {opening} has its lower edge {value} m below the ground. Without a light well hardly any light comes in, and nobody gets out. Set it higher, or choose “Meant so” if a light well is in front.",
+  "check.room-unheated": "{floor}: “{room}” has no heating of its own: no underfloor heating, no radiator on a loop and no stove. If the room needs none, such as a store room or a balcony, choose “Meant so”.",
   "hint.opening-at-wall-joint": "Where two walls meet",
   "hint.room-unreachable": "No door into it",
   "hint.hallway-narrow": "Narrow hallway",

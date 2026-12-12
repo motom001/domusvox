@@ -11,7 +11,13 @@ import { roomOutline, type AcceptedFinding, type House } from "./model.ts";
 import { checkPlausibility, type Finding } from "./plausibility.ts";
 import { houseReport } from "./house-report.ts";
 import { houseRegion, SMOKE_ALARM_USES, smokeAlarmRule } from "./building-code.ts";
-import { planHints, type HintLevel, type PlanHint, type PlanProfile } from "./plan-rules.ts";
+import {
+  heatingKnown,
+  planHints,
+  type HintLevel,
+  type PlanHint,
+  type PlanProfile,
+} from "./plan-rules.ts";
 
 export interface PlanCheck {
   /** Stable name of the finding: what it is and where, the same on every check. */
@@ -207,6 +213,8 @@ export interface CheckScope {
   readonly sockets?: number;
   /** Sockets drawn in the rooms checked. */
   readonly socketsDrawn: number;
+  /** Rooms the heating check looked at (#788); missing while the house knows no heating yet. */
+  readonly heated?: number;
   /** Rooms without a room type: the smoke alarm and socket checks cannot judge them. */
   readonly untyped: readonly string[];
 }
@@ -228,6 +236,7 @@ export function checkScope(house: House, options: CheckOptions = {}): CheckScope
       ? { sockets: counted.filter((r) => r.socketsWanted !== undefined).length }
       : {}),
     socketsDrawn: counted.reduce((sum, r) => sum + r.sockets, 0),
+    ...(heatingKnown(house) ? { heated: rooms.length } : {}),
     untyped: rooms.filter((r) => r.use === undefined).map((r) => r.id),
   };
 }

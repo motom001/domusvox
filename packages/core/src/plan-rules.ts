@@ -18,6 +18,7 @@ import { pointInPolygon } from "./site.ts";
 import { houseReport } from "./house-report.ts";
 import { roomsAt } from "./walking.ts";
 import { outerRing } from "./onboarding.ts";
+import { heatingOf, heatOfRoom } from "./heating.ts";
 import { houseRegion, SMOKE_ALARM_USES, smokeAlarmRule } from "./building-code.ts";
 import { outerWallsOff } from "./plan-edit.ts";
 
@@ -40,6 +41,7 @@ export type PlanHintCode =
   | "outer-walls-off"
   | "floor-no-way-out"
   | "window-below-ground"
+  | "room-unheated"
   | DrainCode;
 
 export interface PlanHint {
@@ -679,6 +681,30 @@ function floorsWithoutWayOut(house: House): PlanHint[] {
     .map((f) => ({ code: "floor-no-way-out", level: "unusual", floorId: f.id, ids: [] }));
 }
 
+/** Whether the house knows anything of its heating yet: a heat source or a heated surface. */
+export function heatingKnown(house: House): boolean {
+  const h = heatingOf(house);
+  return h.heatSources.length > 0 || h.surfaces.length > 0;
+}
+
+/**
+ * Rooms with no heating of their own (#788): no heated surface, no radiator
+ * on a loop and no stove in the room. Only once the house knows its heating,
+ * so a plan without it says nothing yet. A room that needs none, such as a
+ * store room, is "Meant so".
+ */
+function roomsWithoutHeat(house: House): PlanHint[] {
+  if (!heatingKnown(house)) return [];
+  const unused = new Set(
+    house.building.floors
+      .filter((f) => f.kind === "attic-unused" || f.kind === "top-loft")
+      .map((f) => f.id),
+  );
+  return house.apartment.rooms
+    .filter((r) => !unused.has(r.floorId) && heatOfRoom(house, r.id).length === 0)
+    .map((r) => ({ code: "room-unheated", level: "unusual", floorId: r.floorId, ids: [r.id] }));
+}
+
 /** All plan hints of a house, floor by floor. */
 export function planHints(
   house: House,
@@ -700,7 +726,7 @@ export function planHints(
       ...windowsBelowGround(house, floor.id),
     );
   }
-  hints.push(...floorsWithoutWayOut(house));
+  hints.push(...floorsWithoutWayOut(house), ...roomsWithoutHeat(house));
   hints.push(...fewSockets(house, profiles));
   // Fall of the waste water (#753): the fixture first, so the list shows it; value is the fall ratio,
   // the length or the drop as the code says.
