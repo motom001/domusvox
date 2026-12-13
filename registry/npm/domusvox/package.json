@@ -41,6 +41,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@basis-app/server": "*"
+    "@basis-app/server": "0.0.1-next.202612130702"
   }
 }

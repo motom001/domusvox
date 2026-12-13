@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@basis-app/ui": "^0.3.0",
-    "@basis-app/workbench": "*",
+    "@basis-app/workbench": "0.7.1-next.202612130702",
     "@domusvox/core": "0.1.0-dev",
     "@domusvox/demo-house": "0.1.0-dev",
     "@domusvox/facade-photo": "0.1.0-dev",
