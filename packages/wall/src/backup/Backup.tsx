@@ -15,7 +15,14 @@ import { createTranslator, type Language } from "../i18n/index.ts";
 export function Backup({ initialLanguage }: { readonly initialLanguage: Language }) {
   const [language, setLanguage] = useState(initialLanguage);
   const t = useMemo(() => createTranslator(language), [language]);
-  const texts = useMemo(() => createTexts(language), [language]);
+  // The page's lead names what DomusVox puts into a backup.
+  const texts = useMemo(
+    () =>
+      createTexts(language, {
+        [language]: { "workbench.backup.lead": createTranslator(language)("backup.what") },
+      }),
+    [language],
+  );
   const me = useMe();
   useEffect(() => {
     setPageTitle(t("view.backup"), currentHome()?.name ?? null);
@@ -28,9 +35,7 @@ export function Backup({ initialLanguage }: { readonly initialLanguage: Language
         <div class="backup">
           {me && !me.server && <p class="note">{t("backup.noServer")}</p>}
           {me?.server && (
-            <BackupPage texts={texts} emergencySheetHref="/api/backup/emergency-sheet">
-              <p>{t("backup.what")}</p>
-            </BackupPage>
+            <BackupPage texts={texts} emergencySheetHref="/api/backup/emergency-sheet" />
           )}
         </div>
       </Workspace>
