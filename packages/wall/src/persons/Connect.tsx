@@ -122,12 +122,17 @@ function Ask({
   readonly personName: string;
 }) {
   const [right, setRight] = useState<AiRight>("read");
+  const [electrical, setElectrical] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const answer = (allow: boolean) => {
     setBusy(true);
     setFailed(false);
-    answerConnectRequest(id, allow ? { allow, right } : { allow }, { base: "." })
+    answerConnectRequest(
+      id,
+      allow ? { allow, right, share: electrical ? ["electrical"] : [] } : { allow },
+      { base: "." },
+    )
       .then((redirect) => {
         window.location.href = redirect;
       })
@@ -185,6 +190,24 @@ function Ask({
               </label>
             ))}
           </fieldset>
+          {request.canShare.includes("electrical") && (
+            <div class="form-field--wide">
+              <label class="form-choice">
+                <input
+                  type="checkbox"
+                  checked={electrical}
+                  aria-describedby="connect-electrical-hint"
+                  onChange={(e) => {
+                    setElectrical(e.currentTarget.checked);
+                  }}
+                />
+                <span>{t("ai.share.electrical")}</span>
+              </label>
+              <p class="form-hint" id="connect-electrical-hint">
+                {t("ai.share.electricalHint")}
+              </p>
+            </div>
+          )}
           <p class="form-hint form-field--wide">{t("connect.privacy")}</p>
           <p class="login__links form-field--wide">
             <button type="submit" class="primary" disabled={busy}>

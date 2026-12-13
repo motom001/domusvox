@@ -6,7 +6,8 @@
  * hash is kept (tablets/ai-keys.json in the data folder). The right is
  * "read" or "suggest", never switching or setting up: an AI suggests, a
  * person accepts. A key can expire and can hide the devices or the live
- * state of the house. Every tool call goes into a short log the Workbench
+ * state of the house. The fuse box is never shared unless the person shares
+ * it with that key ("electrical"). Every tool call goes into a short log the Workbench
  * shows; the log keeps the tool and a line of what it did, never the
  * conversation.
  */
@@ -27,6 +28,19 @@ export type AiRight = (typeof AI_RIGHTS)[number];
 export const AI_HIDDEN = ["devices", "state"] as const;
 export type AiHidden = (typeof AI_HIDDEN)[number];
 
+/** Parts of the house a key sees only when the person shares them; off for every key unless chosen. */
+export const AI_SHARED = ["electrical"] as const;
+export type AiShared = (typeof AI_SHARED)[number];
+
+/** Keeps only known shared parts, each once. */
+export function cleanShared(value: unknown): AiShared[] {
+  return Array.isArray(value)
+    ? [...new Set(value)].filter((s): s is AiShared =>
+        (AI_SHARED as readonly unknown[]).includes(s),
+      )
+    : [];
+}
+
 export const AI_KEY_PREFIX = "dvxai_";
 /** Log entries kept, newest first. */
 export const AI_LOG_SIZE = 200;
@@ -38,6 +52,8 @@ export interface AiKeyInfo {
   readonly name: string;
   readonly right: AiRight;
   readonly hide: readonly AiHidden[];
+  /** Parts shared on top, e.g. the fuse box; missing on keys made before (#497): none. */
+  readonly share?: readonly AiShared[];
   readonly created: string;
   /** ISO 8601; the key stops working then. */
   readonly expires?: string | undefined;
@@ -80,6 +96,7 @@ export interface NewAiKey {
   readonly name: string;
   readonly right: AiRight;
   readonly hide?: readonly AiHidden[];
+  readonly share?: readonly AiShared[];
   /** Days until the key stops working; never if missing. */
   readonly days?: number;
 }
@@ -150,6 +167,7 @@ export class AiKeyRegistry {
       hide: [...new Set(request.hide ?? [])].filter((h) =>
         (AI_HIDDEN as readonly string[]).includes(h),
       ),
+      share: cleanShared(request.share),
       created: new Date(now).toISOString(),
       ...(days !== undefined &&
         Number.isFinite(days) &&
@@ -221,6 +239,7 @@ function info(k: StoredAiKey): AiKeyInfo {
     name: k.name,
     right: k.right,
     hide: k.hide,
+    share: cleanShared(k.share),
     created: k.created,
     ...(k.expires !== undefined && { expires: k.expires }),
     ...(k.lastUsed !== undefined && { lastUsed: k.lastUsed }),
@@ -239,7 +258,7 @@ function sameText(a: string, b: string): boolean {
  * Call accessGate() first: everything under /api/ai-keys needs "setup".
  *
  *   GET    /api/ai-keys        { keys, log, kept }
- *   POST   /api/ai-keys        { name, right, hide?, days? } → 201 { key, info }; the key is shown once
+ *   POST   /api/ai-keys        { name, right, hide?, share?, days? } → 201 { key, info }; the key is shown once
  *   DELETE /api/ai-keys/<id>   the key stops working at once
  */
 export async function handleAiKeyRequest(
@@ -266,7 +285,8 @@ export async function handleAiKeyRequest(
   }
   if (path === "/api/ai-keys" && method === "POST") {
     const data = (await readJson(req)) as
-      { name?: unknown; right?: unknown; hide?: unknown; days?: unknown } | undefined;
+      | { name?: unknown; right?: unknown; hide?: unknown; share?: unknown; days?: unknown }
+      | undefined;
     const name = cleanKeyName(data?.name);
     const hide = Array.isArray(data?.hide)
       ? data.hide.filter((h): h is AiHidden => (AI_HIDDEN as readonly unknown[]).includes(h))
@@ -280,7 +300,13 @@ export async function handleAiKeyRequest(
     sendJson(
       res,
       201,
-      await registry.create({ name, right: data.right, hide, ...(days !== undefined && { days }) }),
+      await registry.create({
+        name,
+        right: data.right,
+        hide,
+        share: cleanShared(data.share),
+        ...(days !== undefined && { days }),
+      }),
       headers,
     );
     return true;

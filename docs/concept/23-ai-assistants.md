@@ -30,21 +30,30 @@ flowchart LR
 | `describe_room` | read | walls seen from inside (number, compass direction, length), doors and windows with their distance from the wall's left end, furniture, devices |
 | `search_catalogue` | read | elements that fit the words, with size range and placement rule |
 | `house_state` | read | what is open, which lights are on, temperatures; never switches |
+| `check_house` | read | the findings of the checks the Workbench shows: plan, lines and, if shared, the fuse box; each with rule, level, place, numbers and the Workbench's sentence |
+| `list_rules` | read | what is checked and how, with the standards behind it, to read before suggesting electrical work |
+| `describe_fuse_box` | read, only if shared | boards, breakers and RCDs as on the sticker, circuits with breaker, RCD, cable and what they feed, and the sockets, switches and lights no circuit feeds yet |
 | `suggest_place` | suggest | put an element under a window or at a wall (left, middle, right, or metres from the left); `replaces` moves or resizes a piece |
 | `suggest_remove` | suggest | take a piece out |
 | `list_suggestions`, `discard_suggestion` | suggest | the open suggestions; drop one |
 
 Doors, windows and walls stay with the plan editor and the laser for now.
 
+`describe_room` counts sockets, switches and lights per kind along the walls ("socket 2" is the second socket, wall by wall from the left, seen from inside) and names their wall and distance, so the AI can ask "the socket left of the window, socket 2?" instead of guessing. With the fuse box shared, each also names the circuits that feed it.
+
+### The AI knows the rules
+
+The rules live in one place, the core, and the AI reads them through the same code the Workbench runs, never as a copy in a prompt: `list_rules` before it suggests, `check_house` to see what is open. The sentences are the Workbench's own (`bundled/check-texts.json`, written by the build from the translations). A finding is a question for a qualified electrician, never a verdict, and the person may accept it as meant, as in the Workbench.
+
 ## Keys and rights
 
-Like a tablet (D61), every AI gets its own key (`dvxai_…`), created in the Workbench under **AI assistants**, shown once, only its hash kept. A key has a name, a right (**read** or **suggest**, never switch or set up), an optional expiry and can hide the devices or the live state. Removing it stops it at once. Every tool call goes into a short log with time, key, tool and one line of what it did; never the conversation.
+Like a tablet (D61), every AI gets its own key (`dvxai_…`), created in the Workbench under **AI assistants**, shown once, only its hash kept. A key has a name, a right (**read** or **suggest**, never switch or set up), an optional expiry and can hide the devices or the live state. The fuse box is shared only when the person ticks it for that key, or when connecting an app such as Claude (only a person who sets up may share it; D75). Removing it stops it at once. Every tool call goes into a short log with time, key, tool and one line of what it did; never the conversation.
 
 ## Privacy
 
 The MCP server runs in the home network. Where the house's data goes depends on the AI the person connects: a local model (Ollama, LM Studio, Home Assistant Assist with a local model) keeps everything at home; Claude or ChatGPT receive what the AI asks for. The Workbench says so when a key is created.
 
-The tools never return the address or the site, the house memory, the fuse box, the network or camera addresses. Room names are the person's own; someone who calls a room "Lio's room" can rename it before connecting a cloud AI.
+The tools never return the address or the site, the house memory, the network or camera addresses. The fuse box goes only to an AI it was shared with, and never with meter numbers, bus addresses, notes or photos. Room names are the person's own; someone who calls a room "Lio's room" can rename it before connecting a cloud AI.
 
 Cloud apps such as claude.ai need an address reachable from the internet. We do not recommend opening DomusVox to the internet for this; local clients (Claude Desktop, Ollama clients, Home Assistant) need no opening.
 

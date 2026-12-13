@@ -67,7 +67,7 @@ import { fencedDirectory, homeFence } from "../lib/hub/home-fence.js";
 import { AiKeyRegistry, handleAiKeyRequest } from "../lib/hub/ai-keys.js";
 import { handleMcpRequest } from "../lib/hub/mcp.js";
 import { handleOAuthRequest, OAuthServer } from "../lib/hub/oauth.js";
-import { elementsFromFile } from "../lib/hub/elements-file.js";
+import { checkTextsFromFile, elementsFromFile } from "../lib/hub/elements-file.js";
 import {
   ExportSettings,
   handleExportRequest,
@@ -479,6 +479,7 @@ const mcp = {
   storeFor: houseStore,
   directory: homeDirectory,
   elements: elementsFromFile(join(root, "bundled", "elements.json")),
+  checkTexts: checkTextsFromFile(join(root, "bundled", "check-texts.json")),
   states: () => new Map(hub.status().devices.map((device) => [device.id, device.state])),
   version,
 };

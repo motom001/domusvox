@@ -386,6 +386,12 @@ const HINT_TEXT: Readonly<Record<string, MessageKey>> = {
   "route-over-opening": "hint.route-over-opening",
   "route-no-ceiling": "hint.route-no-ceiling",
   "route-no-floor": "hint.route-no-floor",
+  "piece-height-unusual": "hint.piece-height-unusual",
+  "piece-floating": "hint.piece-floating",
+  "piece-door-blocked": "hint.piece-door-blocked",
+  "kitchen-front-narrow": "hint.kitchen-front-narrow",
+  "door-wide-single": "hint.door-wide-single",
+  "stair-landing-too-small": "hint.stair-landing-too-small",
 };
 
 /**

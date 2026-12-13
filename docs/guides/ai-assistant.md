@@ -10,7 +10,8 @@ DomusVox talks to the AI through an MCP server (Model Context Protocol, the open
 2. Under **Give an AI access**, enter a name you will recognise later, for example `Claude on the laptop`.
 3. Choose what it may do: **Read** (sees rooms, walls, windows, furniture and what is open) or **Suggest** (can also suggest placing or removing furniture).
 4. If you like, hide the devices or what is open right now, and choose how long the access works.
-5. Choose **Create access** and copy the settings shown. The key in them is shown only once.
+5. Tick **Fuse box and circuits** only if the AI should help with the electrics: it then sees breakers, RCDs and which socket hangs on which, and checks them with the same rules as the Workbench.
+6. Choose **Create access** and copy the settings shown. The key in them is shown only once.
 
 Each AI gets its own access. Remove one at any time; it stops working at once.
 
@@ -84,6 +85,6 @@ Things you changed yourself in the meantime stay; only the suggested pieces are 
 
 ## Privacy
 
-Where your home's data goes depends on the AI: a local model keeps everything at home; Claude or ChatGPT receive the rooms, sizes and furniture the AI asks for. DomusVox never passes on your address, the house memory, the fuse box, the network or camera addresses. If a room name says more than you want (for example a child's name), rename the room first.
+Where your home's data goes depends on the AI: a local model keeps everything at home; Claude or ChatGPT receive the rooms, sizes and furniture the AI asks for. DomusVox never passes on your address, the house memory, the network or camera addresses, and the fuse box only to an AI you shared it with. If a room name says more than you want (for example a child's name), rename the room first.
 
 The Workbench lists what each AI did lately: when, which tool, one line of what happened. The conversation itself is not stored.

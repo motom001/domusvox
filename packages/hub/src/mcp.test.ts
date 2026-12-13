@@ -44,8 +44,59 @@ function bathroom(): { house: House; window: string } {
   );
   const north = room.house.apartment.walls?.find((w) => w.start.y === 0 && w.end.y === 0);
   const done = addOpeningToWall(room.house, north?.id ?? "", "window", { at: 1.5, width: 1 });
+  const roomId = done.house.apartment.rooms[0]?.id ?? "";
+  const house: House = {
+    ...done.house,
+    apartment: {
+      ...done.house.apartment,
+      furniture: [
+        {
+          id: "socket-a",
+          roomId,
+          category: "socket",
+          element: "electrical:socket",
+          footprint: [
+            { x: 0.4, y: 0.05 },
+            { x: 0.48, y: 0.05 },
+            { x: 0.48, y: 0.1 },
+            { x: 0.4, y: 0.1 },
+          ],
+          height: 0.08,
+        },
+      ],
+    },
+    electrical: {
+      boards: [
+        {
+          id: "board",
+          name: { en: "Board" },
+          rows: [{ modules: 12 }],
+          labels: { scheme: "continuous" },
+        },
+      ],
+      modules: [
+        {
+          id: "breaker",
+          boardId: "board",
+          row: 0,
+          slot: 0,
+          width: 1,
+          kind: "mcb",
+          ratedCurrent: 16,
+        },
+      ],
+      circuits: [
+        {
+          id: "circuit-bath",
+          name: { en: "Bathroom" },
+          protectedBy: "breaker",
+          feeds: ["socket-a"],
+        },
+      ],
+    },
+  };
   return {
-    house: done.house,
+    house,
     window: done.house.apartment.openings?.find((o) => o.kind === "window")?.id ?? "",
   };
 }
@@ -104,6 +155,19 @@ describe("the MCP server for an AI of the person's choice (#497)", () => {
       directory,
       elements: () => Promise.resolve([radiator]),
       states: () => new Map(),
+      checkTexts: (language: string) =>
+        Promise.resolve(
+          language === "de"
+            ? {
+                "checks.rcdBathroom.title": "Bad ohne FI mit 30 mA",
+                "checks.rcdBathroom.text": "Alle Stromkreise im Bad brauchen einen FI.",
+                "checks.group.wet": "Bad und Dusche",
+                "checks.group.wet.how":
+                  "Alle Stromkreise, die ein Bad versorgen, brauchen einen FI.",
+                "check.route-over-opening": "{floor}: Eine Leitung kreuzt {opening}.",
+              }
+            : {},
+        ),
       version: "0.0.0-test",
     };
     const created = createServer((req, res) => {
@@ -119,11 +183,11 @@ describe("the MCP server for an AI of the person's choice (#497)", () => {
     return { base, store, keys, window };
   }
 
-  async function keyFor(base: string, right: AiRight): Promise<string> {
+  async function keyFor(base: string, right: AiRight, share: string[] = []): Promise<string> {
     const answer = await fetch(`${base}/api/ai-keys`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: `Claude ${right}`, right }),
+      body: JSON.stringify({ name: `Claude ${right}`, right, share }),
     });
     expect(answer.status).toBe(201);
     return ((await answer.json()) as { key: string }).key;
@@ -184,6 +248,8 @@ describe("the MCP server for an AI of the person's choice (#497)", () => {
       "describe_room",
       "search_catalogue",
       "house_state",
+      "check_house",
+      "list_rules",
     ]);
     const refused = await call(base, key, "suggest_place", { element: "x", room: "Bad" });
     expect(refused.isError).toBe(true);
@@ -227,6 +293,7 @@ describe("the MCP server for an AI of the person's choice (#497)", () => {
     expect(version?.origin).toBe("ai: Claude suggest");
     const suggested = ifcxToHouse((await store.layers(branch?.head ?? "")).map((l) => l.file));
     expect(suggested.apartment.furniture?.map((f) => f.element)).toEqual([
+      "electrical:socket",
       "building_services:panel_radiator",
     ]);
 
@@ -278,6 +345,51 @@ describe("the MCP server for an AI of the person's choice (#497)", () => {
     const id = keys.list()[0]?.id ?? "";
     expect((await fetch(`${base}/api/ai-keys/${id}`, { method: "DELETE" })).status).toBe(204);
     expect((await rpc(base, key, "ping")).status).toBe(401);
+  });
+
+  it("keeps the fuse box from an AI unless the person shared it", async () => {
+    const { base } = await serve();
+    const key = await keyFor(base, "read");
+    const tools = (await rpc(base, key, "tools/list")).body.result.tools ?? [];
+    expect(tools.map((t) => t.name)).not.toContain("describe_fuse_box");
+    const box = await call(base, key, "describe_fuse_box", {});
+    expect(box.isError).toBe(true);
+    const room = await call(base, key, "describe_room", { room: "Bad", language: "de" });
+    const parts = room.structuredContent.electrical as { id: string; circuits?: unknown }[];
+    expect(parts.map((p) => p.id)).toEqual(["socket-a"]);
+    expect(parts[0]).not.toHaveProperty("circuits");
+    const checked = await call(base, key, "check_house", { language: "de" });
+    expect(checked.structuredContent.checked).toEqual(["plan"]);
+    expect(checked.structuredContent.notShared).toContain("Workbench");
+    expect(JSON.stringify(checked.structuredContent)).not.toContain("rcdBathroom");
+  });
+
+  it("checks the fuse box with the Workbench's rules once it is shared", async () => {
+    const { base } = await serve();
+    const key = await keyFor(base, "read", ["electrical"]);
+    const tools = (await rpc(base, key, "tools/list")).body.result.tools ?? [];
+    expect(tools.map((t) => t.name)).toContain("describe_fuse_box");
+    const box = await call(base, key, "describe_fuse_box", { language: "de" });
+    expect(box.structuredContent.circuits).toMatchObject([
+      { name: "Bathroom", breaker: "F1", feeds: [{ id: "socket-a" }] },
+    ]);
+    const room = await call(base, key, "describe_room", { room: "Bad", language: "de" });
+    expect(room.structuredContent.electrical).toMatchObject([
+      { id: "socket-a", circuits: [{ breaker: "F1" }] },
+    ]);
+    const checked = await call(base, key, "check_house", {
+      language: "de",
+      topics: ["electrical"],
+    });
+    const open = checked.structuredContent.open as { rule: string; text?: string }[];
+    expect(open.find((f) => f.rule === "rcdBathroom")?.text).toBe(
+      "Bad ohne FI mit 30 mA: Alle Stromkreise im Bad brauchen einen FI.",
+    );
+    const rules = await call(base, key, "list_rules", { language: "de" });
+    expect(rules.structuredContent.plan).toEqual([
+      { rule: "route-over-opening", text: "{floor}: Eine Leitung kreuzt {opening}." },
+    ]);
+    expect(JSON.stringify(rules.structuredContent.electrical)).toContain("Bad und Dusche");
   });
 
   it("does not let a key that expired in", async () => {
