@@ -1,5 +1,14 @@
 import type { DeviceStates } from "./integration.ts";
-import { isOutside, partById, type Device, type Furniture, type House } from "./model.ts";
+import {
+  OUTDOOR_USES_OF_ROOMS,
+  isOutside,
+  partById,
+  type Device,
+  type Furniture,
+  type House,
+  type Opening,
+  type Room,
+} from "./model.ts";
 
 /**
  * What the status line says (use case A1: "When leaving, see whether windows
@@ -47,6 +56,43 @@ export function heaterOf(house: House, plug: Device): Furniture | undefined {
     : undefined;
 }
 
+/** Rooms that are not heated and open to the weather: a garage, a conservatory, a balcony. */
+const UNHEATED =
+  /garage|carport|wintergarten|conservatory|veranda|loggia|balkon|balcony|terrass|schuppen|shed/iu;
+
+const namesOf = (room: Room): string =>
+  typeof room.name === "string" ? room.name : Object.values(room.name).join(" ");
+
+/** True for a room that is outside the warm house: an outdoor area, a garage, a conservatory (#733). */
+function isUnheated(room: Room | undefined): boolean {
+  if (!room) return true;
+  return (
+    (room.use !== undefined && OUTDOOR_USES_OF_ROOMS.has(room.use)) || UNHEATED.test(namesOf(room))
+  );
+}
+
+/**
+ * True if this opening leads out of the warm house (#733): it lies in an outer
+ * wall (one room only), or in a wall to an unheated room such as a garage or
+ * conservatory. The plan knows it; nobody ticks it per door.
+ */
+export function leadsOutside(house: House, opening: Opening): boolean {
+  if (opening.roomIds.length < 2) return true;
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, r]));
+  return opening.roomIds.some((id) => isUnheated(rooms.get(id)));
+}
+
+/**
+ * True if a door contact counts in the status line and the leaving check
+ * (#733): its door leads outside, Ben marked it as important, or DomusVox does
+ * not know which door it sits on. A door between two rooms only shows in the plan.
+ */
+export function countsBeforeLeaving(house: House, device: Device): boolean {
+  if (device.kind !== "door" || device.beforeLeaving || !device.attachedTo) return true;
+  const part = partById(house, device.attachedTo);
+  return part?.type !== "opening" || leadsOutside(house, part.opening);
+}
+
 export function summarize(house: House, states: DeviceStates): StatusSummary {
   const openWindows: Device[] = [];
   const openDoors: Device[] = [];
@@ -73,6 +119,8 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
       device.kind !== "alarm"
     )
       continue;
+    // An open bedroom or bathroom door is no reason to stay (#733).
+    if (!countsBeforeLeaving(house, device)) continue;
     const state = states.get(device.id);
     if (!state || state.kind === "unavailable") {
       unavailable.push(device);

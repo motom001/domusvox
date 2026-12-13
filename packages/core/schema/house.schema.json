@@ -754,6 +754,10 @@
                 "type": "string",
                 "pattern": "^(https?|rtsps?)://"
               },
+              "beforeLeaving": {
+                "description": "Door contacts on a door inside the house: it still counts in the status line and before leaving, say the door to the cellar stairs. Doors to the outside always count.",
+                "type": "boolean"
+              },
               "name": {
                 "$ref": "#/$defs/name"
               },

@@ -1593,6 +1593,8 @@
   "smart.devices": "Devices of the smart home",
   "smart.state": "Now",
   "smart.room": "Room",
+  "smart.beforeLeaving": "Counts in “Before you leave”",
+  "smart.beforeLeavingHint": "A door between two rooms only shows in the plan. Tick it if it should be closed before you leave, say the door to the cellar stairs.",
   "smart.sitsOn": "Sits on",
   "smart.roomFor": "Room for {device}",
   "smart.suggested": "suggested",

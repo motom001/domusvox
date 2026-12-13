@@ -749,6 +749,7 @@ export function placeDevice(
       : {}),
     ...(attachedTo ? { attachedTo } : {}),
     ...(before?.stream && device.kind === "camera" ? { stream: before.stream } : {}),
+    ...(before?.beforeLeaving && device.kind === "door" ? { beforeLeaving: true } : {}),
   };
   const at = house.household.devices.findIndex((d) => d.id === device.id);
   const devices = [...others];

@@ -1,4 +1,4 @@
-import { localize, type DeviceStates, type House } from "@domusvox/core";
+import { countsBeforeLeaving, localize, type DeviceStates, type House } from "@domusvox/core";
 import { placeDevice, suggestedRoom } from "@domusvox/homey";
 import type { HubDevice } from "@domusvox/hub";
 import { useState } from "preact/hooks";
@@ -561,6 +561,35 @@ function DevicePanel({
           </select>
         </>
       )}
+      {placed?.kind === "door" &&
+        placed.attachedTo &&
+        !countsBeforeLeaving(house, { ...placed, beforeLeaving: false }) && (
+          <>
+            <label class="form-choice">
+              <input
+                type="checkbox"
+                checked={placed.beforeLeaving === true}
+                aria-describedby={`${partSelectId}-leaving`}
+                onChange={(event) => {
+                  const next = { ...placed };
+                  if (event.currentTarget.checked) next.beforeLeaving = true;
+                  else delete next.beforeLeaving;
+                  onSave({
+                    ...house,
+                    household: {
+                      ...house.household,
+                      devices: house.household.devices.map((d) => (d.id === placed.id ? next : d)),
+                    },
+                  });
+                }}
+              />
+              {t("smart.beforeLeaving")}
+            </label>
+            <p class="form-hint" id={`${partSelectId}-leaving`}>
+              {t("smart.beforeLeavingHint")}
+            </p>
+          </>
+        )}
       {roomId && (
         <div class="smart-home__actions">
           <button

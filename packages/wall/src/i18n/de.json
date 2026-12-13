@@ -1593,6 +1593,8 @@
   "smart.devices": "Geräte des Smart Homes",
   "smart.state": "Jetzt",
   "smart.room": "Raum",
+  "smart.beforeLeaving": "Zählt bei „Bevor du gehst“",
+  "smart.beforeLeavingHint": "Eine Tür zwischen zwei Räumen zeigt sich nur im Plan. Setze den Haken, wenn sie zu sein soll, bevor du gehst, etwa die Tür zur Kellertreppe.",
   "smart.sitsOn": "Sitzt an",
   "smart.roomFor": "Raum für {device}",
   "smart.suggested": "Vorschlag",
