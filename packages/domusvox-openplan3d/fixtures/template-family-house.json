@@ -965,7 +965,7 @@
           "catalogId": "tv_stand",
           "position": {
             "x": 892,
-            "y": 220
+            "y": 200
           },
           "rotation": 90,
           "scale": {
@@ -1090,10 +1090,10 @@
           "id": "eipkrmef",
           "catalogId": "stove",
           "position": {
-            "x": 45.5,
-            "y": 557
+            "x": 227,
+            "y": 624
           },
-          "rotation": 270,
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,
@@ -1104,29 +1104,27 @@
           "id": "gbirtxwd",
           "catalogId": "counter",
           "position": {
-            "x": 193.5,
-            "y": 623.5
+            "x": 45.4,
+            "y": 587
           },
-          "rotation": 180,
+          "rotation": 270,
           "scale": {
             "x": 1,
             "y": 1,
             "z": 1
-          },
-          "width": 100,
-          "depth": 60
+          }
         },
         {
           "id": "fmqp8ni6",
           "catalogId": "fridge",
           "position": {
-            "x": 278.5,
-            "y": 618.5
+            "x": 285.5,
+            "y": 624
           },
           "rotation": 180,
           "scale": {
-            "x": 1,
-            "y": 1,
+            "x": 0.8143,
+            "y": 0.857,
             "z": 1
           }
         },
@@ -1204,10 +1202,10 @@
           "id": "rqoeg8jj",
           "catalogId": "storage",
           "position": {
-            "x": 889.7,
-            "y": 680
+            "x": 760,
+            "y": 830
           },
-          "rotation": 90,
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,
@@ -1784,6 +1782,20 @@
           "rotation": 0,
           "scale": {
             "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "kf1top01",
+          "catalogId": "counter",
+          "position": {
+            "x": 262,
+            "y": 437
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 0.8667,
             "y": 1,
             "z": 1
           }

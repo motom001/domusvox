@@ -762,9 +762,14 @@ function linesHeldNowhere(house: House): PlanHint[] {
 function piecesOutOfPlace(house: House): PlanHint[] {
   return furnitureChecks(house).map((f) => ({
     code: f.code,
-    level: f.code === "piece-floating" || f.code === "piece-door-blocked" ? "error" : "unusual",
+    level:
+      f.code === "piece-floating" ||
+      f.code === "piece-door-blocked" ||
+      f.code === "toilet-frame-before-window"
+        ? "error"
+        : "unusual",
     floorId: f.floorId,
-    ids: [f.pieceId, f.roomId],
+    ids: [f.pieceId, f.roomId, ...(f.openingId ? [f.openingId] : [])],
     ...(f.value === undefined ? {} : { value: f.value }),
     ...(f.min === undefined ? {} : { limit: f.min }),
     ...(f.max === undefined ? {} : { max: f.max }),

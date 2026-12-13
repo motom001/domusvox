@@ -207,6 +207,88 @@ describe.each(exampleHomes().map((h) => ({ key: h.key, house: h.house })))(
       expect(mixed.map((r) => r.id)).toEqual([]);
     });
 
+    it("cooks on a real kitchen: sink, dishwasher and 1.20 m of worktop in one piece (#796)", () => {
+      const a = house.apartment;
+      const small: string[] = [];
+      for (const r of a.rooms) {
+        const here = (a.furniture ?? []).filter((f) => f.roomId === r.id);
+        if (!here.some((f) => f.category === "stove")) continue;
+        const longest = Math.max(
+          0,
+          ...here
+            .filter((f) => f.category === "counter")
+            .map((f) => {
+              const [p, q] = f.footprint;
+              return p && q ? Math.hypot(q.x - p.x, q.y - p.y) : 0;
+            }),
+        );
+        if (!here.some((f) => f.category === "sink")) small.push(`${r.id} has no sink`);
+        if (!here.some((f) => f.category === "dishwasher")) small.push(`${r.id} has no dishwasher`);
+        if (longest < 1.19) small.push(`${r.id} has only ${longest.toFixed(2)} m of worktop`);
+      }
+      expect(small).toEqual([]);
+    });
+
+    it("puts no television or cupboard in front of a window (#796)", () => {
+      const tall = new Set([
+        "wardrobe",
+        "storage",
+        "tvStand",
+        "television",
+        "bookshelf",
+        "refrigerator",
+      ]);
+      const blocked: string[] = [];
+      const a = house.apartment;
+      for (const o of (a.openings ?? []).filter((x) => x.kind === "window")) {
+        const length = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y);
+        const u = { x: (o.end.x - o.start.x) / length, y: (o.end.y - o.start.y) / length };
+        for (const f of a.furniture ?? []) {
+          // Hung on the wall (a fuse box, a boiler) or not in a room of the window: not in front of it.
+          // A television stand counts with the screen on it, about 0.7 m.
+          if (!tall.has(f.category) || (f.elevation ?? 0) > 0.3 || !o.roomIds.includes(f.roomId))
+            continue;
+          // Below the sill, such as a shelf under a cellar window, it leaves the window free.
+          const top = f.height + (f.category === "tvStand" ? 0.7 : 0);
+          if (top <= (o.sillHeight ?? 0.9) + 0.05) continue;
+          const before = f.footprint.some((p) => {
+            const along = (p.x - o.start.x) * u.x + (p.y - o.start.y) * u.y;
+            const off = Math.abs((p.x - o.start.x) * u.y - (p.y - o.start.y) * u.x);
+            return along > 0.05 && along < length - 0.05 && off < 0.5;
+          });
+          if (before) blocked.push(`${f.id} before ${o.id}`);
+        }
+      }
+      expect(blocked).toEqual([]);
+    });
+
+    it("keeps the frame of a wall-hung toilet below the window over it (#796)", () => {
+      const a = house.apartment;
+      const clash: string[] = [];
+      for (const f of (a.furniture ?? []).filter(
+        (x) => x.element === "building_services:wall_hung_toilet",
+      )) {
+        const [p, q] = f.footprint;
+        if (!p || !q) continue;
+        for (const o of (a.openings ?? []).filter(
+          (x) => x.kind === "window" && x.roomIds.includes(f.roomId),
+        )) {
+          // The window in the wall behind the toilet: its back edge lies on the window's line.
+          const length = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y);
+          const u = { x: (o.end.x - o.start.x) / length, y: (o.end.y - o.start.y) / length };
+          const off = (v: { x: number; y: number }) =>
+            Math.abs((v.x - o.start.x) * u.y - (v.y - o.start.y) * u.x);
+          const along = (v: { x: number; y: number }) =>
+            (v.x - o.start.x) * u.x + (v.y - o.start.y) * u.y;
+          const overlaps =
+            Math.max(along(p), along(q)) > 0 && Math.min(along(p), along(q)) < length;
+          if (off(p) < 0.4 && off(q) < 0.4 && overlaps && f.height > (o.sillHeight ?? 0.9) - 0.05)
+            clash.push(`${f.id} under ${o.id}`);
+        }
+      }
+      expect(clash).toEqual([]);
+    });
+
     it("rests its roof on the knee walls of its attic (#796)", () => {
       const knee = kneeWallOf(house);
       expect(editorRoof(house)?.eaveHeight).toBe(knee);

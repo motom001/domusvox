@@ -3740,5 +3740,11 @@
   "hint.piece-door-blocked": "Door cannot open",
   "hint.kitchen-front-narrow": "Little room in front",
   "hint.door-wide-single": "Leaf very wide",
-  "hint.stair-landing-too-small": "No room at the stair"
+  "hint.stair-landing-too-small": "No room at the stair",
+  "check.piece-before-window": "{floor}: {piece} in “{room}” stands in front of a window and is higher than its sill: it takes the light and the view. Move it beside the window, or choose “Meant so”.",
+  "hint.piece-before-window": "In front of a window",
+  "check.piece.storage": "Cupboard",
+  "check.piece.bookshelf": "Shelf",
+  "check.toilet-frame-before-window": "{floor}: {piece} in “{room}”: its frame in front of the wall reaches higher than 5 cm under the sill of the window behind it, so the window cannot open or be tiled round. Move the toilet beside the window or choose a lower frame.",
+  "hint.toilet-frame-before-window": "Frame over the sill"
 }

@@ -258,26 +258,24 @@
           "id": "pxp8smog",
           "catalogId": "counter",
           "position": {
-            "x": 472,
+            "x": 566,
             "y": 45.5
           },
           "rotation": 0,
           "scale": {
-            "x": 1,
+            "x": 0.3167,
             "y": 1,
             "z": 1
-          },
-          "width": 90,
-          "depth": 60
+          }
         },
         {
           "id": "qcbrv5je",
           "catalogId": "stove",
           "position": {
-            "x": 548,
-            "y": 45.5
+            "x": 382,
+            "y": 226
           },
-          "rotation": 0,
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,
@@ -288,10 +286,10 @@
           "id": "oggoc1qz",
           "catalogId": "counter",
           "position": {
-            "x": 430,
-            "y": 200
+            "x": 472,
+            "y": 226
           },
-          "rotation": 0,
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,
@@ -302,8 +300,8 @@
           "id": "l4dtz4gc",
           "catalogId": "dining_chair",
           "position": {
-            "x": 400,
-            "y": 255
+            "x": 440,
+            "y": 281
           },
           "rotation": 180,
           "scale": {
@@ -316,8 +314,8 @@
           "id": "rm8iax2b",
           "catalogId": "dining_chair",
           "position": {
-            "x": 460,
-            "y": 255
+            "x": 500,
+            "y": 281
           },
           "rotation": 180,
           "scale": {
@@ -417,7 +415,7 @@
           "catalogId": "tv_stand",
           "position": {
             "x": 562,
-            "y": 470
+            "y": 510
           },
           "rotation": 90,
           "scale": {
@@ -754,6 +752,34 @@
           "position": {
             "x": 182,
             "y": 26
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "ks1snk01",
+          "catalogId": "sink_k",
+          "position": {
+            "x": 457,
+            "y": 38
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "ks1dsh01",
+          "catalogId": "dishwasher",
+          "position": {
+            "x": 517,
+            "y": 45.5
           },
           "rotation": 0,
           "scale": {

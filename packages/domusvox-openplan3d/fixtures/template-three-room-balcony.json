@@ -504,7 +504,7 @@
           "catalogId": "dining_table",
           "position": {
             "x": 100.5,
-            "y": 475
+            "y": 460
           },
           "rotation": 90,
           "scale": {
@@ -518,7 +518,7 @@
           "catalogId": "dining_chair",
           "position": {
             "x": 38,
-            "y": 445
+            "y": 430
           },
           "rotation": 270,
           "scale": {
@@ -532,7 +532,7 @@
           "catalogId": "dining_chair",
           "position": {
             "x": 38,
-            "y": 505
+            "y": 490
           },
           "rotation": 270,
           "scale": {
@@ -546,7 +546,7 @@
           "catalogId": "dining_chair",
           "position": {
             "x": 163,
-            "y": 445
+            "y": 430
           },
           "rotation": 90,
           "scale": {
@@ -560,7 +560,7 @@
           "catalogId": "dining_chair",
           "position": {
             "x": 163,
-            "y": 505
+            "y": 490
           },
           "rotation": 90,
           "scale": {
@@ -573,7 +573,7 @@
           "id": "7ro1u3uw",
           "catalogId": "sink_k",
           "position": {
-            "x": 263,
+            "x": 203,
             "y": 682
           },
           "rotation": 180,
@@ -587,7 +587,7 @@
           "id": "hln1zysp",
           "catalogId": "stove",
           "position": {
-            "x": 323,
+            "x": 383,
             "y": 674.5
           },
           "rotation": 180,
@@ -601,7 +601,7 @@
           "id": "iczhxsmu",
           "catalogId": "fridge",
           "position": {
-            "x": 198,
+            "x": 78,
             "y": 669.5
           },
           "rotation": 180,
@@ -615,12 +615,12 @@
           "id": "pd3ykt9f",
           "catalogId": "counter",
           "position": {
-            "x": 383,
+            "x": 293,
             "y": 674.5
           },
           "rotation": 180,
           "scale": {
-            "x": 0.5,
+            "x": 1,
             "y": 1,
             "z": 1
           }
@@ -1459,7 +1459,7 @@
           "id": "xtbrm5k6",
           "catalogId": "sym_water_supply",
           "position": {
-            "x": 275,
+            "x": 215,
             "y": 695
           },
           "rotation": 0,
@@ -1473,7 +1473,7 @@
           "id": "uyo2v7ov",
           "catalogId": "sym_drain",
           "position": {
-            "x": 251,
+            "x": 191,
             "y": 695
           },
           "rotation": 0,
@@ -1617,6 +1617,20 @@
             "y": 596
           },
           "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "kh1dsh01",
+          "catalogId": "dishwasher",
+          "position": {
+            "x": 143,
+            "y": 674.5
+          },
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,

@@ -390,6 +390,8 @@ const HINT_TEXT: Readonly<Record<string, MessageKey>> = {
   "piece-floating": "hint.piece-floating",
   "piece-door-blocked": "hint.piece-door-blocked",
   "kitchen-front-narrow": "hint.kitchen-front-narrow",
+  "piece-before-window": "hint.piece-before-window",
+  "toilet-frame-before-window": "hint.toilet-frame-before-window",
   "door-wide-single": "hint.door-wide-single",
   "stair-landing-too-small": "hint.stair-landing-too-small",
 };
