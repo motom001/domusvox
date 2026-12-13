@@ -29,6 +29,10 @@ import {
   ifcxToHouse,
   localize,
   MAIN_BRANCH,
+  newFindings,
+  suggestCircuit,
+  suggestPart,
+  SUGGESTED_PARTS,
   placeElement,
   removeItem,
   searchElements,
@@ -96,6 +100,7 @@ const INSTRUCTIONS = `DomusVox is a digital twin of a home. Use it to help a per
 - Sizes a person describes are estimates; say so if they ask how exact the plan is.
 - DomusVox checks the plan, the lines and (if shared) the fuse box with fixed rules. Read list_rules before suggesting electrical work, call check_house to see what is open, and tell the person about findings in plain words. A finding is a question for a qualified electrician, not a verdict; a person may accept it as meant in DomusVox.
 - Sockets, switches and lights are counted per kind along the walls in describe_room ("socket 2"); use those names when you ask back.
+- When the fuse box is shared and the person tells you which breaker feeds what, write it down with suggest_part (breakers, RCDs) and suggest_circuit (what a breaker feeds). Each answer lists the findings the suggestion brings in: name them and fix them with the person, or say they need an electrician's look. Never invent a breaker, rating or cable the person did not name; ask.
 - You cannot switch devices here; that is done in the smart home system.`;
 
 const language = {
@@ -254,6 +259,75 @@ export const TOOLS: readonly Tool[] = [
     annotations: SUGGEST,
   },
   {
+    name: "suggest_part",
+    title: "Suggest a breaker or RCD",
+    description:
+      "Suggests putting a breaker (mcb), RCD, RCBO, arc fault detector (afdd) or fuse into the fuse box, or changing one ('replaces'), e.g. moving a breaker behind an RCD. DomusVox finds the free place on the board. Answers with the label it gets and the findings the suggestion brings in. Nothing changes until a person accepts it.",
+    right: "suggest",
+    inputSchema: {
+      type: "object",
+      properties: {
+        home,
+        language,
+        suggestion,
+        kind: { type: "string", enum: [...SUGGESTED_PARTS] },
+        board: { type: "string", description: "Board id or name; only when there are several" },
+        ratedAmperes: { type: "number" },
+        characteristic: { type: "string", enum: ["B", "C", "D", "K", "Z"] },
+        poles: { type: "number", enum: [1, 2, 3, 4] },
+        residualMilliamperes: { type: "number", description: "RCDs: usually 30" },
+        rcdType: { type: "string", enum: ["AC", "A", "F", "B"] },
+        behind: { type: "string", description: "The part in front of it: label (F2), name or id" },
+        label: { type: "string", description: "The label on the sticker, if the person said it" },
+        name: { type: "string", description: "What it is for, e.g. 'Kitchen sockets'" },
+        replaces: { type: "string", description: "Change this part (label, name or id)" },
+      },
+      required: ["kind"],
+    },
+    annotations: SUGGEST,
+  },
+  {
+    name: "suggest_circuit",
+    title: "Suggest a circuit",
+    description:
+      "Suggests a circuit or a change to one: which breaker protects it, its cable and what it feeds (socket, switch and light ids from describe_room, or a room's name for the whole room). Use 'addFeeds'/'removeFeeds' to move single sockets. Answers with notes (e.g. a socket that already hangs on another circuit) and the findings the suggestion brings in. Nothing changes until a person accepts it.",
+    right: "suggest",
+    inputSchema: {
+      type: "object",
+      properties: {
+        home,
+        language,
+        suggestion,
+        circuit: { type: "string", description: "Change this circuit (id or name)" },
+        name: { type: "string", description: "Needed for a new circuit" },
+        breaker: { type: "string", description: "Label (F3), name or id of the breaker" },
+        cores: { type: "number" },
+        crossSection: { type: "number", description: "mm², e.g. 1.5 or 2.5" },
+        installation: { type: "string", enum: ["A1", "B2", "C", "E"] },
+        use: {
+          type: "string",
+          enum: [
+            "sockets",
+            "lights",
+            "cooker",
+            "water_heater",
+            "heat_pump",
+            "wallbox",
+            "pv_inverter",
+            "battery",
+            "other",
+          ],
+        },
+        outdoor: { type: "boolean" },
+        loadWatts: { type: "number" },
+        feeds: { type: "array", items: { type: "string" }, description: "Replaces what it feeds" },
+        addFeeds: { type: "array", items: { type: "string" } },
+        removeFeeds: { type: "array", items: { type: "string" } },
+      },
+    },
+    annotations: SUGGEST,
+  },
+  {
     name: "suggest_remove",
     title: "Suggest removing a piece",
     description:
@@ -292,6 +366,13 @@ export const TOOLS: readonly Tool[] = [
   },
 ];
 
+/** Tools that need the fuse box shared. */
+const ELECTRICAL_TOOLS: ReadonlySet<string> = new Set([
+  "describe_fuse_box",
+  "suggest_part",
+  "suggest_circuit",
+]);
+
 /** True if the person shared this part with the key, e.g. the fuse box. */
 export function shares(key: AiKeyInfo, part: AiShared): boolean {
   return (key.share ?? []).includes(part);
@@ -303,7 +384,7 @@ export function toolsFor(key: AiKeyInfo): Tool[] {
     (t) =>
       aiAllows(key.right, t.right) &&
       !(t.name === "house_state" && key.hide.includes("state")) &&
-      !(t.name === "describe_fuse_box" && !shares(key, "electrical")),
+      !(ELECTRICAL_TOOLS.has(t.name) && !shares(key, "electrical")),
   );
 }
 
@@ -424,6 +505,22 @@ async function keepSuggestion(
     message,
     layers: LAYER_ORDER.map((name) => ({ name, file: layers[name] })),
   });
+}
+
+/** The findings a suggested house brings in compared with main, in the Workbench's words. */
+async function broughtIn(
+  deps: McpDeps,
+  key: AiKeyInfo,
+  main: House,
+  suggested: House,
+  language: "de" | "en",
+) {
+  const topics: CheckTopic[] = shares(key, "electrical") ? ["plan", "electrical"] : ["plan"];
+  const texts = (await deps.checkTexts?.(language)) ?? {};
+  return newFindings(
+    assistantChecks(main, { topics, language }),
+    assistantChecks(suggested, { topics, language }),
+  ).map((f) => withText(f, texts));
 }
 
 const ACCEPT_HINT =
@@ -571,12 +668,14 @@ export async function callTool(
       const what = element ? element.names[language] : request.element;
       const message = `${what} → ${placed.placed.room}`;
       await keepSuggestion(store, homeId, base, placed.house, key, message);
+      const { house: main } = await mainHouse(store);
       return {
         result: {
           suggestion: base.branch,
           item: placed.item.id,
           placed: placed.placed,
           notes: placed.notes,
+          newFindings: await broughtIn(deps, key, main, placed.house, language),
           next: ACCEPT_HINT,
         },
         summary: `${message} (${base.branch})`,
@@ -593,6 +692,79 @@ export async function callTool(
       return {
         result: { suggestion: base.branch, removed: item, next: ACCEPT_HINT },
         summary: `remove ${item} (${base.branch})`,
+      };
+    }
+    case "suggest_part": {
+      const homeId = await pickHome(deps, args.home);
+      const store = deps.storeFor(homeId);
+      const base = await suggestionBase(store, args.suggestion);
+      const answer = suggestPart(base.house, {
+        kind: (str(args.kind) ?? "") as never,
+        board: str(args.board),
+        ratedAmperes: num(args.ratedAmperes),
+        characteristic: str(args.characteristic),
+        poles: num(args.poles),
+        residualMilliamperes: num(args.residualMilliamperes),
+        rcdType: str(args.rcdType),
+        behind: str(args.behind),
+        label: str(args.label),
+        name: str(args.name),
+        replaces: str(args.replaces),
+        language,
+      });
+      if (!answer.ok) {
+        throw new ToolError(answer.problem, answer.choices ? { choices: answer.choices } : {});
+      }
+      const message = `${str(args.kind) ?? ""} ${answer.made.label}`.trim();
+      await keepSuggestion(store, homeId, base, answer.house, key, message);
+      const { house: main } = await mainHouse(store);
+      return {
+        result: {
+          suggestion: base.branch,
+          part: answer.made,
+          notes: answer.notes,
+          newFindings: await broughtIn(deps, key, main, answer.house, language),
+          next: ACCEPT_HINT,
+        },
+        summary: `${message} (${base.branch})`,
+      };
+    }
+    case "suggest_circuit": {
+      const homeId = await pickHome(deps, args.home);
+      const store = deps.storeFor(homeId);
+      const base = await suggestionBase(store, args.suggestion);
+      const list = (v: unknown) =>
+        Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : undefined;
+      const answer = suggestCircuit(base.house, {
+        circuit: str(args.circuit),
+        name: str(args.name),
+        breaker: str(args.breaker),
+        cores: num(args.cores),
+        crossSection: num(args.crossSection),
+        installation: str(args.installation),
+        use: str(args.use),
+        outdoor: typeof args.outdoor === "boolean" ? args.outdoor : undefined,
+        loadWatts: num(args.loadWatts),
+        feeds: list(args.feeds),
+        addFeeds: list(args.addFeeds),
+        removeFeeds: list(args.removeFeeds),
+        language,
+      });
+      if (!answer.ok) {
+        throw new ToolError(answer.problem, answer.choices ? { choices: answer.choices } : {});
+      }
+      const message = `circuit ${answer.made.name}`;
+      await keepSuggestion(store, homeId, base, answer.house, key, message);
+      const { house: main } = await mainHouse(store);
+      return {
+        result: {
+          suggestion: base.branch,
+          circuit: answer.made,
+          notes: answer.notes,
+          newFindings: await broughtIn(deps, key, main, answer.house, language),
+          next: ACCEPT_HINT,
+        },
+        summary: `${message} (${base.branch})`,
       };
     }
     case "list_suggestions": {
@@ -613,6 +785,16 @@ export async function callTool(
             added: changes.added.map((f) => f.id),
             changed: changes.changed.map((f) => f.id),
             removed: changes.removed,
+            ...(changes.electrical && {
+              fuseBox: {
+                parts: changes.electrical.modules.put.map((m) => m.id),
+                circuits: changes.electrical.circuits.put.map((c) => c.id),
+                removed: [
+                  ...changes.electrical.modules.removed,
+                  ...changes.electrical.circuits.removed,
+                ],
+              },
+            }),
           };
         }),
       );

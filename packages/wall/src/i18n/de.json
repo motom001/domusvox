@@ -12,6 +12,26 @@
   "ai.added": "{what} in {room} hinzufügen",
   "ai.changed": "{what} in {room} verschieben oder ändern",
   "ai.removed": "{what} in {room} herausnehmen",
+  "ai.partAdded": "{what} {label} {rating} in den Sicherungskasten setzen",
+  "ai.partChanged": "{what} {label} {rating} ändern oder umsetzen",
+  "ai.partRemoved": "{label} aus dem Sicherungskasten nehmen",
+  "ai.circuitAdded": {
+    "one": "Stromkreis „{name}“ an {breaker} anlegen, versorgt {count} Teil",
+    "other": "Stromkreis „{name}“ an {breaker} anlegen, versorgt {count} Teile"
+  },
+  "ai.circuitChanged": {
+    "one": "Stromkreis „{name}“ an {breaker} ändern, versorgt {count} Teil",
+    "other": "Stromkreis „{name}“ an {breaker} ändern, versorgt {count} Teile"
+  },
+  "ai.circuitRemoved": "Stromkreis „{name}“ entfernen",
+  "ai.findingsNew": {
+    "one": "Die Prüfung findet nach diesem Vorschlag {count} neuen Punkt:",
+    "other": "Die Prüfung findet nach diesem Vorschlag {count} neue Punkte:"
+  },
+  "ai.findingsPlan": {
+    "one": "{count} Punkt im Grundriss",
+    "other": "{count} Punkte im Grundriss"
+  },
   "ai.legendNew": "vorgeschlagen",
   "ai.legendGone": "herausgenommen oder verschoben",
   "ai.sketchLabel": "{room} von oben mit der vorgeschlagenen Änderung",
@@ -35,7 +55,7 @@
   "ai.hide.state": "was gerade offen und an ist",
   "ai.shareTitle": "Mit dieser KI zusätzlich teilen",
   "ai.share.electrical": "Sicherungskasten und Stromkreise",
-  "ai.share.electricalHint": "Die KI sieht dann Sicherungen, FI, Stromkreise und welche Steckdose woran hängt, und prüft sie mit den Regeln der Werkbank. Zählernummern und Bus-Adressen bekommt sie nie.",
+  "ai.share.electricalHint": "Die KI sieht dann Sicherungen, FI, Stromkreise und welche Steckdose woran hängt, prüft sie mit den Regeln der Werkbank und darf dazu Vorschläge machen, die du übernimmst. Zählernummern und Bus-Adressen bekommt sie nie.",
   "ai.shared.electrical": "mit Sicherungskasten",
   "ai.expiry": "Gilt bis",
   "ai.noExpiry": "bis zum Entfernen",

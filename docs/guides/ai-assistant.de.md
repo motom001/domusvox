@@ -10,7 +10,7 @@ DomusVox spricht mit der KI über einen MCP-Server (Model Context Protocol, der 
 2. Gib unter **Einer KI Zugang geben** einen Namen ein, den du später wiedererkennst, zum Beispiel `Claude auf dem Laptop`.
 3. Wähle, was sie darf: **Lesen** (sieht Räume, Wände, Fenster, Möbel und was offen ist) oder **Vorschlagen** (kann auch vorschlagen, Möbel zu setzen oder herauszunehmen).
 4. Wenn du magst, verbirg die Geräte oder was gerade offen ist, und wähle, wie lange der Zugang gilt.
-5. Kreuz **Sicherungskasten und Stromkreise** nur an, wenn die KI bei der Elektrik helfen soll: Sie sieht dann Sicherungen, FI und welche Steckdose woran hängt, und prüft sie mit denselben Regeln wie die Werkbank.
+5. Kreuz **Sicherungskasten und Stromkreise** nur an, wenn die KI bei der Elektrik helfen soll: Sie sieht dann Sicherungen, FI und welche Steckdose woran hängt, prüft sie mit denselben Regeln wie die Werkbank und schreibt mit **Vorschlagen** auf, was du ihr sagst („die Steckdosen im Bad hängen an F7“), als Vorschlag. Neben **Übernehmen** siehst du, was die Prüfung darin neu findet, zum Beispiel einen fehlenden FI.
 6. Wähle **Zugang anlegen** und kopiere die angezeigten Einstellungen. Der Schlüssel darin wird nur einmal gezeigt.
 
 Jede KI bekommt ihren eigenen Zugang. Du kannst ihn jederzeit entfernen; er wirkt dann sofort nicht mehr.

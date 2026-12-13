@@ -35,6 +35,8 @@ flowchart LR
 | `describe_fuse_box` | lesen, nur wenn geteilt | Verteiler, Sicherungen und FI wie auf dem Aufkleber, Stromkreise mit Sicherung, FI, Kabel und was sie versorgen, und die Steckdosen, Schalter und Lichter, die noch kein Stromkreis versorgt |
 | `suggest_place` | vorschlagen | Element unter ein Fenster oder an eine Wand (links, Mitte, rechts oder Meter von links); `replaces` verschiebt oder ändert ein Stück |
 | `suggest_remove` | vorschlagen | ein Stück herausnehmen |
+| `suggest_part` | vorschlagen, nur wenn geteilt | LS-Schalter, FI, FI/LS, Brandschutzschalter oder Sicherung in den Sicherungskasten setzen oder ändern (z. B. hinter einen FI); DomusVox sucht den freien Platz |
+| `suggest_circuit` | vorschlagen, nur wenn geteilt | einen Stromkreis anlegen oder ändern: Sicherung, Kabel und was er versorgt (Steckdosen, Schalter, Lichter oder ganze Räume) |
 | `list_suggestions`, `discard_suggestion` | vorschlagen | offene Vorschläge; einen verwerfen |
 
 Türen, Fenster und Wände bleiben vorerst beim Grundriss-Editor und beim Laser.
@@ -43,7 +45,7 @@ Türen, Fenster und Wände bleiben vorerst beim Grundriss-Editor und beim Laser.
 
 ### Die KI kennt die Regeln
 
-Die Regeln leben an einer Stelle, im Kern, und die KI liest sie über denselben Code, den die Werkbank rechnet, nie als Kopie in einem Prompt: `list_rules` vor einem Vorschlag, `check_house` für das, was offen ist. Die Sätze sind die der Werkbank (`bundled/check-texts.json`, vom Build aus den Übersetzungen geschrieben). Ein Befund ist eine Frage an eine Elektrofachkraft, nie ein Urteil, und die Person kann ihn wie in der Werkbank als gewollt annehmen.
+Die Regeln leben an einer Stelle, im Kern, und die KI liest sie über denselben Code, den die Werkbank rechnet, nie als Kopie in einem Prompt: `list_rules` vor einem Vorschlag, `check_house` für das, was offen ist. Jeder Vorschlag antwortet mit den Befunden, die er gegenüber dem Haus neu mitbringt, und die Werkbank zeigt sie neben **Übernehmen** noch einmal, damit weder die KI noch die Person einen übersieht. Die Sätze sind die der Werkbank (`bundled/check-texts.json`, vom Build aus den Übersetzungen geschrieben). Ein Befund ist eine Frage an eine Elektrofachkraft, nie ein Urteil, und die Person kann ihn wie in der Werkbank als gewollt annehmen.
 
 ## Schlüssel und Rechte
 
