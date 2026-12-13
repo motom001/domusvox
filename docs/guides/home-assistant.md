@@ -98,6 +98,10 @@ Walls come from the rooms, as in 3D Floorplan. Doors and windows sit in the near
 
 Hidden and disabled entities and the settings and diagnostics of a device (battery, signal) are left out. A state Home Assistant does not know (`unavailable`, `unknown`) shows as "not answering", never as a guess. When the connection breaks, every device shows as "not answering" and DomusVox connects again by itself.
 
+## Batteries
+
+A battery sensor of the same device (`sensor.*` of class battery in percent, `binary_sensor.*` of class battery as low) belongs to the contact, thermostat or motion sensor it powers. When a battery gets weak, the status line names it calmly with its room: "2 batteries weak: Kitchen window, Hallway thermostat". Home Assistant's "low" wins; without it the battery counts as weak at 20 %, which you can change under **Smart home** in the Workbench (**Battery weak at**). A device whose battery is empty shows as not responding, never as closed.
+
 ## Camera pictures
 
 A tap on a camera in the Hallway View shows its picture, with the time it was

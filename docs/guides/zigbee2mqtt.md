@@ -40,5 +40,6 @@ All of them can be connected at once. A Zigbee device that Home Assistant also k
 ## Good to know
 
 - zigbee2mqtt does not keep device states on the broker by default. DomusVox asks lamps, plugs and shutters for theirs when it connects; sensors on batteries sleep and show up with their next report.
+- `battery` (percent) and `battery_low` of a device go with it: a weak battery shows calmly in the status line with its room, an empty one as not responding. Without `battery_low` a battery counts as weak at 20 % (**Battery weak at** under **Smart home** in the Workbench).
 - If zigbee2mqtt stops, DomusVox greys its devices out and says so.
 - Groups and scenes of zigbee2mqtt are not shown yet.

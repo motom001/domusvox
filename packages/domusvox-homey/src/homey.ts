@@ -5,7 +5,7 @@
  * and by the Hallway View (which places the devices in the rooms of the house).
  * Homey's own data shapes are described here only as far as DomusVox reads them.
  */
-import { isOwnHomeyDevice, takesCommand } from "@domusvox/core";
+import { isOwnHomeyDevice, takesCommand, withBattery, type Battery } from "@domusvox/core";
 import type {
   AlarmKind,
   Command,
@@ -412,6 +412,21 @@ export function zonePath(zoneId: string, zones: ReadonlyMap<string, HomeyZone>):
   return names;
 }
 
+/**
+ * A Homey device's battery (#735): measure_battery in percent, alarm_battery
+ * as Homey's own "low". A home battery (power) is no battery to change.
+ */
+export function batteryOf(device: HomeyDevice, kind: DeviceKind): Battery | undefined {
+  if (kind === "power") return undefined;
+  const percent = value(device, "measure_battery");
+  const low = value(device, "alarm_battery");
+  if (typeof percent !== "number" && typeof low !== "boolean") return undefined;
+  return {
+    ...(typeof percent === "number" && Number.isFinite(percent) && { percent }),
+    ...(typeof low === "boolean" && { low }),
+  };
+}
+
 /** The Homey devices DomusVox shows, with their states, in a stable order. */
 export function bridge(
   devices: Iterable<HomeyDevice>,
@@ -426,7 +441,7 @@ export function bridge(
       name: device.name,
       kind,
       zones: zonePath(device.zone, zones),
-      state: stateOf(device, kind),
+      state: withBattery(stateOf(device, kind), batteryOf(device, kind)),
       // Homey keeps a still picture of a camera; it has no live one (#438).
       // A video doorbell in Homey keeps its picture too (#264).
       ...((kind === "camera" || kind === "doorbell") && picturePathOf(device)

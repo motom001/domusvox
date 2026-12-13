@@ -40,5 +40,6 @@ Alle lassen sich gleichzeitig verbinden. Ein Zigbee-Gerät, das Home Assistant a
 ## Gut zu wissen
 
 - zigbee2mqtt hält Gerätezustände standardmäßig nicht auf dem Broker. DomusVox fragt Lampen, Steckdosen und Rollläden beim Verbinden nach ihrem; Sensoren mit Batterie schlafen und erscheinen mit ihrer nächsten Meldung.
+- `battery` (Prozent) und `battery_low` eines Geräts gehören zu ihm: Eine schwache Batterie nennt die Statuszeile ruhig mit ihrem Raum, eine leere zeigt das Gerät als nicht erreichbar. Ohne `battery_low` gilt eine Batterie ab 20 % als schwach (**Batterie schwach ab** in der Werkbank unter **Smart Home**).
 - Hält zigbee2mqtt an, graut DomusVox seine Geräte aus und sagt es.
 - Gruppen und Szenen von zigbee2mqtt erscheinen noch nicht.

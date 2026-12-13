@@ -5,7 +5,21 @@
  * demo house are packages that implement this interface.
  */
 
-export type DeviceState =
+/**
+ * A device's battery (#735), if it runs on one and the system says: how full
+ * it is, and whether the system itself calls it low (its own threshold).
+ */
+export interface Battery {
+  /** 0 to 100 percent. */
+  readonly percent?: number;
+  /** The system says the battery is low ("battery low"); wins over the percentage. */
+  readonly low?: boolean;
+}
+
+/** What a device does now, by kind, and its battery if it has one (#735). */
+export type DeviceState = KindState & { readonly battery?: Battery };
+
+type KindState =
   | { readonly kind: "light"; readonly on: boolean }
   | {
       readonly kind: "contact";

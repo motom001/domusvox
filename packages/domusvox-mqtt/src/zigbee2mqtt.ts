@@ -19,6 +19,8 @@
  */
 import {
   takesCommand,
+  withBattery,
+  type Battery,
   type AlarmKind,
   type Command,
   type DeviceKind,
@@ -324,6 +326,20 @@ export function stateOf(
   }
 }
 
+/** A Zigbee device's battery from its state message (#735): battery in percent, battery_low. */
+export function batteryOf(
+  state: Readonly<Record<string, unknown>> | undefined,
+): Battery | undefined {
+  if (!state) return undefined;
+  const percent = state.battery;
+  const low = state.battery_low;
+  if (typeof percent !== "number" && typeof low !== "boolean") return undefined;
+  return {
+    ...(typeof percent === "number" && Number.isFinite(percent) && { percent }),
+    ...(typeof low === "boolean" && { low }),
+  };
+}
+
 /** One thing as the hub sees it. */
 export function sourceDeviceOf(
   entity: Z2mEntity,
@@ -336,7 +352,7 @@ export function sourceDeviceOf(
     name: entity.endpoint ? `${name} ${entity.endpoint.toUpperCase()}` : name,
     kind: entity.kind,
     zones,
-    state: stateOf(entity, state, online),
+    state: withBattery(stateOf(entity, state, online), batteryOf(state)),
     hardware: hardwareOf(entity.ieee),
   };
 }

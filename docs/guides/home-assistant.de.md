@@ -98,6 +98,10 @@ Die Wände entstehen wie in 3D Floorplan aus den Räumen. Türen und Fenster sit
 
 Ausgeblendete und deaktivierte Entitäten sowie Einstellungen und Diagnosewerte eines Geräts (Batterie, Signal) bleiben weg. Einen Zustand, den Home Assistant nicht kennt (`unavailable`, `unknown`), zeigt DomusVox als „antwortet nicht“, nie geraten. Bricht die Verbindung ab, zeigen alle Geräte „antwortet nicht“, und DomusVox verbindet sich von selbst wieder.
 
+## Batterien
+
+Ein Batteriesensor desselben Geräts (`sensor.*` der Klasse battery in Prozent, `binary_sensor.*` der Klasse battery als schwach) gehört zu dem Kontakt, Thermostat oder Bewegungsmelder, den er versorgt. Wird eine Batterie schwach, nennt die Statuszeile sie ruhig mit ihrem Raum: „2 Batterien schwach: Küchenfenster, Thermostat Flur“. Meldet Home Assistant selbst „schwach“, gilt das; sonst gilt eine Batterie ab 20 % als schwach, was du in der Werkbank unter **Smart Home** (**Batterie schwach ab**) ändern kannst. Ein Gerät mit leerer Batterie zeigt sich als nicht erreichbar, nie als geschlossen.
+
 ## Kamerabilder
 
 Ein Tipp auf eine Kamera im Flurblick zeigt ihr Bild mit der Uhrzeit, zu der es

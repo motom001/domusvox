@@ -108,6 +108,10 @@ Contact sensors count as windows, unless the name says door or gate ("Front door
 
 When Homey does not answer, every device shows as "not answering", never as a guessed state, and DomusVox keeps trying by itself.
 
+## Batteries
+
+DomusVox reads `measure_battery` (percent) and `alarm_battery` (low) of every device, not only of smoke alarms; a home battery's charge is no battery to change. When a battery gets weak, the status line names it calmly with its room: "2 batteries weak: Kitchen window, Hallway thermostat". Homey's "low" wins; without it the battery counts as weak at 20 %, which you can change under **Smart home** in the Workbench (**Battery weak at**). A device whose battery is empty shows as not responding, never as closed.
+
 ## Camera pictures
 
 A tap on a camera in the Hallway View shows the picture its Homey app keeps,

@@ -108,6 +108,10 @@ Kontaktsensoren gelten als Fenster, außer der Name sagt Tür oder Tor („Haust
 
 Antwortet Homey nicht, zeigt jedes Gerät „antwortet nicht“, nie einen geratenen Zustand, und DomusVox versucht es von selbst weiter.
 
+## Batterien
+
+DomusVox liest `measure_battery` (Prozent) und `alarm_battery` (schwach) jedes Geräts, nicht nur der Rauchmelder; der Ladestand eines Hausspeichers ist keine Batterie zum Wechseln. Wird eine Batterie schwach, nennt die Statuszeile sie ruhig mit ihrem Raum: „2 Batterien schwach: Küchenfenster, Thermostat Flur“. Meldet Homey selbst „schwach“, gilt das; sonst gilt eine Batterie ab 20 % als schwach, was du in der Werkbank unter **Smart Home** (**Batterie schwach ab**) ändern kannst. Ein Gerät mit leerer Batterie zeigt sich als nicht erreichbar, nie als geschlossen.
+
 ## Kamerabilder
 
 Ein Tipp auf eine Kamera im Flurblick zeigt das Bild, das ihre Homey-App
