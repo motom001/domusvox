@@ -33,7 +33,13 @@ export function Backup({ initialLanguage }: { readonly initialLanguage: Language
       <AppHeader area="workbench" t={t} language={language} onLanguage={setLanguage} />
       <Workspace area="workbench" current="backup" t={t}>
         <div class="backup">
-          {me && !me.server && <p class="note">{t("backup.noServer")}</p>}
+          {!me?.server && (
+            <>
+              <h1>{t("view.backup")}</h1>
+              <p>{t("backup.what")}</p>
+              {me && <p class="note">{t("backup.noServer")}</p>}
+            </>
+          )}
           {me?.server && (
             <BackupPage texts={texts} emergencySheetHref="/api/backup/emergency-sheet" />
           )}

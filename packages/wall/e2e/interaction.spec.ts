@@ -130,6 +130,7 @@ test.describe("Same frame on every page (D49)", () => {
       "People",
       "Tablets",
       "Versions and packages",
+      "Backup",
       "Customise the Workbench",
     ]);
     // Grouped: the home, what connects it to other systems, the settings.
