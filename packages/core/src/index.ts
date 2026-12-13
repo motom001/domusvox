@@ -76,3 +76,4 @@ export * from "./plan-import.ts";
 export * from "./equip.ts";
 export * from "./plot-checks.ts";
 export * from "./stair-landing.ts";
+export * from "./furniture-checks.ts";

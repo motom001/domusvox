@@ -84,4 +84,48 @@ describe("words of the plan check", () => {
     expect(en).toMatch(/^Ground floor: A line \(Power\) in “Balcony” runs 2\.30 m above the floor/);
     expect(en).not.toMatch(raw);
   });
+
+  it("names a piece out of place in German, with the usual heights and their source (#801)", () => {
+    const withTv = {
+      ...house,
+      apartment: {
+        ...house.apartment,
+        furniture: [
+          {
+            id: "tv",
+            roomId: "living",
+            category: "television",
+            footprint: [
+              { x: 2, y: 0 },
+              { x: 1, y: 0 },
+              { x: 1, y: 0.1 },
+              { x: 2, y: 0.1 },
+            ],
+            height: 0.6,
+          },
+          {
+            id: "alarm",
+            roomId: "living",
+            category: "smokeAlarm",
+            footprint: [
+              { x: 2.1, y: 1.4 },
+              { x: 2, y: 1.4 },
+              { x: 2, y: 1.5 },
+              { x: 2.1, y: 1.5 },
+            ],
+            height: 0.05,
+            elevation: 1,
+          },
+        ],
+      },
+    } as unknown as House;
+    const t = createTranslator("de");
+    const texts = checkResult(withTv)
+      .open.filter((c) => c.code === "piece-height-unusual")
+      .map((c) => checkText(t, "de", withTv, c));
+    expect(texts).toEqual([
+      "Erdgeschoss: Fernseher in „Wohnen“: Die Unterkante hängt 0,00 m über dem Boden. Üblich sind 0,35 bis 1,30 m. Stell die Höhe in openPlan3D ein oder wähl „So gewollt“.",
+      "Erdgeschoss: Rauchwarnmelder in „Wohnen“: Gehört an die Decke (DIN 14676-1), die Unterkante hängt aber bei 1,00 m; an der Decke wären es 2,45 m. Stell die Höhe in openPlan3D ein oder wähl „So gewollt“.",
+    ]);
+  });
 });

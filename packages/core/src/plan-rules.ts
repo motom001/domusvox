@@ -31,6 +31,8 @@ import { houseRegion, SMOKE_ALARM_USES, smokeAlarmRule } from "./building-code.t
 import { outerWallsOff } from "./plan-edit.ts";
 import { plotChecks } from "./plot-checks.ts";
 import { roomAt, routeChecks, type RouteFinding } from "./route-plan.ts";
+import { furnitureChecks, type FurnitureCode } from "./furniture-checks.ts";
+import { stairLandingProblems, LANDING_DEPTH } from "./stair-landing.ts";
 
 export type HintLevel = "error" | "unusual" | "profile";
 
@@ -55,6 +57,9 @@ export type PlanHintCode =
   | "plot-area-unreachable"
   | "plot-piece-unreachable"
   | RouteFinding["code"]
+  | FurnitureCode
+  | "door-wide-single"
+  | "stair-landing-too-small"
   | DrainCode;
 
 export interface PlanHint {
@@ -67,8 +72,10 @@ export interface PlanHint {
   readonly profile?: PlanProfile;
   /** The measured value in metres, where there is one. */
   readonly value?: number;
-  /** The value the rule asks for, in metres. */
+  /** The value the rule asks for, in metres; for a range its lower end. */
   readonly limit?: number;
+  /** The upper end of a range the rule asks for, in metres. */
+  readonly max?: number;
   /** Drain checks (#753): length of the way to the riser in metres, and whether it is estimated. */
   readonly length?: number;
   readonly estimated?: boolean;
@@ -747,6 +754,58 @@ function linesHeldNowhere(house: House): PlanHint[] {
   });
 }
 
+/**
+ * Pieces where they cannot be (#801): mounted at a height nobody mounts them,
+ * standing on nothing, a door that cannot open, no room to work in front of
+ * the kitchen. The piece first, then its room.
+ */
+function piecesOutOfPlace(house: House): PlanHint[] {
+  return furnitureChecks(house).map((f) => ({
+    code: f.code,
+    level: f.code === "piece-floating" || f.code === "piece-door-blocked" ? "error" : "unusual",
+    floorId: f.floorId,
+    ids: [f.pieceId, f.roomId],
+    ...(f.value === undefined ? {} : { value: f.value }),
+    ...(f.min === undefined ? {} : { limit: f.min }),
+    ...(f.max === undefined ? {} : { max: f.max }),
+  }));
+}
+
+/** Widest leaf of a door that swings, inside and to the outside, in metres (#796). */
+export const SINGLE_LEAF_MAX = { inside: 1.1, outside: 1.25 } as const;
+
+/** Doors of one swinging leaf wider than a leaf is made (#796): two leaves or a sliding door. */
+function wideSingleDoors(house: House): PlanHint[] {
+  return (house.apartment.openings ?? []).flatMap((o): PlanHint[] => {
+    if (o.kind !== "door" || (o.leaf ?? "single") !== "single") return [];
+    const width = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y);
+    const limit = o.roomIds.length === 1 ? SINGLE_LEAF_MAX.outside : SINGLE_LEAF_MAX.inside;
+    if (width <= limit + 0.005) return [];
+    return [
+      {
+        code: "door-wide-single",
+        level: "unusual",
+        floorId: o.floorId,
+        ids: [o.id],
+        value: Math.round(width * 100) / 100,
+        limit,
+      },
+    ];
+  });
+}
+
+/** Too little room to step on or off a stair (#796, DIN 18065). */
+function stairLandings(house: House): PlanHint[] {
+  return stairLandingProblems(house).map((p) => ({
+    code: "stair-landing-too-small",
+    level: "error",
+    floorId: p.floorId,
+    ids: [p.stairId, p.end],
+    value: p.free,
+    limit: LANDING_DEPTH,
+  }));
+}
+
 export function planHints(
   house: House,
   options: { readonly profiles?: readonly PlanProfile[] } = {},
@@ -776,6 +835,7 @@ export function planHints(
   hints.push(...floorsWithoutWayOut(house), ...roomsWithoutHeat(house));
   hints.push(...fewSockets(house, profiles));
   hints.push(...linesHeldNowhere(house));
+  hints.push(...piecesOutOfPlace(house), ...wideSingleDoors(house), ...stairLandings(house));
   // Fall of the waste water (#753): the fixture first, so the list shows it; value is the fall ratio,
   // the length or the drop as the code says.
   for (const d of drainChecks(house))
