@@ -1,11 +1,15 @@
 import {
   applySuggestion,
+  assistantChecks,
   boundingRect,
   localize,
+  moduleLabel,
+  newFindings,
   roomOutline,
   suggestionChanges,
   type House,
   type Point,
+  type AssistantFinding,
   type SuggestionChanges,
 } from "@domusvox/core";
 import {
@@ -146,6 +150,8 @@ interface Loaded {
   readonly before: House;
   readonly after: House;
   readonly changes: SuggestionChanges;
+  /** The findings of the checks the suggestion brings in. */
+  readonly findings: readonly AssistantFinding[];
 }
 
 /** The open suggestions of the open home, each with a sketch and accept or discard. */
@@ -182,7 +188,13 @@ function Suggestions({
               serverHouse(home.id, suggestion.from),
               serverHouse(home.id, suggestion.head),
             ]);
-            return { suggestion, before, after, changes: suggestionChanges(before, after) };
+            return {
+              suggestion,
+              before,
+              after,
+              changes: suggestionChanges(before, after),
+              findings: newFindings(assistantChecks(before), assistantChecks(after)),
+            };
           } catch {
             return undefined;
           }
@@ -275,22 +287,34 @@ function Suggestions({
                   </li>
                 );
               })}
+              <ElectricalChanges item={item} t={t} language={language} />
             </ul>
-            <div class="ai__sketches">
-              {affectedRooms(item).map((roomId) => (
-                <RoomSketch key={roomId} item={item} roomId={roomId} t={t} language={language} />
-              ))}
-            </div>
-            <p class="ai__legend">
-              <span class="ai__swatch ai__swatch--new" aria-hidden="true" /> {t("ai.legendNew")}
-              {(item.changes.removed.length > 0 || item.changes.changed.length > 0) && (
-                <>
-                  {" "}
-                  <span class="ai__swatch ai__swatch--gone" aria-hidden="true" />{" "}
-                  {t("ai.legendGone")}
-                </>
-              )}
-            </p>
+            {item.findings.length > 0 && <BroughtIn findings={item.findings} t={t} />}
+            {affectedRooms(item).length > 0 && (
+              <>
+                <div class="ai__sketches">
+                  {affectedRooms(item).map((roomId) => (
+                    <RoomSketch
+                      key={roomId}
+                      item={item}
+                      roomId={roomId}
+                      t={t}
+                      language={language}
+                    />
+                  ))}
+                </div>
+                <p class="ai__legend">
+                  <span class="ai__swatch ai__swatch--new" aria-hidden="true" /> {t("ai.legendNew")}
+                  {(item.changes.removed.length > 0 || item.changes.changed.length > 0) && (
+                    <>
+                      {" "}
+                      <span class="ai__swatch ai__swatch--gone" aria-hidden="true" />{" "}
+                      {t("ai.legendGone")}
+                    </>
+                  )}
+                </p>
+              </>
+            )}
             <div class="ai__buttons">
               <button
                 type="button"
@@ -321,6 +345,92 @@ function Suggestions({
         {message}
       </p>
     </section>
+  );
+}
+
+/** The fuse box parts and circuits a suggestion adds, changes or removes, as list items. */
+function ElectricalChanges({
+  item,
+  t,
+  language,
+}: {
+  readonly item: Loaded;
+  readonly t: Translate;
+  readonly language: Language;
+}) {
+  const e = item.changes.electrical;
+  if (!e) return null;
+  const was = (id: string) => item.before.electrical?.modules.find((m) => m.id === id);
+  const label = (house: House, id: string | undefined) => {
+    const m = house.electrical?.modules.find((x) => x.id === id);
+    return m ? moduleLabel(house, m) || t(`fuse.kind.${m.kind}` as MessageKey) : "";
+  };
+  const oldCircuit = (id: string) => item.before.electrical?.circuits.find((c) => c.id === id);
+  return (
+    <>
+      {e.modules.put.map((m) => (
+        <li key={`m-${m.id}`}>
+          {t(was(m.id) ? "ai.partChanged" : "ai.partAdded", {
+            what: t(`fuse.kind.${m.kind}` as MessageKey),
+            label: moduleLabel(item.after, m),
+            rating:
+              m.ratedCurrent !== undefined
+                ? `${m.characteristic ?? ""}${String(m.ratedCurrent)} A`
+                : "",
+          })}
+        </li>
+      ))}
+      {e.modules.removed.map((id) => (
+        <li key={`mr-${id}`}>{t("ai.partRemoved", { label: label(item.before, id) || id })}</li>
+      ))}
+      {e.circuits.put.map((c) => (
+        <li key={`ci-${c.id}`}>
+          {t(oldCircuit(c.id) ? "ai.circuitChanged" : "ai.circuitAdded", {
+            name: localize(c.name, language),
+            breaker: label(item.after, c.protectedBy) || "–",
+            count: c.feeds.length,
+          })}
+        </li>
+      ))}
+      {e.circuits.removed.map((id) => {
+        const c = oldCircuit(id);
+        return (
+          <li key={`cr-${id}`}>
+            {t("ai.circuitRemoved", { name: c ? localize(c.name, language) : id })}
+          </li>
+        );
+      })}
+    </>
+  );
+}
+
+/** What the checks find new in a suggestion, before a person accepts it. */
+function BroughtIn({
+  findings,
+  t,
+}: {
+  readonly findings: readonly AssistantFinding[];
+  readonly t: Translate;
+}) {
+  const electrical = findings.filter((f) => f.topic === "electrical");
+  const plan = findings.filter((f) => f.topic === "plan");
+  return (
+    <div class="result result--warn ai__findings">
+      <p>{t("ai.findingsNew", { count: findings.length })}</p>
+      <ul>
+        {electrical.map((f) => (
+          <li key={f.key}>
+            {t(`checks.${f.rule}.title` as MessageKey)}
+            {typeof f.values.circuit === "string" && <> ({f.values.circuit})</>}
+          </li>
+        ))}
+        {plan.length > 0 && (
+          <li>
+            <a href="./plan-editor.html">{t("ai.findingsPlan", { count: plan.length })}</a>
+          </li>
+        )}
+      </ul>
+    </div>
   );
 }
 

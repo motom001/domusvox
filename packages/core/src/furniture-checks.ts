@@ -193,13 +193,21 @@ function front(f: Furniture): { a: Point; b: Point; out: Point; width: number } 
  * How deep the room in front of a piece is free, up to `limit`: the walls of
  * its room and other pieces standing in the way, over the middle of its width.
  */
-function freeInFront(house: House, f: Furniture, room: Room, limit: number): number | undefined {
+function freeInFront(
+  house: House,
+  f: Furniture,
+  room: Room,
+  limit: number,
+  kitchen = false,
+): number | undefined {
   const edge = front(f);
   if (!edge) return undefined;
   const ring = roomOutline(room);
   const others = (house.apartment.furniture ?? []).filter(
     (g) =>
       g.id !== f.id &&
+      // In an L or U kitchen the run goes on round the corner: what joins it is no obstacle.
+      !(kitchen && (KITCHEN_RUN.has(g.category) || g.category === "storage") && touches(f, g)) &&
       g.roomId === f.roomId &&
       g.height >= 0.1 &&
       // Hanging higher than the door's top, such as a wall cabinet, it is not in the way.
@@ -218,6 +226,13 @@ function freeInFront(house: House, f: Furniture, room: Room, limit: number): num
     }
   }
   return limit;
+}
+
+/** Whether two pieces touch or overlap, within a few centimetres. */
+function touches(f: Furniture, g: Furniture, reach = 0.05): boolean {
+  const near = (ps: readonly Point[], ring: readonly Point[]) =>
+    ps.some((p) => inOrNear(p, ring, reach));
+  return near(f.footprint, g.footprint) || near(g.footprint, f.footprint);
 }
 
 function doorsAndFronts(house: House): FurnitureFinding[] {
@@ -244,7 +259,7 @@ function doorsAndFronts(house: House): FurnitureFinding[] {
       }
     }
     if (room.use === "kitchen" && KITCHEN_RUN.has(f.category)) {
-      const free = freeInFront(house, f, room, KITCHEN_FRONT);
+      const free = freeInFront(house, f, room, KITCHEN_FRONT, true);
       if (free !== undefined && free < KITCHEN_FRONT - 0.01)
         out.push({
           code: "kitchen-front-narrow",

@@ -599,24 +599,31 @@ function size(s: OpenPlanSurface, i: number, fallback: number): number {
   return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback;
 }
 
-/** Room names that only count rooms: openPlan3D's "unidentified" and "Room 4", say. */
-const PLACEHOLDER = /^(?:unidentified|unknown|room|raum|zimmer)? ?\d*$/i;
+/**
+ * Room names that only count rooms: openPlan3D's "unidentified" and "Room 4", say. A plain
+ * "Zimmer" is a real name: the spare room of a flat, called so on every German plan.
+ */
+const PLACEHOLDER = /^(?:(?:unidentified|unknown|room|raum)? ?\d*|zimmer ?\d+)$/i;
 
 /** RoomPlan's room kind for a name people give a room, in English or German. */
 const NAME_LABEL: readonly (readonly [RegExp, string])[] = [
   // Before the kitchen: a "Waschküche" is a laundry.
   [/wasch|laundry|utility|hauswirtschaft|\bhwr\b/i, "laundryRoom"],
-  [/abstell|vorr(a|ä|ae)t|speis|lager|kammer|storage|store ?room|pantry|closet/i, "closet"],
+  [
+    /abstell|vorr(a|ä|ae)t|speis|lager|kammer|garderobe|storage|store ?room|pantry|closet|cloakroom/i,
+    "closet",
+  ],
   [/wohn|living|lounge|stube/i, "livingRoom"],
   [/ess(zimmer|raum)|dining/i, "diningRoom"],
   [/k(ü|ue)che|kitchen/i, "kitchen"],
-  [/schlaf|bed|kinder|g(ä|ae)ste(zimmer)?$|guest/i, "bedroom"],
+  // A plain "Zimmer" (a spare room of a flat) is slept in as a rule.
+  [/schlaf|bed|kinder|g(ä|ae)ste(zimmer)?$|guest|^zimmer$/i, "bedroom"],
   [/arbeit|b(ü|ue)ro|office|study/i, "office"],
   [/bad|bath|wc|toilet|dusche|shower/i, "bathroom"],
   [/flur|diele|gang|hall|corridor|eingang|entr(y|ance)|vorkeller/i, "hallway"],
   // Rooms DomusVox knows only as "other": still a room, with its checks.
   [
-    /hobby|werk(statt|raum)|technik|heiz(ungs)?raum|keller|balkon|balcony|terrass|loggia|sauna|plant room/i,
+    /hobby|werk(statt|raum)|technik|heiz(ungs)?raum|keller|balkon|balcony|terrass|loggia|sauna|plant room|garage/i,
     "otherRoom",
   ],
 ];

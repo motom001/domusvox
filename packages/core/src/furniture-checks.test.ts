@@ -150,4 +150,30 @@ describe("pieces where they cannot be (#801)", () => {
       ["door-wide-single", "unusual", ["wide"]],
     ]);
   });
+
+  it("counts the corner of an L kitchen as part of the run, not as an obstacle", () => {
+    // Along the north wall, and round the corner down the east wall.
+    const north = piece("north", "counter", box(0, 0, 2.4, 0.6), 0.9);
+    const corner = piece("corner", "counter", box(2.4, 0, 3, 0.6), 0.9);
+    const east = {
+      ...piece("east", "counter", [], 0.9),
+      // Facing west: front edge last, at x = 2.4.
+      footprint: [
+        { x: 3, y: 0.6 },
+        { x: 3, y: 2.4 },
+        { x: 2.4, y: 2.4 },
+        { x: 2.4, y: 0.6 },
+      ],
+    };
+    const kitchen = house([north, corner, east]);
+    expect(furnitureChecks(kitchen).filter((f) => f.code === "kitchen-front-narrow")).toEqual([]);
+    // A table in front of both legs still counts.
+    const table = piece("table", "table", box(0.5, 1.2, 1.5, 1.6), 0.75);
+    expect(
+      furnitureChecks(house([north, corner, east, table])).map((f) => [f.code, f.pieceId]),
+    ).toEqual([
+      ["kitchen-front-narrow", "north"],
+      ["kitchen-front-narrow", "east"],
+    ]);
+  });
 });

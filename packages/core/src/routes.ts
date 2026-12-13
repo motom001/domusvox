@@ -28,13 +28,20 @@ export const ROUTE_KINDS = [
 ] as const;
 export type RouteKind = (typeof ROUTE_KINDS)[number];
 
-/** Where a line lies. */
-export const ROUTE_RUNS = ["wall", "floor", "ceiling", "ground", "surface"] as const;
+/** Where a line lies; "eave" is a gutter along the eaves (openPlan3D fork #343). */
+export const ROUTE_RUNS = ["wall", "floor", "ceiling", "ground", "surface", "eave"] as const;
 export type RouteRun = (typeof ROUTE_RUNS)[number];
 
-/** What a water line carries (openPlan3D fork #340): cold or hot drinking water, or waste water. */
-export const ROUTE_MEDIA = ["cold", "hot", "waste"] as const;
+/**
+ * What a water line carries (openPlan3D fork #340): cold or hot drinking water, waste water, or
+ * rainwater in gutters and downpipes (fork #343).
+ */
+export const ROUTE_MEDIA = ["cold", "hot", "waste", "rain"] as const;
 export type RouteMedium = (typeof ROUTE_MEDIA)[number];
+
+/** A gutter's profile (fork #343). */
+export const GUTTER_PROFILES = ["halfRound", "box"] as const;
+export type GutterProfile = (typeof GUTTER_PROFILES)[number];
 
 /** The trade each kind belongs to; compressed air and empty conduits count as other. */
 export const ROUTE_TRADE: Record<RouteKind, Trade> = {
@@ -75,6 +82,10 @@ export interface Route {
   readonly medium?: RouteMedium;
   /** Outer diameter in metres; missing means the usual size of the kind. */
   readonly diameter?: number;
+  /** For gutters and drains: the end the water runs to, the first or the last point. */
+  readonly fall?: "start" | "end";
+  /** For gutters: half-round or box. */
+  readonly profile?: GutterProfile;
   /** What runs through it, e.g. "speaker cable" in a conduit, or "empty". */
   readonly content?: string;
   readonly note?: string;
@@ -156,6 +167,10 @@ export function routeProblems(
       problem(`${path}.medium must be one of ${ROUTE_MEDIA.join(", ")}`);
     if (r.diameter !== undefined && !(isNum(r.diameter) && r.diameter > 0))
       problem(`${path}.diameter must be above zero`);
+    if (r.fall !== undefined && r.fall !== "start" && r.fall !== "end")
+      problem(`${path}.fall must be start or end`);
+    if (r.profile !== undefined && !(GUTTER_PROFILES as readonly unknown[]).includes(r.profile))
+      problem(`${path}.profile must be one of ${GUTTER_PROFILES.join(", ")}`);
     for (const key of ["content", "note", "connection"] as const) {
       if (r[key] !== undefined && typeof r[key] !== "string")
         problem(`${path}.${key} must be text`);

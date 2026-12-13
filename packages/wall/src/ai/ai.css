@@ -123,3 +123,17 @@
 .ai__log-time {
   color: var(--muted);
 }
+
+/* What the checks find new in a suggestion: the sentence above its list. */
+.ai__findings {
+  display: block;
+}
+
+.ai__findings p,
+.ai__findings ul {
+  margin: 0;
+}
+
+.ai__findings ul {
+  padding-left: 1.25rem;
+}

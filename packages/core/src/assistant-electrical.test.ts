@@ -4,8 +4,12 @@ import {
   describeFuseBox,
   electricalInRoom,
   newFindings,
+  suggestCircuit,
+  suggestPart,
   wallPlaceOf,
 } from "./assistant-electrical.ts";
+import { applySuggestion, suggestionChanges } from "./assistant.ts";
+import { electricalOf, moduleLabel } from "./electrical.ts";
 import { HOUSE_SCHEMA, type Furniture, type House } from "./model.ts";
 import { addRoom } from "./plan-edit.ts";
 
@@ -174,4 +178,132 @@ describe("the electrical installation for an AI (#497)", () => {
       expect.objectContaining({ rule: "rcdBathroom" }),
     );
   });
+
+  it("puts an RCD into the box and a breaker behind it, on free places", () => {
+    const rcd = suggestPart(bathroom(), {
+      kind: "rcd",
+      ratedAmperes: 40,
+      residualMilliamperes: 30,
+      rcdType: "A",
+      poles: 4,
+    });
+    if (!rcd.ok) throw new Error(rcd.problem);
+    expect(rcd.made.label).toBe("F2");
+    const breaker = suggestPart(rcd.house, {
+      kind: "mcb",
+      ratedAmperes: 16,
+      characteristic: "B",
+      behind: "F2",
+    });
+    if (!breaker.ok) throw new Error(breaker.problem);
+    const m = electricalOf(breaker.house).modules.find((x) => x.id === breaker.made.id);
+    expect(m).toMatchObject({ kind: "mcb", ratedCurrent: 16, characteristic: "B", row: 0 });
+    expect(m?.fedBy).toBe(rcd.made.id);
+    const taken = electricalOf(breaker.house).modules.filter((x) => x.row === 0);
+    const overlaps = taken.some((a) =>
+      taken.some((b) => a !== b && a.slot < b.slot + b.width && b.slot < a.slot + a.width),
+    );
+    expect(overlaps).toBe(false);
+  });
+
+  it("moves an existing breaker behind an RCD", () => {
+    const rcd = suggestPart(bathroom(), { kind: "rcd", residualMilliamperes: 30, rcdType: "A" });
+    if (!rcd.ok) throw new Error(rcd.problem);
+    const moved = suggestPart(rcd.house, { kind: "mcb", replaces: "F1", behind: rcd.made.id });
+    if (!moved.ok) throw new Error(moved.problem);
+    expect(electricalOf(moved.house).modules.find((m) => m.id === "breaker")).toMatchObject({
+      fedBy: rcd.made.id,
+      ratedCurrent: 16,
+    });
+    expect(
+      assistantChecks(moved.house, { topics: ["electrical"] }).map((f) => f.rule),
+    ).not.toContain("rcdBathroom");
+  });
+
+  it("asks back instead of guessing a part", () => {
+    const answer = suggestPart(bathroom(), { kind: "mcb", behind: "F9" });
+    expect(answer.ok).toBe(false);
+    if (!answer.ok) expect(answer.choices?.[0]).toContain("F1");
+    expect(suggestPart(bathroom(), { kind: "contactor" as never }).ok).toBe(false);
+  });
+
+  it("gives a house without a fuse box one", () => {
+    const empty = { ...bathroom(), electrical: { boards: [], modules: [], circuits: [] } };
+    const answer = suggestPart(empty, { kind: "mcb", ratedAmperes: 16 });
+    if (!answer.ok) throw new Error(answer.problem);
+    expect(electricalOf(answer.house).boards).toHaveLength(1);
+    expect(answer.notes.join(" ")).toContain("no fuse box");
+  });
+
+  it("hangs sockets on a circuit and notes a socket that hangs elsewhere", () => {
+    const house = bathroom();
+    const added = suggestCircuit(house, {
+      name: "Bathroom right",
+      breaker: "F1",
+      cores: 3,
+      crossSection: 2.5,
+      use: "sockets",
+      feeds: ["s-right", "s-left"],
+    });
+    if (!added.ok) throw new Error(added.problem);
+    const circuit = electricalOf(added.house).circuits.find((c) => c.id === added.made.id);
+    expect(circuit).toMatchObject({
+      name: { en: "Bathroom right" },
+      protectedBy: "breaker",
+      cable: { cores: 3, crossSection: 2.5 },
+      feeds: ["s-right", "s-left"],
+    });
+    expect(added.notes.join(" ")).toContain("s-left already hangs on Bathroom sockets");
+    const moved = suggestCircuit(added.house, {
+      circuit: "Bathroom sockets",
+      removeFeeds: ["s-left"],
+      addFeeds: ["Bathroom"],
+    });
+    if (!moved.ok) throw new Error(moved.problem);
+    expect(electricalOf(moved.house).circuits.find((c) => c.id === "circuit-bath")?.feeds).toEqual([
+      house.apartment.rooms[0]?.id,
+    ]);
+  });
+
+  it("refuses an unknown feed or a breaker that is not one", () => {
+    const house = bathroom();
+    expect(suggestCircuit(house, { name: "x", feeds: ["nothing"] }).ok).toBe(false);
+    expect(suggestCircuit(house, { feeds: ["s-left"] }).ok).toBe(false);
+    const rcd = suggestPart(house, { kind: "rcd", residualMilliamperes: 30 });
+    if (!rcd.ok) throw new Error(rcd.problem);
+    const wrong = suggestCircuit(rcd.house, { name: "x", breaker: rcd.made.label });
+    expect(wrong.ok).toBe(false);
+  });
+
+  it("brings fuse box changes of a suggestion into the house as it is now", () => {
+    const base = bathroom();
+    const step = suggestPart(base, { kind: "mcb", ratedAmperes: 10, name: "Lights" });
+    if (!step.ok) throw new Error(step.problem);
+    const circuit = suggestCircuit(step.house, {
+      name: "Lights",
+      breaker: step.made.id,
+      feeds: ["Bathroom"],
+    });
+    if (!circuit.ok) throw new Error(circuit.problem);
+    const changes = suggestionChanges(base, circuit.house);
+    expect(changes.electrical?.modules.put.map((m) => m.id)).toEqual([step.made.id]);
+    expect(changes.electrical?.circuits.put.map((c) => c.id)).toEqual([circuit.made.id]);
+    // Meanwhile the person renamed the bathroom circuit; that stays.
+    const now = {
+      ...base,
+      electrical: {
+        ...electricalOf(base),
+        circuits: electricalOf(base).circuits.map((c) => ({ ...c, name: { en: "Bath" } })),
+      },
+    };
+    const merged = applySuggestion(now, changes);
+    const e = electricalOf(merged);
+    expect(e.circuits.map((c) => localizeName(c.name))).toEqual(["Bath", "Lights"]);
+    const lights = e.modules.find((m) => m.id === step.made.id);
+    expect(lights && moduleLabel(merged, lights)).toBe("F2");
+    expect(suggestionChanges(base, base).electrical).toBeUndefined();
+  });
 });
+
+const localizeName = (n: string | Readonly<Record<string, string>>) =>
+  typeof n === "string" ? n : (n.en ?? "");
