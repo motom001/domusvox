@@ -14,6 +14,7 @@ The Hallway View is a web app. Any current tablet with a browser can show it; we
 3. While the app is open, the screen stays on. After a minute without a touch it calms down: time, date, the weather outside (if switched on in the 3D view) and the state of the home on a dark ground, dimmer at night. Something that needs attention stays on it. A tap brings the home back and does nothing else. Turn the tablet off with its button as usual.
 4. **My favourites:** the star (☆) beside a device, in a room or in the list, keeps it as a large button right under the status line. Another tap on the star takes it away. The favourites stay on this tablet, separately for each home.
 5. **Laundry drying indoors:** tap the room on the plan and **Laundry is drying here**. For a day DomusVox watches that room: it asks you to air when the humidity reaches 65 % and to close the window when the room gets colder than 16 °C with the window open. Another tap ends it earlier.
+6. **Doors in the status line:** the status line and **Before you leave** count only doors that lead outside: in an outer wall, or to a garage, conservatory or other unheated room. An open bedroom or bathroom door still shows in the plan but does not hold you back. To have a door inside the house counted anyway (the door to the cellar stairs, say), tick **Counts in “Before you leave”** for its contact under **Smart home** in the Workbench.
 
 ## 3. Make it a wall display
 
