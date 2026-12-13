@@ -546,3 +546,46 @@ describe("the same Zigbee device in zigbee2mqtt (#48)", () => {
     expect(bridge([lamp], index)[0]).not.toHaveProperty("hardware");
   });
 });
+
+describe("batteries of Home Assistant devices (#735)", () => {
+  it("takes the battery entities of the same device", () => {
+    const own = indexRegistry({
+      ...registry,
+      entities: [
+        ...registry.entities,
+        { entity_id: "binary_sensor.made_up_window", device_id: "dev-made-up", area_id: null },
+        { entity_id: "sensor.made_up_window_battery", device_id: "dev-made-up", area_id: null },
+        {
+          entity_id: "binary_sensor.made_up_window_battery_low",
+          device_id: "dev-made-up",
+          area_id: null,
+        },
+      ],
+    });
+    const window: HaState = {
+      entity_id: "binary_sensor.made_up_window",
+      state: "off",
+      attributes: { device_class: "window", friendly_name: "Made-up window" },
+    };
+    const percent: HaState = {
+      entity_id: "sensor.made_up_window_battery",
+      state: "12",
+      attributes: { device_class: "battery", unit_of_measurement: "%" },
+    };
+    const low: HaState = {
+      entity_id: "binary_sensor.made_up_window_battery_low",
+      state: "on",
+      attributes: { device_class: "battery" },
+    };
+    const found = bridge([window, percent, low], own).find((d) => d.name === "Made-up window");
+    expect(found?.state).toEqual({
+      kind: "contact",
+      open: false,
+      battery: { percent: 12, low: true },
+    });
+    const empty = bridge([window, { ...percent, state: "0" }], own).find(
+      (d) => d.name === "Made-up window",
+    );
+    expect(empty?.state).toEqual({ kind: "unavailable" });
+  });
+});

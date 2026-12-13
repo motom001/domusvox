@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import devicesJson from "./fixtures/devices.json" with { type: "json" };
 import zonesJson from "./fixtures/zones.json" with { type: "json" };
 import {
+  batteryOf,
   bridge,
   domusvoxId,
   kindOf,
@@ -687,5 +688,25 @@ describe("power meters in Homey (#658)", () => {
     expect(stateOf(device("solarpanel", { measure_power: null }), "power")).toEqual({
       kind: "unavailable",
     });
+  });
+});
+
+describe("batteries of Homey devices (#735)", () => {
+  it("reads measure_battery and alarm_battery of any device but a home battery", () => {
+    const contact = {
+      id: "made-up-contact",
+      name: "Made-up window",
+      zone: null,
+      class: "sensor",
+      capabilities: ["alarm_contact", "measure_battery", "alarm_battery"],
+      capabilitiesObj: {
+        alarm_contact: { value: false },
+        measure_battery: { value: 14 },
+        alarm_battery: { value: false },
+      },
+    } as unknown as Parameters<typeof kindOf>[0];
+    const [bridged] = bridge([contact], zones);
+    expect(bridged?.state).toMatchObject({ battery: { percent: 14, low: false } });
+    expect(batteryOf(contact, "power")).toBeUndefined();
   });
 });

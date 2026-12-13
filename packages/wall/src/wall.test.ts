@@ -125,7 +125,7 @@ describe("status line text", () => {
     const summary = summarize(house, states);
     const lines = statusText(summary, house, createTranslator("de"), "de", states).lines;
     expect(lines[0]).toBe("Rauchalarm in Küche");
-    expect(lines).toContain("1 Melder braucht eine neue Batterie: Rauchmelder, Flur");
+    expect(lines).toContain("1 Batterie schwach: Rauchmelder, Flur");
   });
 
   it("names an unlocked front door before leaving (#236)", () => {

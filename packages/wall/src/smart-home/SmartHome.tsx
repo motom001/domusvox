@@ -26,6 +26,7 @@ import { loadHomes, setPageTitle } from "../homes/store.ts";
 import { createTranslator, type Language, type MessageKey } from "../i18n/index.ts";
 import { loadSetup, saveSetup } from "../setup/state.ts";
 import { smartHomeOf } from "./connection.ts";
+import { BatterySetting } from "./BatterySetting.tsx";
 import { DeviceBoard } from "./DeviceBoard.tsx";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { TakeOverPlaces } from "./TakeOverPlaces.tsx";
@@ -243,6 +244,9 @@ export function SmartHome({ initialLanguage }: { readonly initialLanguage: Langu
                 onSave={save}
               />
             )
+          )}
+          {open && house && devices.length > 0 && (
+            <BatterySetting house={house} t={t} onSave={save} />
           )}
           <p class="form-hint">{t("smart.privacy")}</p>
         </div>

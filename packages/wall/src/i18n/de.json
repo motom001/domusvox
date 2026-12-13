@@ -135,8 +135,8 @@
   "device.batteryLow": "Batterie schwach",
   "status.alarm": "{alarm} in {room}",
   "status.lowBattery": {
-    "one": "{count} Melder braucht eine neue Batterie: {places}",
-    "other": "{count} Melder brauchen eine neue Batterie: {places}"
+    "one": "{count} Batterie schwach: {places}",
+    "other": "{count} Batterien schwach: {places}"
   },
   "status.gatesOpen": {
     "one": "{count} Tor offen: {places}",
@@ -1593,6 +1593,8 @@
   "smart.devices": "Geräte des Smart Homes",
   "smart.state": "Jetzt",
   "smart.room": "Raum",
+  "smart.batteryLowAt": "Batterie schwach ab",
+  "smart.batteryLowHint": "Prozent. Gilt, wo das Smart Home nicht selbst „Batterie schwach“ meldet; leer bleibt es bei {percent} %.",
   "smart.sitsOn": "Sitzt an",
   "smart.roomFor": "Raum für {device}",
   "smart.suggested": "Vorschlag",

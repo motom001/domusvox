@@ -10,6 +10,7 @@ import {
   nameAndZones,
   parseOnline,
   readRequestFor,
+  batteryOf,
   stateOf,
   type Z2mDevice,
 } from "./zigbee2mqtt.ts";
@@ -146,7 +147,7 @@ describe("the recorded messages (#48)", () => {
     expect(state("a3-state")).toEqual({ kind: "plug", on: true, watts: 412.5 });
     // The shutter went offline after its state came.
     expect(state("a4-position")).toEqual({ kind: "unavailable" });
-    expect(state("a5-contact")).toEqual({ kind: "contact", open: true });
+    expect(state("a5-contact")).toEqual({ kind: "contact", open: true, battery: { percent: 90 } });
     expect(state("a6-temperature")).toEqual({ kind: "temperature", celsius: 21.3 });
     expect(state("a6-humidity")).toEqual({ kind: "humidity", percent: 61 });
     expect(state("a7-water-leak")).toEqual({
@@ -154,6 +155,7 @@ describe("the recorded messages (#48)", () => {
       alarm: false,
       what: "water",
       lowBattery: true,
+      battery: { low: true },
     });
     expect(state("a8-local-temperature")).toEqual({
       kind: "thermostat",
@@ -288,5 +290,14 @@ describe("the broker's address and password (#48)", () => {
     expect(JSON.stringify(source.status())).not.toContain("secret");
     const { bridge } = running();
     expect(JSON.stringify(bridge.status())).not.toContain("secret");
+  });
+});
+
+describe("batteries of Zigbee devices (#735)", () => {
+  it("reads battery and battery_low from the state message", () => {
+    expect(batteryOf({ battery: 90, contact: false })).toEqual({ percent: 90 });
+    expect(batteryOf({ battery_low: true, water_leak: false })).toEqual({ low: true });
+    expect(batteryOf({ contact: false })).toBeUndefined();
+    expect(batteryOf(undefined)).toBeUndefined();
   });
 });

@@ -544,6 +544,11 @@ export interface House {
   };
   readonly household: {
     readonly devices: readonly Device[];
+    /**
+     * Percent at or below which a device's battery counts as weak (#735),
+     * where the system has no "battery low" of its own; 20 if missing.
+     */
+    readonly batteryLowAt?: number;
   };
   /**
    * What the house remembers about its parts (#406): maintenance, links to

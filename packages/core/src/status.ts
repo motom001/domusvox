@@ -1,3 +1,4 @@
+import { batteryLowAt, isBatteryWeak } from "./battery.ts";
 import type { DeviceStates } from "./integration.ts";
 import { isOutside, partById, type Device, type Furniture, type House } from "./model.ts";
 
@@ -19,7 +20,7 @@ export interface StatusSummary {
   readonly unlocked: readonly Device[];
   /** Smoke, CO, gas, heat and water alarms sounding now (#244). */
   readonly alarms: readonly Device[];
-  /** Alarms whose battery should be changed soon (#244). */
+  /** Devices whose battery should be changed soon: alarms (#244) and every other battery device (#735). */
   readonly lowBattery: readonly Device[];
   /**
    * Smart plugs that are on with a portable heater plugged in (#230): a fan
@@ -58,6 +59,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
   const lowBattery: Device[] = [];
   const heatersOn: Device[] = [];
   const unavailable: Device[] = [];
+  const lowAt = batteryLowAt(house);
 
   for (const device of house.household.devices) {
     // A camera only shows where it looks; it has nothing to report before leaving.
@@ -87,7 +89,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
     if (state.kind === "light" && state.on) lightsOn.push(device);
     if (state.kind === "lock" && (!state.locked || state.jammed)) unlocked.push(device);
     if (state.kind === "alarm" && state.alarm) alarms.push(device);
-    if (state.kind === "alarm" && state.lowBattery) lowBattery.push(device);
+    if (isBatteryWeak(state, lowAt)) lowBattery.push(device);
     if (state.kind === "plug" && state.on && heaterOf(house, device)) heatersOn.push(device);
   }
   const openRooms = new Set(openWindows.map((w) => w.roomId));

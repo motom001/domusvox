@@ -135,8 +135,8 @@
   "device.batteryLow": "Battery low",
   "status.alarm": "{alarm} in {room}",
   "status.lowBattery": {
-    "one": "{count} alarm needs a new battery: {places}",
-    "other": "{count} alarms need a new battery: {places}"
+    "one": "{count} battery weak: {places}",
+    "other": "{count} batteries weak: {places}"
   },
   "status.gatesOpen": {
     "one": "{count} gate open: {places}",
@@ -1593,6 +1593,8 @@
   "smart.devices": "Devices of the smart home",
   "smart.state": "Now",
   "smart.room": "Room",
+  "smart.batteryLowAt": "Battery weak at",
+  "smart.batteryLowHint": "Percent. Used where the smart home system does not say “battery low” itself; {percent} % if left empty.",
   "smart.sitsOn": "Sits on",
   "smart.roomFor": "Room for {device}",
   "smart.suggested": "suggested",

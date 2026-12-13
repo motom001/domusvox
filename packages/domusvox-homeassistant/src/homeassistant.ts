@@ -9,7 +9,9 @@
 import {
   isOwnHaEntity,
   takesCommand,
+  withBattery,
   type AlarmKind,
+  type Battery,
   type Command,
   type DeviceKind,
   type DeviceState,
@@ -531,11 +533,36 @@ export function hardwareOf(entityId: string, index: RegistryIndex): string | und
   return undefined;
 }
 
+/**
+ * The batteries of Home Assistant devices (#735), by device id: a sensor of
+ * device class battery gives the percentage, a binary sensor of device class
+ * battery says "low" (on). Both are entities of their own beside the contact
+ * or thermostat they power.
+ */
+export function batteriesOf(states: Iterable<HaState>, index: RegistryIndex): Map<string, Battery> {
+  const out = new Map<string, Battery>();
+  for (const state of states) {
+    if (attribute(state, "device_class") !== "battery") continue;
+    const deviceId = index.entities.get(state.entity_id)?.device_id;
+    if (!deviceId) continue;
+    const domain = domainOf(state.entity_id);
+    const had = out.get(deviceId) ?? {};
+    if (domain === "sensor") {
+      const percent = Number.parseFloat(state.state);
+      if (Number.isFinite(percent)) out.set(deviceId, { ...had, percent });
+    } else if (domain === "binary_sensor" && (state.state === "on" || state.state === "off")) {
+      out.set(deviceId, { ...had, low: state.state === "on" });
+    }
+  }
+  return out;
+}
+
 /** One entity as the hub sees it, or undefined if DomusVox does not show it. */
 export function deviceOf(
   state: HaState,
   index: RegistryIndex,
   now = Date.now(),
+  batteries: ReadonlyMap<string, Battery> = new Map(),
 ): SourceDevice | undefined {
   if (leftOut(index.entities.get(state.entity_id))) return undefined;
   const kind = kindOf(state);
@@ -545,12 +572,27 @@ export function deviceOf(
     name: nameOf(state, index),
     kind,
     zones: zonesOf(state.entity_id, index),
-    state: stateOf(state, kind, now),
+    state: withBattery(
+      stateOf(state, kind, now),
+      batteryFor(state.entity_id, kind, index, batteries),
+    ),
     ...hardwareField(hardwareOf(state.entity_id, index)),
     ...(kind === "doorbell" ? cameraOfDevice(state.entity_id, index) : {}),
     // Home Assistant's camera proxy sends a still picture and a live one (MJPEG) of every camera (#438).
     ...(kind === "camera" && state.state !== "unavailable" ? { picture: "live" as const } : {}),
   };
+}
+
+/** The battery of the device an entity belongs to; a home battery (power) is no battery to change. */
+function batteryFor(
+  entityId: string,
+  kind: DeviceKind,
+  index: RegistryIndex,
+  batteries: ReadonlyMap<string, Battery>,
+): Battery | undefined {
+  if (kind === "power") return undefined;
+  const deviceId = index.entities.get(entityId)?.device_id;
+  return deviceId ? batteries.get(deviceId) : undefined;
 }
 
 const hardwareField = (hardware: string | undefined) => (hardware ? { hardware } : {});
@@ -579,8 +621,10 @@ export function bridge(
   now = Date.now(),
 ): SourceDevice[] {
   const out: SourceDevice[] = [];
-  for (const state of states) {
-    const device = deviceOf(state, index, now);
+  const all = [...states];
+  const batteries = batteriesOf(all, index);
+  for (const state of all) {
+    const device = deviceOf(state, index, now, batteries);
     if (device) out.push(device);
   }
   return out.sort((a, b) => a.id.localeCompare(b.id));

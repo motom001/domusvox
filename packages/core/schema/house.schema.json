@@ -707,6 +707,12 @@
       "type": "object",
       "required": ["devices"],
       "properties": {
+        "batteryLowAt": {
+          "description": "Percent at or below which a device's battery counts as weak, where the smart home system has no battery low of its own. 20 if missing.",
+          "type": "number",
+          "minimum": 5,
+          "maximum": 50
+        },
         "devices": {
           "type": "array",
           "items": {

@@ -1,3 +1,4 @@
+import { BATTERY_LOW_RANGE } from "./battery.ts";
 import { wallLayerProblems } from "./wall-buildup.ts";
 import {
   DEVICE_KINDS,
@@ -461,6 +462,17 @@ export function parseHouse(input: unknown): House {
       : [],
   );
   outdoorIds.delete(undefined);
+  // The threshold for weak batteries (#735).
+  if (
+    household.batteryLowAt !== undefined &&
+    (!isFiniteNumber(household.batteryLowAt) ||
+      household.batteryLowAt < BATTERY_LOW_RANGE.min ||
+      household.batteryLowAt > BATTERY_LOW_RANGE.max)
+  ) {
+    problem(
+      `household.batteryLowAt must be a percentage from ${BATTERY_LOW_RANGE.min} to ${BATTERY_LOW_RANGE.max}`,
+    );
+  }
   list(household, "devices", "household.devices").forEach((device, i) => {
     const path = `household.devices[${i}]`;
     checkId(device, path);

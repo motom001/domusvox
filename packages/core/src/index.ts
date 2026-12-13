@@ -4,6 +4,8 @@ export * from "./integration.ts";
 export * from "./capabilities.ts";
 export * from "./commands.ts";
 export * from "./status.ts";
+// Batteries of every device (#735).
+export * from "./battery.ts";
 export * from "./storage.ts";
 export * from "./homes.ts";
 export * from "./site.ts";
