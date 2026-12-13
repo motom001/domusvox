@@ -3737,5 +3737,11 @@
   "hint.piece-door-blocked": "Tür geht nicht auf",
   "hint.kitchen-front-narrow": "Wenig Platz davor",
   "hint.door-wide-single": "Sehr breiter Flügel",
-  "hint.stair-landing-too-small": "Kein Platz an der Treppe"
+  "hint.stair-landing-too-small": "Kein Platz an der Treppe",
+  "check.piece-before-window": "{floor}: {piece} in „{room}“ steht vor einem Fenster und ist höher als die Brüstung: Es nimmt Licht und Aussicht. Stell es neben das Fenster oder wähl „So gewollt“.",
+  "hint.piece-before-window": "Vor dem Fenster",
+  "check.piece.storage": "Schrank",
+  "check.piece.bookshelf": "Regal",
+  "check.toilet-frame-before-window": "{floor}: {piece} in „{room}“: Die Vorwand reicht höher als 5 cm unter die Brüstung des Fensters dahinter, das Fenster lässt sich so weder öffnen noch sauber anschließen. Setz das WC neben das Fenster oder nimm eine niedrigere Vorwand.",
+  "hint.toilet-frame-before-window": "Vorwand über der Brüstung"
 }
