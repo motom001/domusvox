@@ -10,6 +10,7 @@ import {
   type HomeEntry,
   type HomeIndex,
   type VersionInfo,
+  type House,
   type VersionSource,
 } from "@domusvox/core";
 import { useEffect, useMemo, useState } from "preact/hooks";
@@ -39,6 +40,7 @@ import {
   serverKeeps,
 } from "./server-versions.ts";
 import { Result } from "../components/Result.tsx";
+import { homeFileName, homeFileText, readHomeFile } from "./home-file.ts";
 
 const SOURCE_KEY: Record<VersionSource, MessageKey> = {
   setup: "homes.source.setup",
@@ -81,7 +83,33 @@ type Notice =
   | { readonly kind: "renamed"; readonly home: HomeEntry }
   | { readonly kind: "opened"; readonly home: HomeEntry }
   | { readonly kind: "examples"; readonly count: number }
-  | { readonly kind: "examplesFailed" };
+  | { readonly kind: "examplesFailed" }
+  | { readonly kind: "imported"; readonly home: HomeEntry }
+  | { readonly kind: "importFailed" };
+
+/** Hands a file to the browser to save; nothing leaves the device. */
+function download(text: string, name: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+/** The house of a home as this device keeps it, or undefined. */
+function storedHouse(id: string): unknown {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(setupKey(id)) ?? "null");
+    return typeof stored === "object" && stored !== null
+      ? (stored as { house?: unknown }).house
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * The homes in this browser (#214): add, rename, open, delete with undo, and
@@ -183,6 +211,22 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
       setNotice({ kind: "examplesFailed" });
     } finally {
       setLoadingExamples(false);
+    }
+  };
+
+  /** Adds a home from a file (#806): a home file or a DomusVox house. The open home stays open. */
+  const importFile = async (file: File) => {
+    setNotice(undefined);
+    try {
+      const { name, house } = readHomeFile(await file.text(), language);
+      const result = addHome(index, name || t("homes.newDefaultName"), now());
+      const content: HomeSnapshot = { step: "done", example: false, house };
+      localStorage.setItem(setupKey(result.home.id), JSON.stringify(content));
+      await versionStore().save(result.home.id, content, { source: "import" });
+      setIndex(index.active ? { ...result.index, active: index.active } : result.index);
+      setNotice({ kind: "imported", home: result.home });
+    } catch {
+      setNotice({ kind: "importFailed" });
     }
   };
 
@@ -297,6 +341,10 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
             {notice?.kind === "renamed" && t("homes.renamed", { name: notice.home.name })}
             {notice?.kind === "examples" && t("homes.examplesAdded", { count: notice.count })}
             {notice?.kind === "examplesFailed" && t("homes.examplesFailed")}
+            {notice?.kind === "imported" && t("homes.imported", { name: notice.home.name })}
+            {notice?.kind === "importFailed" && (
+              <span class="homes__error">{t("homes.importFailed")}</span>
+            )}
             {notice?.kind === "opened" && (
               <>
                 {t("homes.opened", { name: notice.home.name })}{" "}
@@ -352,6 +400,27 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
             >
               {t(loadingExamples ? "homes.examplesLoading" : "homes.examplesLoad")}
             </button>
+          </section>
+
+          <section class="homes__examples" aria-labelledby="homes-file">
+            <h2 id="homes-file">{t("homes.fromFile")}</h2>
+            <p class="note" id="homes-file-hint">
+              {t("homes.fromFileHint")}
+            </p>
+            <label class="homes__load">
+              {t("homes.fromFileLoad")}
+              <input
+                type="file"
+                accept=".json,application/json"
+                aria-describedby="homes-file-hint"
+                onChange={(event) => {
+                  const input = event.currentTarget;
+                  const file = input.files?.[0];
+                  input.value = "";
+                  if (file) void importFile(file);
+                }}
+              />
+            </label>
           </section>
 
           <form class="homes__new" onSubmit={add}>
@@ -519,8 +588,28 @@ function HomeActions({ home, t, language, onRename, onRestored }: HomeRowProps) 
     }
   };
 
+  const [exportFailed, setExportFailed] = useState(false);
+  /** Saves the home with everything in its house as one file (#806). */
+  const exportFile = () => {
+    const house = storedHouse(home.id);
+    if (house === undefined) {
+      setExportFailed(true);
+      return;
+    }
+    setExportFailed(false);
+    download(homeFileText(home.name, house as House), homeFileName(home.name));
+  };
+
   return (
     <div class="homes__actions">
+      <p class="homes__export">
+        <button type="button" onClick={exportFile} aria-describedby={`${home.id}-export-hint`}>
+          {t("homes.exportFile")}
+        </button>
+        <span class="note" id={`${home.id}-export-hint`}>
+          {exportFailed ? t("homes.exportEmpty") : t("homes.exportFileHint")}
+        </span>
+      </p>
       <form
         class="homes__rename"
         onSubmit={(event) => {
