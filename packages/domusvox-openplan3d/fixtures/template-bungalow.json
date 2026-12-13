@@ -711,11 +711,11 @@
           "catalogId": "tv_stand",
           "position": {
             "x": 962,
-            "y": 600
+            "y": 560
           },
           "rotation": 90,
           "scale": {
-            "x": 1,
+            "x": 0.8,
             "y": 1,
             "z": 1
           }
