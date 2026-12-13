@@ -15,6 +15,7 @@ COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
 COPY packages/domusvox-demo-house/package.json packages/domusvox-demo-house/
 COPY packages/wall/package.json packages/wall/
+COPY packages/hub/package.json packages/hub/
 RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY tsconfig.base.json ./
 COPY version.txt ./
@@ -64,8 +65,9 @@ COPY --from=openplan3d --chown=root:root /out/ ./openplan3d/
 ENV OPENPLAN3D=/app/openplan3d
 # The data folder belongs to the app user, so a fresh Docker volume is writable.
 # The key for the secrets in /data (#582) lies apart from it, in /keys/secret.key
-# (created on the first start when /keys exists).
-RUN mkdir -p /data /keys && chown 1000:1000 /data /keys
+# (created on the first start when /keys exists). The backups (#805) go into /backups,
+# a volume of their own, never inside /data.
+RUN mkdir -p /data /keys /backups && chown 1000:1000 /data /keys /backups
 # 1000 is the unprivileged user "node" of the official Node.js images.
 USER 1000:1000
 EXPOSE 8080

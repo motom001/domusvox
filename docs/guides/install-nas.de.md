@@ -26,9 +26,22 @@ Auf einem Synology-NAS funktioniert dieselbe Datei im **Container Manager → Pr
 | Port 8080 | Adresse für das Tablet. Ist 8080 auf dem NAS belegt, die linke Zahl ändern, z. B. `"8090:8080"` |
 | Ordner `domusvox-data` | Antworten von OpenStreetMap, 30 Tage aufbewahrt (`cache/overpass`, nur das ungefähre Gebiet, keine Adresse), und die Versionen deiner Zuhause (`homes/`, eine Datei je Zuhause, dazu `homes/index.json` mit ihren Namen, damit jedes Gerät im Haus sie findet), dazu, was die Seiten auf allen Geräten gleich zeigen, etwa das Adressbuch (`docs/`, und `homes/<zuhause>/docs/` je Zuhause), sowie die eigenen Einstellungen jeder Person und jedes Tablets (`own/`, benannt nach einem Hash). In die NAS-Sicherung aufnehmen. Schlüssel und Passwörter darin (Smart Home, Ablago, Tablets) sind verschlüsselt |
 | Ordner `domusvox-keys` | Der Schlüssel dazu, beim ersten Start angelegt. Bewahre eine Kopie getrennt von der Sicherung von `domusvox-data` auf (etwa auf einem USB-Stick): Eine Kopie des Datenordners allein verrät keine Schlüssel, und für eine Wiederherstellung auf einem neuen NAS braucht es beide Ordner. Statt des Ordners geht auch eine Passphrase mit mindestens 16 Zeichen in `DOMUSVOX_SECRET_KEY` |
+| Ordner `domusvox-backups` | Die Sicherungen des ganzen DomusVox (Werkbank → Sicherung), verschlüsselt. Am besten auf einer anderen Platte als `domusvox-data` |
 | `restart: unless-stopped` | Startet nach einem Update oder Stromausfall wieder |
 | Gesundheitsprüfung | Das NAS zeigt, ob DomusVox läuft. `http://<nas>:8080/healthz` nennt dazu jede Smart-Home-Verbindung, z. B. `Homey: up` oder `Home Assistant: down`; DomusVox bleibt gesund, wenn eine ausfällt |
 | Nur lesen, keine Zusatzrechte | Der Container kann weder sich selbst noch das NAS verändern |
+
+## Sichern und wiederherstellen
+
+Werkbank → **Sicherung** sichert das ganze DomusVox in einer Datei: jedes Zuhause mit Grundrissen und Versionen, Fotos, Pakete und Integrationen, Tablets und Personen mit ihren Passkeys und zweiten Faktoren. DomusVox läuft dabei weiter. Draußen bleiben die Antworten von OpenStreetMap (werden neu geholt) und angemeldete Sitzungen: Nach einer Wiederherstellung meldet sich jede Person neu an.
+
+- Jede Sicherung ist **verschlüsselt**, mit einem Schlüssel, der aus dem Schlüssel in `domusvox-keys` abgeleitet ist. Dieser Schlüssel kommt nie in eine Sicherung. Lade einmal das **Notfallblatt** herunter (auf der Seite); erst dann lässt sich die automatische Sicherung einschalten.
+- Jede Sicherung lässt sich **herunterladen**, prüfen und löschen. Jeden Sonntag spielt DomusVox die neueste zur Probe in einen vorläufigen Ordner und prüft sie.
+- **Wiederherstellen** im laufenden Betrieb: Sicherung wählen, Versionen damals und heute ansehen, bestätigen. DomusVox sichert vorher den jetzigen Stand, spielt die Sicherung zurück und startet neu.
+- **Auf einem neuen NAS**: Vor dem ersten Start die Schlüsselzeile vom Notfallblatt in `domusvox-keys/secret.key` schreiben (oder den alten Ordner `domusvox-keys` kopieren), DomusVox starten, Werkbank → Sicherung öffnen, **Sicherung hochladen …** und zurückspielen.
+- Sichern und wiederherstellen darf nur, wer jedes Zuhause einrichtet; eine Person oder ein Tablet eines einzelnen Zuhauses nicht.
+
+Die Seite und die Sicherung selbst kommen aus basis-app (`@basis-app/workbench`, `@basis-app/server/backup`).
 
 ## Homey Pro
 

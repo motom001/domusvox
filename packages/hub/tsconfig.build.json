@@ -38,6 +38,7 @@
     "src/persons.ts",
     "src/auth.ts",
     "src/passkeys.ts",
-    "src/totp.ts"
+    "src/totp.ts",
+    "src/backup.ts"
   ]
 }

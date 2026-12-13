@@ -50,6 +50,7 @@ export type ViewId =
   | "packages"
   | "tablets"
   | "persons"
+  | "backup"
   | "ai"
   | "fuse-box"
   | "fuse-box-home"
@@ -473,6 +474,7 @@ const VIEWS: Record<Area, readonly ViewId[]> = {
     "persons",
     "tablets",
     "packages",
+    "backup",
     "customise",
   ],
 };
@@ -505,7 +507,10 @@ const HOME_TOPIC_VIEW: Partial<Record<ViewId, string>> = {
 const WORKBENCH_GROUPS: readonly { heading: MessageKey; views: readonly ViewId[] }[] = [
   { heading: "nav.group.home", views: ["setup", "plan-edit", "flats"] },
   { heading: "nav.group.connect", views: ["devices", "ai"] },
-  { heading: "nav.group.settings", views: ["persons", "tablets", "packages", "customise"] },
+  {
+    heading: "nav.group.settings",
+    views: ["persons", "tablets", "packages", "backup", "customise"],
+  },
 ];
 
 /** One line of the views column: a view, with the heading of a group or a topic standing over it. */
@@ -597,6 +602,7 @@ const VIEW_KEY = {
   packages: "view.packages",
   tablets: "view.tablets",
   persons: "view.persons",
+  backup: "view.backup",
   ai: "view.ai",
   "fuse-box": "view.fuseBox",
   "fuse-box-home": "view.fuseBox",
@@ -637,6 +643,8 @@ function viewHref(view: ViewId, onHallway: boolean): string {
       return "./tablets.html";
     case "persons":
       return "./persons.html";
+    case "backup":
+      return "./backup.html";
     case "ai":
       return "./ai.html";
     case "fuse-box":

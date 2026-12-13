@@ -47,9 +47,13 @@ services:
     # apart from the backup of domusvox-data: a restore needs both.
     # Instead, a passphrase of at least 16 characters works too:
     # DOMUSVOX_SECRET_KEY in an env file.
+    # The backups of the whole DomusVox (#805, Workbench → Backup) go into
+    # domusvox-backups: encrypted, so they may be copied to a NAS or a cloud.
+    # Ideally put it on another disk than domusvox-data.
     volumes:
       - ./domusvox-data:/data
       - ./domusvox-keys:/keys
+      - ./domusvox-backups:/backups
     # The image runs as an unprivileged user and needs no write access to itself.
     read_only: true
     tmpfs:

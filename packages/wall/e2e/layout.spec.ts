@@ -81,6 +81,7 @@ const PAGES = [
   "./flats.html",
   "./tablets.html",
   "./persons.html",
+  "./backup.html",
   "./smart-home.html",
   "./customise.html",
   "./ai.html",

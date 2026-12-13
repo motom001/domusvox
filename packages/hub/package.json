@@ -26,7 +26,8 @@
     "./mcp": "./src/mcp.ts",
     "./docs": "./src/docs.ts",
     "./house-server": "./src/house-server.ts",
-    "./home-directory": "./src/home-directory.ts"
+    "./home-directory": "./src/home-directory.ts",
+    "./backup": "./src/backup.ts"
   },
   "repository": {
     "type": "git",
@@ -34,6 +35,7 @@
     "directory": "packages/hub"
   },
   "dependencies": {
-    "@domusvox/core": "0.1.0-dev"
+    "@domusvox/core": "0.1.0-dev",
+    "@basis-app/server": "0.0.1-next.202612131439"
   }
 }
