@@ -927,12 +927,12 @@
           "id": "o6zsqw8u",
           "catalogId": "counter",
           "position": {
-            "x": 697,
+            "x": 825,
             "y": 954.7
           },
           "rotation": 180,
           "scale": {
-            "x": 1,
+            "x": 1.1333,
             "y": 1,
             "z": 1
           }
@@ -941,7 +941,7 @@
           "id": "mdkvof0y",
           "catalogId": "sink_k",
           "position": {
-            "x": 787,
+            "x": 727,
             "y": 962
           },
           "rotation": 180,
@@ -955,10 +955,10 @@
           "id": "pgwuky35",
           "catalogId": "stove",
           "position": {
-            "x": 847,
-            "y": 954.7
+            "x": 863,
+            "y": 895
           },
-          "rotation": 180,
+          "rotation": 90,
           "scale": {
             "x": 1,
             "y": 1,
@@ -2007,7 +2007,7 @@
           "id": "k1qvqrd3",
           "catalogId": "sym_water_supply",
           "position": {
-            "x": 799,
+            "x": 739,
             "y": 975
           },
           "rotation": 0,
@@ -2021,10 +2021,24 @@
           "id": "krkcxq2l",
           "catalogId": "sym_drain",
           "position": {
-            "x": 775,
+            "x": 715,
             "y": 975
           },
           "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "ko1dsh01",
+          "catalogId": "dishwasher",
+          "position": {
+            "x": 667,
+            "y": 954.7
+          },
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,

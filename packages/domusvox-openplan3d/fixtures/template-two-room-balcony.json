@@ -524,10 +524,10 @@
           "id": "b2gajmwu",
           "catalogId": "stove",
           "position": {
-            "x": 45.5,
-            "y": 602
+            "x": 227,
+            "y": 674.5
           },
-          "rotation": 270,
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,
@@ -538,13 +538,13 @@
           "id": "4b37jekr",
           "catalogId": "fridge",
           "position": {
-            "x": 50.5,
-            "y": 668
+            "x": 285.5,
+            "y": 674.5
           },
-          "rotation": 270,
+          "rotation": 180,
           "scale": {
-            "x": 1,
-            "y": 1,
+            "x": 0.8143,
+            "y": 0.857,
             "z": 1
           }
         },
@@ -552,16 +552,15 @@
           "id": "p7m5nxs3",
           "catalogId": "counter",
           "position": {
-            "x": 260,
-            "y": 674.5
+            "x": 45.4,
+            "y": 632
           },
-          "rotation": 180,
+          "rotation": 270,
           "scale": {
             "x": 1,
             "y": 1,
             "z": 1
-          },
-          "width": 105
+          }
         },
         {
           "id": "17s5q5yv",
@@ -1215,6 +1214,20 @@
             "y": 652
           },
           "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "kt1cor01",
+          "catalogId": "counter",
+          "position": {
+            "x": 136,
+            "y": 674.5
+          },
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,

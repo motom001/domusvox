@@ -207,6 +207,28 @@ describe.each(exampleHomes().map((h) => ({ key: h.key, house: h.house })))(
       expect(mixed.map((r) => r.id)).toEqual([]);
     });
 
+    it("cooks on a real kitchen: sink, dishwasher and 1.20 m of worktop in one piece (#796)", () => {
+      const a = house.apartment;
+      const small: string[] = [];
+      for (const r of a.rooms) {
+        const here = (a.furniture ?? []).filter((f) => f.roomId === r.id);
+        if (!here.some((f) => f.category === "stove")) continue;
+        const longest = Math.max(
+          0,
+          ...here
+            .filter((f) => f.category === "counter")
+            .map((f) => {
+              const [p, q] = f.footprint;
+              return p && q ? Math.hypot(q.x - p.x, q.y - p.y) : 0;
+            }),
+        );
+        if (!here.some((f) => f.category === "sink")) small.push(`${r.id} has no sink`);
+        if (!here.some((f) => f.category === "dishwasher")) small.push(`${r.id} has no dishwasher`);
+        if (longest < 1.19) small.push(`${r.id} has only ${longest.toFixed(2)} m of worktop`);
+      }
+      expect(small).toEqual([]);
+    });
+
     it("puts no television or cupboard in front of a window (#796)", () => {
       const tall = new Set([
         "wardrobe",
