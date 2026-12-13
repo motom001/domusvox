@@ -116,8 +116,18 @@ export function elementForHostId(
   return { element: `${pkg}:${key}`, ...(variant ? { variant } : {}) };
 }
 
+/**
+ * Package elements that are one of RoomPlan's kinds under another name: a wall-hung toilet is a
+ * toilet to water, drain and the checks; its element tells it apart.
+ */
+const ELEMENT_KINDS: Readonly<Record<string, string>> = {
+  "building_services:wall_hung_toilet": "toilet",
+};
+
 /** Our furniture category for a package element: its key in lower camel case ("washer_dryer" → "washerDryer"). */
 export const categoryForElement = (element: string): string => {
+  const kind = ELEMENT_KINDS[element];
+  if (kind) return kind;
   const category = (element.split(":")[1] ?? "").replace(/[_-]([a-z0-9])/g, (_, c: string) =>
     c.toUpperCase(),
   );

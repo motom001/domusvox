@@ -64,7 +64,48 @@ function fromTemplate(project: unknown, name: LocalizedName): House {
     language: "de",
   }).house;
   const house = withStairs(taken, stairsFromProject(project, taken, undefined));
-  return { ...house, building: { ...house.building, name } };
+  return wallHungToilets({ ...house, building: { ...house.building, name } });
+}
+
+/** Depth of a wall-hung toilet with its installation frame, and the frame's height, in metres. */
+const WALL_HUNG = { width: 0.5, depth: 0.74, height: 1.12 };
+
+/**
+ * Every toilet as the wall-hung toilet on its installation frame that a house of today has
+ * (#796): a tiled pre-wall in a bathroom, the frame inside a drywall wall in a guest toilet.
+ * It keeps its back to the wall and grows into the room by the frame.
+ */
+function wallHungToilets(house: House): House {
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, r]));
+  const furniture = (house.apartment.furniture ?? []).map((f): Furniture => {
+    const [p, q, c, d] = f.footprint;
+    const plain = f.element === undefined || f.element === "basis:toilet";
+    if (f.category !== "toilet" || !plain || !p || !q || !c || !d) return f;
+    const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    const along = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+    const u = { x: (q.x - p.x) / along, y: (q.y - p.y) / along };
+    const deep = Math.hypot(d.x - p.x, d.y - p.y) || 1;
+    const n = { x: (d.x - p.x) / deep, y: (d.y - p.y) / deep };
+    const r = (v: number) => Math.round(v * 1000) / 1000;
+    const at = (s: number, t: number) => ({
+      x: r(mid.x + u.x * s + n.x * t),
+      y: r(mid.y + u.y * s + n.y * t),
+    });
+    const half = WALL_HUNG.width / 2;
+    const room = rooms.get(f.roomId);
+    const guest = room?.use === "toilet" || /gäste|guest/i.test(localize(room?.name ?? "", "de"));
+    // Its openPlan3D catalogue id ("toilet") goes: the element says what it is now.
+    const rest = { ...f };
+    delete rest.catalogId;
+    return {
+      ...rest,
+      element: "building_services:wall_hung_toilet",
+      variant: guest ? "in_wall" : "pre_wall",
+      footprint: [at(-half, 0), at(half, 0), at(half, WALL_HUNG.depth), at(-half, WALL_HUNG.depth)],
+      height: WALL_HUNG.height,
+    };
+  });
+  return { ...house, apartment: { ...house.apartment, furniture } };
 }
 
 /**
