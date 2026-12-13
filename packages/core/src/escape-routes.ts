@@ -10,8 +10,9 @@
  * in a hallway on the way (#757) goes with the route.
  *
  * Built on the same door graph as the rule `room-unreachable`. Rooms are
- * crossed in a straight line from door to door, so a route is a sketch of the
- * way, not a measured walking line.
+ * crossed in a straight line from door to door, bent round the inner corner of
+ * an L-shaped hall, so a route is a sketch of the way, not a measured walking
+ * line.
  */
 import {
   buildingFloors,
@@ -22,6 +23,7 @@ import {
   type Room,
 } from "./model.ts";
 import { hallwayPassage, smokeAlarmRooms } from "./plan-rules.ts";
+import { pointInPolygon } from "./site.ts";
 import { roomsAt, walkGraph, WALK_SPEED, type WalkGraph, type WalkNode } from "./walking.ts";
 
 /** Uses of rooms people sleep in: every one gets an escape route. */
@@ -161,6 +163,43 @@ function shortest(
   return { points: [from, ...chain.map(mid), best.tail], rooms };
 }
 
+/** How far a bend keeps off the corner it goes round, in metres. */
+const CORNER_CLEARANCE = 0.3;
+
+/** Whether the line from a to b stays in the outline (checked at a few points along it). */
+function staysIn(a: Point, b: Point, outline: readonly Point[]): boolean {
+  for (const t of [0.2, 0.4, 0.5, 0.6, 0.8]) {
+    if (!pointInPolygon({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, outline))
+      return false;
+  }
+  return true;
+}
+
+/**
+ * The way through a room from a to b: straight, or, where the straight line
+ * would cut through a neighbour (an L-shaped hall), bent round the inner corner
+ * the shortest way that stays in the room.
+ */
+function through(a: Point, b: Point, room: Room | undefined): Point[] {
+  if (!room) return [];
+  const outline = roomOutline(room);
+  if (outline.length < 4 || staysIn(a, b, outline)) return [];
+  const c = centre(room);
+  let best: { at: Point; length: number } | undefined;
+  for (const corner of outline) {
+    const l = dist(corner, c) || 1;
+    const at = {
+      x: corner.x + ((c.x - corner.x) / l) * CORNER_CLEARANCE,
+      y: corner.y + ((c.y - corner.y) / l) * CORNER_CLEARANCE,
+    };
+    if (!pointInPolygon(at, outline) || !staysIn(a, at, outline) || !staysIn(at, b, outline))
+      continue;
+    const length = dist(a, at) + dist(at, b);
+    if (!best || length < best.length) best = { at, length };
+  }
+  return best ? [best.at] : [];
+}
+
 function lineLength(points: readonly Point[]): number {
   let l = 0;
   for (let i = 1; i < points.length; i++) {
@@ -263,7 +302,7 @@ export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): Es
     toOutside: boolean,
   ): EscapeRoute | undefined => {
     const byId = new Map(rooms.map((r) => [r.id, r]));
-    const found = toOutside
+    const straight = toOutside
       ? shortest(start, doors, (d) =>
           d.roomIds.length === 1 ? outside(d, byId.get(d.roomIds[0] ?? "")) : undefined,
         )
@@ -271,7 +310,16 @@ export function escapeRoutes(house: House, options: EscapeRouteOptions = {}): Es
           const room = into ? byId.get(into) : undefined;
           return room?.use === "hallway" ? centre(room) : undefined;
         });
-    if (!found) return undefined;
+    if (!straight) return undefined;
+    // Leg i runs through rooms[i]; the step out of the front door has no room.
+    const points: Point[] = [];
+    straight.points.forEach((p, i) => {
+      const before = straight.points[i - 1];
+      const room = byId.get(straight.rooms[i - 1] ?? "");
+      if (before) points.push(...through(before, p, room));
+      points.push(p);
+    });
+    const found = { ...straight, points };
     const narrow = narrowest(house, rooms, found.rooms);
     return {
       id,

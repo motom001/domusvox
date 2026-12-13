@@ -27,11 +27,26 @@ import {
 import { createDemoHouse } from "@domusvox/demo-house";
 import flat from "../fixtures/template-two-room-balcony.json" with { type: "json" };
 import familyHouse from "../fixtures/template-family-house.json" with { type: "json" };
+import studio from "../fixtures/template-studio.json" with { type: "json" };
+import bungalow from "../fixtures/template-bungalow.json" with { type: "json" };
+import threeRoom from "../fixtures/template-three-room-balcony.json" with { type: "json" };
+import lBungalow from "../fixtures/template-l-bungalow.json" with { type: "json" };
+import fourRoom from "../fixtures/template-four-room.json" with { type: "json" };
+import fourRoomOpen from "../fixtures/template-four-room-open.json" with { type: "json" };
 import { applyOpenPlan } from "./convert.ts";
 import { stairsFromProject, withStairs } from "./stairs.ts";
 
 export interface ExampleHome {
-  readonly key: "demo-house" | "family-house" | "two-room-flat";
+  readonly key:
+    | "demo-house"
+    | "family-house"
+    | "two-room-flat"
+    | "studio"
+    | "three-room-flat"
+    | "four-room-flat"
+    | "four-room-flat-open"
+    | "bungalow"
+    | "l-bungalow";
   readonly name: LocalizedName;
   readonly house: House;
 }
@@ -58,7 +73,11 @@ function fromTemplate(project: unknown, name: LocalizedName): House {
  * of the floors above ground. A floor named in `kinds` gets that kind, such as
  * the attic under the roof.
  */
-function withRoof(house: House, kinds: Readonly<Record<string, FloorKind>> = {}): House {
+function withRoof(
+  house: House,
+  kinds: Readonly<Record<string, FloorKind>> = {},
+  outline?: readonly Point[],
+): House {
   const above = new Set(house.building.floors.filter((f) => f.level >= 0).map((f) => f.id));
   const points = house.apartment.rooms
     .filter((r) => above.has(r.floorId))
@@ -83,21 +102,24 @@ function withRoof(house: House, kinds: Readonly<Record<string, FloorKind>> = {})
         const kind = kinds[f.id];
         return kind ? { ...f, kind } : f;
       }),
-      site: {
-        outline: [
-          { x: x0 ?? 0, y: y0 ?? 0 },
-          { x: x1 ?? 0, y: y0 ?? 0 },
-          { x: x1 ?? 0, y: y1 ?? 0 },
-          { x: x0 ?? 0, y: y1 ?? 0 },
-        ],
-        levels: above.size,
-        roof: "gabled",
-        roofPitch: 40,
-        roofOverhang: 0.4,
-        roofColor: "#8a4b3c",
-        roofProvenance: { origin: "estimated" },
-        sources: [],
-      },
+      site: outline
+        ? // openPlan3D draws a roof over a rectangle only: an L-shaped house stays without one.
+          { outline: [...outline], levels: above.size, sources: [] }
+        : {
+            outline: [
+              { x: x0 ?? 0, y: y0 ?? 0 },
+              { x: x1 ?? 0, y: y0 ?? 0 },
+              { x: x1 ?? 0, y: y1 ?? 0 },
+              { x: x0 ?? 0, y: y1 ?? 0 },
+            ],
+            levels: above.size,
+            roof: "gabled",
+            roofPitch: 40,
+            roofOverhang: 0.4,
+            roofColor: "#8a4b3c",
+            roofProvenance: { origin: "estimated" },
+            sources: [],
+          },
     },
   };
 }
@@ -208,14 +230,6 @@ function withPlot(house: House): House {
       slope: { rise: 1.5, towards: 0 },
     }),
   ];
-  const piece = (
-    id: string,
-    roomId: string,
-    category: string,
-    footprint: Point[],
-    height: number,
-    extra: Partial<Furniture> = {},
-  ): Furniture => ({ id, roomId, category, footprint, height, ...extra });
   const furniture: Furniture[] = [
     // At the raised front door (0.7 m): four steps of 17.5 cm and a canopy above the door.
     piece("entrance-steps", "plot-path", "entranceSteps", box(3.1, 8.85, 4.5, 10.05), 0.7, {
@@ -350,6 +364,21 @@ function withPlot(house: House): House {
       { element: "building_services:water_meter", name: "Gartenwasserzähler", elevation: 0.5 },
     ),
   ];
+  return onPlot(house, rooms, furniture);
+}
+
+/** A piece standing on the plot. */
+const piece = (
+  id: string,
+  roomId: string,
+  category: string,
+  footprint: Point[],
+  height: number,
+  extra: Partial<Furniture> = {},
+): Furniture => ({ id, roomId, category, footprint, height, ...extra });
+
+/** The house with its plot as a level of its own, with these areas and pieces. */
+function onPlot(house: House, rooms: Room[], furniture: Furniture[]): House {
   return {
     ...house,
     building: {
@@ -373,6 +402,119 @@ function withPlot(house: House): House {
       furniture: [...(house.apartment.furniture ?? []), ...furniture],
     },
   };
+}
+
+/** Pieces most plots have: a gate in the fence, a garden socket, a tap at the wall, a bench. */
+const gate = (id: string, roomId: string, x0: number, x1: number, y: number, de: string) =>
+  piece(id, roomId, "gate", box(x0, y - 0.15, x1, y - 0.05), 1.2, { name: de });
+const gardenSocket = (id: string, roomId: string, x: number, y: number) =>
+  piece(id, roomId, "gardenSocket", box(x, y, x + 0.12, y + 0.12), 0.45, {
+    element: "garden:garden_socket",
+  });
+
+/**
+ * The plot of the bungalow: the street in front (bottom of the plan), the path
+ * to the front door, beside it the terrace before the living room's sliding
+ * door, screened from the street by a hedge, the driveway at the side and the
+ * garden round the back. Coordinates as the house's (outer faces at -0.15 and
+ * 10.15 by -0.15 and 8.15).
+ */
+function bungalowPlot(house: House): House {
+  const rooms: Room[] = [
+    area("plot-path", "Path to the door", "Weg zur Haustür", "path", [4.3, 8.15, 5.3, 15]),
+    area("plot-front-west", "Front garden", "Vorgarten", "garden", [-3, 8.15, 4.3, 15]),
+    area("plot-terrace", "Terrace", "Terrasse", "terrace", [5.3, 8.15, 10.15, 11]),
+    area("plot-hedge", "Hedge", "Hecke", "planting", [5.3, 11, 10.15, 12]),
+    area(
+      "plot-front-east",
+      "Lawn at the street",
+      "Rasen an der Straße",
+      "garden",
+      [5.3, 12, 10.15, 15],
+    ),
+    area("plot-driveway", "Driveway", "Einfahrt", "driveway", [10.15, 8.15, 14, 15]),
+    area("plot-side-west", "Side garden", "Seitengarten", "garden", [-3, -0.15, -0.15, 8.15]),
+    area("plot-side-east", "Side path", "Seitenweg", "path", [10.15, -0.15, 14, 8.15]),
+    area("plot-garden", "Garden", "Garten", "garden", [-3, -8, 14, -0.15]),
+  ];
+  const furniture: Furniture[] = [
+    gate("garden-gate", "plot-path", 4.4, 5.2, 15, "Gartentor"),
+    gate("drive-gate", "plot-driveway", 10.4, 13.8, 15, "Einfahrtstor"),
+    piece("lamp-post", "plot-front-west", "lanternPost", box(3.5, 14.2, 4.25, 14.7), 2.2, {
+      element: "garden:lantern_post",
+      variant: "lanterns_1",
+    }),
+    piece("terrace-table", "plot-terrace", "table", box(6.9, 9.4, 8.1, 10.2), 0.75, {
+      name: "Terrassentisch",
+    }),
+    gardenSocket("garden-socket-terrace", "plot-terrace", 9.9, 8.2),
+    piece("garden-tap", "plot-side-east", "gardenTap", box(10.15, 4, 10.27, 4.08), 0.15, {
+      name: "Wasseranschluss Garten",
+      elevation: 0.6,
+    }),
+    piece("garden-bench", "plot-garden", "bench", box(3, -6.5, 4.5, -6), 0.8, {
+      name: "Gartenbank",
+    }),
+    gardenSocket("garden-socket-garden", "plot-garden", 8, -0.3),
+  ];
+  return onPlot(house, rooms, furniture);
+}
+
+/** The outline of the L-shaped bungalow: its outer walls' outer faces. */
+const L_OUTLINE: readonly Point[] = [
+  { x: -0.15, y: -0.15 },
+  { x: 14.15, y: -0.15 },
+  { x: 14.15, y: 5.15 },
+  { x: 7.15, y: 5.15 },
+  { x: 7.15, y: 11.15 },
+  { x: -0.15, y: 11.15 },
+];
+
+/**
+ * The plot of the L-shaped bungalow: the street in front (bottom of the plan),
+ * the driveway to the garage, the path along the wing to the front door, the
+ * terrace in the corner of the L before the living room, screened from the
+ * street by a hedge, and the garden round the back.
+ */
+function lBungalowPlot(house: House): House {
+  const rooms: Room[] = [
+    area("plot-driveway", "Driveway", "Einfahrt", "driveway", [-0.15, 11.15, 3.5, 17]),
+    area("plot-front-west", "Front garden", "Vorgarten", "garden", [3.5, 11.15, 7.15, 17]),
+    area("plot-path", "Path to the door", "Weg zur Haustür", "path", [7.15, 5.15, 8.4, 17]),
+    area("plot-terrace", "Terrace", "Terrasse", "terrace", [8.4, 5.15, 14.15, 9]),
+    area("plot-hedge", "Hedge", "Hecke", "planting", [8.4, 9, 14.15, 10]),
+    area(
+      "plot-front-east",
+      "Lawn at the street",
+      "Rasen an der Straße",
+      "garden",
+      [8.4, 10, 14.15, 17],
+    ),
+    area("plot-side-west", "Side garden", "Seitengarten", "garden", [-3, -0.15, -0.15, 17]),
+    area("plot-side-east", "Side garden", "Seitengarten", "garden", [14.15, -0.15, 17, 17]),
+    area("plot-garden", "Garden", "Garten", "garden", [-3, -8, 17, -0.15]),
+  ];
+  const furniture: Furniture[] = [
+    gate("garden-gate", "plot-path", 7.25, 8.3, 17, "Gartentor"),
+    gate("drive-gate", "plot-driveway", 0, 3.4, 17, "Einfahrtstor"),
+    piece("lamp-post", "plot-front-west", "lanternPost", box(6.3, 16.2, 7.05, 16.7), 2.2, {
+      element: "garden:lantern_post",
+      variant: "lanterns_1",
+    }),
+    piece("terrace-table", "plot-terrace", "table", box(10.6, 6.6, 11.8, 7.4), 0.75, {
+      name: "Terrassentisch",
+    }),
+    gardenSocket("garden-socket-terrace", "plot-terrace", 13.9, 5.2),
+    piece("garden-tap", "plot-side-west", "gardenTap", box(-0.27, 3, -0.15, 3.08), 0.15, {
+      name: "Wasseranschluss Garten",
+      elevation: 0.6,
+    }),
+    piece("garden-bench", "plot-garden", "bench", box(5, -6.5, 6.5, -6), 0.8, {
+      name: "Gartenbank",
+    }),
+    gardenSocket("garden-socket-garden", "plot-garden", 12, -0.3),
+  ];
+  return onPlot(house, rooms, furniture);
 }
 
 /**
@@ -411,6 +553,45 @@ function familyHome(name: LocalizedName): House {
   return withConduit(notified(equipHouse(house)), by);
 }
 
+type Named = readonly [ExampleHome["key"], unknown, LocalizedName];
+
+/** Flats from openPlan3D's templates, each on one storey of a bigger building. */
+const FLATS: readonly Named[] = [
+  ["studio", studio, { en: "Example studio flat", de: "Beispiel 1-Zimmer-Wohnung" }],
+  [
+    "three-room-flat",
+    threeRoom,
+    { en: "Example three-room flat with balcony", de: "Beispiel 3-Zimmer-Wohnung mit Balkon" },
+  ],
+  ["four-room-flat", fourRoom, { en: "Example four-room flat", de: "Beispiel 4-Zimmer-Wohnung" }],
+  [
+    "four-room-flat-open",
+    fourRoomOpen,
+    { en: "Example open four-room flat", de: "Beispiel 4-Zimmer-Wohnung, offen" },
+  ],
+];
+
+/** Single-storey houses from openPlan3D's templates, each with a roof and a plot. */
+const HOUSES: readonly (readonly [...Named, (house: House) => House])[] = [
+  [
+    "bungalow",
+    bungalow,
+    { en: "Example bungalow", de: "Beispiel Bungalow" },
+    (h) => bungalowPlot(withRoof(h)),
+  ],
+  [
+    "l-bungalow",
+    lBungalow,
+    { en: "Example L-shaped bungalow", de: "Beispiel Winkelbungalow" },
+    (h) => lBungalowPlot(withRoof(h, {}, L_OUTLINE)),
+  ],
+];
+
+/** A bungalow with its roof and plot, moved onto the plan, then equipped. */
+function bungalowHome(project: unknown, name: LocalizedName, plot: (house: House) => House): House {
+  return equipHouse(shiftOntoPlan(plot(fromTemplate(project, name))).house);
+}
+
 /** The example homes, each a complete house. */
 export function exampleHomes(): ExampleHome[] {
   const demo = createDemoHouse();
@@ -426,6 +607,12 @@ export function exampleHomes(): ExampleHome[] {
       name: { en: "Example two-room flat", de: "Beispiel 2-Zimmer-Wohnung" },
       house: fromTemplate(flat, { en: "Example two-room flat", de: "Beispiel 2-Zimmer-Wohnung" }),
     },
+    ...FLATS.map(([key, project, name]) => ({ key, name, house: fromTemplate(project, name) })),
+    ...HOUSES.map(([key, project, name, plot]) => ({
+      key,
+      name,
+      house: bungalowHome(project, name, plot),
+    })),
   ];
   // equipHouse leaves an equipped house as it is: the family house is equipped already.
   return homes.map((h) => ({ ...h, house: unheatedAsMeant(equipHouse(h.house)) }));
