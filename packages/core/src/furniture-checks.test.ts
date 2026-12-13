@@ -207,4 +207,27 @@ describe("pieces where they cannot be (#801)", () => {
       ]),
     ).toEqual([["piece-before-window", "tv", "w"]]);
   });
+
+  it("finds the frame of a wall-hung toilet higher than the sill behind it", () => {
+    const windows = {
+      openings: [
+        {
+          id: "w",
+          floorId: "og",
+          kind: "window",
+          roomIds: ["room"],
+          start: { x: 1, y: 0 },
+          end: { x: 2, y: 0 },
+          sillHeight: 1.1,
+          height: 0.8,
+        },
+      ],
+    } as never;
+    const high = piece("wc", "toilet", box(1.2, 0, 1.7, 0.74), 1.12, { roomId: "room" });
+    const low = piece("wc", "toilet", box(1.2, 0, 1.7, 0.74), 1.0, { roomId: "room" });
+    expect(furnitureChecks(house([high], windows)).map((f) => f.code)).toEqual([
+      "toilet-frame-before-window",
+    ]);
+    expect(furnitureChecks(house([low], windows))).toEqual([]);
+  });
 });

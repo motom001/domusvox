@@ -152,6 +152,7 @@ const PIECE_CODES = new Set([
   "piece-door-blocked",
   "kitchen-front-narrow",
   "piece-before-window",
+  "toilet-frame-before-window",
 ]);
 
 /** Pieces with a word of their own in the plan check; the rest as the pipes name them. */

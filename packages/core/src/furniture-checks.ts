@@ -62,7 +62,8 @@ export type FurnitureCode =
   | "piece-floating"
   | "piece-door-blocked"
   | "kitchen-front-narrow"
-  | "piece-before-window";
+  | "piece-before-window"
+  | "toilet-frame-before-window";
 
 export interface FurnitureFinding {
   readonly code: FurnitureCode;
@@ -308,13 +309,19 @@ function beforeWindows(house: House): FurnitureFinding[] {
   const windows = (house.apartment.openings ?? []).filter((o) => o.kind === "window");
   for (const f of house.apartment.furniture ?? []) {
     const room = rooms.get(f.roomId);
-    if (!room || !TALL.has(f.category)) continue;
+    const toilet = f.category === "toilet";
+    if (!room || !(TALL.has(f.category) || toilet)) continue;
     const base = f.elevation ?? 0;
     const top = base + f.height;
     const hit = windows.find((o) => {
       if (!o.roomIds.includes(f.roomId)) return false;
       const sill = o.sillHeight ?? SILL;
-      if (top <= sill + 0.02 || base >= sill + (o.height ?? WINDOW_HEIGHT) - 0.02) return false;
+      // The frame of a wall-hung toilet must stay 5 cm under the sill to tile the window reveal.
+      if (
+        top <= sill + (toilet ? -0.05 : 0.02) ||
+        base >= sill + (o.height ?? WINDOW_HEIGHT) - 0.02
+      )
+        return false;
       const len = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y);
       if (len < 1e-6) return false;
       const u = { x: (o.end.x - o.start.x) / len, y: (o.end.y - o.start.y) / len };
@@ -331,7 +338,7 @@ function beforeWindows(house: House): FurnitureFinding[] {
     });
     if (hit)
       out.push({
-        code: "piece-before-window",
+        code: toilet ? "toilet-frame-before-window" : "piece-before-window",
         floorId: room.floorId,
         pieceId: f.id,
         roomId: room.id,
