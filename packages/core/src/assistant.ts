@@ -28,6 +28,7 @@ import { roomSides, type RoomWallSide } from "./room-measures.ts";
 import { elementRef, type ElementType } from "./package.ts";
 import type { DeviceStates } from "./integration.ts";
 import { summarize } from "./status.ts";
+import { electricalOf, type BoardModule, type Circuit } from "./electrical.ts";
 
 /** An element type with the package it comes from, as the AI finds it in the catalogue. */
 export interface AssistantElement extends ElementType {
@@ -588,9 +589,11 @@ export interface SuggestionChanges {
   readonly added: readonly Furniture[];
   readonly changed: readonly Furniture[];
   readonly removed: readonly string[];
+  /** The fuse box changes (#497), when there are any. */
+  readonly electrical?: ElectricalChanges;
 }
 
-/** The furniture a suggestion adds, changes or removes. */
+/** The furniture and fuse box parts a suggestion adds, changes or removes. */
 export function suggestionChanges(base: House, suggestion: House): SuggestionChanges {
   const before = new Map((base.apartment.furniture ?? []).map((f) => [f.id, f]));
   const after = suggestion.apartment.furniture ?? [];
@@ -602,6 +605,7 @@ export function suggestionChanges(base: House, suggestion: House): SuggestionCha
       return old !== undefined && JSON.stringify(old) !== JSON.stringify(f);
     }),
     removed: [...before.keys()].filter((id) => !afterIds.has(id)),
+    ...((e) => (e ? { electrical: e } : {}))(electricalChanges(base, suggestion)),
   };
 }
 
@@ -618,7 +622,66 @@ export function applySuggestion(current: House, changes: SuggestionChanges): Hou
     ...(current.apartment.furniture ?? []).filter((f) => !removed.has(f.id) && !replaced.has(f.id)),
     ...[...changes.changed, ...changes.added].filter((f) => rooms.has(f.roomId)),
   ];
-  return { ...current, apartment: { ...current.apartment, furniture } };
+  const next = { ...current, apartment: { ...current.apartment, furniture } };
+  return changes.electrical ? applyElectricalChanges(next, changes.electrical) : next;
+}
+
+/** What a suggestion changes in the fuse box, by id. */
+export interface ElectricalChanges {
+  readonly modules: { readonly put: readonly BoardModule[]; readonly removed: readonly string[] };
+  readonly circuits: { readonly put: readonly Circuit[]; readonly removed: readonly string[] };
+  readonly boards: { readonly put: readonly NonNullable<House["electrical"]>["boards"][number][] };
+}
+
+function diff<T extends { readonly id: string }>(before: readonly T[], after: readonly T[]) {
+  const old = new Map(before.map((x) => [x.id, JSON.stringify(x)]));
+  const ids = new Set(after.map((x) => x.id));
+  return {
+    put: after.filter((x) => old.get(x.id) !== JSON.stringify(x)),
+    removed: before.filter((x) => !ids.has(x.id)).map((x) => x.id),
+  };
+}
+
+/** The fuse box changes from `base` to `suggestion`; undefined when there are none. */
+export function electricalChanges(base: House, suggestion: House): ElectricalChanges | undefined {
+  const a = electricalOf(base);
+  const b = electricalOf(suggestion);
+  const modules = diff(a.modules, b.modules);
+  const circuits = diff(a.circuits, b.circuits);
+  const boards = diff(a.boards, b.boards);
+  const none =
+    modules.put.length +
+      modules.removed.length +
+      circuits.put.length +
+      circuits.removed.length +
+      boards.put.length ===
+    0;
+  return none ? undefined : { modules, circuits, boards: { put: boards.put } };
+}
+
+/** Brings fuse box changes into the house as it is now; everything else stays as it is. */
+export function applyElectricalChanges(current: House, changes: ElectricalChanges): House {
+  const e = electricalOf(current);
+  const merge = <T extends { readonly id: string }>(
+    list: readonly T[],
+    put: readonly T[],
+    removed: readonly string[] = [],
+  ) => {
+    const byId = new Map(put.map((x) => [x.id, x]));
+    const gone = new Set(removed);
+    const kept = list.filter((x) => !gone.has(x.id)).map((x) => byId.get(x.id) ?? x);
+    const known = new Set(list.map((x) => x.id));
+    return [...kept, ...put.filter((x) => !known.has(x.id))];
+  };
+  return {
+    ...current,
+    electrical: {
+      ...e,
+      boards: merge(e.boards, changes.boards.put),
+      modules: merge(e.modules, changes.modules.put, changes.modules.removed),
+      circuits: merge(e.circuits, changes.circuits.put, changes.circuits.removed),
+    },
+  };
 }
 
 /** The state of the house in short: what is open, which lights are on. Read only. */

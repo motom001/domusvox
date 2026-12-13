@@ -35,6 +35,8 @@ flowchart LR
 | `describe_fuse_box` | read, only if shared | boards, breakers and RCDs as on the sticker, circuits with breaker, RCD, cable and what they feed, and the sockets, switches and lights no circuit feeds yet |
 | `suggest_place` | suggest | put an element under a window or at a wall (left, middle, right, or metres from the left); `replaces` moves or resizes a piece |
 | `suggest_remove` | suggest | take a piece out |
+| `suggest_part` | suggest, only if shared | put a breaker, RCD, RCBO, AFDD or fuse into the fuse box, or change one (e.g. behind an RCD); DomusVox finds the free place |
+| `suggest_circuit` | suggest, only if shared | a circuit or a change to one: breaker, cable and what it feeds (sockets, switches, lights or whole rooms) |
 | `list_suggestions`, `discard_suggestion` | suggest | the open suggestions; drop one |
 
 Doors, windows and walls stay with the plan editor and the laser for now.
@@ -43,7 +45,7 @@ Doors, windows and walls stay with the plan editor and the laser for now.
 
 ### The AI knows the rules
 
-The rules live in one place, the core, and the AI reads them through the same code the Workbench runs, never as a copy in a prompt: `list_rules` before it suggests, `check_house` to see what is open. The sentences are the Workbench's own (`bundled/check-texts.json`, written by the build from the translations). A finding is a question for a qualified electrician, never a verdict, and the person may accept it as meant, as in the Workbench.
+The rules live in one place, the core, and the AI reads them through the same code the Workbench runs, never as a copy in a prompt: `list_rules` before it suggests, `check_house` to see what is open. Every suggestion answers with the findings it brings in compared with the house as it is, and the Workbench lists them again beside **Accept**, so neither the AI nor the person can miss one. The sentences are the Workbench's own (`bundled/check-texts.json`, written by the build from the translations). A finding is a question for a qualified electrician, never a verdict, and the person may accept it as meant, as in the Workbench.
 
 ## Keys and rights
 

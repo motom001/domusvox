@@ -392,6 +392,51 @@ describe("the MCP server for an AI of the person's choice (#497)", () => {
     expect(JSON.stringify(rules.structuredContent.electrical)).toContain("Bad und Dusche");
   });
 
+  it("lets an AI write down breakers and circuits as a suggestion, with what they bring in", async () => {
+    const { base, store } = await serve();
+    const plain = await keyFor(base, "suggest");
+    const plainTools = (await rpc(base, plain, "tools/list")).body.result.tools ?? [];
+    expect(plainTools.map((t) => t.name)).not.toContain("suggest_circuit");
+
+    const key = await keyFor(base, "suggest", ["electrical"]);
+    const mainBefore = (await store.branches()).find((b) => b.name === MAIN_BRANCH)?.head;
+    const asked = await call(base, key, "suggest_part", { kind: "mcb", behind: "F9" });
+    expect(asked.isError).toBe(true);
+    expect(asked.structuredContent.choices?.[0]).toContain("F1");
+
+    const breaker = await call(base, key, "suggest_part", {
+      kind: "mcb",
+      ratedAmperes: 16,
+      characteristic: "B",
+      language: "de",
+    });
+    expect(breaker.structuredContent).toMatchObject({
+      suggestion: "suggestion-1",
+      part: { label: "F2" },
+    });
+    const circuit = await call(base, key, "suggest_circuit", {
+      name: "Bad Steckdose",
+      breaker: "F2",
+      cores: 3,
+      crossSection: 1.5,
+      use: "sockets",
+      feeds: ["socket-a"],
+      suggestion: "suggestion-1",
+      language: "de",
+    });
+    expect(circuit.isError).toBeUndefined();
+    const brought = circuit.structuredContent.newFindings as { rule: string; text?: string }[];
+    expect(brought.map((f) => f.rule)).toContain("rcdBathroom");
+    expect((circuit.structuredContent.notes as string[]).join(" ")).toContain("already hangs on");
+
+    const branches = await store.branches();
+    expect(branches.find((b) => b.name === MAIN_BRANCH)?.head).toBe(mainBefore);
+    const list = await call(base, key, "list_suggestions", {});
+    expect(list.structuredContent.suggestions).toMatchObject([
+      { suggestion: "suggestion-1", fuseBox: { parts: [expect.any(String)] } },
+    ]);
+  });
+
   it("does not let a key that expired in", async () => {
     let now = Date.parse("2026-12-07T08:00:00Z");
     const keys = new AiKeyRegistry({ now: () => now });

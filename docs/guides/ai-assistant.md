@@ -10,7 +10,7 @@ DomusVox talks to the AI through an MCP server (Model Context Protocol, the open
 2. Under **Give an AI access**, enter a name you will recognise later, for example `Claude on the laptop`.
 3. Choose what it may do: **Read** (sees rooms, walls, windows, furniture and what is open) or **Suggest** (can also suggest placing or removing furniture).
 4. If you like, hide the devices or what is open right now, and choose how long the access works.
-5. Tick **Fuse box and circuits** only if the AI should help with the electrics: it then sees breakers, RCDs and which socket hangs on which, and checks them with the same rules as the Workbench.
+5. Tick **Fuse box and circuits** only if the AI should help with the electrics: it then sees breakers, RCDs and which socket hangs on which, checks them with the same rules as the Workbench and, with **Suggest**, writes down what you tell it ("the bathroom sockets hang on F7") as a suggestion. Beside **Accept** you see what the checks find new in it, for example a missing RCD.
 6. Choose **Create access** and copy the settings shown. The key in them is shown only once.
 
 Each AI gets its own access. Remove one at any time; it stops working at once.

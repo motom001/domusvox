@@ -17,15 +17,29 @@ import {
   type CheckSeverity,
 } from "./electrical-checks.ts";
 import {
+  CHARACTERISTICS,
+  CIRCUIT_USES,
+  INSTALLATIONS,
+  PROTECTIVE_KINDS,
+  RCD_TYPES,
   RESIDUAL_KINDS,
   cableText,
   circuitsFeeding,
   electricalOf,
+  firstFreeSlot,
   moduleLabel,
+  newElectricalId,
+  putBoard,
+  putCircuit,
+  putModule,
   upstreamOf,
+  usualWidth,
   type BoardModule,
+  type Cable,
   type Circuit,
+  type ModuleKind,
 } from "./electrical.ts";
+import { findRooms } from "./assistant.ts";
 import { furnitureInRoom, localize, type Furniture, type House, type Room } from "./model.ts";
 import { checkResult, type PlanCheck } from "./plan-check.ts";
 import type { HintLevel, PlanProfile } from "./plan-rules.ts";
@@ -340,3 +354,346 @@ export const ELECTRICAL_RULE_GROUPS: readonly {
   readonly id: string;
   readonly rules: readonly CheckRule[];
 }[] = CHECK_GROUPS;
+
+/** What an AI may put into a fuse box: protective devices only. */
+export const SUGGESTED_PARTS = ["mcb", "rcd", "rcbo", "afdd", "fuse"] as const;
+export type SuggestedPart = (typeof SUGGESTED_PARTS)[number];
+
+/** A suggestion's outcome: the new house, or words and choices to ask back with. */
+export type ElectricalSuggestion<T> =
+  | {
+      readonly ok: true;
+      readonly house: House;
+      readonly made: T;
+      readonly notes: readonly string[];
+    }
+  | { readonly ok: false; readonly problem: string; readonly choices?: readonly string[] };
+
+const fold = (text: string) => text.toLowerCase().replace(/\s+/gu, "");
+
+/** A part of the fuse box by its label on the sticker (F3, 1.2 …), its name or id. */
+function findModule(
+  house: House,
+  words: string,
+  language: string,
+): { module?: BoardModule | undefined; choices: string[] } {
+  const all = electricalOf(house).modules.filter((m) => m.kind !== "blank");
+  const wanted = fold(words);
+  const hits = all.filter(
+    (m) =>
+      m.id === words ||
+      fold(moduleLabel(house, m)) === wanted ||
+      (m.name !== undefined && fold(localize(m.name, language)) === wanted),
+  );
+  const choices = all.map((m) => {
+    const label = moduleLabel(house, m);
+    const name = m.name ? ` ${localize(m.name, language)}` : "";
+    return `${label || m.id}: ${m.kind}${m.ratedCurrent ? ` ${String(m.ratedCurrent)} A` : ""}${name}`;
+  });
+  return hits.length === 1 ? { module: hits[0], choices } : { choices };
+}
+
+/** A circuit by id or name. */
+function findCircuit(house: House, words: string, language: string): Circuit[] {
+  const all = electricalOf(house).circuits;
+  const byId = all.find((c) => c.id === words);
+  if (byId) return [byId];
+  const wanted = fold(words);
+  return all.filter((c) => fold(localize(c.name, language)) === wanted);
+}
+
+/** A thing a circuit can feed: a socket, switch, light or other piece, a device, or a whole room. */
+function findFeed(house: House, words: string): { id?: string; choices: string[] } {
+  if ((house.apartment.furniture ?? []).some((f) => f.id === words))
+    return { id: words, choices: [] };
+  if (house.household.devices.some((d) => d.id === words)) return { id: words, choices: [] };
+  const rooms = findRooms(house, words);
+  if (rooms.length === 1 && rooms[0]) return { id: rooms[0].id, choices: [] };
+  return {
+    choices: (rooms.length > 1 ? rooms : house.apartment.rooms).map(
+      (r) => `${r.id}: ${localize(r.name, "en")} (whole room); its parts by id from describe_room`,
+    ),
+  };
+}
+
+export interface PartRequest {
+  readonly kind: SuggestedPart;
+  /** The board's id or name; may be left out when there is one, or none yet. */
+  readonly board?: string | undefined;
+  readonly ratedAmperes?: number | undefined;
+  readonly characteristic?: string | undefined;
+  readonly poles?: number | undefined;
+  readonly residualMilliamperes?: number | undefined;
+  readonly rcdType?: string | undefined;
+  /** The part in front of it (label, name or id), e.g. the RCD a breaker sits behind. */
+  readonly behind?: string | undefined;
+  /** The label on the sticker, when the person said one ("F7"). */
+  readonly label?: string | undefined;
+  readonly name?: string | undefined;
+  /** Change this part (label, name or id) instead of adding one. */
+  readonly replaces?: string | undefined;
+  readonly language?: string | undefined;
+}
+
+const isOneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
+  typeof v === "string" && (list as readonly string[]).includes(v);
+
+/**
+ * Puts a breaker, RCD, RCBO, AFDD or fuse into the fuse box, or changes one:
+ * on the first free place of the board, behind the part named. A house
+ * without a board gets one. DomusVox picks the place; the AI never does.
+ */
+export function suggestPart(
+  house: House,
+  request: PartRequest,
+  random: () => number = Math.random,
+): ElectricalSuggestion<{ readonly id: string; readonly label: string }> {
+  const language = request.language ?? "en";
+  const notes: string[] = [];
+  if (!isOneOf(SUGGESTED_PARTS, request.kind)) {
+    return { ok: false, problem: `Kind must be one of ${SUGGESTED_PARTS.join(", ")}` };
+  }
+  if (request.characteristic !== undefined && !isOneOf(CHARACTERISTICS, request.characteristic)) {
+    return { ok: false, problem: `Curve must be one of ${CHARACTERISTICS.join(", ")}` };
+  }
+  if (request.rcdType !== undefined && !isOneOf(RCD_TYPES, request.rcdType)) {
+    return { ok: false, problem: `RCD type must be one of ${RCD_TYPES.join(", ")}` };
+  }
+  const poles = request.poles;
+  if (poles !== undefined && ![1, 2, 3, 4].includes(poles)) {
+    return { ok: false, problem: "Poles must be 1, 2, 3 or 4" };
+  }
+  let old: BoardModule | undefined;
+  if (request.replaces) {
+    const found = findModule(house, request.replaces, language);
+    if (!found.module) {
+      return {
+        ok: false,
+        problem: `No part "${request.replaces}"; ask which one`,
+        choices: found.choices,
+      };
+    }
+    old = found.module;
+  }
+  let front: BoardModule | undefined;
+  if (request.behind) {
+    const found = findModule(house, request.behind, language);
+    if (!found.module) {
+      return {
+        ok: false,
+        problem: `No part "${request.behind}" to sit behind; ask which one`,
+        choices: found.choices,
+      };
+    }
+    front = found.module;
+  }
+  let next = house;
+  const boards = electricalOf(next).boards;
+  let boardId = old?.boardId;
+  if (!boardId) {
+    const wanted = request.board ? fold(request.board) : undefined;
+    const fit = wanted
+      ? boards.filter((b) => b.id === request.board || fold(localize(b.name, language)) === wanted)
+      : boards;
+    if (fit.length === 1 && fit[0]) boardId = fit[0].id;
+    else if (boards.length === 0) {
+      boardId = newElectricalId(next, "board", random);
+      next = putBoard(next, {
+        id: boardId,
+        name: { en: "Fuse box", de: "Sicherungskasten" },
+        rows: [{ modules: 12 }, { modules: 12 }, { modules: 12 }, { modules: 12 }],
+        labels: { scheme: "continuous" },
+      });
+      notes.push("The house had no fuse box yet; DomusVox suggests one with four rows of 12.");
+    } else {
+      return {
+        ok: false,
+        problem: "Several boards; ask which one",
+        choices: boards.map((b) => `${b.id}: ${localize(b.name, language)}`),
+      };
+    }
+  }
+  const kind: ModuleKind = request.kind;
+  const width = usualWidth(kind, poles);
+  const base: BoardModule = old ?? {
+    id: newElectricalId(next, "module", random),
+    boardId,
+    row: 0,
+    slot: 0,
+    width,
+    kind,
+  };
+  let place = { row: base.row, slot: base.slot };
+  if (old?.width !== width) {
+    const free = firstFreeSlot(next, boardId, width);
+    if (!free) return { ok: false, problem: "The board has no free place left for it" };
+    place = free;
+  }
+  const module: BoardModule = {
+    ...base,
+    kind,
+    width,
+    ...place,
+    ...(request.ratedAmperes !== undefined && { ratedCurrent: request.ratedAmperes }),
+    ...(request.characteristic !== undefined && {
+      characteristic: request.characteristic,
+    }),
+    ...(poles !== undefined && { poles: poles as 1 | 2 | 3 | 4 }),
+    ...(request.residualMilliamperes !== undefined && {
+      residualCurrent: request.residualMilliamperes,
+    }),
+    ...(request.rcdType !== undefined && { rcdType: request.rcdType }),
+    ...(front && { fedBy: front.id }),
+    ...(request.label && { label: request.label }),
+    ...(request.name && { name: { [language]: request.name } }),
+  };
+  if (RESIDUAL_KINDS.has(kind) && module.residualCurrent === undefined) {
+    notes.push("No residual current given; most RCDs in a home trip at 30 mA. Ask the person.");
+  }
+  const placed = putModule(next, module);
+  if (placed === next) return { ok: false, problem: "It does not fit on the board" };
+  return {
+    ok: true,
+    house: placed,
+    made: { id: module.id, label: moduleLabel(placed, module) },
+    notes,
+  };
+}
+
+export interface CircuitRequest {
+  /** Change this circuit (id or name) instead of adding one. */
+  readonly circuit?: string | undefined;
+  readonly name?: string | undefined;
+  /** The breaker (label on the sticker, name or id). */
+  readonly breaker?: string | undefined;
+  readonly cores?: number | undefined;
+  /** mm² */
+  readonly crossSection?: number | undefined;
+  readonly installation?: string | undefined;
+  readonly use?: string | undefined;
+  readonly outdoor?: boolean | undefined;
+  readonly loadWatts?: number | undefined;
+  /** Replaces what it feeds: ids from describe_room, or room names for a whole room. */
+  readonly feeds?: readonly string[] | undefined;
+  readonly addFeeds?: readonly string[] | undefined;
+  readonly removeFeeds?: readonly string[] | undefined;
+  readonly language?: string | undefined;
+}
+
+/**
+ * Adds a circuit or changes one: its breaker, cable and what it feeds
+ * ("the bathroom sockets hang on F7"). Parts that already hang on another
+ * circuit are named in the notes, since a socket usually has one.
+ */
+export function suggestCircuit(
+  house: House,
+  request: CircuitRequest,
+  random: () => number = Math.random,
+): ElectricalSuggestion<{ readonly id: string; readonly name: string }> {
+  const language = request.language ?? "en";
+  const notes: string[] = [];
+  let old: Circuit | undefined;
+  if (request.circuit) {
+    const found = findCircuit(house, request.circuit, language);
+    if (found.length !== 1) {
+      return {
+        ok: false,
+        problem: found.length
+          ? "Several circuits fit; ask which one"
+          : `No circuit "${request.circuit}"`,
+        choices: electricalOf(house).circuits.map((c) => `${c.id}: ${localize(c.name, language)}`),
+      };
+    }
+    old = found[0];
+  }
+  if (!old && !request.name) return { ok: false, problem: "A new circuit needs a name" };
+  let breaker: BoardModule | undefined;
+  if (request.breaker) {
+    const found = findModule(house, request.breaker, language);
+    if (!found.module) {
+      return {
+        ok: false,
+        problem: `No breaker "${request.breaker}"; ask which one, or suggest it first with suggest_part`,
+        choices: found.choices,
+      };
+    }
+    if (!PROTECTIVE_KINDS.has(found.module.kind) && found.module.kind !== "rcbo") {
+      return {
+        ok: false,
+        problem: `${request.breaker} is a ${found.module.kind}, not a breaker or fuse`,
+      };
+    }
+    breaker = found.module;
+  }
+  if (request.use !== undefined && !isOneOf(CIRCUIT_USES, request.use)) {
+    return { ok: false, problem: `Use must be one of ${CIRCUIT_USES.join(", ")}` };
+  }
+  if (request.installation !== undefined && !isOneOf(INSTALLATIONS, request.installation)) {
+    return { ok: false, problem: `Installation must be one of ${INSTALLATIONS.join(", ")}` };
+  }
+  const resolve = (list: readonly string[] | undefined): string[] | ElectricalSuggestion<never> => {
+    const ids: string[] = [];
+    for (const words of list ?? []) {
+      const found = findFeed(house, words);
+      if (!found.id)
+        return {
+          ok: false,
+          problem: `Nothing "${words}" to feed; ask which one`,
+          choices: found.choices,
+        };
+      ids.push(found.id);
+    }
+    return ids;
+  };
+  const feeds = resolve(request.feeds);
+  const add = resolve(request.addFeeds);
+  const remove = resolve(request.removeFeeds);
+  for (const r of [feeds, add, remove]) if (!Array.isArray(r)) return r;
+  const set = new Set<string>(
+    request.feeds !== undefined ? (feeds as string[]) : (old?.feeds ?? []),
+  );
+  for (const id of add as string[]) set.add(id);
+  for (const id of remove as string[]) set.delete(id);
+  const id = old?.id ?? newElectricalId(house, "circuit", random);
+  const others = electricalOf(house).circuits.filter((c) => c.id !== id);
+  for (const fed of set) {
+    const also = others.filter((c) => c.feeds.includes(fed));
+    if (also.length > 0 && !house.apartment.rooms.some((r) => r.id === fed)) {
+      notes.push(
+        `${fed} already hangs on ${also.map((c) => localize(c.name, language)).join(", ")}; take it off there with removeFeeds if it moved.`,
+      );
+    }
+  }
+  const cable: Cable | undefined =
+    request.cores !== undefined && request.crossSection !== undefined
+      ? {
+          ...(old?.cable ?? {}),
+          cores: request.cores,
+          crossSection: request.crossSection,
+          ...(request.installation !== undefined && {
+            installation: request.installation,
+          }),
+        }
+      : old?.cable;
+  const protectedBy = breaker?.id ?? old?.protectedBy;
+  const use = request.use ?? old?.use;
+  const outdoor = request.outdoor ?? old?.outdoor;
+  const load = request.loadWatts ?? old?.load;
+  const circuit: Circuit = {
+    ...(old ?? {}),
+    id,
+    name: request.name ? { [language]: request.name } : (old?.name ?? id),
+    ...(protectedBy !== undefined && { protectedBy }),
+    ...(cable && { cable }),
+    ...(use !== undefined && { use: use }),
+    ...(outdoor !== undefined && { outdoor }),
+    ...(load !== undefined && { load }),
+    feeds: [...set],
+  };
+  if (!circuit.protectedBy)
+    notes.push("No breaker yet; the checks cannot judge it until it has one.");
+  if (!circuit.cable)
+    notes.push("No cable given; the checks assume nothing about it. Ask what is written on it.");
+  const next = putCircuit(house, circuit);
+  return { ok: true, house: next, made: { id, name: localize(circuit.name, language) }, notes };
+}

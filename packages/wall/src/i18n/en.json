@@ -12,6 +12,26 @@
   "ai.added": "Add {what} in {room}",
   "ai.changed": "Move or resize {what} in {room}",
   "ai.removed": "Take out {what} in {room}",
+  "ai.partAdded": "Put {what} {label} {rating} into the fuse box",
+  "ai.partChanged": "Change or move {what} {label} {rating}",
+  "ai.partRemoved": "Take {label} out of the fuse box",
+  "ai.circuitAdded": {
+    "one": "Add circuit “{name}” on {breaker}, feeding {count} part",
+    "other": "Add circuit “{name}” on {breaker}, feeding {count} parts"
+  },
+  "ai.circuitChanged": {
+    "one": "Change circuit “{name}” on {breaker}, feeding {count} part",
+    "other": "Change circuit “{name}” on {breaker}, feeding {count} parts"
+  },
+  "ai.circuitRemoved": "Remove circuit “{name}”",
+  "ai.findingsNew": {
+    "one": "After this suggestion the checks find {count} new point:",
+    "other": "After this suggestion the checks find {count} new points:"
+  },
+  "ai.findingsPlan": {
+    "one": "{count} point in the floor plan",
+    "other": "{count} points in the floor plan"
+  },
   "ai.legendNew": "suggested",
   "ai.legendGone": "taken out or moved away",
   "ai.sketchLabel": "{room} from above with the suggested change",
@@ -35,7 +55,7 @@
   "ai.hide.state": "what is open and on right now",
   "ai.shareTitle": "Also share with this AI",
   "ai.share.electrical": "Fuse box and circuits",
-  "ai.share.electricalHint": "The AI then sees breakers, RCDs, circuits and which socket hangs on which, and checks them with the Workbench's rules. It never gets meter numbers or bus addresses.",
+  "ai.share.electricalHint": "The AI then sees breakers, RCDs, circuits and which socket hangs on which, checks them with the Workbench's rules and may suggest changes that you accept. It never gets meter numbers or bus addresses.",
   "ai.shared.electrical": "with fuse box",
   "ai.expiry": "Works until",
   "ai.noExpiry": "until removed",
