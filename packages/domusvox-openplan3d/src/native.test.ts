@@ -547,6 +547,8 @@ describe("package furniture placed inside openPlan3D (#200)", () => {
     });
     expect(categoryForElement("basis:washer_dryer")).toBe("washerDryer");
     expect(categoryForElement("basis:3d")).toBe("storage");
+    // A wall-hung toilet is a toilet to water, drain and the checks.
+    expect(categoryForElement("building_services:wall_hung_toilet")).toBe("toilet");
   });
 });
 

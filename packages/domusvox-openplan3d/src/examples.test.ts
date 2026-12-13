@@ -240,6 +240,33 @@ describe.each(exampleHomes().map((h) => ({ key: h.key, house: h.house })))(
       expect(blocked).toEqual([]);
     });
 
+    it("keeps the frame of a wall-hung toilet below the window over it (#796)", () => {
+      const a = house.apartment;
+      const clash: string[] = [];
+      for (const f of (a.furniture ?? []).filter(
+        (x) => x.element === "building_services:wall_hung_toilet",
+      )) {
+        const [p, q] = f.footprint;
+        if (!p || !q) continue;
+        for (const o of (a.openings ?? []).filter(
+          (x) => x.kind === "window" && x.roomIds.includes(f.roomId),
+        )) {
+          // The window in the wall behind the toilet: its back edge lies on the window's line.
+          const length = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y);
+          const u = { x: (o.end.x - o.start.x) / length, y: (o.end.y - o.start.y) / length };
+          const off = (v: { x: number; y: number }) =>
+            Math.abs((v.x - o.start.x) * u.y - (v.y - o.start.y) * u.x);
+          const along = (v: { x: number; y: number }) =>
+            (v.x - o.start.x) * u.x + (v.y - o.start.y) * u.y;
+          const overlaps =
+            Math.max(along(p), along(q)) > 0 && Math.min(along(p), along(q)) < length;
+          if (off(p) < 0.4 && off(q) < 0.4 && overlaps && f.height > (o.sillHeight ?? 0.9) - 0.05)
+            clash.push(`${f.id} under ${o.id}`);
+        }
+      }
+      expect(clash).toEqual([]);
+    });
+
     it("rests its roof on the knee walls of its attic (#796)", () => {
       const knee = kneeWallOf(house);
       expect(editorRoof(house)?.eaveHeight).toBe(knee);
