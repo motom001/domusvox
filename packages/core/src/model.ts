@@ -476,6 +476,11 @@ export interface Device {
    * It stays in the home's own data; tapping the camera opens it.
    */
   readonly stream?: string;
+  /**
+   * Door contacts on a door inside the house: it still counts before leaving
+   * (#733), say the door to the cellar stairs. Doors to the outside always count.
+   */
+  readonly beforeLeaving?: boolean;
 }
 
 /**
