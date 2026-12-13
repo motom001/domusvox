@@ -965,7 +965,7 @@
           "catalogId": "tv_stand",
           "position": {
             "x": 892,
-            "y": 220
+            "y": 200
           },
           "rotation": 90,
           "scale": {
@@ -1204,10 +1204,10 @@
           "id": "rqoeg8jj",
           "catalogId": "storage",
           "position": {
-            "x": 889.7,
-            "y": 680
+            "x": 760,
+            "y": 830
           },
-          "rotation": 90,
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,

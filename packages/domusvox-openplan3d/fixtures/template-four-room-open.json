@@ -885,10 +885,10 @@
           "id": "v44xejhw",
           "catalogId": "toilet",
           "position": {
-            "x": 721.2,
-            "y": 720
+            "x": 705,
+            "y": 741.5
           },
-          "rotation": 90,
+          "rotation": 180,
           "scale": {
             "x": 1,
             "y": 1,
@@ -1951,8 +1951,8 @@
           "id": "nvc9valq",
           "catalogId": "sym_water_supply",
           "position": {
-            "x": 744,
-            "y": 708
+            "x": 693,
+            "y": 766
           },
           "rotation": 0,
           "scale": {
@@ -1965,8 +1965,8 @@
           "id": "ceeygfor",
           "catalogId": "sym_drain",
           "position": {
-            "x": 744,
-            "y": 732
+            "x": 717,
+            "y": 766
           },
           "rotation": 0,
           "scale": {
