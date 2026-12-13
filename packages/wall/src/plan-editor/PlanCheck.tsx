@@ -9,6 +9,7 @@ import {
   outerRing,
   smokeAlarmRule,
   localize,
+  MOUNTING_HEIGHTS,
   roomOutline,
   type House,
   type PlanCheck,
@@ -69,6 +70,29 @@ export function checkText(
       piece: pieceWhat(piece, t),
       room: name(piece.roomId),
     });
+  if (piece && PIECE_CODES.has(check.code)) {
+    // A piece out of place (#801): what it is, its room, the numbers and where they come from.
+    const rule = MOUNTING_HEIGHTS[piece.category];
+    const ceiling = check.code === "piece-height-unusual" && rule?.usual === "ceiling";
+    const source = rule && rule.source !== "usual" ? ` (${rule.source})` : "";
+    return t(`check.${check.code}${ceiling ? ".ceiling" : ""}` as MessageKey, {
+      floor: floor ? localize(floor.name, language) : check.floorId,
+      piece: pieceName(piece, t),
+      room: name(piece.roomId),
+      value: metres(hint?.value),
+      limit: metres(hint?.limit),
+      max: metres(hint?.max),
+      source,
+    });
+  }
+  if (check.code === "stair-landing-too-small") {
+    return t("check.stair-landing-too-small", {
+      floor: floor ? localize(floor.name, language) : check.floorId,
+      end: t(check.ids[1] === "head" ? "check.stairEnd.head" : "check.stairEnd.foot"),
+      value: metres(hint?.value),
+      limit: metres(hint?.limit),
+    });
+  }
   if (check.code.startsWith("route-")) {
     // A line where nothing holds it (#786): the line, the room it runs in, the opening it crosses.
     const route = (house.routes ?? []).find((r) => r.id === id);
@@ -121,6 +145,39 @@ export function levelLabel(t: Translate, check: PlanCheck): string {
     : t(`check.level.${check.level}` as MessageKey);
 }
 
+/** Findings about one piece, named by what it is (#801). */
+const PIECE_CODES = new Set([
+  "piece-height-unusual",
+  "piece-floating",
+  "piece-door-blocked",
+  "kitchen-front-narrow",
+]);
+
+/** Pieces with a word of their own in the plan check; the rest as the pipes name them. */
+const PIECE_NAMES = new Set([
+  "refrigerator",
+  "wardrobe",
+  "counter",
+  "television",
+  "socket",
+  "lightSwitch",
+  "smokeAlarm",
+  "ceilingLamp",
+  "pendantLight",
+  "radiator",
+  "wallbox",
+  "gardenSocket",
+]);
+
+function pieceName(
+  piece: { name?: string; element?: string; category: string },
+  t: Translate,
+): string {
+  if (!piece.name && PIECE_NAMES.has(piece.category))
+    return t(`check.piece.${piece.category}` as MessageKey);
+  return pieceWhat(piece, t);
+}
+
 /** The building code of the state the house lies in, or the state building code in general (#780). */
 export function buildingCodeName(t: Translate, region: string | undefined): string {
   return isGermanState(region)
@@ -135,6 +192,18 @@ export function checkPlace(house: House, check: PlanCheck): readonly Point[] | u
   if (room) return roomOutline(room);
   const piece = (house.apartment.furniture ?? []).find((f) => f.id === id);
   if (piece) return piece.footprint;
+  // A stair (#796): a square where one steps on or off.
+  const stair = (house.building.stairs ?? []).find((s) => s.id === id);
+  if (stair) {
+    const at = check.ids[1] === "head" ? stair.head : stair.foot;
+    const r = 0.5;
+    return [
+      { x: at.x - r, y: at.y - r },
+      { x: at.x + r, y: at.y - r },
+      { x: at.x + r, y: at.y + r },
+      { x: at.x - r, y: at.y + r },
+    ];
+  }
   // A line (#786): the box round it, a little wider.
   const route = (house.routes ?? []).find((r) => r.id === id);
   if (route) {
