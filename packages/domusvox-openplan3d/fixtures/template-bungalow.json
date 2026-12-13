@@ -543,9 +543,9 @@
           "catalogId": "fridge",
           "position": {
             "x": 621.5,
-            "y": 50.5
+            "y": 110.5
           },
-          "rotation": 0,
+          "rotation": 270,
           "scale": {
             "x": 1,
             "y": 1,
@@ -556,7 +556,7 @@
           "id": "52fksesu",
           "catalogId": "counter",
           "position": {
-            "x": 717,
+            "x": 836.5,
             "y": 45.5
           },
           "rotation": 0,
@@ -570,7 +570,7 @@
           "id": "oxnhjwo3",
           "catalogId": "sink_k",
           "position": {
-            "x": 807,
+            "x": 686.5,
             "y": 38
           },
           "rotation": 0,
@@ -584,7 +584,7 @@
           "id": "srbn1538",
           "catalogId": "stove",
           "position": {
-            "x": 867,
+            "x": 926.5,
             "y": 45.5
           },
           "rotation": 0,
@@ -598,7 +598,7 @@
           "id": "a620hhsu",
           "catalogId": "dishwasher",
           "position": {
-            "x": 927,
+            "x": 746.5,
             "y": 45.5
           },
           "rotation": 0,
@@ -1340,7 +1340,7 @@
           "id": "yyr0lft9",
           "catalogId": "sym_water_supply",
           "position": {
-            "x": 795,
+            "x": 674.5,
             "y": 26
           },
           "rotation": 0,
@@ -1354,7 +1354,7 @@
           "id": "pobwgjdd",
           "catalogId": "sym_drain",
           "position": {
-            "x": 819,
+            "x": 698.5,
             "y": 26
           },
           "rotation": 0,
@@ -1368,7 +1368,7 @@
           "id": "t1scyhsz",
           "catalogId": "sym_water_supply",
           "position": {
-            "x": 915,
+            "x": 734.5,
             "y": 26
           },
           "rotation": 0,
@@ -1382,12 +1382,40 @@
           "id": "hx8pdgt3",
           "catalogId": "sym_drain",
           "position": {
-            "x": 939,
+            "x": 758.5,
             "y": 26
           },
           "rotation": 0,
           "scale": {
             "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "kb1end01",
+          "catalogId": "counter",
+          "position": {
+            "x": 970.75,
+            "y": 45.5
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 0.2375,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "kb1cor01",
+          "catalogId": "counter",
+          "position": {
+            "x": 621.5,
+            "y": 45.5
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 0.5833,
             "y": 1,
             "z": 1
           }
