@@ -141,7 +141,8 @@ export function withLines(house: House): House {
       // On from the first piece to the others in the room, round its walls.
       const last = laid[laid.length - 1];
       if (last && group.length > 1) {
-        const { height } = runFor(house, first.end.floorId, kind);
+        // At the height the line reached the room with: under a low wall's top after a drop.
+        const height = last.height;
         const points = [...last.points];
         let at = first.end.point;
         for (const next of group.slice(1)) {

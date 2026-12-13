@@ -3530,6 +3530,7 @@
   },
   "check.level.error": "Wahrscheinlich falsch",
   "check.level.unusual": "Ungewöhnlich",
+  "check.level.profile": "Profil",
   "check.accept": "So gewollt",
   "check.accepted": "Bestätigt",
   "check.again": "Wieder prüfen",
@@ -3583,6 +3584,10 @@
     "one": "{count} Raum: eigene Heizung",
     "other": "{count} Räume: eigene Heizung"
   },
+  "check.scope.lines": {
+    "one": "{count} Leitung: liegt in einer Wand, Decke oder im Boden, frei von Türen und Fenstern",
+    "other": "{count} Leitungen: liegen in einer Wand, Decke oder im Boden, frei von Türen und Fenstern"
+  },
   "check.scope.heatingUnknown": "Heizung: noch nichts eingetragen, darum nicht geprüft",
   "check.scope.barrierFree": "Flure und Türen auch breit genug für einen Rollstuhl (DIN 18040-2)",
   "check.scope.workplace": "Flure und Türen auch als Rettungsweg einer Arbeitsstätte (ASR A2.3)",
@@ -3623,6 +3628,10 @@
   "check.floor-no-way-out": "{floor}: Aus keinem Raum dieses Geschosses kommt man ins Freie: keine Tür nach draußen und keine Treppe zu einem Geschoss mit einer. Zeichne die Treppe ein (in openPlan3D unter Bauen) oder eine Außentür. Führt nur eine Bodenleiter hinauf, wähl „So gewollt“.",
   "check.window-below-ground": "{floor}: {opening} liegt mit der Unterkante {value} m unter dem Gelände. Ohne Lichtschacht kommt dort kaum Licht herein, und hinaus kommt man auch nicht. Setz es höher, oder wähl „So gewollt“, wenn ein Lichtschacht davor ist.",
   "check.room-unheated": "{floor}: „{room}“ hat keine eigene Heizung: keine Fußbodenheizung, keinen angeschlossenen Heizkörper und keinen Ofen. Braucht der Raum keine, etwa ein Abstellraum oder ein Balkon, wähl „So gewollt“.",
+  "check.route-off-wall": "{floor}: Eine Leitung ({line}) in „{room}“ läuft {height} m über dem Boden, wo keine so hohe Wand steht, etwa über der Brüstung eines Balkons, neben einem Kniestock oder quer durch den Raum. Leg sie an einer so hohen Wand entlang, unter der Oberkante der niedrigen Wand oder im Boden.",
+  "check.route-over-opening": "{floor}: Eine Leitung ({line}) in „{room}“ kreuzt in {height} m Höhe eine Öffnung: {opening}. Leg sie über die Tür oder um das Fenster herum.",
+  "check.route-no-ceiling": "{floor}: Eine Leitung ({line}) läuft in der Decke, wo kein Raum mit Decke darunter liegt, bei „{room}“, etwa über einem Balkon. Leg sie in die Decke eines Raums oder an einer Wand entlang.",
+  "check.route-no-floor": "{floor}: Eine Leitung ({line}) läuft im Boden außerhalb aller Räume, bei „{room}“. Leg sie in den Boden eines Raums oder draußen ins Erdreich.",
   "hint.opening-at-wall-joint": "Wo zwei Wände treffen",
   "hint.room-unreachable": "Keine Tür hinein",
   "hint.hallway-narrow": "Schmaler Flur",
@@ -3665,5 +3674,9 @@
   "hint.drain-long": "Weit bis zur Steigleitung",
   "hint.drain-drop-high": "Tiefer Absturz zur Steigleitung",
   "hint.plot-area-unreachable": "Kein Weg dorthin",
-  "hint.plot-piece-unreachable": "Nicht zu erreichen"
+  "hint.plot-piece-unreachable": "Nicht zu erreichen",
+  "hint.route-no-floor": "Leitung außerhalb der Räume",
+  "hint.route-no-ceiling": "Leitung ohne Decke",
+  "hint.route-over-opening": "Leitung über Öffnung",
+  "hint.route-off-wall": "Leitung ohne Wand"
 }

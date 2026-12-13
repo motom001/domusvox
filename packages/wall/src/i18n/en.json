@@ -3530,6 +3530,7 @@
   },
   "check.level.error": "Probably wrong",
   "check.level.unusual": "Unusual",
+  "check.level.profile": "Profile",
   "check.accept": "Meant so",
   "check.accepted": "Accepted as meant",
   "check.again": "Check again",
@@ -3583,6 +3584,10 @@
     "one": "{count} room: heating of its own",
     "other": "{count} rooms: heating of their own"
   },
+  "check.scope.lines": {
+    "one": "{count} line: held by a wall, a ceiling or a floor, clear of doors and windows",
+    "other": "{count} lines: held by a wall, a ceiling or a floor, clear of doors and windows"
+  },
   "check.scope.heatingUnknown": "Heating: nothing entered yet, so not checked",
   "check.scope.barrierFree": "Hallways and doors also wide enough for a wheelchair (DIN 18040-2)",
   "check.scope.workplace": "Hallways and doors also as escape routes of a workplace (ASR A2.3)",
@@ -3623,6 +3628,10 @@
   "check.floor-no-way-out": "{floor}: No room on this floor leads outside: no door out and no stair to a floor that has one. Draw the stair (in openPlan3D under Build) or a door out. If only a loft ladder leads up, choose “Meant so”.",
   "check.window-below-ground": "{floor}: {opening} has its lower edge {value} m below the ground. Without a light well hardly any light comes in, and nobody gets out. Set it higher, or choose “Meant so” if a light well is in front.",
   "check.room-unheated": "{floor}: “{room}” has no heating of its own: no underfloor heating, no radiator on a loop and no stove. If the room needs none, such as a store room or a balcony, choose “Meant so”.",
+  "check.route-off-wall": "{floor}: A line ({line}) in “{room}” runs {height} m above the floor where no wall stands that high, such as above a balcony's parapet, beside a knee wall or straight through the room. Lay it along a wall that high, under the top of the low wall or in the floor.",
+  "check.route-over-opening": "{floor}: A line ({line}) in “{room}” runs across an opening at {height} m: {opening}. Lay it above the door or round the window.",
+  "check.route-no-ceiling": "{floor}: A line ({line}) runs in the ceiling where no room with a ceiling lies under it, at “{room}”, such as over a balcony. Lay it in the ceiling of a room or along a wall.",
+  "check.route-no-floor": "{floor}: A line ({line}) runs in the floor outside every room, at “{room}”. Lay it in the floor of a room, or in the ground outside.",
   "hint.opening-at-wall-joint": "Where two walls meet",
   "hint.room-unreachable": "No door into it",
   "hint.hallway-narrow": "Narrow hallway",
@@ -3665,5 +3674,9 @@
   "hint.drain-long": "Long way to the riser",
   "hint.drain-drop-high": "Deep drop to the riser",
   "hint.plot-area-unreachable": "No path leads there",
-  "hint.plot-piece-unreachable": "Cannot be reached"
+  "hint.plot-piece-unreachable": "Cannot be reached",
+  "hint.route-no-floor": "Line outside the rooms",
+  "hint.route-no-ceiling": "Line without a ceiling",
+  "hint.route-over-opening": "Line across an opening",
+  "hint.route-off-wall": "Line without a wall"
 }

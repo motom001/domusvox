@@ -125,6 +125,7 @@ describe("house in numbers (#755)", () => {
       hallways: 0,
       sleeping: 1,
       socketsDrawn: 1,
+      lines: 1,
       untyped: ["loose"],
     });
     expect(checkScope(h, { floorId: "cellar", profiles: ["outlets"] })).toEqual({
@@ -134,6 +135,7 @@ describe("house in numbers (#755)", () => {
       sleeping: 0,
       sockets: 1,
       socketsDrawn: 0,
+      lines: 0,
       untyped: [],
     });
   });

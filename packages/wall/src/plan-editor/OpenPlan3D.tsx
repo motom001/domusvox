@@ -72,7 +72,7 @@ import { wallsFromRooms } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { editorConnections } from "./connection-labels.ts";
 import { currentHome } from "../homes/store.ts";
-import { checkPlace, PlanCheckPanel } from "./PlanCheck.tsx";
+import { checkPlace, levelLabel, PlanCheckPanel } from "./PlanCheck.tsx";
 import { floorsTopDown } from "../components/subviews.ts";
 import { useLaserlogLink } from "./Laserlog.tsx";
 import { roomNames } from "../room-words.ts";
@@ -382,6 +382,10 @@ const HINT_TEXT: Readonly<Record<string, MessageKey>> = {
   "drain-drop-high": "hint.drain-drop-high",
   "plot-area-unreachable": "hint.plot-area-unreachable",
   "plot-piece-unreachable": "hint.plot-piece-unreachable",
+  "route-off-wall": "hint.route-off-wall",
+  "route-over-opening": "hint.route-over-opening",
+  "route-no-ceiling": "hint.route-no-ceiling",
+  "route-no-floor": "hint.route-no-floor",
 };
 
 /**
@@ -1331,7 +1335,7 @@ function EmbeddedOpenPlan({
               ),
               closed: true,
               tone: "problem",
-              label: t(`check.level.${check.level}` as MessageKey),
+              label: levelLabel(t, check),
             });
           }}
           onAccept={(check: PlanCheck) => {
