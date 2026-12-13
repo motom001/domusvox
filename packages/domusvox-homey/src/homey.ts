@@ -605,14 +605,30 @@ function roomUseOf(room: Room): RoomUse | undefined {
 }
 
 /**
+ * Words in a temperature sensor's name or id that say it carries a set point,
+ * not the temperature of the room (#734): KNX and other heating systems often
+ * hand the target value to Home Assistant as a sensor of device class
+ * "temperature". English and German, as names and as ids.
+ */
+const SETPOINT_WORDS = /set[\s_-]?point|target|(?:^|[^a-zäöüß])soll/iu;
+
+/** True if a temperature sensor's name or id says it is a set point, not a room temperature (#734). */
+export function isSetpointSensor(device: Pick<BridgedDevice, "id" | "name" | "kind">): boolean {
+  return device.kind === "temperature" && SETPOINT_WORDS.test(`${device.name} ${device.id}`);
+}
+
+/**
  * The room a Homey device would go into, if one fits:
  * 1. a room with the name of its zone (or a zone above it);
  * 2. else the only room of the kind its zone (or its own name) says: Homey's
  *    "Büro" goes to the room "Office", "OG Bad Dusche" to the bathroom; when
  *    several rooms are of that kind, the floor in the zone or device name
  *    ("Obergeschoss", "OG") decides.
+ * Temperature sensors that carry a set point get no suggestion (#734).
  */
 export function suggestedRoom(house: House, device: BridgedDevice): string | undefined {
+  // A set point is no room temperature (#734): it is never suggested; placed by hand it stays.
+  if (isSetpointSensor(device)) return undefined;
   // Garden, terrace, balcony (#614): the outdoor area of that kind, never a room.
   const outside = device.zones.map(outsideOfName).find((k) => k !== undefined);
   if (outside) {
@@ -749,6 +765,7 @@ export function placeDevice(
       : {}),
     ...(attachedTo ? { attachedTo } : {}),
     ...(before?.stream && device.kind === "camera" ? { stream: before.stream } : {}),
+    ...(before?.beforeLeaving && device.kind === "door" ? { beforeLeaving: true } : {}),
   };
   const at = house.household.devices.findIndex((d) => d.id === device.id);
   const devices = [...others];

@@ -10,6 +10,7 @@ import {
   normalizeName,
   picturePathOf,
   placeDevice,
+  isSetpointSensor,
   placeInHouse,
   stateOf,
   suggestedRoom,
@@ -446,6 +447,33 @@ describe("placing one device by hand", () => {
     expect(suggestedRoom(createDemoHouse(), { ...bell, zones: ["Entrance", "Home"] })).toBe(
       "hallway",
     );
+  });
+
+  it("never suggests a set point as a room temperature (#734)", () => {
+    // Made up after a KNX heating in Home Assistant: actual and target value both
+    // arrive as sensors of device class temperature in the zone of the room.
+    const base = {
+      id: "ha-sensor-buero-ist",
+      name: "Büro Temperatur",
+      kind: "temperature" as const,
+      zones: ["Büro"],
+      state: { kind: "temperature" as const, celsius: 21.4 },
+    };
+    const house = createDemoHouse();
+    expect(suggestedRoom(house, base)).toBe("study");
+    const setpoints = [
+      { ...base, id: "ha-sensor-buero-sollwert", name: "Büro Sollwert" },
+      { ...base, id: "ha-sensor-buero-soll", name: "Büro" },
+      { ...base, id: "ha-sensor-office-setpoint", name: "Office set point" },
+      { ...base, id: "ha-sensor-office-target-temperature", name: "Büro Ziel" },
+    ];
+    for (const s of setpoints) {
+      expect(isSetpointSensor(s)).toBe(true);
+      expect(suggestedRoom(house, s)).toBeUndefined();
+    }
+    // Ordinary names are no set points, and a thermostat keeps its own target.
+    expect(isSetpointSensor({ ...base, name: "Kontrollraum Temperatur" })).toBe(false);
+    expect(isSetpointSensor({ ...base, kind: "thermostat", name: "Büro Sollwert" })).toBe(false);
   });
 
   it("suggests the outdoor area for the zones Garten, Terrasse and Balkon (#614)", () => {
