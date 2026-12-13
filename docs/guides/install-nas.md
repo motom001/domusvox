@@ -26,9 +26,22 @@ On a Synology NAS, the same file works in **Container Manager → Project → Cr
 | Port 8080 | Address for the tablet. If 8080 is taken on the NAS, change the left number, e.g. `"8090:8080"` |
 | Folder `domusvox-data` | Answers from OpenStreetMap kept for 30 days (`cache/overpass`, only the rough area, no address), and the versions of your homes (`homes/`, one file per home, and `homes/index.json` with their names, so every device in the house finds them), and what the pages share across devices, such as the contact directory (`docs/`, and `homes/<home>/docs/` per home), and the own settings of each person or tablet (`own/`, named by a hash). Include it in the NAS backup. Keys and passwords in it (smart home, Ablago, tablets) are encrypted |
 | Folder `domusvox-keys` | The key for those keys and passwords, created on the first start. Keep a copy apart from the backup of `domusvox-data` (on a USB stick, say): a copy of the data folder alone hands out no keys, and a restore on a new NAS needs both folders. Instead of the folder, a passphrase of at least 16 characters in `DOMUSVOX_SECRET_KEY` works too |
+| Folder `domusvox-backups` | The backups of the whole DomusVox (Workbench → Backup), encrypted. Ideally on another disk than `domusvox-data` |
 | `restart: unless-stopped` | Starts again after an update or power cut |
 | Health check | The NAS shows whether DomusVox is healthy. `http://<nas>:8080/healthz` also names each smart home connection, e.g. `Homey: up` or `Home Assistant: down`; DomusVox stays healthy when one is down |
 | Read-only, no extra rights | The container cannot change itself or the NAS |
+
+## Back up and restore
+
+Workbench → **Backup** backs up the whole DomusVox in one file: every home with its floor plans and versions, photos, packages and integrations, tablets and persons with their passkeys and second factors. DomusVox keeps running meanwhile. Left out are the OpenStreetMap answers (fetched again) and signed-in sessions: after a restore everyone signs in again.
+
+- Every backup is **encrypted** with a key derived from the key in `domusvox-keys`. That key never goes into a backup. Download the **emergency sheet** once (on the page); only then can the automatic backup be switched on.
+- Each backup can be **downloaded**, checked and deleted. Every Sunday DomusVox restores the newest one as a trial into a temporary folder and checks it.
+- **Restore** on the running system: choose the backup, look at the versions then and now, confirm. DomusVox backs up the current state first, puts the backup in place and starts anew.
+- **On a new NAS**: write the key line of the emergency sheet into `domusvox-keys/secret.key` before the first start (or copy the old `domusvox-keys` folder), start DomusVox, open Workbench → Backup, **Upload a backup …** and restore it.
+- Only someone who sets up every home may back up and restore; a person or tablet of one home may not.
+
+The backup page and the backup itself come from basis-app (`@basis-app/workbench`, `@basis-app/server/backup`).
 
 ## Homey Pro
 

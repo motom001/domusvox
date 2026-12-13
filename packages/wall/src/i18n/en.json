@@ -3327,6 +3327,7 @@
   "server.moved": "Another device changed this house in the meantime. You now see its newest state; your change is kept under Homes → Versions and can be brought back there.",
   "access.signIn": "Sign in with your account",
   "view.persons": "People",
+  "view.backup": "Backup",
   "login.title": "Sign in",
   "login.intro": "Sign in on your own device with your passkey, or with your name and password.",
   "login.withPasskey": "Sign in with a passkey",
@@ -3678,5 +3679,7 @@
   "hint.route-no-floor": "Line outside the rooms",
   "hint.route-no-ceiling": "Line without a ceiling",
   "hint.route-over-opening": "Line across an opening",
-  "hint.route-off-wall": "Line without a wall"
+  "hint.route-off-wall": "Line without a wall",
+  "backup.noServer": "This page runs without a DomusVox server, so there is nothing to back up. Backups are made by the DomusVox in your home network.",
+  "backup.what": "A backup holds all of DomusVox: every home with its floor plans and versions, photos, packages and integrations, tablets and persons with their passkeys. Signed-in sessions and the map cache stay out. The secret key never goes in: download the emergency sheet and keep it apart from the backups."
 }

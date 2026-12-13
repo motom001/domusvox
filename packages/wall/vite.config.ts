@@ -81,6 +81,7 @@ export default defineConfig({
         connect: new URL("connect.html", import.meta.url).pathname,
         account: new URL("account.html", import.meta.url).pathname,
         persons: new URL("persons.html", import.meta.url).pathname,
+        backup: new URL("backup.html", import.meta.url).pathname,
         packages: new URL("packages.html", import.meta.url).pathname,
         customise: new URL("customise.html", import.meta.url).pathname,
       },

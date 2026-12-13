@@ -41,6 +41,7 @@ dist/
 # Built into the npm package by scripts/build-packages.mjs
 /registry/npm/domusvox/demo/
 /registry/npm/domusvox/lib/
+/registry/npm/domusvox/node_modules/
 /registry/npm/core/schema/
 build/
 coverage/

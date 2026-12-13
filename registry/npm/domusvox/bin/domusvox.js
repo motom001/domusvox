@@ -51,6 +51,7 @@ import { fritzboxReaderFromEnv } from "../lib/fritzbox/server.js";
 import { omadaReaderFromEnv } from "../lib/omada/server.js";
 import { unifiReaderFromEnv } from "../lib/unifi/server.js";
 import { JsonHomeDirectory } from "../lib/hub/home-directory.js";
+import { createDomusVoxBackup } from "../lib/hub/backup.js";
 import { accessGate, fenceOf, handleTabletRequest, mayUnlock, whoIs } from "../lib/hub/access.js";
 import { TabletRegistry } from "../lib/hub/tablets.js";
 import { PersonRegistry } from "../lib/hub/persons.js";
@@ -90,6 +91,11 @@ const { values } = parseArgs({
     host: { type: "string", default: process.env.HOST ?? "127.0.0.1" },
     openplan3d: { type: "string", default: process.env.OPENPLAN3D ?? "" },
     data: { type: "string", default: process.env.DOMUSVOX_DATA },
+    // The backups (#805): their own folder, never inside the data folder; in Docker a volume on /backups.
+    backup: {
+      type: "string",
+      default: process.env.DOMUSVOX_BACKUP ?? (existsSync("/backups") ? "/backups" : undefined),
+    },
     recover: { type: "boolean", default: process.env.DOMUSVOX_RECOVER === "1" },
     help: { type: "boolean", short: "h", default: false },
   },
@@ -97,7 +103,7 @@ const { values } = parseArgs({
 
 if (values.help) {
   console.log(
-    "Usage: domusvox [--port 4173] [--host 127.0.0.1] [--openplan3d <dir|url>] [--data <folder>] [--recover]",
+    "Usage: domusvox [--port 4173] [--host 127.0.0.1] [--openplan3d <dir|url>] [--data <folder>] [--backup <folder>] [--recover]",
   );
   process.exit(0);
 }
@@ -169,9 +175,10 @@ function forwardToPlan(req, res) {
 }
 // Keys and passwords in the data folder are encrypted at rest (#582), with DOMUSVOX_SECRET_KEY
 // or the key file DOMUSVOX_SECRET_KEY_FILE; the key never lies in the data folder.
+let secretKey;
 if (values.data) {
   // In the container the key lies in its own folder /keys, next to /data.
-  const secretKey = await loadSecretKey(
+  secretKey = await loadSecretKey(
     process.env,
     existsSync("/keys") ? "/keys/secret.key" : undefined,
   );
@@ -288,6 +295,41 @@ const homeDirectory = new JsonHomeDirectory(
 /** What the pages kept in the browser before (#685): docs/ and homes/<home>/docs/ in the data folder. */
 const docs = new FileDocStore(houseKept === "disk" ? values.data : undefined);
 const houseStores = new Map();
+/**
+ * Back up and restore the whole DomusVox (#805): every home, photos, packages and integrations,
+ * tablets and persons, encrypted with a key derived from the secret key. After a restore DomusVox
+ * stops, and Docker starts it anew (restart: unless-stopped), so everything is read again.
+ */
+let backup;
+if (houseKept === "disk" && values.backup) {
+  try {
+    backup = createDomusVoxBackup({
+      data: values.data,
+      folder: values.backup,
+      key: () => secretKey?.key,
+      version,
+      pause: () => {
+        for (const store of houseStores.values()) store.close?.();
+        houseStores.clear();
+      },
+      restart: () => {
+        server.closeAllConnections();
+        process.exit(0);
+      },
+      log: (line) => console.log(line),
+    });
+    backup.backups.start();
+    console.log(
+      secretKey?.key
+        ? `✓ Backups: ${values.backup} (encrypted; keep the emergency sheet apart from them).`
+        : "✗ Backups: no secret key, so no backup can be made (DOMUSVOX_SECRET_KEY_FILE).",
+    );
+  } catch (error) {
+    console.error(`✗ Backups: ${error.message}`);
+  }
+} else if (houseKept === "disk") {
+  console.log("Backups: off. Give a folder of their own with --backup or DOMUSVOX_BACKUP.");
+}
 /** The store of one home; `homeId` is checked by handleHouseRequest (letters, digits, dashes). */
 function houseStore(homeId) {
   let store = houseStores.get(homeId);
@@ -483,6 +525,15 @@ const server = createServer(async (req, res) => {
   if (await handleAuthRequest(req, res, persons, requester, headers)) return;
   // An app signs in as a person (OAuth); the connections are looked after in the Workbench.
   if (await handleOAuthRequest(req, res, oauth, requester, headers)) return;
+  // Back up and restore everything (#805): set up, for every home.
+  if (backup && (await backup.handle(req, res, requester, headers))) return;
+  // While a restore runs nothing else changes; DomusVox starts anew afterwards.
+  if (backup?.maintenance() && req.url?.startsWith("/api/")) {
+    res
+      .writeHead(503, { ...headers, "Content-Type": "text/plain", "Retry-After": "30" })
+      .end("DomusVox is restoring a backup.");
+    return;
+  }
   // A tablet of one home reaches that home only, never another one.
   if (await homeFence(req, res, requester, hub, headers)) return;
   if (await handlePinRequest(req, res, pin, requester, headers)) return;
@@ -644,6 +695,7 @@ server.listen(port, values.host, () => {
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     void announcer?.stop();
+    backup?.backups.stop();
     planServer?.kill(signal);
     hub.stop();
     mqtt?.stop();

@@ -94,6 +94,20 @@ for (const pkg of ["hub", "homey", "homeassistant", "osm", "mqtt", "fritzbox", "
   }
 }
 
+// The backup of @basis-app/server (#805): the container installs no npm packages, so the
+// server's copy goes next to lib/. It needs nothing but Node.js (@basis-app/server/backup).
+const basisServer = at("node_modules/@basis-app/server");
+const basisTarget = at("registry/npm/domusvox/node_modules/@basis-app/server");
+rmSync(at("registry/npm/domusvox/node_modules"), { recursive: true, force: true });
+cpSync(join(basisServer, "package.json"), join(basisTarget, "package.json"));
+cpSync(join(basisServer, "dist"), join(basisTarget, "dist"), {
+  recursive: true,
+  filter: (source) => !source.endsWith(".d.ts") && !source.endsWith(".map"),
+});
+for (const file of ["LICENSE", "README.md"]) {
+  if (existsSync(join(basisServer, file))) cpSync(join(basisServer, file), join(basisTarget, file));
+}
+
 console.log(
   "✓ registry/npm/core/dist, registry/npm/core/schema, registry/npm/domusvox/demo and registry/npm/domusvox/lib are ready.",
 );

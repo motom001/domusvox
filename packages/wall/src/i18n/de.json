@@ -3327,6 +3327,7 @@
   "server.moved": "Ein anderes Gerät hat dieses Haus inzwischen geändert. Du siehst jetzt den neuesten Stand; deine Änderung ist unter Zuhause → Versionen aufbewahrt und lässt sich dort zurückholen.",
   "access.signIn": "Mit deinem Konto anmelden",
   "view.persons": "Personen",
+  "view.backup": "Sicherung",
   "login.title": "Anmelden",
   "login.intro": "Melde dich auf deinem eigenen Gerät mit deinem Passkey an, oder mit Name und Passwort.",
   "login.withPasskey": "Mit Passkey anmelden",
@@ -3678,5 +3679,7 @@
   "hint.route-no-floor": "Leitung außerhalb der Räume",
   "hint.route-no-ceiling": "Leitung ohne Decke",
   "hint.route-over-opening": "Leitung über Öffnung",
-  "hint.route-off-wall": "Leitung ohne Wand"
+  "hint.route-off-wall": "Leitung ohne Wand",
+  "backup.noServer": "Diese Seite läuft ohne DomusVox-Server, hier gibt es nichts zu sichern. Sicherungen macht der DomusVox in deinem Heimnetz.",
+  "backup.what": "Eine Sicherung enthält das ganze DomusVox: jedes Zuhause mit Grundrissen und Versionen, Fotos, Pakete und Integrationen, Tablets und Personen mit ihren Passkeys. Angemeldete Sitzungen und der Karten-Zwischenspeicher bleiben draußen. Der Geheimschlüssel kommt nie hinein: Lade das Notfallblatt herunter und bewahre es getrennt von den Sicherungen auf."
 }
