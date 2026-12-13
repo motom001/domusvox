@@ -764,7 +764,7 @@ function piecesOutOfPlace(house: House): PlanHint[] {
     code: f.code,
     level: f.code === "piece-floating" || f.code === "piece-door-blocked" ? "error" : "unusual",
     floorId: f.floorId,
-    ids: [f.pieceId, f.roomId],
+    ids: [f.pieceId, f.roomId, ...(f.openingId ? [f.openingId] : [])],
     ...(f.value === undefined ? {} : { value: f.value }),
     ...(f.min === undefined ? {} : { limit: f.min }),
     ...(f.max === undefined ? {} : { max: f.max }),

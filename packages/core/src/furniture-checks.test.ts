@@ -176,4 +176,35 @@ describe("pieces where they cannot be (#801)", () => {
       ["kitchen-front-narrow", "east"],
     ]);
   });
+
+  it("finds a television or a cupboard in front of a window, not a low shelf under it", () => {
+    const windows = {
+      openings: [
+        {
+          id: "w",
+          floorId: "og",
+          kind: "window",
+          roomIds: ["room"],
+          start: { x: 1, y: 0 },
+          end: { x: 3, y: 0 },
+          sillHeight: 0.9,
+          height: 1.3,
+        },
+      ],
+    } as never;
+    const tv = piece("tv", "television", box(1.5, 0.3, 2.5, 0.4), 0.7, {
+      roomId: "room",
+      elevation: 0.5,
+    });
+    const low = piece("low", "bookshelf", box(1, 0, 3, 0.35), 0.8, { roomId: "room" });
+    const aside = piece("aside", "wardrobe", box(3.1, 0, 4, 0.6), 2, { roomId: "room" });
+    const far = piece("far", "storage", box(1, 1.2, 3, 1.6), 2, { roomId: "room" });
+    expect(
+      furnitureChecks(house([tv, low, aside, far], windows)).map((f) => [
+        f.code,
+        f.pieceId,
+        f.openingId,
+      ]),
+    ).toEqual([["piece-before-window", "tv", "w"]]);
+  });
 });

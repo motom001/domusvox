@@ -58,13 +58,19 @@ export const MOUNTING_HEIGHTS: Readonly<Record<string, MountingHeight>> = {
 const CEILING_TOLERANCE = 0.15;
 
 export type FurnitureCode =
-  "piece-height-unusual" | "piece-floating" | "piece-door-blocked" | "kitchen-front-narrow";
+  | "piece-height-unusual"
+  | "piece-floating"
+  | "piece-door-blocked"
+  | "kitchen-front-narrow"
+  | "piece-before-window";
 
 export interface FurnitureFinding {
   readonly code: FurnitureCode;
   readonly floorId: string;
   readonly pieceId: string;
   readonly roomId: string;
+  /** The window it stands in front of. */
+  readonly openingId?: string;
   /** The measured value in metres: the height of its underside, or the free depth. */
   readonly value?: number;
   /** The usual range or the depth the rule asks for, in metres. */
@@ -274,7 +280,68 @@ function doorsAndFronts(house: House): FurnitureFinding[] {
   return out;
 }
 
+/** Tall pieces that take the light when they stand in front of a window. */
+const TALL = new Set([
+  "television",
+  "wardrobe",
+  "storage",
+  "bookshelf",
+  "shelf",
+  "cabinet",
+  "refrigerator",
+]);
+/** How close in front of a window a piece takes its light, in metres. */
+export const BEFORE_WINDOW = 0.5;
+const SILL = 0.9;
+/** How much of a window's width a piece must cover to take its light, in metres. */
+const COVERS = 0.15;
+const WINDOW_HEIGHT = 1.2;
+
+/**
+ * A television, a cupboard, a shelf or a fridge within 0.5 m in front of a
+ * window and higher than its sill: it takes the light and the view. Below the
+ * sill (a low shelf under a basement window) or above the window it is fine.
+ */
+function beforeWindows(house: House): FurnitureFinding[] {
+  const out: FurnitureFinding[] = [];
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, r]));
+  const windows = (house.apartment.openings ?? []).filter((o) => o.kind === "window");
+  for (const f of house.apartment.furniture ?? []) {
+    const room = rooms.get(f.roomId);
+    if (!room || !TALL.has(f.category)) continue;
+    const base = f.elevation ?? 0;
+    const top = base + f.height;
+    const hit = windows.find((o) => {
+      if (!o.roomIds.includes(f.roomId)) return false;
+      const sill = o.sillHeight ?? SILL;
+      if (top <= sill + 0.02 || base >= sill + (o.height ?? WINDOW_HEIGHT) - 0.02) return false;
+      const len = Math.hypot(o.end.x - o.start.x, o.end.y - o.start.y);
+      if (len < 1e-6) return false;
+      const u = { x: (o.end.x - o.start.x) / len, y: (o.end.y - o.start.y) / len };
+      const along = f.footprint.map((p) => (p.x - o.start.x) * u.x + (p.y - o.start.y) * u.y);
+      const off = f.footprint.map((p) =>
+        Math.abs((p.x - o.start.x) * -u.y + (p.y - o.start.y) * u.x),
+      );
+      // Across part of the window's width, and its nearest side close to the wall.
+      return (
+        Math.max(...along) > COVERS &&
+        Math.min(...along) < len - COVERS &&
+        Math.min(...off) <= BEFORE_WINDOW
+      );
+    });
+    if (hit)
+      out.push({
+        code: "piece-before-window",
+        floorId: room.floorId,
+        pieceId: f.id,
+        roomId: room.id,
+        openingId: hit.id,
+      });
+  }
+  return out;
+}
+
 /** Every finding about the pieces of a house. */
 export function furnitureChecks(house: House): FurnitureFinding[] {
-  return [...heights(house), ...floating(house), ...doorsAndFronts(house)];
+  return [...heights(house), ...floating(house), ...doorsAndFronts(house), ...beforeWindows(house)];
 }
