@@ -116,6 +116,39 @@
   margin-top: 1.5rem;
 }
 
+/* The file field looks like the other buttons; the label is the target. */
+.homes__load {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 1rem;
+  border: var(--frame) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.homes__load input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.homes__load:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.homes__export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+
 .homes__examples h2,
 .homes__examples .note {
   margin: 0;
