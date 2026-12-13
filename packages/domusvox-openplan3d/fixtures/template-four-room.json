@@ -1,0 +1,1540 @@
+{
+  "id": "avhpz5cp",
+  "name": "Vierzimmerwohnung",
+  "floors": [
+    {
+      "id": "cgffe09r",
+      "name": "Erdgeschoss",
+      "level": 0,
+      "walls": [
+        {
+          "id": "o8ifnon0",
+          "start": {
+            "x": 0,
+            "y": 0
+          },
+          "end": {
+            "x": 1100,
+            "y": 0
+          },
+          "thickness": 30,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "lzkfgp9n",
+          "start": {
+            "x": 1100,
+            "y": 0
+          },
+          "end": {
+            "x": 1100,
+            "y": 820
+          },
+          "thickness": 30,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "0am3jxm1",
+          "start": {
+            "x": 1100,
+            "y": 820
+          },
+          "end": {
+            "x": 0,
+            "y": 820
+          },
+          "thickness": 30,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "hxs94zei",
+          "start": {
+            "x": 0,
+            "y": 820
+          },
+          "end": {
+            "x": 0,
+            "y": 0
+          },
+          "thickness": 30,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "1u90xf9o",
+          "start": {
+            "x": 0,
+            "y": 440
+          },
+          "end": {
+            "x": 800,
+            "y": 440
+          },
+          "thickness": 12,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "x6rwk6kn",
+          "start": {
+            "x": 400,
+            "y": 0
+          },
+          "end": {
+            "x": 400,
+            "y": 440
+          },
+          "thickness": 12,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "y2n71alg",
+          "start": {
+            "x": 800,
+            "y": 0
+          },
+          "end": {
+            "x": 800,
+            "y": 560
+          },
+          "thickness": 12,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "ezq0f32f",
+          "start": {
+            "x": 300,
+            "y": 440
+          },
+          "end": {
+            "x": 300,
+            "y": 820
+          },
+          "thickness": 12,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "jqh9cdtk",
+          "start": {
+            "x": 300,
+            "y": 560
+          },
+          "end": {
+            "x": 500,
+            "y": 560
+          },
+          "thickness": 12,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "kvq23t04",
+          "start": {
+            "x": 620,
+            "y": 560
+          },
+          "end": {
+            "x": 1100,
+            "y": 560
+          },
+          "thickness": 12,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "lnzw1mv9",
+          "start": {
+            "x": 500,
+            "y": 560
+          },
+          "end": {
+            "x": 500,
+            "y": 820
+          },
+          "thickness": 12,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        },
+        {
+          "id": "rs6eqxfr",
+          "start": {
+            "x": 620,
+            "y": 560
+          },
+          "end": {
+            "x": 620,
+            "y": 820
+          },
+          "thickness": 12,
+          "height": 260,
+          "startHeight": 260,
+          "endHeight": 260,
+          "color": "#444444"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "nerxeclr",
+          "name": "Schlafzimmer",
+          "walls": ["o8ifnon0", "x6rwk6kn", "1u90xf9o", "hxs94zei"],
+          "floorTexture": "light-oak",
+          "area": 17.6
+        },
+        {
+          "id": "p6526ukl",
+          "name": "Wohnzimmer",
+          "walls": ["o8ifnon0", "y2n71alg", "1u90xf9o", "x6rwk6kn"],
+          "floorTexture": "light-oak",
+          "area": 17.6
+        },
+        {
+          "id": "1k4nkepm",
+          "name": "Kinderzimmer",
+          "walls": ["o8ifnon0", "lzkfgp9n", "kvq23t04", "y2n71alg"],
+          "floorTexture": "light-oak",
+          "area": 16.8
+        },
+        {
+          "id": "pc4jote2",
+          "name": "Kinderzimmer",
+          "walls": ["lzkfgp9n", "0am3jxm1", "rs6eqxfr", "kvq23t04"],
+          "floorTexture": "light-oak",
+          "area": 12.48
+        },
+        {
+          "id": "2qrs24az",
+          "name": "Flur",
+          "walls": [
+            "0am3jxm1",
+            "lnzw1mv9",
+            "jqh9cdtk",
+            "ezq0f32f",
+            "1u90xf9o",
+            "y2n71alg",
+            "kvq23t04",
+            "rs6eqxfr"
+          ],
+          "floorTexture": "marble-white",
+          "area": 9.12
+        },
+        {
+          "id": "z241clix",
+          "name": "Bad",
+          "walls": ["0am3jxm1", "ezq0f32f", "jqh9cdtk", "lnzw1mv9"],
+          "floorTexture": "ceramic-white",
+          "area": 5.2
+        },
+        {
+          "id": "61hhwexc",
+          "name": "Küche",
+          "walls": ["0am3jxm1", "hxs94zei", "1u90xf9o", "ezq0f32f"],
+          "floorTexture": "slate",
+          "area": 11.4
+        }
+      ],
+      "doors": [
+        {
+          "id": "nb8zy8iy",
+          "wallId": "0am3jxm1",
+          "position": 0.4909090909090909,
+          "width": 95,
+          "height": 210,
+          "type": "single",
+          "swingDirection": "right",
+          "flipSide": false
+        },
+        {
+          "id": "66d73jxy",
+          "wallId": "1u90xf9o",
+          "position": 0.4375,
+          "width": 75,
+          "height": 210,
+          "type": "single",
+          "swingDirection": "left",
+          "flipSide": true
+        },
+        {
+          "id": "tz18iy2z",
+          "wallId": "1u90xf9o",
+          "position": 0.75,
+          "width": 90,
+          "height": 210,
+          "type": "single",
+          "swingDirection": "left",
+          "flipSide": true
+        },
+        {
+          "id": "bgm32d8t",
+          "wallId": "y2n71alg",
+          "position": 0.8928571428571429,
+          "width": 80,
+          "height": 210,
+          "type": "single",
+          "swingDirection": "left",
+          "flipSide": true
+        },
+        {
+          "id": "1fc0chvx",
+          "wallId": "kvq23t04",
+          "position": 0.16666666666666666,
+          "width": 80,
+          "height": 210,
+          "type": "single",
+          "swingDirection": "right",
+          "flipSide": false
+        },
+        {
+          "id": "m92cakwn",
+          "wallId": "ezq0f32f",
+          "position": 0.15789473684210525,
+          "width": 80,
+          "height": 210,
+          "type": "single",
+          "swingDirection": "right",
+          "flipSide": false
+        },
+        {
+          "id": "jl92b731",
+          "wallId": "jqh9cdtk",
+          "position": 0.5,
+          "width": 75,
+          "height": 210,
+          "type": "single",
+          "swingDirection": "right",
+          "flipSide": false
+        }
+      ],
+      "windows": [
+        {
+          "id": "plm3vkwa",
+          "wallId": "o8ifnon0",
+          "position": 0.18181818181818182,
+          "width": 140,
+          "height": 130,
+          "sillHeight": 90,
+          "type": "standard"
+        },
+        {
+          "id": "axulzn6d",
+          "wallId": "o8ifnon0",
+          "position": 0.5454545454545454,
+          "width": 200,
+          "height": 130,
+          "sillHeight": 90,
+          "type": "standard"
+        },
+        {
+          "id": "38yzd69n",
+          "wallId": "o8ifnon0",
+          "position": 0.8636363636363636,
+          "width": 120,
+          "height": 130,
+          "sillHeight": 90,
+          "type": "standard"
+        },
+        {
+          "id": "v77oxsqg",
+          "wallId": "lzkfgp9n",
+          "position": 0.36585365853658536,
+          "width": 100,
+          "height": 130,
+          "sillHeight": 90,
+          "type": "standard"
+        },
+        {
+          "id": "typw0oz3",
+          "wallId": "0am3jxm1",
+          "position": 0.21818181818181817,
+          "width": 140,
+          "height": 130,
+          "sillHeight": 90,
+          "type": "standard"
+        },
+        {
+          "id": "yn98qzcr",
+          "wallId": "hxs94zei",
+          "position": 0.23170731707317074,
+          "width": 100,
+          "height": 110,
+          "sillHeight": 105,
+          "type": "standard"
+        },
+        {
+          "id": "pzsplpys",
+          "wallId": "0am3jxm1",
+          "position": 0.6363636363636364,
+          "width": 60,
+          "height": 70,
+          "sillHeight": 150,
+          "type": "standard"
+        }
+      ],
+      "furniture": [
+        {
+          "id": "kx4ffjn9",
+          "catalogId": "bed_queen",
+          "position": {
+            "x": 190,
+            "y": 120.4
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "width": 180,
+          "depth": 210
+        },
+        {
+          "id": "5ks0oxh7",
+          "catalogId": "nightstand",
+          "position": {
+            "x": 70,
+            "y": 35.4
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "47h4jwbe",
+          "catalogId": "nightstand",
+          "position": {
+            "x": 310,
+            "y": 35.4
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "l8zwr571",
+          "catalogId": "wardrobe",
+          "position": {
+            "x": 80,
+            "y": 403.7
+          },
+          "rotation": 180,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "8czpwo6g",
+          "catalogId": "wardrobe",
+          "position": {
+            "x": 200,
+            "y": 403.7
+          },
+          "rotation": 180,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "z5eb4u2i",
+          "catalogId": "sofa",
+          "position": {
+            "x": 451.4,
+            "y": 200
+          },
+          "rotation": 270,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "zcz16pdv",
+          "catalogId": "coffee_table",
+          "position": {
+            "x": 560,
+            "y": 200
+          },
+          "rotation": 90,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "4ew22t7t",
+          "catalogId": "tv_stand",
+          "position": {
+            "x": 771.2,
+            "y": 200
+          },
+          "rotation": 90,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "n892tol7",
+          "catalogId": "chair",
+          "position": {
+            "x": 680,
+            "y": 60
+          },
+          "rotation": 180,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "aj5e79xx",
+          "catalogId": "floor_plant",
+          "position": {
+            "x": 768.7,
+            "y": 400
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "kt0s5vrm",
+          "catalogId": "bed_twin",
+          "position": {
+            "x": 1034.7,
+            "y": 120.4
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "width": 100,
+          "depth": 210
+        },
+        {
+          "id": "wfjc9sii",
+          "catalogId": "desk",
+          "position": {
+            "x": 880,
+            "y": 50.4
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "9zcbi1ac",
+          "catalogId": "office_chair",
+          "position": {
+            "x": 880,
+            "y": 115
+          },
+          "rotation": 180,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "y0qnaudz",
+          "catalogId": "wardrobe",
+          "position": {
+            "x": 1054.7,
+            "y": 400
+          },
+          "rotation": 90,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "nnpw08am",
+          "catalogId": "bed_twin",
+          "position": {
+            "x": 979.7,
+            "y": 616.4
+          },
+          "rotation": 90,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "width": 100,
+          "depth": 210
+        },
+        {
+          "id": "0vfvfl67",
+          "catalogId": "desk",
+          "position": {
+            "x": 860,
+            "y": 769.7
+          },
+          "rotation": 180,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "blck8xhm",
+          "catalogId": "office_chair",
+          "position": {
+            "x": 860,
+            "y": 705
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "tk7ypgtf",
+          "catalogId": "wardrobe",
+          "position": {
+            "x": 656.4,
+            "y": 740
+          },
+          "rotation": 270,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "syribnlp",
+          "catalogId": "counter",
+          "position": {
+            "x": 45.4,
+            "y": 550
+          },
+          "rotation": 270,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "fg7ghl3n",
+          "catalogId": "sink_k",
+          "position": {
+            "x": 38,
+            "y": 640
+          },
+          "rotation": 270,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "hfmy7gpg",
+          "catalogId": "stove",
+          "position": {
+            "x": 45.4,
+            "y": 700
+          },
+          "rotation": 270,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "oqn9fels",
+          "catalogId": "fridge",
+          "position": {
+            "x": 50.4,
+            "y": 769.7
+          },
+          "rotation": 270,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "zsudkmcg",
+          "catalogId": "table",
+          "position": {
+            "x": 264,
+            "y": 700
+          },
+          "rotation": 90,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "t8x60bew",
+          "catalogId": "dining_chair",
+          "position": {
+            "x": 264,
+            "y": 772.5
+          },
+          "rotation": 180,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "cy1d3tqo",
+          "catalogId": "dining_chair",
+          "position": {
+            "x": 264,
+            "y": 627.5
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "ab6zamqw",
+          "catalogId": "bathtub",
+          "position": {
+            "x": 400,
+            "y": 767
+          },
+          "rotation": 180,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "f9mmjzuk",
+          "catalogId": "toilet",
+          "position": {
+            "x": 339,
+            "y": 680
+          },
+          "rotation": 270,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "hy46ptfb",
+          "catalogId": "sink_b",
+          "position": {
+            "x": 471.2,
+            "y": 680
+          },
+          "rotation": 90,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "o4a8514j",
+          "catalogId": "storage",
+          "position": {
+            "x": 490,
+            "y": 461.4
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 0.6,
+            "z": 1
+          }
+        },
+        {
+          "id": "z2rj0d11",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 210,
+            "y": 23
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "hn4mm1k4",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 386,
+            "y": 230
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "e282jkac",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 190,
+            "y": 426
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "x352468j",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 23,
+            "y": 210
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "82biia21",
+          "catalogId": "sym_ceiling_light",
+          "position": {
+            "x": 200,
+            "y": 220
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "2rr8ro32",
+          "catalogId": "sym_switch",
+          "position": {
+            "x": 298,
+            "y": 426
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "wx4ao8nm",
+          "catalogId": "sym_smoke",
+          "position": {
+            "x": 200,
+            "y": 280
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "wsg4169d",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 610,
+            "y": 23
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "jrhqksa0",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 786,
+            "y": 230
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "2xpf02kt",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 530,
+            "y": 426
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "cnaq9u5x",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 414,
+            "y": 210
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "rdk3qbbz",
+          "catalogId": "sym_ceiling_light",
+          "position": {
+            "x": 600,
+            "y": 220
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "bmnsxd22",
+          "catalogId": "sym_switch",
+          "position": {
+            "x": 540,
+            "y": 426
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "51a09w64",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 1010,
+            "y": 23
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "65eftwvq",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 1077,
+            "y": 340
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "3a9lapvs",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 890,
+            "y": 546
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "n6xrkkdk",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 814,
+            "y": 220
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "0fwcz79f",
+          "catalogId": "sym_ceiling_light",
+          "position": {
+            "x": 950,
+            "y": 280
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "b8tlpzbn",
+          "catalogId": "sym_switch",
+          "position": {
+            "x": 814,
+            "y": 445
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "xwfeokjk",
+          "catalogId": "sym_smoke",
+          "position": {
+            "x": 950,
+            "y": 340
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "1coh7swa",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 1077,
+            "y": 740
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "aa60h3dc",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 810,
+            "y": 797
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "s5xolslr",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 634,
+            "y": 640
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "un1tmo5b",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 910,
+            "y": 574
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "zicveaad",
+          "catalogId": "sym_ceiling_light",
+          "position": {
+            "x": 860,
+            "y": 690
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "vbnaidhu",
+          "catalogId": "sym_switch",
+          "position": {
+            "x": 755,
+            "y": 574
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "n96m1h17",
+          "catalogId": "sym_smoke",
+          "position": {
+            "x": 860,
+            "y": 750
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "9uzfa0oh",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 460,
+            "y": 546
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "kj6znnkk",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 760,
+            "y": 546
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "20ncrh5v",
+          "catalogId": "sym_ceiling_light",
+          "position": {
+            "x": 560,
+            "y": 500
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "wtxzkmbx",
+          "catalogId": "sym_switch",
+          "position": {
+            "x": 403,
+            "y": 454
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "hjdptukq",
+          "catalogId": "sym_smoke",
+          "position": {
+            "x": 560,
+            "y": 560
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "c5tb4p9p",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 314,
+            "y": 780
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "6tyy9mh8",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 486,
+            "y": 600
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "vgmkqkgm",
+          "catalogId": "sym_ceiling_light",
+          "position": {
+            "x": 400,
+            "y": 690
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "1pw71sxq",
+          "catalogId": "sym_switch",
+          "position": {
+            "x": 453,
+            "y": 574
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "6fpopl90",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 160,
+            "y": 797
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "dqs4wzn1",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 23,
+            "y": 710
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "8t44mic7",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 23,
+            "y": 480
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "x2iud21l",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 260,
+            "y": 454
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "60j741ia",
+          "catalogId": "sym_outlet",
+          "position": {
+            "x": 286,
+            "y": 680
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "qljodc72",
+          "catalogId": "sym_ceiling_light",
+          "position": {
+            "x": 150,
+            "y": 630
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "3xs6cuqr",
+          "catalogId": "sym_switch",
+          "position": {
+            "x": 286,
+            "y": 555
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "nj4gvc2n",
+          "catalogId": "sym_water_supply",
+          "position": {
+            "x": 26,
+            "y": 652
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "49ecyfm4",
+          "catalogId": "sym_drain",
+          "position": {
+            "x": 25,
+            "y": 628
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "htncuff2",
+          "catalogId": "sym_water_supply",
+          "position": {
+            "x": 412,
+            "y": 795
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "a436i7l6",
+          "catalogId": "sym_drain",
+          "position": {
+            "x": 388,
+            "y": 795
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "0i4u5iup",
+          "catalogId": "sym_water_supply",
+          "position": {
+            "x": 317,
+            "y": 692
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "fnj1cybx",
+          "catalogId": "sym_drain",
+          "position": {
+            "x": 317,
+            "y": 668
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "d423nrlh",
+          "catalogId": "sym_water_supply",
+          "position": {
+            "x": 484,
+            "y": 668
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        },
+        {
+          "id": "k4jtfzh1",
+          "catalogId": "sym_drain",
+          "position": {
+            "x": 484,
+            "y": 692
+          },
+          "rotation": 0,
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        }
+      ],
+      "stairs": [],
+      "columns": [],
+      "guides": [],
+      "measurements": [],
+      "annotations": [],
+      "textAnnotations": [],
+      "groups": []
+    }
+  ],
+  "activeFloorId": "cgffe09r",
+  "createdAt": "2026-12-13T00:40:37.653Z",
+  "updatedAt": "2026-12-13T00:40:37.653Z"
+}

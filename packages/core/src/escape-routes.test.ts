@@ -392,3 +392,40 @@ describe("reach of help, walking (#769, #770, #771)", () => {
     expect(unguardedLegs(house, down).map((l) => l.roomId)).toEqual(["hall"]);
   });
 });
+
+describe("escape route through an L-shaped hall", () => {
+  // The hall wraps round the bedroom: along its top and down its left side.
+  const hallOutline = [
+    { x: 0, y: 0 },
+    { x: 5, y: 0 },
+    { x: 5, y: 1.2 },
+    { x: 1.2, y: 1.2 },
+    { x: 1.2, y: 5 },
+    { x: 0, y: 5 },
+  ];
+  const house: House = {
+    schema: "domusvox.house/0.1",
+    building: { name: "Test", floors: [{ id: "g", name: "Ground", level: 0 }] },
+    apartment: {
+      rooms: [
+        { ...room("hall", "g", 0, 0, 5, 5, "hallway"), outline: hallOutline },
+        room("bed", "g", 1.2, 1.2, 3.8, 3.8, "bedroom"),
+      ],
+      openings: [
+        opening("bed-door", "g", "door", ["hall", "bed"], [3, 1.2, 3.9, 1.2]),
+        opening("front", "g", "door", ["hall"], [0.2, 5, 1, 5]),
+      ],
+    },
+    household: { devices: [] },
+  };
+
+  it("bends round the inner corner instead of cutting through the bedroom", () => {
+    const [route] = escapeRoutes(house);
+    expect(route?.points).toHaveLength(5);
+    const bend = route?.points[2];
+    expect(bend && bend.x < 1.2 && bend.y < 1.2).toBe(true);
+    // Every leg after the bedroom door runs in the hall, not through the bedroom.
+    const legs = unguardedLegs(house, route!, new Set(["bed"]));
+    expect(legs.map((l) => l.roomId)).toEqual(["hall", "hall"]);
+  });
+});

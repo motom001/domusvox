@@ -756,6 +756,12 @@ function supplyRoom(house: House): Room | undefined {
     .sort((a, b) => areaOf(b) - areaOf(a))[0];
   if (plant) return plant;
   const floorId = entranceFloor(house);
+  // Without a cellar or utility room the boiler hangs in the garage, not in a narrow hall.
+  const garage = house.apartment.rooms.find(
+    (r) =>
+      r.floorId === floorId && /garage/i.test(`${nameIn(r.name, "de")} ${nameIn(r.name, "en")}`),
+  );
+  if (garage && isWholeHouse(house)) return garage;
   return floorId ? serviceRoom(house, floorId) : undefined;
 }
 
