@@ -28,12 +28,44 @@ function versionFile(): Plugin {
   };
 }
 
+/**
+ * Writes bundled/check-texts.json next to the pages: the texts of the plan and
+ * fuse box checks in every language, so the AI tools of the server (#497) say
+ * the same as the Workbench without a copy of the words.
+ */
+function checkTexts(): Plugin {
+  return {
+    name: "domusvox-check-texts",
+    apply: "build",
+    generateBundle() {
+      const texts: Record<string, Record<string, string>> = {};
+      for (const language of ["en", "de"]) {
+        const all = JSON.parse(
+          // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed files in the repository
+          readFileSync(new URL(`src/i18n/${language}.json`, import.meta.url), "utf8"),
+        ) as Record<string, string>;
+        texts[language] = Object.fromEntries(
+          Object.entries(all).filter(
+            ([key]) => key.startsWith("check.") || key.startsWith("checks."),
+          ),
+        );
+      }
+      this.emitFile({
+        type: "asset",
+        fileName: "bundled/check-texts.json",
+        source: `${JSON.stringify(texts)}\n`,
+      });
+    },
+  };
+}
+
 export default defineConfig({
   // Relative paths, so the build also works below a sub-path such as /domusvox/demo/.
   base: "./",
   plugins: [
     preact(),
     versionFile(),
+    checkTexts(),
     // The official packages ship inside DomusVox and install on first start (#280).
     bundledPackages(new URL("bundled-packages.json", import.meta.url)),
   ],

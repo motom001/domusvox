@@ -169,7 +169,11 @@ describe("OAuth for the MCP server", () => {
   }
 
   /** Runs the whole flow and returns the token answer. */
-  async function connect(base: string, right: "read" | "suggest" = "read") {
+  async function connect(
+    base: string,
+    right: "read" | "suggest" = "read",
+    share: readonly string[] = [],
+  ) {
     const client = await register(base);
     const { verifier, challenge } = pkce();
     const start = await authorize(base, client.body.client_id ?? "", challenge);
@@ -177,7 +181,7 @@ describe("OAuth for the MCP server", () => {
     const decided = await fetch(`${base}/api/auth/oauth/requests/${id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ allow: true, right }),
+      body: JSON.stringify({ allow: true, right, share }),
     });
     const back = new URL(((await decided.json()) as { redirect: string }).redirect);
     const code = back.searchParams.get("code") ?? "";
@@ -336,12 +340,37 @@ describe("OAuth for the MCP server", () => {
       request: { rights: string[]; host: string };
     };
     expect(info.request.rights).toEqual(["read"]);
+    expect(info.request).toMatchObject({ canShare: [] });
     expect(info.request.host).toBe("claude.ai");
     const done = await connect(base, "read");
     const homes = (await (
       await rpc(base, done.body.access_token ?? "", "tools/call", { name: "list_homes" })
     ).json()) as { result: { structuredContent: { homes: { id: string }[] } } };
     expect(homes.result.structuredContent.homes.map((h) => h.id)).toEqual(["h1"]);
+  });
+
+  it("shares the fuse box only when a person who sets up chose it", async () => {
+    const { base, oauth } = await start();
+    const toolsOf = async (token: string) =>
+      (
+        (await (await rpc(base, token, "tools/list")).json()) as {
+          result: { tools: { name: string }[] };
+        }
+      ).result.tools.map((t) => t.name);
+    const plain = await connect(base, "suggest");
+    expect(await toolsOf(plain.body.access_token ?? "")).not.toContain("describe_fuse_box");
+    const shared = await connect(base, "suggest", ["electrical", "network"]);
+    expect(await toolsOf(shared.body.access_token ?? "")).toContain("describe_fuse_box");
+    expect(oauth.connections().map((c) => c.share)).toEqual([[], ["electrical"]]);
+  });
+
+  it("never shares the fuse box from a person who does not set up", async () => {
+    const { base } = await start({ who: person({ role: "view", home: "h1" }) });
+    const done = await connect(base, "read", ["electrical"]);
+    const tools = (await (await rpc(base, done.body.access_token ?? "", "tools/list")).json()) as {
+      result: { tools: { name: string }[] };
+    };
+    expect(tools.result.tools.map((t) => t.name)).not.toContain("describe_fuse_box");
   });
 
   it("refuses suggestions to a person who does not set up", async () => {

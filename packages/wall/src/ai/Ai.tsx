@@ -594,6 +594,9 @@ function Keys({
                         {t(HIDE_KEY[h])}
                       </span>
                     ))}
+                    {(key.share ?? []).includes("electrical") && (
+                      <span class="tag">{t("ai.shared.electrical")}</span>
+                    )}
                   </td>
                   <td>{when(key.lastUsed, language, t)}</td>
                   <td>{key.expires ? when(key.expires, language, t) : t("ai.noExpiry")}</td>
@@ -680,6 +683,7 @@ function AddKey({
   const [right, setRight] = useState<AiRight>("suggest");
   const [days, setDays] = useState<number>(0);
   const [hide, setHide] = useState<readonly AiHidden[]>([]);
+  const [electrical, setElectrical] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   return (
@@ -689,7 +693,10 @@ function AddKey({
         event.preventDefault();
         setBusy(true);
         setFailed(false);
-        createAiKey({ name, right, hide, ...(days > 0 && { days }) }, { base: "." })
+        createAiKey(
+          { name, right, hide, share: electrical ? ["electrical"] : [], ...(days > 0 && { days }) },
+          { base: "." },
+        )
           .then(({ key, info }) => {
             setName("");
             onCreated(key, info.name);
@@ -749,6 +756,23 @@ function AddKey({
             <span>{t(HIDE_KEY[h])}</span>
           </label>
         ))}
+      </fieldset>
+      <fieldset class="tablets__roles">
+        <legend>{t("ai.shareTitle")}</legend>
+        <label class="tablets__role">
+          <input
+            type="checkbox"
+            checked={electrical}
+            aria-describedby="ai-share-electrical-hint"
+            onChange={(e) => {
+              setElectrical(e.currentTarget.checked);
+            }}
+          />
+          <span>{t("ai.share.electrical")}</span>
+        </label>
+        <p class="form-hint" id="ai-share-electrical-hint">
+          {t("ai.share.electricalHint")}
+        </p>
       </fieldset>
       <label>
         {t("ai.expiry")}

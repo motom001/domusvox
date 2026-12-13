@@ -10,7 +10,8 @@ DomusVox spricht mit der KI über einen MCP-Server (Model Context Protocol, der 
 2. Gib unter **Einer KI Zugang geben** einen Namen ein, den du später wiedererkennst, zum Beispiel `Claude auf dem Laptop`.
 3. Wähle, was sie darf: **Lesen** (sieht Räume, Wände, Fenster, Möbel und was offen ist) oder **Vorschlagen** (kann auch vorschlagen, Möbel zu setzen oder herauszunehmen).
 4. Wenn du magst, verbirg die Geräte oder was gerade offen ist, und wähle, wie lange der Zugang gilt.
-5. Wähle **Zugang anlegen** und kopiere die angezeigten Einstellungen. Der Schlüssel darin wird nur einmal gezeigt.
+5. Kreuz **Sicherungskasten und Stromkreise** nur an, wenn die KI bei der Elektrik helfen soll: Sie sieht dann Sicherungen, FI und welche Steckdose woran hängt, und prüft sie mit denselben Regeln wie die Werkbank.
+6. Wähle **Zugang anlegen** und kopiere die angezeigten Einstellungen. Der Schlüssel darin wird nur einmal gezeigt.
 
 Jede KI bekommt ihren eigenen Zugang. Du kannst ihn jederzeit entfernen; er wirkt dann sofort nicht mehr.
 
@@ -84,6 +85,6 @@ Was du inzwischen selbst geändert hast, bleibt; nur die vorgeschlagenen Stücke
 
 ## Datenschutz
 
-Wohin die Daten deines Zuhauses gehen, hängt von der KI ab: Ein lokales Modell behält alles zu Hause; Claude oder ChatGPT bekommen die Räume, Maße und Möbel, die die KI abfragt. DomusVox gibt nie deine Adresse, das Hausgedächtnis, den Sicherungskasten, das Netzwerk oder Kamera-Adressen weiter. Sagt ein Raumname mehr, als du möchtest (zum Beispiel der Name eines Kindes), benenn den Raum vorher um.
+Wohin die Daten deines Zuhauses gehen, hängt von der KI ab: Ein lokales Modell behält alles zu Hause; Claude oder ChatGPT bekommen die Räume, Maße und Möbel, die die KI abfragt. DomusVox gibt nie deine Adresse, das Hausgedächtnis, das Netzwerk oder Kamera-Adressen weiter, den Sicherungskasten nur an eine KI, mit der du ihn teilst. Sagt ein Raumname mehr, als du möchtest (zum Beispiel der Name eines Kindes), benenn den Raum vorher um.
 
 Die Werkbank zeigt, was jede KI zuletzt getan hat: wann, welches Werkzeug, eine Zeile, was geschah. Das Gespräch selbst wird nicht gespeichert.
