@@ -489,6 +489,12 @@ export function parseHouse(input: unknown): House {
         problem(`${path}.attachedTo must name an existing opening or piece of furniture`);
       }
     }
+    if (device.beforeLeaving !== undefined) {
+      if (device.kind !== "door") problem(`${path}.beforeLeaving is only for doors`);
+      else if (typeof device.beforeLeaving !== "boolean") {
+        problem(`${path}.beforeLeaving must be true or false`);
+      }
+    }
     if (device.stream !== undefined) {
       if (device.kind !== "camera") problem(`${path}.stream is only for cameras`);
       else if (!isStreamAddress(device.stream)) {
