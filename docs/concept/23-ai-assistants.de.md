@@ -30,21 +30,30 @@ flowchart LR
 | `describe_room` | lesen | Wände von innen gesehen (Nummer, Himmelsrichtung, Länge), Türen und Fenster mit Abstand vom linken Wandende, Möbel, Geräte |
 | `search_catalogue` | lesen | passende Elemente mit Größenbereich und Platzierungsregel |
 | `house_state` | lesen | was offen ist, welches Licht brennt, Temperaturen; schaltet nie |
+| `check_house` | lesen | die Befunde der Prüfungen aus der Werkbank: Grundriss, Leitungen und, wenn geteilt, Sicherungskasten; jeweils mit Regel, Stufe, Ort, Zahlen und dem Satz der Werkbank |
+| `list_rules` | lesen | was wie geprüft wird und nach welcher Norm; vor elektrischen Vorschlägen zu lesen |
+| `describe_fuse_box` | lesen, nur wenn geteilt | Verteiler, Sicherungen und FI wie auf dem Aufkleber, Stromkreise mit Sicherung, FI, Kabel und was sie versorgen, und die Steckdosen, Schalter und Lichter, die noch kein Stromkreis versorgt |
 | `suggest_place` | vorschlagen | Element unter ein Fenster oder an eine Wand (links, Mitte, rechts oder Meter von links); `replaces` verschiebt oder ändert ein Stück |
 | `suggest_remove` | vorschlagen | ein Stück herausnehmen |
 | `list_suggestions`, `discard_suggestion` | vorschlagen | offene Vorschläge; einen verwerfen |
 
 Türen, Fenster und Wände bleiben vorerst beim Grundriss-Editor und beim Laser.
 
+`describe_room` zählt Steckdosen, Schalter und Lichter je Art entlang der Wände („Steckdose 2“ ist die zweite Steckdose, Wand für Wand von links, von innen gesehen) und nennt Wand und Abstand, damit die KI „die Steckdose links vom Fenster, Steckdose 2?“ fragen kann statt zu raten. Ist der Sicherungskasten geteilt, nennt jede auch die Stromkreise, die sie versorgen.
+
+### Die KI kennt die Regeln
+
+Die Regeln leben an einer Stelle, im Kern, und die KI liest sie über denselben Code, den die Werkbank rechnet, nie als Kopie in einem Prompt: `list_rules` vor einem Vorschlag, `check_house` für das, was offen ist. Die Sätze sind die der Werkbank (`bundled/check-texts.json`, vom Build aus den Übersetzungen geschrieben). Ein Befund ist eine Frage an eine Elektrofachkraft, nie ein Urteil, und die Person kann ihn wie in der Werkbank als gewollt annehmen.
+
 ## Schlüssel und Rechte
 
-Wie ein Tablet (D61) bekommt jede KI einen eigenen Schlüssel (`dvxai_…`), angelegt in der Werkbank unter **KI-Assistenten**, einmal angezeigt, nur sein Hash bleibt gespeichert. Ein Schlüssel hat einen Namen, ein Recht (**lesen** oder **vorschlagen**, nie schalten oder einrichten), optional ein Ablaufdatum und kann die Geräte oder den Live-Zustand ausblenden. Entfernen wirkt sofort. Jeder Werkzeugaufruf steht in einem kurzen Protokoll mit Zeit, Schlüssel, Werkzeug und einer Zeile, was geschah; nie das Gespräch.
+Wie ein Tablet (D61) bekommt jede KI einen eigenen Schlüssel (`dvxai_…`), angelegt in der Werkbank unter **KI-Assistenten**, einmal angezeigt, nur sein Hash bleibt gespeichert. Ein Schlüssel hat einen Namen, ein Recht (**lesen** oder **vorschlagen**, nie schalten oder einrichten), optional ein Ablaufdatum und kann die Geräte oder den Live-Zustand ausblenden. Den Sicherungskasten bekommt eine KI nur, wenn die Person ihn für diesen Schlüssel ankreuzt oder beim Verbinden einer App wie Claude teilt (teilen darf nur, wer einrichtet; D75). Entfernen wirkt sofort. Jeder Werkzeugaufruf steht in einem kurzen Protokoll mit Zeit, Schlüssel, Werkzeug und einer Zeile, was geschah; nie das Gespräch.
 
 ## Datenschutz
 
 Der MCP-Server läuft im Heimnetz. Wohin die Daten des Hauses gehen, hängt von der angeschlossenen KI ab: Ein lokales Modell (Ollama, LM Studio, Assist in Home Assistant mit lokalem Modell) behält alles zu Hause; Claude oder ChatGPT bekommen, was die KI abfragt. Die Werkbank sagt das beim Anlegen des Schlüssels.
 
-Die Werkzeuge geben nie Adresse oder Grundstück, Hausgedächtnis, Sicherungskasten, Netzwerk oder Kamera-Adressen heraus. Raumnamen sind die eigenen; wer einen Raum „Zimmer Lio“ nennt, kann ihn vor dem Anschluss einer Cloud-KI umbenennen.
+Die Werkzeuge geben nie Adresse oder Grundstück, Hausgedächtnis, Netzwerk oder Kamera-Adressen heraus. Den Sicherungskasten bekommt nur eine KI, mit der er geteilt ist, und nie mit Zählernummern, Bus-Adressen, Notizen oder Fotos. Raumnamen sind die eigenen; wer einen Raum „Zimmer Lio“ nennt, kann ihn vor dem Anschluss einer Cloud-KI umbenennen.
 
 Cloud-Apps wie claude.ai brauchen eine aus dem Internet erreichbare Adresse. DomusVox dafür ins Internet zu öffnen, empfehlen wir nicht; lokale Clients (Claude Desktop, Ollama-Clients, Home Assistant) brauchen keine Öffnung.
 

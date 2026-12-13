@@ -8,13 +8,20 @@
  * dvxai_…). A key may "read" or "suggest". A suggestion is kept on a branch
  * of its own ("suggestion-1", D57) and never touches main: only a person
  * accepts it in DomusVox. Positions come from the core (placeElement), not
- * from the AI. Tools return no address, no site, no house memory, no fuse box
- * or network and no camera addresses. Switching devices stays with the smart
+ * from the AI. Tools return no address, no site, no house memory, no network
+ * and no camera addresses; the fuse box only to a key the person shared it
+ * with. The AI checks the house with the same rules as the Workbench
+ * (check_house, list_rules). Switching devices stays with the smart
  * home system (Homey and Home Assistant have MCP servers of their own).
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  assistantChecks,
+  CHECK_TOPICS,
+  describeFuseBox,
   describeRoom,
+  electricalInRoom,
+  ELECTRICAL_RULE_GROUPS,
   findRooms,
   houseOverview,
   houseState,
@@ -27,6 +34,8 @@ import {
   searchElements,
   suggestionChanges,
   type AssistantElement,
+  type AssistantFinding,
+  type CheckTopic,
   type DeviceStates,
   type House,
   type HouseLayers,
@@ -34,7 +43,13 @@ import {
   type PlaceRequest,
 } from "@domusvox/core";
 import type { HomeDirectory } from "./home-directory.ts";
-import { aiAllows, type AiKeyInfo, type AiKeyRegistry, type AiRight } from "./ai-keys.ts";
+import {
+  aiAllows,
+  type AiKeyInfo,
+  type AiKeyRegistry,
+  type AiRight,
+  type AiShared,
+} from "./ai-keys.ts";
 import { fencedDirectory } from "./home-fence.ts";
 import { resourceMetadataUrl, SCOPES, type OAuthServer } from "./oauth.ts";
 import { sendJson } from "./server.ts";
@@ -68,6 +83,8 @@ export interface McpDeps {
   readonly elements: () => Promise<readonly AssistantElement[]>;
   /** The live state of the devices, if a smart home system is connected. */
   readonly states?: () => DeviceStates;
+  /** The texts of the checks in a language, as the Workbench shows them; missing: codes only. */
+  readonly checkTexts?: (language: string) => Promise<Readonly<Record<string, string>>>;
   readonly version: string;
 }
 
@@ -77,6 +94,8 @@ const INSTRUCTIONS = `DomusVox is a digital twin of a home. Use it to help a per
 - Never invent elements: search_catalogue first and use the element it returns.
 - You cannot change the house. suggest_place and suggest_remove only make a suggestion. Say what you suggested in plain words (room, wall, size) and tell the person to look at it and accept it in DomusVox under Workbench → AI assistants.
 - Sizes a person describes are estimates; say so if they ask how exact the plan is.
+- DomusVox checks the plan, the lines and (if shared) the fuse box with fixed rules. Read list_rules before suggesting electrical work, call check_house to see what is open, and tell the person about findings in plain words. A finding is a question for a qualified electrician, not a verdict; a person may accept it as meant in DomusVox.
+- Sockets, switches and lights are counted per kind along the walls in describe_room ("socket 2"); use those names when you ask back.
 - You cannot switch devices here; that is done in the smart home system.`;
 
 const language = {
@@ -167,6 +186,44 @@ export const TOOLS: readonly Tool[] = [
     annotations: { ...READ, idempotentHint: false },
   },
   {
+    name: "check_house",
+    title: "Check the house",
+    description:
+      "The findings of DomusVox's checks, the same as in the Workbench: the floor plan (doors at wall corners, narrow hallways, smoke alarms, too few sockets, rooms without heating, lines across doors or windows or without a wall, ceiling or floor to hold them) and, if shared, the fuse box (RCD for sockets and bathrooms, cable for the breaker, selectivity …). Each with rule, level, place, numbers and a sentence. Accepted findings are marked.",
+    right: "read",
+    inputSchema: {
+      type: "object",
+      properties: {
+        home,
+        language,
+        topics: {
+          type: "array",
+          items: { type: "string", enum: [...CHECK_TOPICS] },
+          description: "What to check; all when left out",
+        },
+      },
+    },
+    annotations: READ,
+  },
+  {
+    name: "list_rules",
+    title: "Rules DomusVox checks",
+    description:
+      "What DomusVox checks and how, with the standards it follows (DIN VDE 0100, DIN 18015, ASR …). Read it before suggesting sockets, circuits or lines, so the suggestion keeps to them.",
+    right: "read",
+    inputSchema: { type: "object", properties: { language } },
+    annotations: READ,
+  },
+  {
+    name: "describe_fuse_box",
+    title: "Describe the fuse box",
+    description:
+      "Boards with their breakers, RCDs and other parts (label as on the sticker, rated current, curve, RCD type and mA, what is in front), circuits with breaker, RCD, cable and what they feed, and the sockets, switches and lights no circuit feeds yet.",
+    right: "read",
+    inputSchema: { type: "object", properties: { home, language } },
+    annotations: READ,
+  },
+  {
     name: "suggest_place",
     title: "Suggest placing an element",
     description:
@@ -235,12 +292,44 @@ export const TOOLS: readonly Tool[] = [
   },
 ];
 
+/** True if the person shared this part with the key, e.g. the fuse box. */
+export function shares(key: AiKeyInfo, part: AiShared): boolean {
+  return (key.share ?? []).includes(part);
+}
+
 /** The tools a key may see: what its right allows, without the hidden parts. */
 export function toolsFor(key: AiKeyInfo): Tool[] {
   return TOOLS.filter(
     (t) =>
-      aiAllows(key.right, t.right) && !(t.name === "house_state" && key.hide.includes("state")),
+      aiAllows(key.right, t.right) &&
+      !(t.name === "house_state" && key.hide.includes("state")) &&
+      !(t.name === "describe_fuse_box" && !shares(key, "electrical")),
   );
+}
+
+/** Fills {names} in a text; what is left unknown becomes "…". */
+function fill(text: string, values: Readonly<Record<string, unknown>>): string {
+  return text.replace(/\{(\w+)\}/gu, (_, name: string) => {
+    const v = values[name];
+    return typeof v === "string" || typeof v === "number" ? String(v) : "…";
+  });
+}
+
+/** A finding with its sentence, as the Workbench says it. */
+function withText(
+  f: AssistantFinding,
+  texts: Readonly<Record<string, string>>,
+): AssistantFinding & { readonly text?: string } {
+  const values = { floor: f.floor, room: f.rooms?.[0], rooms: f.rooms?.join(", "), ...f.values };
+  const template =
+    f.topic === "electrical"
+      ? texts[`checks.${f.rule}.text`]
+      : ((f.profile ? texts[`check.${f.rule}.${f.profile}`] : undefined) ??
+        texts[`check.${f.rule}`]);
+  const title = f.topic === "electrical" ? texts[`checks.${f.rule}.title`] : undefined;
+  const sentence = template ? fill(template, values) : undefined;
+  const text = [title, sentence].filter(Boolean).join(": ");
+  return text ? { ...f, text } : f;
 }
 
 class ToolError extends Error {
@@ -372,10 +461,21 @@ export async function callTool(
           ),
         });
       }
+      const elements = await deps.elements();
+      const described = describeRoom(house, room, elements, language, {
+        devices: !key.hide.includes("devices"),
+      });
+      const electrical = electricalInRoom(
+        house,
+        room,
+        (item) =>
+          item.name ??
+          elements.find((e) => `${e.packageId}:${e.key}` === item.element)?.names[language] ??
+          item.category,
+        { circuits: shares(key, "electrical"), language },
+      );
       return {
-        result: describeRoom(house, room, await deps.elements(), language, {
-          devices: !key.hide.includes("devices"),
-        }),
+        result: { ...described, ...(electrical.length > 0 && { electrical }) },
         summary: localize(room.name, language),
       };
     }
@@ -389,6 +489,57 @@ export async function callTool(
       const { house } = await mainHouse(deps.storeFor(homeId));
       if (!deps.states) throw new ToolError("No smart home system is connected to DomusVox");
       return { result: houseState(house, deps.states(), language) };
+    }
+    case "check_house": {
+      const homeId = await pickHome(deps, args.home);
+      const { house } = await mainHouse(deps.storeFor(homeId));
+      const asked = Array.isArray(args.topics)
+        ? args.topics.filter((t): t is CheckTopic =>
+            (CHECK_TOPICS as readonly unknown[]).includes(t),
+          )
+        : [...CHECK_TOPICS];
+      const topics = asked.filter((t) => t !== "electrical" || shares(key, "electrical"));
+      const texts = (await deps.checkTexts?.(language)) ?? {};
+      const findings = assistantChecks(house, { topics, language }).map((f) => withText(f, texts));
+      const open = findings.filter((f) => !f.accepted);
+      return {
+        result: {
+          home: homeId,
+          checked: topics,
+          ...(asked.includes("electrical") &&
+            !topics.includes("electrical") && {
+              notShared:
+                "The person has not shared the fuse box with this AI; it can be shared in DomusVox under Workbench → AI assistants.",
+            }),
+          open,
+          accepted: findings.filter((f) => f.accepted),
+        },
+        summary: `${String(open.length)} open`,
+      };
+    }
+    case "list_rules": {
+      const texts = (await deps.checkTexts?.(language)) ?? {};
+      // The plan rules' own texts are "check.<code>", the codes written with dashes.
+      const plan = Object.entries(texts)
+        .map(([k, text]) => ({ rule: k.slice("check.".length), text, key: k }))
+        .filter((e) => e.key.startsWith("check.") && e.rule.includes("-") && !e.rule.includes("."))
+        .map(({ rule, text }) => ({ rule, text }));
+      return {
+        result: {
+          note: "Simplified rules of thumb; a finding is a question for a qualified electrician or planner, never a design, measurement or inspection.",
+          plan,
+          electrical: ELECTRICAL_RULE_GROUPS.map((g) => ({
+            group: texts[`checks.group.${g.id}`] ?? g.id,
+            how: texts[`checks.group.${g.id}.how`],
+            rules: g.rules.map((rule) => ({ rule, title: texts[`checks.${rule}.title`] ?? rule })),
+          })),
+        },
+      };
+    }
+    case "describe_fuse_box": {
+      const homeId = await pickHome(deps, args.home);
+      const { house } = await mainHouse(deps.storeFor(homeId));
+      return { result: { home: homeId, ...describeFuseBox(house, language) }, summary: homeId };
     }
     case "suggest_place": {
       const homeId = await pickHome(deps, args.home);

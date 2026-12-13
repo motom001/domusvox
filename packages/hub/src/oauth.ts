@@ -32,7 +32,7 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname } from "node:path";
 import { fenceOf, type Requester } from "./access.ts";
-import type { AiKeyInfo, AiRight } from "./ai-keys.ts";
+import { cleanShared, type AiKeyInfo, type AiRight, type AiShared } from "./ai-keys.ts";
 import type { PersonInfo } from "./persons.ts";
 import { readSealed, seal } from "./sealed.ts";
 import { readJson, sameOrigin, sendJson } from "./server.ts";
@@ -76,6 +76,8 @@ interface StoredGrant {
   readonly client: string;
   readonly person: string;
   readonly right: AiRight;
+  /** Parts the person shared on top, e.g. the fuse box (#497). */
+  readonly share?: readonly AiShared[];
   readonly created: number;
   readonly lastUsed?: number | undefined;
   readonly accessHash: string;
@@ -94,6 +96,7 @@ export interface OAuthConnection {
   readonly person: string;
   readonly personName: string;
   readonly right: AiRight;
+  readonly share: readonly AiShared[];
   readonly created: string;
   readonly lastUsed?: string | undefined;
 }
@@ -106,6 +109,8 @@ export interface OAuthRequestInfo {
   readonly loopback: boolean;
   /** The rights the app asked for and this person may give, smallest first. */
   readonly rights: readonly AiRight[];
+  /** Parts this person may share on top: the fuse box for a person who sets up (#497). */
+  readonly canShare: readonly AiShared[];
 }
 
 interface PendingRequest {
@@ -123,6 +128,7 @@ interface PendingCode {
   readonly challenge: string;
   readonly person: string;
   readonly right: AiRight;
+  readonly share: readonly AiShared[];
   until: number;
   /** Set once the code was used: a second use ends that connection. */
   grant?: string;
@@ -172,6 +178,11 @@ function sameText(a: string, b: string): boolean {
 export function rightsOf(person: PersonInfo | undefined, role: string | undefined): AiRight[] {
   if (!person || person.scope) return [];
   return role === "setup" && person.role === "setup" ? ["read", "suggest"] : ["read"];
+}
+
+/** What a person may share with an app on top: the fuse box, only who sets up the house. */
+export function sharable(person: PersonInfo | undefined, role: string | undefined): AiShared[] {
+  return rightsOf(person, role).includes("suggest") ? ["electrical"] : [];
 }
 
 /** The rights a scope string asks for; none named means both. */
@@ -418,6 +429,7 @@ export class OAuthServer {
       host: hostOf(r.redirectUri),
       loopback: isLoopback(r.redirectUri),
       rights: r.asked.filter((x) => may.includes(x)),
+      canShare: sharable(person, role),
     };
   }
 
@@ -426,7 +438,11 @@ export class OAuthServer {
     id: string,
     person: PersonInfo,
     role: string | undefined,
-    answer: { readonly allow: boolean; readonly right?: AiRight | undefined },
+    answer: {
+      readonly allow: boolean;
+      readonly right?: AiRight | undefined;
+      readonly share?: readonly AiShared[] | undefined;
+    },
     issuer: string,
   ): string | undefined {
     const r = this.requests.get(id);
@@ -450,6 +466,7 @@ export class OAuthServer {
       challenge: r.challenge,
       person: person.id,
       right,
+      share: (answer.share ?? []).filter((x) => sharable(person, role).includes(x)),
       until: this.now() + CODE_MS,
     });
     return withParams(r.redirectUri, { code, ...state, iss: issuer });
@@ -511,6 +528,7 @@ export class OAuthServer {
         client: client.id,
         person: code.person,
         right: code.right,
+        ...(code.share.length > 0 && { share: code.share }),
         created: now,
         accessHash: sha256(access),
         accessUntil: now + ACCESS_MS,
@@ -588,6 +606,7 @@ export class OAuthServer {
         name: `${client?.name ?? "AI app"} · ${person.name}`,
         right: grant.right,
         hide: [],
+        share: grant.share && person.role === "setup" ? cleanShared(grant.share) : [],
         created: new Date(grant.created).toISOString(),
         expires: new Date(grant.accessUntil).toISOString(),
         lastUsed: new Date(now).toISOString(),
@@ -614,6 +633,7 @@ export class OAuthServer {
             person: person.id,
             personName: person.name,
             right: g.right,
+            share: cleanShared(g.share),
             created: new Date(g.created).toISOString(),
             ...(g.lastUsed !== undefined && { lastUsed: new Date(g.lastUsed).toISOString() }),
           },
@@ -888,14 +908,15 @@ export async function handleOAuthRequest(
       sendJson(res, 403, { error: "Only DomusVox's own pages may do this." }, headers);
       return true;
     }
-    const data = (await readJson(req)) as { allow?: unknown; right?: unknown } | undefined;
+    const data = (await readJson(req)) as
+      { allow?: unknown; right?: unknown; share?: unknown } | undefined;
     const right =
       data?.right === "suggest" ? "suggest" : data?.right === "read" ? "read" : undefined;
     const redirect = oauth.decide(
       asked[1],
       person,
       requester.role,
-      { allow: data?.allow === true, right },
+      { allow: data?.allow === true, right, share: cleanShared(data?.share) },
       issuer,
     );
     if (!redirect) sendJson(res, 404, { error: "This request is gone.", reason: "gone" }, headers);

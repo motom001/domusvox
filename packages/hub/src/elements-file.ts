@@ -55,3 +55,32 @@ export function elementsFromFile(file: string): () => Promise<readonly Assistant
     return loaded;
   };
 }
+
+/** The texts of the checks per language (bundled/check-texts.json, #497); none where the build left it out. */
+export function checkTextsFromFile(
+  file: string,
+): (language: string) => Promise<Readonly<Record<string, string>>> {
+  let loaded: Promise<Record<string, Record<string, string>>> | undefined;
+  return async (language) => {
+    loaded ??= readFile(file, "utf8")
+      .then((text) => {
+        const data = JSON.parse(text) as unknown;
+        if (typeof data !== "object" || data === null) return {};
+        return Object.fromEntries(
+          Object.entries(data as Record<string, unknown>).map(([lang, texts]) => [
+            lang,
+            typeof texts === "object" && texts !== null
+              ? Object.fromEntries(
+                  Object.entries(texts as Record<string, unknown>).filter(
+                    (e): e is [string, string] => typeof e[1] === "string",
+                  ),
+                )
+              : {},
+          ]),
+        );
+      })
+      .catch(() => ({}));
+    const all = await loaded;
+    return all[language] ?? all.en ?? {};
+  };
+}

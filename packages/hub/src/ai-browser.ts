@@ -2,11 +2,11 @@
  * The Workbench's side of AI assistants (#497, D68): the keys an AI uses for
  * the MCP server and the log of what they did. No Node.js here.
  */
-import type { AiHidden, AiKeyInfo, AiLogEntry, AiRight } from "./ai-keys.ts";
+import type { AiHidden, AiKeyInfo, AiLogEntry, AiRight, AiShared } from "./ai-keys.ts";
 
 import type { OAuthConnection, OAuthRequestInfo } from "./oauth.ts";
 
-export type { AiHidden, AiKeyInfo, AiLogEntry, AiRight } from "./ai-keys.ts";
+export type { AiHidden, AiKeyInfo, AiLogEntry, AiRight, AiShared } from "./ai-keys.ts";
 export type { OAuthConnection, OAuthRequestInfo } from "./oauth.ts";
 
 interface FetchOptions {
@@ -41,6 +41,7 @@ export async function createAiKey(
     readonly name: string;
     readonly right: AiRight;
     readonly hide: readonly AiHidden[];
+    readonly share?: readonly AiShared[];
     readonly days?: number | undefined;
   },
   options: FetchOptions = {},
@@ -99,7 +100,11 @@ export async function connectRequest(
 /** The person's answer; returns the address that takes the browser back to the app. */
 export async function answerConnectRequest(
   id: string,
-  answer: { readonly allow: boolean; readonly right?: AiRight },
+  answer: {
+    readonly allow: boolean;
+    readonly right?: AiRight;
+    readonly share?: readonly AiShared[];
+  },
   options: FetchOptions = {},
 ): Promise<string> {
   const response = await doFetch(options)(
