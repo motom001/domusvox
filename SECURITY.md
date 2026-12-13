@@ -1,6 +1,10 @@
 # Security policy
 
+**English** · [Deutsch](SECURITY.de.md)
+
 Please report security problems **privately** via [GitHub private vulnerability reporting](https://github.com/motom001/domusvox/security/advisories/new), not as a public issue. We answer within 7 days.
+
+**No rewards.** This project is maintained by one person in their spare time and has no bug bounty programme. We do not pay money or give rewards in kind for reports. If you like, we credit you in the release notes or the advisory. We do not answer requests that make a payment a condition.
 
 If you accidentally committed a secret or personal data, tell the maintainers right away. Rotate the secret first; removing it from the history comes second.
 
