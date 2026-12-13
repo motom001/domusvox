@@ -6,12 +6,14 @@
  */
 import {
   ROUTE_KINDS,
+  GUTTER_PROFILES,
   ROUTE_MEDIA,
   ROUTE_RUNS,
   type House,
   type Point,
   type Route,
   type RouteKind,
+  type GutterProfile,
   type RouteMedium,
   type RouteRun,
 } from "@domusvox/core";
@@ -78,6 +80,10 @@ function routeOf(line: Rec, floorId: string, turn: PlanTurn | undefined): Route 
     ...(run && { run }),
     ...(medium && { medium }),
     ...(isNum(line.diameter) && line.diameter > 0 && { diameter: tenthMm(line.diameter / 100) }),
+    ...((line.fall === "start" || line.fall === "end") && { fall: line.fall }),
+    ...((GUTTER_PROFILES as readonly unknown[]).includes(line.profile) && {
+      profile: line.profile as GutterProfile,
+    }),
     ...(content !== undefined && { content }),
     ...(note !== undefined && { note }),
     ...(junctions && { junctions }),
@@ -129,6 +135,8 @@ export function lineOf(route: Route, turn: PlanTurn | undefined): Rec {
     ...(route.run && { run: route.run }),
     ...(route.medium && { medium: route.medium }),
     ...(route.diameter !== undefined && { diameter: Math.round(route.diameter * 10000) / 100 }),
+    ...(route.fall && { fall: route.fall }),
+    ...(route.profile && { profile: route.profile }),
     ...(route.content !== undefined && { content: route.content }),
     ...(route.note !== undefined && { note: route.note }),
     ...(route.junctions && { junctions: [...route.junctions] }),

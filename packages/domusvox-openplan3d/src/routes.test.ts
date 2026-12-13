@@ -169,3 +169,47 @@ describe("risers and water media between openPlan3D and the house (#753)", () =>
     expect(back.floors[1]?.risers).toBeUndefined();
   });
 });
+
+describe("gutters and downpipes between openPlan3D and the house (#754, fork #343)", () => {
+  const gutter = {
+    id: "gutter-south",
+    kind: "water",
+    medium: "rain",
+    run: "eave",
+    points: [
+      { x: 0, y: 0 },
+      { x: 800, y: 0 },
+    ],
+    height: 280,
+    diameter: 12.5,
+    fall: "end",
+    profile: "box",
+  };
+  it("keep the rain medium, the eave, the fall and the profile on the way there and back", () => {
+    const withGutter = { floors: [{ id: "f0", level: 0, walls: [], serviceLines: [gutter] }] };
+    const routes = routesFromProject(withGutter, house, undefined);
+    expect(routes[0]).toMatchObject({ medium: "rain", run: "eave", fall: "end", profile: "box" });
+    const back = withProjectRoutes(
+      withGutter,
+      { ...house, routes },
+      undefined,
+    ) as typeof withGutter;
+    expect(back.floors[0]?.serviceLines).toEqual([gutter]);
+  });
+
+  it("drop a fall or profile it does not know", () => {
+    const odd = {
+      floors: [
+        {
+          id: "f0",
+          level: 0,
+          walls: [],
+          serviceLines: [{ ...gutter, fall: "up", profile: "round" }],
+        },
+      ],
+    };
+    const [route] = routesFromProject(odd, house, undefined);
+    expect(route).not.toHaveProperty("fall");
+    expect(route).not.toHaveProperty("profile");
+  });
+});
