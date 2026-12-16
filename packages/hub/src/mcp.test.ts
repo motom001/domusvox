@@ -138,16 +138,18 @@ describe("the MCP server for an AI of the person's choice (#497)", () => {
     server?.close();
   });
 
-  async function serve() {
+  async function serve(options: { homes?: boolean; versions?: boolean } = {}) {
     const { house, window } = bathroom();
     const store = new MemoryLayerStore();
     const layers = houseToIfcx(house, { id: "home" });
-    await store.commit(MAIN_BRANCH, {
-      origin: "setup",
-      layers: ORDER.map((name) => ({ name, file: layers[name] })),
-    });
+    if (options.versions !== false) {
+      await store.commit(MAIN_BRANCH, {
+        origin: "setup",
+        layers: ORDER.map((name) => ({ name, file: layers[name] })),
+      });
+    }
     const directory = new JsonHomeDirectory();
-    await directory.put("home", "Mein Haus");
+    if (options.homes !== false) await directory.put("home", "Mein Haus");
     const keys = new AiKeyRegistry();
     const deps = {
       keys,
@@ -211,6 +213,49 @@ describe("the MCP server for an AI of the person's choice (#497)", () => {
       structuredContent: Content;
       isError?: boolean;
     };
+
+  it("answers empty with a note instead of an error while no house is saved", async () => {
+    const { base } = await serve({ homes: false, versions: false });
+    const key = await keyFor(base, "suggest");
+    const homes = await call(base, key, "list_homes", { language: "de" });
+    expect(homes.isError).toBeUndefined();
+    expect(homes.structuredContent).toEqual({
+      homes: [],
+      note: "Noch kein Haus gespeichert, bitte in DomusVox anlegen.",
+    });
+    for (const [tool, args] of [
+      ["house_overview", {}],
+      ["house_state", {}],
+      ["list_suggestions", {}],
+      ["describe_room", { room: "Bad" }],
+      ["check_house", {}],
+    ] as const) {
+      const answer = await call(base, key, tool, { ...args, language: "de" });
+      expect(answer.isError, tool).toBeUndefined();
+      expect(answer.structuredContent.note, tool).toBe(
+        "Noch kein Haus gespeichert, bitte in DomusVox anlegen.",
+      );
+    }
+    const overview = await call(base, key, "house_overview", {});
+    expect(overview.structuredContent).toEqual({
+      floors: [],
+      note: "No house saved yet; please create one in DomusVox.",
+    });
+    // Suggesting still needs a house.
+    const place = await call(base, key, "suggest_place", { element: "x", room: "Bad" });
+    expect(place.isError).toBe(true);
+  });
+
+  it("answers empty with a note for a home without a saved house", async () => {
+    const { base } = await serve({ versions: false });
+    const key = await keyFor(base, "read");
+    const overview = await call(base, key, "house_overview", { language: "de" });
+    expect(overview.isError).toBeUndefined();
+    expect(overview.structuredContent).toEqual({
+      floors: [],
+      note: "Dieses Zuhause hat noch kein gespeichertes Haus, bitte einmal in DomusVox öffnen.",
+    });
+  });
 
   it("lets no AI in without a key from the Workbench", async () => {
     const { base } = await serve();
