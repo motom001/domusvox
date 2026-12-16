@@ -41,6 +41,8 @@ flowchart LR
 
 Türen, Fenster und Wände bleiben vorerst beim Grundriss-Editor und beim Laser.
 
+Solange noch kein Haus gespeichert ist, antworten die lesenden Werkzeuge mit einem leeren Ergebnis und einem Hinweis („Noch kein Haus gespeichert, bitte in DomusVox anlegen.“), nicht mit einem Fehler, damit die KI der Person sagt, was zu tun ist.
+
 `describe_room` zählt Steckdosen, Schalter und Lichter je Art entlang der Wände („Steckdose 2“ ist die zweite Steckdose, Wand für Wand von links, von innen gesehen) und nennt Wand und Abstand, damit die KI „die Steckdose links vom Fenster, Steckdose 2?“ fragen kann statt zu raten. Ist der Sicherungskasten geteilt, nennt jede auch die Stromkreise, die sie versorgen.
 
 ### Die KI kennt die Regeln

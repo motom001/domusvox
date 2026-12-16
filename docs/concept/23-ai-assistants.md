@@ -41,6 +41,8 @@ flowchart LR
 
 Doors, windows and walls stay with the plan editor and the laser for now.
 
+While no house is saved yet, the reading tools answer with an empty result and a note ("No house saved yet; please create one in DomusVox."), not with an error, so the AI tells the person what to do.
+
 `describe_room` counts sockets, switches and lights per kind along the walls ("socket 2" is the second socket, wall by wall from the left, seen from inside) and names their wall and distance, so the AI can ask "the socket left of the window, socket 2?" instead of guessing. With the fuse box shared, each also names the circuits that feed it.
 
 ### The AI knows the rules

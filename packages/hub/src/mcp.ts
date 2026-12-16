@@ -140,7 +140,7 @@ export const TOOLS: readonly Tool[] = [
     title: "Homes",
     description: "The homes kept in this DomusVox, with id and name.",
     right: "read",
-    inputSchema: { type: "object", properties: {} },
+    inputSchema: { type: "object", properties: { language } },
     annotations: READ,
   },
   {
@@ -349,7 +349,7 @@ export const TOOLS: readonly Tool[] = [
     title: "Open suggestions",
     description: "Suggestions that wait for a person, with what each adds, changes or removes.",
     right: "suggest",
-    inputSchema: { type: "object", properties: { home } },
+    inputSchema: { type: "object", properties: { home, language } },
     annotations: READ,
   },
   {
@@ -422,6 +422,45 @@ class ToolError extends Error {
   }
 }
 
+const NO_HOUSE = {
+  en: {
+    noHome: "No house saved yet; please create one in DomusVox.",
+    noVersion: "This home has no saved house yet; please open it in DomusVox once.",
+  },
+  de: {
+    noHome: "Noch kein Haus gespeichert, bitte in DomusVox anlegen.",
+    noVersion: "Dieses Zuhause hat noch kein gespeichertes Haus, bitte einmal in DomusVox öffnen.",
+  },
+} as const;
+
+/**
+ * No house to read yet: no home on this server, or a home without a saved
+ * version. The reading tools answer with an empty result and this note
+ * instead of an error, so an AI tells the person what to do.
+ */
+class NoHouse extends ToolError {
+  constructor(readonly reason: "noHome" | "noVersion") {
+    super(NO_HOUSE.en[reason]);
+  }
+}
+
+/** What a reading tool answers when there is no house yet. */
+const EMPTY_WITHOUT_HOUSE: Readonly<Record<string, Record<string, unknown>>> = {
+  house_overview: { floors: [] },
+  describe_room: { rooms: [] },
+  house_state: {
+    openWindows: [],
+    tiltedWindows: [],
+    openDoors: [],
+    openGates: [],
+    lightsOn: [],
+    notAnswering: [],
+    temperatures: [],
+  },
+  check_house: { open: [], accepted: [] },
+  list_suggestions: { suggestions: [] },
+};
+
 interface ToolAnswer {
   readonly result: Record<string, unknown>;
   /** One line for the log. */
@@ -447,7 +486,7 @@ async function pickHome(deps: McpDeps, given: unknown): Promise<string> {
   const only = homes[0];
   if (homes.length === 1 && only) return only.id;
   if (homes.length === 0) {
-    throw new ToolError("No home is kept on this DomusVox server yet; open DomusVox and save one");
+    throw new NoHouse("noHome");
   }
   throw new ToolError("Several homes; ask which one", {
     choices: homes.map((h) => `${h.id}: ${h.name}`),
@@ -461,7 +500,7 @@ async function houseAt(store: LayerStore, versionId: string): Promise<House> {
 
 async function mainHouse(store: LayerStore): Promise<{ house: House; head: string }> {
   const main = (await store.branches()).find((b) => b.name === MAIN_BRANCH);
-  if (!main) throw new ToolError("This home has no saved version yet; open it in DomusVox once");
+  if (!main) throw new NoHouse("noVersion");
   return { house: await houseAt(store, main.head), head: main.head };
 }
 
@@ -526,8 +565,27 @@ async function broughtIn(
 const ACCEPT_HINT =
   "Nothing has changed yet. The person looks at it and accepts it in DomusVox: Workbench → AI assistants.";
 
-/** Runs one tool for a key; throws ToolError with words for the AI. */
+/**
+ * Runs one tool for a key; throws ToolError with words for the AI. A reading
+ * tool without a house answers empty, with a note for the person.
+ */
 export async function callTool(
+  deps: McpDeps,
+  key: AiKeyInfo,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<ToolAnswer> {
+  try {
+    return await runTool(deps, key, name, args);
+  } catch (error) {
+    const empty = EMPTY_WITHOUT_HOUSE[name];
+    if (!(error instanceof NoHouse) || !empty) throw error;
+    const note = NO_HOUSE[lang(args.language)][error.reason];
+    return { result: { ...empty, note }, summary: error.reason };
+  }
+}
+
+async function runTool(
   deps: McpDeps,
   key: AiKeyInfo,
   name: string,
@@ -539,7 +597,12 @@ export async function callTool(
   switch (name) {
     case "list_homes": {
       const homes = await deps.directory.list();
-      return { result: { homes: homes.map((h) => ({ id: h.id, name: h.name })) } };
+      return {
+        result: {
+          homes: homes.map((h) => ({ id: h.id, name: h.name })),
+          ...(homes.length === 0 && { note: NO_HOUSE[language].noHome }),
+        },
+      };
     }
     case "house_overview": {
       const homeId = await pickHome(deps, args.home);
