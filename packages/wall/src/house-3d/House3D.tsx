@@ -659,6 +659,7 @@ export function House3D({
                   states={states}
                   place={place}
                   air={airShown}
+                  sunShown={sunShown}
                   sunny={sunShown && share >= 0.3 ? sunnyRooms(house, states, sun) : NO_ROOMS}
                   language={language}
                   t={t}
