@@ -6,7 +6,8 @@
  * - The open home takes the newest house of the server's main line, unless it
  *   has it already.
  * - A house this browser changed while the server did not see it (offline, or
- *   kept before there was a server) is sent now. If the server moved on in the
+ *   kept before there was a server) is sent now; so is every other home the
+ *   server does not have yet. If the server moved on in the
  *   meantime, this browser's house is kept as a version and the newest is taken
  *   (keepAndTake), so nothing is lost and nothing is replaced unseen.
  *
@@ -74,6 +75,13 @@ export async function takeServerHomes(me: Me, now = () => new Date().toISOString
   await Promise.all([syncSharedDocs(open?.id), syncPrefs()]);
   // The same packages on every device; a failed download is tried again next time.
   await syncPackages().catch(() => undefined);
+  // Other homes only this browser has (kept before there was a server, or a save that
+  // never arrived) go to the server too, so other devices and AI assistants find them.
+  for (const home of index.homes) {
+    if (home.id === open?.id || homes.some((h) => h.id === home.id && h.newest)) continue;
+    const house = localHouse(home.id);
+    if (house) mirrorToServer(home.id, house, "device");
+  }
   if (!open) return;
   const mine = localHouse(open.id);
   const newest = homes.find((h) => h.id === open.id)?.newest;

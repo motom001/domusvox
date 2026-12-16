@@ -4,7 +4,15 @@ import type { Translate } from "../i18n/index.ts";
 import { FLAT_VIEWS, ViewsNav, WorkbenchNav, type Area, type ViewId } from "./AppHeader.tsx";
 import type { SubViews } from "./subviews.ts";
 import { mayDo, setsUpFlat, useMe } from "../access.ts";
-import { onMoved, onRefusal, takeMovedNote, type Refusal } from "../homes/server-versions.ts";
+import {
+  onMoved,
+  onRefusal,
+  onServerSave,
+  takeMovedNote,
+  unsentHomes,
+  type Refusal,
+} from "../homes/server-versions.ts";
+import { currentHome } from "../homes/store.ts";
 import { Result } from "./Result.tsx";
 import { lockWorkbench, TabletError, unlockWithPin } from "@domusvox/hub";
 import { ThreeColumns, type ThreeColumnsTexts } from "@basis-app/ui";
@@ -139,6 +147,7 @@ export function Workspace({
               <Unlocked t={t} until={access.unlockedUntil} />
             )}
             <MovedNote t={t} />
+            <UnsentNote t={t} />
             {flat && <FlatNote t={t} />}
             {columns.list}
           </>
@@ -227,6 +236,7 @@ export function Workspace({
         ) : (
           <>
             <MovedNote t={t} />
+            <UnsentNote t={t} />
             {flat && <FlatNote t={t} />}
             {children}
           </>
@@ -275,6 +285,26 @@ function MovedNote({ t }: { readonly t: Translate }) {
     [],
   );
   return moved ? <Result tone="warn">{t("server.moved")}</Result> : null;
+}
+
+/**
+ * The last save of the open home did not reach the DomusVox server (no answer
+ * in time, or an error): said instead of swallowed, until a save gets through.
+ */
+function UnsentNote({ t }: { readonly t: Translate }) {
+  const unsent = () => {
+    const id = currentHome()?.id;
+    return id !== undefined && unsentHomes().has(id);
+  };
+  const [shown, setShown] = useState(unsent);
+  useEffect(
+    () =>
+      onServerSave(() => {
+        setShown(unsent());
+      }),
+    [],
+  );
+  return shown ? <Result tone="warn">{t("server.unsent")}</Result> : null;
 }
 
 /** A browser the server does not know (#413): the way to pair it, nothing else. */
