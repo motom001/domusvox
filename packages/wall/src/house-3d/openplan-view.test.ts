@@ -3,6 +3,7 @@ import { roomOutline, type DeviceStates, type House } from "@domusvox/core";
 import { uuidFor } from "@domusvox/openplan3d";
 import { describe, expect, it } from "vitest";
 import {
+  DAYLIGHT,
   insidePoint,
   OVERLAY_COLORS,
   openPlanIds,
@@ -175,6 +176,13 @@ describe("openPlan3D view of the hallway tablet (#298)", () => {
     const message = viewStates(house, new Map(), undefined, { azimuth: 181.234, altitude: 30.06 });
     expect(message.sun).toEqual({ azimuth: 181.2, elevation: 30.1 });
     expect(viewStates(house, new Map(), undefined).sun).toBeUndefined();
+  });
+
+  it("keeps the sun up by day while the sun layer is off", () => {
+    expect(viewStates(house, new Map(), undefined, DAYLIGHT).sun).toEqual({
+      azimuth: 180,
+      elevation: 50,
+    });
   });
 
   it("finds the room of a tap on a plan that was laid straight", () => {

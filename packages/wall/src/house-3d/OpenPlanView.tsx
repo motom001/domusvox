@@ -9,7 +9,7 @@ import type { PlanTurn } from "@domusvox/openplan3d";
 import { useEffect, useRef } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
 import { viewLoad } from "../plan-editor/OpenPlan3D.tsx";
-import { roomAtTap, viewOverlay, viewStates } from "./openplan-view.ts";
+import { DAYLIGHT, roomAtTap, viewOverlay, viewStates } from "./openplan-view.ts";
 
 /** openPlan3D's view mode, served by the container next to DomusVox. */
 const VIEW_PATH = "/plan/editor?embed=1&view=1";
@@ -46,6 +46,7 @@ export function OpenPlanView({
   states,
   place,
   air,
+  sunShown,
   sunny,
   language,
   t,
@@ -58,6 +59,8 @@ export function OpenPlanView({
   place: GeoPoint;
   /** The air layer: rooms with fresh air, arrows where it comes in, temperature and humidity. */
   air: boolean;
+  /** The sun layer: the real sun of this hour, night included; otherwise always day. */
+  sunShown: boolean;
   /** Rooms the sun shines into, coloured while the sun layer is on. */
   sunny: readonly string[];
   language: Language;
@@ -67,8 +70,8 @@ export function OpenPlanView({
   const frame = useRef<HTMLIFrameElement>(null);
   const view = useRef<Window | undefined>(undefined);
   const turn = useRef<PlanTurn | undefined>(undefined);
-  const latest = useRef({ house, level, states, place, air, sunny, onRoom });
-  latest.current = { house, level, states, place, air, sunny, onRoom };
+  const latest = useRef({ house, level, states, place, air, sunShown, sunny, onRoom });
+  latest.current = { house, level, states, place, air, sunShown, sunny, onRoom };
 
   /** The floor chosen in the views tree, or all floors stacked; the view frames the house anew. */
   const sendFloor = () => {
@@ -79,9 +82,10 @@ export function OpenPlanView({
   };
 
   const send = () => {
-    const { house: h, states: s, place: p, air: a, sunny: lit } = latest.current;
+    const { house: h, states: s, place: p, air: a, sunShown: real, sunny: lit } = latest.current;
+    const sun = real ? sunPosition(p, new Date()) : DAYLIGHT;
     view.current?.postMessage(
-      viewStates(h, s, turn.current, sunPosition(p, new Date()), (device, signal) =>
+      viewStates(h, s, turn.current, sun, (device, signal) =>
         t(signal === "talking" ? "doorbell.markerTalking" : "doorbell.markerRinging", {
           name: localize(device.name, language),
         }),
@@ -127,7 +131,7 @@ export function OpenPlanView({
   useEffect(sendFloor, [level]);
 
   // Every change of a light or window goes over at once.
-  useEffect(send, [states, house, air, sunny.join(",")]);
+  useEffect(send, [states, house, air, sunShown, sunny.join(",")]);
 
   return (
     <iframe
