@@ -1,0 +1,15 @@
+{
+  "id": "renate-calm-screen",
+  "persona": "Renate",
+  "title": "walks past the calm screen",
+  "shots": [
+    {
+      "file": "renate-calm-screen/01.png",
+      "caption": "Calm screen at noon"
+    },
+    {
+      "file": "renate-calm-screen/02.png",
+      "caption": "One tap brings the home back"
+    }
+  ]
+}

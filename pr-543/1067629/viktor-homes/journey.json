@@ -1,0 +1,19 @@
+{
+  "id": "viktor-homes",
+  "persona": "Viktor",
+  "title": "keeps two houses apart",
+  "shots": [
+    {
+      "file": "viktor-homes/01.png",
+      "caption": "Homes: the first one"
+    },
+    {
+      "file": "viktor-homes/02.png",
+      "caption": "A second house starts empty in the setup"
+    },
+    {
+      "file": "viktor-homes/03.png",
+      "caption": "Both houses in the list"
+    }
+  ]
+}

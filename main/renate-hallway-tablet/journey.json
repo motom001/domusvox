@@ -1,0 +1,16 @@
+{
+  "id": "renate-hallway-tablet",
+  "persona": "Renate",
+  "title": "reads the tablet in the hallway",
+  "shots": [
+    {
+      "file": "renate-hallway-tablet/01.png",
+      "caption": "Wall mode: the whole home at a glance"
+    },
+    {
+      "file": "renate-hallway-tablet/02.png",
+      "caption": "Stopped here: locator.click: Error: strict mode violation: getByRole('group', { name: 'Geschoss' }).getByRole('button', { name: 'Obergeschoss' }) resolved to 2 elements:"
+    }
+  ],
+  "failed": "After \"Wall mode: the whole home at a glance\": locator.click: Error: strict mode violation: getByRole('group', { name: 'Geschoss' }).getByRole('button', { name: 'Obergeschoss' }) resolved to 2 elements:"
+}

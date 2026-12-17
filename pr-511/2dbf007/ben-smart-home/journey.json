@@ -1,0 +1,15 @@
+{
+  "id": "ben-smart-home",
+  "persona": "Ben",
+  "title": "connects Homey and places the devices",
+  "shots": [
+    {
+      "file": "ben-smart-home/01.png",
+      "caption": "Smart Home in the Workbench"
+    },
+    {
+      "file": "ben-smart-home/02.png",
+      "caption": "Hallway View with the Homey devices"
+    }
+  ]
+}

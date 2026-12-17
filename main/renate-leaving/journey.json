@@ -1,0 +1,16 @@
+{
+  "id": "renate-leaving",
+  "persona": "Renate",
+  "title": "checks the house before leaving",
+  "shots": [
+    {
+      "file": "renate-leaving/01.png",
+      "caption": "What is still open or on, with its room"
+    },
+    {
+      "file": "renate-leaving/02.png",
+      "caption": "Stopped here: locator.click: Timeout 15000ms exceeded."
+    }
+  ],
+  "failed": "After \"What is still open or on, with its room\": locator.click: Timeout 15000ms exceeded."
+}
