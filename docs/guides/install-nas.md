@@ -92,6 +92,10 @@ Then `docker compose up -d` once. From then on the NAS fetches the new image at 
 !!! warning "Watchtower may control Docker"
     Watchtower needs the Docker socket and can therefore start and stop every container on the NAS. The label keeps it to DomusVox. Leave it out if you do not want that, and update by hand as above.
 
+## Who may write the data folder
+
+Nothing to set by hand: no PUID/PGID, no `chown`. DomusVox starts as root only for a moment, looks who owns `domusvox-data` and then runs as that user for good. A folder Docker created as root (and `domusvox-keys`, `domusvox-backups` next to it) goes to the image's user (1000). For this the container needs `cap_add: [SETUID, SETGID, CHOWN]` next to `cap_drop: [ALL]`, as in `deploy/docker-compose.yml`; without them it does not start and says so in the log. If the folder still cannot be written, the log names the folder, the ids and the command that fixes it.
+
 ## Accounts for people
 
 Tablets on the wall are paired once and need no sign-in. Everyone who sets DomusVox up from their own laptop or phone gets an account: in the Workbench under **People**, add the person and give them the setup link (QR code); they choose a passkey or a password there. Whoever may set up needs a passkey or an authenticator app as well. The accounts lie in `domusvox-data/persons/`, encrypted like the keys ([Person accounts](../concept/24-accounts.md)).

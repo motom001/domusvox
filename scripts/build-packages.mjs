@@ -102,14 +102,19 @@ for (const pkg of ["hub", "homey", "homeassistant", "osm", "mqtt", "fritzbox", "
   }
 }
 
-// The backup of @basis-app/server (#805): the container installs no npm packages, so lib/basis-server
-// gets the files of @basis-app/server/backup and those they import (Node.js only), and the import
-// in lib/hub/backup.js points at it.
-const basisDist = at("node_modules/@basis-app/server/dist");
+// The backup of @basis-app/server (#805) and its container start (startAsDataOwner, #830): the
+// container installs no npm packages, so lib/basis-server gets these files of @basis-app/server and
+// those they import (Node.js only), and the import in lib/hub/backup.js points at it.
+const basisServer = [
+  at("packages/hub/node_modules/@basis-app/server"),
+  at("node_modules/@basis-app/server"),
+].find((dir) => existsSync(dir));
+if (!basisServer) throw new Error("@basis-app/server is not installed; run npm ci first.");
+const basisDist = join(basisServer, "dist");
 const basisTarget = at("registry/npm/domusvox/lib/basis-server");
 rmSync(basisTarget, { recursive: true, force: true });
 rmSync(at("registry/npm/domusvox/node_modules"), { recursive: true, force: true });
-const pending = ["backup/index.js"];
+const pending = ["backup/index.js", "startup/data-owner.js"];
 const copied = new Set();
 while (pending.length > 0) {
   const file = pending.pop();
@@ -118,21 +123,23 @@ while (pending.length > 0) {
   const source = readFileSync(join(basisDist, file), "utf8");
   mkdirSync(dirname(join(basisTarget, file)), { recursive: true });
   writeFileSync(join(basisTarget, file), source.replace(/\n\/\/# sourceMappingURL=.*$/u, "\n"));
+  // Examples in doc comments (`await import("./main.ts")`) are no imports.
+  const code = source.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/^\s*\/\/.*$/gmu, "");
   const specs = [
-    ...source.matchAll(/^\s*(?:import|export)\b[^;"'`]*?\bfrom\s*["']([^"']+)["']/gmu),
-    ...source.matchAll(/^\s*import\s*["']([^"']+)["']/gmu),
-    ...source.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/gu),
+    ...code.matchAll(/^\s*(?:import|export)\b[^;"'`]*?\bfrom\s*["']([^"']+)["']/gmu),
+    ...code.matchAll(/^\s*import\s*["']([^"']+)["']/gmu),
+    ...code.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/gu),
   ];
   for (const [, spec] of specs) {
     if (spec.startsWith(".")) pending.push(posix.join(posix.dirname(file), spec));
     else if (!spec.startsWith("node:"))
       throw new Error(
-        `@basis-app/server/backup imports ${spec} (${file}); it must need only Node.js.`,
+        `@basis-app/server imports ${spec} (${file}); lib/basis-server must need only Node.js.`,
       );
   }
 }
 for (const file of ["LICENSE"]) {
-  const license = at("node_modules/@basis-app/server", file);
+  const license = join(basisServer, file);
   if (existsSync(license)) cpSync(license, join(basisTarget, file));
 }
 const hubBackup = at("registry/npm/domusvox/lib/hub/backup.js");

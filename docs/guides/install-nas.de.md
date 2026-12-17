@@ -92,6 +92,10 @@ Danach einmal `docker compose up -d`. Ab dann holt der NAS um 04:30 das neue Ima
 !!! warning "Watchtower darf Docker steuern"
     Watchtower braucht den Docker-Socket und kann damit jeden Container auf dem NAS starten und stoppen. Das Label beschränkt es auf DomusVox. Lass es weg, wenn du das nicht willst, und aktualisiere wie oben von Hand.
 
+## Wer den Datenordner schreiben darf
+
+Nichts von Hand einzustellen: kein PUID/PGID, kein `chown`. DomusVox startet nur einen Moment als root, schaut, wem `domusvox-data` gehört, und läuft dann für immer als dieser Benutzer. Einen Ordner, den Docker als root angelegt hat (und `domusvox-keys`, `domusvox-backups` daneben), bekommt der Benutzer des Images (1000). Dafür braucht der Container `cap_add: [SETUID, SETGID, CHOWN]` neben `cap_drop: [ALL]`, wie in `deploy/docker-compose.yml`; ohne sie startet er nicht und sagt das im Log. Lässt sich der Ordner trotzdem nicht schreiben, nennt das Log den Ordner, die IDs und den Befehl, der es behebt.
+
 ## Konten für Personen
 
 Tablets an der Wand werden einmal gekoppelt und brauchen keine Anmeldung. Wer DomusVox vom eigenen Laptop oder Handy aus einrichtet, bekommt ein Konto: In der Werkbank unter **Personen** die Person hinzufügen und ihr den Einrichtungslink (QR-Code) geben; dort wählt sie Passkey oder Passwort. Wer einrichten darf, braucht zusätzlich einen Passkey oder eine Authenticator-App. Die Konten liegen in `domusvox-data/persons/`, verschlüsselt wie die Schlüssel ([Personenkonten](../concept/24-accounts.de.md)).

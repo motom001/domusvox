@@ -63,14 +63,17 @@ COPY --from=build --chown=root:root /src/registry/npm/domusvox/ ./
 COPY --from=openplan3d --chown=root:root /out/ ./openplan3d/
 # bin/domusvox.js starts it on 127.0.0.1 and forwards /plan/ to it.
 ENV OPENPLAN3D=/app/openplan3d
-# The data folder belongs to the app user, so a fresh Docker volume is writable.
+# The data folder belongs to the app user, so a fresh Docker volume is writable. A folder
+# mounted from the host may belong to anyone: bin/container-start.js starts as root only for a
+# moment, takes the folder's owner (startAsDataOwner of @basis-app/server, #830), hands over what
+# belongs to root and drops root for good. DomusVox itself never runs as root.
 # The key for the secrets in /data (#582) lies apart from it, in /keys/secret.key
 # (created on the first start when /keys exists). The backups (#805) go into /backups,
 # a volume of their own, never inside /data.
 RUN mkdir -p /data /keys /backups && chown 1000:1000 /data /keys /backups
-# 1000 is the unprivileged user "node" of the official Node.js images.
-USER 1000:1000
+# 1000 is the unprivileged user "node" of the official Node.js images; no USER here, the start
+# file switches to it (or to the owner of /data).
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
   CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
-CMD ["node", "bin/domusvox.js"]
+CMD ["node", "bin/container-start.js"]

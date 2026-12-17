@@ -54,7 +54,10 @@ services:
       - ./domusvox-data:/data
       - ./domusvox-keys:/keys
       - ./domusvox-backups:/backups
-    # The image runs as an unprivileged user and needs no write access to itself.
+    # DomusVox runs as an unprivileged user and needs no write access to itself.
+    # It starts as root only for a moment: it takes the owner of domusvox-data
+    # (a folder Docker created as root goes to user 1000), then drops root for
+    # good. No PUID/PGID and no chown by hand; that moment needs these three.
     read_only: true
     tmpfs:
       - /tmp
@@ -62,6 +65,10 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 30s
