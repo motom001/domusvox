@@ -94,7 +94,7 @@ Danach einmal `docker compose up -d`. Ab dann holt der NAS um 04:30 das neue Ima
 
 ## Wer den Datenordner schreiben darf
 
-Nichts von Hand einzustellen: kein PUID/PGID, kein `chown`. DomusVox startet nur einen Moment als root, schaut, wem `domusvox-data` gehört, und läuft dann für immer als dieser Benutzer. Einen Ordner, den Docker als root angelegt hat (und `domusvox-keys`, `domusvox-backups` daneben), bekommt der Benutzer des Images (1000). Dafür braucht der Container `cap_add: [SETUID, SETGID, CHOWN]` neben `cap_drop: [ALL]`, wie in `deploy/docker-compose.yml`; ohne sie startet er nicht und sagt das im Log. Lässt sich der Ordner trotzdem nicht schreiben, nennt das Log den Ordner, die IDs und den Befehl, der es behebt.
+Nichts von Hand einzustellen: kein PUID/PGID, kein `chown`. DomusVox startet nur einen Moment als root, schaut, wem `domusvox-data` gehört, und läuft dann für immer als dieser Benutzer. Einen Ordner, den Docker als root angelegt hat (und `domusvox-keys`, `domusvox-backups` daneben), bekommt der Benutzer des Images (1000). Dafür braucht der Container `cap_add: [SETUID, SETGID, CHOWN]` neben `cap_drop: [ALL]`, wie in `deploy/docker-compose.yml`. Fehlt etwas, zeigt die Adresse von DomusVox (`http://<nas>:8080`) statt DomusVox eine Seite: Sie sagt, was fehlt (die Rechte oder ein Ordner, den DomusVox nicht schreiben kann, mit dem Ordner, den IDs und dem Befehl, der es behebt), und verlinkt die Hilfe. Sobald der Ordner beschreibbar ist, startet DomusVox von selbst; nach dem Ergänzen der Rechte den Container neu starten.
 
 ## Konten für Personen
 

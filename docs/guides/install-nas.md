@@ -94,7 +94,7 @@ Then `docker compose up -d` once. From then on the NAS fetches the new image at 
 
 ## Who may write the data folder
 
-Nothing to set by hand: no PUID/PGID, no `chown`. DomusVox starts as root only for a moment, looks who owns `domusvox-data` and then runs as that user for good. A folder Docker created as root (and `domusvox-keys`, `domusvox-backups` next to it) goes to the image's user (1000). For this the container needs `cap_add: [SETUID, SETGID, CHOWN]` next to `cap_drop: [ALL]`, as in `deploy/docker-compose.yml`; without them it does not start and says so in the log. If the folder still cannot be written, the log names the folder, the ids and the command that fixes it.
+Nothing to set by hand: no PUID/PGID, no `chown`. DomusVox starts as root only for a moment, looks who owns `domusvox-data` and then runs as that user for good. A folder Docker created as root (and `domusvox-keys`, `domusvox-backups` next to it) goes to the image's user (1000). For this the container needs `cap_add: [SETUID, SETGID, CHOWN]` next to `cap_drop: [ALL]`, as in `deploy/docker-compose.yml`. If something is missing, DomusVox's address (`http://<nas>:8080`) shows a page instead of DomusVox: it says what is wrong (the missing rights, or a folder it cannot write, with the folder, the ids and the command that fixes it) and links the help. Once the folder can be written, DomusVox starts by itself; after adding the rights, start the container again.
 
 ## Accounts for people
 

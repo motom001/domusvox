@@ -10,15 +10,16 @@
  * and the backups can be written too.
  *
  * Outside a container, or started with `docker run --user`, only the write test runs.
+ *
+ * The container never just stops (#832): when the data folder cannot be written or root cannot be
+ * left, `startContainer` keeps the port open with a page that says what is wrong, what fixes it and
+ * where the help is (in the browser's language). Once the folder can be written, DomusVox starts
+ * without a restart. Without the right to leave root, DomusVox itself is never loaded.
  */
 import { statSync } from "node:fs";
 import { dirname } from "node:path";
-import {
-  chooseDataOwner,
-  handOverData,
-  NODE_IMAGE_USER,
-  startAsDataOwner,
-} from "../lib/basis-server/startup/data-owner.js";
+import { startContainer } from "../lib/basis-server/startup/container-start.js";
+import { chooseDataOwner, handOverData } from "../lib/basis-server/startup/data-owner.js";
 
 const data = process.env.DOMUSVOX_DATA ?? "/data";
 const beside = [
@@ -57,26 +58,11 @@ if (process.getuid?.() === 0) {
   }
 }
 
-try {
-  startAsDataOwner({ app: "DomusVox", dir: data });
-} catch (error) {
-  // DomusVox still starts and keeps everything in memory; the log says what fixes the folder.
-  console.error(`✗ ${error.message}`);
-}
-if (process.getuid?.() === 0) {
-  // Never go on as root, whatever went wrong above.
-  try {
-    process.setgroups([NODE_IMAGE_USER.gid]);
-    process.setgid(NODE_IMAGE_USER.gid);
-    process.setuid(NODE_IMAGE_USER.uid);
-  } catch (error) {
-    console.error(
-      `✗ DomusVox cannot leave root (${error.message}) and does not run as root. ` +
-        "Give the container cap_add: [SETUID, SETGID, CHOWN] next to cap_drop: [ALL] " +
-        "(deploy/docker-compose.yml), or start it with --user 1000:1000.",
-    );
-    process.exit(1);
-  }
-}
+await startContainer({
+  app: "DomusVox",
+  dir: data,
+  port: Number(process.env.PORT ?? 8080),
+  ...(process.env.HOST ? { host: process.env.HOST } : {}),
+});
 
 await import("./domusvox.js");

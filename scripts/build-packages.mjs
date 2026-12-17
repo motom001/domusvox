@@ -102,7 +102,7 @@ for (const pkg of ["hub", "homey", "homeassistant", "osm", "mqtt", "fritzbox", "
   }
 }
 
-// The backup of @basis-app/server (#805) and its container start (startAsDataOwner, #830): the
+// The backup of @basis-app/server (#805) and its container start (startContainer, #830, #832): the
 // container installs no npm packages, so lib/basis-server gets these files of @basis-app/server and
 // those they import (Node.js only), and the import in lib/hub/backup.js points at it.
 const basisServer = [
@@ -114,7 +114,7 @@ const basisDist = join(basisServer, "dist");
 const basisTarget = at("registry/npm/domusvox/lib/basis-server");
 rmSync(basisTarget, { recursive: true, force: true });
 rmSync(at("registry/npm/domusvox/node_modules"), { recursive: true, force: true });
-const pending = ["backup/index.js", "startup/data-owner.js"];
+const pending = ["backup/index.js", "startup/data-owner.js", "startup/container-start.js"];
 const copied = new Set();
 while (pending.length > 0) {
   const file = pending.pop();
