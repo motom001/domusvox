@@ -37,6 +37,7 @@ import {
   serverHouse,
   type ServerHome,
   type ServerVersion,
+  onServerSave,
   serverKeeps,
 } from "./server-versions.ts";
 import { Result } from "../components/Result.tsx";
@@ -145,16 +146,24 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
   const [takeOverFailed, setTakeOverFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    void serverHomes().then((homes) => {
-      if (!live) return;
-      setOnServer(homes !== undefined);
-      setInMemory(serverKeeps() === "memory");
-      setFromServer(homes ?? []);
-    });
+    const read = () =>
+      void serverHomes().then((homes) => {
+        if (!live) return;
+        setOnServer(homes !== undefined);
+        setInMemory(serverKeeps() === "memory");
+        setFromServer(homes ?? []);
+      });
+    read();
+    // A home this browser sent while the page is open shows up as on the server.
+    const stop = onServerSave(read);
     return () => {
       live = false;
+      stop();
     };
   }, []);
+  /** Homes the server does not have yet: only this browser keeps them. */
+  const onlyHere = (id: string) =>
+    onServer && !fromServer.some((h) => h.id === id && h.newest !== undefined);
   const elsewhere = fromServer.filter(
     (h) => h.newest !== undefined && !index.homes.some((own) => own.id === h.id),
   );
@@ -261,6 +270,10 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
           <p class="note">{t(onServer ? "homes.privacyServer" : "homes.privacy")}</p>
           {inMemory && <Result tone="warn">{t("homes.serverInMemory")}</Result>}
 
+          {index.homes.some((h) => onlyHere(h.id)) && (
+            <Result tone="warn">{t("homes.onlyHereNote")}</Result>
+          )}
+
           {index.homes.length === 0 ? (
             <p>{t("homes.none")}</p>
           ) : (
@@ -286,6 +299,7 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
                       key={home.id}
                       home={home}
                       isOpen={home.id === open?.id}
+                      onlyHere={onlyHere(home.id)}
                       changing={changing === home.id}
                       t={t}
                       language={language}
@@ -451,6 +465,8 @@ export function Homes({ initialLanguage }: { readonly initialLanguage: Language 
 interface HomeRowProps {
   readonly home: HomeEntry;
   readonly isOpen: boolean;
+  /** The server does not have this home yet. */
+  readonly onlyHere: boolean;
   readonly changing: boolean;
   readonly t: Translate;
   readonly language: Language;
@@ -471,6 +487,7 @@ function HomeRow(props: HomeRowProps) {
         <th scope="row">
           {home.name}
           {isOpen && <span class="tag homes__open">{t("homes.isOpen")}</span>}
+          {props.onlyHere && <span class="tag homes__only-here">{t("homes.onlyHere")}</span>}
         </th>
         <td>{formatTime(home.changedAt, language)}</td>
         <td class="homes__row-actions">

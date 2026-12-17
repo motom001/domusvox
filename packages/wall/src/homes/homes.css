@@ -24,7 +24,8 @@
   font-weight: 600;
 }
 
-.homes__open {
+.homes__open,
+.homes__only-here {
   margin-left: 0.5rem;
 }
 

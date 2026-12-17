@@ -21,6 +21,8 @@ import { loadHomes, setupKey } from "./store.ts";
  * because of it.
  */
 export const QUIET_MS = 3000;
+/** A save the server has not answered by then counts as not sent; the next save tries again. */
+export const SEND_TIMEOUT_MS = 30_000;
 
 const homePath = (homeId: string) => `./api/homes/${encodeURIComponent(homeId)}`;
 
@@ -130,7 +132,8 @@ async function commit(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ branch: MAIN_BRANCH, ...body }),
-    keepalive,
+    // keepalive only while the page is left: the browser may hold such requests back.
+    ...(keepalive ? { keepalive } : { signal: AbortSignal.timeout(SEND_TIMEOUT_MS) }),
   });
 }
 
@@ -205,12 +208,17 @@ export async function flushToServer(): Promise<void> {
   await Promise.all(
     all.map(([homeId, { house, source, timer }]) => {
       clearTimeout(timer);
-      return send(homeId, house, source);
+      return send(homeId, house, source, true);
     }),
   );
 }
 
-async function send(homeId: string, house: House, source: VersionSource): Promise<void> {
+async function send(
+  homeId: string,
+  house: House,
+  source: VersionSource,
+  leaving = false,
+): Promise<void> {
   const json = JSON.stringify(house);
   if (sent.get(homeId) === json) return;
   try {
@@ -225,7 +233,8 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
         ...(parent && { parent }),
         layers: layersOf(homeId, house),
       },
-      json.length < 60_000,
+      // Browsers take at most 64 KB in keepalive requests.
+      leaving && json.length < 60_000,
     );
     if (response.status === 404 || response.status === 405) {
       noServer = true;
@@ -241,17 +250,50 @@ async function send(homeId: string, house: House, source: VersionSource): Promis
         return;
       }
       if (isRefusal(reason)) tell(reason);
+      else unsent(homeId);
       return;
     }
-    if (!response.ok) return;
+    if (!response.ok) {
+      unsent(homeId);
+      return;
+    }
     tell(undefined);
+    reached(homeId);
     sent.set(homeId, json);
     const saved = (await response.json().catch(() => undefined)) as { id?: unknown } | undefined;
     if (typeof saved?.id === "string") rememberBase(homeId, saved.id, house);
     if (homeName) named.set(homeId, homeName);
   } catch {
-    // Offline or no server: the version in this browser is kept all the same.
+    // Offline, or no answer in time: the version in this browser is kept all the same.
+    unsent(homeId);
   }
+}
+
+/** Homes whose last save did not reach the server (no answer, or an error). */
+const notSent = new Set<string>();
+const sentListeners = new Set<() => void>();
+
+function unsent(homeId: string): void {
+  notSent.add(homeId);
+  for (const listener of sentListeners) listener();
+}
+
+function reached(homeId: string): void {
+  notSent.delete(homeId);
+  for (const listener of sentListeners) listener();
+}
+
+/** The homes whose house this browser could not send to the server yet. */
+export function unsentHomes(): ReadonlySet<string> {
+  return notSent;
+}
+
+/** Hears when a save reached the server or did not. */
+export function onServerSave(listener: () => void): () => void {
+  sentListeners.add(listener);
+  return () => {
+    sentListeners.delete(listener);
+  };
 }
 
 /**
@@ -472,5 +514,7 @@ export function resetServerVersions(): void {
   sent.clear();
   named.clear();
   movedListeners.clear();
+  notSent.clear();
+  sentListeners.clear();
   noServer = false;
 }

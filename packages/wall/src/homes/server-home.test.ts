@@ -185,6 +185,53 @@ describe("every device starts from the server (#685)", () => {
     expect((await stores.get(id)?.history("main"))?.length).toBe(1);
   });
 
+  it("brings every home only this browser has to the server, not only the open one", async () => {
+    online = false;
+    const old = await setUp();
+    const first = old.store.currentHome()?.id ?? "";
+    // A second home, opened and set up while the server was away; then the first is open again.
+    const { addHome, openHome } = await import("@domusvox/core");
+    const added = addHome(old.store.loadHomes(), "Test", "2026-01-01T00:00:00.000Z");
+    old.store.saveHomes(added.index);
+    const second = added.home.id;
+    old.state.saveSetup({
+      step: "done",
+      example: false,
+      house: renamed(createDemoHouse(), "Test"),
+    });
+    await old.versions.flushToServer();
+    old.store.saveHomes(openHome(old.store.loadHomes(), first));
+    online = true;
+
+    const next = await device(old.storage);
+    await next.start.takeServerHomes(ME);
+    await next.versions.flushToServer();
+    expect((await directory.list()).map((h) => h.id).sort()).toEqual([first, second].sort());
+    expect((await stores.get(second)?.history("main"))?.length).toBe(1);
+  });
+
+  it("tells when a save did not reach the server, and when the next one did", async () => {
+    const laptop = await setUp();
+    const id = laptop.store.currentHome()?.id ?? "";
+    const heard = vi.fn();
+    laptop.versions.onServerSave(heard);
+    online = false;
+    laptop.state.saveSetup(
+      { ...laptop.state.loadSetup(), house: renamed(createDemoHouse(), "Offline") },
+      "editor",
+    );
+    await laptop.versions.flushToServer();
+    expect(laptop.versions.unsentHomes().has(id)).toBe(true);
+    online = true;
+    laptop.state.saveSetup(
+      { ...laptop.state.loadSetup(), house: renamed(createDemoHouse(), "Back") },
+      "editor",
+    );
+    await laptop.versions.flushToServer();
+    expect(laptop.versions.unsentHomes().has(id)).toBe(false);
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
   it("takes a deleted home off the server, so it does not come back", async () => {
     const laptop = await setUp();
     const id = laptop.store.currentHome()?.id ?? "";
