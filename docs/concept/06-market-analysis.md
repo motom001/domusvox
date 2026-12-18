@@ -41,9 +41,9 @@ What follows from it: devices that drop out or run low on battery belong in the 
 
 ### Update of 2026-12-18: Homescape 0.6
 
-[Homescape](https://github.com/muratozturkdev/homescape) has grown from 0.1 to [0.6.0](https://github.com/muratozturkdev/homescape/releases/tag/v0.6.0) (2026-12-14) in six weeks: eight releases, around 280 stars instead of 24 ([simon42 article](https://www.simon42.com/homescape-grundriss-import-home-assistant/), 2026-12-17). It is still a Home Assistant app (add-on) or a folder under `/config/www`, GPL-3.0-or-later, free, and talks only to Home Assistant. The plan is stored in Home Assistant, is part of its backups and keeps a plan history.
+Homescape has grown from 0.1 to 0.6.0 (2026-12-14) in six weeks: eight releases, around 280 stars instead of 24 (according to an article of 2026-12-17). It is still a Home Assistant app (add-on) or a folder under `/config/www`, GPL-3.0-or-later, free, and talks only to Home Assistant. The plan is stored in Home Assistant, is part of its backups and keeps a plan history.
 
-**Floor plan import (beta)** turns a picture (PNG, JPEG, WebP, AVIF, HEIC where the browser can), a PDF page or an SVG into rooms, walls, doors and windows. According to the [import guide](https://github.com/muratozturkdev/homescape/blob/main/docs/floor-plan-import.md) everything happens in the browser; no server and no AI service is named. The steps:
+**Floor plan import (beta)** turns a picture (PNG, JPEG, WebP, AVIF, HEIC where the browser can), a PDF page or an SVG into rooms, walls, doors and windows. According to the project's import guide everything happens in the browser; no server and no AI service is named. The steps:
 
 1. Crop to one floor, straighten, mirror; a photo taken at a slant is corrected with four corner points.
 2. Set the scale with a known length; a second length in the other direction checks it and corrects stretching.
@@ -51,7 +51,7 @@ What follows from it: devices that drop out or run low on battery belong in the 
 4. Review: a "Things to check" list, name, type, merge or exclude rooms, place doors and windows automatically, adjust doors in a 3D preview.
 5. Generate: everything becomes normal rooms and items; one undo takes back the whole import.
 
-With a live connection a room is linked to its Home Assistant area when the match is clear; nothing is changed in Home Assistant. Limits: rooms only at right angles, one floor per run and only on an empty floor, stairs only suggested as a straight 1 × 3.2 m flight, room names and printed dimensions are not read, fixtures (toilets, sinks) not detected. Drafts stay in the browser, are not synced and not in the backup; the author of the article did not test the import himself.
+With a live connection a room is linked to its Home Assistant area when the match is clear; nothing is changed in Home Assistant. Limits: rooms only at right angles, one floor per run and only on an empty floor, stairs only suggested as a straight 1 × 3.2 m flight, room names and printed dimensions are not read, fixtures (toilets, sinks) not detected. Drafts stay in the browser, are not synced and not in the backup; the article did not test the import itself.
 
 **Also new in 0.6:** clicking an unbound light, plug, fan, TV or blind toggles it on screen only, so a new user can try the house before connecting anything; metres or feet; door widths 0.6 to 1.2 m; a recovery screen with reload, plan history and download of all homes; damaged plan files are refused before import.
 
@@ -334,7 +334,7 @@ This list reflects the state of the analysis. **DomusVox** has since been decide
 - [simon42: Diorama](https://www.simon42.com/diorama-home-assistant-3d-karte/)
 - [simon42: NextFloor](https://www.simon42.com/nextfloor-home-assistant-3d-plan/)
 - [simon42: Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/)
-- [simon42: Homescape floor plan import](https://www.simon42.com/homescape-grundriss-import-home-assistant/)
+- [Article: Homescape floor plan import](https://www.simon42.com/homescape-grundriss-import-home-assistant/)
 - [simon42 forum: HA-Floorplanner](https://community.simon42.com/t/3d-floorplan-haus-zeichnen-in-3d-sehen-alles-per-klick-steuern/93733)
 - [GitHub: NeonPlan 3D](https://github.com/Mastershort/neonplan3d/wiki)
 - [GitHub: floor3d-card](https://github.com/adizanni/floor3d-card)

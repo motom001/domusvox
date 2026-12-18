@@ -41,9 +41,9 @@ Was daraus folgt: Geräte, die ausfallen oder deren Batterie schwach wird, gehö
 
 ### Nachtrag vom 18.12.2026: Homescape 0.6
 
-[Homescape](https://github.com/muratozturkdev/homescape) ist in sechs Wochen von 0.1 auf [0.6.0](https://github.com/muratozturkdev/homescape/releases/tag/v0.6.0) (14.12.2026) gewachsen: acht Releases, rund 280 statt 24 Sterne ([simon42-Artikel](https://www.simon42.com/homescape-grundriss-import-home-assistant/), 17.12.2026). Es ist weiter eine Home-Assistant-App (Add-on) oder ein Ordner unter `/config/www`, GPL-3.0-or-later, kostenlos, und spricht nur mit Home Assistant. Der Plan liegt in Home Assistant, ist Teil der Sicherungen und hat einen Planverlauf.
+Homescape ist in sechs Wochen von 0.1 auf 0.6.0 (14.12.2026) gewachsen: acht Releases, rund 280 statt 24 Sterne (laut einem Artikel vom 17.12.2026). Es ist weiter eine Home-Assistant-App (Add-on) oder ein Ordner unter `/config/www`, GPL-3.0-or-later, kostenlos, und spricht nur mit Home Assistant. Der Plan liegt in Home Assistant, ist Teil der Sicherungen und hat einen Planverlauf.
 
-**Grundriss-Import (Beta)** macht aus einem Bild (PNG, JPEG, WebP, AVIF, HEIC wo der Browser es kann), einer PDF-Seite oder einem SVG Räume, Wände, Türen und Fenster. Laut [Import-Anleitung](https://github.com/muratozturkdev/homescape/blob/main/docs/floor-plan-import.md) passiert alles im Browser; ein Server oder KI-Dienst wird nicht genannt. Die Schritte:
+**Grundriss-Import (Beta)** macht aus einem Bild (PNG, JPEG, WebP, AVIF, HEIC wo der Browser es kann), einer PDF-Seite oder einem SVG Räume, Wände, Türen und Fenster. Laut der Import-Anleitung des Projekts passiert alles im Browser; ein Server oder KI-Dienst wird nicht genannt. Die Schritte:
 
 1. Auf ein Geschoss zuschneiden, gerade ausrichten, spiegeln; ein schräg aufgenommenes Foto wird über vier Eckpunkte entzerrt.
 2. Maßstab über eine bekannte Länge setzen; eine zweite Länge in der anderen Richtung prüft ihn und gleicht Verzerrung aus.
@@ -51,7 +51,7 @@ Was daraus folgt: Geräte, die ausfallen oder deren Batterie schwach wird, gehö
 4. Prüfen: eine Liste „Zu prüfen“, Räume benennen, typisieren, zusammenlegen oder ausschließen, Türen und Fenster automatisch setzen, Türen in einer 3D-Vorschau anpassen.
 5. Erzeugen: alles wird zu normalen Räumen und Elementen; ein Rückgängig nimmt den ganzen Import zurück.
 
-Mit Verbindung wird ein Raum seinem Home-Assistant-Bereich zugeordnet, wenn es eindeutig ist; in Home Assistant wird nichts geändert. Grenzen: Räume nur rechtwinklig, ein Geschoss pro Durchgang und nur auf ein leeres Geschoss, Treppen nur als gerader Lauf 1 × 3,2 m vorgeschlagen, Raumnamen und aufgedruckte Maße werden nicht gelesen, Sanitärobjekte nicht erkannt. Entwürfe bleiben im Browser, werden nicht abgeglichen und sind nicht in der Sicherung; der Autor des Artikels hat den Import selbst nicht getestet.
+Mit Verbindung wird ein Raum seinem Home-Assistant-Bereich zugeordnet, wenn es eindeutig ist; in Home Assistant wird nichts geändert. Grenzen: Räume nur rechtwinklig, ein Geschoss pro Durchgang und nur auf ein leeres Geschoss, Treppen nur als gerader Lauf 1 × 3,2 m vorgeschlagen, Raumnamen und aufgedruckte Maße werden nicht gelesen, Sanitärobjekte nicht erkannt. Entwürfe bleiben im Browser, werden nicht abgeglichen und sind nicht in der Sicherung; der Artikel hat den Import selbst nicht getestet.
 
 **Außerdem neu in 0.6:** Ein Klick auf eine nicht verbundene Lampe, Steckdose, Lüfter, Fernseher oder Rollladen schaltet sie nur auf dem Bildschirm, so kann man das Haus ausprobieren, bevor etwas verbunden ist; Meter oder Fuß; Türbreiten 0,6 bis 1,2 m; ein Wiederherstellungsbildschirm mit Neu laden, Planverlauf und Download aller Häuser; beschädigte Plandateien werden vor dem Import abgelehnt.
 
@@ -334,7 +334,7 @@ Diese Liste ist der Stand der Analyse. Festgelegt ist inzwischen **DomusVox** (D
 - [simon42: Diorama](https://www.simon42.com/diorama-home-assistant-3d-karte/)
 - [simon42: NextFloor](https://www.simon42.com/nextfloor-home-assistant-3d-plan/)
 - [simon42: Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/)
-- [simon42: Homescape Grundriss-Import](https://www.simon42.com/homescape-grundriss-import-home-assistant/)
+- [Artikel: Homescape Grundriss-Import](https://www.simon42.com/homescape-grundriss-import-home-assistant/)
 - [simon42-Forum: HA-Floorplanner](https://community.simon42.com/t/3d-floorplan-haus-zeichnen-in-3d-sehen-alles-per-klick-steuern/93733)
 - [GitHub: NeonPlan 3D](https://github.com/Mastershort/neonplan3d/wiki)
 - [GitHub: floor3d-card](https://github.com/adizanni/floor3d-card)
