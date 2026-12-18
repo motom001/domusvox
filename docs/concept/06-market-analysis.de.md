@@ -39,6 +39,24 @@ Zwölf Tage nach der Analyse bewegt sich das Feld weiter schnell. An der Positio
 
 Was daraus folgt: Geräte, die ausfallen oder deren Batterie schwach wird, gehören in den Status, eine offene Innentür soll niemanden aufhalten, wichtige Geräte können vor dem Schalten nachfragen, und das Erkennen von Räumen auf einem Planfoto würde das Onboarding verkürzen. Diese Ideen stehen jetzt als Issues im Backlog.
 
+### Nachtrag vom 18.12.2026: Homescape 0.6
+
+[Homescape](https://github.com/muratozturkdev/homescape) ist in sechs Wochen von 0.1 auf [0.6.0](https://github.com/muratozturkdev/homescape/releases/tag/v0.6.0) (14.12.2026) gewachsen: acht Releases, rund 280 statt 24 Sterne ([simon42-Artikel](https://www.simon42.com/homescape-grundriss-import-home-assistant/), 17.12.2026). Es ist weiter eine Home-Assistant-App (Add-on) oder ein Ordner unter `/config/www`, GPL-3.0-or-later, kostenlos, und spricht nur mit Home Assistant. Der Plan liegt in Home Assistant, ist Teil der Sicherungen und hat einen Planverlauf.
+
+**Grundriss-Import (Beta)** macht aus einem Bild (PNG, JPEG, WebP, AVIF, HEIC wo der Browser es kann), einer PDF-Seite oder einem SVG Räume, Wände, Türen und Fenster. Laut [Import-Anleitung](https://github.com/muratozturkdev/homescape/blob/main/docs/floor-plan-import.md) passiert alles im Browser; ein Server oder KI-Dienst wird nicht genannt. Die Schritte:
+
+1. Auf ein Geschoss zuschneiden, gerade ausrichten, spiegeln; ein schräg aufgenommenes Foto wird über vier Eckpunkte entzerrt.
+2. Maßstab über eine bekannte Länge setzen; eine zweite Länge in der anderen Richtung prüft ihn und gleicht Verzerrung aus.
+3. Erkennen: „Plantypen vergleichen“ probiert mehrere Lesarten und lässt wählen; Optionen für Wände, Lücken, Möbel ignorieren und Wandfarbe. Handwerkzeuge für fehlende Wände, Türen, Fenster, Öffnungen und gedachte Grenzen. Korrekturen und Namen überstehen eine neue Erkennung.
+4. Prüfen: eine Liste „Zu prüfen“, Räume benennen, typisieren, zusammenlegen oder ausschließen, Türen und Fenster automatisch setzen, Türen in einer 3D-Vorschau anpassen.
+5. Erzeugen: alles wird zu normalen Räumen und Elementen; ein Rückgängig nimmt den ganzen Import zurück.
+
+Mit Verbindung wird ein Raum seinem Home-Assistant-Bereich zugeordnet, wenn es eindeutig ist; in Home Assistant wird nichts geändert. Grenzen: Räume nur rechtwinklig, ein Geschoss pro Durchgang und nur auf ein leeres Geschoss, Treppen nur als gerader Lauf 1 × 3,2 m vorgeschlagen, Raumnamen und aufgedruckte Maße werden nicht gelesen, Sanitärobjekte nicht erkannt. Entwürfe bleiben im Browser, werden nicht abgeglichen und sind nicht in der Sicherung; der Autor des Artikels hat den Import selbst nicht getestet.
+
+**Außerdem neu in 0.6:** Ein Klick auf eine nicht verbundene Lampe, Steckdose, Lüfter, Fernseher oder Rollladen schaltet sie nur auf dem Bildschirm, so kann man das Haus ausprobieren, bevor etwas verbunden ist; Meter oder Fuß; Türbreiten 0,6 bis 1,2 m; ein Wiederherstellungsbildschirm mit Neu laden, Planverlauf und Download aller Häuser; beschädigte Plandateien werden vor dem Import abgelehnt.
+
+Was daraus folgt: An der Positionierung ändert sich nichts. Homescape bleibt ein lebendes Puppenhaus nur für Home Assistant, ohne Haus-Gedächtnis, Flur-Check oder andere Smart-Home-Systeme. Es kann jetzt aber, was unser Issue [#738](https://github.com/motom001/domusvox/issues/738) (Räume auf einem Grundriss-Foto erkennen) beschreibt, und zeigt einen brauchbaren Ablauf: alles auf dem Gerät, Maßstab mit zwei Längen, mehrere Lesarten zur Wahl, eine Prüfliste vor der Übernahme, ein Rückgängig für den ganzen Import, Korrekturen, die eine neue Erkennung überstehen. Seine Lücken liegen genau dort, wo #738 mehr verlangt: Raumnamen und Flächen vom Plan, schräge Winkel, mehrere Geschosse auf einmal und Entwürfe auf dem Server statt nur im Browser. Geräte ausprobieren, bevor man verbindet, ist eine gute Idee für das Onboarding mit dem Musterhaus.
+
 ### Die zwei Ausgangsbeispiele
 
 Beide sind kostenlose MIT-Projekte für Home Assistant, erst seit Herbst 2026 öffentlich und zeigen, dass „3D-Haus im eigenen Editor zeichnen“ gerade zum Standard wird.
@@ -63,7 +81,7 @@ Vierzehn Projekte, sortiert nach Funktionsumfang und Verbreitung. Stand Ende Nov
 | [floor3dpro-card](https://community.home-assistant.io/t/floor3d-pro-card-game-engine-backbone-edition/975682) | HACS-Karte | Extern (diverse CAD-Tools) | Three.js | MIT, kostenlos | 2026, v1.5 | Mobil-Profil | Viele Optionen | Ruckelt ab ca. 6 Lichtern, iPad-Editor |
 | [Ready-Made 3D Floorplan](https://community.home-assistant.io/t/ready-made-3d-floorplan-for-home-assistant-physics-based-lighting-fully-offline-no-extra-tools/1012715) | HACS-Karte (Custom-Repo) | Extern (GLB aus Sweet Home 3D, Blender), Marker im HA-Bearbeitungsmodus | Three.js r165 | Lizenz nicht genannt, kostenlos | Juni 2026, Kommentare bis Sept. | Läuft flüssig auf altem Surface-Wandtablet | Lichtsimulation je Leuchte, Lux-Sensoren, offline | Konfiguration nur im Browser gespeichert |
 | [Blender-Haus (skycryer)](https://community.home-assistant.io/t/my-house-as-a-live-3d-dashboard-blender-model-three-js-driven-by-home-assistant/1026746) | Eigenständige Web-Seite über HA-WebSocket | Blender-Skript aus Bauplänen, Draco-glTF | Three.js 0.170, kein Build | Nicht genannt, Einzelprojekt | Sept./Okt. 2026, kein Release | Auf iPad Pro getestet, Performance dokumentiert | Saubere Tablet-Optimierung, Energie, Saugroboter | Auf ein Haus zugeschnitten, Blender nötig |
-| [Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/) | HA-App (Add-on) | Automatisch aus HA-Bereichen, prozedural | k. A. | GPL-3.0, kostenlos | Seit Nov. 2026, v0.1 | Wandtablet genannt | Startet ohne Zeichnen | Sehr jung, nur HAOS |
+| [Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/) | HA-App (Add-on) | Automatisch aus HA-Bereichen, prozedural; seit 0.6 auch aus einem Grundrissbild (Beta) | Three.js, React | GPL-3.0, kostenlos | Seit Nov. 2026, v0.6 (Dez.) | Wandtablet genannt | Startet ohne Zeichnen | Sehr jung, nur HAOS |
 | [HA-Floorplanner](https://community.simon42.com/t/3d-floorplan-haus-zeichnen-in-3d-sehen-alles-per-klick-steuern/93733) | HA-Add-on / Docker | Eingebauter 2D-Editor | k. A. | Open Source, Lizenz unklar | Seit Okt. 2026, v4.47 | Ja, Kiosk-Modus | Szenen und Heizregeln im Plan | Laut Entwickler unfertig |
 | [Zircon3D](https://community.home-assistant.io/t/zircon3d-creating-interactive-3d-smart-home-visualizations/839679) | Add-on / Docker | Eingebauter Designer | k. A. | Kommerziell, Gratis-Stufe | Zuletzt aktiv Aug. 2025 | Touch fehlerhaft | Heatmaps, läuft auf alter Hardware | Maus-orientiert, Internetzugriffe |
 | [Habitat](https://apps.apple.com/gb/app/id6790552615) | iOS/iPadOS-App | LiDAR-Scan oder Grundriss-Import | Eigener Raytracer, HomeKit | Proprietär, £30/Jahr oder £80 einmalig | v1.1, Aug. 2026 | iPad, Apple TV | Scan statt Zeichnen, AR | Nur Apple, Abo, HA nur optional |
@@ -316,6 +334,7 @@ Diese Liste ist der Stand der Analyse. Festgelegt ist inzwischen **DomusVox** (D
 - [simon42: Diorama](https://www.simon42.com/diorama-home-assistant-3d-karte/)
 - [simon42: NextFloor](https://www.simon42.com/nextfloor-home-assistant-3d-plan/)
 - [simon42: Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/)
+- [simon42: Homescape Grundriss-Import](https://www.simon42.com/homescape-grundriss-import-home-assistant/)
 - [simon42-Forum: HA-Floorplanner](https://community.simon42.com/t/3d-floorplan-haus-zeichnen-in-3d-sehen-alles-per-klick-steuern/93733)
 - [GitHub: NeonPlan 3D](https://github.com/Mastershort/neonplan3d/wiki)
 - [GitHub: floor3d-card](https://github.com/adizanni/floor3d-card)
