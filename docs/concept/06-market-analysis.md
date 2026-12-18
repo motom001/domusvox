@@ -39,6 +39,24 @@ Twelve days after the analysis, the field keeps moving fast. Nothing changes the
 
 What follows from it: devices that drop out or run low on battery belong in the status, an open inner door should not hold anyone back, critical devices can ask before switching, and recognising rooms on a plan photo would shorten onboarding. These ideas are now issues in the backlog.
 
+### Update of 2026-12-18: Homescape 0.6
+
+Homescape has grown from 0.1 to 0.6.0 (2026-12-14) in six weeks: eight releases, around 280 stars instead of 24 (according to an article of 2026-12-17). It is still a Home Assistant app (add-on) or a folder under `/config/www`, GPL-3.0-or-later, free, and talks only to Home Assistant. The plan is stored in Home Assistant, is part of its backups and keeps a plan history.
+
+**Floor plan import (beta)** turns a picture (PNG, JPEG, WebP, AVIF, HEIC where the browser can), a PDF page or an SVG into rooms, walls, doors and windows. According to the project's import guide everything happens in the browser; no server and no AI service is named. The steps:
+
+1. Crop to one floor, straighten, mirror; a photo taken at a slant is corrected with four corner points.
+2. Set the scale with a known length; a second length in the other direction checks it and corrects stretching.
+3. Detect: "Compare plan types" tries several readings and lets you pick; options for walls, gaps, ignoring furniture and wall colour. Manual tools for missing walls, doors, windows, openings and virtual boundaries. Corrections and names survive a new detection.
+4. Review: a "Things to check" list, name, type, merge or exclude rooms, place doors and windows automatically, adjust doors in a 3D preview.
+5. Generate: everything becomes normal rooms and items; one undo takes back the whole import.
+
+With a live connection a room is linked to its Home Assistant area when the match is clear; nothing is changed in Home Assistant. Limits: rooms only at right angles, one floor per run and only on an empty floor, stairs only suggested as a straight 1 × 3.2 m flight, room names and printed dimensions are not read, fixtures (toilets, sinks) not detected. Drafts stay in the browser, are not synced and not in the backup; the article did not test the import itself.
+
+**Also new in 0.6:** clicking an unbound light, plug, fan, TV or blind toggles it on screen only, so a new user can try the house before connecting anything; metres or feet; door widths 0.6 to 1.2 m; a recovery screen with reload, plan history and download of all homes; damaged plan files are refused before import.
+
+What follows for us: the positioning does not change. Homescape stays a live dollhouse for Home Assistant only, without house knowledge, hallway check or other smart home systems. But it now does what our issue [#738](https://github.com/motom001/domusvox/issues/738) (recognise rooms on a floor plan photo) describes, and shows a workable flow: everything on the device, scale with two lengths, several readings to choose from, a check list before taking over, one undo for the whole import, corrections that survive a new detection. Its gaps are where #738 asks for more: room names and areas from the plan, non-right angles, several floors in one go, and drafts saved on the server instead of only in the browser. Trying devices before connecting is a good idea for onboarding with the demo house.
+
 ### The two starting examples
 
 Both are free MIT projects for Home Assistant, public only since autumn 2026, and show that "draw a 3D house in your own editor" is becoming standard.
@@ -63,7 +81,7 @@ Fourteen projects, sorted by feature set and adoption. As of the end of November
 | [floor3dpro-card](https://community.home-assistant.io/t/floor3d-pro-card-game-engine-backbone-edition/975682) | HACS card | External (various CAD tools) | Three.js | MIT, free | 2026, v1.5 | Mobile profile | Many options | Stutters from approx. 6 lights, iPad editor |
 | [Ready-Made 3D Floorplan](https://community.home-assistant.io/t/ready-made-3d-floorplan-for-home-assistant-physics-based-lighting-fully-offline-no-extra-tools/1012715) | HACS card (custom repo) | External (GLB from Sweet Home 3D, Blender), markers in HA edit mode | Three.js r165 | Licence not stated, free | June 2026, comments until Sept. | Runs smoothly on an old Surface wall tablet | Light simulation per luminaire, lux sensors, offline | Configuration stored only in the browser |
 | [Blender house (skycryer)](https://community.home-assistant.io/t/my-house-as-a-live-3d-dashboard-blender-model-three-js-driven-by-home-assistant/1026746) | Standalone web page via HA WebSocket | Blender script from building plans, Draco glTF | Three.js 0.170, no build | Not stated, single project | Sept./Oct. 2026, no release | Tested on iPad Pro, performance documented | Clean tablet optimisation, energy, robot vacuum | Tailored to one house, Blender required |
-| [Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/) | HA app (add-on) | Automatically from HA areas, procedural | n/a | GPL-3.0, free | Since Nov. 2026, v0.1 | Wall tablet mentioned | Starts without drawing | Very young, HAOS only |
+| [Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/) | HA app (add-on) | Automatically from HA areas, procedural; since 0.6 also from a floor plan picture (beta) | Three.js, React | GPL-3.0, free | Since Nov. 2026, v0.6 (Dec.) | Wall tablet mentioned | Starts without drawing | Very young, HAOS only |
 | [HA-Floorplanner](https://community.simon42.com/t/3d-floorplan-haus-zeichnen-in-3d-sehen-alles-per-klick-steuern/93733) | HA add-on / Docker | Built-in 2D editor | n/a | Open source, licence unclear | Since Oct. 2026, v4.47 | Yes, kiosk mode | Scenes and heating rules in the plan | Unfinished according to the developer |
 | [Zircon3D](https://community.home-assistant.io/t/zircon3d-creating-interactive-3d-smart-home-visualizations/839679) | Add-on / Docker | Built-in designer | n/a | Commercial, free tier | Last active Aug. 2025 | Touch buggy | Heatmaps, runs on old hardware | Mouse-oriented, internet access |
 | [Habitat](https://apps.apple.com/gb/app/id6790552615) | iOS/iPadOS app | LiDAR scan or floor plan import | Own ray tracer, HomeKit | Proprietary, £30/year or £80 one-off | v1.1, Aug. 2026 | iPad, Apple TV | Scanning instead of drawing, AR | Apple only, subscription, HA only optional |
