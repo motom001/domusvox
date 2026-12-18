@@ -39,7 +39,7 @@ Zwölf Tage nach der Analyse bewegt sich das Feld weiter schnell. An der Positio
 
 Was daraus folgt: Geräte, die ausfallen oder deren Batterie schwach wird, gehören in den Status, eine offene Innentür soll niemanden aufhalten, wichtige Geräte können vor dem Schalten nachfragen, und das Erkennen von Räumen auf einem Planfoto würde das Onboarding verkürzen. Diese Ideen stehen jetzt als Issues im Backlog.
 
-### Nachtrag vom 18.12.2026: Homescape 0.6
+### Nachtrag vom 18.12.2026
 
 Homescape ist in sechs Wochen von 0.1 auf 0.6.0 (14.12.2026) gewachsen: acht Releases, rund 280 statt 24 Sterne (laut einem Artikel vom 17.12.2026). Es ist weiter eine Home-Assistant-App (Add-on) oder ein Ordner unter `/config/www`, GPL-3.0-or-later, kostenlos, und spricht nur mit Home Assistant. Der Plan liegt in Home Assistant, ist Teil der Sicherungen und hat einen Planverlauf.
 

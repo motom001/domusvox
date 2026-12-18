@@ -39,7 +39,7 @@ Twelve days after the analysis, the field keeps moving fast. Nothing changes the
 
 What follows from it: devices that drop out or run low on battery belong in the status, an open inner door should not hold anyone back, critical devices can ask before switching, and recognising rooms on a plan photo would shorten onboarding. These ideas are now issues in the backlog.
 
-### Update of 2026-12-18: Homescape 0.6
+### Update of 2026-12-18
 
 Homescape has grown from 0.1 to 0.6.0 (2026-12-14) in six weeks: eight releases, around 280 stars instead of 24 (according to an article of 2026-12-17). It is still a Home Assistant app (add-on) or a folder under `/config/www`, GPL-3.0-or-later, free, and talks only to Home Assistant. The plan is stored in Home Assistant, is part of its backups and keeps a plan history.
 
