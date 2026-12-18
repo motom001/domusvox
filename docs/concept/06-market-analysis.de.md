@@ -23,9 +23,9 @@ Zwölf Tage nach der Analyse bewegt sich das Feld weiter schnell. An der Positio
 
 | Projekt | Seit der Analyse | Für uns interessant |
 | --- | --- | --- |
-| [NeonPlan 3D](https://github.com/Mastershort/neonplan3d/releases) | 3.x auf 4.2 | 3D-Ansicht in einem eigenen Fenster für einen zweiten Bildschirm; der Verlassen-Check zählt nur Türen und Fenster nach draußen; Sollwert-Sensoren zählen nicht mehr als Raumtemperatur; Saugroboter reinigen pro Raum; eigenes Forum mit Abstimmung über Ideen; bezahlte Erweiterungen lassen sich vorher ausprobieren |
-| [NextFloor](https://github.com/therealMRBK/NextFloor/releases) | 0.16 auf 0.39 | Luftströme von Lüftern und Klimageräten in 3D, Schimmelrisiko als Heatmap, Doppeltippen und Halten pro Möbel, eigene glTF-Modelle, genaue Wandwinkel und Hilfslinien im Editor |
-| [Diorama](https://github.com/CarlesRojas/ha-diorama/releases) | 1.8 auf 1.12 | Performance-Release mit gemessenen Zahlen auf gedrosselter CPU (Tippen neben eine Lampe von etwa 1 s auf 39 ms); „zweimal tippen“ pro Gerät; alle Etagen übereinander; Kacheln reagieren sofort und springen zurück, wenn das Gerät nicht antwortet |
+| NeonPlan 3D | 3.x auf 4.2 | 3D-Ansicht in einem eigenen Fenster für einen zweiten Bildschirm; der Verlassen-Check zählt nur Türen und Fenster nach draußen; Sollwert-Sensoren zählen nicht mehr als Raumtemperatur; Saugroboter reinigen pro Raum; eigenes Forum mit Abstimmung über Ideen; bezahlte Erweiterungen lassen sich vorher ausprobieren |
+| NextFloor | 0.16 auf 0.39 | Luftströme von Lüftern und Klimageräten in 3D, Schimmelrisiko als Heatmap, Doppeltippen und Halten pro Möbel, eigene glTF-Modelle, genaue Wandwinkel und Hilfslinien im Editor |
+| Diorama | 1.8 auf 1.12 | Performance-Release mit gemessenen Zahlen auf gedrosselter CPU (Tippen neben eine Lampe von etwa 1 s auf 39 ms); „zweimal tippen“ pro Gerät; alle Etagen übereinander; Kacheln reagieren sofort und springen zurück, wenn das Gerät nicht antwortet |
 
 **Neu im Blick**
 
@@ -39,7 +39,7 @@ Zwölf Tage nach der Analyse bewegt sich das Feld weiter schnell. An der Positio
 
 Was daraus folgt: Geräte, die ausfallen oder deren Batterie schwach wird, gehören in den Status, eine offene Innentür soll niemanden aufhalten, wichtige Geräte können vor dem Schalten nachfragen, und das Erkennen von Räumen auf einem Planfoto würde das Onboarding verkürzen. Diese Ideen stehen jetzt als Issues im Backlog.
 
-### Nachtrag vom 18.12.2026: Homescape 0.6
+### Nachtrag vom 18.12.2026
 
 Homescape ist in sechs Wochen von 0.1 auf 0.6.0 (14.12.2026) gewachsen: acht Releases, rund 280 statt 24 Sterne (laut einem Artikel vom 17.12.2026). Es ist weiter eine Home-Assistant-App (Add-on) oder ein Ordner unter `/config/www`, GPL-3.0-or-later, kostenlos, und spricht nur mit Home Assistant. Der Plan liegt in Home Assistant, ist Teil der Sicherungen und hat einen Planverlauf.
 
@@ -61,9 +61,9 @@ Was daraus folgt: An der Positionierung ändert sich nichts. Homescape bleibt ei
 
 Beide sind kostenlose MIT-Projekte für Home Assistant, erst seit Herbst 2026 öffentlich und zeigen, dass „3D-Haus im eigenen Editor zeichnen“ gerade zum Standard wird.
 
-**[Diorama](https://github.com/CarlesRojas/ha-diorama)** ist eine HACS-Karte von Carles Rojas ([simon42-Artikel](https://www.simon42.com/diorama-home-assistant-3d-karte/), 29.10.2026). Räume werden im eingebauten Vollbild-Editor auf einem Raster gezeichnet, Möbel und Lampen platziert und mit Entitäten verknüpft. Lampen leuchten im Modell, die Sonne wandert mit der Uhrzeit, eine Seitenleiste zeigt Widgets pro Gerät. Das Repo existiert seit Mitte September 2026 (Version 1.8.29), hat wenige Sterne und laut Autor noch „Ecken und Kanten“.
+**Diorama** ist eine HACS-Karte. Räume werden im eingebauten Vollbild-Editor auf einem Raster gezeichnet, Möbel und Lampen platziert und mit Entitäten verknüpft. Lampen leuchten im Modell, die Sonne wandert mit der Uhrzeit, eine Seitenleiste zeigt Widgets pro Gerät. Das Repo existiert seit Mitte September 2026 (Version 1.8.29), hat wenige Sterne und laut Autor noch „Ecken und Kanten“.
 
-**[NextFloor](https://github.com/therealMRBK/NextFloor)** ist eine HACS-Integration mit Karte, ein Fork von [NeonPlan 3D](https://github.com/Mastershort/neonplan3d) ([simon42-Artikel](https://www.simon42.com/nextfloor-home-assistant-3d-plan/), 02.11.2026). Der Funktionsumfang ist sehr breit: Geschosse, Dach, Garten, Sweet-Home-3D-Import, Heatmaps (Temperatur, Feuchte, CO2), Zeitreise durch die letzten Stunden, Alarme, Durchsagen, Kiosk-Modus mit Nachtdimmung und Sparstufe für Fire-Tablets. Version 0.16.1 nach knapp vier Wochen, rund 60 Sterne, laut Entwickler komplett mit KI-Unterstützung gebaut, Ein-Personen-Projekt.
+**NextFloor** ist eine HACS-Integration mit Karte, ein Fork von NeonPlan 3D. Der Funktionsumfang ist sehr breit: Geschosse, Dach, Garten, Sweet-Home-3D-Import, Heatmaps (Temperatur, Feuchte, CO2), Zeitreise durch die letzten Stunden, Alarme, Durchsagen, Kiosk-Modus mit Nachtdimmung und Sparstufe für Fire-Tablets. Version 0.16.1 nach knapp vier Wochen, rund 60 Sterne, laut Entwickler komplett mit KI-Unterstützung gebaut, Ein-Personen-Projekt.
 
 ### Vergleich der Alternativen
 
@@ -71,22 +71,22 @@ Vierzehn Projekte, sortiert nach Funktionsumfang und Verbreitung. Stand Ende Nov
 
 | Projekt | Art | Modell entsteht durch | Technik | Lizenz / Preis | Reife | Tablet / Kiosk | Stärke | Schwäche |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [NeonPlan 3D](https://github.com/Mastershort/neonplan3d) | HA-Integration + Karte | Eingebauter Editor, Import aus Sweet Home 3D, RoomPlan, DXF, glTF | Three.js, TypeScript | MIT, Pro-Funktionen und Möbel kostenpflichtig | 1,3k Sterne, Version 3.x | Ja, Kiosk, Fire-Tablet-Stufe | Größter Umfang, viele Importe | Komfort hinter Bezahlschranke, Einarbeitung |
-| [NextFloor](https://github.com/therealMRBK/NextFloor) | HA-Integration + Karte | Eingebauter Editor, Sweet-Home-3D-Import | k. A. | MIT, kostenlos | Fork, 0.16, ca. 60 Sterne | Ja, Kiosk mit Nachtdimmung | Zeitreise, Heatmaps, Alarme | Ein-Personen-Fork, unklare Pflege |
-| [Diorama](https://github.com/CarlesRojas/ha-diorama) | HACS-Karte | Eingebauter Raster-Editor | k. A. | MIT, kostenlos | Seit Sept. 2026, wenige Sterne | Für Wandtablet empfohlen | Einfacher Editor, Geräte-Widgets | Jung, Einrichtung dauert Abende |
-| [ha-floorplan](https://github.com/ExperienceLovelace/ha-floorplan) | HACS-Karte (2D) | SVG extern zeichnen | SVG | Apache-2.0, kostenlos | 1,6k Sterne, seit Jahren aktiv | Nicht beschrieben | Leicht, flexibel, bewährt | Kein 3D, SVG-Handarbeit |
-| [floor3d-card](https://github.com/adizanni/floor3d-card) | HACS-Karte | Extern (Sweet Home 3D + Export-Plugin) | Three.js, OBJ | MIT, kostenlos | 621 Sterne, seit 2024 ruhend | Touch eingeschränkt | Flexible Bindung, Vorbild vieler Forks | YAML-lastig, nicht gepflegt |
+| NeonPlan 3D | HA-Integration + Karte | Eingebauter Editor, Import aus Sweet Home 3D, RoomPlan, DXF, glTF | Three.js, TypeScript | MIT, Pro-Funktionen und Möbel kostenpflichtig | 1,3k Sterne, Version 3.x | Ja, Kiosk, Fire-Tablet-Stufe | Größter Umfang, viele Importe | Komfort hinter Bezahlschranke, Einarbeitung |
+| NextFloor | HA-Integration + Karte | Eingebauter Editor, Sweet-Home-3D-Import | k. A. | MIT, kostenlos | Fork, 0.16, ca. 60 Sterne | Ja, Kiosk mit Nachtdimmung | Zeitreise, Heatmaps, Alarme | Ein-Personen-Fork, unklare Pflege |
+| Diorama | HACS-Karte | Eingebauter Raster-Editor | k. A. | MIT, kostenlos | Seit Sept. 2026, wenige Sterne | Für Wandtablet empfohlen | Einfacher Editor, Geräte-Widgets | Jung, Einrichtung dauert Abende |
+| ha-floorplan | HACS-Karte (2D) | SVG extern zeichnen | SVG | Apache-2.0, kostenlos | 1,6k Sterne, seit Jahren aktiv | Nicht beschrieben | Leicht, flexibel, bewährt | Kein 3D, SVG-Handarbeit |
+| floor3d-card | HACS-Karte | Extern (Sweet Home 3D + Export-Plugin) | Three.js, OBJ | MIT, kostenlos | 621 Sterne, seit 2024 ruhend | Touch eingeschränkt | Flexible Bindung, Vorbild vieler Forks | YAML-lastig, nicht gepflegt |
 | [floor3d-card mod](https://community.home-assistant.io/t/floor3d-card-mod-updated-fork-of-the-3d-floor-plan-card-three-js-0-186-lit-3-sunlight-new-editor/1026920) | HACS-Karte (Fork) | Extern, Editor nur für Bindungen | Three.js 0.186, Lit 3 | MIT, kostenlos | Sept. 2026, v2.13 | Nicht beschrieben | Sonnenlicht, Personen-Tracking | Modell weiter extern |
 | [Floor3DX](https://community.home-assistant.io/t/floor3dx-card-the-3d-floor-plan-card-plus-two-optional-companions-a-2d-snapshot-card-and-a-learning-enabled-scheduler/1029922) | HACS-Karte + 2D-Karte + Scheduler | Extern (GLB aus Sweet Home 3D, Blender) | Three.js r186, Draco/KTX2 | MIT, kostenlos | Okt. 2026, v2.18 | 2D-Snapshot-Karte fürs Wandtablet | Videos auf Flächen, lernender Zeitplan | Rechenlast, YAML |
 | [floor3dpro-card](https://community.home-assistant.io/t/floor3d-pro-card-game-engine-backbone-edition/975682) | HACS-Karte | Extern (diverse CAD-Tools) | Three.js | MIT, kostenlos | 2026, v1.5 | Mobil-Profil | Viele Optionen | Ruckelt ab ca. 6 Lichtern, iPad-Editor |
 | [Ready-Made 3D Floorplan](https://community.home-assistant.io/t/ready-made-3d-floorplan-for-home-assistant-physics-based-lighting-fully-offline-no-extra-tools/1012715) | HACS-Karte (Custom-Repo) | Extern (GLB aus Sweet Home 3D, Blender), Marker im HA-Bearbeitungsmodus | Three.js r165 | Lizenz nicht genannt, kostenlos | Juni 2026, Kommentare bis Sept. | Läuft flüssig auf altem Surface-Wandtablet | Lichtsimulation je Leuchte, Lux-Sensoren, offline | Konfiguration nur im Browser gespeichert |
-| [Blender-Haus (skycryer)](https://community.home-assistant.io/t/my-house-as-a-live-3d-dashboard-blender-model-three-js-driven-by-home-assistant/1026746) | Eigenständige Web-Seite über HA-WebSocket | Blender-Skript aus Bauplänen, Draco-glTF | Three.js 0.170, kein Build | Nicht genannt, Einzelprojekt | Sept./Okt. 2026, kein Release | Auf iPad Pro getestet, Performance dokumentiert | Saubere Tablet-Optimierung, Energie, Saugroboter | Auf ein Haus zugeschnitten, Blender nötig |
-| [Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/) | HA-App (Add-on) | Automatisch aus HA-Bereichen, prozedural; seit 0.6 auch aus einem Grundrissbild (Beta) | Three.js, React | GPL-3.0, kostenlos | Seit Nov. 2026, v0.6 (Dez.) | Wandtablet genannt | Startet ohne Zeichnen | Sehr jung, nur HAOS |
-| [HA-Floorplanner](https://community.simon42.com/t/3d-floorplan-haus-zeichnen-in-3d-sehen-alles-per-klick-steuern/93733) | HA-Add-on / Docker | Eingebauter 2D-Editor | k. A. | Open Source, Lizenz unklar | Seit Okt. 2026, v4.47 | Ja, Kiosk-Modus | Szenen und Heizregeln im Plan | Laut Entwickler unfertig |
+| [Blender-Haus](https://community.home-assistant.io/t/my-house-as-a-live-3d-dashboard-blender-model-three-js-driven-by-home-assistant/1026746) | Eigenständige Web-Seite über HA-WebSocket | Blender-Skript aus Bauplänen, Draco-glTF | Three.js 0.170, kein Build | Nicht genannt, Einzelprojekt | Sept./Okt. 2026, kein Release | Auf iPad Pro getestet, Performance dokumentiert | Saubere Tablet-Optimierung, Energie, Saugroboter | Auf ein Haus zugeschnitten, Blender nötig |
+| Homescape | HA-App (Add-on) | Automatisch aus HA-Bereichen, prozedural; seit 0.6 auch aus einem Grundrissbild (Beta) | Three.js, React | GPL-3.0, kostenlos | Seit Nov. 2026, v0.6 (Dez.) | Wandtablet genannt | Startet ohne Zeichnen | Sehr jung, nur HAOS |
+| HA-Floorplanner | HA-Add-on / Docker | Eingebauter 2D-Editor | k. A. | Open Source, Lizenz unklar | Seit Okt. 2026, v4.47 | Ja, Kiosk-Modus | Szenen und Heizregeln im Plan | Laut Entwickler unfertig |
 | [Zircon3D](https://community.home-assistant.io/t/zircon3d-creating-interactive-3d-smart-home-visualizations/839679) | Add-on / Docker | Eingebauter Designer | k. A. | Kommerziell, Gratis-Stufe | Zuletzt aktiv Aug. 2025 | Touch fehlerhaft | Heatmaps, läuft auf alter Hardware | Maus-orientiert, Internetzugriffe |
 | [Habitat](https://apps.apple.com/gb/app/id6790552615) | iOS/iPadOS-App | LiDAR-Scan oder Grundriss-Import | Eigener Raytracer, HomeKit | Proprietär, £30/Jahr oder £80 einmalig | v1.1, Aug. 2026 | iPad, Apple TV | Scan statt Zeichnen, AR | Nur Apple, Abo, HA nur optional |
 
-Nicht in der Tabelle: [Digital Twin für Homey](https://homey.app/de-at/app/eu.paulkok.digitaltwin/) (nur Anzeige, Homey Pro, Abo geplant). Das Blender-Haus ist als Vorbild für die Tablet-Performance und die Architektur als eigenständige Web-App interessant.
+Nicht in der Tabelle: Digital Twin für Homey (nur Anzeige, Homey Pro, Abo geplant). Das Blender-Haus ist als Vorbild für die Tablet-Performance und die Architektur als eigenständige Web-App interessant.
 
 ### Weitere Produkte am Markt
 
@@ -121,11 +121,11 @@ Die Software ist bei allen Home-Assistant-Projekten kostenlos; die Kosten stecke
 
 | Lösung | Software | Abo / Zusatzkäufe | Nötige Hardware oder Dienstleistung |
 | --- | --- | --- | --- |
-| [NeonPlan 3D](https://github.com/Mastershort/neonplan3d) | Kern kostenlos (MIT) | 9 Pro-Add-ons und Möbelpakete als Einmalkauf, Preise nicht veröffentlicht | Home-Assistant-Server |
+| NeonPlan 3D | Kern kostenlos (MIT) | 9 Pro-Add-ons und Möbelpakete als Einmalkauf, Preise nicht veröffentlicht | Home-Assistant-Server |
 | NextFloor, Diorama, Homescape, HA-Floorplanner, floor3d-Familie, ha-floorplan, Ready-Made, Blender-Haus | Kostenlos | Keine | Home-Assistant-Server |
 | [Zircon3D](https://community.home-assistant.io/t/zircon3d-creating-interactive-3d-smart-home-visualizations/839679) | Gratis-Stufe | Bezahlstufe, Preis nicht abrufbar | Home Assistant oder Docker-Host |
 | [Habitat](https://apps.apple.com/gb/app/id6790552615) | Freemium | £3,99/Monat, £29,99/Jahr oder £79,99 einmalig | Apple-Gerät, für Scan mit LiDAR |
-| [Digital Twin für Homey](https://homey.app/de-at/app/eu.paulkok.digitaltwin/) | Derzeit kostenlos | Geplant 9,95 €/Jahr | [Homey Pro](https://homey.app/de-ch/store/product/homey) 399 € |
+| Digital Twin für Homey | Derzeit kostenlos | Geplant 9,95 €/Jahr | [Homey Pro](https://homey.app/de-ch/store/product/homey) 399 € |
 | [Polycam](https://poly.cam/pricing) | Free (nur glTF) | Basic 150 $/Jahr, Business 300 $/Jahr je Nutzer | LiDAR-Gerät für Raumscan |
 | [magicplan](https://magicplan.app/pricing) | 2 Projekte gratis | Sketch 12,99 $/Monat oder 129,99 $/Jahr; Profi-Pläne auf Anfrage | LiDAR-iPhone/iPad Pro empfohlen |
 | [Planner 5D](https://planner5d.com/de/pricing) | Free eingeschränkt | Premium 59,99 $/Jahr, Professional 399,99 $/Jahr | Keine |
@@ -278,7 +278,7 @@ Auswirkung auf das Konzept:
 Der 3D-Editor ist kein Unterscheidungsmerkmal mehr: Allein zwischen September und November 2026 sind fünf neue Projekte mit eingebautem Editor erschienen. Offen sind andere Dinge.
 
 - **Fernbedienung statt Zwilling.** Alle Projekte zeigen den aktuellen Zustand und schalten Geräte. Wissen über das Haus (Leitungen, Sicherungen, Wartung, Geräte-Handbücher, Verlauf) bildet keines ab. Nur NextFloor hat eine kurze Zeitreise.
-- **Gebaut von Bastlern für Bastler.** Kein Projekt nennt Personas oder Usability-Tests. Mitbewohner, Kinder und Gäste kommen in keiner Doku vor. Die Einrichtung kostet laut simon42 „den einen oder anderen Abend“.
+- **Gebaut von Bastlern für Bastler.** Kein Projekt nennt Personas oder Usability-Tests. Mitbewohner, Kinder und Gäste kommen in keiner Doku vor. Die Einrichtung kostet laut einem Testbericht „den einen oder anderen Abend“.
 - **Kein Flur-Szenario.** Kiosk-Modi gibt es (NeonPlan, NextFloor, HA-Floorplanner), aber keine Ansicht für den Blick im Vorbeigehen: Kann ich das Haus verlassen? Was ist beim Heimkommen passiert?
 - **Nachhaltigkeit unklar.** Die meisten Neuheiten sind Ein-Personen-Projekte in Version 0.x, teils komplett KI-generiert. Das Original floor3d-card ruht seit 2024. Automatisierte Tests oder Performance-Budgets sind nirgends dokumentiert.
 - **Datenschutz ist kein Thema.** Ein Grundriss mit Kameras, Schlössern und Anwesenheit ist sensibel. Kein Projekt beschreibt, wie diese Daten geschützt werden; Zircon3D macht sogar Internetzugriffe.
@@ -331,13 +331,6 @@ Diese Liste ist der Stand der Analyse. Festgelegt ist inzwischen **DomusVox** (D
 
 ### Quellen
 
-- [simon42: Diorama](https://www.simon42.com/diorama-home-assistant-3d-karte/)
-- [simon42: NextFloor](https://www.simon42.com/nextfloor-home-assistant-3d-plan/)
-- [simon42: Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/)
-- [simon42-Forum: HA-Floorplanner](https://community.simon42.com/t/3d-floorplan-haus-zeichnen-in-3d-sehen-alles-per-klick-steuern/93733)
-- [GitHub: NeonPlan 3D](https://github.com/Mastershort/neonplan3d/wiki)
-- [GitHub: floor3d-card](https://github.com/adizanni/floor3d-card)
-- [GitHub: ha-floorplan](https://www.github.com/ExperienceLovelace/ha-floorplan)
 - [HA-Forum: floor3d-card mod](https://community.home-assistant.io/t/floor3d-card-mod-updated-fork-of-the-3d-floor-plan-card-three-js-0-186-lit-3-sunlight-new-editor/1026920)
 - [HA-Forum: Floor3DX](https://community.home-assistant.io/t/floor3dx-card-the-3d-floor-plan-card-plus-two-optional-companions-a-2d-snapshot-card-and-a-learning-enabled-scheduler/1029922)
 - [HA-Forum: floor3dpro-card](https://community.home-assistant.io/t/floor3d-pro-card-game-engine-backbone-edition/975682)
@@ -345,7 +338,6 @@ Diese Liste ist der Stand der Analyse. Festgelegt ist inzwischen **DomusVox** (D
 - [HA-Forum: Blender-Haus mit three.js](https://community.home-assistant.io/t/my-house-as-a-live-3d-dashboard-blender-model-three-js-driven-by-home-assistant/1026746)
 - [HA-Forum: Ready-Made 3D Floorplan](https://community.home-assistant.io/t/ready-made-3d-floorplan-for-home-assistant-physics-based-lighting-fully-offline-no-extra-tools/1012715)
 - [App Store: Habitat](https://apps.apple.com/gb/app/id6790552615)
-- [Homey: Digital Twin](https://homey.app/de-at/app/eu.paulkok.digitaltwin/)
 
 Scan- und Planungs-Clients: [Polycam App Store](https://apps.apple.com/de/app/polycam-3d-scans-grundrisse/id1532482376), [Polycam Preise](https://poly.cam/pricing), [Apple RoomPlan](https://developer.apple.com/documentation/roomplan), [magicplan](https://magicplan.app/), [Planner 5D iOS](https://planner5d.com/de/mobile/ios), [Planner 5D Preise](https://planner5d.com/de/pricing), [Sweet Home 3D Funktionen](https://www.sweethome3d.com/features/).
 
