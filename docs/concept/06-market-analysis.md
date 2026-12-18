@@ -334,7 +334,6 @@ This list reflects the state of the analysis. **DomusVox** has since been decide
 - [simon42: Diorama](https://www.simon42.com/diorama-home-assistant-3d-karte/)
 - [simon42: NextFloor](https://www.simon42.com/nextfloor-home-assistant-3d-plan/)
 - [simon42: Homescape](https://www.simon42.com/homescape-home-assistant-3d-puppenhaus/)
-- [Article: Homescape floor plan import](https://www.simon42.com/homescape-grundriss-import-home-assistant/)
 - [simon42 forum: HA-Floorplanner](https://community.simon42.com/t/3d-floorplan-haus-zeichnen-in-3d-sehen-alles-per-klick-steuern/93733)
 - [GitHub: NeonPlan 3D](https://github.com/Mastershort/neonplan3d/wiki)
 - [GitHub: floor3d-card](https://github.com/adizanni/floor3d-card)
