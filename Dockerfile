@@ -9,7 +9,7 @@
 # The openPlan3D commit inside the image, see the openplan3d stage below.
 ARG OPENPLAN3D_COMMIT=1e6837d7f35b093900a9608947e13cb0bf73683a
 
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
@@ -33,7 +33,7 @@ RUN npm run build && node scripts/build-packages.mjs
 # --- openPlan3D (#187): the floor plan editor, opened inside DomusVox under /plan/ ---
 # A fixed commit of the fork motom001/openplan3d (branch embed-mode, which adds the
 # embed mode). Never "the newest": a new commit comes as a pull request the CI checks.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS openplan3d
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS openplan3d
 ARG OPENPLAN3D_COMMIT
 WORKDIR /src
 ADD --keep-git-dir=false https://github.com/motom001/openPlan3D.git#${OPENPLAN3D_COMMIT} ./
@@ -46,7 +46,7 @@ RUN NPM_CONFIG_INCLUDE=dev npm ci --no-audit --no-fund --ignore-scripts \
  && mkdir /out && cp -r build node_modules package.json LICENSE /out/
 
 # --- Runtime stage: Node.js only, no npm dependencies, runs as an unprivileged user ---
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 # The app needs only the node binary: remove npm, npx, Yarn and Corepack, which
 # the base image bundles together with their own dependencies (smaller attack surface).
 # Security fixes of Alpine packages (OpenSSL, say) arrive before a new base image does.
