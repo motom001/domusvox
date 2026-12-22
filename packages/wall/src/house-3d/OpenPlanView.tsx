@@ -8,6 +8,7 @@ import {
 import type { PlanTurn } from "@domusvox/openplan3d";
 import { useEffect, useRef } from "preact/hooks";
 import type { Language, Translate } from "../i18n/index.ts";
+import { fromEditor, toEditor } from "../plan-editor/editor-names.ts";
 import { viewLoad } from "../plan-editor/OpenPlan3D.tsx";
 import { DAYLIGHT, roomAtTap, viewOverlay, viewStates } from "./openplan-view.ts";
 
@@ -76,7 +77,12 @@ export function OpenPlanView({
   /** The floor chosen in the views tree, or all floors stacked; the view frames the house anew. */
   const sendFloor = () => {
     view.current?.postMessage(
-      { type: "openplan3d", version: 1, kind: "view", floor: latest.current.level ?? "all" },
+      toEditor({
+        type: "openplan3d",
+        version: 1,
+        kind: "view",
+        floor: latest.current.level ?? "all",
+      }),
       window.location.origin,
     );
   };
@@ -85,16 +91,18 @@ export function OpenPlanView({
     const { house: h, states: s, place: p, air: a, sunShown: real, sunny: lit } = latest.current;
     const sun = real ? sunPosition(p, new Date()) : DAYLIGHT;
     view.current?.postMessage(
-      viewStates(h, s, turn.current, sun, (device, signal) =>
-        t(signal === "talking" ? "doorbell.markerTalking" : "doorbell.markerRinging", {
-          name: localize(device.name, language),
-        }),
+      toEditor(
+        viewStates(h, s, turn.current, sun, (device, signal) =>
+          t(signal === "talking" ? "doorbell.markerTalking" : "doorbell.markerRinging", {
+            name: localize(device.name, language),
+          }),
+        ),
       ),
       window.location.origin,
     );
     // What DomusVox computed about the rooms, drawn over the house (#298).
     view.current?.postMessage(
-      viewOverlay(h, s, turn.current, { air: a, sunny: lit, language }),
+      toEditor(viewOverlay(h, s, turn.current, { air: a, sunny: lit, language })),
       window.location.origin,
     );
   };
@@ -103,12 +111,16 @@ export function OpenPlanView({
     const onMessage = (event: MessageEvent) => {
       const target = frame.current?.contentWindow;
       if (!target || event.origin !== window.location.origin || event.source !== target) return;
-      const data = event.data as { type?: unknown; version?: unknown; kind?: unknown } | null;
+      const data = fromEditor(event.data) as {
+        type?: unknown;
+        version?: unknown;
+        kind?: unknown;
+      } | null;
       if (data?.type !== "openplan3d" || data.version !== 1) return;
       if (data.kind === "ready") {
         const { load, turn: laid } = viewLoad(latest.current.house, language, latest.current.level);
         turn.current = laid;
-        target.postMessage(load, window.location.origin);
+        target.postMessage(toEditor(load), window.location.origin);
         view.current = target;
         sendFloor();
         send();
