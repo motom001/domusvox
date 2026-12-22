@@ -3,9 +3,7 @@
 # checks that matter for them (docs/concept/08-operations-roadmap.md). Reads the changed paths, one
 # per line, on stdin and prints "<area>=true|false" lines for $GITHUB_OUTPUT.
 #
-#   code       anything but documentation: lint, types, tests, browser check, CodeQL
-#   actions    workflows and actions: CodeQL for Actions
-#   python     Python files and their tooling: CodeQL for Python
+#   code       anything but documentation: lint, types, tests, browser check
 #   deps       manifests and workflows: dependency review
 #   container  what goes into the container image: Trivy scan and smoke test
 #
@@ -14,7 +12,7 @@
 # so a failed detection runs everything.
 set -euo pipefail
 
-areas=(code actions python deps container)
+areas=(code deps container)
 
 all_true() {
   for area in "${areas[@]}"; do echo "${area}=true"; done
@@ -33,8 +31,6 @@ if [ "$count" -eq 0 ] || [ "$count" -ge 3000 ]; then
 fi
 
 docs='^docs/|\.md$|^mkdocs\.yml$|^requirements-docs\.(in|txt)$|^LICENSE$|^\.markdownlint|^\.github/ISSUE_TEMPLATE/'
-actions='^\.github/'
-python='\.py$|(^|/)pyproject\.toml$|^requirements-ci\.(in|txt)$|^ruff\.toml$'
 deps='(^|/)package(-lock)?\.json$|^requirements-[a-z]+\.(in|txt)$|(^|/)pyproject\.toml$|^\.github/(workflows|actions)/'
 container='^Dockerfile$|^\.dockerignore$|(^|/)package(-lock)?\.json$|^packages/(hub|core|domusvox-openplan3d)/|^registry/npm/|^scripts/build-packages\.mjs$|^tsconfig\.base\.json$|^version\.txt$|^\.github/workflows/security\.yml$|^scripts/ci-changes\.sh$'
 
@@ -43,7 +39,5 @@ has() {
 }
 
 if printf '%s\n' "$files" | grep -qvE "$docs"; then echo "code=true"; else echo "code=false"; fi
-echo "actions=$(has "$actions")"
-echo "python=$(has "$python")"
 echo "deps=$(has "$deps")"
 echo "container=$(has "$container")"
