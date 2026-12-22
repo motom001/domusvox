@@ -27,7 +27,7 @@ import {
 import { roomSides, type RoomWallSide } from "./room-measures.ts";
 import { elementRef, type ElementType } from "./package.ts";
 import type { DeviceStates } from "./integration.ts";
-import { summarize } from "./status.ts";
+import { roomInsideOf, summarize } from "./status.ts";
 import { electricalOf, type BoardModule, type Circuit } from "./electrical.ts";
 
 /** An element type with the package it comes from, as the AI finds it in the catalogue. */
@@ -695,7 +695,12 @@ export function houseState(house: House, states: DeviceStates, language: string)
   const list = (devices: typeof s.openWindows) =>
     devices.map((d) => ({ name: localize(d.name, language), room: room(d.roomId) }));
   return {
-    allClosedAndOff: s.level === "ok",
+    // Never "all closed" while a window or door has nothing that reports on it (#845).
+    allClosedAndOff: s.level === "ok" && s.watching && s.unseen.length === 0,
+    cannotSee: s.unseen.map((o) => ({
+      kind: o.kind,
+      room: room(roomInsideOf(house, o)?.id ?? o.roomIds[0] ?? ""),
+    })),
     openWindows: list(s.openWindows),
     tiltedWindows: list(s.tilted),
     openDoors: list(s.openDoors),

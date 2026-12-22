@@ -40,6 +40,10 @@ export interface StatusSummary {
   readonly heatingOutside: readonly Device[];
   /** Devices that do not answer; never shown as a guessed state. */
   readonly unavailable: readonly Device[];
+  /** Windows and outside doors nothing reports on (#845): their state is unknown, never "closed". */
+  readonly unseen: readonly Opening[];
+  /** False when no device reports a window, door, gate, lock or light: nothing can be said (#845). */
+  readonly watching: boolean;
 }
 
 /** A fan heater, oil radiator or other heater that is plugged in (#230), by its words. */
@@ -92,6 +96,45 @@ export function countsBeforeLeaving(house: House, device: Device): boolean {
   if (device.kind !== "door" || device.beforeLeaving || !device.attachedTo) return true;
   const part = partById(house, device.attachedTo);
   return part?.type !== "opening" || leadsOutside(house, part.opening);
+}
+
+/** The device kinds that tell whether a window or door is closed; a locked door is a closed one. */
+const REPORTS_CLOSED: ReadonlySet<string> = new Set(["window", "door", "gate", "lock"]);
+
+/**
+ * The windows and outside doors no device reports on (#845). A contact placed
+ * in a room without saying which window it sits on stands for one of them.
+ * Openings of a garage or garden shed do not count, the house is closed behind them.
+ */
+export function unseenOpenings(house: House): Opening[] {
+  const openings = house.apartment.openings ?? [];
+  const ids = new Set(openings.map((o) => o.id));
+  const reporting = house.household.devices.filter((d) => REPORTS_CLOSED.has(d.kind));
+  const seen = new Set(reporting.map((d) => d.attachedTo));
+  const loose = new Map<string, number>();
+  for (const d of reporting) {
+    if (d.attachedTo !== undefined && ids.has(d.attachedTo)) continue;
+    const key = `${d.roomId} ${d.kind === "window" ? "window" : "door"}`;
+    loose.set(key, (loose.get(key) ?? 0) + 1);
+  }
+  const rooms = new Map(house.apartment.rooms.map((r) => [r.id, r]));
+  return openings.filter((o) => {
+    if (o.kind === "opening" || seen.has(o.id) || !leadsOutside(house, o)) return false;
+    if (o.roomIds.every((id) => isUnheated(rooms.get(id)))) return false;
+    for (const id of o.roomIds) {
+      const key = `${id} ${o.kind}`;
+      const left = loose.get(key) ?? 0;
+      if (left === 0) continue;
+      loose.set(key, left - 1);
+      return false;
+    }
+    return true;
+  });
+}
+
+/** The room inside the warm house an opening belongs to, for a door to the garage the hallway. */
+export function roomInsideOf(house: House, opening: Opening): Room | undefined {
+  return house.apartment.rooms.find((r) => opening.roomIds.includes(r.id) && !isUnheated(r));
 }
 
 export function summarize(house: House, states: DeviceStates): StatusSummary {
@@ -169,5 +212,7 @@ export function summarize(house: House, states: DeviceStates): StatusSummary {
     heatersOn,
     heatingOutside,
     unavailable,
+    unseen: unseenOpenings(house),
+    watching: house.household.devices.some((d) => d.kind === "light" || REPORTS_CLOSED.has(d.kind)),
   };
 }

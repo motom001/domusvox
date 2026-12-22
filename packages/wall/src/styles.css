@@ -1071,6 +1071,12 @@ button.menu__row:hover:not(:disabled) {
   color: var(--attention-text);
 }
 
+/* Nothing reports yet (#845): neither green nor a warning. */
+.status--unknown {
+  background: var(--surface);
+  color: var(--text);
+}
+
 .status__body {
   display: flex;
   gap: 0.75rem;
@@ -1132,6 +1138,57 @@ button.menu__row:hover:not(:disabled) {
 .leaving__room {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* The last round (#845): one big row per room, ticked in passing */
+.leaving__round {
+  margin: 1rem 0 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: var(--frame) solid var(--line-strong);
+  min-width: 0;
+}
+
+.leaving__round legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.leaving__round-intro {
+  clear: both;
+  margin: 0;
+  color: var(--muted);
+}
+
+.leaving__stops {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.leaving__stop {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  width: 100%;
+  padding: 0.35rem 0;
+  font-weight: 600;
+}
+
+.leaving__stop input {
+  grid-row: 1 / span 2;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.leaving__stop .leaving__room {
+  font-weight: 400;
 }
 
 .leaving__actions {

@@ -1,8 +1,9 @@
 import { sunPosition, type GeoPoint, type StatusSummary } from "@domusvox/core";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { formatTemperature, type Language, type Translate } from "../i18n/index.ts";
-import type { StatusText } from "../status-text.ts";
+import { statusLook, type StatusText } from "../status-text.ts";
 import { Icon } from "./Icon.tsx";
+import { LOOK_ICONS } from "./StatusLine.tsx";
 
 /** The weather switch of the 3D view; the calm screen asks for weather only when it is on. */
 const WEATHER_KEY = "domusvox.house3d.weather";
@@ -162,7 +163,7 @@ export function CalmScreen({
   return (
     <button
       type="button"
-      class={`calm calm--${summary.level}${night ? " calm--night" : ""}`}
+      class={`calm calm--${statusLook(summary)}${night ? " calm--night" : ""}`}
       onClick={() => {
         setCalm(false);
       }}
@@ -191,7 +192,7 @@ export function CalmScreen({
           </span>
         )}
         <span class="calm__status">
-          <Icon name={summary.level === "ok" ? "check" : "warning"} />
+          <Icon name={LOOK_ICONS[statusLook(summary)]} />
           <span>
             <span class="calm__headline">{text.headline}</span>
             {text.lines.length > 0 && <span class="calm__lines">{text.lines.join(" · ")}</span>}

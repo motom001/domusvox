@@ -12,7 +12,7 @@ import { planLeaves } from "./components/leaves.ts";
 import { liveLink } from "./components/DeviceControl.tsx";
 import { stillProblem } from "./components/CameraView.tsx";
 import { doorbellCamera, newRings } from "./components/DoorbellAlert.tsx";
-import { statusText } from "./status-text.ts";
+import { statusLook, statusText } from "./status-text.ts";
 
 describe("i18n", () => {
   it("detects German and falls back to English", () => {
@@ -53,6 +53,40 @@ describe("status line text", () => {
       "1 Fenster offen: Küche",
       "2 Lichter an: Wohnzimmer und Flur",
     ]);
+  });
+
+  it("gives an all-clear only for what it can see (#845)", () => {
+    const base = createDemoHouse();
+    const quiet = {
+      ...base,
+      household: { devices: base.household.devices.filter((d) => d.kind === "window") },
+    };
+    const states = new Map(
+      quiet.household.devices.map((d) => [d.id, { kind: "contact", open: false }] as const),
+    );
+    const say = (house: typeof base) =>
+      statusText(summarize(house, states), house, createTranslator("en"), "en");
+    expect(say(quiet)).toEqual({
+      headline: "Everything DomusVox can see is closed and off.",
+      lines: ["Out of sight: windows or doors in 4 rooms"],
+    });
+    const openings = (base.apartment.openings ?? []).filter((o) =>
+      quiet.household.devices.some((d) => d.attachedTo === o.id),
+    );
+    expect(say({ ...quiet, apartment: { ...quiet.apartment, openings } })).toEqual({
+      headline: "All windows and doors are closed and all lights are off.",
+      lines: [],
+    });
+  });
+
+  it("gives no green all-clear for a home without devices (#845)", () => {
+    const base = createDemoHouse();
+    const empty = { ...base, household: { devices: [] } };
+    const summary = summarize(empty, new Map());
+    expect(statusLook(summary)).toBe("unknown");
+    expect(statusText(summary, empty, createTranslator("en"), "en").headline).toBe(
+      "Nothing here reports yet whether something is open or on.",
+    );
   });
 
   it("says in one line that a whole system is out of reach (D53)", () => {
@@ -221,8 +255,9 @@ describe("status line text", () => {
     integration.set("hallway-light", { kind: "light", on: false });
     const summary = summarize(house, integration.states());
     expect(statusText(summary, house, createTranslator("en"), "en")).toEqual({
-      headline: "All windows and doors are closed and all lights are off.",
-      lines: [],
+      headline: "Everything DomusVox can see is closed and off.",
+      // Two windows of the demo house have no contact on purpose (#845).
+      lines: ["Out of sight: Guest toilet and Study"],
     });
   });
 });

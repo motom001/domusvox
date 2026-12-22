@@ -119,6 +119,14 @@
   "laundry.airNow": "{room}: Wäsche trocknet und die Luftfeuchte ist {humidity} %. Jetzt zehn Minuten lüften.",
   "laundry.closeWindow": "{room}: Das Fenster ist offen und es hat nur noch {temperature}. Schließ das Fenster, im warmen Raum trocknet die Wäsche besser.",
   "status.allGood": "Alle Fenster und Türen sind zu und alle Lichter sind aus.",
+  "status.seenGood": "Alles, was DomusVox sehen kann, ist zu und aus.",
+  "status.unseen": "Nicht im Blick: {places}",
+  "status.unseenMany": {
+    "one": "Nicht im Blick: Fenster oder Türen in {count} Raum",
+    "other": "Nicht im Blick: Fenster oder Türen in {count} Räumen"
+  },
+  "status.nothingConnected": "Noch meldet hier nichts, ob etwas offen oder an ist.",
+  "status.nothingConnected.hint": "Verbinde Fenster, Türen oder Lichter. Dann siehst du hier, was vor dem Gehen zu tun ist.",
   "status.beforeLeaving": "Bevor du gehst:",
   "status.windowsOpen": {
     "one": "{count} Fenster offen: {places}",
@@ -175,6 +183,24 @@
   "leaving.allLightsOff": {
     "one": "{count} Licht ausschalten",
     "other": "Alle {count} Lichter ausschalten"
+  },
+  "leaving.seenDone": {
+    "one": "Alles, was DomusVox sehen kann, ist zu und aus. Schau noch in {count} Raum.",
+    "other": "Alles, was DomusVox sehen kann, ist zu und aus. Schau noch in {count} Räume."
+  },
+  "leaving.round.title": "Letzte Runde",
+  "leaving.round.intro": "Diese Fenster und Türen kann DomusVox nicht sehen. Hak sie im Vorbeigehen ab.",
+  "leaving.round.time": {
+    "one": "Der kürzeste Weg dauert etwa {count} Minute.",
+    "other": "Der kürzeste Weg dauert etwa {count} Minuten."
+  },
+  "leaving.round.windows": {
+    "one": "{count} Fenster",
+    "other": "{count} Fenster"
+  },
+  "leaving.round.doors": {
+    "one": "{count} Tür nach draußen",
+    "other": "{count} Türen nach draußen"
   },
   "leaving.done": "Fertig",
   "view.label": "Anzeigen als",

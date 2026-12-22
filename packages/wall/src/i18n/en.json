@@ -119,6 +119,14 @@
   "laundry.airNow": "{room}: laundry is drying and the humidity is {humidity} %. Air for ten minutes now.",
   "laundry.closeWindow": "{room}: the window is open and it is only {temperature}. Close the window, the laundry dries better in a warm room.",
   "status.allGood": "All windows and doors are closed and all lights are off.",
+  "status.seenGood": "Everything DomusVox can see is closed and off.",
+  "status.unseen": "Out of sight: {places}",
+  "status.unseenMany": {
+    "one": "Out of sight: windows or doors in {count} room",
+    "other": "Out of sight: windows or doors in {count} rooms"
+  },
+  "status.nothingConnected": "Nothing here reports yet whether something is open or on.",
+  "status.nothingConnected.hint": "Connect windows, doors or lights. Then this line says what to do before you leave.",
   "status.beforeLeaving": "Before you leave:",
   "status.windowsOpen": {
     "one": "{count} window open: {places}",
@@ -175,6 +183,24 @@
   "leaving.allLightsOff": {
     "one": "Turn off {count} light",
     "other": "Turn off all {count} lights"
+  },
+  "leaving.seenDone": {
+    "one": "Everything DomusVox can see is closed and off. {count} room left to look into.",
+    "other": "Everything DomusVox can see is closed and off. {count} rooms left to look into."
+  },
+  "leaving.round.title": "Last round",
+  "leaving.round.intro": "DomusVox cannot see these windows and doors. Tick them off in passing.",
+  "leaving.round.time": {
+    "one": "The shortest way takes about {count} minute.",
+    "other": "The shortest way takes about {count} minutes."
+  },
+  "leaving.round.windows": {
+    "one": "{count} window",
+    "other": "{count} windows"
+  },
+  "leaving.round.doors": {
+    "one": "{count} outside door",
+    "other": "{count} outside doors"
   },
   "leaving.done": "Done",
   "view.label": "Show as",

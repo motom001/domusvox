@@ -6,6 +6,8 @@ DomusVox benutzt einfache Wörter. Diese Liste sagt, welches Wort wir wofür ver
 | --- | --- | --- |
 | Hallway View | Flurblick | Die Anzeige auf dem Tablet im Flur, die den Zustand des Zuhauses zeigt. |
 | status line | Statuszeile | Der Satz oben, der sagt, ob alles in Ordnung ist, z. B. „Bevor du gehst: 1 Fenster offen: Küche“. |
+| last round | Letzte Runde | Der kurze Weg vorbei an Fenstern und Außentüren, die DomusVox nicht sehen kann, unter „Ich gehe“. |
+| out of sight | nicht im Blick | Ein Fenster oder eine Außentür, von der nichts meldet. DomusVox nennt sie nie geschlossen. |
 | floor plan | Grundriss | Die Zeichnung eines Geschosses von oben, mit Räumen und Geräten. |
 | list | Liste | Dasselbe wie der Grundriss, als Liste von Geschossen und Räumen. Am besten für Screenreader und kleine Bildschirme. |
 | floor | Geschoss | Eine Ebene des Hauses: Erdgeschoss, Obergeschoss, Keller. |

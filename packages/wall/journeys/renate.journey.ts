@@ -68,5 +68,9 @@ journey(
     await page.getByRole("button", { name: "Alle 2 Lichter ausschalten" }).click();
     await expect(page.getByText("Noch 1 Sache offen oder an.")).toBeVisible();
     await shot("All lights off from the door");
+
+    // The last round (#845): what DomusVox cannot see, ticked in passing.
+    await page.getByRole("checkbox", { name: /Gäste-WC/ }).check();
+    await shot("The last round past the windows nobody watches");
   },
 );
