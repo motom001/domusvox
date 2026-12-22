@@ -1,4 +1,4 @@
-import { localize, type Floor, type House } from "@domusvox/core";
+import { frontDoorOf, localize, roomInsideOf, type Floor, type House } from "@domusvox/core";
 import type { Language, Translate } from "../i18n/index.ts";
 import { STEPS, type Step } from "../setup/state.ts";
 
@@ -32,6 +32,23 @@ export function floor3dFromHash(hash: string): string | undefined {
   const match = /^#floor=(.+)$/.exec(hash);
   const id = match?.[1] ? decodeURIComponent(match[1]) : undefined;
   return id === "all" ? undefined : id;
+}
+
+/**
+ * The floor 3D shows for an address, by its level; null for all floors stacked.
+ * Without a floor in the address the floor plan editor's view opens on the
+ * floor with the front door: open from above, every room can be seen there.
+ */
+export function level3dFromHash(hash: string, house: House, openFromAbove: boolean): number | null {
+  const { floors } = house.building;
+  if (openFromAbove && !hash.startsWith("#floor=")) {
+    const front = frontDoorOf(house);
+    const room = front && roomInsideOf(house, front);
+    const floor = floors.find((f) => f.id === room?.floorId) ?? floors.find((f) => f.level === 0);
+    return floor?.level ?? null;
+  }
+  const id = floor3dFromHash(hash);
+  return floors.find((f) => f.id === id)?.level ?? null;
 }
 
 export interface HomePlace {
