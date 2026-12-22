@@ -83,6 +83,7 @@ import { listInstalled } from "../packages/store.ts";
 import { openPlanDoc } from "../shared-docs.ts";
 import { sha256 } from "../packages/archive.ts";
 import { keptNotes, movedNotes, withNotes } from "./kept-notes.ts";
+import { fromEditor, toEditor } from "./editor-names.ts";
 import {
   bandOfChoice,
   coverageOverlay,
@@ -207,7 +208,8 @@ function keep(kept: KeptProject): void {
 /**
  * What openPlan3D sends (embed mode v1, motom001/openPlan3D#311): `ready`, `loaded` (with the
  * project it made of a `plan`), `changed` and `done` (the project, numbered by `revision`), `error`
- * (a `load` it refused, by `code`), and the fork's `control` and `open`.
+ * (a `load` it refused, by `code`), and the fork's `control` and `open` (on the wire with the
+ * fork's prefix, `x-domusvox-…`, read back by `fromEditor`).
  */
 interface EditorMessage {
   type: "openplan3d";
@@ -227,7 +229,7 @@ interface EditorMessage {
 }
 
 function editorMessage(data: unknown): EditorMessage | undefined {
-  const m = data as Partial<EditorMessage> | null;
+  const m = fromEditor(data) as Partial<EditorMessage> | null;
   return m?.type === "openplan3d" && m.version === 1 ? (m as EditorMessage) : undefined;
 }
 
@@ -848,7 +850,7 @@ function EmbeddedOpenPlan({
       return element ? [{ element, id: e.key, label: e.label }] : [];
     });
     editor.current.postMessage(
-      { type: "openplan3d", version: 1, kind: "links", links },
+      toEditor({ type: "openplan3d", version: 1, kind: "links", links }),
       window.location.origin,
     );
   };
@@ -862,14 +864,14 @@ function EmbeddedOpenPlan({
     window.history.replaceState(null, "", url);
     const id = editorFurnitureIds(latest.current, project.current).get(part) ?? part;
     target.postMessage(
-      { type: "openplan3d", version: 1, kind: "show", id },
+      toEditor({ type: "openplan3d", version: 1, kind: "show", id }),
       window.location.origin,
     );
   };
   useEffect(sendLinks, [house]);
   const sendMarks = (focus?: string, extra?: PlanMark) => {
     editor.current?.postMessage(
-      {
+      toEditor({
         type: "openplan3d",
         version: 1,
         kind: "marks",
@@ -880,7 +882,7 @@ function EmbeddedOpenPlan({
           ...(extra ? [extra] : []),
         ],
         ...(focus ? { focus } : {}),
-      },
+      }),
       window.location.origin,
     );
   };
@@ -902,12 +904,14 @@ function EmbeddedOpenPlan({
     if (reach !== "off") {
       coverageSent.current = true;
       editor.current.postMessage(
-        reachOverlay(house, reach, turnRef.current, {
-          room: (seconds) =>
-            seconds === undefined
-              ? t("edit.openPlanReachNone")
-              : t("edit.openPlanReachSeconds", { seconds: String(Math.round(seconds)) }),
-        }),
+        toEditor(
+          reachOverlay(house, reach, turnRef.current, {
+            room: (seconds) =>
+              seconds === undefined
+                ? t("edit.openPlanReachNone")
+                : t("edit.openPlanReachSeconds", { seconds: String(Math.round(seconds)) }),
+          }),
+        ),
         window.location.origin,
       );
       return;
@@ -916,7 +920,7 @@ function EmbeddedOpenPlan({
     if (!band) {
       coverageBefore.current = undefined;
       editor.current.postMessage(
-        { type: "openplan3d", version: 1, kind: "overlay" },
+        toEditor({ type: "openplan3d", version: 1, kind: "overlay" }),
         window.location.origin,
       );
       return;
@@ -932,7 +936,7 @@ function EmbeddedOpenPlan({
     );
     // The first picture for a choice is the "before"; one without any sender is no before.
     if (!before && levels.size > 0) coverageBefore.current = { radio, levels };
-    editor.current.postMessage(overlay, window.location.origin);
+    editor.current.postMessage(toEditor(overlay), window.location.origin);
   }, [house, radio, reach]);
   const place = useOverWorkArea(root);
   // Rooms the last saves took out, named with their devices (#195).
@@ -1168,20 +1172,22 @@ function EmbeddedOpenPlan({
     /** The plan into openPlan3D once it said it is ready. */
     const opened = (target: Window) => {
       target.postMessage(
-        asJson({
-          ...loadMessage(),
-          ...(resume
-            ? {
-                project: onPlot(onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0)),
-              }
-            : {
-                plan: handed,
-                // Where north is once the plan is laid straight (degrees clockwise from up).
-                north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
-              }),
-          // Templates once the plot is in too, so they are not offered twice.
-          ...(templates && !plotPending ? { start: "templates" } : {}),
-        }),
+        toEditor(
+          asJson({
+            ...loadMessage(),
+            ...(resume
+              ? {
+                  project: onPlot(onFloor(withoutOldOutlines(resume.project), unturned.story ?? 0)),
+                }
+              : {
+                  plan: handed,
+                  // Where north is once the plan is laid straight (degrees clockwise from up).
+                  north: turn ? Math.round((turn.angle * 180) / Math.PI) : 0,
+                }),
+            // Templates once the plot is in too, so they are not offered twice.
+            ...(templates && !plotPending ? { start: "templates" } : {}),
+          }),
+        ),
         window.location.origin,
       );
       // The outline of the house, the parcels and what sticks out, drawn over the plan.
@@ -1227,11 +1233,13 @@ function EmbeddedOpenPlan({
           plotPending = false;
           project.current = withNotes(message.project, notes);
           target.postMessage(
-            asJson({
-              ...loadMessage(),
-              project: onPlot(project.current),
-              ...(templates ? { start: "templates" } : {}),
-            }),
+            toEditor(
+              asJson({
+                ...loadMessage(),
+                project: onPlot(project.current),
+                ...(templates ? { start: "templates" } : {}),
+              }),
+            ),
             window.location.origin,
           );
           sendShow(target);

@@ -517,7 +517,7 @@ test.describe("Floor plan editor (#139)", () => {
         document.querySelector("output").textContent = "walls=" + (plan.walls?.length ?? 0);
         revision = 0;
         parent.postMessage({ type: "openplan3d", version: 1, kind: "loaded",
-          ...(e.data.plan ? { project: plan } : {}) }, location.origin);
+          ...(e.data.plan ? { "x-domusvox-project": plan } : {}) }, location.origin);
         document.querySelector("button").onclick = () => parent.postMessage({ type: "openplan3d",
           version: 1, kind: "changed", revision: ++revision, project: { ...plan, edited: true } }, location.origin);
       });
@@ -1040,7 +1040,7 @@ test.describe("Floor plan editor (#139)", () => {
     // Stands in for openPlan3D: shows what came with "load".
     const fake = `<!doctype html><title>openPlan3D</title><output></output><script>
       addEventListener("message", (e) => {
-        if (e.data?.kind === "load") document.querySelector("output").textContent = "start=" + e.data.start;
+        if (e.data?.kind === "load") document.querySelector("output").textContent = "start=" + e.data["x-domusvox-start"];
       });
       parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
     </script>`;

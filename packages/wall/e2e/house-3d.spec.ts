@@ -240,11 +240,11 @@ test.describe("3D view through openPlan3D (#298)", () => {
           window.got = [];
           addEventListener("message", (event) => {
             got.push(event.data);
-            if (event.data.kind !== "states") return;
+            if (event.data.kind !== "x-domusvox-states") return;
             const lit = Object.values(event.data.lights).find((l) => l.on && l.at);
             if (lit && !window.tapped) {
               window.tapped = true;
-              parent.postMessage({ type: "openplan3d", version: 1, kind: "tapped", element: "room",
+              parent.postMessage({ type: "openplan3d", version: 1, kind: "x-domusvox-tapped", element: "room",
                 id: "x", floorId: "f", level: lit.floor ?? 0, at: lit.at }, location.origin);
             }
           });
@@ -260,7 +260,16 @@ test.describe("3D view through openPlan3D (#298)", () => {
         .evaluate((f: HTMLIFrameElement) =>
           (f.contentWindow as unknown as { got: { kind: string }[] }).got.map((m) => m.kind),
         );
-    await expect.poll(got).toEqual(expect.arrayContaining(["load", "view", "states", "overlay"]));
+    await expect
+      .poll(got)
+      .toEqual(
+        expect.arrayContaining([
+          "load",
+          "x-domusvox-view",
+          "x-domusvox-states",
+          "x-domusvox-overlay",
+        ]),
+      );
     // The room of the light that is on opens with its controls.
     const room = page.locator(".house3d__room");
     await expect(room.getByRole("heading", { level: 2 })).not.toBeEmpty();
@@ -272,7 +281,7 @@ test.describe("3D view through openPlan3D (#298)", () => {
         .evaluate(
           (f: HTMLIFrameElement) =>
             (f.contentWindow as unknown as { got: { kind: string; labels?: unknown[] }[] }).got
-              .filter((m) => m.kind === "overlay")
+              .filter((m) => m.kind === "x-domusvox-overlay")
               .at(-1)?.labels?.length ?? 0,
         );
     await expect.poll(lastOverlay).toBe(0);

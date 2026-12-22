@@ -13,11 +13,11 @@ test.describe("Equipment and the floor plan", () => {
       const say = () => document.querySelector("output").textContent =
         "show=" + shown + " | " + links.map((l) => l.element + "=" + l.label).join(", ");
       addEventListener("message", (e) => {
-        if (e.data?.kind === "links") { links = e.data.links; say(); }
-        if (e.data?.kind === "show") { shown = e.data.id; say(); }
+        if (e.data?.kind === "x-domusvox-links") { links = e.data.links; say(); }
+        if (e.data?.kind === "x-domusvox-show") { shown = e.data.id; say(); }
       });
       document.getElementById("tap").onclick = () => parent.postMessage(
-        { type: "openplan3d", version: 1, kind: "open", id: links[0].id, element: links[0].element },
+        { type: "openplan3d", version: 1, kind: "x-domusvox-open", id: links[0].id, element: links[0].element },
         location.origin);
       parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
     </script>`;
