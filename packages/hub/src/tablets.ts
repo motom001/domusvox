@@ -28,12 +28,16 @@ export function allows(role: Role | undefined, needed: Role): boolean {
   return role !== undefined && ROLES.indexOf(role) >= ROLES.indexOf(needed);
 }
 
+/** The views a tablet can open with (#415, #850). */
+export const START_VIEWS = ["glance", "plan", "3d", "list"] as const;
+export type StartView = (typeof START_VIEWS)[number];
+
 /** Where a tablet opens (#415); every part is optional. */
 export interface TabletStart {
   readonly home?: string;
   readonly floor?: string;
   readonly room?: string;
-  readonly view?: "plan" | "3d" | "list";
+  readonly view?: StartView;
 }
 
 /**
@@ -226,7 +230,7 @@ export function parseStart(value: unknown): TabletStart | undefined {
     home?: string;
     floor?: string;
     room?: string;
-    view?: "plan" | "3d" | "list";
+    view?: StartView;
   } = {};
   for (const part of ["home", "floor", "room"] as const) {
     const given = v[part];
@@ -235,8 +239,9 @@ export function parseStart(value: unknown): TabletStart | undefined {
     start[part] = given;
   }
   if (v.view !== undefined) {
-    if (v.view !== "plan" && v.view !== "3d" && v.view !== "list") return undefined;
-    start.view = v.view;
+    const view = START_VIEWS.find((known) => known === v.view);
+    if (!view) return undefined;
+    start.view = view;
   }
   return start;
 }

@@ -25,6 +25,13 @@ describe("a tablet's start (#415)", () => {
     expect(startPlace(undefined, house)).toBeUndefined();
   });
 
+  it("opens at a glance on the wall unless another view is chosen (#850)", () => {
+    expect(startPlace({ floor: room.floorId }, house, "glance")?.view).toBe("glance");
+    expect(startPlace({ view: "plan" }, house, "glance")?.view).toBe("plan");
+    expect(startPlace({ view: "glance" }, house)?.view).toBe("glance");
+    expect(startHash({ floor: "eg", view: "glance" })).toBe("#glance/eg");
+  });
+
   it("writes the address the plan keeps", () => {
     expect(startHash({ floor: "eg", view: "plan" })).toBe("#plan/eg");
     expect(startHash({ floor: "eg", view: "list" })).toBe("#list");

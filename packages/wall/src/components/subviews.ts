@@ -21,9 +21,9 @@ export function floorsTopDown(house: House): Floor[] {
   return [...house.building.floors].sort((a, b) => b.level - a.level);
 }
 
-/** The floor shown on the Hallway View, from "#plan/<floor id>". */
+/** The floor shown on the Hallway View, from "#plan/<floor id>" or "#glance/<floor id>". */
 export function floorFromHash(hash: string): string | undefined {
-  const match = /^#plan\/(.+)$/.exec(hash);
+  const match = /^#(?:plan|glance)\/(.+)$/.exec(hash);
   return match?.[1] ? decodeURIComponent(match[1]) : undefined;
 }
 

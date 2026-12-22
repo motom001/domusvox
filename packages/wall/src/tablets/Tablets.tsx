@@ -722,6 +722,7 @@ function AddTablet({
 }
 
 const VIEW_KEY: Record<NonNullable<TabletStart["view"]>, MessageKey> = {
+  glance: "view.glance",
   plan: "view.plan",
   list: "view.list",
   "3d": "view.3d",
@@ -962,7 +963,7 @@ function StartForm({
             setView(e.currentTarget.value);
           }}
         >
-          {(["plan", "list", "3d"] as const).map((v) => (
+          {(["glance", "plan", "list", "3d"] as const).map((v) => (
             <option key={v} value={v}>
               {t(VIEW_KEY[v])}
             </option>

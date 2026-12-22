@@ -10,11 +10,24 @@ Der Flurblick ist eine Web-App. Jedes aktuelle Tablet mit Browser kann ihn zeige
 ## 2. Als App installieren
 
 1. Tippe in Chrome auf das Menü (drei Punkte) und wähle **Zum Startbildschirm hinzufügen**, dann **Installieren**.
-2. Öffne DomusVox über den Startbildschirm. Es startet im Vollbild und im Querformat, ohne Adressleiste, im Wandmodus: Das Haus füllt den Bildschirm, die Ansichten sind an den Rand geklappt (ein Tipp auf den Anfasser holt sie zurück).
+2. Öffne DomusVox über den Startbildschirm. Es startet im Vollbild und im Querformat, ohne Adressleiste, im Wandmodus und zeigt das Zuhause **Auf einen Blick** (siehe unten). Unter **Mehr** sind der Grundriss mit allen Geräten und die Liste einen Tipp entfernt; dort sind die Ansichten an den Rand geklappt (ein Tipp auf den Anfasser holt sie zurück).
 3. Solange die App offen ist, bleibt der Bildschirm an. Nach einer Minute ohne Berührung wird er ruhig: Uhrzeit, Datum, das Wetter draußen (wenn in der 3D-Ansicht eingeschaltet) und der Zustand des Zuhauses auf dunklem Grund, nachts gedimmt. Was Aufmerksamkeit braucht, bleibt sichtbar. Ein Tipp holt das Zuhause zurück und löst sonst nichts aus. Ausschalten wie gewohnt mit der Taste am Tablet.
 4. **Meine Favoriten:** Der Stern (☆) neben einem Gerät, im Raum oder in der Liste, legt es als großen Knopf direkt unter die Statuszeile. Ein weiterer Tipp auf den Stern nimmt es wieder weg. Die Favoriten bleiben auf diesem Tablet, für jedes Zuhause eigene.
 5. **Wäsche drinnen trocknen:** Tippe im Plan auf den Raum und auf **Hier trocknet Wäsche**. Einen Tag lang achtet DomusVox dann auf diesen Raum: Es bittet ums Lüften, wenn die Luftfeuchte 65 % erreicht, und ums Schließen des Fensters, wenn es bei offenem Fenster kälter als 16 °C wird. Ein weiterer Tipp beendet es früher.
 6. **Türen in der Statuszeile:** Die Statuszeile und **Bevor du gehst** zählen nur Türen nach draußen: in einer Außenwand oder zu Garage, Wintergarten oder einem anderen unbeheizten Raum. Eine offene Schlafzimmer- oder Badtür zeigt der Plan weiter, sie hält dich aber nicht auf. Soll eine Tür im Haus trotzdem zählen (etwa die Tür zur Kellertreppe), hake bei ihrem Kontakt in der Werkbank unter **Smart Home** **Zählt bei „Bevor du gehst“** an.
+
+## Auf einen Blick
+
+Ein großer Plan des Geschosses in Leuchtlinien, daneben in ganzen Sätzen, was gerade wichtig ist.
+
+- **Licht, Luft, Wärme** ändert, was der Plan zeigt. Gelb ist Licht und Grau ist aus, Blau ist kalte Luft, Orange ist Wärme. Ein offenes Fenster oder eine offene Außentür ist in allen dreien rot, mit dem Wort „offen“.
+- **Licht:** Tippe einen Raum an, um sein Licht zu schalten. Ein Raum mit mehreren Lampen hat eine Taste, die ihn groß öffnet; dort lässt sich jede Lampe antippen.
+- **Wärme:** Tippe die Temperatur eines Raums an und gib die neue ein, von 5 bis 28 °C.
+- **Ich gehe** und **Gute Nacht** zeigen, was noch offen oder an ist, und schalten das Licht aus. Sie fragen, ob die Heizung auf 17 °C heruntergehen soll; ohne Antwort bleibt sie, wie sie ist. Danach holt **Wieder wie vorher** die Heizung zurück.
+- Hinweise kommen von selbst: ein Fenster, das schon länger offen ist, ein feuchter Raum, eine Heizung, die bei offenem Fenster läuft.
+- **2D / 3D** wechselt zwischen dem Plan und dem 3D-Bild des Zuhauses.
+
+Soll ein Tablet mit einer anderen Ansicht öffnen, wähle sie in der Werkbank unter **Tablets**. DomusVox braucht dafür Kontakte an Fenstern und Türen, Feuchtesensoren und Thermostate; was es nicht sehen kann, nennt es nie geschlossen.
 
 ## 3. Zur Wandanzeige machen
 

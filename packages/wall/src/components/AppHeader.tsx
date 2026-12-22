@@ -40,6 +40,7 @@ export type Area = "home" | "workbench";
 
 /** The views of an area, shown as links next to the work area. */
 export type ViewId =
+  | "glance"
   | "plan"
   | "list"
   | "3d"
@@ -456,7 +457,17 @@ function DisplayMenu(props: DisplayMenuProps) {
  * its address in viewHref; every page then shows it in the same place.
  */
 const VIEWS: Record<Area, readonly ViewId[]> = {
-  home: ["plan", "list", "3d", "fuse-box-home", "power", "water-home", "heating-home", "gas-home"],
+  home: [
+    "glance",
+    "plan",
+    "list",
+    "3d",
+    "fuse-box-home",
+    "power",
+    "water-home",
+    "heating-home",
+    "gas-home",
+  ],
   // Three steps to a home on the wall, in groups (one editor, #356); see WORKBENCH_GROUPS.
   // The homes are switched and managed from the menu at the home's name (#356).
   workbench: [
@@ -592,6 +603,7 @@ const PART_OF: Partial<Record<ViewId, ViewId>> = {
 };
 
 const VIEW_KEY = {
+  glance: "view.glance",
   plan: "view.plan",
   list: "view.list",
   "3d": "view.3d",
@@ -623,6 +635,7 @@ const VIEW_KEY = {
 /** Where a view lives; plan and list are views of the Hallway View page. */
 function viewHref(view: ViewId, onHallway: boolean): string {
   switch (view) {
+    case "glance":
     case "plan":
     case "list":
     case "power":

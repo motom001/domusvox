@@ -46,7 +46,7 @@ Das Flur-Tablet hat meist die Rolle „Schalten“. Um direkt dort etwas einzuri
 
 ## Startraum (#415)
 
-Jedes Tablet hat seinen eigenen Start: **Haus, Geschoss, Raum und Ansicht** (Grundriss, 3D, Liste). Das Flur-Tablet öffnet sein Geschoss im Grundriss, der Flur ist mit „Sie sind hier“ markiert. Nach einer Weile ohne Berührung kehrt es dorthin zurück, wie der ruhige Bildschirm. Der Start liegt auf dem Server, ein neu installiertes Tablet behält ihn.
+Jedes Tablet hat seinen eigenen Start: **Haus, Geschoss, Raum und Ansicht** (Auf einen Blick, Grundriss, 3D, Liste). Das Flur-Tablet öffnet sein Geschoss auf einen Blick; im Grundriss ist der Flur mit „Sie sind hier“ markiert. Nach einer Weile ohne Berührung kehrt es dorthin zurück, wie der ruhige Bildschirm. Der Start liegt auf dem Server, ein neu installiertes Tablet behält ihn.
 
 ## Tablets betreuen (#416, #417)
 

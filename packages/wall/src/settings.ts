@@ -1,7 +1,8 @@
 import { detectLanguage, isLanguage, type Language } from "./i18n/index.ts";
 import { notePrefs } from "./prefs.ts";
 
-export type View = "plan" | "list";
+/** "glance" is the one large plan for the hallway tablet (#850). */
+export type View = "glance" | "plan" | "list";
 
 /** Appearance as in Ablago (#272): follow the device, light, dark, or high contrast (light, stronger). */
 export type Appearance = "auto" | "light" | "dark" | "contrast";
@@ -117,8 +118,12 @@ export function applyDisplay(settings: Pick<Settings, "appearance" | "textSize">
   document.dispatchEvent(new Event(DISPLAY_EVENT));
 }
 
-/** Small screens start with the list, which reads better than a tiny floor plan. */
-export function initialView(): View {
+/**
+ * A tablet on the wall starts with the home at a glance (#850); small screens
+ * start with the list, which reads better than a tiny floor plan.
+ */
+export function initialView(wall = false): View {
+  if (wall) return "glance";
   return (window.matchMedia?.("(max-width: 599px)").matches ?? false) ? "list" : "plan";
 }
 /* eslint-enable @typescript-eslint/no-unnecessary-condition */

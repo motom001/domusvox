@@ -1,0 +1,798 @@
+/*
+ * The glance view (#850): one dark sheet with the floor as glowing lines.
+ * Its colours mean one thing each and do not follow the look of the rest of
+ * the app: yellow is light, orange warmth, blue cold air, red open.
+ */
+.glance {
+  --glance-bg: #0d0e0f;
+  --glance-ink: #f1efe9;
+  --glance-soft: #c0c3c4;
+  --glance-wall: #d9dbda;
+  --glance-grey: #85898c;
+  --glance-dim: #565a5d;
+  --glance-yellow: #ffc94d;
+  --glance-red: #ff4d42;
+  --glance-red-text: #ff9389;
+  --glance-blue: #58c4ff;
+  --glance-heat: #ff8a3c;
+  --glance-card: #212224;
+
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(15rem, 21vw) minmax(0, 1fr);
+  background: var(--glance-bg);
+  color: var(--glance-ink);
+  color-scheme: dark;
+  transition: background 1s;
+}
+
+.high-contrast .glance {
+  --glance-bg: #000;
+  --glance-ink: #fff;
+  --glance-soft: #fff;
+  --glance-wall: #fff;
+  --glance-grey: #b9bcbe;
+  --glance-dim: #85898c;
+}
+
+.glance--night {
+  --glance-bg: #0b0807;
+  --glance-ink: #ecdccc;
+  --glance-soft: #cbb9a9;
+  --glance-wall: #a08c7d;
+  --glance-grey: #7d6b5e;
+  --glance-dim: #4a3e37;
+  --glance-yellow: #f0ae4a;
+  --glance-card: #221a16;
+}
+
+.glance button,
+.glance-pad button,
+.glance-side a {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* The app's own hover colours are for its light pages; a touch screen keeps the last one. */
+.glance .glance-tag:hover,
+.glance .glance-bulb:hover,
+.glance .glance-cell__touch:hover {
+  background: none;
+}
+
+.glance .glance-plain:hover,
+.glance .glance-inline:hover,
+.glance .glance-cell__more:hover:not(:disabled),
+.glance .glance-cell__degrees:hover:not(:disabled) {
+  background: var(--glance-card);
+}
+
+.glance .glance-main:hover {
+  background: #fff;
+}
+
+.glance-pad__keys button:hover:not(.glance-main) {
+  background: #ffffff2e;
+}
+
+.glance .glance-tabs > :hover:not([aria-pressed="true"]),
+.glance-list button:hover,
+.glance-list a:hover {
+  background: #ffffff1f;
+  color: inherit;
+}
+
+.glance button:disabled {
+  cursor: default;
+}
+
+.glance button:focus-visible,
+.glance-pad button:focus-visible,
+.glance-side a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.glance p,
+.glance ul,
+.glance h2,
+.glance-pad p,
+.glance-pad h2 {
+  margin: 0;
+  padding: 0;
+}
+
+/* ---- the words ---- */
+.glance-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 1.4rem 0 1.4rem 1.5rem;
+}
+
+.glance-side h2 {
+  font-size: 1.9rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.glance-side h2:focus {
+  outline: none;
+}
+
+.glance-clock {
+  color: var(--glance-soft);
+  font-size: 1.05rem;
+}
+
+.glance-clock b {
+  display: block;
+  font-size: 3rem;
+  font-weight: 300;
+  line-height: 1.05;
+  color: var(--glance-ink);
+}
+
+.glance-say {
+  display: grid;
+  gap: 0.7rem;
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--glance-soft);
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.glance-say [role="status"] {
+  display: grid;
+  gap: 0.7rem;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+
+.glance-say__open {
+  color: var(--glance-red-text);
+}
+
+.glance-say__light {
+  color: var(--glance-yellow);
+}
+
+.glance-say__good {
+  color: var(--glance-ink);
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+
+.glance-tip {
+  color: var(--glance-soft);
+  font-size: 1.05rem;
+}
+
+.glance .glance-inline {
+  display: block;
+  margin-top: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 1rem;
+  border-radius: 0.8rem;
+  background: var(--glance-card);
+  color: var(--glance-ink);
+}
+
+.glance-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+
+.glance-do {
+  margin-top: auto;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.glance-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.glance .glance-main,
+.glance .glance-plain {
+  min-height: 3.25rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.9rem;
+  font-size: clamp(0.95rem, 1.45vw, 1.15rem);
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.glance .glance-main,
+.glance-pad .glance-main {
+  background: #f1efe9;
+  color: #141414;
+}
+
+.glance .glance-plain {
+  background: var(--glance-card);
+}
+
+.glance-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: var(--glance-card);
+}
+
+.glance-tabs > * {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.2rem 0.1rem;
+  border-radius: 0.8rem;
+  font-size: clamp(0.78rem, 1.25vw, 1.05rem);
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.glance .glance-tabs--theme > * {
+  min-height: 3.1rem;
+  font-size: clamp(0.95rem, 1.45vw, 1.15rem);
+  font-weight: 500;
+}
+
+.glance .glance-tabs [aria-pressed="true"] {
+  background: #f1efe9;
+  color: #141414;
+}
+
+.glance .glance-tabs [aria-pressed="true"][data-theme="light"] {
+  background: var(--glance-yellow);
+}
+
+.glance .glance-tabs [aria-pressed="true"][data-theme="air"] {
+  background: var(--glance-blue);
+}
+
+.glance .glance-tabs [aria-pressed="true"][data-theme="warmth"] {
+  background: var(--glance-heat);
+}
+
+.glance-list {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.glance-list li > *:not(b, span),
+.glance-list__open {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--glance-card);
+  text-align: left;
+  text-decoration: none;
+}
+
+.glance-list b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.glance-list span {
+  color: var(--glance-soft);
+  font-size: 0.95rem;
+}
+
+.glance-list button b {
+  color: var(--glance-yellow);
+}
+
+.glance-list__open {
+  box-shadow: inset 0 0 0 2px var(--glance-red);
+}
+
+.glance-list__open b {
+  color: var(--glance-red-text);
+}
+
+.glance-ask {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.glance-ask legend {
+  padding: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+/* ---- the plan ---- */
+.glance-stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0.5rem;
+  overflow: hidden;
+}
+
+.glance-plan {
+  position: relative;
+  container-type: inline-size;
+}
+
+.glance-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.glance-lines path,
+.glance-lines circle {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glance-outer {
+  stroke: var(--glance-wall);
+  stroke-width: 0.075;
+}
+
+.glance-inner {
+  stroke: var(--glance-grey);
+  stroke-width: 0.045;
+}
+
+.glance-stuff {
+  stroke: var(--glance-dim);
+  stroke-width: 0.024;
+  transition: stroke 0.5s;
+}
+
+.glance-glass {
+  stroke: var(--glance-wall);
+  stroke-width: 0.03;
+  stroke-opacity: 0.6;
+}
+
+.glance-door {
+  stroke: var(--glance-wall);
+  stroke-width: 0.045;
+  stroke-dasharray: 0.13 0.12;
+}
+
+.glance-open {
+  stroke: var(--glance-red);
+  stroke-width: 0.1;
+}
+
+.glance-lines .glance-halo {
+  stroke-linecap: butt;
+}
+
+.glance-lines .glance-halo.glance-open {
+  stroke-linecap: round;
+}
+
+/* A wide faint line under each line: the glow, without a filter the tablet has to work out. */
+.glance-halo.glance-outer {
+  stroke-width: 0.26;
+  stroke-opacity: 0.12;
+}
+
+.glance-halo.glance-inner {
+  stroke-width: 0.17;
+  stroke-opacity: 0.1;
+}
+
+.glance-halo.glance-stuff {
+  stroke-width: 0.12;
+  stroke-opacity: 0;
+}
+
+.glance-halo.glance-open {
+  stroke-width: 0.4;
+  stroke-opacity: 0.28;
+}
+
+.glance-pool {
+  transition: opacity 0.5s;
+}
+
+.glance-pool-0 {
+  stop-color: #ffd97a;
+  stop-opacity: 0.62;
+}
+
+.glance-pool-1 {
+  stop-color: #ffb836;
+  stop-opacity: 0.3;
+}
+
+.glance-pool-2 {
+  stop-color: #ff9d1a;
+  stop-opacity: 0.12;
+}
+
+.glance--night .glance-pool-0 {
+  stop-opacity: 0.42;
+}
+
+.glance-spill-0 {
+  stop-color: #ffc94d;
+  stop-opacity: 0.34;
+}
+
+.glance-spill-1 {
+  stop-color: #ffc94d;
+  stop-opacity: 0;
+}
+
+.glance-lines .glance-warm {
+  fill: var(--glance-heat);
+  transition: opacity 0.6s;
+}
+
+.glance-lines .glance-lamp circle {
+  fill: var(--glance-bg);
+  stroke: var(--glance-grey);
+  stroke-width: 0.04;
+  transition: all 0.4s;
+}
+
+.glance-lamp path {
+  stroke: #fff0c2;
+  stroke-width: 0.06;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.glance-stage--light .glance-room--on .glance-stuff {
+  stroke: #ffdc8f;
+}
+
+.glance-stage--light .glance-room--on .glance-halo.glance-stuff {
+  stroke: #ffb52e;
+  stroke-opacity: 0.22;
+}
+
+.glance-lines .glance-room--on .glance-lamp circle {
+  fill: #fff6d8;
+  stroke: #fff6d8;
+}
+
+.glance-room--on .glance-lamp path {
+  opacity: 1;
+}
+
+.glance-stream {
+  stroke: var(--glance-blue);
+  stroke-width: 0.05;
+  stroke-dasharray: 1.1 0.9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .glance-stream {
+    animation: glance-flow 3.4s linear infinite;
+  }
+}
+
+@keyframes glance-flow {
+  to {
+    stroke-dashoffset: -4;
+  }
+}
+
+.glance-cell {
+  position: absolute;
+  color: var(--glance-soft);
+}
+
+.glance-cell__touch {
+  position: absolute;
+  inset: 3px;
+  display: block;
+  padding: 0;
+  border-radius: 8px;
+  text-align: left;
+}
+
+button.glance-cell__touch:active {
+  background: #ffffff14;
+}
+
+.glance-cell__words {
+  position: absolute;
+  left: 1cqw;
+  top: 0.8cqw;
+  font-size: clamp(0.9rem, 1.9cqw, 1.5rem);
+  line-height: 1.2;
+  /* Keeps the words clear of the furniture lines behind them. */
+  text-shadow:
+    0 0 2px var(--glance-bg),
+    0 0 3px var(--glance-bg),
+    0 0 5px var(--glance-bg),
+    0 0 8px var(--glance-bg),
+    0 0 8px var(--glance-bg);
+}
+
+.glance-cell__words b {
+  display: block;
+  font-weight: 500;
+}
+
+.glance-cell__state {
+  font-size: 0.88em;
+}
+
+.glance-cell--on {
+  color: #fff3d0;
+}
+
+.glance-cell--damp .glance-cell__state {
+  color: var(--glance-blue);
+}
+
+.glance .glance-cell__more,
+.glance .glance-cell__degrees {
+  position: absolute;
+  right: 0.8cqw;
+  bottom: 0.8cqw;
+  min-height: 3rem;
+  padding: 0 0.7em;
+  border-radius: 0.9rem;
+  background: var(--glance-card);
+  box-shadow: inset 0 0 0 1.5px var(--glance-grey);
+  color: var(--glance-ink);
+  white-space: nowrap;
+}
+
+.glance .glance-cell__degrees {
+  font-size: clamp(1.5rem, 3.6cqw, 2.6rem);
+  line-height: 1;
+}
+
+.glance-cell__degrees svg {
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.12em;
+  fill: var(--glance-heat);
+}
+
+.glance .glance-tag {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 3.75rem;
+  min-height: 3rem;
+  padding: 0;
+  transform: translate(-50%, -50%);
+}
+
+.glance-tag__word {
+  padding: 0.3em 0.7em 0.36em;
+  border-radius: 1em;
+  background: var(--glance-red);
+  color: #1d0300;
+  font-size: clamp(0.9rem, 1.7cqw, 1.25rem);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ---- one room, large ---- */
+.glance .glance-bulb {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  min-width: 6rem;
+  padding: 0;
+  transform: translate(-50%, -2rem);
+}
+
+.glance-bulb__dot {
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  border: 3px solid var(--glance-grey);
+  background: var(--glance-bg);
+  transition: all 0.3s;
+}
+
+.glance-bulb--on .glance-bulb__dot {
+  border-color: #fff6d8;
+  background: #fff6d8;
+  box-shadow:
+    0 0 0 9px #ffc94d55,
+    0 0 44px 12px #ffb836aa;
+}
+
+.glance-bulb__name {
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--glance-bg);
+  line-height: 1.2;
+}
+
+.glance-bulb__name small {
+  display: block;
+  color: var(--glance-soft);
+}
+
+.glance-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 4vh;
+  z-index: 9;
+  width: max-content;
+  max-width: min(35rem, 88vw);
+  transform: translateX(-50%);
+  padding: 0.8rem 1.2rem;
+  border-radius: 0.9rem;
+  background: #f1efe9;
+  color: #141414;
+  font-size: 1.1rem;
+}
+
+/* ---- the number pad ---- */
+.glance-pad {
+  --glance-soft: #c0c3c4;
+
+  width: min(26rem, 94vw);
+  max-height: 96vh;
+  padding: 1.25rem 1.4rem;
+  border: 0;
+  border-radius: 1.4rem;
+  background: #1c1d1f;
+  color: #f1efe9;
+  color-scheme: dark;
+}
+
+.glance-pad::backdrop {
+  background: #000000b8;
+}
+
+.glance-pad h2 {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.glance-pad__number {
+  font-size: 4rem;
+  font-weight: 300;
+  line-height: 1.15;
+}
+
+.glance-pad__number--old {
+  color: var(--glance-soft);
+}
+
+.glance-pad__hint {
+  min-height: 1.6em;
+  color: var(--glance-soft);
+}
+
+.glance-pad__keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.glance-pad__keys button {
+  min-height: min(3.75rem, 10vh);
+  border-radius: 0.9rem;
+  background: #ffffff1a;
+  font-size: 1.6rem;
+}
+
+.glance-pad__keys .glance-pad__word {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+/* ---- upright: the plan above, the words below ---- */
+@media (max-aspect-ratio: 1/1) {
+  .glance {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+
+  .glance-stage {
+    grid-row: 1;
+  }
+
+  .glance-side {
+    grid-row: 2;
+    max-height: 58vh;
+    gap: 0.6rem;
+    padding: 0 1rem 1rem;
+  }
+
+  .glance-clock {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .glance .glance-main,
+  .glance .glance-plain,
+  .glance .glance-tabs > * {
+    font-size: 1.05rem;
+  }
+
+  .glance-clock b {
+    font-size: 1.7rem;
+  }
+
+  .glance-say,
+  .glance-say [role="status"] {
+    gap: 0.35rem;
+    font-size: 1rem;
+  }
+
+  .glance-say {
+    max-height: 9rem;
+  }
+
+  .glance-say__good,
+  .glance-side h2 {
+    font-size: 1.3rem;
+  }
+
+  .glance-toast {
+    top: 1rem;
+    bottom: auto;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) {
+  .glance-say,
+  .glance-say [role="status"] {
+    font-size: 1.25rem;
+  }
+
+  .glance-say {
+    max-height: 12rem;
+  }
+
+  .glance .glance-main,
+  .glance .glance-plain,
+  .glance .glance-tabs > * {
+    min-height: 3.4rem;
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glance *,
+  .glance {
+    transition: none !important;
+  }
+}
