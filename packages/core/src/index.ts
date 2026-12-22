@@ -37,6 +37,7 @@ export * from "./drain-fall.ts";
 export * from "./house-report.ts";
 export * from "./escape-routes.ts";
 export * from "./walking.ts";
+export * from "./last-round.ts";
 export * from "./reach.ts";
 export * from "./ifcx-requirements.ts";
 export * from "./layer-store.ts";

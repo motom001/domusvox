@@ -2,6 +2,7 @@ import {
   electricalOf,
   localize,
   moduleLabel,
+  roomInsideOf,
   trippedHints,
   type Device,
   type DeviceStates,
@@ -16,6 +17,33 @@ export interface StatusText {
   readonly lines: readonly string[];
 }
 
+/** So many rooms are named; more would make the calm line a list. */
+const NAMED_ROOMS = 3;
+
+/** The rooms with a window or outside door nothing reports on, in words (#845). */
+function unseenLine(
+  summary: StatusSummary,
+  house: House,
+  t: Translate,
+  language: Language,
+): string[] {
+  const nameOf = roomNames(house, language, t);
+  const rooms = [
+    ...new Set(summary.unseen.flatMap((o) => nameOf(roomInsideOf(house, o)?.id) || [])),
+  ];
+  if (rooms.length === 0) return [];
+  return [
+    rooms.length > NAMED_ROOMS
+      ? t("status.unseenMany", { count: rooms.length })
+      : t("status.unseen", { places: formatList(language, rooms) }),
+  ];
+}
+
+/** What the status line and the calm screen look like: green only when something is really known (#845). */
+export function statusLook(summary: StatusSummary): "ok" | "attention" | "unknown" {
+  return summary.level === "ok" && !summary.watching ? "unknown" : summary.level;
+}
+
 /** Turns the status summary into short sentences for the status line. */
 export function statusText(
   summary: StatusSummary,
@@ -24,7 +52,16 @@ export function statusText(
   language: Language,
   states?: DeviceStates,
 ): StatusText {
-  if (summary.level === "ok") return { headline: t("status.allGood"), lines: [] };
+  // No all-clear for a home nothing reports from, nor for a window nobody watches (#845).
+  if (!summary.watching && summary.level === "ok")
+    return { headline: t("status.nothingConnected"), lines: [t("status.nothingConnected.hint")] };
+  if (summary.level === "ok") {
+    const unseen = unseenLine(summary, house, t, language);
+    return {
+      headline: t(unseen.length === 0 ? "status.allGood" : "status.seenGood"),
+      lines: unseen,
+    };
+  }
 
   // Rooms with the same name say which one is meant (#62).
   const nameOf = roomNames(house, language, t);

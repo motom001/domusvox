@@ -21,6 +21,7 @@ export type IconName =
   | "device"
   | "warning"
   | "check"
+  | "info"
   | "edit"
   | "switch"
   | "appliance"
@@ -68,6 +69,8 @@ const paths: Record<IconName, string> = {
   // A lightning bolt: a power meter (#658).
   energy: "M13 2 4 14h6l-1 8 9-12h-6z",
   warning: "M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z",
+  // An i in a circle: something to know, nothing to do (#845).
+  info: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3h2v2h-2zm0 4h2v6h-2z",
   check: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
   switch:
     "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h10V5zm3 2h4v6h-4z",

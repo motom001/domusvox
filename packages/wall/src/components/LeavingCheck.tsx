@@ -1,6 +1,14 @@
-import type { Command, Device, DeviceStates, House, StatusSummary } from "@domusvox/core";
-import { useEffect, useRef, useState } from "preact/hooks";
-import type { Language, Translate } from "../i18n/index.ts";
+import {
+  lastRound,
+  localize,
+  type Command,
+  type Device,
+  type DeviceStates,
+  type House,
+  type StatusSummary,
+} from "@domusvox/core";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { formatList, type Language, type Translate } from "../i18n/index.ts";
 import { roomNames } from "../room-words.ts";
 import { DeviceControl } from "./DeviceControl.tsx";
 
@@ -43,7 +51,9 @@ export function lightsStillOn(devices: readonly Device[], states: DeviceStates):
  * each with its room. Lights can be switched off from here, one by one or
  * all at once; windows and doors are only shown, DomusVox cannot close them.
  * What the list showed when it opened stays in it, with its new state, so
- * nothing jumps away under the finger.
+ * nothing jumps away under the finger. Below it the last round (#845) leads
+ * past the windows and outside doors DomusVox cannot see, to be ticked in
+ * passing; the ticks are kept nowhere and go when the list closes.
  */
 export function LeavingCheck({
   house,
@@ -62,6 +72,7 @@ export function LeavingCheck({
 }) {
   const [open, setOpen] = useState(false);
   const [shownIds, setShownIds] = useState<readonly string[]>([]);
+  const [looked, setLooked] = useState<ReadonlySet<string>>(new Set());
   const title = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const now = leavingDevices(summary);
@@ -86,6 +97,18 @@ export function LeavingCheck({
   const lightsOn = lightsStillOn(shown, states);
   const nameOf = roomNames(house, language, t);
   const left = now.length;
+  // The way depends on the house only; it is worked out while the list is open.
+  const round = useMemo(() => (open ? lastRound(house) : { stops: [] }), [open, house]);
+  const toLook = round.stops.filter((s) => !looked.has(s.room.id)).length;
+  const floors = house.building.floors;
+  const summaryText =
+    left > 0
+      ? t("leaving.left", { count: left })
+      : toLook > 0
+        ? t("leaving.seenDone", { count: toLook })
+        : summary.watching || round.stops.length > 0
+          ? t("leaving.allDone")
+          : t("status.nothingConnected.hint");
 
   const close = () => {
     setOpen(false);
@@ -106,6 +129,7 @@ export function LeavingCheck({
             return;
           }
           setShownIds(now.map((d) => d.id));
+          setLooked(new Set());
           setOpen(true);
         }}
       >
@@ -117,7 +141,7 @@ export function LeavingCheck({
             {t("leaving.title")}
           </h2>
           <p role="status" class="leaving__summary">
-            {left === 0 ? t("leaving.allDone") : t("leaving.left", { count: left })}
+            {summaryText}
           </p>
           {shown.length > 0 && (
             <ul class="leaving__list">
@@ -142,6 +166,50 @@ export function LeavingCheck({
           )}
           {shown.some((d) => d.kind !== "light" && states.get(d.id)?.kind === "contact") && (
             <p class="note">{t("leaving.closeByHand")}</p>
+          )}
+          {round.stops.length > 0 && (
+            <fieldset class="leaving__round">
+              <legend>{t("leaving.round.title")}</legend>
+              <p class="leaving__round-intro">
+                {t("leaving.round.intro")}
+                {round.seconds !== undefined &&
+                  ` ${t("leaving.round.time", { count: Math.max(1, Math.round(round.seconds / 60)) })}`}
+              </p>
+              <ol class="leaving__stops">
+                {round.stops.map(({ room, openings }) => {
+                  const floor = floors.find((f) => f.id === room.floorId);
+                  const windows = openings.filter((o) => o.kind === "window").length;
+                  const doors = openings.length - windows;
+                  const what = formatList(language, [
+                    ...(windows > 0 ? [t("leaving.round.windows", { count: windows })] : []),
+                    ...(doors > 0 ? [t("leaving.round.doors", { count: doors })] : []),
+                  ]);
+                  return (
+                    <li key={room.id}>
+                      <label class="form-choice leaving__stop" htmlFor={`look-${room.id}`}>
+                        <input
+                          id={`look-${room.id}`}
+                          type="checkbox"
+                          checked={looked.has(room.id)}
+                          onChange={(e) => {
+                            const next = new Set(looked);
+                            if (e.currentTarget.checked) next.add(room.id);
+                            else next.delete(room.id);
+                            setLooked(next);
+                          }}
+                        />
+                        <span>{nameOf(room.id)}</span>
+                        <span class="leaving__room">
+                          {floor && floors.length > 1
+                            ? `${localize(floor.name, language)} · ${what}`
+                            : what}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ol>
+            </fieldset>
           )}
           <div class="leaving__actions">
             {lightsOn.length > 1 && (

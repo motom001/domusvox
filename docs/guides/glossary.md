@@ -6,6 +6,8 @@ DomusVox uses plain words. This list says which word we use for what, in English
 | --- | --- | --- |
 | Hallway View | Flurblick | The screen on the tablet in the hallway that shows the state of the home. |
 | status line | Statuszeile | The sentence at the top that says whether everything is fine, e.g. "Before you leave: 1 window open: Kitchen". |
+| last round | Letzte Runde | The short way past windows and outside doors DomusVox cannot see, shown under "I'm leaving". |
+| out of sight | nicht im Blick | A window or outside door nothing reports on. DomusVox never calls it closed. |
 | floor plan | Grundriss | The drawing of one floor, seen from above, with the rooms and devices. |
 | list | Liste | The same as the floor plan, as a list of floors and rooms. Best for screen readers and small screens. |
 | floor | Geschoss | A level of the building: ground floor (Erdgeschoss), upper floor (Obergeschoss), basement (Keller). |

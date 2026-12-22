@@ -1335,20 +1335,6 @@
         "attachedTo": "kitchen-window-opening"
       },
       {
-        "id": "guest-wc-window",
-        "roomId": "guest-wc",
-        "kind": "window",
-        "name": {
-          "en": "Window",
-          "de": "Fenster"
-        },
-        "position": {
-          "x": 6,
-          "y": 8
-        },
-        "attachedTo": "guest-wc-window-opening"
-      },
-      {
         "id": "laundry-window",
         "roomId": "laundry",
         "kind": "window",
@@ -1403,20 +1389,6 @@
           "y": 8
         },
         "attachedTo": "bathroom-window-opening"
-      },
-      {
-        "id": "study-window",
-        "roomId": "study",
-        "kind": "window",
-        "name": {
-          "en": "Window",
-          "de": "Fenster"
-        },
-        "position": {
-          "x": 8.5,
-          "y": 8
-        },
-        "attachedTo": "study-window-opening"
       },
       {
         "id": "front-door",
