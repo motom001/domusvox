@@ -17,6 +17,7 @@ import { loadSetup, saveSetup } from "./setup/state.ts";
 import type { ComponentChildren } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { FloorPlan } from "./components/FloorPlan.tsx";
+import { GlanceView } from "./glance/GlanceView.tsx";
 import { floorFromHash, homeSubViews } from "./components/subviews.ts";
 import { OutsideList } from "./components/OutsideList.tsx";
 import { RoomList } from "./components/RoomList.tsx";
@@ -87,6 +88,7 @@ function powerFromHash(): boolean {
 function viewFromHash(): View | undefined {
   const hash = window.location.hash.slice(1);
   if (hash.startsWith("plan/") || hash === "power") return "plan";
+  if (hash === "glance" || hash.startsWith("glance/")) return "glance";
   return hash === "plan" || hash === "list" ? hash : undefined;
 }
 
@@ -281,7 +283,10 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   // Applied once when the server answered, unless the address named a view, and again
   // whenever the wall calms down.
   const access = useMe();
-  const place = useMemo(() => startPlace(access?.tablet?.start, house), [access, house]);
+  const place = useMemo(
+    () => startPlace(access?.tablet?.start, house, wall ? "glance" : "plan"),
+    [access, house, wall],
+  );
   const goToStart = useCallback(() => {
     if (!place) return;
     if (place.floor) setFloorId(place.floor);
@@ -415,6 +420,73 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
   // Rooms with search results light up in the floor plan (#127).
   const [found, setFound] = useState<ReadonlySet<string>>(new Set());
 
+  // Each time the wall calms down, the glance view starts afresh: light, no open list.
+  const [calmed, setCalmed] = useState(0);
+  const calm = wall && (
+    <CalmScreen
+      summary={summary}
+      text={text}
+      t={t}
+      language={language}
+      // The demo house stands at a made-up place in the middle of Germany.
+      place={house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)}
+      memoryLine={memoryDue}
+      onCalm={() => {
+        closeRoom();
+        setMemoryOpen(false);
+        setCalmed((n) => n + 1);
+        goToStart();
+      }}
+    />
+  );
+  const alerts = (
+    <>
+      <AlarmAlert house={house} states={states} language={language} t={t} />
+      <DoorbellAlert
+        house={house}
+        states={states}
+        language={language}
+        t={t}
+        pictureOf={pictureOf}
+        cameraOf={integration.cameraOf?.bind(integration)}
+      />
+    </>
+  );
+
+  // One large plan for the hallway tablet (#850): the whole screen, without header and views.
+  if (view === "glance" && floor) {
+    return (
+      <MaySwitchContext.Provider value={maySwitch}>
+        <PictureContext.Provider value={pictureOf}>
+          <UpdateNotice t={t} autoReload />
+          {alerts}
+          <GlanceView
+            key={calmed}
+            house={house}
+            floors={readingOrder}
+            floor={floor}
+            states={states}
+            summary={summary}
+            history={climateHistory}
+            language={language}
+            t={t}
+            homeId={shareHome}
+            demo={home.id === "demo"}
+            pending={pending}
+            error={error}
+            memoryLine={memoryDue}
+            onCommand={onCommand}
+            onFloor={(id) => {
+              setFloorId(id);
+              window.history.replaceState(null, "", `#glance/${encodeURIComponent(id)}`);
+            }}
+          />
+          {calm}
+        </PictureContext.Provider>
+      </MaySwitchContext.Provider>
+    );
+  }
+
   return (
     <MaySwitchContext.Provider value={maySwitch}>
       <MayUnlockContext.Provider value={mayUnlock}>
@@ -444,15 +516,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
             >
               <PendingContext.Provider value={pending}>
                 <PictureContext.Provider value={pictureOf}>
-                  <AlarmAlert house={house} states={states} language={language} t={t} />
-                  <DoorbellAlert
-                    house={house}
-                    states={states}
-                    language={language}
-                    t={t}
-                    pictureOf={pictureOf}
-                    cameraOf={integration.cameraOf?.bind(integration)}
-                  />
+                  {alerts}
                   <div class="hallway">
                     <div class="main__title">
                       <h1>{t(powerOn ? "power.title" : "app.title")}</h1>
@@ -637,24 +701,7 @@ function HomeView({ home, header, t, language, initialView, wall, look }: HomeVi
               </PendingContext.Provider>
             </Workspace>
             {!wall && <Footer t={t} demo={home.id === "demo"} />}
-            {wall && (
-              <CalmScreen
-                summary={summary}
-                text={text}
-                t={t}
-                language={language}
-                // The demo house stands at a made-up place in the middle of Germany.
-                place={
-                  house.building.site?.location ?? (home.id === "demo" ? DEMO_PLACE : undefined)
-                }
-                memoryLine={memoryDue}
-                onCalm={() => {
-                  closeRoom();
-                  setMemoryOpen(false);
-                  goToStart();
-                }}
-              />
-            )}
+            {calm}
           </LaundryContext.Provider>
         </FavouritesContext.Provider>
       </MayUnlockContext.Provider>

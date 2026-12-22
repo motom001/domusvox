@@ -79,7 +79,7 @@ if (root && stored.kind === "unreadable") {
       mine={own}
       demo={{ id: "demo", house, integration }}
       initialSettings={loadSettings()}
-      initialView={initialView()}
+      initialView={initialView(wall)}
       wall={wall}
     />,
     root,

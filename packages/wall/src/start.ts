@@ -1,11 +1,12 @@
 /**
  * Where a tablet opens (#415): its own home, floor, room and view, set in
  * Workbench → Tablets and kept on the server. An address with its own view
- * ("#plan/…", "#list") wins, so links and Back keep working.
+ * ("#glance/…", "#plan/…", "#list") wins, so links and Back keep working.
  */
 import { activeHome, openHome, type House } from "@domusvox/core";
 import type { TabletStart } from "@domusvox/hub";
 import { loadHomes, saveHomes } from "./homes/store.ts";
+import type { View } from "./settings.ts";
 
 /**
  * Before the page loads its home: opens the tablet's home if it is another
@@ -29,11 +30,15 @@ export function openStartHome(start: TabletStart | undefined, hash: string): boo
   return true;
 }
 
-/** The floor, room and view the plan or list should show for this start, checked against the house. */
+/**
+ * The floor, room and view to show for this start, checked against the house.
+ * Without a chosen view it is the usual one: `usual` (the glance view on the wall).
+ */
 export function startPlace(
   start: TabletStart | undefined,
   house: House,
-): { floor?: string; room?: string; view: "plan" | "list" } | undefined {
+  usual: View = "plan",
+): { floor?: string; room?: string; view: View } | undefined {
   if (!start || (start.floor === undefined && start.room === undefined && !start.view)) {
     return undefined;
   }
@@ -42,13 +47,13 @@ export function startPlace(
   return {
     ...(floor !== undefined && { floor }),
     ...(room && { room: room.id }),
-    view: start.view === "list" ? "list" : "plan",
+    view: start.view === undefined || start.view === "3d" ? usual : start.view,
   };
 }
 
-/** The address of a start place, as the plan and list keep it. */
-export function startHash(place: { floor?: string; view: "plan" | "list" }): string {
-  return place.view === "plan" && place.floor
-    ? `#plan/${encodeURIComponent(place.floor)}`
+/** The address of a start place, as the views keep it. */
+export function startHash(place: { floor?: string; view: View }): string {
+  return place.view !== "list" && place.floor
+    ? `#${place.view}/${encodeURIComponent(place.floor)}`
     : `#${place.view}`;
 }

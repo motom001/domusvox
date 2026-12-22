@@ -5,6 +5,7 @@ DomusVox benutzt einfache Wörter. Diese Liste sagt, welches Wort wir wofür ver
 | Englisch | Deutsch | Was es bedeutet |
 | --- | --- | --- |
 | Hallway View | Flurblick | Die Anzeige auf dem Tablet im Flur, die den Zustand des Zuhauses zeigt. |
+| At a glance | Auf einen Blick | Die Ansicht, mit der das Tablet im Flur öffnet: ein großer Plan eines Geschosses in Leuchtlinien, darauf Licht, Luft oder Wärme. |
 | status line | Statuszeile | Der Satz oben, der sagt, ob alles in Ordnung ist, z. B. „Bevor du gehst: 1 Fenster offen: Küche“. |
 | last round | Letzte Runde | Der kurze Weg vorbei an Fenstern und Außentüren, die DomusVox nicht sehen kann, unter „Ich gehe“. |
 | out of sight | nicht im Blick | Ein Fenster oder eine Außentür, von der nichts meldet. DomusVox nennt sie nie geschlossen. |

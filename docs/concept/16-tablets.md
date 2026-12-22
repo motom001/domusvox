@@ -46,7 +46,7 @@ The hallway tablet usually has the role "Switch". To set something up right ther
 
 ## Start room (#415)
 
-Each tablet has its own start: **home, floor, room and view** (plan, 3D, list). The hallway tablet opens on its floor in the plan, with the hallway marked "You are here". After a while without touch it returns there, as the calm screen does. The start is kept on the server, so a reinstalled tablet keeps it.
+Each tablet has its own start: **home, floor, room and view** (at a glance, plan, 3D, list). The hallway tablet opens on its floor at a glance; in the plan the hallway is marked "You are here". After a while without touch it returns there, as the calm screen does. The start is kept on the server, so a reinstalled tablet keeps it.
 
 ## Looking after tablets (#416, #417)
 
