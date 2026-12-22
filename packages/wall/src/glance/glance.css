@@ -396,6 +396,10 @@
   stroke-linecap: butt;
 }
 
+.glance-lines .glance-halo.glance-open {
+  stroke-linecap: round;
+}
+
 /* A wide faint line under each line: the glow, without a filter the tablet has to work out. */
 .glance-halo.glance-outer {
   stroke-width: 0.26;
