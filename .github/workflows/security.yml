@@ -8,8 +8,9 @@ name: Security
 # Results appear under Security → Code scanning. OpenSSF Scorecard runs in
 # scorecard.yml, because it may share its workflow with nothing else.
 #
-# On pull requests each check runs only when the change touches its area
-# (scripts/ci-changes.sh); a skipped check counts as passed. Pushes to main, the
+# On pull requests the dependency review and the container scan run only when the
+# change touches their area (scripts/ci-changes.sh); a skipped check counts as
+# passed. CodeQL always runs, because its results are awaited. Pushes to main, the
 # weekly run and manual runs always run everything.
 on:
   pull_request:
@@ -34,9 +35,6 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      code: ${{ steps.areas.outputs.code }}
-      actions: ${{ steps.areas.outputs.actions }}
-      python: ${{ steps.areas.outputs.python }}
       deps: ${{ steps.areas.outputs.deps }}
       container: ${{ steps.areas.outputs.container }}
     steps:
@@ -63,8 +61,8 @@ jobs:
 
   codeql:
     name: CodeQL (${{ matrix.language }})
-    needs: changes
-    if: ${{ !cancelled() }}
+    # Every language on every pull request: the ruleset's code scanning rule waits
+    # for a result of each one that main has, so a language left out blocks the merge.
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -72,34 +70,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # area: the output of "changes" that decides whether the language is scanned.
-        # A matrix job can't be skipped as a whole without losing its check name,
-        # so an unaffected language finishes after the first step.
-        include:
-          - language: javascript-typescript
-            area: code
-          - language: actions
-            area: actions
-          - language: python
-            area: python
+        language: [javascript-typescript, actions, python]
     steps:
-      - name: Skip when the change doesn't touch ${{ matrix.language }}
-        id: scan
-        env:
-          AFFECTED: ${{ needs.changes.outputs[matrix.area] }}
-        run: echo "run=$([ "$AFFECTED" = false ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.scan.outputs.run == 'true'
         with:
           persist-credentials: false
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        if: steps.scan.outputs.run == 'true'
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           queries: security-extended
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        if: steps.scan.outputs.run == 'true'
         with:
           category: /language:${{ matrix.language }}
 
