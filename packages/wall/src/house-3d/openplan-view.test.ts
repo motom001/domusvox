@@ -180,8 +180,8 @@ describe("openPlan3D view of the hallway tablet (#298)", () => {
 
   it("keeps the sun up by day while the sun layer is off", () => {
     expect(viewStates(house, new Map(), undefined, DAYLIGHT).sun).toEqual({
-      azimuth: 180,
-      elevation: 50,
+      azimuth: 245,
+      elevation: 49,
     });
   });
 

@@ -59,11 +59,11 @@ export interface OpenPlanStates {
 }
 
 /**
- * The sun while the sun layer is off: high in the south, so openPlan3D shows
- * its bright day sky at any hour. Only the sun layer brings the real sun, and
- * with it evening and night.
+ * The sun while the sun layer is off: a warm afternoon in the west, so walls
+ * and furniture cast soft shadows to the side at any hour. Only the sun layer
+ * brings the real sun, and with it evening and night.
  */
-export const DAYLIGHT: SunPosition = { azimuth: 180, altitude: 50 };
+export const DAYLIGHT: SunPosition = { azimuth: 245, altitude: 49 };
 
 /** Metres on the house plan to cm on openPlan3D's plan, which is laid straight. */
 function toPlan(point: { x: number; y: number }, turn: PlanTurn | undefined) {

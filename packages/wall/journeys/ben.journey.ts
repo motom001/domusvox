@@ -66,7 +66,7 @@ journey(
   { id: "ben-packages", persona: "Ben", title: "looks for a package" },
   async ({ page, shot }) => {
     await page.goto("./packages.html");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Versionen und Pakete" })).toBeVisible();
     await shot("Packages");
   },
 );

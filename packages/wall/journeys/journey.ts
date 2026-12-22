@@ -113,6 +113,11 @@ export function journey(meta: JourneyMeta, body: Body) {
       await page.route("**/api/overpass**", (route) =>
         route.fulfill({ contentType: "application/json", body: overpassTownHall() }),
       );
+      // All journeys share one server. Homes stay in each journey's own browser, or
+      // Renate would find the half-finished home Ben has just set up on it.
+      await page.route(/\/api\/homes(?:[/?]|$)/, (route) =>
+        route.fulfill({ status: 404, contentType: "application/json", body: "{}" }),
+      );
       await page.clock.setFixedTime(NOON);
 
       let last = "start";

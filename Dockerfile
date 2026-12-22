@@ -7,7 +7,7 @@
 
 # --- Build stage: runs on the build machine's own platform, output is platform-neutral ---
 # The openPlan3D commit inside the image, see the openplan3d stage below.
-ARG OPENPLAN3D_COMMIT=6f263708512873e8960f4304c14e2ff1f40ea8df
+ARG OPENPLAN3D_COMMIT=b7f6ede4830c40f4011a491eab8e3871ea6d7a50
 
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /src

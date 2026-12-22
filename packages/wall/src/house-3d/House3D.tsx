@@ -6,7 +6,7 @@ import { OpenPlanView } from "./OpenPlanView.tsx";
 import { clueWords, roomNames } from "../room-words.ts";
 import { AppHeader, type Layer } from "../components/AppHeader.tsx";
 import { Workspace } from "../components/Workspace.tsx";
-import { floor3dFromHash, homeSubViews } from "../components/subviews.ts";
+import { homeSubViews, level3dFromHash } from "../components/subviews.ts";
 import { UpdateNotice } from "../components/UpdateNotice.tsx";
 import {
   compassOf,
@@ -189,11 +189,12 @@ export function House3D({
     setPageTitle(t("house3d.title"));
   }, [language, t]);
 
+  // openPlan3D's view mode when the container serves it; else our own simpler 3D.
+  const openPlan = useEmbedAvailable();
+
   // The floor shown is part of the address (#floor=<id>), so the views tree can lead to it.
-  const levelFromHash = (): number | null => {
-    const id = floor3dFromHash(window.location.hash);
-    return house?.building.floors.find((f) => f.id === id)?.level ?? null;
-  };
+  const levelFromHash = (): number | null =>
+    house ? level3dFromHash(window.location.hash, house, openPlan) : null;
 
   useEffect(() => {
     if (!choice) return;
@@ -201,6 +202,11 @@ export function House3D({
     setLevel(levelFromHash());
     return choice.subscribe(setStates);
   }, [choice]);
+
+  // The view of openPlan3D opens on its own floor; whether it is there is known a moment later.
+  useEffect(() => {
+    if (openPlan) setLevel(levelFromHash());
+  }, [openPlan]);
 
   useEffect(() => {
     const follow = () => {
@@ -297,8 +303,6 @@ export function House3D({
   }, [level]);
 
   const place = house?.building.site?.location ?? DEMO_PLACE;
-  // openPlan3D's view mode when the container serves it; else our own simpler 3D.
-  const openPlan = useEmbedAvailable();
   const [tappedRoom, setTappedRoom] = useState<string | undefined>(undefined);
   // DomusVox draws the house itself only where openPlan3D is not shipped.
   const ownPicture = supported && !openPlan;
