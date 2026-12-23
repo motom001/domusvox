@@ -8,6 +8,22 @@ Im Flur hängt ein Tablet, das das Haus als lebendiges Modell zeigt. Im Vorbeige
 
 Der Zwilling sitzt auf vorhandenen Smart-Home-Plattformen, läuft lokal im Heimnetz und richtet sich mit einem geführten Assistenten fast von selbst ein: aus der Adresse, öffentlichen Gebäudedaten und einem Handy-Scan.
 
+### Zuhause zuerst, genauer bei Bedarf
+
+Der Grundriss ist der Weg zum Flur-Tablet, nicht das Produkt. Er darf ungefähr beginnen und wird nur dort genauer, wo es jemandem hilft (D76). Ein Haus wächst durch drei Stufen; jede Stufe ist für sich fertig, und niemand muss zur nächsten weitergehen.
+
+| Stufe | Für wen | Was stimmen muss | Was man davon hat |
+| --- | --- | --- | --- |
+| 1 Wiedererkennen | alle, vor allem Mara | die Räume, ihre Lage zueinander, Türen und Fenster | das Flur-Tablet mit Licht, Luft und Wärme |
+| 2 Nachmessen | Renate, Ben | einzelne Räume auf wenige Zentimeter, mit Scan oder laserlog | Möbel stellen, Boden und Farbe berechnen |
+| 3 Technik verstehen | Ben, Viktor | wo Leitungen, Stromkreise und Heizung liegen | Fehler finden, einen Umbau vorbereiten |
+
+- **Dasselbe Haus bleibt.** Genauere Maße ersetzen ungefähre; Namen, Möbel und Geräte bleiben in ihren Räumen.
+- **Nur messen, was eine Frage braucht.** Ob ein Schrank passt, klärt eine Wand, nicht das ganze Haus.
+- **Mit dem besten Bekannten anfangen:** Adresse, vorhandener Plan oder Scan.
+- **Sagen, wie genau etwas ist** (D59).
+- **Stufe 3 bleibt aus dem Einstieg heraus.** Strom, Wasser und Heizung erscheinen, sobald jemand sie einschaltet (D65).
+
 ## Vision
 
 > *Homes speak human. Everyone, everywhere, can read, understand and shape the place they live in.*
