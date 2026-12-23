@@ -8,6 +8,22 @@ A tablet hangs in the hallway and shows the house as a living model. In passing 
 
 The twin sits on top of existing smart home platforms, runs locally in the home network and almost sets itself up with a guided assistant: from the address, public building data and a phone scan.
 
+### Home first, precise where it helps
+
+The floor plan is the way to the hallway tablet, not the product. It may start roughly and becomes more precise only where that helps someone (D76). One house grows through three stages; each stage is complete in itself, and nobody has to go on to the next.
+
+| Stage | For whom | What has to be right | What it gives |
+| --- | --- | --- | --- |
+| 1 Recognise | everyone, Mara above all | the rooms, how they lie next to each other, doors and windows | the hallway tablet with light, air and warmth |
+| 2 Measure | Renate, Ben | single rooms to a few centimetres, with a scan or laserlog | place furniture, work out flooring and paint |
+| 3 Understand the technology | Ben, Viktor | where lines, circuits and heating are | find faults, prepare a conversion |
+
+- **The same house stays.** Better measures replace rough ones; names, furniture and devices stay in their rooms.
+- **Measure only what a question needs.** Whether a cupboard fits takes one wall, not the whole house.
+- **Start with the best that is known:** the address, an existing plan or a scan.
+- **Say how precise something is** (D59).
+- **Stage 3 stays out of the start.** Electricity, water and heating appear once someone switches them on (D65).
+
 ## Vision
 
 > *Homes speak human. Everyone, everywhere, can read, understand and shape the place they live in.*
