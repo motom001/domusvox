@@ -1028,8 +1028,10 @@ test.describe("Floor plan editor (#139)", () => {
     );
     await expect(page.locator(".appbar")).toBeInViewport();
     await expectNoA11yViolations(page);
-    // A template would not fit the outline, so it is not offered here.
-    await expect(start.getByRole("button", { name: /^Start from a template/ })).toHaveCount(0);
+    // A template is laid into the outline, which stays (#856).
+    await expect(start.getByRole("button", { name: /^Start from a template/ })).toContainText(
+      "The outline stays.",
+    );
     // Drawing opens the one editor right here.
     await start.getByRole("button", { name: /^Draw the rooms/ }).click();
     await expect(start).toBeHidden();

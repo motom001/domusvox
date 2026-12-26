@@ -737,6 +737,7 @@ function StartChoice({
   }, []);
   const ground = house.building.floors.find((f) => f.level === 0) ?? floorsTopDown(house).at(-1);
   const laser = useLaserlogLink(house, ground?.id, language);
+  const outlined = (house.apartment.walls ?? []).length > 0;
   return (
     <section
       ref={root}
@@ -756,15 +757,15 @@ function StartChoice({
               <span class="start__hint">{t("edit.start.drawHint")}</span>
             </button>
           </li>
-          {/* A template sits wherever openPlan3D puts it, so only without an outline to fit. */}
-          {(house.apartment.walls ?? []).length === 0 && (
-            <li>
-              <button type="button" class="start__way" onClick={onTemplate}>
-                <span class="start__name">{t("edit.start.template")}</span>
-                <span class="start__hint">{t("edit.start.templateHint")}</span>
-              </button>
-            </li>
-          )}
+          {/* With an outline, openPlan3D offers what fits into it, or says that nothing does (#856). */}
+          <li>
+            <button type="button" class="start__way" onClick={onTemplate}>
+              <span class="start__name">{t("edit.start.template")}</span>
+              <span class="start__hint">
+                {t(outlined ? "edit.start.templateOutlineHint" : "edit.start.templateHint")}
+              </span>
+            </button>
+          </li>
           {laser.link && (
             <li>
               <a class="start__way" href={laser.link} target="_blank" rel="noopener noreferrer">

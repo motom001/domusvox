@@ -4,7 +4,7 @@ Raumscans sind selten perfekt: eine Wand etwas daneben, eine Ecke, die nicht tri
 
 ## Beginnen
 
-- Ein Haus, in dem noch nichts gezeichnet ist, fragt zuerst **Wie willst du anfangen?**: gleich hier die Wände zeichnen (wo sie sich schließen, entsteht von selbst ein Raum), mit einer Vorlage beginnen (solange es keinen Umriss gibt), mit dem Laser messen (laserlog) oder einen Raumscan laden. Jeder Weg führt zum selben Grundriss.
+- Ein Haus, in dem noch nichts gezeichnet ist, fragt zuerst **Wie willst du anfangen?**: gleich hier die Wände zeichnen (wo sie sich schließen, entsteht von selbst ein Raum), mit einer Vorlage beginnen (sie wird in deinen Umriss gesetzt, wenn eine passt; der Umriss bleibt), mit dem Laser messen (laserlog) oder einen Raumscan laden. Jeder Weg führt zum selben Grundriss.
 - Solange du deinen ersten Grundriss zeichnest, stehen drei Schritte darüber: Wände, Türen und Fenster und ein Blick auf dein Zuhause, wie das Flur-Tablet es zeigt. Jeder bekommt seinen Haken von selbst. **Schritte ausblenden** räumt sie für immer weg.
 - Mit deinem eigenen Zuhause aus **Zuhause einrichten** zeigt der Editor dessen Wände. Jede Änderung wird sofort in diesem Browser gespeichert.
 - Ohne eigenes Zuhause zeigt er das Musterhaus. Du kannst alles ausprobieren; nichts wird gespeichert.

@@ -940,6 +940,7 @@
   "edit.start.drawHint": "Du zeichnest die Wände. Wo sie sich schließen, entsteht von selbst ein Raum.",
   "edit.start.template": "Mit einer Vorlage beginnen",
   "edit.start.templateHint": "Ein typisches Zuhause von 38 bis 140 m², Raum für Raum anzupassen.",
+  "edit.start.templateOutlineHint": "Ein fertiger Grundriss in deinem Umriss, wenn einer passt. Der Umriss bleibt.",
   "edit.start.laser": "Mit dem Laser messen",
   "edit.start.laserHint": "Mit laserlog und einem Bluetooth-Laser, Wand für Wand.",
   "edit.start.scan": "Raumscan laden",
