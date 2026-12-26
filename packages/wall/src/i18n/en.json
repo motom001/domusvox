@@ -940,6 +940,7 @@
   "edit.start.drawHint": "Draw the walls. Where they close, a room appears by itself.",
   "edit.start.template": "Start from a template",
   "edit.start.templateHint": "A typical home from 38 to 140 m², to change room by room.",
+  "edit.start.templateOutlineHint": "A ready-made floor plan inside your outline, where one fits. The outline stays.",
   "edit.start.laser": "Measure with a laser",
   "edit.start.laserHint": "With laserlog and a Bluetooth laser meter, wall by wall.",
   "edit.start.scan": "Load a room scan",

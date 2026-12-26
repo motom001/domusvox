@@ -4,7 +4,7 @@ Room scans are rarely perfect: a wall a little off, a corner that does not meet,
 
 ## Start
 
-- A house with nothing drawn yet first asks **How do you want to start?**: draw the walls right here (where they close, a room appears by itself), start from a template (when there is no outline yet), measure with a laser (laserlog) or load a room scan. Every way ends in the same floor plan.
+- A house with nothing drawn yet first asks **How do you want to start?**: draw the walls right here (where they close, a room appears by itself), start from a template (laid into your outline when one fits; the outline stays), measure with a laser (laserlog) or load a room scan. Every way ends in the same floor plan.
 - While you draw your first floor plan, three steps stand above it: walls, doors and windows, and a look at your home as the hallway tablet shows it. Each gets its tick by itself. **Hide the steps** puts them away for good.
 - With your own home from **Set up the home**, the editor shows its walls. Every change is saved in this browser right away.
 - Without your own home, it shows the demo house. You can try everything; nothing is saved.
