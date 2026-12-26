@@ -1,0 +1,16 @@
+{
+  "id": "renate-dark",
+  "persona": "Renate",
+  "title": "sees the tablet in the evening",
+  "colorScheme": "dark",
+  "shots": [
+    {
+      "file": "renate-dark/01.png",
+      "caption": "Wall mode, dark (device setting)"
+    },
+    {
+      "file": "renate-dark/02.png",
+      "caption": "3D, dark"
+    }
+  ]
+}
