@@ -671,6 +671,54 @@
   font-size: 0.875rem;
 }
 
+/* The first steps for somebody who draws for the first time (#855). */
+.firststeps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.firststeps__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.firststeps__step {
+  counter-increment: step;
+  color: var(--muted);
+}
+
+.firststeps__step::before {
+  content: counter(step) ". ";
+}
+
+.firststeps__step--done::before {
+  content: "✓ ";
+  color: var(--ok-text);
+}
+
+.firststeps__step[aria-current="step"] {
+  color: inherit;
+  font-weight: 700;
+}
+
+.firststeps__hint {
+  flex: 1 1 20rem;
+  margin: 0;
+}
+
+.firststeps__look {
+  font-weight: 700;
+}
+
 /* The outer walls with their outer face on the house outline, as thick as they are. */
 .plancheck__outer {
   display: flex;

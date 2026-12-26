@@ -1036,6 +1036,68 @@ test.describe("Floor plan editor (#139)", () => {
     await expect(page.getByRole("region", { name: "Floor plan", exact: true })).toBeVisible();
   });
 
+  test("leads from the empty outline to the tablet in three steps (#855)", async ({ page }) => {
+    // Stands in for openPlan3D: the test sends the plans it would send.
+    const fake = `<!doctype html><title>openPlan3D</title><script>
+      parent.postMessage({ type: "openplan3d", version: 1, kind: "ready" }, location.origin);
+    </script>`;
+    await page.route("**/plan/editor?embed=1", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        headers: { "x-sveltekit-page": "true" },
+        body: fake,
+      }),
+    );
+    await page.addInitScript(() => {
+      if (localStorage.getItem("domusvox.setup")) return;
+      const line = (id: string, a: number[], b: number[]) => ({
+        id,
+        floorId: "ground",
+        roomIds: [],
+        start: { x: a[0], y: a[1] },
+        end: { x: b[0], y: b[1] },
+        locked: true,
+      });
+      const house = {
+        schema: "domusvox.house/0.1",
+        building: { name: "Test", floors: [{ id: "ground", level: 0, name: "Ground floor" }] },
+        apartment: {
+          rooms: [],
+          walls: [
+            line("a", [0, 0], [10, 0]),
+            line("b", [10, 0], [10, 8]),
+            line("c", [10, 8], [0, 8]),
+            line("d", [0, 8], [0, 0]),
+          ],
+        },
+        household: { devices: [] },
+      };
+      localStorage.setItem("domusvox.setup", JSON.stringify({ step: "done", house }));
+    });
+    await page.goto("./plan-editor.html");
+    await page.getByRole("button", { name: /^Draw the rooms/ }).click();
+    const steps = page.getByRole("region", { name: "Your first floor plan" });
+    await expect(steps.locator("[aria-current=step]")).toHaveText("Walls");
+    // Nothing is drawn yet, so nothing fits and nothing is missing.
+    await expect(page.getByText("Everything fits together")).toHaveCount(0);
+    await expect(page.locator(".openplan__attention")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Check the floor plan" })).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    // A look at the tablet's view does not turn this computer into the tablet.
+    const look = await page.context().newPage();
+    await look.goto("./?wall=preview");
+    expect(await look.evaluate(() => localStorage.getItem("domusvox.wall"))).toBeNull();
+    await look.close();
+
+    // Still there after a reload, and gone for good once hidden.
+    await page.reload();
+    await page.getByRole("button", { name: /^Draw the rooms/ }).click();
+    await steps.getByRole("button", { name: "Hide the steps" }).click();
+    await expect(steps).toHaveCount(0);
+    await expect(page.getByText("Everything fits together")).toHaveCount(0);
+  });
+
   test("starts from a template in openPlan3D when there is no outline (#356)", async ({ page }) => {
     // Stands in for openPlan3D: shows what came with "load".
     const fake = `<!doctype html><title>openPlan3D</title><output></output><script>
