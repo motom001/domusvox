@@ -72,6 +72,8 @@ import { wallsFromRooms } from "@domusvox/core";
 import type { Language, MessageKey, Translate } from "../i18n/index.ts";
 import { editorConnections } from "./connection-labels.ts";
 import { currentHome } from "../homes/store.ts";
+import { FirstSteps } from "./FirstSteps.tsx";
+import { currentStep, firstStepsOpen, keepFirstSteps } from "./first-steps.ts";
 import { checkPlace, levelLabel, PlanCheckPanel } from "./PlanCheck.tsx";
 import { floorsTopDown } from "../components/subviews.ts";
 import { useLaserlogLink } from "./Laserlog.tsx";
@@ -830,6 +832,7 @@ function EmbeddedOpenPlan({
   // Findings accepted as meant (#752): kept through every save from openPlan3D like the overhangs.
   const accepted = useRef(house.acceptedFindings ?? []);
   const [checking, setChecking] = useState(false);
+  const [steps, setSteps] = useState(firstStepsOpen);
   // The layer "Escape routes" (#759), off until switched on; and the workplace profile it follows.
   const [escapes, setEscapes] = useState(false);
   // The layer "Reach" (#769, #770, #771): how far to walk to the nearest extinguisher and others.
@@ -1288,8 +1291,11 @@ function EmbeddedOpenPlan({
         <LiveFindings
           t={t}
           house={house}
-          // "Everything fits" next to a room that is gone reads as a contradiction.
-          quiet={gone !== ""}
+          // "Everything fits" next to a room that is gone reads as a contradiction,
+          // and nothing drawn yet has nothing to fit (#854).
+          quiet={gone !== "" || nothingDrawn(house)}
+          // While the first steps are open, nothing is missing yet (#855).
+          drawing={steps && currentStep(house) !== "tablet"}
           checking={checking}
           onCheck={() => {
             setChecking(!checking);
@@ -1328,6 +1334,17 @@ function EmbeddedOpenPlan({
           {t("edit.otherWays")} <a href="./scan-check.html">{t("edit.otherWaysScan")}</a>
         </p>
       </div>
+      {steps && (
+        <FirstSteps
+          t={t}
+          house={house}
+          onEnd={() => {
+            keepFirstSteps(false);
+            setSteps(false);
+            frame.current?.focus();
+          }}
+        />
+      )}
       {checking && (
         <PlanCheckPanel
           house={house}
@@ -1501,19 +1518,22 @@ function LiveFindings({
   t,
   house,
   quiet,
+  drawing,
   checking,
   onCheck,
 }: {
   t: Translate;
   house: House;
   quiet: boolean;
+  /** Still at the first steps: the check stays at hand, but counts nothing yet. */
+  drawing: boolean;
   checking: boolean;
   onCheck: () => void;
 }) {
   const open = checkResult(house).open.length;
   return (
     <div class="openplan__findings" aria-live="polite">
-      {open === 0 ? (
+      {drawing ? null : open === 0 ? (
         !quiet && <p class="openplan__fits">{t("edit.openPlanFits")}</p>
       ) : (
         <p class="openplan__attention">{t("check.count", { count: open })}</p>
@@ -1732,9 +1752,11 @@ export function OpenPlan3D({
           language={language}
           t={t}
           onDraw={() => {
+            keepFirstSteps(true);
             openEmbedded();
           }}
           onTemplate={() => {
+            keepFirstSteps(true);
             openEmbedded(true);
           }}
         />
