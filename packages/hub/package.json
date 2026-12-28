@@ -36,6 +36,6 @@
   },
   "dependencies": {
     "@domusvox/core": "0.1.0-dev",
-    "@basis-app/server": "1.0.0"
+    "@basis-app/server": "1.1.0"
   }
 }

@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@domusvox/core": "0.1.0-dev",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@domusvox/demo-house": "0.1.0-dev"
