@@ -1,0 +1,15 @@
+{
+  "id": "ben-fuse-box",
+  "persona": "Ben",
+  "title": "enters the fuse box (#440)",
+  "shots": [
+    {
+      "file": "ben-fuse-box/01.png",
+      "caption": "How does the fuse box look?"
+    },
+    {
+      "file": "ben-fuse-box/02.png",
+      "caption": "An RCD and a breaker in the box"
+    }
+  ]
+}

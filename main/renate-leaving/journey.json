@@ -1,0 +1,19 @@
+{
+  "id": "renate-leaving",
+  "persona": "Renate",
+  "title": "checks the house before leaving",
+  "shots": [
+    {
+      "file": "renate-leaving/01.png",
+      "caption": "What is still open or on, with its room"
+    },
+    {
+      "file": "renate-leaving/02.png",
+      "caption": "All lights off from the door"
+    },
+    {
+      "file": "renate-leaving/03.png",
+      "caption": "The last round past the windows nobody watches"
+    }
+  ]
+}

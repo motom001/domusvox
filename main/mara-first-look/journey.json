@@ -1,0 +1,27 @@
+{
+  "id": "mara-first-look",
+  "persona": "Mara",
+  "title": "opens DomusVox for the first time and looks around",
+  "shots": [
+    {
+      "file": "mara-first-look/01.png",
+      "caption": "First start: nothing set up yet"
+    },
+    {
+      "file": "mara-first-look/02.png",
+      "caption": "Sample house in the Hallway View"
+    },
+    {
+      "file": "mara-first-look/03.png",
+      "caption": "Taps the living room"
+    },
+    {
+      "file": "mara-first-look/04.png",
+      "caption": "Everything as a list"
+    },
+    {
+      "file": "mara-first-look/05.png",
+      "caption": "The house in 3D"
+    }
+  ]
+}

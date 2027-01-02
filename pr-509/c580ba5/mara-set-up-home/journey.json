@@ -1,0 +1,39 @@
+{
+  "id": "mara-set-up-home",
+  "persona": "Mara",
+  "title": "sets up her home from an address",
+  "shots": [
+    {
+      "file": "mara-set-up-home/01.png",
+      "caption": "Workbench: set up the home"
+    },
+    {
+      "file": "mara-set-up-home/02.png",
+      "caption": "Finds the house on the map"
+    },
+    {
+      "file": "mara-set-up-home/03.png",
+      "caption": "Her own area in the house"
+    },
+    {
+      "file": "mara-set-up-home/04.png",
+      "caption": "Chooses the whole house"
+    },
+    {
+      "file": "mara-set-up-home/05.png",
+      "caption": "The floor plan frame"
+    },
+    {
+      "file": "mara-set-up-home/06.png",
+      "caption": "How do you want to start?"
+    },
+    {
+      "file": "mara-set-up-home/07.png",
+      "caption": "Draws in the floor plan"
+    },
+    {
+      "file": "mara-set-up-home/08.png",
+      "caption": "Back in the Hallway View with her own house"
+    }
+  ]
+}

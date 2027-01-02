@@ -1,0 +1,23 @@
+{
+  "id": "renate-hallway-tablet",
+  "persona": "Renate",
+  "title": "reads the tablet in the hallway",
+  "shots": [
+    {
+      "file": "renate-hallway-tablet/01.png",
+      "caption": "Wall mode: the whole home at a glance"
+    },
+    {
+      "file": "renate-hallway-tablet/02.png",
+      "caption": "Switches the floor"
+    },
+    {
+      "file": "renate-hallway-tablet/03.png",
+      "caption": "Large text"
+    },
+    {
+      "file": "renate-hallway-tablet/04.png",
+      "caption": "High contrast"
+    }
+  ]
+}
