@@ -15,6 +15,7 @@ name: Release
 #           to "latest" (npm, container, GitHub release), unless an open issue
 #           carries the label severity:critical. Only "latest" is what
 #           `npm i domusvox` and `docker pull ghcr.io/motom001/domusvox` get.
+#           An urgent fix need not wait: manual run, target promote, with its version.
 #
 # Merging the release pull request by hand still works and publishes a beta.
 #
@@ -46,6 +47,10 @@ on:
         type: choice
         options: [next, beta, promote, release, pypi]
         default: beta
+      version:
+        description: "promote only: make this beta (such as 0.6.0) latest now, without the 7 days, for an urgent fix"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -487,13 +492,21 @@ jobs:
     steps:
       - name: Find the beta to promote
         id: pick
+        env:
+          WANTED: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '' }}
         run: |
-          # Newest release that is still a pre-release (beta) and at least 7 days old.
+          # Newest release that is still a pre-release (beta) and at least 7 days old,
+          # or the beta named in a manual run, whatever its age.
           cutoff=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          [ -n "$WANTED" ] && cutoff=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           # shellcheck disable=SC2016
-          version=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" | jq -r --arg cutoff "$cutoff" \
+          version=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" | jq -r --arg cutoff "$cutoff" --arg wanted "$WANTED" \
             '.[] | select(.prerelease and .draft == false and .published_at <= $cutoff)
+              | select($wanted == "" or .tag_name == "v" + $wanted)
               | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) | ltrimstr("v")' | sort -V | tail -1)
+          if [ -z "$version" ] && [ -n "$WANTED" ]; then
+            echo "::error::There is no beta $WANTED."; exit 1
+          fi
           if [ -z "$version" ]; then
             echo "No beta is 7 days old yet."; exit 0
           fi
