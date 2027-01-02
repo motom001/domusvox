@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/motom001/domusvox/compare/v0.5.0...v0.6.0) (2027-01-02)
+
+
+### Fixed · Behoben
+
+* **hub:** answer only requests with a plain path ([#864](https://github.com/motom001/domusvox/issues/864)) ([a6ccc07](https://github.com/motom001/domusvox/commit/a6ccc07b324b80d772666e5259c4ac39df10b2a1))
+
 ## [0.5.0](https://github.com/motom001/domusvox/compare/v0.4.0...v0.5.0) (2026-12-26)
 
 
