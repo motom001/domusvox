@@ -200,6 +200,17 @@ export function neededRole(method: string, url: string): Role | undefined {
 }
 
 /**
+ * True if the path of a request is written plainly: it starts with a single slash and has
+ * no "." or ".." steps, no backslash and no fragment. Browsers, apps and hubs always send it
+ * like this, and then every part of the server reads the same path from it.
+ */
+export function isPlainPath(url: string): boolean {
+  const path = url.split("?")[0] ?? "";
+  if (!path.startsWith("/") || path.startsWith("//") || /[\\#]/u.test(path)) return false;
+  return !path.split("/").some((step) => /^(?:\.|%2e){1,2}$/iu.test(step));
+}
+
+/**
  * True for the one request that needs "setup" and a tablet that sets up a
  * flat (#506) may still make: saving a version of its own home. It goes on
  * to handleScopedRequest(), which takes from it only what lies in the flat.
@@ -211,21 +222,26 @@ export function savesOwnFlat(method: string, url: string, requester: Requester):
   return path === `/api/homes/${encodeURIComponent(scope.home)}/versions`;
 }
 
-/**
- * Answers a request the requester may not make (401 without a tablet, 403
- * with too small a role) and returns true; returns false if it may go on.
- */
 /** Whether this requester may unlock a door (#236): only with the role "setup". */
 export function mayUnlock(requester: Requester): boolean {
   return requester.open || allows(requester.role, "setup");
 }
 
+/**
+ * Answers a request the requester may not make (401 without a tablet, 403
+ * with too small a role) or whose path is not plain (400) and returns true;
+ * returns false if it may go on.
+ */
 export function accessGate(
   req: IncomingMessage,
   res: ServerResponse,
   requester: Requester,
   headers: Readonly<Record<string, string>> = {},
 ): boolean {
+  if (!isPlainPath(req.url ?? "/")) {
+    sendJson(res, 400, { error: "Not an address DomusVox understands." }, headers);
+    return true;
+  }
   const needed = neededRole(req.method ?? "GET", req.url ?? "/");
   if (!needed || allows(requester.role, needed)) return false;
   if (savesOwnFlat(req.method ?? "GET", req.url ?? "/", requester)) return false;

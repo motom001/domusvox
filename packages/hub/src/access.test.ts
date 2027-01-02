@@ -1,7 +1,14 @@
-import { createServer, type Server } from "node:http";
+import { createServer, request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { accessGate, handleTabletRequest, mayUnlock, neededRole, whoIs } from "./access.ts";
+import {
+  accessGate,
+  handleTabletRequest,
+  isPlainPath,
+  mayUnlock,
+  neededRole,
+  whoIs,
+} from "./access.ts";
 import { TabletRegistry } from "./tablets.ts";
 
 let server: Server | undefined;
@@ -51,6 +58,52 @@ describe("access to the DomusVox server", () => {
     const req = { headers: { authorization: `Bearer ${key}` } } as never;
     expect(whoIs(req, registry).principal).toEqual({ kind: "tablet", id: tablet.id });
     expect(whoIs({ headers: {} } as never, registry).principal).toBeUndefined();
+  });
+
+  it("knows a plain path", () => {
+    for (const path of [
+      "/",
+      "/index.html",
+      "/assets/app.1-2.js",
+      "/plan/",
+      "/help/..notes/a...b",
+      "/help/caf%C3%A9?next=/a/../b//c#d",
+    ]) {
+      expect(isPlainPath(path), path).toBe(true);
+    }
+    for (const path of [
+      "",
+      "help",
+      "*",
+      "http://domusvox/help",
+      "//help",
+      "/help/.",
+      "/help/../index.html",
+      "/help/..",
+      "/help/%2e%2E/index.html",
+      "/help/.%2e/index.html",
+      "/help\\index.html",
+      "/help#top",
+    ]) {
+      expect(isPlainPath(path), path).toBe(false);
+    }
+  });
+
+  it("answers only plain paths", async () => {
+    const { base } = await start();
+    // fetch() tidies a path before it sends it; request() sends it as it is.
+    const status = (path: string) =>
+      new Promise<number | undefined>((resolve, reject) => {
+        request(base, { path }, (res) => {
+          res.resume();
+          resolve(res.statusCode);
+        })
+          .on("error", reject)
+          .end();
+      });
+    expect(await status("/help/index.html")).toBe(200);
+    expect(await status("/help/../index.html")).toBe(400);
+    expect(await status("//help/index.html")).toBe(400);
   });
 
   it("names the role each request needs", () => {
