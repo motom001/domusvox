@@ -36,7 +36,7 @@ Three channels (D42), all run by [publish.yml](../.github/workflows/publish.yml)
 2. On Monday the workflow merges the release pull request once all required checks have passed on it. That creates the tag `vx.y.0` and the GitHub release (marked as pre-release), publishes npm (`beta`), the container image (`x.y.0`, `beta`) and PyPI, and attaches packages, SBOMs and checksums to the release.
 3. The daily promotion moves npm `latest`, the container tags `latest` and `x.y` and the "latest release" mark on GitHub to that version.
 
-Manual runs: *Actions → Release → Run workflow* with `next` (pre-release now), `beta` (cut now), `promote` (check the promotion now), `release` (publish the current version again) or `pypi`.
+Manual runs: *Actions → Release → Run workflow* with `next` (pre-release now), `beta` (cut now), `promote` (check the promotion now; with a version such as `0.6.0` that beta becomes `latest` at once, for an urgent fix), `release` (publish the current version again) or `pypi`.
 
 ## One-time setup (maintainer)
 
